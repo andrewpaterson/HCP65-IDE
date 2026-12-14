@@ -539,8 +539,7 @@ bool CIDEFindingFixes::DeleteNext(void)
 		}
 		else if (sDeletion.NumUsages() > 0)
 		{
-			szMessage.Append(sDeletion.szName)->Append(" is used in ")->Append(sDeletion.NumUsages());
-			szMessage.Append((sDeletion.NumUsages() == 1) ? " place" : " places")->Append(": nothing was deleted (Safe Delete shows them).");
+			AppendIDECount(szMessage.Append(sDeletion.szName)->Append(" is used in "), sDeletion.NumUsages(), " place", " places")->Append(": nothing was deleted (Safe Delete shows them).");
 			mpcContent->ShowStatus(szMessage.Text());
 		}
 		else

@@ -953,7 +953,7 @@ bool CIDEConvertEnum::ConvertAtCaret(CChars* pszStatus, bool bWriteCasts)
 		szLine.Append(sConversion.aszCastPlaces.GetText(0));
 		if (sConversion.aszCastPlaces.NumElements() > 1)
 		{
-			szLine.Append(" and ")->Append((uint32)(sConversion.aszCastPlaces.NumElements() - 1))->Append((sConversion.aszCastPlaces.NumElements() == 2) ? " other place" : " other places");
+			AppendIDECount(szLine.Append(" and "), sConversion.aszCastPlaces.NumElements() - 1, " other place", " other places");
 		}
 		Refuse(&sConversion, szLine.Text());
 		szLine.Kill();

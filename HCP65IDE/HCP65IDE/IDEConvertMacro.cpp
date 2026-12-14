@@ -2464,7 +2464,7 @@ char* CIDEConvertMacro::PrintMacro(SIDEMacro* psMacro, CChars* pszDest)
 	}
 	if (psMacro->uiPasted > 0)
 	{
-		pszDest->Append(", made by ## pasting ")->Append((uint32)psMacro->uiPasted)->Append((psMacro->uiPasted == 1) ? " time" : " times");
+		AppendIDECount(pszDest->Append(", made by ## pasting "), psMacro->uiPasted, " time", " times");
 	}
 	pszDest->AppendNewLine();
 	for (i = 0; i < psMacro->asUses.NumElements(); i++)

@@ -1503,7 +1503,7 @@ char* CIDESafeDelete::PrintDeletion(SIDESafeDeletion* psDeletion, CChars* pszDes
 		pszDest->Append(" can't be deleted: ")->Append(psDeletion->szWhyNot)->AppendNewLine();
 		return pszDest->Text();
 	}
-	pszDest->Append(", ")->Append((uint32)psDeletion->aszKeys.NumElements())->Append(psDeletion->aszKeys.NumElements() == 1 ? " symbol, " : " symbols, ");
+	AppendIDECount(pszDest->Append(", "), psDeletion->aszKeys.NumElements(), " symbol, ", " symbols, ");
 	AppendUsages(psDeletion, pszDest);
 	AppendRowArrays(psDeletion, pszDest, false);
 	if (psDeletion->uiInactive > 0)
@@ -1560,7 +1560,7 @@ char* CIDESafeDelete::PrintDeletion(SIDESafeDeletion* psDeletion, CChars* pszDes
 //////////////////////////////////////////////////////////////////////////
 void CIDESafeDelete::AppendInactive(SIDESafeDeletion* psDeletion, CChars* pszDest)
 {
-	pszDest->Append((uint32)psDeletion->uiInactive)->Append(psDeletion->uiInactive == 1 ? " #define in inactive code left" : " #defines in inactive code left");
+	AppendIDECount(pszDest, psDeletion->uiInactive, " #define in inactive code left", " #defines in inactive code left");
 }
 
 
@@ -1584,10 +1584,10 @@ void CIDESafeDelete::AppendUsages(SIDESafeDeletion* psDeletion, CChars* pszDest)
 	szSeparator = "";
 	if (psDeletion->asUsages.NumElements() > 0)
 	{
-		pszDest->Append((uint32)psDeletion->asUsages.NumElements())->Append(psDeletion->asUsages.NumElements() == 1 ? " usage" : " usages");
+		AppendIDECount(pszDest, psDeletion->asUsages.NumElements(), " usage", " usages");
 		if (psDeletion->uiOverriders > 0)
 		{
-			pszDest->Append(" (")->Append((uint32)psDeletion->uiOverriders)->Append(psDeletion->uiOverriders == 1 ? " function overrides it)" : " functions override it)");
+			AppendIDECount(pszDest->Append(" ("), psDeletion->uiOverriders, " function overrides it)", " functions override it)");
 		}
 		if (psDeletion->uiPasted > 0)
 		{
@@ -1611,7 +1611,7 @@ void CIDESafeDelete::AppendUsages(SIDESafeDeletion* psDeletion, CChars* pszDest)
 	}
 	if (psDeletion->uiText > 0)
 	{
-		pszDest->Append(szSeparator)->Append((uint32)psDeletion->uiText)->Append(psDeletion->uiText == 1 ? " text occurrence" : " text occurrences");
+		AppendIDECount(pszDest->Append(szSeparator), psDeletion->uiText, " text occurrence", " text occurrences");
 	}
 }
 
@@ -1751,10 +1751,10 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 		{
 			//"2 #defines and 1 #undef in 2 files".
 			uiDefines = uiOwnRanges - psDeletion->uiUndefs;
-			szMessage.Append((uint32)uiDefines)->Append(uiDefines == 1 ? " #define" : " #defines");
+			AppendIDECount(&szMessage, uiDefines, " #define", " #defines");
 			if (psDeletion->uiUndefs > 0)
 			{
-				szMessage.Append(" and ")->Append((uint32)psDeletion->uiUndefs)->Append(psDeletion->uiUndefs == 1 ? " #undef" : " #undefs");
+				AppendIDECount(szMessage.Append(" and "), psDeletion->uiUndefs, " #undef", " #undefs");
 			}
 			szMessage.Append(" in ");
 		}

@@ -2082,8 +2082,7 @@ void CIDEIntroduceVariable::ShowElsewhereStatus(SIDEElsewhere* psRun, int iKind,
 		szMessage.Append(" = ");
 		szMessage.Append(psRun->psIntroduction->szExpression);
 		szMessage.Append(": ");
-		szMessage.Append((uint32)psRun->uiReplaced);
-		szMessage.Append(psRun->uiReplaced == 1 ? " occurrence replaced" : " occurrences replaced");
+		AppendIDECount(&szMessage, psRun->uiReplaced, " occurrence replaced", " occurrences replaced");
 		if (!psRun->szRemoved.Empty())
 		{
 			szMessage.Append(", and ")->Append(psRun->szRemoved)->Append(" removed");
@@ -2331,7 +2330,7 @@ char* CIDEIntroduceVariable::PrintIntroduction(SIDEIntroduction* psIntroduction,
 		return pszDest->Text();
 	}
 	pszDest->Append('[')->Append(psIntroduction->szExpression)->Append("] is [")->Append(psIntroduction->szType)->Append("], named [")->Append(psIntroduction->szSuggested);
-	pszDest->Append("], ")->Append((uint32)psIntroduction->asOccurrences.NumElements())->Append(psIntroduction->asOccurrences.NumElements() == 1 ? " occurrence" : " occurrences")->AppendNewLine();
+	AppendIDECount(pszDest->Append("], "), psIntroduction->asOccurrences.NumElements(), " occurrence", " occurrences")->AppendNewLine();
 	for (i = 0; i < psIntroduction->aszWarnings.NumElements(); i++)
 	{
 		pszDest->Append("  Replacing all: ")->Append(psIntroduction->aszWarnings.GetText(i))->AppendNewLine();
@@ -2524,8 +2523,7 @@ bool CIDEIntroduceVariable::Introduce(SIDEIntroduction* psIntroduction, const ch
 	}
 	if (!bStatement || (uiReplaced > 0))
 	{
-		szMessage.Append((uint32)uiReplaced);
-		szMessage.Append(uiReplaced == 1 ? " occurrence replaced." : " occurrences replaced.");
+		AppendIDECount(&szMessage, uiReplaced, " occurrence replaced.", " occurrences replaced.");
 	}
 	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();

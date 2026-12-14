@@ -377,9 +377,7 @@ void SIDEFoundUsages::AppendTitle(CChars* pszDest, const char* szScope, size uiC
 	pszDest->Append(szName);
 	if (uiOverrides > 0)
 	{
-		pszDest->Append(" and ");
-		pszDest->Append((int)uiOverrides);
-		pszDest->Append(uiOverrides == 1 ? " override" : " overrides");
+		AppendIDECount(pszDest->Append(" and "), uiOverrides, " override", " overrides");
 	}
 	pszDest->Append(szScope ? szScope : "");
 	if (uiCount > 0)

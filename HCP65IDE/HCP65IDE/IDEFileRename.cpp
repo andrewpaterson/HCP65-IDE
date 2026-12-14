@@ -1034,9 +1034,7 @@ bool CIDEFileRename::RenameFiles(CArrayIDEFileRenames* pasRenames, bool bComment
 		szMessage.Append(psRename->szNewName);
 		if (pasRenames->NumElements() > 1)
 		{
-			szMessage.Append(" and ");
-			szMessage.Append((int)pasRenames->NumElements() - 1);
-			szMessage.Append(pasRenames->NumElements() == 2 ? " more file" : " more files");
+			AppendIDECount(szMessage.Append(" and "), pasRenames->NumElements() - 1, " more file", " more files");
 		}
 		szMessage.Append(": ");
 		if (aszEdited.NumElements() == 0)

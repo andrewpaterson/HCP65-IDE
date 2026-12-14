@@ -106,8 +106,7 @@ bool CIDEIndexing::Update(void)
 		mpPane->Clear();
 		mpMessages->Clear();
 		szLine.Init("Indexing ");
-		szLine.Append((uint32)uiToIndex);
-		szLine.Append(uiToIndex == 1 ? " file" : " files");
+		AppendIDECount(&szLine, uiToIndex, " file", " files");
 		szLine.Append(" (");
 		szLine.Append(pcModel->GetConfiguration());
 		szLine.Append(")");
@@ -134,8 +133,7 @@ bool CIDEIndexing::Update(void)
 	mbFinished = true;
 	uiProblemUnits = pcModel->NumIndexingProblemUnits();
 	szLine.Init("Indexed ");
-	szLine.Append((uint32)uiToIndex);
-	szLine.Append(uiToIndex == 1 ? " file in " : " files in ");
+	AppendIDECount(&szLine, uiToIndex, " file in ", " files in ");
 	szLine.Append((uint32)(iMilliseconds / 1000));
 	szLine.Append('.');
 	szLine.Append((uint32)((iMilliseconds % 1000) / 100));

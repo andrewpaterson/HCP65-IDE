@@ -720,7 +720,7 @@ void CIDEChangeSignature::FindConflicts(SIDESignature* psSignature, SIDESignatur
 			{
 				if (uiUses > 1)
 				{
-					szLine.Append(" and ")->Append((uint32)(uiUses - 1))->Append(uiUses == 2 ? " more place" : " more places");
+					AppendIDECount(szLine.Append(" and "), uiUses - 1, " more place", " more places");
 				}
 				szLine.Append(".");
 				paszDest->Add(szLine.Text());
@@ -774,7 +774,7 @@ void CIDEChangeSignature::FindConflicts(SIDESignature* psSignature, SIDESignatur
 		AppendIDEPlace(asLocations.Get(0)->szFileName.Text(), asLocations.Get(0)->iLine, &szLine);
 		if (uiUses > 1)
 		{
-			szLine.Append(" and ")->Append((uint32)(uiUses - 1))->Append(uiUses == 2 ? " more place" : " more places");
+			AppendIDECount(szLine.Append(" and "), uiUses - 1, " more place", " more places");
 		}
 		szLine.Append(": what is there isn't changed.");
 		paszDest->Add(szLine.Text());
@@ -2838,7 +2838,7 @@ void CIDEChangeSignature::ShowSignatureChangedStatus(SIDESignatureEditing* psEdi
 		szMessage.Append(psSignature->apsSites.NumElements() == 1 ? " declaration" : " declarations and definitions");
 		if (psSignature->uiOverrides > 0)
 		{
-			szMessage.Append(" (")->Append((uint32)psSignature->uiOverrides)->Append(psSignature->uiOverrides == 1 ? " override)" : " overrides)");
+			AppendIDECount(szMessage.Append(" ("), psSignature->uiOverrides, " override)", " overrides)");
 		}
 		szMessage.Append(", ");
 		szMessage.Append((uint32)psSignature->apsCalls.NumElements());
@@ -2847,11 +2847,11 @@ void CIDEChangeSignature::ShowSignatureChangedStatus(SIDESignatureEditing* psEdi
 		szMessage.Append(psEditing->aszFiles.NumElements() == 1 ? " file." : " files.");
 		if (psEditing->uiLabels > 0)
 		{
-			szMessage.Append("  ")->Append((uint32)psEditing->uiLabels)->Append(psEditing->uiLabels == 1 ? " label in assembly." : " labels in assembly.");
+			AppendIDECount(szMessage.Append("  "), psEditing->uiLabels, " label in assembly.", " labels in assembly.");
 		}
 		if (psEditing->uiPages > 0)
 		{
-			szMessage.Append("  ")->Append((uint32)psEditing->uiPages)->Append(psEditing->uiPages == 1 ? " reference in a page." : " references in pages.");
+			AppendIDECount(szMessage.Append("  "), psEditing->uiPages, " reference in a page.", " references in pages.");
 		}
 		if (psSignature->uiFamily > 0)
 		{

@@ -470,9 +470,7 @@ bool CIDERename::ShowRename(void)
 	if (sTarget.uiOverrides > 0)
 	{
 		//IntelliJ renames a method's whole hierarchy with it.
-		szPrompt.Append(" and ");
-		szPrompt.Append((uint32)sTarget.uiOverrides);
-		szPrompt.Append(sTarget.uiOverrides == 1 ? " override" : " overrides");
+		AppendIDECount(szPrompt.Append(" and "), sTarget.uiOverrides, " override", " overrides");
 	}
 	szPrompt.Append(" to:");
 	OMallocHeld<CDialog>(mpRenameDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Rename");

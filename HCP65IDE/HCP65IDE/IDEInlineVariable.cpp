@@ -1050,7 +1050,7 @@ bool CIDEInlineVariable::InlineConstant(SIDEConstantInlining* psInlining, bool b
 	if (bResult)
 	{
 		cFiles.Apply();
-		szMessage.Append("Inlined ")->Append(psInlining->szName)->Append(" = ")->Append(psInlining->szValue)->Append(": ")->Append((uint32)uiUses)->Append((uiUses == 1) ? " use" : " uses");
+		AppendIDECount(szMessage.Append("Inlined ")->Append(psInlining->szName)->Append(" = ")->Append(psInlining->szValue)->Append(": "), uiUses, " use", " uses");
 		szMessage.Append(bThisOnly ? "; the constant stays." : ", and the constant is taken out.");
 	}
 	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
@@ -1081,7 +1081,7 @@ char* CIDEInlineVariable::PrintConstantInlining(SIDEConstantInlining* psInlining
 	{
 		aszFiles.AddIfUnique(psInlining->aszUseFiles.GetText(i));
 	}
-	pszDest->Append(" = [")->Append(psInlining->szValue)->Append("], ")->Append((uint32)psInlining->aszUseFiles.NumElements())->Append((psInlining->aszUseFiles.NumElements() == 1) ? " use in " : " uses in ");
+	AppendIDECount(pszDest->Append(" = [")->Append(psInlining->szValue)->Append("], "), psInlining->aszUseFiles.NumElements(), " use in ", " uses in ");
 	AppendIDECount(pszDest, aszFiles.NumElements(), " file, ", " files, ")->Append((uint32)psInlining->aszDeclarationFiles.NumElements());
 	pszDest->Append((psInlining->aszDeclarationFiles.NumElements() == 1) ? " declaration" : " declarations")->Append((psInlining->uiCaretUse != MAX_SIZE) ? ", the caret on a use\n" : "\n");
 	aszFiles.Kill();
