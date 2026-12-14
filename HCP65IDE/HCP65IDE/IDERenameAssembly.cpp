@@ -954,33 +954,6 @@ bool CIDERenameAssembly::HasAssembly(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether szLabel (uiLength long) is written in szText as a whole label,
-// as ChangeLabels finds it.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsIDELabelWritten(const char* szText, const char* szLabel, size uiLength)
-{
-	const char*	szFound;
-	size		uiAt;
-
-	if (uiLength == 0)
-	{
-		return false;
-	}
-	for (szFound = strstr(szText, szLabel); szFound; szFound = strstr(szFound + 1, szLabel))
-	{
-		uiAt = (size)(szFound - szText);
-		if (((uiAt == 0) || !IsAsciiNameCharacter(szText[uiAt - 1])) && !IsAsciiNameCharacter(szText[uiAt + uiLength]))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether any of the labels (paszLabels', and paszOtherLabels', the other
 // processor's) is written in the solution's assembly, in an editor or on
 // disk.  If none is, ChangeLabels has nothing to change, and the labels
@@ -1020,7 +993,7 @@ bool CIDERenameAssembly::IsAnyLabelWritten(CArrayChars* paszLabels, CArrayChars*
 				paszFrom = (iList == 0) ? paszLabels : paszOtherLabels;
 				for (j = 0; !bWritten && (j < paszFrom->NumElements()); j++)
 				{
-					bWritten = IsIDELabelWritten(szText, paszFrom->GetText(j), paszFrom->Get(j)->Length());
+					bWritten = ContainsWholeWord(szText, paszFrom->GetText(j));
 				}
 			}
 		}

@@ -788,7 +788,7 @@ bool CIDEDefinitions::IsWrittenBeforeName(SIDESignatureSite* psSite, const char*
 	}
 	szStart.Init();
 	szStart.AppendSubString(szText, FindIDETextOffset(szText, psSite->sAll.iLine, psSite->sAll.iColumn), FindIDETextOffset(szText, psSite->sName.iLine, psSite->sName.iColumn));
-	bWritten = ContainsIDEWord(szStart.Text(), szWord);
+	bWritten = ContainsWholeWord(szStart.Text(), szWord);
 	szStart.Kill();
 	return bWritten;
 }
@@ -830,7 +830,7 @@ bool CIDEDefinitions::IsNamespaceType(const char* szNamespace, const char* szTyp
 	for (uiStart = 0; (szType[uiStart] != '\0') && !IsAsciiNameCharacter(szType[uiStart]); uiStart++)
 	{
 	}
-	if (StartsWithIDEWord(&szType[uiStart], "const"))
+	if (StartsWithWholeWord(&szType[uiStart], "const"))
 	{
 		uiStart = SkipSourceBlanks(szType, uiStart + 5);
 	}

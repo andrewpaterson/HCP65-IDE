@@ -834,7 +834,7 @@ bool CIDEConvertMember::ToFunction(SIDESignature* psSignature, CIDEFileEdits* pc
 	{
 		Refuse("it isn't a member function of a class (a class template's can't be)");
 	}
-	else if (psSignature->szOldName.Equals(szClassName.Text()) || psSignature->szOldName.StartsWith("~") || StartsWithIDEWord(psSignature->szOldName.Text(), "operator"))
+	else if (psSignature->szOldName.Equals(szClassName.Text()) || psSignature->szOldName.StartsWith("~") || StartsWithWholeWord(psSignature->szOldName.Text(), "operator"))
 	{
 		bResult = Refuse("a constructor, a destructor or an operator can't be");
 	}
@@ -889,7 +889,7 @@ bool CIDEConvertMember::ToFunction(SIDESignature* psSignature, CIDEFileEdits* pc
 			szLine.Kill();
 		}
 		aszLocals.Kill();
-		bConst = ContainsIDEWord(psDefinition->szQualifiers.Text(), "const");
+		bConst = ContainsWholeWord(psDefinition->szQualifiers.Text(), "const");
 		szFirst.Append(bConst ? "const " : "")->Append(szClassName)->Append("* ")->Append(szParameter);
 	}
 

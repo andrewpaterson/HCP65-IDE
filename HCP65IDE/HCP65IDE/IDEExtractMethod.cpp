@@ -1403,7 +1403,7 @@ bool CIDEExtractMethod::IsDuplicate(SIDEExtraction* psExtraction, SIDEExtractDup
 	{
 		return false;
 	}
-	if (!(psExtraction->bStatic && psExtraction->bCanBeStatic) && ContainsIDEWord(psOther->sFunction.szQualifiers.Text(), "const") && !ContainsIDEWord(psExtraction->sFunction.szQualifiers.Text(), "const"))
+	if (!(psExtraction->bStatic && psExtraction->bCanBeStatic) && ContainsWholeWord(psOther->sFunction.szQualifiers.Text(), "const") && !ContainsWholeWord(psExtraction->sFunction.szQualifiers.Text(), "const"))
 	{
 		return false;
 	}

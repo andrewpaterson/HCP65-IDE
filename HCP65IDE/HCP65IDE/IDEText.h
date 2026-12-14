@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_TEXT_H__
 #include "BaseLib/PrimitiveTypes.h"
 #include "BaseLib/Chars.h"
+#include "BaseLib/StringHelper.h"
 #include "IndexLib/SourceText.h"
 #include "CppCompilerLib/CPPHighlighter.h"
 
@@ -62,8 +63,6 @@ size	SkipIDEWhiteSpace(const char* szText, size uiAt);
 size	FindIDELineEnd(const char* szText, size uiAt);
 size	FindIDENameEnd(const char* szText, size uiAt);
 size	SkipIDEBlanksBack(const char* szText, size uiAt);
-bool	ContainsIDEWord(const char* szText, const char* szWord);
-bool	StartsWithIDEWord(const char* szText, const char* szWord);
 bool	FindIDEClassHead(const char* szText, size uiAt, bool* pbBases, size* puiLast);
 bool	IsIDECompoundText(const char* szText);
 size	SkipIDEByteOrderMark(const char* szText);

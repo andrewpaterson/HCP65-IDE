@@ -2475,7 +2475,7 @@ void CIDEChangeSignature::FindReturnComment(SIDESignatureEditing* psEditing, SID
 	bFound = false;
 	for (i = 0; i < sizeof(gaszIDEReturnWords) / sizeof(char*); i++)
 	{
-		bFound = bFound || ContainsIDEWord(szComment.Text(), gaszIDEReturnWords[i]);
+		bFound = bFound || ContainsWholeWord(szComment.Text(), gaszIDEReturnWords[i]);
 	}
 	szComment.Kill();
 	if (bFound)

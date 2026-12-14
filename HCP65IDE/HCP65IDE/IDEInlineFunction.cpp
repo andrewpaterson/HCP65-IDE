@@ -1166,7 +1166,7 @@ bool CIDEInlineFunction::FindInlining(SIDEFunctionInlining* psDest)
 	{
 		Refuse(psDest, "it isn't defined in the solution");
 	}
-	else if (!psDefinition->bReturn || StartsWithIDEWord(psDefinition->szOwnName.Text(), "operator") || psDefinition->szOwnName.StartsWith("~"))
+	else if (!psDefinition->bReturn || StartsWithWholeWord(psDefinition->szOwnName.Text(), "operator") || psDefinition->szOwnName.StartsWith("~"))
 	{
 		Refuse(psDest, "it is a constructor, a destructor or an operator");
 	}
@@ -1192,7 +1192,7 @@ bool CIDEInlineFunction::FindInlining(SIDEFunctionInlining* psDest)
 				AppendIDERangeText(szSite, &psSite->sAll, &szText);
 				uiAt = szText.Find('(');
 				szText.SetLength((uiAt < szText.Length()) ? uiAt : szText.Length());
-				if (ContainsIDEWord(szText.Text(), "virtual"))
+				if (ContainsWholeWord(szText.Text(), "virtual"))
 				{
 					Refuse(psDest, "it is virtual");
 				}

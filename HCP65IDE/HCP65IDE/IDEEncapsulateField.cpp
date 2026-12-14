@@ -466,12 +466,12 @@ bool CIDEEncapsulateField::FindEncapsulation(SIDEEncapsulation* psDest)
 			cUnit.GetTokensRange(pcDeclaration->mpcSpecifiers->miFirstToken, pcName->miFirstToken - 1, &sRange);
 			AppendIDERangeText(szText, &sRange, &psDest->szType);
 			psDest->szType.StripWhitespace();
-			while (StartsWithIDEWord(psDest->szType.Text(), "static") || StartsWithIDEWord(psDest->szType.Text(), "mutable"))
+			while (StartsWithWholeWord(psDest->szType.Text(), "static") || StartsWithWholeWord(psDest->szType.Text(), "mutable"))
 			{
 				//What the field is, not what its getter gives: a static field's getter and setter are static
 				//(CleanupPlan3 R6).
-				psDest->bStatic |= StartsWithIDEWord(psDest->szType.Text(), "static");
-				psDest->szType.RemoveFromStart(StartsWithIDEWord(psDest->szType.Text(), "static") ? 6 : 7);
+				psDest->bStatic |= StartsWithWholeWord(psDest->szType.Text(), "static");
+				psDest->szType.RemoveFromStart(StartsWithWholeWord(psDest->szType.Text(), "static") ? 6 : 7);
 				psDest->szType.StripWhitespace();
 			}
 			if (pcDeclaration->mpcSpecifiers->mpcType && (pcDeclarator->macpPrefix.NumElements() == 0))

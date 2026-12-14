@@ -308,44 +308,6 @@ size SkipIDEBlanksBack(const char* szText, size uiAt)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether szText has szWord as a whole word: no name's character just
-// before or after it ("virtual", not in "virtualScale").
-//
-//////////////////////////////////////////////////////////////////////////
-bool ContainsIDEWord(const char* szText, const char* szWord)
-{
-	const char*	szAt;
-	size		uiLength;
-
-	uiLength = strlen(szWord);
-	for (szAt = strstr(szText, szWord); szAt; szAt = strstr(szAt + 1, szWord))
-	{
-		if (((szAt == szText) || !IsAsciiNameCharacter(szAt[-1])) && !IsAsciiNameCharacter(szAt[uiLength]))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether szText starts with szWord as a whole word ("operator" in
-// "operator+" and "operator int", not in "operatorTwice").
-//
-//////////////////////////////////////////////////////////////////////////
-bool StartsWithIDEWord(const char* szText, const char* szWord)
-{
-	size	uiLength;
-
-	uiLength = strlen(szWord);
-	return (strncmp(szText, szWord, uiLength) == 0) && !IsAsciiNameCharacter(szText[uiLength]);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A class's head, from uiAt (its class or the end of its name) to its
 // brace: whether it has bases (*pbBases: a ':' that isn't half of a
 // '::'), and where the last of its code before the brace ends

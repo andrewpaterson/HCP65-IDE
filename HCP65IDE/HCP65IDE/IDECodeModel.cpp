@@ -1311,7 +1311,7 @@ bool CIDECodeModel::FindRenameTarget(const char* szFileName, int iLine, int iCol
 	{
 		szProblem = "it is the compiler's";
 	}
-	else if (StartsWithIDEWord(psDest->szName.Text(), "operator"))
+	else if (StartsWithWholeWord(psDest->szName.Text(), "operator"))
 	{
 		szProblem = "it is an operator";
 	}

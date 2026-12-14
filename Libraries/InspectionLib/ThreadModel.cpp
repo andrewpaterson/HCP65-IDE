@@ -35,28 +35,6 @@ static const char* gaszThreadModelPoolClasses[] =
 
 //////////////////////////////////////////////////////////////////////////
 //
-// szText names szName as a whole identifier: "(CJobs*)" names CJobs.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool HasThreadModelIdentifier(const char* szText, const char* szName)
-{
-	const char*	sz;
-	size		uiName;
-
-	uiName = strlen(szName);
-	for (sz = strstr(szText, szName); sz != NULL; sz = strstr(sz + 1, szName))
-	{
-		if (((sz == szText) || !IsAsciiNameCharacter(sz[-1])) && !IsAsciiNameCharacter(sz[uiName]))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //////////////////////////////////////////////////////////////////////////
 static int CompareThreadModelReferences(const void* pvLeft, const void* pvRight)
@@ -496,7 +474,7 @@ void CThreadModel::FindPoolDeclarations(void)
 			CAnalysis::FindFunctionName(szKey, &uiOpen);
 			for (j = 0; j < aszClasses.NumElements(); j++)
 			{
-				if (HasThreadModelIdentifier(&szKey[uiOpen], aszClasses.Get(j)->Text()))
+				if (ContainsWholeWord(&szKey[uiOpen], aszClasses.Get(j)->Text()))
 				{
 					maiFlags.SetValue(i, maiFlags.GetValue(i) | THREAD_MODEL_PARAMETER);
 					break;
