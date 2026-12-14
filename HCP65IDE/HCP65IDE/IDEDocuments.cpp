@@ -669,7 +669,7 @@ void CIDEDocuments::SelectWordAtCaret(void)
 	for (uiEnd = uiStart; szText[uiEnd] != '\0'; uiEnd++)
 	{
 		c = szText[uiEnd];
-		if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_')))
+		if (!IsAsciiNameCharacter(c))
 		{
 			break;
 		}

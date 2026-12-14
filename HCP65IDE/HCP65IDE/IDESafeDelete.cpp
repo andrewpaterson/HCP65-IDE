@@ -1886,7 +1886,7 @@ static bool IsIDEFileEmptied(const char* szText, CArrayTextRange* pasRanges)
 				for (sz += 6; (*sz == ' ') || (*sz == '\t'); sz++)
 				{
 				}
-				for (; IsSourceNameChar(*sz); sz++)
+				for (; IsAsciiNameCharacter(*sz); sz++)
 				{
 				}
 				for (; (*sz == ' ') || (*sz == '\t') || (*sz == '\r'); sz++)

@@ -45,7 +45,7 @@ bool IsIDEIdentifier(const char* szName)
 	for (i = 0; szName[i] != '\0'; i++)
 	{
 		c = szName[i];
-		if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_') || ((i > 0) && (c >= '0') && (c <= '9'))))
+		if (!(IsAsciiNameStart(c) || ((i > 0) && (c >= '0') && (c <= '9'))))
 		{
 			return false;
 		}
@@ -197,7 +197,7 @@ bool FindIDEWordAt(const char* szText, size uiPosition, size* puiStart, size* pu
 	while (uiStart > 0)
 	{
 		c = szText[uiStart - 1];
-		if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_')))
+		if (!IsAsciiNameCharacter(c))
 		{
 			break;
 		}
@@ -207,7 +207,7 @@ bool FindIDEWordAt(const char* szText, size uiPosition, size* puiStart, size* pu
 	for (;;)
 	{
 		c = szText[uiEnd];
-		if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_')))
+		if (!IsAsciiNameCharacter(c))
 		{
 			break;
 		}
@@ -283,7 +283,7 @@ size FindIDELineEnd(const char* szText, size uiAt)
 //////////////////////////////////////////////////////////////////////////
 size FindIDENameEnd(const char* szText, size uiAt)
 {
-	while (IsSourceNameChar(szText[uiAt]))
+	while (IsAsciiNameCharacter(szText[uiAt]))
 	{
 		uiAt++;
 	}
@@ -320,7 +320,7 @@ bool ContainsIDEWord(const char* szText, const char* szWord)
 	uiLength = strlen(szWord);
 	for (szAt = strstr(szText, szWord); szAt; szAt = strstr(szAt + 1, szWord))
 	{
-		if (((szAt == szText) || !IsSourceNameChar(szAt[-1])) && !IsSourceNameChar(szAt[uiLength]))
+		if (((szAt == szText) || !IsAsciiNameCharacter(szAt[-1])) && !IsAsciiNameCharacter(szAt[uiLength]))
 		{
 			return true;
 		}
@@ -340,7 +340,7 @@ bool StartsWithIDEWord(const char* szText, const char* szWord)
 	size	uiLength;
 
 	uiLength = strlen(szWord);
-	return (strncmp(szText, szWord, uiLength) == 0) && !IsSourceNameChar(szText[uiLength]);
+	return (strncmp(szText, szWord, uiLength) == 0) && !IsAsciiNameCharacter(szText[uiLength]);
 }
 
 
@@ -468,8 +468,8 @@ bool ContainsIDEScopedName(const char* szText, const char* szName)
 	uiLength = strlen(szName);
 	for (szAt = strstr(szText, szName); szAt; szAt = strstr(szAt + 1, szName))
 	{
-		bStart = (szAt == szText) || (!IsSourceNameChar(szAt[-1]) && (szAt[-1] != ':'));
-		bEnd = !IsSourceNameChar(szAt[uiLength]) && (szAt[uiLength] != ':');
+		bStart = (szAt == szText) || (!IsAsciiNameCharacter(szAt[-1]) && (szAt[-1] != ':'));
+		bEnd = !IsAsciiNameCharacter(szAt[uiLength]) && (szAt[uiLength] != ':');
 		if (bStart && bEnd)
 		{
 			return true;
@@ -561,7 +561,7 @@ bool IsIDEConstructorName(const char* szScope, const char* szName)
 			szOwn = szAt + 2;
 		}
 	}
-	for (uiLength = 0; IsSourceNameChar(szOwn[uiLength]); uiLength++)
+	for (uiLength = 0; IsAsciiNameCharacter(szOwn[uiLength]); uiLength++)
 	{
 	}
 	if (szName[0] == '~')

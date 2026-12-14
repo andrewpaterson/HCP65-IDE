@@ -160,16 +160,6 @@ bool IsIDEAssemblyFile(const char* szFileName)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsIDELabelChar(char c)
-{
-	return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_');
-}
-
-
 static void AddIDEAssemblyEdit(CArrayIDEAssemblyEdits* pasDest, size uiStart, size uiLength, const char* szReplacement, bool bComment, bool bLength = false)
 {
 	SIDEAssemblyEdit*	psEdit;
@@ -871,9 +861,9 @@ void FindIDEAssemblyEdits(const char* szText, size uiLength, SIDEAssemblyRename*
 				i++;
 			}
 		}
-		else if (IsIDELabelChar(c))
+		else if (IsAsciiNameCharacter(c))
 		{
-			for (j = i; (j < uiLength) && IsIDELabelChar(szText[j]); j++)
+			for (j = i; (j < uiLength) && IsAsciiNameCharacter(szText[j]); j++)
 			{
 			}
 			if (!bComment || bComments)
@@ -980,7 +970,7 @@ static bool IsIDELabelWritten(const char* szText, const char* szLabel, size uiLe
 	for (szFound = strstr(szText, szLabel); szFound; szFound = strstr(szFound + 1, szLabel))
 	{
 		uiAt = (size)(szFound - szText);
-		if (((uiAt == 0) || !IsSourceNameChar(szText[uiAt - 1])) && !IsSourceNameChar(szText[uiAt + uiLength]))
+		if (((uiAt == 0) || !IsAsciiNameCharacter(szText[uiAt - 1])) && !IsAsciiNameCharacter(szText[uiAt + uiLength]))
 		{
 			return true;
 		}
@@ -1242,7 +1232,7 @@ size CIDERenameAssembly::ChangeLabels(SIDESignature* psSignature, CArrayChars* p
 				for (szFound = strstr(szText, szOld); szFound; szFound = strstr(szFound + 1, szOld))
 				{
 					uiAt = (size)(szFound - szText);
-					if (((uiAt == 0) || !IsSourceNameChar(szText[uiAt - 1])) && !IsSourceNameChar(szText[uiAt + uiOldLength]))
+					if (((uiAt == 0) || !IsAsciiNameCharacter(szText[uiAt - 1])) && !IsAsciiNameCharacter(szText[uiAt + uiOldLength]))
 					{
 						cEdits.Replace(uiAt, uiAt + uiOldLength, paszTo->GetText(uiSite));
 						uiInFile++;

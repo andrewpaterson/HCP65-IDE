@@ -209,7 +209,7 @@ bool CIDEMemberQualifier::IsDeclaredWith(const char* szKey, const char* szWord)
 			uiLine = FindSourceLineStart(szText, uiName);
 			for (szFound = strstr(&szText[uiLine], szWord); szFound && ((size)(szFound - szText) + uiWord <= uiName) && !bHas; szFound = strstr(szFound + 1, szWord))
 			{
-				bHas = ((szFound == &szText[uiLine]) || !IsSourceNameChar(szFound[-1])) && !IsSourceNameChar(szFound[uiWord]);
+				bHas = ((szFound == &szText[uiLine]) || !IsAsciiNameCharacter(szFound[-1])) && !IsAsciiNameCharacter(szFound[uiWord]);
 			}
 		}
 		cFile.Kill();
@@ -551,7 +551,7 @@ bool CIDEMemberQualifier::Change(SIDEQualifierChange* psChange, CChars* pszStatu
 		//A const after its parameters goes: a static function has no object.
 		for (szConst = strstr(&szText[uiStart], "const"); szConst && ((size)(szConst - szText) + 5 <= uiEnd); szConst = strstr(szConst + 1, "const"))
 		{
-			if (!IsSourceNameChar(szConst[-1]) && !IsSourceNameChar(szConst[5]))
+			if (!IsAsciiNameCharacter(szConst[-1]) && !IsAsciiNameCharacter(szConst[5]))
 			{
 				uiLine = (size)(szConst - szText);
 				cFiles.GetEdits(psSite->szFileName.Text())->Replace(((uiLine > uiStart) && (szConst[-1] == ' ')) ? uiLine - 1 : uiLine, uiLine + 5, "");

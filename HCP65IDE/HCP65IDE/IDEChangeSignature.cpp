@@ -149,7 +149,7 @@ void NormaliseIDEParameterType(const char* szType, CChars* pszDest)
 	for (i = 0; (szType[i] == ' ') || (szType[i] == '\t') || (szType[i] == '\r') || (szType[i] == '\n'); i++)
 	{
 	}
-	bConst = (strncmp(&szType[i], "const", 5) == 0) && !IsSourceNameChar(szType[i + 5]);
+	bConst = (strncmp(&szType[i], "const", 5) == 0) && !IsAsciiNameCharacter(szType[i + 5]);
 	szPacked.Init();
 	for (i = 0; szType[i] != '\0'; i++)
 	{
@@ -158,7 +158,7 @@ void NormaliseIDEParameterType(const char* szType, CChars* pszDest)
 			szPacked.Append(szType[i]);
 		}
 	}
-	if ((strncmp(szPacked.Text(), "const", 5) == 0) && (szPacked.Length() > 5) && !IsSourceNameChar(szPacked.Text()[5]))
+	if ((strncmp(szPacked.Text(), "const", 5) == 0) && (szPacked.Length() > 5) && !IsAsciiNameCharacter(szPacked.Text()[5]))
 	{
 		//Nothing before it to be const: "const" alone starts no type.
 		pszDest->Append(szPacked);
@@ -1068,7 +1068,7 @@ static bool IsIDESimpleArgument(const char* szArgument)
 		{
 			i++;
 		}
-		else if (!IsSourceNameChar(szArgument[i]) && (szArgument[i] != '.'))
+		else if (!IsAsciiNameCharacter(szArgument[i]) && (szArgument[i] != '.'))
 		{
 			return false;
 		}

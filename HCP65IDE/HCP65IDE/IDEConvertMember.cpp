@@ -565,7 +565,7 @@ bool CIDEConvertMember::ToMember(SIDESignature* psSignature, CIDEFileEdits* pcFi
 		//A static before it (a function of its file alone) goes: a member function isn't.
 		uiStart = Offset(szText, psSite->sAll.iLine, psSite->sAll.iColumn);
 		uiEnd = Offset(szText, psSite->sReturn.iLine, psSite->sReturn.iColumn);
-		if ((uiEnd >= uiStart + 7) && (strncmp(&szText[uiStart], "static", 6) == 0) && !IsSourceNameChar(szText[uiStart + 6]))
+		if ((uiEnd >= uiStart + 7) && (strncmp(&szText[uiStart], "static", 6) == 0) && !IsAsciiNameCharacter(szText[uiStart + 6]))
 		{
 			pcFiles->GetEdits(psSite->szFileName.Text())->Replace(uiStart, uiEnd, "");
 		}
@@ -967,7 +967,7 @@ bool CIDEConvertMember::ToFunction(SIDESignature* psSignature, CIDEFileEdits* pc
 			uiEnd = Offset(szText, psSite->sAfter.iEndLine, psSite->sAfter.iEndColumn);
 			for (szConst = bConst ? strstr(&szText[uiStart], "const") : NULL; szConst && ((size)(szConst - szText) + 5 <= uiEnd); szConst = strstr(szConst + 1, "const"))
 			{
-				if (!IsSourceNameChar(szConst[-1]) && !IsSourceNameChar(szConst[5]))
+				if (!IsAsciiNameCharacter(szConst[-1]) && !IsAsciiNameCharacter(szConst[5]))
 				{
 					uiAt = (size)(szConst - szText);
 					pcFiles->GetEdits(psSite->szFileName.Text())->Replace(((uiAt > uiStart) && (szConst[-1] == ' ')) ? uiAt - 1 : uiAt, uiAt + 5, "");

@@ -580,7 +580,7 @@ const char* CIDETemplateParameter::GetProblem(SIDETemplateExtraction* psExtracti
 		AppendIDERangeText(szText, &psSite->sAll, &szSite);
 		for (szFound = strstr(szSite.Text(), szName); szFound && !szProblem; szFound = strstr(szFound + 1, szName))
 		{
-			if (((szFound == szSite.Text()) || !IsSourceNameChar(szFound[-1])) && !IsSourceNameChar(szFound[uiLength]))
+			if (((szFound == szSite.Text()) || !IsAsciiNameCharacter(szFound[-1])) && !IsAsciiNameCharacter(szFound[uiLength]))
 			{
 				szProblem = "The function has something of the parameter's name already.";
 			}
@@ -1392,7 +1392,7 @@ const char* CIDETemplateParameter::GetClassProblem(SIDETemplateExtraction* psExt
 		AppendIDERangeText(szText, &psExtraction->sClass, &szClass);
 		for (szFound = strstr(szClass.Text(), szName); szFound && !szProblem; szFound = strstr(szFound + 1, szName))
 		{
-			if (((szFound == szClass.Text()) || !IsSourceNameChar(szFound[-1])) && !IsSourceNameChar(szFound[uiName]))
+			if (((szFound == szClass.Text()) || !IsAsciiNameCharacter(szFound[-1])) && !IsAsciiNameCharacter(szFound[uiName]))
 			{
 				szProblem = "The class has something of the parameter's name already.";
 			}
@@ -2637,7 +2637,7 @@ bool CIDETemplateParameter::MakeRemovalEdits(SIDEParameterRemoval* psRemoval)
 				j = uiEnd - 1;
 				continue;
 			}
-			if (!IsSourceNameChar(szText[j]) || IsSourceNameChar(szText[j - 1]))
+			if (!IsAsciiNameCharacter(szText[j]) || IsAsciiNameCharacter(szText[j - 1]))
 			{
 				continue;
 			}

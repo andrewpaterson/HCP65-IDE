@@ -25,12 +25,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Whether a character can be part of a name or a number.
-static bool IsStringDispatchWordCharacter(char c)
-{
-	return ((c >= 'A') && (c <= 'Z')) || ((c >= 'a') && (c <= 'z')) || ((c >= '0') && (c <= '9')) || (c == '_');
-}
-
-
 //The functions comparing two strings, 0 when they're equal.
 static const char*	gaszStringDispatchCompares[] = { "StringCompare", "StringInsensitiveCompare", "strcmp", "stricmp", "strcasecmp", "_stricmp", NULL };
 
@@ -377,7 +371,7 @@ bool CStringDispatch::IsName(int32 iToken)
 		return false;
 	}
 	szText = GetToken(iToken);
-	if (!(((szText[0] >= 'A') && (szText[0] <= 'Z')) || ((szText[0] >= 'a') && (szText[0] <= 'z')) || (szText[0] == '_')))
+	if (!IsAsciiNameStart(szText[0]))
 	{
 		return false;
 	}
@@ -464,7 +458,7 @@ void CStringDispatch::AppendTokens(int32 iFirst, int32 iLast, CChars* pszDest)
 	for (i = iFirst; i <= iLast; i++)
 	{
 		szText = GetToken(i);
-		if (IsStringDispatchWordCharacter(cLast) && IsStringDispatchWordCharacter(szText[0]))
+		if (IsAsciiNameCharacter(cLast) && IsAsciiNameCharacter(szText[0]))
 		{
 			pszDest->Append(' ');
 		}

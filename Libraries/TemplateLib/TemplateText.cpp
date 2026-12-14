@@ -398,7 +398,7 @@ bool CTemplateText::FindSpans(const char* szText, CArrayTemplateSpans* pasDest)
 					for (j = uiEnd; (sz[j] != '$') && (j < psToken->uiEnd); j++)
 					{
 					}
-					for (uiReferenceEnd = j + 1; (uiReferenceEnd < psToken->uiEnd) && (((sz[uiReferenceEnd] >= 'a') && (sz[uiReferenceEnd] <= 'z')) || ((sz[uiReferenceEnd] >= 'A') && (sz[uiReferenceEnd] <= 'Z')) || ((sz[uiReferenceEnd] >= '0') && (sz[uiReferenceEnd] <= '9')) || (sz[uiReferenceEnd] == '_')); uiReferenceEnd++)
+					for (uiReferenceEnd = j + 1; (uiReferenceEnd < psToken->uiEnd) && IsAsciiNameCharacter(sz[uiReferenceEnd]); uiReferenceEnd++)
 					{
 					}
 					AddSpan(pasDest, TS_Reference, j, uiReferenceEnd);

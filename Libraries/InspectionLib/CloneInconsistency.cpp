@@ -318,7 +318,7 @@ bool CCloneInconsistency::IsRenameable(int* piTokens, int32 iIndex)
 	}
 	szText = pcBodies->GetText(iToken);
 	c = szText[0];
-	if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_')))
+	if (!IsAsciiNameStart(c))
 	{
 		return false;
 	}

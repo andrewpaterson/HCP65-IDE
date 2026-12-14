@@ -1384,7 +1384,7 @@ bool CIDESignatures::FindParenthesesName(int* piLine, int* piColumn, int32* piPa
 	}
 	uiPosition--;
 	c = szText[uiPosition];
-	if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_')))
+	if (!IsAsciiNameCharacter(c))
 	{
 		return false;
 	}

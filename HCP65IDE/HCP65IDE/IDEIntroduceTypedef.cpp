@@ -202,7 +202,7 @@ bool CIDEIntroduceTypedef::IsTypeToken(CIDERefactorUnit* pcUnit, int32 iToken)
 	size				i;
 
 	psSource = pcUnit->GetTokeniser()->GetSource(pcUnit->GetTokeniser()->Get((size)iToken));
-	if ((psSource->uiLength > 0) && IsSourceNameChar(psSource->szText[0]))
+	if ((psSource->uiLength > 0) && IsAsciiNameCharacter(psSource->szText[0]))
 	{
 		return true;
 	}
@@ -496,7 +496,7 @@ bool CIDEIntroduceTypedef::IsWrittenType(CIDERefactorUnit* pcUnit, const char* s
 		iDepth += pcUnit->IsToken(iToken, "<") ? 1 : (pcUnit->IsToken(iToken, ">") ? -1 : 0);
 		bType = bType && (iDepth >= 0) && !((iDepth == 0) && pcUnit->IsToken(iToken, ","));
 		psSource = pcUnit->GetTokeniser()->GetSource(pcUnit->GetTokeniser()->Get((size)iToken));
-		bName = bName || ((psSource->uiLength > 0) && IsSourceNameChar(psSource->szText[0]) && !((psSource->szText[0] >= '0') && (psSource->szText[0] <= '9')));
+		bName = bName || ((psSource->uiLength > 0) && IsAsciiNameCharacter(psSource->szText[0]) && !((psSource->szText[0] >= '0') && (psSource->szText[0] <= '9')));
 
 		if (bType && pcUnit->GetTokeniser()->Get((size)iToken)->IsIdentifier())
 		{
@@ -752,7 +752,7 @@ void CIDEIntroduceTypedef::PlaceAtClassTop(CIDERefactorUnit* pcUnit, const char*
 	{
 		i = SkipSourceBlanks(szText, uiAt);
 		if ((strncmp(&szText[i], "public:", 7) == 0) || (strncmp(&szText[i], "protected:", 10) == 0) || (strncmp(&szText[i], "private:", 8) == 0) ||
-			((strncmp(&szText[i], "typedef", 7) == 0) && !IsSourceNameChar(szText[i + 7])))
+			((strncmp(&szText[i], "typedef", 7) == 0) && !IsAsciiNameCharacter(szText[i + 7])))
 		{
 			uiAt = FindIDENextLine(szText, i);
 		}
@@ -912,7 +912,7 @@ void CIDEIntroduceTypedef::AddReplacement(CIDETextEdits* pcEdits, const char* sz
 	for (uiRunEnd = uiStars; szText[uiRunEnd] == '\t'; uiRunEnd++)
 	{
 	}
-	if (IsSourceNameChar(szText[uiEnd]))
+	if (IsAsciiNameCharacter(szText[uiEnd]))
 	{
 		szLine.Append(' ');
 	}

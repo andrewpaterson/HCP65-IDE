@@ -65,7 +65,7 @@ static bool IsIDEWordBefore(const char* szText, size uiEnd, const char* szWord)
 	size	uiLength;
 
 	uiLength = strlen(szWord);
-	return (uiEnd >= uiLength) && (strncmp(&szText[uiEnd - uiLength], szWord, uiLength) == 0) && ((uiEnd == uiLength) || !IsSourceNameChar(szText[uiEnd - uiLength - 1]));
+	return (uiEnd >= uiLength) && (strncmp(&szText[uiEnd - uiLength], szWord, uiLength) == 0) && ((uiEnd == uiLength) || !IsAsciiNameCharacter(szText[uiEnd - uiLength - 1]));
 }
 
 

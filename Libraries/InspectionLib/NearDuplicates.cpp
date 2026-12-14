@@ -632,7 +632,7 @@ bool CNearDuplicates::IsName(int32 iToken)
 	}
 	szText = mpcBodies->GetText(iToken);
 	c = szText[0];
-	return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_');
+	return IsAsciiNameStart(c);
 }
 
 

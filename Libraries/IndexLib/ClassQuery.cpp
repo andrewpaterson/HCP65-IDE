@@ -148,7 +148,7 @@ bool IsClassQueryIntegerType(const char* szType)
 		uiEnd--;
 	}
 	uiStart = uiEnd;
-	while ((uiStart > 0) && IsSourceNameChar(szType[uiStart - 1]))
+	while ((uiStart > 0) && IsAsciiNameCharacter(szType[uiStart - 1]))
 	{
 		uiStart--;
 	}
@@ -505,7 +505,7 @@ void CClassQuery::ReadComment(const char* szText, int32 iLine, CChars* pszDest)
 	{
 		uiPrevious = FindSourceLineStart(szText, uiLine - 1);
 		uiAt = SkipSourceBlanks(szText, uiPrevious);
-		if ((strncmp(&szText[uiAt], "template", 8) == 0) && !IsSourceNameChar(szText[uiAt + 8]))
+		if ((strncmp(&szText[uiAt], "template", 8) == 0) && !IsAsciiNameCharacter(szText[uiAt + 8]))
 		{
 			uiLine = uiPrevious;
 		}
@@ -555,7 +555,7 @@ void CClassQuery::ReadFieldType(const char* szText, SCPPIndexLocation* psLocatio
 			{
 				uiEnd--;
 			}
-			while ((uiEnd > uiAt) && IsSourceNameChar(szText[uiEnd - 1]))
+			while ((uiEnd > uiAt) && IsAsciiNameCharacter(szText[uiEnd - 1]))
 			{
 				uiEnd--;
 			}

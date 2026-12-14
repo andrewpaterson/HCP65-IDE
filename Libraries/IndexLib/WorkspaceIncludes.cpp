@@ -470,7 +470,7 @@ size CWrittenNames::Find(const char* szUser, const char* szText, CArrayWorkspace
 			i = uiSkipped;
 			continue;
 		}
-		if (!IsSourceNameChar(szText[i]))
+		if (!IsAsciiNameCharacter(szText[i]))
 		{
 			i++;
 			continue;
@@ -478,13 +478,13 @@ size CWrittenNames::Find(const char* szUser, const char* szText, CArrayWorkspace
 		if ((szText[i] >= '0') && (szText[i] <= '9'))
 		{
 			//A number's digits and letters are no name (0x1F, 10u).
-			for (i++; (i < uiLength) && IsSourceNameChar(szText[i]); i++)
+			for (i++; (i < uiLength) && IsAsciiNameCharacter(szText[i]); i++)
 			{
 			}
 			continue;
 		}
 		uiStart = i;
-		for (i++; (i < uiLength) && IsSourceNameChar(szText[i]); i++)
+		for (i++; (i < uiLength) && IsAsciiNameCharacter(szText[i]); i++)
 		{
 		}
 		cWords.FindOrAddIndex(&szText[uiStart], i - uiStart, &bAdded);
@@ -730,7 +730,7 @@ void CWorkspaceIndex::FindWrittenNamesHeld(CWrittenNames* pcDest)
 				uiStart = j + 2;
 			}
 		}
-		if ((uiStart >= uiEnd) || !IsSourceNameChar(szKey[uiStart]) || (strncmp(&szKey[uiStart], "operator", 8) == 0))
+		if ((uiStart >= uiEnd) || !IsAsciiNameCharacter(szKey[uiStart]) || (strncmp(&szKey[uiStart], "operator", 8) == 0))
 		{
 			continue;
 		}
@@ -1016,10 +1016,10 @@ size CWorkspaceIndex::FindIncludesInProject(size uiProject, const char* szFileNa
 		else if ((uiDirectives == 2) && (uiGuard != 0) && (uiDirective == 6) && (strncmp(&szText[uiName], "define", 6) == 0))
 		{
 			//The guard's #define: the same name as its #ifndef.
-			for (uiLength = 0; IsSourceNameChar(szText[uiGuard + uiLength]) && (szText[uiGuard + uiLength] == szText[uiAfter + uiLength]); uiLength++)
+			for (uiLength = 0; IsAsciiNameCharacter(szText[uiGuard + uiLength]) && (szText[uiGuard + uiLength] == szText[uiAfter + uiLength]); uiLength++)
 			{
 			}
-			if (!IsSourceNameChar(szText[uiGuard + uiLength]) && !IsSourceNameChar(szText[uiAfter + uiLength]))
+			if (!IsAsciiNameCharacter(szText[uiGuard + uiLength]) && !IsAsciiNameCharacter(szText[uiAfter + uiLength]))
 			{
 				iGuardDepth = 1;
 			}
@@ -1683,7 +1683,7 @@ bool CIncludeGraph::FindUsedMacro(int iInclude, const char* szText, CChars* pszD
 					continue;
 				}
 				szName.Init();
-				for (j = uiAfter; IsSourceNameChar(szFile[j]); j++)
+				for (j = uiAfter; IsAsciiNameCharacter(szFile[j]); j++)
 				{
 					szName.Append(szFile[j]);
 				}
@@ -1748,7 +1748,7 @@ void CIncludeGraph::FindUsedMacroBodies(CArrayInt* paiFiles, const char* szText,
 						continue;
 					}
 					szName.Init();
-					for (j = uiAfter; IsSourceNameChar(szFile[j]); j++)
+					for (j = uiAfter; IsAsciiNameCharacter(szFile[j]); j++)
 					{
 						szName.Append(szFile[j]);
 					}

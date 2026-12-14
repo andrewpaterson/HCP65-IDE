@@ -399,7 +399,7 @@ void CIDEEditorTab::ShowProblemMarks(bool bWarnings, ARGB32 sColour)
 		for (uiEnd = uiStart; uiEnd < uiLineEnd; uiEnd++)
 		{
 			c = szText[uiEnd];
-			if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_')))
+			if (!IsAsciiNameCharacter(c))
 			{
 				break;
 			}

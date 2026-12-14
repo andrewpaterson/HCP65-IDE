@@ -89,18 +89,18 @@ void FindIDEWords(const char* szText, size uiStart, size uiEnd, const char* szNa
 
 	for (i = uiStart; i + uiNameLength <= uiEnd; i++)
 	{
-		if ((i != 0) && IsSourceNameChar(szText[i - 1]))
+		if ((i != 0) && IsAsciiNameCharacter(szText[i - 1]))
 		{
 			continue;
 		}
-		if ((szText[i] == szName[0]) && (strncmp(&szText[i], szName, uiNameLength) == 0) && !IsSourceNameChar(szText[i + uiNameLength]))
+		if ((szText[i] == szName[0]) && (strncmp(&szText[i], szName, uiNameLength) == 0) && !IsAsciiNameCharacter(szText[i + uiNameLength]))
 		{
 			AddIDEOccurrence(psLines, i, bComment, pasDest);
 			i += uiNameLength - 1;
 		}
-		else if (bLayout && IsSourceNameChar(szText[i]))
+		else if (bLayout && IsAsciiNameCharacter(szText[i]))
 		{
-			for (j = i; (j < uiEnd) && IsSourceNameChar(szText[j]); j++)
+			for (j = i; (j < uiEnd) && IsAsciiNameCharacter(szText[j]); j++)
 			{
 			}
 			if ((j - i == 7 + uiNameLength) && (strncmp(&szText[i], "SIZEOF_", 7) == 0) && (strncmp(&szText[i + 7], szName, uiNameLength) == 0))
@@ -198,7 +198,7 @@ void FindIDECppOccurrences(const char* szText, size uiLength, const char* szName
 			//A number, with its suffix, exponent sign and digit separators.
 			for (j = i + 1; j < uiLength; j++)
 			{
-				if (IsSourceNameChar(szText[j]) || (szText[j] == '.') || ((szText[j] == '\'') && (j + 1 < uiLength) && IsSourceNameChar(szText[j + 1])))
+				if (IsAsciiNameCharacter(szText[j]) || (szText[j] == '.') || ((szText[j] == '\'') && (j + 1 < uiLength) && IsAsciiNameCharacter(szText[j + 1])))
 				{
 					continue;
 				}
@@ -210,9 +210,9 @@ void FindIDECppOccurrences(const char* szText, size uiLength, const char* szName
 			}
 			i = j;
 		}
-		else if (IsSourceNameChar(c))
+		else if (IsAsciiNameCharacter(c))
 		{
-			for (j = i + 1; (j < uiLength) && IsSourceNameChar(szText[j]); j++)
+			for (j = i + 1; (j < uiLength) && IsAsciiNameCharacter(szText[j]); j++)
 			{
 			}
 			if ((j < uiLength) && (szText[j] == '"') && (szText[j - 1] == 'R') &&

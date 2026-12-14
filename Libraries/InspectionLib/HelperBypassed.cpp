@@ -49,7 +49,7 @@ static bool IsHelperName(const char* szText)
 	char				c;
 
 	c = szText[0];
-	if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_')))
+	if (!IsAsciiNameStart(c))
 	{
 		return false;
 	}

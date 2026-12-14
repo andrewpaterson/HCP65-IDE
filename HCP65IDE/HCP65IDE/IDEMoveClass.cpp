@@ -661,7 +661,7 @@ bool CIDEMoveClass::FindProblem(SIDEClassMove* psMove, const char* szStem, CChar
 	bProblem = (szStem[0] == '\0');
 	for (i = 0; szStem[i] != '\0'; i++)
 	{
-		bProblem = bProblem || !(IsSourceNameChar(szStem[i]) || (szStem[i] == '-'));
+		bProblem = bProblem || !(IsAsciiNameCharacter(szStem[i]) || (szStem[i] == '-'));
 	}
 	if (bProblem)
 	{
@@ -1345,7 +1345,7 @@ void CIDEMoveClass::AddToListFiles(const char* szBeside, const char* szNewName)
 				break;
 			}
 			uiAt = (size)(szFound - szText.Text());
-			if (((uiAt > 0) && IsSourceNameChar(szText.Text()[uiAt - 1])) || IsSourceNameChar(szText.Text()[uiAt + uiOldLength]))
+			if (((uiAt > 0) && IsAsciiNameCharacter(szText.Text()[uiAt - 1])) || IsAsciiNameCharacter(szText.Text()[uiAt + uiOldLength]))
 			{
 				uiAt += uiOldLength;
 				continue;
@@ -3388,7 +3388,7 @@ bool CIDEMoveClass::FindCopyProblem(SIDEClassMove* psMove, const char* szNewName
 	bName = (szNewName[0] != '\0') && !((szNewName[0] >= '0') && (szNewName[0] <= '9'));
 	for (i = 0; szNewName[i] != '\0'; i++)
 	{
-		bName = bName && IsSourceNameChar(szNewName[i]);
+		bName = bName && IsAsciiNameCharacter(szNewName[i]);
 	}
 	if (!bName)
 	{

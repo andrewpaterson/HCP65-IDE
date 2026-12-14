@@ -590,7 +590,7 @@ size CIDECompletion::AddSymbols(CArrayIDEScopeSymbols* pasSymbols, bool bMembers
 			//Not written by name: a constructor (named as its class is), a destructor, an operator.
 			szClass.Init();
 			GetIDESymbolName(psSymbol->szScope.Text(), &szClass);
-			bUnnamed = szClass.Equals(psSymbol->szName) || (psSymbol->szName.Text()[0] == '~') || ((strncmp(psSymbol->szName.Text(), "operator", 8) == 0) && !IsSourceNameChar(psSymbol->szName.Text()[8]));
+			bUnnamed = szClass.Equals(psSymbol->szName) || (psSymbol->szName.Text()[0] == '~') || ((strncmp(psSymbol->szName.Text(), "operator", 8) == 0) && !IsAsciiNameCharacter(psSymbol->szName.Text()[8]));
 			szClass.Kill();
 			if (bUnnamed)
 			{

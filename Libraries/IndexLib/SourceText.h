@@ -57,7 +57,6 @@ struct SSourceIncludeGuard
 //What the IDE's and the Analyse command's scanners ask of a file's text that isn't preprocessed: names, directives,
 //and the comments and literals to step over (moved from the IDE's IDEText so the include checks read #includes as
 //Optimise #includes does).
-bool			IsSourceNameChar(char c);
 size			FindSourceNameStart(const char* szText, size uiAt);
 bool			IsSourceCharacterStart(const char* szText, size uiAt);
 int				SkipSourceNonCode(const char* szText, size uiLength, size* pui);

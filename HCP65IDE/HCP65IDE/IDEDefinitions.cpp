@@ -473,7 +473,7 @@ void CIDEDefinitions::AppendBanner(const char* szText, size uiDefinition, CChars
 		bSaysNothing = (uiEnd > uiStart);
 		for (i = uiStart; bSaysNothing && (i < uiEnd); i++)
 		{
-			bSaysNothing = !IsSourceNameChar(szText[i]);
+			bSaysNothing = !IsAsciiNameCharacter(szText[i]);
 		}
 	}
 	if (bSaysNothing)
@@ -827,7 +827,7 @@ bool CIDEDefinitions::IsNamespaceType(const char* szNamespace, const char* szTyp
 	size	uiEnd;
 	bool	bResult;
 
-	for (uiStart = 0; (szType[uiStart] != '\0') && !IsSourceNameChar(szType[uiStart]); uiStart++)
+	for (uiStart = 0; (szType[uiStart] != '\0') && !IsAsciiNameCharacter(szType[uiStart]); uiStart++)
 	{
 	}
 	if (StartsWithIDEWord(&szType[uiStart], "const"))
@@ -1717,7 +1717,7 @@ bool CIDEDefinitions::FindUndeclaredDefinition(SIDEFunction* psFunction, CIDEFil
 		}
 		for (szFound = strstr(szText, szWritten.Text()); szFound; szFound = strstr(szFound + 1, szWritten.Text()))
 		{
-			if (((szFound > szText) && IsSourceNameChar(szFound[-1])) || IsSourceNameChar(szFound[szWritten.Length()]))
+			if (((szFound > szText) && IsAsciiNameCharacter(szFound[-1])) || IsAsciiNameCharacter(szFound[szWritten.Length()]))
 			{
 				continue;
 			}

@@ -25,16 +25,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ThreadModel.h"
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsThreadModelIdentifierChar(char c)
-{
-	return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_');
-}
-
-
 //The pool classes by name: CWorkerThreadJobs and CSerialJobs are CJobs' derived classes.
 static const char* gaszThreadModelPoolClasses[] =
 {
@@ -56,7 +46,7 @@ static bool HasThreadModelIdentifier(const char* szText, const char* szName)
 	uiName = strlen(szName);
 	for (sz = strstr(szText, szName); sz != NULL; sz = strstr(sz + 1, szName))
 	{
-		if (((sz == szText) || !IsThreadModelIdentifierChar(sz[-1])) && !IsThreadModelIdentifierChar(sz[uiName]))
+		if (((sz == szText) || !IsAsciiNameCharacter(sz[-1])) && !IsAsciiNameCharacter(sz[uiName]))
 		{
 			return true;
 		}

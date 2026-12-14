@@ -1711,7 +1711,7 @@ bool CIDERefactorUnit::AppendDeclaredTypeOf(CCPPSyntaxDeclSpecifiers* pcSpecifie
 				return false;
 			}
 		}
-		if (!szSpecifiers.Empty() && (IsSourceNameChar(szSpecifiers.Text()[szSpecifiers.Length() - 1]) && IsSourceNameChar(psSource->szText[0])))
+		if (!szSpecifiers.Empty() && (IsAsciiNameCharacter(szSpecifiers.Text()[szSpecifiers.Length() - 1]) && IsAsciiNameCharacter(psSource->szText[0])))
 		{
 			szSpecifiers.Append(' ');
 		}

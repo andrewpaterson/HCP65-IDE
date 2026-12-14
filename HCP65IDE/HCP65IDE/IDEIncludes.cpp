@@ -528,7 +528,7 @@ static bool IsIDELineOf(const char* szText, size uiLine, const char* szWord, siz
 		uiLine = SkipSourceBlanks(szText, uiLine + 1);
 	}
 	uiLength = strlen(szWord);
-	if ((strncmp(&szText[uiLine], szWord, uiLength) != 0) || IsSourceNameChar(szText[uiLine + uiLength]))
+	if ((strncmp(&szText[uiLine], szWord, uiLength) != 0) || IsAsciiNameCharacter(szText[uiLine + uiLength]))
 	{
 		return false;
 	}
@@ -699,11 +699,11 @@ bool CIDEIncludes::AppendForwardDeclaration(const char* szKey, const char* szDec
 			//The word before its name.
 			uiAt = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
 			uiAt = SkipIDEBlanksBack(szText, uiAt);
-			if ((uiAt >= 5) && (strncmp(&szText[uiAt - 5], "class", 5) == 0) && ((uiAt == 5) || !IsSourceNameChar(szText[uiAt - 6])))
+			if ((uiAt >= 5) && (strncmp(&szText[uiAt - 5], "class", 5) == 0) && ((uiAt == 5) || !IsAsciiNameCharacter(szText[uiAt - 6])))
 			{
 				szWord = "class";
 			}
-			else if ((uiAt >= 6) && (strncmp(&szText[uiAt - 6], "struct", 6) == 0) && ((uiAt == 6) || !IsSourceNameChar(szText[uiAt - 7])))
+			else if ((uiAt >= 6) && (strncmp(&szText[uiAt - 6], "struct", 6) == 0) && ((uiAt == 6) || !IsAsciiNameCharacter(szText[uiAt - 7])))
 			{
 				szWord = "struct";
 			}

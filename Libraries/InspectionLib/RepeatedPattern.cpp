@@ -174,7 +174,7 @@ void CRepeatedPattern::AddCalls(size uiBody)
 		}
 		szText = mpcBodies->GetText(iToken);
 		c = szText[0];
-		if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_')) || IsCPPKeyword(szText, strlen(szText), false) || ((strlen(szText) >= 9) && (memcmp(szText, "__builtin", 9) == 0)) || IsToString(szText))
+		if (!IsAsciiNameStart(c) || IsCPPKeyword(szText, strlen(szText), false) || ((strlen(szText) >= 9) && (memcmp(szText, "__builtin", 9) == 0)) || IsToString(szText))
 		{
 			continue;
 		}

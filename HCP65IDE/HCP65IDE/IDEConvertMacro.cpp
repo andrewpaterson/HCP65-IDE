@@ -561,7 +561,7 @@ void CIDEConvertMacro::FindUses(const char* szName, SIDEMacro* psDest, size* pui
 			continue;
 		}
 		uiPlace = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
-		if ((uiPlace + uiNameLength > uiLength) || (strncmp(&szText[uiPlace], szName, uiNameLength) != 0) || IsSourceNameChar(szText[uiPlace + uiNameLength]))
+		if ((uiPlace + uiNameLength > uiLength) || (strncmp(&szText[uiPlace], szName, uiNameLength) != 0) || IsAsciiNameCharacter(szText[uiPlace + uiNameLength]))
 		{
 			//The file has changed since it was indexed.
 			continue;
@@ -730,7 +730,7 @@ bool CIDEConvertMacro::FindDefine(const char* szName, SIDELocation* psDest)
 				for (szFound = strstr(szText, szName); szFound && !mbDefineFound; szFound = strstr(szFound + uiNameLength, szName))
 				{
 					uiAt = (size)(szFound - szText);
-					if (IsSourceNameChar(szText[uiAt + uiNameLength]) || (uiAt < 8))
+					if (IsAsciiNameCharacter(szText[uiAt + uiNameLength]) || (uiAt < 8))
 					{
 						continue;
 					}
@@ -1223,9 +1223,9 @@ static bool NextIDEBodyToken(const char* szBody, size* puiAt, CChars* pszToken)
 	{
 		uiEnd = SkipIDELiteral(szBody, p);
 	}
-	else if (IsSourceNameChar(szBody[p]))
+	else if (IsAsciiNameCharacter(szBody[p]))
 	{
-		for (; IsSourceNameChar(szBody[uiEnd]) || (szBody[uiEnd] == '.') || ((szBody[uiEnd] == '\'') && IsSourceNameChar(szBody[uiEnd + 1])); uiEnd++)
+		for (; IsAsciiNameCharacter(szBody[uiEnd]) || (szBody[uiEnd] == '.') || ((szBody[uiEnd] == '\'') && IsAsciiNameCharacter(szBody[uiEnd + 1])); uiEnd++)
 		{
 		}
 		if (!((szBody[p] >= '0') && (szBody[p] <= '9')))
@@ -2119,7 +2119,7 @@ void CIDEConvertMacro::AppendExpansion(SIDEMacro* psMacro, CArrayChars* paszArgu
 			bString = true;
 			continue;
 		}
-		else if (IsSourceNameChar(szBody[p]) && !((szBody[p] >= '0') && (szBody[p] <= '9')))
+		else if (IsAsciiNameCharacter(szBody[p]) && !((szBody[p] >= '0') && (szBody[p] <= '9')))
 		{
 			uiNext = FindIDENameEnd(szBody, uiNext);
 			szWord.Init();
@@ -2158,10 +2158,10 @@ void CIDEConvertMacro::AppendExpansion(SIDEMacro* psMacro, CArrayChars* paszArgu
 			}
 			szWord.Kill();
 		}
-		else if (IsSourceNameChar(szBody[p]))
+		else if (IsAsciiNameCharacter(szBody[p]))
 		{
 			//A number: its letters aren't names, and a ' between its digits is a separator (1'000).
-			for (; IsSourceNameChar(szBody[uiNext]) || (szBody[uiNext] == '.') || ((szBody[uiNext] == '\'') && IsSourceNameChar(szBody[uiNext + 1])); uiNext++)
+			for (; IsAsciiNameCharacter(szBody[uiNext]) || (szBody[uiNext] == '.') || ((szBody[uiNext] == '\'') && IsAsciiNameCharacter(szBody[uiNext + 1])); uiNext++)
 			{
 			}
 			pszDest->AppendSubString(szBody, p, uiNext);
@@ -2204,7 +2204,7 @@ void CIDEConvertMacro::AppendExpanded(SIDEMacro* psMacro, const char* szText, CC
 			pszDest->AppendSubString(szText, p, uiNext);
 			continue;
 		}
-		if (!IsSourceNameChar(szText[p]))
+		if (!IsAsciiNameCharacter(szText[p]))
 		{
 			pszDest->Append(szText[p]);
 			continue;

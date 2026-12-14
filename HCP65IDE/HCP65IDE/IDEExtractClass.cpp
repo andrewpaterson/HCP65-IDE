@@ -438,7 +438,7 @@ bool CIDEExtractClass::NamesParameters(SIDEMembersMove* psMove, CIDEFileEdits* p
 		{
 			for (szFound = strstr(szMoved.Text(), aszNames.GetText(j)); szFound && !bNames; szFound = strstr(szFound + 1, aszNames.GetText(j)))
 			{
-				bNames = ((szFound == szMoved.Text()) || !IsSourceNameChar(szFound[-1])) && !IsSourceNameChar(szFound[aszNames.Get(j)->Length()]);
+				bNames = ((szFound == szMoved.Text()) || !IsAsciiNameCharacter(szFound[-1])) && !IsAsciiNameCharacter(szFound[aszNames.Get(j)->Length()]);
 			}
 		}
 		szMoved.Kill();

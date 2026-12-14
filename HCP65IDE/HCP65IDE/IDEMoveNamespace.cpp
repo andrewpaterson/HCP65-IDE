@@ -1961,7 +1961,7 @@ size CIDEMoveNamespace::FindNeighbourBlock(const char* szText, size uiStart, siz
 	{
 	}
 	uiAt = uiLine + FindIndent(szText, uiLine);
-	if ((strncmp(&szText[uiAt], szOpen.Text(), szOpen.Length()) == 0) && !IsSourceNameChar(szText[uiAt + szOpen.Length()]))
+	if ((strncmp(&szText[uiAt], szOpen.Text(), szOpen.Length()) == 0) && !IsAsciiNameCharacter(szText[uiAt + szOpen.Length()]))
 	{
 		uiLine = FindIDENextLine(szText, uiLine);
 		if (szText[uiLine + FindIndent(szText, uiLine)] == '{')
@@ -1996,7 +1996,7 @@ size CIDEMoveNamespace::FindNeighbourBlock(const char* szText, size uiStart, siz
 				//The namespace's line, before its { line: none if the { is on the file's first line (CleanupPlan3 R10).
 				uiAt = FindSourceLineStart(szText, FindSourceLineStart(szText, uiAt) - 1);
 				uiAt += FindIndent(szText, uiAt);
-				if ((strncmp(&szText[uiAt], szOpen.Text(), szOpen.Length()) == 0) && !IsSourceNameChar(szText[uiAt + szOpen.Length()]))
+				if ((strncmp(&szText[uiAt], szOpen.Text(), szOpen.Length()) == 0) && !IsAsciiNameCharacter(szText[uiAt + szOpen.Length()]))
 				{
 					szOpen.Kill();
 					return uiBrace;

@@ -829,11 +829,11 @@ void CIDEMoveMembers::AddForwardDeclarations(SIDEMoveClass* psClass, const char*
 	for (szFrom = szDeclaration; *szFrom != '\0'; szFrom = szEnd)
 	{
 		szEnd = szFrom + 1;
-		if (!IsSourceNameChar(*szFrom))
+		if (!IsAsciiNameCharacter(*szFrom))
 		{
 			continue;
 		}
-		for (; IsSourceNameChar(*szEnd); szEnd++)
+		for (; IsAsciiNameCharacter(*szEnd); szEnd++)
 		{
 		}
 		if (((*szFrom >= '0') && (*szFrom <= '9')) || ((szFrom - szDeclaration >= 2) && (szFrom[-1] == ':') && (szFrom[-2] == ':')))

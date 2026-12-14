@@ -199,7 +199,7 @@ static bool IsIDELabelStart(const char* szText, size uiBoundary, size uiColon)
 	for (i = 0; i < 5; i++)
 	{
 		uiLength = strlen(aszWords[i]);
-		if ((uiBoundary + uiLength <= uiColon) && (memcmp(&szText[uiBoundary], aszWords[i], uiLength) == 0) && !IsSourceNameChar(szText[uiBoundary + uiLength]))
+		if ((uiBoundary + uiLength <= uiColon) && (memcmp(&szText[uiBoundary], aszWords[i], uiLength) == 0) && !IsAsciiNameCharacter(szText[uiBoundary + uiLength]))
 		{
 			return true;
 		}
@@ -1062,7 +1062,7 @@ void AppendIDEDeclaredType(SIDESymbolInfo* psInfo, CChars* pszDest)
 		if (bFound)
 		{
 			uiEnd -= 2;
-			while ((uiEnd > 0) && IsSourceNameChar(szDeclaration[uiEnd - 1]))
+			while ((uiEnd > 0) && IsAsciiNameCharacter(szDeclaration[uiEnd - 1]))
 			{
 				uiEnd--;
 			}
@@ -1131,11 +1131,11 @@ bool FindIDENameAt(const char* szText, size uiPosition, size* puiStart, size* pu
 
 	uiStart = uiPosition;
 	uiEnd = uiPosition;
-	while (IsSourceNameChar(szText[uiEnd]))
+	while (IsAsciiNameCharacter(szText[uiEnd]))
 	{
 		uiEnd++;
 	}
-	while ((uiStart > 0) && IsSourceNameChar(szText[uiStart - 1]))
+	while ((uiStart > 0) && IsAsciiNameCharacter(szText[uiStart - 1]))
 	{
 		uiStart--;
 	}
@@ -1266,7 +1266,7 @@ bool FindIDECall(const char* szText, size uiCaret, size* puiNameStart, size* pui
 			}
 		}
 		uiName = uiEnd;
-		while ((uiName > uiStart) && IsSourceNameChar(szText[uiName - 1]))
+		while ((uiName > uiStart) && IsAsciiNameCharacter(szText[uiName - 1]))
 		{
 			uiName--;
 		}

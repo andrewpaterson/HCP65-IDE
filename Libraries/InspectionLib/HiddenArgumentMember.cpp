@@ -357,7 +357,7 @@ int32 CHiddenArgumentMember::MatchMember(SCPPIndexBody* psBody, int32 iFirst, in
 	for (i = iFirst; i < iLast; i += 2)
 	{
 		szToken = GetToken(psBody, i);
-		if (!((szToken[0] == '_') || ((szToken[0] >= 'a') && (szToken[0] <= 'z')) || ((szToken[0] >= 'A') && (szToken[0] <= 'Z'))))
+		if (!IsAsciiNameStart(szToken[0]))
 		{
 			return -1;
 		}
@@ -409,7 +409,7 @@ bool CHiddenArgumentMember::HasCall(SCPPIndexBody* psBody, int32 iFirst, int32 i
 	for (i = iFirst; i < iLast; i++)
 	{
 		szToken = GetToken(psBody, i);
-		if ((strcmp(GetToken(psBody, i + 1), "(") != 0) || !((szToken[0] == '_') || ((szToken[0] >= 'a') && (szToken[0] <= 'z')) || ((szToken[0] >= 'A') && (szToken[0] <= 'Z'))))
+		if ((strcmp(GetToken(psBody, i + 1), "(") != 0) || !IsAsciiNameStart(szToken[0]))
 		{
 			continue;
 		}

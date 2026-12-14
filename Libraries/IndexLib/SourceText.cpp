@@ -27,23 +27,13 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsSourceNameChar(char c)
-{
-	return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_');
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The start of the name (letters, digits and underscores) that ends at
 // uiAt; uiAt if there is none.
 //
 //////////////////////////////////////////////////////////////////////////
 size FindSourceNameStart(const char* szText, size uiAt)
 {
-	while ((uiAt > 0) && IsSourceNameChar(szText[uiAt - 1]))
+	while ((uiAt > 0) && IsAsciiNameCharacter(szText[uiAt - 1]))
 	{
 		uiAt--;
 	}
@@ -84,7 +74,7 @@ static bool IsSourceLiteralPrefix(const char* szText, size uiAt, bool bRaw)
 //////////////////////////////////////////////////////////////////////////
 bool IsSourceCharacterStart(const char* szText, size uiAt)
 {
-	return (uiAt == 0) || !IsSourceNameChar(szText[uiAt - 1]) || IsSourceLiteralPrefix(szText, uiAt, false);
+	return (uiAt == 0) || !IsAsciiNameCharacter(szText[uiAt - 1]) || IsSourceLiteralPrefix(szText, uiAt, false);
 }
 
 
@@ -133,7 +123,7 @@ int SkipSourceNonCode(const char* szText, size uiLength, size* pui)
 	{
 		return SOURCE_SKIPPED_NOTHING;
 	}
-	if ((szText[i] == '"') && (i > 0) && IsSourceNameChar(szText[i - 1]) && IsSourceLiteralPrefix(szText, i, true))
+	if ((szText[i] == '"') && (i > 0) && IsAsciiNameCharacter(szText[i - 1]) && IsSourceLiteralPrefix(szText, i, true))
 	{
 		uiDelimiter = i + 1;
 		for (i = uiDelimiter; (i < uiLength) && (szText[i] != '(') && (i - uiDelimiter < 16); i++)
@@ -307,7 +297,7 @@ bool FindSourceIncludeGuard(const char* szText, size uiAt, SSourceIncludeGuard* 
 	{
 		return false;
 	}
-	for (uiLength = 0; IsSourceNameChar(szText[uiAfter + uiLength]); uiLength++)
+	for (uiLength = 0; IsAsciiNameCharacter(szText[uiAfter + uiLength]); uiLength++)
 	{
 	}
 	if (uiLength == 0)
@@ -327,7 +317,7 @@ bool FindSourceIncludeGuard(const char* szText, size uiAt, SSourceIncludeGuard* 
 		uiAt++;
 	}
 	if ((FindSourceDirective(szText, uiAt, &uiName, &uiAfter) != 6) || (strncmp(&szText[uiName], "define", 6) != 0) ||
-		(strncmp(&szText[uiAfter], &szText[sGuard.uiName], uiLength) != 0) || IsSourceNameChar(szText[uiAfter + uiLength]))
+		(strncmp(&szText[uiAfter], &szText[sGuard.uiName], uiLength) != 0) || IsAsciiNameCharacter(szText[uiAfter + uiLength]))
 	{
 		return false;
 	}
@@ -442,7 +432,7 @@ bool HasSourceWord(const char* szText, const char* szName)
 	uiLength = strlen(szName);
 	for (szFound = strstr(szText, szName); szFound; szFound = strstr(szFound + 1, szName))
 	{
-		if (((szFound == szText) || !IsSourceNameChar(szFound[-1])) && !IsSourceNameChar(szFound[uiLength]))
+		if (((szFound == szText) || !IsAsciiNameCharacter(szFound[-1])) && !IsAsciiNameCharacter(szFound[uiLength]))
 		{
 			return true;
 		}

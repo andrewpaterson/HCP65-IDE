@@ -23,16 +23,6 @@ along with Codaphela TemplateLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsTemplateNameChar(char c)
-{
-	return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_');
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A name's words with an underscore between them, in capitals or not.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -56,7 +46,7 @@ static char* AppendTemplateSnakeCase(const char* szText, bool bUpper, CChars* ps
 		{
 			pszDest->Append('_');
 		}
-		if (!IsTemplateNameChar(c))
+		if (!IsAsciiNameCharacter(c))
 		{
 			pszDest->Append('_');
 		}

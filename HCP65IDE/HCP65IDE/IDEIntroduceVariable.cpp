@@ -1028,7 +1028,7 @@ void CIDEIntroduceVariable::SuggestName(CIDERefactorUnit* pcUnit, CCPPSyntax* pc
 	for (i = pcExpression->miLastToken; i >= pcExpression->miFirstToken; i--)
 	{
 		psSource = pcUnit->GetTokeniser()->GetSource(pcUnit->GetTokeniser()->Get((size)i));
-		if ((psSource->uiLength > 0) && (IsSourceNameChar(psSource->szText[0]) && !((psSource->szText[0] >= '0') && (psSource->szText[0] <= '9'))) && pcUnit->GetTokeniser()->Get((size)i)->IsIdentifier())
+		if ((psSource->uiLength > 0) && (IsAsciiNameCharacter(psSource->szText[0]) && !((psSource->szText[0] >= '0') && (psSource->szText[0] <= '9'))) && pcUnit->GetTokeniser()->Get((size)i)->IsIdentifier())
 		{
 			szBase.Append(psSource->szText, psSource->uiLength);
 			break;
@@ -1630,7 +1630,7 @@ static bool IsIDETemplateClose(const char* szText, size uiAt)
 			if (iDepth == 0)
 			{
 				uiBefore = SkipIDEBlanksBack(szText, uiAt);
-				return (uiBefore > 0) && IsSourceNameChar(szText[uiBefore - 1]);
+				return (uiBefore > 0) && IsAsciiNameCharacter(szText[uiBefore - 1]);
 			}
 		}
 		else if ((szText[uiAt] == ';') || (szText[uiAt] == '{') || (szText[uiAt] == '}') || (szText[uiAt] == '\n'))
@@ -1663,7 +1663,7 @@ static void WidenIDEToBrackets(const char* szText, size* puiStart, size* puiEnd)
 		return;
 	}
 	uiBefore = SkipIDEBlanksBack(szText, *puiStart - 1);
-	if ((uiBefore > 0) && IsSourceNameChar(szText[uiBefore - 1]))
+	if ((uiBefore > 0) && IsAsciiNameCharacter(szText[uiBefore - 1]))
 	{
 		//Only after return: a name before the brackets makes them a call's, or an if's or a while's.
 		uiWord = FindSourceNameStart(szText, uiBefore);
@@ -2110,7 +2110,7 @@ static bool HasIDEArgumentEffects(const char* szArgument)
 
 	for (i = 0; szArgument[i] != '\0'; i++)
 	{
-		if ((szArgument[i] == '(') && (i > 0) && (IsSourceNameChar(szArgument[i - 1]) || (szArgument[i - 1] == ')') || (szArgument[i - 1] == ' ')))
+		if ((szArgument[i] == '(') && (i > 0) && (IsAsciiNameCharacter(szArgument[i - 1]) || (szArgument[i - 1] == ')') || (szArgument[i - 1] == ' ')))
 		{
 			return true;
 		}

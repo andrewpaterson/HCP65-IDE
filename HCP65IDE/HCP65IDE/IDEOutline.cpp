@@ -70,11 +70,11 @@ void AppendIDETokens(CCPPTokeniser* pcTokeniser, int32 iFirstToken, int32 iLastT
 		{
 			cLast = pszDest->Text()[pszDest->Length() - 1];
 			cFirst = psSource->szText[0];
-			if ((IsSourceNameChar(cLast) && IsSourceNameChar(cFirst)) || (cLast == ','))
+			if ((IsAsciiNameCharacter(cLast) && IsAsciiNameCharacter(cFirst)) || (cLast == ','))
 			{
 				pszDest->Append(' ');
 			}
-			else if (bDeclaration && IsSourceNameChar(cFirst) && ((cLast == ')') || (cLast == '*') || (cLast == '&') || (cLast == '>')))
+			else if (bDeclaration && IsAsciiNameCharacter(cFirst) && ((cLast == ')') || (cLast == '*') || (cLast == '&') || (cLast == '>')))
 			{
 				pszDest->Append(' ');
 			}

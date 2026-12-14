@@ -246,7 +246,7 @@ void CValueTests::ClassifyTexts(void)
 		{
 			eKind = VXK_Character;
 		}
-		else if ((uiLength > 0) && (((szText[0] >= 'a') && (szText[0] <= 'z')) || ((szText[0] >= 'A') && (szText[0] <= 'Z')) || (szText[0] == '_')))
+		else if ((uiLength > 0) && IsAsciiNameStart(szText[0]))
 		{
 			iName = cNames.Get(szText, -1);
 			if (iName >= 0)

@@ -501,11 +501,11 @@ bool CIncludeHygiene::IsDeclaredInline(const char* szText, size uiAt)
 	for (i = uiStart; (i < uiAt) && !bInline; i = uiEnd)
 	{
 		uiEnd = i + 1;
-		if (!IsSourceNameChar(szText[i]) || ((i > 0) && IsSourceNameChar(szText[i - 1])))
+		if (!IsAsciiNameCharacter(szText[i]) || ((i > 0) && IsAsciiNameCharacter(szText[i - 1])))
 		{
 			continue;
 		}
-		for (uiEnd = i; IsSourceNameChar(szText[uiEnd]); uiEnd++)
+		for (uiEnd = i; IsAsciiNameCharacter(szText[uiEnd]); uiEnd++)
 		{
 		}
 		szWord.Init();

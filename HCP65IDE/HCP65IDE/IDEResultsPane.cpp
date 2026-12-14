@@ -595,7 +595,7 @@ size FindIDELineColours(const char* szLine, size uiLength, SIDELineColour* asDes
 		{
 			j++;
 		}
-		while ((j < uiLength) && IsSourceNameChar(szLine[j]))
+		while ((j < uiLength) && IsAsciiNameCharacter(szLine[j]))
 		{
 			j++;
 		}
@@ -622,15 +622,15 @@ size FindIDELineColours(const char* szLine, size uiLength, SIDELineColour* asDes
 		}
 		else if ((szLine[i] >= '0') && (szLine[i] <= '9'))
 		{
-			while ((j < uiLength) && (IsSourceNameChar(szLine[j]) || (szLine[j] == '.') || ((szLine[j] == '\'') && (j + 1 < uiLength) && IsSourceNameChar(szLine[j + 1]))))
+			while ((j < uiLength) && (IsAsciiNameCharacter(szLine[j]) || (szLine[j] == '.') || ((szLine[j] == '\'') && (j + 1 < uiLength) && IsAsciiNameCharacter(szLine[j + 1]))))
 			{
 				j++;
 			}
 			eKind = CPPH_Number;
 		}
-		else if (IsSourceNameChar(szLine[i]))
+		else if (IsAsciiNameCharacter(szLine[i]))
 		{
-			while ((j < uiLength) && IsSourceNameChar(szLine[j]))
+			while ((j < uiLength) && IsAsciiNameCharacter(szLine[j]))
 			{
 				j++;
 			}
@@ -811,12 +811,12 @@ void CIDEResultsPane::SetResultRanges(SIDEResultRow* psRow, const char* szText, 
 			i = uiNumber;
 			while (i < uiLineEnd)
 			{
-				if (!IsSourceNameChar(szText[i]) || ((szText[i] >= '0') && (szText[i] <= '9')))
+				if (!IsAsciiNameCharacter(szText[i]) || ((szText[i] >= '0') && (szText[i] <= '9')))
 				{
 					i++;
 					continue;
 				}
-				for (j = i; (j < uiLineEnd) && IsSourceNameChar(szText[j]); j++)
+				for (j = i; (j < uiLineEnd) && IsAsciiNameCharacter(szText[j]); j++)
 				{
 				}
 				while ((uiColour < uiColours) && (uiNumber + asColours[uiColour].uiStart + asColours[uiColour].uiLength <= i))

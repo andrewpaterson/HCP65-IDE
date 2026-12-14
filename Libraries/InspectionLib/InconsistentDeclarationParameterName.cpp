@@ -62,19 +62,9 @@ static bool IsParameterQualifier(const char* szWord, size uiLength)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsParameterNameStart(char c)
-{
-	return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_');
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 static bool IsParameterNameChar(char c)
 {
-	return IsParameterNameStart(c) || ((c >= '0') && (c <= '9'));
+	return IsAsciiNameStart(c) || ((c >= '0') && (c <= '9'));
 }
 
 
@@ -541,7 +531,7 @@ void CInconsistentDeclarationParameterName::ReadParameterName(const char* szPara
 		{
 			bType = true;
 		}
-		if (IsParameterNameStart(c))
+		if (IsAsciiNameStart(c))
 		{
 			uiWord = i;
 			while ((i < uiEnd) && IsParameterNameChar(szParameter[i]))

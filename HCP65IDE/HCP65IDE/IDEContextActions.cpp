@@ -263,10 +263,10 @@ bool CIDEContextActions::FindContext(SIDECaretContext* psDest)
 	}
 
 	//A selection is of a symbol if it is its name and no more.
-	for (uiAt = uiStart; (uiAt < uiEnd) && IsSourceNameChar(szText[uiAt]); uiAt++)
+	for (uiAt = uiStart; (uiAt < uiEnd) && IsAsciiNameCharacter(szText[uiAt]); uiAt++)
 	{
 	}
-	if (!psDest->bSelection || ((uiAt == uiEnd) && ((uiStart == 0) || !IsSourceNameChar(szText[uiStart - 1])) && !IsSourceNameChar(szText[uiEnd])))
+	if (!psDest->bSelection || ((uiAt == uiEnd) && ((uiStart == 0) || !IsAsciiNameCharacter(szText[uiStart - 1])) && !IsAsciiNameCharacter(szText[uiEnd])))
 	{
 		FindSymbol(psDest);
 	}
@@ -371,8 +371,8 @@ void CIDEContextActions::FindSymbol(SIDECaretContext* psDest)
 			{
 				for (uiName = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn); (szText[uiName] != '\0') && (szText[uiName] != ';') && (szText[uiName] != '{'); uiName++)
 				{
-					if (!IsSourceNameChar(szText[uiName - 1]) && (((strncmp(&szText[uiName], "override", 8) == 0) && !IsSourceNameChar(szText[uiName + 8])) ||
-															   ((strncmp(&szText[uiName], "final", 5) == 0) && !IsSourceNameChar(szText[uiName + 5]))))
+					if (!IsAsciiNameCharacter(szText[uiName - 1]) && (((strncmp(&szText[uiName], "override", 8) == 0) && !IsAsciiNameCharacter(szText[uiName + 8])) ||
+															   ((strncmp(&szText[uiName], "final", 5) == 0) && !IsAsciiNameCharacter(szText[uiName + 5]))))
 					{
 						psDest->bVirtual = true;
 					}

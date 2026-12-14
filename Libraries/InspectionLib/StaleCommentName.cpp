@@ -31,19 +31,9 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsCommentNameStart(char c)
-{
-	return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_');
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 static bool IsCommentNameChar(char c)
 {
-	return IsCommentNameStart(c) || ((c >= '0') && (c <= '9'));
+	return IsAsciiNameStart(c) || ((c >= '0') && (c <= '9'));
 }
 
 
@@ -378,7 +368,7 @@ void CStaleCommentName::InspectComment(const char* szFileName, int32 iLine, int3
 			i = (pcQuote != NULL) ? (size)(pcQuote - szComment) + 1 : i + 1;
 			continue;
 		}
-		if (!IsCommentNameStart(szComment[i]) || ((i > 0) && IsCommentNameChar(szComment[i - 1])))
+		if (!IsAsciiNameStart(szComment[i]) || ((i > 0) && IsCommentNameChar(szComment[i - 1])))
 		{
 			i++;
 			continue;
@@ -397,7 +387,7 @@ void CStaleCommentName::InspectComment(const char* szFileName, int32 iLine, int3
 		uiLastEnd = uiWordEnd;
 		uiScopeStart = uiWord;
 		uiScopeEnd = uiWordEnd;
-		while ((i + 2 < uiLength) && (szComment[i] == ':') && (szComment[i + 1] == ':') && IsCommentNameStart(szComment[i + 2]))
+		while ((i + 2 < uiLength) && (szComment[i] == ':') && (szComment[i + 1] == ':') && IsAsciiNameStart(szComment[i + 2]))
 		{
 			bQualified = true;
 			uiScopeStart = uiLast;
@@ -411,7 +401,7 @@ void CStaleCommentName::InspectComment(const char* szFileName, int32 iLine, int3
 			uiLastEnd = i;
 		}
 
-		if ((cBefore == '.') || IsPathSeparator(cBefore) || (cBefore == '#') || (cBefore == '-') || ((i < uiLength) && (szComment[i] == '.') && (i + 1 < uiLength) && IsCommentNameStart(szComment[i + 1])))
+		if ((cBefore == '.') || IsPathSeparator(cBefore) || (cBefore == '#') || (cBefore == '-') || ((i < uiLength) && (szComment[i] == '.') && (i + 1 < uiLength) && IsAsciiNameStart(szComment[i + 1])))
 		{
 			continue;
 		}
