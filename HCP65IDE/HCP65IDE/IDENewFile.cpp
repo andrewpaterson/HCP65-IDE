@@ -705,7 +705,7 @@ bool CIDENewFile::Create(const char* szTemplate, const char* szName, CTemplateVa
 			pszStatus->Set("Made ");
 			for (i = 0; i < aszPaths.NumElements(); i++)
 			{
-				pszStatus->Append((i == 0) ? "" : ((i + 1 == aszPaths.NumElements()) ? " and " : ", "))->Append(FindPathFileName(aszPaths.GetText(i)));
+				pszStatus->Append(GetListSeparator(i, aszPaths.NumElements()))->Append(FindPathFileName(aszPaths.GetText(i)));
 			}
 			pszStatus->Append(" from the ")->Append(szTemplate)->Append(" template.");
 		}

@@ -980,7 +980,6 @@ void CIDESafeDelete::AskLeftUnused(SIDESafeDeletion* psDeletion)
 //////////////////////////////////////////////////////////////////////////
 void CIDESafeDelete::AppendAlsoDeleted(SIDESafeDeletion* psDeletion, CChars* pszDest)
 {
-	size	i;
 	size	uiAlso;
 
 	uiAlso = psDeletion->aszAlsoDeleted.NumElements();
@@ -989,10 +988,7 @@ void CIDESafeDelete::AppendAlsoDeleted(SIDESafeDeletion* psDeletion, CChars* psz
 		return;
 	}
 	pszDest->Append("  Deleted with it: ");
-	for (i = 0; i < uiAlso; i++)
-	{
-		pszDest->Append((i == 0) ? "" : ((i + 1 == uiAlso) ? " and " : ", "))->Append(psDeletion->aszAlsoDeleted.GetText(i));
-	}
+	psDeletion->aszAlsoDeleted.Join(pszDest, ", ", " and ");
 	pszDest->Append(".");
 }
 
@@ -1005,7 +1001,6 @@ void CIDESafeDelete::AppendAlsoDeleted(SIDESafeDeletion* psDeletion, CChars* psz
 //////////////////////////////////////////////////////////////////////////
 void CIDESafeDelete::AppendLeftUnused(SIDESafeDeletion* psDeletion, CChars* pszDest)
 {
-	size	i;
 	size	uiLeft;
 
 	uiLeft = psDeletion->aszLeftUnused.NumElements();
@@ -1014,10 +1009,7 @@ void CIDESafeDelete::AppendLeftUnused(SIDESafeDeletion* psDeletion, CChars* pszD
 		return;
 	}
 	pszDest->Append("  Nothing else uses ");
-	for (i = 0; i < uiLeft; i++)
-	{
-		pszDest->Append((i == 0) ? "" : ((i + 1 == uiLeft) ? " and " : ", "))->Append(psDeletion->aszLeftUnused.GetText(i));
-	}
+	psDeletion->aszLeftUnused.Join(pszDest, ", ", " and ");
 	pszDest->Append(".");
 }
 
@@ -1031,7 +1023,6 @@ void CIDESafeDelete::AppendLeftUnused(SIDESafeDeletion* psDeletion, CChars* pszD
 //////////////////////////////////////////////////////////////////////////
 void CIDESafeDelete::AppendRowArrays(SIDESafeDeletion* psDeletion, CChars* pszDest, bool bSentence)
 {
-	size	i;
 	size	uiArrays;
 
 	uiArrays = psDeletion->aszRowArrays.NumElements();
@@ -1040,10 +1031,7 @@ void CIDESafeDelete::AppendRowArrays(SIDESafeDeletion* psDeletion, CChars* pszDe
 		return;
 	}
 	pszDest->Append(bSentence ? "With" : ", with")->Append((uiArrays == 1) ? " its row of " : " its rows of ");
-	for (i = 0; i < uiArrays; i++)
-	{
-		pszDest->Append((i == 0) ? "" : ((i + 1 == uiArrays) ? " and " : ", "))->Append(psDeletion->aszRowArrays.GetText(i));
-	}
+	psDeletion->aszRowArrays.Join(pszDest, ", ", " and ");
 }
 
 
@@ -1787,7 +1775,7 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 			{
 				if (aszUndeleted.GetIndex(psDeletion->aszFiles.GetText(i)) == ARRAY_ELEMENT_NOT_FOUND)
 				{
-					szMessage.Append((j == 0) ? "" : ((j + 1 == uiDeleted) ? " and " : ", "))->Append(FindPathFileName(psDeletion->aszFiles.GetText(i)));
+					szMessage.Append(GetListSeparator(j, uiDeleted))->Append(FindPathFileName(psDeletion->aszFiles.GetText(i)));
 					j++;
 				}
 			}
@@ -1806,7 +1794,7 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 			szMessage.Append("  ");
 			for (i = 0; i < aszUndeleted.NumElements(); i++)
 			{
-				szMessage.Append((i == 0) ? "" : ((i + 1 == aszUndeleted.NumElements()) ? " and " : ", "))->Append(FindPathFileName(aszUndeleted.GetText(i)));
+				szMessage.Append(GetListSeparator(i, aszUndeleted.NumElements()))->Append(FindPathFileName(aszUndeleted.GetText(i)));
 			}
 			szMessage.Append(" couldn't be deleted.");
 		}

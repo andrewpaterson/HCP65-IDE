@@ -287,10 +287,7 @@ void CUnusedEnumerator::AppendSizedArrays(int32 iEnum, CChars* pszDest)
 	if (aszArrays.NumElements() > 0)
 	{
 		pszDest->Append("  ");
-		for (i = 0; i < aszArrays.NumElements(); i++)
-		{
-			pszDest->Append((i == 0) ? "" : ((i + 1 == aszArrays.NumElements()) ? " and " : ", "))->Append(aszArrays.GetText(i));
-		}
+		aszArrays.Join(pszDest, ", ", " and ");
 		pszDest->Append((aszArrays.NumElements() == 1) ? " is sized by " : " are sized by ")->Append(szBound);
 		pszDest->Append((aszArrays.NumElements() == 1) ? ": Safe Delete takes an enumerator's row out of it too." : ": Safe Delete takes an enumerator's row out of each too.");
 	}

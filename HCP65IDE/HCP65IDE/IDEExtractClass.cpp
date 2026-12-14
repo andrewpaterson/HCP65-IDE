@@ -407,11 +407,7 @@ bool CIDEExtractClass::NamesParameters(SIDEMembersMove* psMove, CIDEFileEdits* p
 	aszNames.Init();
 	FindSourceTemplateParameterNames(pszTemplate->Text(), &aszNames);
 	pszArguments->Append('<');
-	for (i = 0; i < aszNames.NumElements(); i++)
-	{
-		pszArguments->Append((i > 0) ? ", " : "");
-		pszArguments->Append(aszNames.GetText(i));
-	}
+	aszNames.Join(pszArguments, ", ");
 	pszArguments->Append('>');
 
 	//Does a base the new class takes, or a chosen member's text, name one of them?

@@ -223,8 +223,6 @@ bool STemplateValue::GetNumber(int64* plliValue)
 //////////////////////////////////////////////////////////////////////////
 char* STemplateValue::AppendText(CChars* pszDest)
 {
-	size	i;
-
 	switch (eKind)
 	{
 	case TV_String:
@@ -238,10 +236,7 @@ char* STemplateValue::AppendText(CChars* pszDest)
 		break;
 	case TV_List:
 		pszDest->Append('[');
-		for (i = 0; i < aszList.NumElements(); i++)
-		{
-			pszDest->Append((i > 0) ? ", " : "")->Append(aszList.GetText(i));
-		}
+		aszList.Join(pszDest, ", ");
 		pszDest->Append(']');
 		break;
 	default:

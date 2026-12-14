@@ -875,7 +875,7 @@ bool CIDETemplateInterface::Write(SIDETemplateInterface* psInterface, int iKind,
 			{
 				for (i = 0; i < aszClasses.NumElements(); i++)
 				{
-					szDerived.Append((i == 0) ? "" : ((i + 1 == aszClasses.NumElements()) ? " and " : ", "));
+					szDerived.Append(GetListSeparator(i, aszClasses.NumElements()));
 					GetIDESymbolName(aszClasses.GetText(i), &szDerived);
 				}
 				szDerived.Append((aszClasses.NumElements() == 1) ? " derives from it" : " derive from it");

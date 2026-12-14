@@ -185,10 +185,7 @@ size CIDEFeature::FindUnparsedOccurrences(const char* szKey, CArrayIDELocations*
 		asOccurrences.Kill();
 		cFile.Kill();
 	}
-	for (i = 0; i < aszNamed.NumElements(); i++)
-	{
-		pszUnits->Append((i == 0) ? "" : ((i + 1 == aszNamed.NumElements()) ? " and " : ", "))->Append(aszNamed.GetText(i));
-	}
+	aszNamed.Join(pszUnits, ", ", " and ");
 	aszNamed.Kill();
 	aszUnits.Kill();
 	szName.Kill();

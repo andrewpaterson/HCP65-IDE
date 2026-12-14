@@ -1699,7 +1699,7 @@ bool CIDEMoveNamespace::Move(SIDENamespaceMove* psMove, const char* szNamespace,
 	GetIDEScopedName(psMove->szKey.Text(), pszStatus);
 	for (i = 0; i < psMove->aszWith.NumElements(); i++)
 	{
-		pszStatus->Append((i + 1 == psMove->aszWith.NumElements()) ? " and " : ", ");
+		pszStatus->Append(GetListSeparator(i + 1, psMove->aszWith.NumElements() + 1));
 		GetIDEScopedName(psMove->aszWith.GetText(i), pszStatus);
 	}
 	AppendIDECount(pszStatus->Append(" to ")->Append(szNew.Empty() ? "the global namespace" : szNew.Text())->Append(": "), uiUses, " use", " uses");
