@@ -1760,7 +1760,6 @@ bool CIDEChangeSignature::OpenSignatureFiles(SIDESignatureEditing* psEditing, CC
 	CChars				szMessage;
 	const char*			szFileName;
 	size				i;
-	size				j;
 	size				uiCode;
 	bool				bOpened;
 
@@ -1782,10 +1781,7 @@ bool CIDEChangeSignature::OpenSignatureFiles(SIDESignatureEditing* psEditing, CC
 		{
 			szFileName = (i < psSignature->apsSites.NumElements()) ? psSignature->apsSites.GetPtr(i)->szFileName.Text() : psSignature->apsCalls.GetPtr(i - psSignature->apsSites.NumElements())->szFileName.Text();
 		}
-		for (j = 0; (j < psEditing->aszFiles.NumElements()) && (StringInsensitiveCompare(psEditing->aszFiles.GetText(j), szFileName) != 0); j++)
-		{
-		}
-		if (j < psEditing->aszFiles.NumElements())
+		if (psEditing->aszFiles.ContainsIgnoreCase(szFileName))
 		{
 			continue;
 		}

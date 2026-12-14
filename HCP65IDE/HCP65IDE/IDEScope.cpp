@@ -193,7 +193,6 @@ static bool IsInIDEDirectory(const char* szDirectory, const char* szFileName)
 bool CIDEScope::Contains(CIDEContent* pcContent, const char* szFileName)
 {
 	size	uiProject;
-	size	i;
 
 	switch (meScope)
 	{
@@ -207,25 +206,11 @@ bool CIDEScope::Contains(CIDEContent* pcContent, const char* szFileName)
 	case IS_CurrentFile:
 		return !mszFile.Empty() && (StringInsensitiveCompare(mszFile.Text(), szFileName) == 0);
 	case IS_OpenFiles:
-		for (i = 0; i < maszOpenFiles.NumElements(); i++)
-		{
-			if (StringInsensitiveCompare(maszOpenFiles.GetText(i), szFileName) == 0)
-			{
-				return true;
-			}
-		}
-		return false;
+		return maszOpenFiles.ContainsIgnoreCase(szFileName);
 	case IS_Directory:
 		return IsInIDEDirectory(mszDirectory.Text(), szFileName);
 	case IS_ThisClass:
-		for (i = 0; i < maszClassFiles.NumElements(); i++)
-		{
-			if (StringInsensitiveCompare(maszClassFiles.GetText(i), szFileName) == 0)
-			{
-				return true;
-			}
-		}
-		return false;
+		return maszClassFiles.ContainsIgnoreCase(szFileName);
 	default:
 		return false;
 	}

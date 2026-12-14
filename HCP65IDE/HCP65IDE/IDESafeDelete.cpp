@@ -1703,10 +1703,7 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 	for (i = 0; bOpened && (i < psDeletion->asRanges.NumElements()); i++)
 	{
 		psRange = psDeletion->asRanges.Get(i);
-		for (j = 0; (j < aszFiles.NumElements()) && (StringInsensitiveCompare(aszFiles.GetText(j), psRange->szFileName.Text()) != 0); j++)
-		{
-		}
-		if ((j < aszFiles.NumElements()) || (psDeletion->bDeleteFiles && (psDeletion->aszFiles.GetIndex(psRange->szFileName.Text()) != ARRAY_ELEMENT_NOT_FOUND)))
+		if (aszFiles.ContainsIgnoreCase(psRange->szFileName.Text()) || (psDeletion->bDeleteFiles && (psDeletion->aszFiles.GetIndex(psRange->szFileName.Text()) != ARRAY_ELEMENT_NOT_FOUND)))
 		{
 			continue;
 		}

@@ -622,8 +622,6 @@ size CIDECodeModel::FindFilesNamed(const char* szName, CArrayChars* paszDest)
 	CChars		szWanted;
 	size		uiFound;
 	size		i;
-	size		j;
-	bool		bHave;
 	bool		bPath;
 	bool		bFound;
 	const char*	szPath;
@@ -653,12 +651,7 @@ size CIDECodeModel::FindFilesNamed(const char* szName, CArrayChars* paszDest)
 		}
 		if (bFound)
 		{
-			bHave = false;
-			for (j = paszDest->NumElements() - uiFound; j < paszDest->NumElements(); j++)
-			{
-				bHave = bHave || paszDest->Get(j)->EqualsIgnoreCase(szPath);
-			}
-			if (!bHave)
+			if (paszDest->GetIndexIgnoreCase(szPath, paszDest->NumElements() - uiFound) == ARRAY_ELEMENT_NOT_FOUND)
 			{
 				paszDest->Add(szPath);
 				uiFound++;
@@ -3125,9 +3118,7 @@ size CIDECodeModel::FindHeadersDeclaring(const char* szName, CArrayChars* paszDe
 	size				uiLength;
 	size				uiAdded;
 	size				i;
-	size				j;
 	int					iDeclared;
-	bool				bHas;
 
 	uiLength = strlen(szName);
 	uiAdded = 0;
@@ -3146,12 +3137,7 @@ size CIDECodeModel::FindHeadersDeclaring(const char* szName, CArrayChars* paszDe
 		{
 			continue;
 		}
-		bHas = false;
-		for (j = 0; (j < paszDest->NumElements()) && !bHas; j++)
-		{
-			bHas = StringInsensitiveCompare(paszDest->GetText(j), szFile) == 0;
-		}
-		if (!bHas)
+		if (!paszDest->ContainsIgnoreCase(szFile))
 		{
 			paszDest->Add(szFile);
 			uiAdded++;

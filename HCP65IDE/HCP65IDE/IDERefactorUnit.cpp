@@ -350,12 +350,10 @@ CIDETextEdits* CIDEFileEdits::GetEdits(const char* szFileName)
 	CIDETextEdits*	pcEdits;
 	size			i;
 
-	for (i = 0; i < maszFiles.NumElements(); i++)
+	i = maszFiles.GetIndexIgnoreCase(szFileName);
+	if (i != ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (StringInsensitiveCompare(maszFiles.GetText(i), szFileName) == 0)
-		{
-			return mapcEdits.GetPtr(i);
-		}
+		return mapcEdits.GetPtr(i);
 	}
 	pcEdits = NewMalloc<CIDETextEdits>();
 	pcEdits->Init();
@@ -431,13 +429,8 @@ void CIDEFileEdits::FindErrors(bool bEdited, CArrayChars* paszDest)
 		uiUnit = MAX_SIZE;
 		if (bEdited && pcModel->GetIncluder(maszFiles.GetText(i), &uiProject, &szUnit) && (StringInsensitiveCompare(szUnit.Text(), maszFiles.GetText(i)) != 0))
 		{
-			for (j = 0; j < maszFiles.NumElements(); j++)
-			{
-				if (StringInsensitiveCompare(maszFiles.GetText(j), szUnit.Text()) == 0)
-				{
-					uiUnit = j;
-				}
-			}
+			uiUnit = maszFiles.GetIndexIgnoreCase(szUnit.Text());
+			uiUnit = (uiUnit == ARRAY_ELEMENT_NOT_FOUND) ? MAX_SIZE : uiUnit;
 		}
 		FindIDETrialErrors(pcModel, &mpcContent->GetDocuments(), maszFiles.GetText(i), bEdited ? aszTexts.GetText(i) : NULL, (uiUnit != MAX_SIZE) ? maszFiles.GetText(uiUnit) : NULL,
 						   (uiUnit != MAX_SIZE) ? aszTexts.GetText(uiUnit) : NULL, paszDest);

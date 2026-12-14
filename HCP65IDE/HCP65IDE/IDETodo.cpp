@@ -555,10 +555,8 @@ void CIDETodo::UpdateFile(void)
 	{
 		return;
 	}
-	for (uiFile = 0; (uiFile < maszProjectFiles.NumElements()) && !maszProjectFiles.Get(uiFile)->EqualsIgnoreCase(szFileName); uiFile++)
-	{
-	}
-	if ((uiFile == maszProjectFiles.NumElements()) || (uiFile >= muiNextFile))
+	uiFile = maszProjectFiles.GetIndexIgnoreCase(szFileName);
+	if ((uiFile == ARRAY_ELEMENT_NOT_FOUND) || (uiFile >= muiNextFile))
 	{
 		return;
 	}
