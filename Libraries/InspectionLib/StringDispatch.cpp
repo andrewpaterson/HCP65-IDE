@@ -339,7 +339,7 @@ bool CStringDispatch::IsConstant(int32 iFirst, int32 iLast)
 	if (iFirst == iLast)
 	{
 		iKind = GetKind(iFirst);
-		return (iKind == CPPBT_Number) || (iKind == CPPBT_String) || (iKind == CPPBT_Character) || IsName(iFirst);
+		return IsCPPBodyLiteral(iKind) || IsName(iFirst);
 	}
 	if ((iFirst + 1 == iLast) && IsText(iFirst, "-") && (GetKind(iLast) == CPPBT_Number))
 	{

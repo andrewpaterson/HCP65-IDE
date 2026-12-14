@@ -1426,7 +1426,7 @@ int32 CAnalysis::FindConstant(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, 
 	}
 	iToken = psBody->maiTokens.GetValue((size)iFirst);
 	iKind = iToken & CPP_BODY_TOKEN_KIND_MASK;
-	if ((iKind == CPPBT_Number) || (iKind == CPPBT_String) || (iKind == CPPBT_Character))
+	if (IsCPPBodyLiteral(iKind))
 	{
 		return iValue;
 	}

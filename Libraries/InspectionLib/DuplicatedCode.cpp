@@ -1160,7 +1160,7 @@ bool CDuplicatedCode::IsLiteralCall(SCPPIndexBody* psBody, SCPPIndexStatement* p
 		iKind = iToken & CPP_BODY_TOKEN_KIND_MASK;
 		if (((i - psStatement->iFirst) % 2) == 0)
 		{
-			if ((iKind != CPPBT_String) && (iKind != CPPBT_Number) && (iKind != CPPBT_Character))
+			if (!IsCPPBodyLiteral(iKind))
 			{
 				return false;
 			}

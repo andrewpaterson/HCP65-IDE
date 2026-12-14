@@ -1181,9 +1181,10 @@ member's reference ([`CShape::Init`] makes one for CShape) isn't: the place afte
 so. A function named is a facility; a class named makes all its members facilities. [`CNearDuplicates::SetAgainst`]
 marks their bodies, and [`CNearDuplicates`] then compares every other body with them only, never two others, and
 keeps a copy the same but for its locals, which NearDuplicate leaves to DuplicatedCode. A family's pair is kept too:
-a copy calling its own helpers where the facility calls its own differs only in names. A body in the facility's file
-or class ([`CFacilityCopy::IsSibling`]) is the library's own sibling (FindFirstClearBit beside FindFirstSetBit), not a
-copy. Each body reports the facility's most like it, and how many others are near.
+a copy calling its own helpers where the facility calls its own differs only in names. A body in the facility's folder
+(its library) or class ([`CFacilityCopy::IsSibling`]) is the library's own sibling (FindFirstClearBit beside
+FindFirstSetBit, CUTF16's beside CUTF8's), not a copy: two bodies alike in one library are NearDuplicate's. That took
+30 of the 53 findings left after the first commits, all inside BaseLib. Each body reports the facility's most like it, and how many others are near.
 
 Names are compared as written. The plan first made every field name any field and every type any type, so a copy
 over other fields would still be found; over both solutions that gave 494 findings, nearly all a loop searching an

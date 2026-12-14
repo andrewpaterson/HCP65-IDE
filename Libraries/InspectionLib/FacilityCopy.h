@@ -21,7 +21,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __FACILITY_COPY_H__
 #define __FACILITY_COPY_H__
 #include "BaseLib/HashSetString.h"
-#include "BaseLib/HashSetTemplate.h"
 #include "Inspection.h"
 #include "NearDuplicates.h"
 
@@ -33,8 +32,8 @@ class CAnalysis;
 //CommonLibraries' ExistingFacilitiesPlan.txt step 4b: a function body nearly one of a facility's
 //(CNearDuplicates::SetAgainst), its names as written (question 25): a facility written again.  The facilities are
 //what the Existing Facilities page and Choosing a Container name (their references to code, places of usage
-//CPPUT_Documentation): a class's bodies, or a function's.  A body in the facility's own file or class is its
-//sibling, not a copy.  A finding at the body, naming the facility's most like it.  Review.
+//CPPUT_Documentation): a class's bodies, or a function's.  A body in the facility's own folder (library) or class is
+//its sibling, not a copy.  A finding at the body, naming the facility's most like it.  Review.
 class CFacilityCopy : public CInspection
 {
 public:
@@ -44,13 +43,13 @@ public:
 
 	static bool		IsFacilityPage(const char* szFileName);
 	static void		GetPlainName(const char* szName, CChars* pszDest);
-	static bool		IsSibling(SCPPIndexBody* psBody, SCPPIndexBody* psFacility);
+	static bool		IsSibling(CCPPIndex* pcIndex, SCPPIndexBody* psBody, SCPPIndexBody* psFacility);
+	static bool		IsSameFolder(const char* szFirst, const char* szSecond);
 	static const char*	FindLastScope(const char* szName);
 
 protected:
 	void			FindFacilities(CCPPIndex* pcIndex, CHashSetString<>* pcDest);
 	bool			IsFacilityBody(SCPPIndexBody* psBody, CHashSetString<>* pcFacilities);
-	static int64	GetPageStart(uint32 uiFile, int32 iLine, int32 iColumn);
 };
 
 

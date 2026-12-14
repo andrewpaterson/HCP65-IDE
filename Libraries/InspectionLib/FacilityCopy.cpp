@@ -19,6 +19,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Chars.h"
+#include "BaseLib/HashSetTemplate.h"
 #include "Analysis.h"
 #include "FacilityCopy.h"
 
@@ -91,7 +92,7 @@ void CFacilityCopy::Inspect(CAnalysis* pcAnalysis)
 	for (i = 0; i < cNear.NumPairs(); i++)
 	{
 		psPair = cNear.GetPair(i);
-		if (IsSibling(cNear.GetBody(psPair->iRight), cNear.GetBody(psPair->iLeft)))
+		if (IsSibling(pcIndex, cNear.GetBody(psPair->iRight), cNear.GetBody(psPair->iLeft)))
 		{
 			continue;
 		}
@@ -131,7 +132,7 @@ void CFacilityCopy::Inspect(CAnalysis* pcAnalysis)
 //////////////////////////////////////////////////////////////////////////
 void CFacilityCopy::FindFacilities(CCPPIndex* pcIndex, CHashSetString<>* pcDest)
 {
-	CHashSetTemplate<int64>	cStarts;	//Each page place's start (GetPageStart).
+	CHashSetTemplate<int64>	cStarts;	//Each page place's start (CCPPIndexBodies::GetPlaceKey).
 	CCPPIndexSymbol*		pcSymbol;
 	SCPPIndexLocation*		psLocation;
 	CChars					szName;
@@ -155,12 +156,12 @@ void CFacilityCopy::FindFacilities(CCPPIndex* pcIndex, CHashSetString<>* pcDest)
 				}
 				if (uiPass == 0)
 				{
-					lliStart = GetPageStart(psLocation->uiFile, psLocation->iLine, psLocation->iColumn);
+					lliStart = CCPPIndexBodies::GetPlaceKey(psLocation->uiFile, psLocation->iLine, psLocation->iColumn);
 					cStarts.Add(&lliStart);
 				}
 				else
 				{
-					lliStart = GetPageStart(psLocation->uiFile, psLocation->iLine, psLocation->iColumn + psLocation->iLength + 2);
+					lliStart = CCPPIndexBodies::GetPlaceKey(psLocation->uiFile, psLocation->iLine, psLocation->iColumn + psLocation->iLength + 2);
 					if (!cStarts.HasKey(&lliStart))
 					{
 						szName.Init();
@@ -173,17 +174,6 @@ void CFacilityCopy::FindFacilities(CCPPIndex* pcIndex, CHashSetString<>* pcDest)
 		}
 	}
 	cStarts.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A page place's start as one key: its file, line and column packed.
-//
-//////////////////////////////////////////////////////////////////////////
-int64 CFacilityCopy::GetPageStart(uint32 uiFile, int32 iLine, int32 iColumn)
-{
-	return ((int64)uiFile << 40) | ((int64)(iLine & 0xFFFFF) << 20) | (int64)(iColumn & 0xFFFFF);
 }
 
 
@@ -227,12 +217,13 @@ bool CFacilityCopy::IsFacilityPage(const char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether psBody is in psFacility's file or a member of its class: one of
-// the library's own siblings (FindFirstClearBit beside FindFirstSetBit),
-// not a copy of it.
+// Whether psBody is in psFacility's folder (its library) or a member of
+// its class: one of the library's own siblings (FindFirstClearBit beside
+// FindFirstSetBit, CUTF16's beside CUTF8's), not a copy of it.  Two
+// bodies alike in one library are NearDuplicate's.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFacilityCopy::IsSibling(SCPPIndexBody* psBody, SCPPIndexBody* psFacility)
+bool CFacilityCopy::IsSibling(CCPPIndex* pcIndex, SCPPIndexBody* psBody, SCPPIndexBody* psFacility)
 {
 	CChars		szBody;
 	CChars		szFacility;
@@ -240,7 +231,7 @@ bool CFacilityCopy::IsSibling(SCPPIndexBody* psBody, SCPPIndexBody* psFacility)
 	const char*	szFacilityLast;
 	bool		bSibling;
 
-	if (psBody->uiFile == psFacility->uiFile)
+	if ((psBody->uiFile == psFacility->uiFile) || IsSameFolder(pcIndex->GetFileName(psBody->uiFile), pcIndex->GetFileName(psFacility->uiFile)))
 	{
 		return true;
 	}
@@ -315,4 +306,35 @@ const char* CFacilityCopy::FindLastScope(const char* szName)
 		}
 	}
 	return szLast;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two files' names are the same up to their last separator.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFacilityCopy::IsSameFolder(const char* szFirst, const char* szSecond)
+{
+	const char*	szFirstEnd;
+	const char*	szSecondEnd;
+	const char*	sz;
+
+	szFirstEnd = szFirst;
+	for (sz = szFirst; *sz != '\0'; sz++)
+	{
+		if ((*sz == '/') || (*sz == '\\'))
+		{
+			szFirstEnd = sz;
+		}
+	}
+	szSecondEnd = szSecond;
+	for (sz = szSecond; *sz != '\0'; sz++)
+	{
+		if ((*sz == '/') || (*sz == '\\'))
+		{
+			szSecondEnd = sz;
+		}
+	}
+	return ((szFirstEnd - szFirst) == (szSecondEnd - szSecond)) && (strncmp(szFirst, szSecond, (size)(szFirstEnd - szFirst)) == 0);
 }

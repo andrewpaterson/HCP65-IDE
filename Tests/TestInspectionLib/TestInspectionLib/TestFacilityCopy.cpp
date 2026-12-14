@@ -249,6 +249,30 @@ Analysed 3 files: 0 warnings, 0 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The copy in the facility's own library (its folder), another class's:
+// the library's sibling, NearDuplicate's to report, not this check's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFacilityCopySameLibrary(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "FacilityCopy");
+	cText.Add("BaseLib/ArrayLike.cpp", FACILITY_COPY_LIBRARY);
+	cText.Add("BaseLib/Items.cpp", FACILITY_COPY_COPIED);
+	cText.AddPageReference("Docs/libraries/facilities.md", "CArrayLike", CPPSK_Class);
+
+	AssertString("\
+Analysed 3 files: 0 warnings, 0 for review, 0 suppressed.\n\
+  FacilityCopy (review): 0\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // No page naming the array class, so its copies elsewhere are NearDuplicate's,
 // not this check's; and Sum, named, has no copy: nothing reported.
 //
@@ -300,6 +324,7 @@ void TestFacilityCopy(void)
 	TestFacilityCopyMemberOnly();
 	TestFacilityCopyRenamedFields();
 	TestFacilityCopySibling();
+	TestFacilityCopySameLibrary();
 	TestFacilityCopyNot();
 
 	TestStatistics();

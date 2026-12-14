@@ -25,6 +25,23 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Past the white space (IsAsciiSpace) of szText from iFrom, iLength at
+// most.
+//
+//////////////////////////////////////////////////////////////////////////
+static int SkipMarkdownSpace(const char* szText, int iFrom, int iLength)
+{
+	int	i;
+
+	for (i = iFrom; (i < iLength) && IsAsciiSpace(szText[i]); i++)
+	{
+	}
+	return i;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether szText[iStart, iEnd) is only white space.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -313,9 +330,7 @@ int CMarkdownSpans::FindFence(const char* szLine, int iLength, char* pcFence, in
 	int		j;
 	int		iStart;
 
-	for (i = 0; (i < iLength) && IsAsciiSpace(szLine[i]); i++)
-	{
-	}
+	i = SkipMarkdownSpace(szLine, 0, iLength);
 	if ((i >= iLength) || ((szLine[i] != '`') && (szLine[i] != '~')))
 	{
 		return 0;
@@ -468,16 +483,12 @@ void CMarkdownSpans::ScanSnippet(int iLine, const char* szLine, int iLength)
 	int		iEnd;
 	char	cQuote;
 
-	for (i = 0; (i < iLength) && IsAsciiSpace(szLine[i]); i++)
-	{
-	}
+	i = SkipMarkdownSpace(szLine, 0, iLength);
 	if ((i + 6 > iLength) || (memcmp(&szLine[i], "--8<--", 6) != 0))
 	{
 		return;
 	}
-	for (i += 6; (i < iLength) && IsAsciiSpace(szLine[i]); i++)
-	{
-	}
+	i = SkipMarkdownSpace(szLine, i + 6, iLength);
 	if ((i >= iLength) || ((szLine[i] != '"') && (szLine[i] != '\'')))
 	{
 		return;
