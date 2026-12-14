@@ -2109,9 +2109,7 @@ struct SIDEParameterRemoval
 	CArrayIDELocations		asDeclared;		//The class's declarations, and its members'.
 	CArrayChars				aszMemberKeys;	//Its member functions and variables.
 	CArrayIDEOwnTemplates	asOwn;			//Each template<...> that is the template's own.
-	CArrayChars				aszRemovedFiles;	//Each argument for it that goes: the file,
-	CArrayInt				aiRemovedStarts;	//where it starts
-	CArrayInt				aiRemovedEnds;		//and ends.
+	CArrayIDEFileRanges		asRemoved;		//Each argument for it that goes: its file, and where it starts and ends (uiStart, uiEnd; its lines -1).
 	CChars					szArgument;		//What every use gives it.
 	size					uiUses;			//The uses outside the template's own declarations.
 	CIDEFileEdits			cFiles;
@@ -2135,9 +2133,7 @@ void SIDEParameterRemoval::Init(CIDEContent* pcContent)
 	asDeclared.Init();
 	aszMemberKeys.Init();
 	asOwn.Init();
-	aszRemovedFiles.Init();
-	aiRemovedStarts.Init();
-	aiRemovedEnds.Init();
+	asRemoved.Init();
 	szArgument.Init();
 	uiUses = 0;
 	cFiles.Init(pcContent);
@@ -2156,9 +2152,11 @@ void SIDEParameterRemoval::Kill(void)
 	szProblem.Kill();
 	cFiles.Kill();
 	szArgument.Kill();
-	aiRemovedEnds.Kill();
-	aiRemovedStarts.Kill();
-	aszRemovedFiles.Kill();
+	for (i = 0; i < asRemoved.NumElements(); i++)
+	{
+		asRemoved.Get(i)->Kill();
+	}
+	asRemoved.Kill();
 	for (i = 0; i < asOwn.NumElements(); i++)
 	{
 		asOwn.Get(i)->szParameter.Kill();
@@ -2485,6 +2483,7 @@ bool CIDETemplateParameter::FindRemovedArguments(SIDEParameterRemoval* psRemoval
 	CArrayInt			aiEnds;
 	SIDEOwnTemplate*	psOwn;
 	SIDELocation*		psLocation;
+	SIDEFileRange*		psRemoved;
 	CChars				szKey;
 	CChars				szOne;
 	const char*			szText;
@@ -2571,9 +2570,10 @@ bool CIDETemplateParameter::FindRemovedArguments(SIDEParameterRemoval* psRemoval
 			uiStart = (size)aiEnds.GetValue(uiParameter - 1);
 			uiEnd = (size)aiEnds.GetValue(uiParameter);
 		}
-		psRemoval->aszRemovedFiles.Add(psLocation->szFileName.Text());
-		psRemoval->aiRemovedStarts.Add((int)uiStart);
-		psRemoval->aiRemovedEnds.Add((int)uiEnd);
+		psRemoved = psRemoval->asRemoved.Add();
+		psRemoved->Init(psLocation->szFileName.Text(), -1, -1, -1, -1);
+		psRemoved->uiStart = uiStart;
+		psRemoved->uiEnd = uiEnd;
 		aiEnds.Kill();
 		aiStarts.Kill();
 	}
@@ -2601,6 +2601,7 @@ bool CIDETemplateParameter::MakeRemovalEdits(SIDEParameterRemoval* psRemoval)
 {
 	CIDEFileEdits*		pcFiles;
 	SIDEOwnTemplate*	psOwn;
+	SIDEFileRange*		psRemoved;
 	const char*			szText;
 	size				uiEnd;
 	size				i;
@@ -2609,9 +2610,10 @@ bool CIDETemplateParameter::MakeRemovalEdits(SIDEParameterRemoval* psRemoval)
 	bool				bRemoved;
 
 	pcFiles = &psRemoval->cFiles;
-	for (i = 0; i < psRemoval->aiRemovedStarts.NumElements(); i++)
+	for (i = 0; i < psRemoval->asRemoved.NumElements(); i++)
 	{
-		pcFiles->GetEdits(psRemoval->aszRemovedFiles.GetText(i))->Replace((size)psRemoval->aiRemovedStarts.GetValue(i), (size)psRemoval->aiRemovedEnds.GetValue(i), "");
+		psRemoved = psRemoval->asRemoved.Get(i);
+		pcFiles->GetEdits(psRemoved->szFileName.Text())->Replace(psRemoved->uiStart, psRemoved->uiEnd, "");
 	}
 	for (i = 0; i < psRemoval->asOwn.NumElements(); i++)
 	{
@@ -2643,9 +2645,10 @@ bool CIDETemplateParameter::MakeRemovalEdits(SIDEParameterRemoval* psRemoval)
 			if ((uiEnd - j == psOwn->szParameter.Length()) && (strncmp(&szText[j], psOwn->szParameter.Text(), uiEnd - j) == 0))
 			{
 				bRemoved = false;
-				for (k = 0; k < psRemoval->aiRemovedStarts.NumElements(); k++)
+				for (k = 0; k < psRemoval->asRemoved.NumElements(); k++)
 				{
-					bRemoved |= (j >= (size)psRemoval->aiRemovedStarts.GetValue(k)) && (j < (size)psRemoval->aiRemovedEnds.GetValue(k)) && (StringInsensitiveCompare(psRemoval->aszRemovedFiles.GetText(k), psOwn->szFileName.Text()) == 0);
+					psRemoved = psRemoval->asRemoved.Get(k);
+					bRemoved |= (j >= psRemoved->uiStart) && (j < psRemoved->uiEnd) && (StringInsensitiveCompare(psRemoved->szFileName.Text(), psOwn->szFileName.Text()) == 0);
 				}
 				if (!bRemoved)
 				{
