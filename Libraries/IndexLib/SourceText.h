@@ -43,6 +43,17 @@ enum ESourceFileKind
 #define SOURCE_SKIPPED_LITERAL		2
 
 
+//Where a header's include guard is (FindSourceIncludeGuard).
+struct SSourceIncludeGuard
+{
+	size	uiIfndef;	//Where its #ifndef is.
+	size	uiName;		//Where the guard's name starts on that line,
+	size	uiNameEnd;	//and ends.
+	size	uiDefine;	//Where the #define of the name is,
+	size	uiAfter;	//and where the line after it starts.
+};
+
+
 //What the IDE's and the Analyse command's scanners ask of a file's text that isn't preprocessed: names, directives,
 //and the comments and literals to step over (moved from the IDE's IDEText so the include checks read #includes as
 //Optimise #includes does).
@@ -52,6 +63,8 @@ bool			IsSourceCharacterStart(const char* szText, size uiAt);
 int				SkipSourceNonCode(const char* szText, size uiLength, size* pui);
 size			SkipSourceBlanks(const char* szText, size uiAt);
 size			FindSourceDirective(const char* szText, size uiLineStart, size* puiName, size* puiAfter);
+size			SkipSourceOpening(const char* szText);
+bool			FindSourceIncludeGuard(const char* szText, size uiAt, SSourceIncludeGuard* psDest);
 ESourceFileKind	FindSourceFileKind(const char* szFileName);
 bool			IsSourceHeaderFile(const char* szFileName);
 bool			IsSourceDeclarationsFile(const char* szName, size uiLength);

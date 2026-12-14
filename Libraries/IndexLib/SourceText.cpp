@@ -215,6 +215,94 @@ size FindSourceDirective(const char* szText, size uiLineStart, size* puiName, si
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Past what a file opens with before its first code: a UTF-8 byte order
+// mark, white space and comments (a string isn't stepped over).
+//
+//////////////////////////////////////////////////////////////////////////
+size SkipSourceOpening(const char* szText)
+{
+	size	uiAt;
+	size	uiLength;
+
+	uiLength = strlen(szText);
+	uiAt = (((uint8)szText[0] == 0xEF) && ((uint8)szText[1] == 0xBB) && ((uint8)szText[2] == 0xBF)) ? 3 : 0;
+	for (;;)
+	{
+		while ((szText[uiAt] == ' ') || (szText[uiAt] == '\t') || (szText[uiAt] == '\r') || (szText[uiAt] == '\n'))
+		{
+			uiAt++;
+		}
+		if ((szText[uiAt] != '/') || ((szText[uiAt + 1] != '/') && (szText[uiAt + 1] != '*')))
+		{
+			return uiAt;
+		}
+		SkipSourceNonCode(szText, uiLength, &uiAt);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A header's include guard, looked for from uiAt (where its code starts,
+// past its opening comments: SkipSourceOpening): an #ifndef, then on the
+// next line that isn't blank a #define of the same name.  False if that
+// isn't what is there.  psDest may be NULL, to ask only whether.
+//
+//////////////////////////////////////////////////////////////////////////
+bool FindSourceIncludeGuard(const char* szText, size uiAt, SSourceIncludeGuard* psDest)
+{
+	SSourceIncludeGuard	sGuard;
+	size				uiName;
+	size				uiAfter;
+	size				uiLength;
+
+	while ((szText[uiAt] == ' ') || (szText[uiAt] == '\t') || (szText[uiAt] == '\r') || (szText[uiAt] == '\n'))
+	{
+		uiAt++;
+	}
+	if ((FindSourceDirective(szText, uiAt, &uiName, &uiAfter) != 6) || (strncmp(&szText[uiName], "ifndef", 6) != 0))
+	{
+		return false;
+	}
+	for (uiLength = 0; IsSourceNameChar(szText[uiAfter + uiLength]); uiLength++)
+	{
+	}
+	if (uiLength == 0)
+	{
+		return false;
+	}
+	sGuard.uiIfndef = uiAt;
+	sGuard.uiName = uiAfter;
+	sGuard.uiNameEnd = uiAfter + uiLength;
+
+	//The #define, on the next line that has anything.
+	for (uiAt = sGuard.uiNameEnd; (szText[uiAt] != '\0') && (szText[uiAt] != '\n'); uiAt++)
+	{
+	}
+	while ((szText[uiAt] == ' ') || (szText[uiAt] == '\t') || (szText[uiAt] == '\r') || (szText[uiAt] == '\n'))
+	{
+		uiAt++;
+	}
+	if ((FindSourceDirective(szText, uiAt, &uiName, &uiAfter) != 6) || (strncmp(&szText[uiName], "define", 6) != 0) ||
+		(strncmp(&szText[uiAfter], &szText[sGuard.uiName], uiLength) != 0) || IsSourceNameChar(szText[uiAfter + uiLength]))
+	{
+		return false;
+	}
+	sGuard.uiDefine = uiAt;
+	for (uiAfter += uiLength; (szText[uiAfter] != '\0') && (szText[uiAfter] != '\n'); uiAfter++)
+	{
+	}
+	sGuard.uiAfter = (szText[uiAfter] == '\n') ? uiAfter + 1 : uiAfter;
+	if (psDest)
+	{
+		*psDest = sGuard;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The kind of file by its extension, whatever its case: a C++ source
 // (.cpp .cc .cxx), a C source (.c), a header (.h .hpp .hh .hxx .inl) or
 // another.  IXL's IsIndexedSourceFile has the same sources.

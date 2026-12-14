@@ -549,10 +549,10 @@ static bool IsIDELineOf(const char* szText, size uiLine, const char* szWord, siz
 //////////////////////////////////////////////////////////////////////////
 static size FindIDEIncludeTop(const char* szText)
 {
-	const char*	szEnd;
-	size		uiAt;
-	size		uiNext;
-	size		uiAfter;
+	SSourceIncludeGuard	sGuard;
+	const char*			szEnd;
+	size				uiAt;
+	size				uiAfter;
 
 	uiAt = 0;
 	for (;;)
@@ -576,15 +576,11 @@ static size FindIDEIncludeTop(const char* szText)
 			break;
 		}
 	}
-	if (IsIDELineOf(szText, uiAt, "#ifndef", &uiAfter))
+	if (FindSourceIncludeGuard(szText, uiAt, &sGuard))
 	{
-		uiNext = FindIDENextLine(szText, uiAt);
-		if (IsIDELineOf(szText, uiNext, "#define", &uiAfter))
-		{
-			return FindIDENextLine(szText, uiNext);
-		}
+		return sGuard.uiAfter;
 	}
-	else if (IsIDELineOf(szText, uiAt, "#pragma", &uiAfter))
+	if (IsIDELineOf(szText, uiAt, "#pragma", &uiAfter))
 	{
 		return FindIDENextLine(szText, uiAt);
 	}

@@ -793,42 +793,6 @@ bool CIDEMoveClass::IsInNamespaceBlock(SIDEFileRange* psRange)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the file's first code is an include guard: #ifndef, then a
-// #define.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool HasIDEIncludeGuard(const char* szText)
-{
-	size	uiAt;
-
-	uiAt = SkipIDEByteOrderMark(szText);
-	for (;;)
-	{
-		uiAt = SkipIDEWhiteSpace(szText, uiAt);
-		if ((szText[uiAt] == '/') && (szText[uiAt + 1] == '/'))
-		{
-			uiAt = FindIDENextLine(szText, uiAt);
-		}
-		else if ((szText[uiAt] == '/') && (szText[uiAt + 1] == '*'))
-		{
-			uiAt = strstr(&szText[uiAt + 2], "*/") ? (size)(strstr(&szText[uiAt + 2], "*/") - szText) + 2 : strlen(szText);
-		}
-		else
-		{
-			break;
-		}
-	}
-	if (strncmp(&szText[uiAt], "#ifndef", 7) != 0)
-	{
-		return false;
-	}
-	uiAt = SkipIDEWhiteSpace(szText, FindIDENextLine(szText, uiAt));
-	return strncmp(&szText[uiAt], "#define", 7) == 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A file's #include lines, as it writes them.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -848,7 +812,7 @@ void CIDEMoveClass::AppendIncludes(const char* szText, CChars* pszDest)
 
 	//Those the file always makes, before its code: not one in an #if (but its include guard's), nor one after the
 	//code (a .inl at its end) (CleanupPlan3 R11).
-	iGuard = HasIDEIncludeGuard(szText) ? 1 : 0;
+	iGuard = FindSourceIncludeGuard(szText, SkipSourceOpening(szText), NULL) ? 1 : 0;
 	iDepth = 0;
 	bCode = false;
 	for (uiLine = 0; (szText[uiLine] != '\0') && !bCode; uiLine = uiNext)
@@ -921,16 +885,17 @@ bool CIDEMoveClass::AppendNewFileText(const char* szTemplate, const char* szPath
 //////////////////////////////////////////////////////////////////////////
 bool CIDEMoveClass::FindIncludePlace(const char* szText, const char* szIncluded, const char* szNewName, size* puiAt, CChars* pszLine)
 {
-	const char*	szOldName;
-	size		uiLine;
-	size		uiNext;
-	size		uiName;
-	size		uiNameEnd;
-	size		uiFile;
-	size		uiLast;
-	size		uiOpening;
-	size		uiOldLength;
-	bool		bFound;
+	SSourceIncludeGuard	sGuard;
+	const char*			szOldName;
+	size				uiLine;
+	size				uiNext;
+	size				uiName;
+	size				uiNameEnd;
+	size				uiFile;
+	size				uiLast;
+	size				uiOpening;
+	size				uiOldLength;
+	bool				bFound;
 
 	szOldName = FindPathFileName(szIncluded);
 	uiOldLength = strlen(szOldName);
@@ -982,17 +947,7 @@ bool CIDEMoveClass::FindIncludePlace(const char* szText, const char* szIncluded,
 		return false;
 	}
 	uiOpening = FindOpeningEnd(szText);
-	uiLine = SkipIDEWhiteSpace(szText, uiOpening);
-	if (strncmp(&szText[uiLine], "#ifndef", 7) == 0)
-	{
-		uiNext = FindIDENextLine(szText, uiLine);
-		if (strncmp(&szText[uiNext], "#define", 7) == 0)
-		{
-			*puiAt = FindIDENextLine(szText, uiNext);
-			return false;
-		}
-	}
-	*puiAt = uiOpening;
+	*puiAt = FindSourceIncludeGuard(szText, uiOpening, &sGuard) ? sGuard.uiAfter : uiOpening;
 	return false;
 }
 
@@ -2585,9 +2540,11 @@ size CIDEMoveClass::FindEndPlace(const char* szText)
 	size	uiPrevious;
 	size	i;
 	bool	bBlank;
+	bool	bGuard;
 
 	uiAt = strlen(szText);
-	for (uiLine = uiAt; (uiLine > 0) && HasIDEIncludeGuard(szText); uiLine--)
+	bGuard = FindSourceIncludeGuard(szText, SkipSourceOpening(szText), NULL);
+	for (uiLine = uiAt; (uiLine > 0) && bGuard; uiLine--)
 	{
 		//Before the include guard's #endif: a file without one may end with another's (#ifdef _WIN32 ... #endif),
 		//which its code isn't in (CleanupPlan3 R11).

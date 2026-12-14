@@ -404,60 +404,6 @@ void CIDEOutline::Gather(CSourceFile* pcFile, CCPPTokeniser* pcTokeniser, CCPPSy
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The include guard's name: what the file's first #ifndef tests, with
-// nothing but blanks and comments before it and a #define of the same
-// name on the next line that has anything.  Empty if there is none.
-//
-//////////////////////////////////////////////////////////////////////////
-static void FindIDEIncludeGuard(const char* szText, CChars* pszDest)
-{
-	size	uiAt;
-	size	uiName;
-	size	uiLength;
-
-	uiAt = 0;
-	for (;;)
-	{
-		uiAt = SkipIDEWhiteSpace(szText, uiAt);
-		if ((szText[uiAt] == '/') && (szText[uiAt + 1] == '/'))
-		{
-			uiAt = FindIDELineEnd(szText, uiAt);
-		}
-		else if ((szText[uiAt] == '/') && (szText[uiAt + 1] == '*'))
-		{
-			for (uiAt += 2; (szText[uiAt] != '\0') && !((szText[uiAt] == '*') && (szText[uiAt + 1] == '/')); uiAt++)
-			{
-			}
-			uiAt += (szText[uiAt] != '\0') ? 2 : 0;
-		}
-		else
-		{
-			break;
-		}
-	}
-	if ((szText[uiAt] != '#') || (strncmp(&szText[SkipSourceBlanks(szText, uiAt + 1)], "ifndef", 6) != 0))
-	{
-		return;
-	}
-	uiName = SkipSourceBlanks(szText, SkipSourceBlanks(szText, uiAt + 1) + 6);
-	for (uiLength = 0; IsSourceNameChar(szText[uiName + uiLength]); uiLength++)
-	{
-	}
-	uiAt = SkipIDEWhiteSpace(szText, FindIDELineEnd(szText, uiName));
-	if ((uiLength == 0) || (szText[uiAt] != '#') || (strncmp(&szText[SkipSourceBlanks(szText, uiAt + 1)], "define", 6) != 0))
-	{
-		return;
-	}
-	uiAt = SkipSourceBlanks(szText, SkipSourceBlanks(szText, uiAt + 1) + 6);
-	if ((strncmp(&szText[uiAt], &szText[uiName], uiLength) == 0) && !IsSourceNameChar(szText[uiAt + uiLength]))
-	{
-		pszDest->Append(&szText[uiName], uiLength);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The file's own #defines, from the places the preprocessor saw macros'
 // names at (SMacroPlace), each an entry at the top (a macro has no
 // scope), after the top level entry it is written in or before the first
@@ -472,6 +418,7 @@ void CIDEOutline::GatherMacros(CSourceFile* pcFile, CCPPTokeniser* pcTokeniser)
 	SMacroPlace*			psPlace;
 	SIDEOutlineEntry		sEntry;
 	SIDEOutlineEntry*		psEntry;
+	SSourceIncludeGuard		sGuard;
 	CChars					szGuard;
 	const char*				szText;
 	size					uiLine;
@@ -490,7 +437,10 @@ void CIDEOutline::GatherMacros(CSourceFile* pcFile, CCPPTokeniser* pcTokeniser)
 		return;
 	}
 	szGuard.Init();
-	FindIDEIncludeGuard(szText, &szGuard);
+	if (FindSourceIncludeGuard(szText, SkipSourceOpening(szText), &sGuard))
+	{
+		szGuard.AppendSubString(szText, sGuard.uiName, sGuard.uiNameEnd);
+	}
 	uiLine = 0;
 	iLine = 0;
 	for (i = 0; i < pcSource->NumMacroPlaces(); i++)

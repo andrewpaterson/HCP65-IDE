@@ -113,6 +113,51 @@ void TestSourceTextTemplateParameterNames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file's opening skipped (its byte order mark, blanks and comments, not
+// a string), and its include guard read: the same name on the next line
+// that has anything; a different name, no name or no #define isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSourceTextIncludeGuard(void)
+{
+	const char*			szText;
+	SSourceIncludeGuard	sGuard;
+	size				uiAt;
+
+	szText = "\xEF\xBB\xBF// Banner\n/* More\n */\n\n#ifndef __A_H__\n#define __A_H__\n\nint i;\n#endif\n";
+	uiAt = SkipSourceOpening(szText);
+	AssertTrue(strncmp(&szText[uiAt], "#ifndef", 7) == 0);
+	AssertTrue(FindSourceIncludeGuard(szText, uiAt, &sGuard));
+	AssertSize(uiAt, sGuard.uiIfndef);
+	AssertTrue(strncmp(&szText[sGuard.uiName], "__A_H__\n", 8) == 0);
+	AssertSize(7, sGuard.uiNameEnd - sGuard.uiName);
+	AssertTrue(strncmp(&szText[sGuard.uiDefine], "#define", 7) == 0);
+	AssertString("\nint i;\n#endif\n", &szText[sGuard.uiAfter]);
+	AssertFalse(FindSourceIncludeGuard(szText, 0, NULL));
+
+	szText = "#ifndef A\n\n  #  define A\nint i;";
+	AssertTrue(FindSourceIncludeGuard(szText, 0, &sGuard));
+	AssertString("int i;", &szText[sGuard.uiAfter]);
+
+	szText = "#ifndef A\n#define A";
+	AssertTrue(FindSourceIncludeGuard(szText, 0, &sGuard));
+	AssertSize(strlen(szText), sGuard.uiAfter);
+
+	AssertFalse(FindSourceIncludeGuard("#ifndef A\n#define AB\n", 0, NULL));
+	AssertFalse(FindSourceIncludeGuard("#ifndef A\n#define B\n", 0, NULL));
+	AssertFalse(FindSourceIncludeGuard("#ifndef\n#define A\n", 0, NULL));
+	AssertFalse(FindSourceIncludeGuard("#ifndef A\nint i;\n#define A\n", 0, NULL));
+	AssertFalse(FindSourceIncludeGuard("#pragma once\n", 0, NULL));
+	AssertFalse(FindSourceIncludeGuard("", 0, NULL));
+
+	AssertSize(0, SkipSourceOpening("\"/* not a comment */\""));
+	AssertSize(4, SkipSourceOpening("/**/x"));
+	AssertSize(7, SkipSourceOpening("// open"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSourceText(void)
@@ -122,6 +167,7 @@ void TestSourceText(void)
 	TestSourceTextSplitTopLevel();
 	TestSourceTextAngleBrackets();
 	TestSourceTextTemplateParameterNames();
+	TestSourceTextIncludeGuard();
 
 	TestStatistics();
 }
