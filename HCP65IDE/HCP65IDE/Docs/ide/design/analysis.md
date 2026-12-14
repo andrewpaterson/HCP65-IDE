@@ -1193,12 +1193,12 @@ The git hook (CommonLibraries' `analysis_hook.py`, the plan's question 23) runs 
 a commit doesn't wait six minutes: `-changed <commit>~1..<commit>` (a range: the commit's lines, no untracked files)
 with `-repository` the committing repository and `-root` the folder above the checkouts, over the IDE's and LogiCim's
 solutions, for every repository (CommonLibraries has no solution of its own; those two take in all but a few of its
-libraries, and HCP65's assembler and compiler). Runs take a lock in `../build/Analysis` and run a copy of
-`hcp65index` there, so the next build of it isn't blocked; a run that gets the lock takes every commit of its
-repository waiting with it, from the earliest's parent to the latest, and the others' files point to its. The files
-read are the working tree's, not the commit's: a line another session has changed since is a few out, which a reader
-sees at once. The findings are in `.git/analysis`, the last 20 kept, and the next commit prints the last finished
-run's count, which is how the committing session hears of them.
+libraries, and HCP65's assembler and compiler). Runs take a lock in `../build/Analysis` and run a copy of `hcp65index`
+there, so the next build of it isn't blocked; a run that gets the lock takes every commit of its repository waiting with
+it, from the earliest's parent to the latest, and the others' files point to its. The files read are the working tree's,
+not the commit's: a line another session has changed since is a few out, which a reader sees at once. The findings are
+in `.git/analysis`, the last 20 kept, and the next commit prints the count of each run finished since the last (once
+each, `reported.list`), which is how the committing session hears of them.
 
 ## Threads
 

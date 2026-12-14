@@ -211,12 +211,12 @@ hcp65index -analyse -root D:/gameengine -repository D:/gameengine/CommonLibrarie
 ### On each commit
 
 CommonLibraries' `analysis_hook.py install` puts a git hook in each repository that starts this run on every commit,
-in the background: the commit returns at once, saying where the findings will be
-(`.git/analysis/<commit>.txt` in the repository) and what the last finished run found.  The run takes as long as any
-(about six minutes over the IDE's and LogiCim's solutions, which take in CommonLibraries' libraries and HCP65's
-assembler and compiler), so runs go one at a time on the machine, and a run takes the other commits of its repository
-waiting for it with it, as one range.  `analysis_hook.py status` lists each repository's runs and what they found;
-`analysis_hook.py show [<commit>]` prints a run's findings.  `ANALYSIS_HOOK=0` in the environment skips the run.
+in the background: the commit returns at once, saying where the findings will be (`.git/analysis/<commit>.txt` in the
+repository) and what each run finished since the last commit found.  The run takes as long as any (about six minutes
+over the IDE's and LogiCim's solutions, which take in CommonLibraries' libraries and HCP65's assembler and compiler),
+so runs go one at a time on the machine, and a run takes the other commits of its repository waiting for it with it,
+as one range.  `analysis_hook.py status` lists each repository's runs and what they found; `analysis_hook.py show
+[<commit>]` prints a run's findings.  `ANALYSIS_HOOK=0` in the environment skips the run.
 
 ## Finding a class that already exists
 

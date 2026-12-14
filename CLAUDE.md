@@ -92,10 +92,10 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
   (CommonLibraries' `ExistingFacilitiesPlan.txt` step 3).
 - Each commit starts the Analyse command's run over its lines in the background (a post-commit hook, put in with
   `python3 ../CommonLibraries/analysis_hook.py install`; CommonLibraries' `ExistingFacilitiesPlan.txt` step 5).  The
-  next commit prints what the last finished run found; `../CommonLibraries/analysis_hook.py status` lists the runs and
-  `show [<commit>]` prints one.  Answer a run's findings before committing again: change the code, or keep a finding
-  out with `//noinspection <Check>: <reason>` on the line above it.  `ANALYSIS_HOOK=0` skips the run (a rebase, a
-  series of mechanical commits).
+  next commit prints what each run finished since found; `../CommonLibraries/analysis_hook.py status` lists the runs
+  and `show [<commit>]` prints one.  Answer a run's findings before committing again: change the code, or keep a
+  finding out with `//noinspection <Check>: <reason>` on the line above it.  `ANALYSIS_HOOK=0` skips the run (a
+  rebase, a series of mechanical commits).
 - Copy IntelliJ IDEA's behaviour; ask before inventing semantics.  `Navigation.txt` is a gap list: build only what
   the user picks from it.
 - Commit IDE changes before trialling a refactoring on real code.
