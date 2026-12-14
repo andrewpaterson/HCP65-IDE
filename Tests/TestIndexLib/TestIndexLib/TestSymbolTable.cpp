@@ -3,10 +3,12 @@
 #include "BuildLib/BuildWorkspace.h"
 #include "IndexLib/WorkspaceIndex.h"
 #include "IndexLib/SymbolTable.h"
+#include "IndexLib/ReferenceResolver.h"
 #include "TestLib/Assert.h"
 
 
 #define TEST_SYMBOL_TABLE_SAMPLE		"Input" _FS_ "Sample" _FS_ "Sample.sln"
+#define TEST_SYMBOL_TABLE_BASES			"Input" _FS_ "Bases" _FS_ "Bases.sln"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -110,6 +112,92 @@ void TestSymbolTableRoot(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The key of the symbol szText names, "none" if it names none.
+//
+//////////////////////////////////////////////////////////////////////////
+static const char* ResolvedKey(CReferenceResolver* pcResolver, const char* szText)
+{
+	SSymbolTableEntry*	psEntry;
+
+	psEntry = pcResolver->ResolveSymbol(szText);
+	return psEntry ? psEntry->szKey.Text() : "none";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A class's bases are its line's last field, a template base by its
+// template's key, and a reference finds a member through the class that
+// inherits it: from a template base, from a base's base, and the class's
+// own before a base's.  Written and read, the bases are kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSymbolTableBases(void)
+{
+	CBuildWorkspace		cWorkspace;
+	CWorkspaceIndex		cIndex;
+	CSymbolTable		cTable;
+	CSymbolTable		cRead;
+	CReferenceResolver	cResolver;
+	CChars				szText;
+	CChars				szReadText;
+	CFileUtil			cFileUtil;
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_SYMBOL_TABLE_BASES));
+	cIndex.Init(&cWorkspace);
+	cIndex.StartIndexing();
+	cIndex.WaitForIndexing();
+
+	cTable.Init("Input" _FS_ "Bases");
+	cTable.Gather(cIndex.GetIndex());
+
+	szText.Init();
+	cTable.Print(&szText);
+	AssertString(
+		"#__BASES_H__\tmacro\tBases.h\t2\n"
+		"CDerived\tclass\tBases.h\t21\tCTemplateBase;CPlainBase\n"
+		"CDerived::Shared()\tfunction\tBases.h\t24\n"
+		"CGrandchild\tclass\tBases.h\t28\tCDerived\n"
+		"CPlainBase\tclass\tBases.h\t13\n"
+		"CPlainBase::Count()\tfunction\tBases.h\t16\n"
+		"CPlainBase::Shared()\tfunction\tBases.h\t17\n"
+		"CTemplateBase\tclass-template\tBases.h\t6\n"
+		"CTemplateBase::Split(char)\tfunction\tBases.h\t9\n", szText.Text());
+
+	cResolver.Init(&cTable, NULL);
+	AssertString("CTemplateBase::Split(char)", ResolvedKey(&cResolver, "CDerived::Split"));
+	AssertString("CTemplateBase::Split(char)", ResolvedKey(&cResolver, "CDerived::Split(char)"));
+	AssertString("CPlainBase::Count()", ResolvedKey(&cResolver, "CDerived::Count"));
+	AssertString("CPlainBase::Count()", ResolvedKey(&cResolver, "CGrandchild::Count(void)"));
+	AssertString("CTemplateBase::Split(char)", ResolvedKey(&cResolver, "CGrandchild::Split"));
+	AssertString("CDerived::Shared()", ResolvedKey(&cResolver, "CDerived::Shared"));
+	AssertString("CDerived::Shared()", ResolvedKey(&cResolver, "CGrandchild::Shared"));
+	AssertString("CPlainBase::Shared()", ResolvedKey(&cResolver, "CPlainBase::Shared"));
+	AssertNull(cResolver.ResolveSymbol("CGrandchild::Split(int)"));
+	AssertNull(cResolver.ResolveSymbol("CGrandchild::Missing"));
+	AssertNull(cResolver.ResolveSymbol("CPlainBase::Split"));
+	cResolver.Kill();
+
+	cFileUtil.MakeDir("Output");
+	AssertTrue(cTable.Write("Output" _FS_ "Bases.txt"));
+	cRead.Init(NULL);
+	AssertTrue(cRead.Read("Output" _FS_ "Bases.txt"));
+	szReadText.Init();
+	cRead.Print(&szReadText);
+	AssertString(szText.Text(), szReadText.Text());
+	szReadText.Kill();
+	cRead.Kill();
+	szText.Kill();
+
+	cTable.Kill();
+	cIndex.Kill();
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSymbolTable(void)
@@ -118,6 +206,7 @@ void TestSymbolTable(void)
 
 	TestSymbolTableSample();
 	TestSymbolTableRoot();
+	TestSymbolTableBases();
 
 	TestStatistics();
 }

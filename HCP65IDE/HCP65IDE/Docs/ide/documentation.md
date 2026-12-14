@@ -14,7 +14,9 @@ The header is [`WindowLib/TextArea.h`].
 
 A reference names a class, function, variable, enumerator or file the way the website's build resolves it, with
 the same code ([`IndexLib/ReferenceResolver.h`]): an overloaded function without its parameters is its first
-declaration; an enumerator can leave out its enum; a file is named by the end of its path.  In the IDE:
+declaration; a member can be named through a class that inherits it ([`CChars::Split`] is CCharsBase's, its
+template base: the class's own members first, then each base's in the order they are written); an enumerator can
+leave out its enum; a file is named by the end of its path.  In the IDE:
 
 | You | The IDE |
 |---|---|

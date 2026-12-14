@@ -31,7 +31,7 @@ void TestReferencesPage(void)
 
 	cTable.Init(NULL);
 	AssertTrue(cTable.Read(TEST_REFERENCES_FOLDER "Symbols.txt"));
-	AssertSize(11, cTable.NumEntries());
+	AssertSize(13, cTable.NumEntries());
 	aszFiles.Init();
 	AssertTrue(CReferenceResolver::ReadFiles(TEST_REFERENCES_FOLDER "Files.txt", &aszFiles));
 	AssertSize(5, aszFiles.NumElements());
@@ -101,6 +101,10 @@ void TestReferencesResolve(void)
 	AssertString("#MAX_SHAPES", cResolver.ResolveSymbol("MAX_SHAPES")->szKey.Text());
 	AssertString("#MAX_SHAPES", cResolver.ResolveSymbol("#MAX_SHAPES")->szKey.Text());
 	AssertInt(CPPSK_Macro, cResolver.ResolveSymbol("MAX_SHAPES")->eKind);
+	AssertString("CLoopB", cResolver.ResolveSymbol("CLoopB")->szKey.Text());
+	AssertString("CLoopB", cResolver.ResolveSymbol("CLoopA")->szBases.Text());
+	AssertNull(cResolver.ResolveSymbol("CLoopA::Missing"));
+	AssertNull(cResolver.ResolveSymbol("CShape::Missing"));
 
 	AssertTrue(CReferenceResolver::IsFileReference("BaseLib/Chars.h"));
 	AssertTrue(CReferenceResolver::IsFileReference("web.sh"));

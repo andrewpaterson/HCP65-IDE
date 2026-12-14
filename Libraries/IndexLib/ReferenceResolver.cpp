@@ -241,12 +241,146 @@ size CReferenceResolver::FindFirstName(const char* szName)
 //
 // The symbol szText names, NULL if none.  Its key exactly, else its name:
 // the first of an overloaded name's, or with parameters the one that has
-// them.
+// them.  A member the class named hasn't is looked for in its bases.
 //
 //////////////////////////////////////////////////////////////////////////
 SSymbolTableEntry* CReferenceResolver::ResolveSymbol(const char* szText)
 {
 	CChars				szWanted;
+	SSymbolTableEntry*	psFound;
+
+	szWanted.Init();
+	SetStripped(&szWanted, szText, strlen(szText));
+	psFound = ResolveDeclared(szWanted.Text());
+	if (psFound == NULL)
+	{
+		psFound = ResolveInherited(szWanted.Text(), 0);
+	}
+	szWanted.Kill();
+	return psFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Splits "N::CShape::Init(int)" into its class, "N::CShape", and its
+// member, "Init(int)": at the last "::" before the parameters and outside
+// a template's arguments.  False if there is no class.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CReferenceResolver::SplitMember(const char* szWanted, CChars* pszClass, CChars* pszMember)
+{
+	size	i;
+	size	uiLast;
+	int		iAngles;
+
+	uiLast = MAX_SIZE;
+	iAngles = 0;
+	for (i = 0; (szWanted[i] != '\0') && (szWanted[i] != '('); i++)
+	{
+		if (szWanted[i] == '<')
+		{
+			iAngles++;
+		}
+		else if ((szWanted[i] == '>') && (iAngles > 0))
+		{
+			iAngles--;
+		}
+		else if ((iAngles == 0) && (szWanted[i] == ':') && (szWanted[i + 1] == ':'))
+		{
+			uiLast = i;
+			i++;
+		}
+	}
+	if ((uiLast == MAX_SIZE) || (uiLast == 0))
+	{
+		return false;
+	}
+	pszClass->Clear();
+	pszClass->AppendSubString(szWanted, uiLast);
+	pszMember->Clear();
+	pszMember->Append(&szWanted[uiLast + 2]);
+	return !pszMember->Empty();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The member szWanted names found in a base of its class: each base in
+// the order its class writes them, a base's own members before its
+// bases'.  A base named with template arguments is looked for by its
+// template's key too.  NULL if none has it.
+//
+//////////////////////////////////////////////////////////////////////////
+SSymbolTableEntry* CReferenceResolver::ResolveInherited(const char* szWanted, int iDepth)
+{
+	CChars				szClass;
+	CChars				szMember;
+	CChars				szBase;
+	CChars				szTry;
+	SSymbolTableEntry*	psClass;
+	SSymbolTableEntry*	psFound;
+	const char*			szBases;
+	const char*			szEnd;
+	size				uiAngle;
+
+	//Deep enough for any real hierarchy, and stops a table whose bases go round.
+	if (iDepth >= 32)
+	{
+		return NULL;
+	}
+
+	szClass.Init();
+	szMember.Init();
+	psFound = NULL;
+	if (SplitMember(szWanted, &szClass, &szMember))
+	{
+		psClass = ResolveDeclared(szClass.Text());
+		if (psClass && ((psClass->eKind == CPPSK_Class) || (psClass->eKind == CPPSK_ClassTemplate)))
+		{
+			szBase.Init();
+			szTry.Init();
+			for (szBases = psClass->szBases.Text(); (psFound == NULL) && (*szBases != '\0'); szBases = (*szEnd == '\0') ? szEnd : szEnd + 1)
+			{
+				szEnd = strchr(szBases, ';');
+				if (szEnd == NULL)
+				{
+					szEnd = &szBases[strlen(szBases)];
+				}
+				szBase.Clear();
+				szBase.AppendSubString(szBases, (size)(szEnd - szBases));
+				uiAngle = szBase.Find('<');
+				if (uiAngle != ARRAY_ELEMENT_NOT_FOUND)
+				{
+					szBase.SetLength(uiAngle);
+				}
+
+				szTry.Clear();
+				szTry.Append(szBase.Text())->Append("::")->Append(szMember.Text());
+				psFound = ResolveDeclared(szTry.Text());
+				if (psFound == NULL)
+				{
+					psFound = ResolveInherited(szTry.Text(), iDepth + 1);
+				}
+			}
+			szTry.Kill();
+			szBase.Kill();
+		}
+	}
+	szMember.Kill();
+	szClass.Kill();
+	return psFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The symbol szWanted (without white space around it) names by its key or
+// its name, as ResolveSymbol, without looking in bases.
+//
+//////////////////////////////////////////////////////////////////////////
+SSymbolTableEntry* CReferenceResolver::ResolveDeclared(const char* szWanted)
+{
 	CChars				szName;
 	CChars				szRest;
 	CArrayChars			aszWanted;
@@ -262,18 +396,15 @@ SSymbolTableEntry* CReferenceResolver::ResolveSymbol(const char* szText)
 	size				j;
 	bool				bSame;
 
-	szWanted.Init();
-	SetStripped(&szWanted, szText, strlen(szText));
-	psFound = mpcTable->Find(szWanted.Text());
+	psFound = mpcTable->Find(szWanted);
 	if (psFound)
 	{
-		szWanted.Kill();
 		return psFound;
 	}
 
 	szName.Init();
 	szRest.Init();
-	SplitName(szWanted.Text(), &szName, &szRest);
+	SplitName(szWanted, &szName, &szRest);
 	uiFirst = FindFirstName(szName.Text());
 	if ((uiFirst != MAX_SIZE) && szRest.Empty())
 	{
@@ -317,7 +448,6 @@ SSymbolTableEntry* CReferenceResolver::ResolveSymbol(const char* szText)
 	}
 	szRest.Kill();
 	szName.Kill();
-	szWanted.Kill();
 	return psFound;
 }
 

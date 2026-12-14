@@ -75,6 +75,7 @@ void CSymbolTable::Kill(void)
 	for (i = 0; i < masEntries.NumElements(); i++)
 	{
 		psEntry = masEntries.Get(i);
+		psEntry->szBases.Kill();
 		psEntry->szFile.Kill();
 		psEntry->szKey.Kill();
 	}
@@ -97,6 +98,7 @@ void CSymbolTable::Gather(CCPPIndex* pcIndex)
 {
 	CArrayChars					aszFiles;
 	size						i;
+	size						j;
 	CChars*						pszFile;
 	CCPPIndexSymbol*			pcSymbol;
 	SCPPIndexLocation*			psPlace;
@@ -137,6 +139,15 @@ void CSymbolTable::Gather(CCPPIndex* pcIndex)
 		sEntry.eKind = pcSymbol->meKind;
 		sEntry.szFile.Init(aszFiles.Get(psPlace->uiFile)->Text());
 		sEntry.iLine = psPlace->iLine + 1;
+		sEntry.szBases.Init();
+		for (j = 0; j < pcSymbol->maiBases.NumElements(); j++)
+		{
+			if (j > 0)
+			{
+				sEntry.szBases.Append(';');
+			}
+			sEntry.szBases.Append(pcIndex->GetSymbol((size)pcSymbol->maiBases.GetValue(j))->mszKey.Text());
+		}
 		asGathered.Add(&sEntry);
 	}
 	aszFiles.Kill();
@@ -149,6 +160,7 @@ void CSymbolTable::Gather(CCPPIndex* pcIndex)
 		psEntry = asGathered.Get(i);
 		if (psKept && (CompareSymbolTableEntries(psKept, psEntry) == 0))
 		{
+			psEntry->szBases.Kill();
 			psEntry->szFile.Kill();
 			psEntry->szKey.Kill();
 		}
@@ -336,6 +348,11 @@ char* CSymbolTable::Print(CChars* pszDest)
 		pszDest->Append(psEntry->szFile.Text());
 		pszDest->Append('\t');
 		pszDest->Append(psEntry->iLine);
+		if (!psEntry->szBases.Empty())
+		{
+			pszDest->Append('\t');
+			pszDest->Append(psEntry->szBases.Text());
+		}
 		pszDest->AppendNewLine();
 	}
 	return pszDest->Text();
@@ -421,8 +438,8 @@ bool CSymbolTable::Read(const char* szFileName)
 	CTextFile			cFile;
 	const char*			szLine;
 	const char*			szEnd;
-	const char*			aszFields[4];
-	size				auiLengths[4];
+	const char*			aszFields[5];
+	size				auiLengths[5];
 	const char*			sz;
 	size				uiField;
 	SSymbolTableEntry	sEntry;
@@ -446,29 +463,35 @@ bool CSymbolTable::Read(const char* szFileName)
 		{
 			szEnd = &szLine[strlen(szLine)];
 		}
+		//Four fields, or five with a class's bases.
 		uiField = 0;
 		aszFields[0] = szLine;
-		for (sz = szLine; (sz < szEnd) && (uiField < 4); sz++)
+		for (sz = szLine; (sz < szEnd) && (uiField < 5); sz++)
 		{
 			if (*sz == '\t')
 			{
 				auiLengths[uiField] = sz - aszFields[uiField];
 				uiField++;
-				if (uiField < 4)
+				if (uiField < 5)
 				{
 					aszFields[uiField] = sz + 1;
 				}
 			}
 		}
-		if (uiField != 3)
+		if ((uiField != 3) && (uiField != 4))
 		{
 			bRead = false;
 			break;
 		}
-		auiLengths[3] = szEnd - aszFields[3];
-		if ((auiLengths[3] > 0) && (aszFields[3][auiLengths[3] - 1] == '\r'))
+		auiLengths[uiField] = szEnd - aszFields[uiField];
+		if ((auiLengths[uiField] > 0) && (aszFields[uiField][auiLengths[uiField] - 1] == '\r'))
 		{
-			auiLengths[3]--;
+			auiLengths[uiField]--;
+		}
+		if (uiField == 3)
+		{
+			aszFields[4] = szEnd;
+			auiLengths[4] = 0;
 		}
 
 		szKind.Clear();
@@ -488,6 +511,8 @@ bool CSymbolTable::Read(const char* szFileName)
 		}
 		sEntry.szFile.Init();
 		sEntry.szFile.AppendSubString(aszFields[2], auiLengths[2]);
+		sEntry.szBases.Init();
+		sEntry.szBases.AppendSubString(aszFields[4], auiLengths[4]);
 		masEntries.InsertAt(&sEntry, uiIndex);
 	}
 	szKind.Kill();

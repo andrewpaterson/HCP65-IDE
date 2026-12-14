@@ -34,6 +34,7 @@ struct SSymbolTableEntry
 	ECPPSymbolKind	eKind;
 	CChars			szFile;		//Relative to the table's root, with '/' between folders.
 	int				iLine;		//1 based.
+	CChars			szBases;	//A class's base classes' keys, ';' between them; empty for none.
 };
 
 
@@ -46,7 +47,9 @@ typedef CArrayTemplate<SSymbolTableEntry>	CArraySymbolTableEntries;
 //under the root are kept (without one, every file's, as a full path): not the system headers', nor parameters, labels
 //and the names inside functions.
 //Written as text for the website build (Write, Read), sorted by key, one symbol a line:
-//	<key> TAB <kind> TAB <file> TAB <line>
+//	<key> TAB <kind> TAB <file> TAB <line> [TAB <bases>]
+//A class with base classes has their keys last, ';' between them, so a reference can name a member through the class
+//that inherits it ([`CChars::Split`] is CCharsBase's).
 class CSymbolTable
 {
 protected:
