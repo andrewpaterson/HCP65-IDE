@@ -147,6 +147,8 @@ void TestSolutionSettingsFiles(void)
 
 	AssertTrue(IsInSolutionFolder(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/Deep/A.h"));
 	AssertFalse(IsInSolutionFolder(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/TestOther/A.h"));
+	AssertFalse(IsInSolutionFolder(TEST_CODE_ROOT "/Test/Test.sln", "\\\\wsl$\\Ubuntu\\usr\\include\\stdio.h"));
+	AssertFalse(IsInSolutionFolder(TEST_CODE_ROOT "/Test/Test.sln", "//wsl$/Ubuntu/usr/include/stdio.h"));
 }
 
 

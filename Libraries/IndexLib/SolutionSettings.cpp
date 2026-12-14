@@ -190,7 +190,11 @@ static bool MatchesSolutionPattern(const char* szPattern, const char* szName)
 //////////////////////////////////////////////////////////////////////////
 //
 // A path made whole from a folder ending in /, with / between its parts,
-// lower case, its ./ and ../ taken out.
+// lower case, its ./ and ../ taken out.  A path starting with either
+// slash is whole already: on Windows IsAbsolutePath knows only its own
+// separator, so the GCC headers' UNC path, \\wsl$\Ubuntu\usr\include, was taken
+// as relative once its slashes were turned, and was in every solution's
+// folder.
 //
 //////////////////////////////////////////////////////////////////////////
 static void MakeSolutionPath(const char* szFolder, const char* szPath, CChars* pszDest)
@@ -199,7 +203,7 @@ static void MakeSolutionPath(const char* szFolder, const char* szPath, CChars* p
 
 	pszDest->Init(szPath);
 	pszDest->Replace('\\', '/');
-	if (!cFileUtil.IsAbsolutePath(pszDest->Text()))
+	if (!IsPathSeparator(szPath[0]) && !cFileUtil.IsAbsolutePath(szPath))
 	{
 		pszDest->Insert(0, szFolder);
 	}
