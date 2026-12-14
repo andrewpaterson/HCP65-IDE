@@ -225,6 +225,24 @@ static void PrintUsage(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What every command indexing solutions is given: the solutions, and the
+// -root, -config, -libc65, -threads and -progress options (NULL, 0 or
+// false if not given).
+//
+//////////////////////////////////////////////////////////////////////////
+struct SIndexingOptions
+{
+	CArrayChars*	paszSolutions;
+	const char*		szRoot;
+	const char*		szConfiguration;
+	const char*		szLibc65;
+	int				iThreads;
+	bool			bProgress;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The solutions added to a new workspace.  HCP65_INDEX_EXIT_FAILED, each
 // one that couldn't be read said, if any couldn't.
 //
@@ -252,31 +270,32 @@ static int OpenSolutions(CBuildWorkspace* pcWorkspace, CArrayChars* paszSolution
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The workspace's index, read in szConfiguration (each solution's first
-// if NULL), with this machine's compiler's headers and, for
-// the solutions read with an HCP65 configuration that build no Libc65
-// project (CWorkspaceIndex::AddLibc65), Libc65's: szLibc65 if it isn't
-// NULL, else the one found above the first solution.
+// The workspace's index, read in the options' configuration (each
+// solution's first if NULL), with this machine's compiler's headers and,
+// for the solutions read with an HCP65 configuration that build no
+// Libc65 project (CWorkspaceIndex::AddLibc65), Libc65's: the options'
+// szLibc65 if it isn't NULL, else the one found above the first
+// solution.
 //
 //////////////////////////////////////////////////////////////////////////
-static void InitIndex(CWorkspaceIndex* pcIndex, CBuildWorkspace* pcWorkspace, const char* szConfiguration, const char* szLibc65, CArrayChars* paszSolutions)
+static void InitIndex(CWorkspaceIndex* pcIndex, CBuildWorkspace* pcWorkspace, SIndexingOptions* psOptions)
 {
 	CFileUtil	cFileUtil;
 	CChars		szDirectory;
 	CChars		szFound;
 
 	pcIndex->Init(pcWorkspace);
-	if (szConfiguration != NULL)
+	if (psOptions->szConfiguration != NULL)
 	{
-		pcIndex->SetConfiguration(szConfiguration);
+		pcIndex->SetConfiguration(psOptions->szConfiguration);
 	}
 	pcIndex->AddDefaultSystemDirectories();
-	if (szLibc65 != NULL)
+	if (psOptions->szLibc65 != NULL)
 	{
-		pcIndex->SetLibc65Directory(szLibc65);
+		pcIndex->SetLibc65Directory(psOptions->szLibc65);
 		return;
 	}
-	szDirectory.Init(paszSolutions->GetText(0));
+	szDirectory.Init(psOptions->paszSolutions->GetText(0));
 	cFileUtil.FullPath(&szDirectory);
 	cFileUtil.RemoveLastFromPath(&szDirectory);
 	szFound.Init();
@@ -295,7 +314,7 @@ static void InitIndex(CWorkspaceIndex* pcIndex, CBuildWorkspace* pcWorkspace, co
 // references to code (HCP65/Website/DocsPlan.txt D1).
 //
 //////////////////////////////////////////////////////////////////////////
-static int IndexSolutions(const char* szRoot, const char* szOut, const char* szConfiguration, const char* szLibc65, CArrayChars* paszSolutions, bool bProblems, bool bProgress, const char* szDumps, const char* szDumpsFull, int iThreads)
+static int IndexSolutions(SIndexingOptions* psOptions, const char* szOut, bool bProblems, const char* szDumps, const char* szDumpsFull)
 {
 	CBuildWorkspace		cWorkspace;
 	CHCP65Index			cIndex;
@@ -306,14 +325,14 @@ static int IndexSolutions(const char* szRoot, const char* szOut, const char* szC
 	size				uiToIndex;
 	int					iResult;
 
-	iResult = OpenSolutions(&cWorkspace, paszSolutions);
+	iResult = OpenSolutions(&cWorkspace, psOptions->paszSolutions);
 
 	if (iResult == HCP65_INDEX_EXIT_OK)
 	{
-		InitIndex(&cIndex, &cWorkspace, szConfiguration, szLibc65, paszSolutions);
-		cIndex.SetProgress(szRoot, bProgress);
+		InitIndex(&cIndex, &cWorkspace, psOptions);
+		cIndex.SetProgress(psOptions->szRoot, psOptions->bProgress);
 		cIndex.SetDumps(szDumps, szDumpsFull);
-		cIndex.SetThreads(iThreads);
+		cIndex.SetThreads(psOptions->iThreads);
 		if (cIndex.IsMissingSystemDirectories())
 		{
 			fprintf(stderr, "hcp65index: warning: some of the compiler's own headers aren't on this machine.\n");
@@ -332,7 +351,7 @@ static int IndexSolutions(const char* szRoot, const char* szOut, const char* szC
 			}
 		}
 
-		cTable.Init(szRoot);
+		cTable.Init(psOptions->szRoot);
 		cTable.Gather(cIndex.GetIndex());
 		if (!cTable.Write(szOut))
 		{
@@ -354,20 +373,21 @@ static int IndexSolutions(const char* szRoot, const char* szOut, const char* szC
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The folder the files are shown relative to: szRoot, or if it is NULL
+// The folder the files are shown relative to: the options' szRoot, or if
+// it is NULL
 // the git repository the first solution is in, or its folder if it isn't
 // in one; a full path, its separators the index's (CHCP65Index::Shown
 // compares them as they are).
 //
 //////////////////////////////////////////////////////////////////////////
-static void FindRootFolder(const char* szRoot, CArrayChars* paszSolutions, CChars* pszDest)
+static void FindRootFolder(SIndexingOptions* psOptions, CChars* pszDest)
 {
 	CFileUtil	cFileUtil;
 	CChars		szFound;
 
-	pszDest->Init(szRoot ? szRoot : paszSolutions->GetText(0));
+	pszDest->Init(psOptions->szRoot ? psOptions->szRoot : psOptions->paszSolutions->GetText(0));
 	cFileUtil.FullPath(pszDest);
-	if (szRoot == NULL)
+	if (psOptions->szRoot == NULL)
 	{
 		cFileUtil.RemoveLastFromPath(pszDest);
 		szFound.Init();
@@ -389,7 +409,7 @@ static void FindRootFolder(const char* szRoot, CArrayChars* paszSolutions, CChar
 // listed, each with its header comment.
 //
 //////////////////////////////////////////////////////////////////////////
-static int FindClasses(const char* szWords, const char* szShapes, const char* szRoot, const char* szConfiguration, const char* szLibc65, CArrayChars* paszSolutions, int iThreads)
+static int FindClasses(const char* szWords, const char* szShapes, SIndexingOptions* psOptions)
 {
 	CBuildWorkspace			cWorkspace;
 	CHCP65Index				cIndex;
@@ -422,14 +442,14 @@ static int FindClasses(const char* szWords, const char* szShapes, const char* sz
 		return HCP65_INDEX_EXIT_USAGE;
 	}
 
-	FindRootFolder(szRoot, paszSolutions, &szFolder);
-	iResult = OpenSolutions(&cWorkspace, paszSolutions);
+	FindRootFolder(psOptions, &szFolder);
+	iResult = OpenSolutions(&cWorkspace, psOptions->paszSolutions);
 	if (iResult == HCP65_INDEX_EXIT_OK)
 	{
-		InitIndex(&cIndex, &cWorkspace, szConfiguration, szLibc65, paszSolutions);
+		InitIndex(&cIndex, &cWorkspace, psOptions);
 		cIndex.SetProgress(szFolder.Text(), false);
 		cIndex.SetDumps(NULL, NULL);
-		cIndex.SetThreads(iThreads);
+		cIndex.SetThreads(psOptions->iThreads);
 		cIndex.StartIndexing();
 		cIndex.WaitForIndexing();
 		aszProblems.Init();
@@ -563,7 +583,8 @@ static bool ReadChangedLines(const char* szCommit, const char* szRepositoryFolde
 //////////////////////////////////////////////////////////////////////////
 //
 // The solutions indexed and the Analyse command's checks run over the
-// files under szRoot (NULL for the repository the first solution is in,
+// files under the options' szRoot (NULL for the repository the first
+// solution is in,
 // or its folder if it isn't in one): the findings and the summary
 // printed (CAnalysis::Print), the files relative to the root.  With
 // szChanged only the findings on the lines changed since that commit
@@ -571,7 +592,7 @@ static bool ReadChangedLines(const char* szCommit, const char* szRepositoryFolde
 // szRepository is in (NULL for the first solution's).
 //
 //////////////////////////////////////////////////////////////////////////
-static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, const char* szLibc65, CArrayChars* paszSolutions, bool bProgress, int iThreads, const char* szChanged, const char* szRepository)
+static int AnalyseSolutions(SIndexingOptions* psOptions, const char* szChanged, const char* szRepository)
 {
 	CBuildWorkspace		cWorkspace;
 	CHCP65Index			cIndex;
@@ -592,19 +613,19 @@ static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, con
 	int					iResult;
 
 	cChanged.Init();
-	if ((szChanged != NULL) && !ReadChangedLines(szChanged, szRepository, paszSolutions, &cChanged))
+	if ((szChanged != NULL) && !ReadChangedLines(szChanged, szRepository, psOptions->paszSolutions, &cChanged))
 	{
 		cChanged.Kill();
 		return HCP65_INDEX_EXIT_FAILED;
 	}
-	FindRootFolder(szRoot, paszSolutions, &szFolder);
-	iResult = OpenSolutions(&cWorkspace, paszSolutions);
+	FindRootFolder(psOptions, &szFolder);
+	iResult = OpenSolutions(&cWorkspace, psOptions->paszSolutions);
 	if (iResult == HCP65_INDEX_EXIT_OK)
 	{
-		InitIndex(&cIndex, &cWorkspace, szConfiguration, szLibc65, paszSolutions);
-		cIndex.SetProgress(szFolder.Text(), bProgress);
+		InitIndex(&cIndex, &cWorkspace, psOptions);
+		cIndex.SetProgress(szFolder.Text(), psOptions->bProgress);
 		cIndex.SetDumps(NULL, NULL);
-		cIndex.SetThreads(iThreads);
+		cIndex.SetThreads(psOptions->iThreads);
 		if (cIndex.IsMissingSystemDirectories())
 		{
 			fprintf(stderr, "hcp65index: warning: some of the compiler's own headers aren't on this machine.\n");
@@ -640,7 +661,7 @@ static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, con
 		}
 		aszPrograms.Kill();
 		cAnalysis.Run();
-		szCounts.Init(paszSolutions->GetText(0));
+		szCounts.Init(psOptions->paszSolutions->GetText(0));
 		cFileUtil.FullPath(&szCounts);
 		szSolution.Init(szCounts.Text());
 		szCounts.Clear();
@@ -654,10 +675,10 @@ static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, con
 		szSolution.Kill();
 		szCounts.Kill();
 		//Which configuration each solution was read in: what one leaves out, another uses (RefactoringGapsPlan.txt C1).
-		for (i = 0; i < paszSolutions->NumElements(); i++)
+		for (i = 0; i < psOptions->paszSolutions->NumElements(); i++)
 		{
 			szSolution.Init();
-			cFileUtil.GetFileName(&szSolution, paszSolutions->GetText(i));
+			cFileUtil.GetFileName(&szSolution, psOptions->paszSolutions->GetText(i));
 			szOutput.Append("Read ")->Append(szSolution)->Append(" in ")->Append(cIndex.GetSolutionConfiguration(i) ? cIndex.GetSolutionConfiguration(i) : "no configuration")->AppendNewLine();
 			szSolution.Kill();
 		}
@@ -743,7 +764,7 @@ static int ResolvePages(const char* szTable, const char* szFiles, CArrayChars* p
 // solutions' projects are read, not indexed.
 //
 //////////////////////////////////////////////////////////////////////////
-static int CheckExamples(const char* szConfiguration, const char* szLibc65, CArrayChars* paszSolutions, CArrayChars* paszPages)
+static int CheckExamples(SIndexingOptions* psOptions, CArrayChars* paszPages)
 {
 	CBuildWorkspace				cWorkspace;
 	CWorkspaceIndex				cIndex;
@@ -757,11 +778,11 @@ static int CheckExamples(const char* szConfiguration, const char* szLibc65, CArr
 	size						i;
 	int							iResult;
 
-	iResult = OpenSolutions(&cWorkspace, paszSolutions);
+	iResult = OpenSolutions(&cWorkspace, psOptions->paszSolutions);
 
 	if (iResult == HCP65_INDEX_EXIT_OK)
 	{
-		InitIndex(&cIndex, &cWorkspace, szConfiguration, szLibc65, paszSolutions);
+		InitIndex(&cIndex, &cWorkspace, psOptions);
 		szPrinted.Init();
 		for (i = 0; i < paszPages->NumElements(); i++)
 		{
@@ -810,60 +831,57 @@ static int CheckExamples(const char* szConfiguration, const char* szLibc65, CArr
 //////////////////////////////////////////////////////////////////////////
 int __cdecl main(int argc, char* argv[])
 {
-	CArrayChars		aszArguments;	//The solutions, or with -resolve the pages.
-	CArrayChars		aszPages;		//With -examples, after -pages.
-	bool			bExamples;
-	bool			bPages;
-	bool			bAnalyse;
-	const char*		szRoot;
-	const char*		szOut;
-	const char*		szTable;
-	const char*		szFiles;
-	const char*		szLibc65;
-	const char*		szConfiguration;
-	const char*		szDumps;
-	const char*		szDumpsFull;
-	const char*		szClasses;
-	const char*		szHolds;
-	const char*		szChanged;
-	const char*		szRepository;
-	int				iThreads;
-	bool			bProblems;
-	bool			bProgress;
-	bool			bUsage;
-	int				i;
-	int				iResult;
+	CArrayChars			aszArguments;	//The solutions, or with -resolve the pages.
+	SIndexingOptions	sOptions;
+	CArrayChars			aszPages;		//With -examples, after -pages.
+	bool				bExamples;
+	bool				bPages;
+	bool				bAnalyse;
+	const char*			szOut;
+	const char*			szTable;
+	const char*			szFiles;
+	const char*			szDumps;
+	const char*			szDumpsFull;
+	const char*			szClasses;
+	const char*			szHolds;
+	const char*			szChanged;
+	const char*			szRepository;
+	bool				bProblems;
+	bool				bUsage;
+	int					i;
+	int					iResult;
 
 	TypesInit();
 	TypeConverterInit();
 	MemoryInit();
 
-	szRoot = NULL;
+	sOptions.szRoot = NULL;
 	szOut = NULL;
 	szTable = NULL;
 	szFiles = NULL;
-	szLibc65 = NULL;
-	szConfiguration = NULL;
+	sOptions.szLibc65 = NULL;
+	sOptions.szConfiguration = NULL;
 	szDumps = NULL;
 	szDumpsFull = NULL;
 	szClasses = NULL;
 	szHolds = NULL;
 	szChanged = NULL;
 	szRepository = NULL;
-	iThreads = 0;
+	sOptions.iThreads = 0;
 	bProblems = false;
-	bProgress = false;
+	sOptions.bProgress = false;
 	bUsage = false;
 	bExamples = false;
 	bPages = false;
 	bAnalyse = false;
 	aszArguments.Init();
+	sOptions.paszSolutions = &aszArguments;
 	aszPages.Init();
 	for (i = 1; i < argc; i++)
 	{
 		if ((StringCompare(argv[i], "-root") == 0) && (i + 1 < argc))
 		{
-			szRoot = argv[++i];
+			sOptions.szRoot = argv[++i];
 		}
 		else if ((StringCompare(argv[i], "-out") == 0) && (i + 1 < argc))
 		{
@@ -879,11 +897,11 @@ int __cdecl main(int argc, char* argv[])
 		}
 		else if ((StringCompare(argv[i], "-libc65") == 0) && (i + 1 < argc))
 		{
-			szLibc65 = argv[++i];
+			sOptions.szLibc65 = argv[++i];
 		}
 		else if ((StringCompare(argv[i], "-config") == 0) && (i + 1 < argc))
 		{
-			szConfiguration = argv[++i];
+			sOptions.szConfiguration = argv[++i];
 		}
 		else if ((StringCompare(argv[i], "-dumps") == 0) && (i + 1 < argc))
 		{
@@ -891,7 +909,7 @@ int __cdecl main(int argc, char* argv[])
 		}
 		else if ((StringCompare(argv[i], "-threads") == 0) && (i + 1 < argc))
 		{
-			iThreads = atoi(argv[++i]);
+			sOptions.iThreads = atoi(argv[++i]);
 		}
 		else if ((StringCompare(argv[i], "-dumpsfull") == 0) && (i + 1 < argc))
 		{
@@ -903,7 +921,7 @@ int __cdecl main(int argc, char* argv[])
 		}
 		else if (StringCompare(argv[i], "-progress") == 0)
 		{
-			bProgress = true;
+			sOptions.bProgress = true;
 		}
 		else if (StringCompare(argv[i], "-examples") == 0)
 		{
@@ -949,23 +967,23 @@ int __cdecl main(int argc, char* argv[])
 
 	if (!bUsage && (szClasses != NULL) && (szChanged == NULL) && (szRepository == NULL) && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
 	{
-		iResult = FindClasses(szClasses, szHolds, szRoot, szConfiguration, szLibc65, &aszArguments, iThreads);
+		iResult = FindClasses(szClasses, szHolds, &sOptions);
 	}
 	else if (!bUsage && (szClasses == NULL) && (szHolds == NULL) && bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0) && ((szRepository == NULL) || (szChanged != NULL)))
 	{
-		iResult = AnalyseSolutions(szRoot, szConfiguration, szLibc65, &aszArguments, bProgress, iThreads, szChanged, szRepository);
+		iResult = AnalyseSolutions(&sOptions, szChanged, szRepository);
 	}
-	else if (!bUsage && !bAnalyse && bExamples && bPages && (szTable == NULL) && (szFiles == NULL) && (szRoot == NULL) && (szOut == NULL) && (aszArguments.NumElements() > 0))
+	else if (!bUsage && !bAnalyse && bExamples && bPages && (szTable == NULL) && (szFiles == NULL) && (sOptions.szRoot == NULL) && (szOut == NULL) && (aszArguments.NumElements() > 0))
 	{
-		iResult = CheckExamples(szConfiguration, szLibc65, &aszArguments, &aszPages);
+		iResult = CheckExamples(&sOptions, &aszPages);
 	}
-	else if (!bUsage && !bAnalyse && !bExamples && !bPages && (szTable != NULL) && (szFiles != NULL) && (szRoot == NULL) && (szOut == NULL))
+	else if (!bUsage && !bAnalyse && !bExamples && !bPages && (szTable != NULL) && (szFiles != NULL) && (sOptions.szRoot == NULL) && (szOut == NULL))
 	{
 		iResult = ResolvePages(szTable, szFiles, &aszArguments);
 	}
-	else if (!bUsage && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szRoot != NULL) && (szOut != NULL) && (aszArguments.NumElements() > 0))
+	else if (!bUsage && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (sOptions.szRoot != NULL) && (szOut != NULL) && (aszArguments.NumElements() > 0))
 	{
-		iResult = IndexSolutions(szRoot, szOut, szConfiguration, szLibc65, &aszArguments, bProblems, bProgress, szDumps, szDumpsFull, iThreads);
+		iResult = IndexSolutions(&sOptions, szOut, bProblems, szDumps, szDumpsFull);
 	}
 	else
 	{
