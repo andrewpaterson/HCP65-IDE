@@ -827,7 +827,7 @@ void CVcxProject::ReadItemGroup(CMarkupTag* pcItemGroup)
 			else
 			{
 				pcItem = masItems.Add();
-				pcItem->Init(pcTag->GetName(), szInclude);
+				pcItem->Init(pcTag->GetName(), szInclude, mszDirectory.Text());
 				ReadItemExclusions(pcTag, pcItem);
 			}
 		}
@@ -1306,12 +1306,13 @@ void CVcxProject::GetChildFilters(const char* szParent, CArrayInt* paiFilters)
 //////////////////////////////////////////////////////////////////////////
 //
 // The item's file: the project's directory and the item's path, with
-// this platform's separators and the case of the file on disk.
+// this platform's separators and the case of the file on disk, as it was
+// when the project was read (CVcxItem::GetFullPath).
 //
 //////////////////////////////////////////////////////////////////////////
 void CVcxProject::GetFullPath(CVcxItem* pcItem, CChars* pszDest)
 {
-	ResolveVcxPath(mszDirectory.Text(), pcItem->GetInclude(), pszDest);
+	pszDest->Append(pcItem->GetFullPath());
 }
 
 

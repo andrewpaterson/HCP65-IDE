@@ -19,18 +19,22 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/StringHelper.h"
+#include "VcxPath.h"
 #include "VcxItem.h"
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An item of a project in szDirectory: its full path is found now.
 //
 //////////////////////////////////////////////////////////////////////////
-void CVcxItem::Init(const char* szElement, const char* szInclude)
+void CVcxItem::Init(const char* szElement, const char* szInclude, const char* szDirectory)
 {
 	meType = TypeOf(szElement);
 	mszElement.Init(szElement);
 	mszInclude.Init(szInclude);
+	mszFullPath.Init();
+	ResolveVcxPath(szDirectory, szInclude, &mszFullPath);
 	mszFilter.Init();
 	maszExcluded.Init();
 	maszNotExcluded.Init();
@@ -46,6 +50,7 @@ void CVcxItem::Kill(void)
 	maszNotExcluded.Kill();
 	maszExcluded.Kill();
 	mszFilter.Kill();
+	mszFullPath.Kill();
 	mszInclude.Kill();
 	mszElement.Kill();
 }
@@ -176,5 +181,6 @@ void CVcxItem::SetFilter(const char* szFilter)
 EVcxItemType CVcxItem::GetType(void) const { return meType; }
 const char* CVcxItem::GetElement(void) const { return mszElement.Text(); }
 const char* CVcxItem::GetInclude(void) const { return mszInclude.Text(); }
+const char* CVcxItem::GetFullPath(void) const { return mszFullPath.Text(); }
 const char* CVcxItem::GetFilter(void) const { return mszFilter.Text(); }
 

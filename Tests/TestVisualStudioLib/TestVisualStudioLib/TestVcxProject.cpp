@@ -398,12 +398,15 @@ void TestVcxProjectRenameItem(void)
 	AssertFile("Input" _FS_ "RenameItem" _FS_ "Expected" _FS_ "RenameLib" _FS_ "RenameLib.vcxproj", "Output" _FS_ "RenameItem" _FS_ "RenameLib" _FS_ "RenameLib.vcxproj");
 	AssertFile("Input" _FS_ "RenameItem" _FS_ "Expected" _FS_ "RenameLib" _FS_ "RenameLib.vcxproj.filters", "Output" _FS_ "RenameItem" _FS_ "RenameLib" _FS_ "RenameLib.vcxproj.filters");
 
-	//The project was read again: the items have their new names and keep their filters.
+	//The project was read again: the items have their new names, and full paths, and keep their filters.
 	AssertSize(5, cProject.NumItems());
 	AssertNull(cProject.FindItem("ClInclude", "Engine.h"));
 	pcItem = cProject.FindItem("ClInclude", "CPPEngine.h");
 	AssertNotNull(pcItem);
 	AssertString("Header Files", pcItem->GetFilter());
+	ProjectPath(&cProject, "CPPEngine.h", &szPath);
+	AssertString(szPath.Text(), pcItem->GetFullPath());
+	szPath.Kill();
 	pcItem = cProject.FindItem("ClCompile", "Source\\Engine\\CPPEngine_Linux.cpp");
 	AssertNotNull(pcItem);
 	AssertString("Source Files", pcItem->GetFilter());

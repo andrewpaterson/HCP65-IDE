@@ -43,24 +43,29 @@ enum EVcxItemType
 //A file in a project: <ClCompile Include="Source\Main.cpp" />.  Its filter is the folder Solution Explorer shows it in,
 //from the .vcxproj.filters file (empty if it is in none).  Its ExcludedFromBuild elements say which configurations
 //leave it out of a build, or keep it in one whose item definitions leave its kind out: each for the configuration its
-//Condition names, or for every configuration ("") with none.
+//Condition names, or for every configuration ("") with none.  Its full path, in the case of the file on disk, is found
+//once, when the project is read (as it is again after a change to its items), as the IDE asks it many times after
+//each change to a workspace and each look up asks the disk for every directory on the way (ResolveVcxPath); a file
+//whose case is changed on disk keeps the case it had until the project is read again.
 class CVcxItem
 {
 protected:
 	EVcxItemType	meType;
 	CChars			mszElement;
 	CChars			mszInclude;
+	CChars			mszFullPath;
 	CChars			mszFilter;
 	CArrayChars		maszExcluded;
 	CArrayChars		maszNotExcluded;
 
 public:
-	void				Init(const char* szElement, const char* szInclude);
+	void				Init(const char* szElement, const char* szInclude, const char* szDirectory);
 	void				Kill(void);
 
 	EVcxItemType		GetType(void) const;
 	const char*			GetElement(void) const;
 	const char*			GetInclude(void) const;
+	const char*			GetFullPath(void) const;
 	const char*			GetFilter(void) const;
 	void				SetFilter(const char* szFilter);
 	void				SetExcludedFromBuild(const char* szConfiguration, bool bExcluded);
