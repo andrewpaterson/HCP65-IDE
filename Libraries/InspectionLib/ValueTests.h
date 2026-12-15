@@ -101,7 +101,6 @@ protected:
 	int32				FindTrueFalse(SCPPIndexBody* psBody, int32 iToken);
 	bool				IsFact(SCPPIndexBody* psBody, int32 iToken);
 	bool				IsJoinedBy(SCPPIndexBody* psBody, int32 iStart, int32 iEnd, const char* szOther);
-	bool				IsText(SCPPIndexBody* psBody, int32 iToken, const char* szText);
 	SValueTest*			AddTest(int32 iBody, int32 iFirst, int32 iLast, CArrayInt* paiValues, EValueTestKind eKind, bool bTrueFalse);
 };
 

@@ -64,7 +64,6 @@ protected:
 	void			AddWalk(int32 iField, size uiBody, size uiStatement);
 	size			FindLoop(SCPPIndexBody* psBody, int32 iToken);
 	bool			IsEarlier(size uiBody, size uiStatement, SListByHandWalk* psWalk);
-	bool			Is(SCPPIndexBody* psBody, int32 iToken, const char* szText);
 	bool			IsSiblingField(const char* szField);
 };
 

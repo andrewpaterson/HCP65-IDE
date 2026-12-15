@@ -22,6 +22,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/ArrayBit.h"
 #include "Analysis.h"
+#include "DuplicatedCode.h"
 #include "RepeatedExpression.h"
 
 
@@ -226,40 +227,14 @@ bool CRepeatedExpression::IsSimple(SCPPIndexStatement* psStatement)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// DuplicatedCode's boilerplate: a declaration that sets nothing, or a
-// call with no arguments of a local's function (sz.Kill();).
+// DuplicatedCode's boilerplate whatever the literals: a declaration that
+// sets nothing, or a call with no arguments of a local's function
+// (sz.Kill();; CDuplicatedCode::IsLocalBoilerplate).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CRepeatedExpression::IsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement)
 {
-	static const char*	aszCall[] = { NULL, ".", NULL, "(", ")", ";" };
-	int32				i;
-	int32				iToken;
-
-	if (psStatement->iFlags & CPPIS_DECLARES_ONLY)
-	{
-		return true;
-	}
-	if (psStatement->iLast - psStatement->iFirst + 1 != 6)
-	{
-		return false;
-	}
-	for (i = 0; i < 6; i++)
-	{
-		iToken = psBody->maiTokens.GetValue((size)(psStatement->iFirst + i));
-		if (i == 0)
-		{
-			if ((iToken & CPP_BODY_TOKEN_KIND_MASK) != CPPBT_Local)
-			{
-				return false;
-			}
-		}
-		else if (aszCall[i] && (StringCompare(mpcBodies->GetText(iToken), aszCall[i]) != 0))
-		{
-			return false;
-		}
-	}
-	return true;
+	return CDuplicatedCode::IsLocalBoilerplate(mpcBodies, psBody, psStatement);
 }
 
 

@@ -1204,15 +1204,28 @@ void CDuplicatedCode::FindBoilerplate(void)
 //////////////////////////////////////////////////////////////////////////
 bool CDuplicatedCode::FindsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement)
 {
+	if (IsLocalBoilerplate(mpcBodies, psBody, psStatement))
+	{
+		return true;
+	}
+	return mbLiteralsFree && (IsLiteralCall(psBody, psStatement) || IsTableStatement(psBody, psStatement) || IsTableSwitch(psBody, psStatement));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Boilerplate whatever the literals: a declaration that sets nothing
+// ("CChars sz;"), or a call with no arguments of a local's function
+// ("sz.Kill();").  RepeatedExpression leaves it out too.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDuplicatedCode::IsLocalBoilerplate(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, SCPPIndexStatement* psStatement)
+{
 	static const char*	aszCall[] = { NULL, ".", NULL, "(", ")", ";" };
 	int32				i;
 	int32				iToken;
 
 	if (psStatement->iFlags & CPPIS_DECLARES_ONLY)
-	{
-		return true;
-	}
-	if (mbLiteralsFree && (IsLiteralCall(psBody, psStatement) || IsTableStatement(psBody, psStatement) || IsTableSwitch(psBody, psStatement)))
 	{
 		return true;
 	}
@@ -1230,7 +1243,7 @@ bool CDuplicatedCode::FindsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement
 				return false;
 			}
 		}
-		else if (aszCall[i] && (StringCompare(mpcBodies->GetText(iToken), aszCall[i]) != 0))
+		else if (aszCall[i] && (StringCompare(pcBodies->GetText(iToken), aszCall[i]) != 0))
 		{
 			return false;
 		}

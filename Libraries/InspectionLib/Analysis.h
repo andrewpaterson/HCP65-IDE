@@ -101,6 +101,7 @@ public:
 			bool					IsAnalysed(const char* szFileName);
 			bool					IsAnalysedCode(const char* szFileName);
 			bool					IsAnalysedBody(SCPPIndexBody* psBody);
+			//noinspection LongParameterList: eFix, szSymbol and iParameter are the refactoring a finding offers, defaulted for the checks that offer none.
 			SInspectionFinding*		AddFinding(CInspection* pcInspection, const char* szFileName, int32 iLine, int32 iColumn, const char* szMessage, EInspectionFix eFix = IF_None, const char* szSymbol = NULL, int32 iParameter = -1);
 			SInspectionFinding*		AddBodyFinding(CInspection* pcInspection, SCPPIndexBody* psBody, int32 iLine, int32 iColumn, const char* szMessage);
 	static	void					SetFindingPair(SInspectionFinding* psFinding, SCPPIndexBody* psPair, int32 iPairLine, int32 iPairColumn);

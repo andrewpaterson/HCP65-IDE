@@ -115,11 +115,11 @@ void CListByHand::InspectBody(size uiBody)
 	for (i = 0; i + 4 < (int32)psBody->maiTokens.NumElements(); i++)
 	{
 		iPointer = psBody->maiTokens.GetValue((size)i);
-		if (!IsCPPNameStart(mpcBodies->GetText(iPointer)[0]) || !Is(psBody, i + 1, "=") || (psBody->maiTokens.GetValue((size)(i + 2)) != iPointer) || !Is(psBody, i + 3, "->"))
+		if (!IsCPPNameStart(mpcBodies->GetText(iPointer)[0]) || !mpcBodies->IsFixedToken(psBody, i + 1, "=") || (psBody->maiTokens.GetValue((size)(i + 2)) != iPointer) || !mpcBodies->IsFixedToken(psBody, i + 3, "->"))
 		{
 			continue;
 		}
-		if (Is(psBody, i - 1, ".") || Is(psBody, i - 1, "->") || Is(psBody, i + 5, "(") || Is(psBody, i + 5, "->") || Is(psBody, i + 5, ".") || Is(psBody, i + 5, "[") ||
+		if (mpcBodies->IsFixedToken(psBody, i - 1, ".") || mpcBodies->IsFixedToken(psBody, i - 1, "->") || mpcBodies->IsFixedToken(psBody, i + 5, "(") || mpcBodies->IsFixedToken(psBody, i + 5, "->") || mpcBodies->IsFixedToken(psBody, i + 5, ".") || mpcBodies->IsFixedToken(psBody, i + 5, "[") ||
 			!IsSiblingField(mpcBodies->GetText(psBody->maiTokens.GetValue((size)(i + 4)))))
 		{
 			continue;
@@ -185,7 +185,7 @@ size CListByHand::FindLoop(SCPPIndexBody* psBody, int32 iToken)
 	for (i = 0; i < psBody->masStatements.NumElements(); i++)
 	{
 		psStatement = psBody->masStatements.Get(i);
-		if ((psStatement->iFirst > iToken) || (iToken > psStatement->iLast) || (!Is(psBody, psStatement->iFirst, "for") && !Is(psBody, psStatement->iFirst, "while")))
+		if ((psStatement->iFirst > iToken) || (iToken > psStatement->iLast) || (!mpcBodies->IsFixedToken(psBody, psStatement->iFirst, "for") && !mpcBodies->IsFixedToken(psBody, psStatement->iFirst, "while")))
 		{
 			continue;
 		}
@@ -233,18 +233,4 @@ bool CListByHand::IsSiblingField(const char* szField)
 	return (strstr(szField, "Next") != NULL) || (strstr(szField, "Prev") != NULL) || (FindPrefixInList(szField, gaszListByHandSiblingStarts) != ARRAY_ELEMENT_NOT_FOUND);
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the body's token iToken (which may be outside it) is szText.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CListByHand::Is(SCPPIndexBody* psBody, int32 iToken, const char* szText)
-{
-	if ((iToken < 0) || (iToken >= (int32)psBody->maiTokens.NumElements()))
-	{
-		return false;
-	}
-	return StringCompare(mpcBodies->GetText(psBody->maiTokens.GetValue((size)iToken)), szText) == 0;
-}
 

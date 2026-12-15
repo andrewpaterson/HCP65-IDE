@@ -382,7 +382,7 @@ void CValueTests::ScanBody(int32 iBody)
 	i = 0;
 	while (i < iTokens)
 	{
-		if (IsText(psBody, i, "case"))
+		if (mpcBodies->IsFixedToken(psBody, i, "case"))
 		{
 			i = ScanCaseGroup(psBody, iBody, i);
 		}
@@ -416,10 +416,10 @@ int32 CValueTests::ScanCaseGroup(SCPPIndexBody* psBody, int32 iBody, int32 iCase
 	i = iCase;
 	for (;;)
 	{
-		if (IsText(psBody, i, "case"))
+		if (mpcBodies->IsFixedToken(psBody, i, "case"))
 		{
 			iEnd = ParseValue(psBody, i + 1, &iText);
-			if ((iEnd < 0) || !IsText(psBody, iEnd, ":"))
+			if ((iEnd < 0) || !mpcBodies->IsFixedToken(psBody, iEnd, ":"))
 			{
 				aiValues.Kill();
 				return i + 1;
@@ -427,7 +427,7 @@ int32 CValueTests::ScanCaseGroup(SCPPIndexBody* psBody, int32 iBody, int32 iCase
 			aiValues.Add(iText);
 			i = iEnd + 1;
 		}
-		else if (IsText(psBody, i, "default") && IsText(psBody, i + 1, ":"))
+		else if (mpcBodies->IsFixedToken(psBody, i, "default") && mpcBodies->IsFixedToken(psBody, i + 1, ":"))
 		{
 			bValues = false;
 			i += 2;
@@ -479,7 +479,7 @@ void CValueTests::ScanCompares(SCPPIndexBody* psBody, int32 iBody)
 	iTokens = (int32)psBody->maiTokens.NumElements();
 	for (i = 1; i < iTokens - 1; i++)
 	{
-		if (!IsText(psBody, i, "==") && !IsText(psBody, i, "!="))
+		if (!mpcBodies->IsFixedToken(psBody, i, "==") && !mpcBodies->IsFixedToken(psBody, i, "!="))
 		{
 			continue;
 		}
@@ -499,7 +499,7 @@ void CValueTests::ScanCompares(SCPPIndexBody* psBody, int32 iBody)
 		{
 			continue;
 		}
-		if (IsJoinedBy(psBody, iStart, iEnd, IsText(psBody, i, "==") ? "&&" : "||"))
+		if (IsJoinedBy(psBody, iStart, iEnd, mpcBodies->IsFixedToken(psBody, i, "==") ? "&&" : "||"))
 		{
 			continue;
 		}
@@ -508,7 +508,7 @@ void CValueTests::ScanCompares(SCPPIndexBody* psBody, int32 iBody)
 		psCompare->iOperator = i;
 		psCompare->iEnd = iEnd;
 		psCompare->iText = iText;
-		psCompare->bEquals = IsText(psBody, i, "==");
+		psCompare->bEquals = mpcBodies->IsFixedToken(psBody, i, "==");
 
 		aiValues.ReInit();
 		aiValues.Add(iText);
@@ -528,11 +528,11 @@ void CValueTests::ScanCompares(SCPPIndexBody* psBody, int32 iBody)
 			iJoins = 0;
 			for (j = psPrevious->iEnd; bChained && (j < psCompare->iStart); j++)
 			{
-				if (IsText(psBody, j, szJoin))
+				if (mpcBodies->IsFixedToken(psBody, j, szJoin))
 				{
 					iJoins++;
 				}
-				else if (!IsText(psBody, j, "(") && !IsText(psBody, j, ")"))
+				else if (!mpcBodies->IsFixedToken(psBody, j, "(") && !mpcBodies->IsFixedToken(psBody, j, ")"))
 				{
 					bChained = false;
 				}
@@ -579,11 +579,11 @@ int32 CValueTests::ParseValue(SCPPIndexBody* psBody, int32 iToken, int32* piText
 	EValueTextKind	eKind;
 
 	iTokens = (int32)psBody->maiTokens.NumElements();
-	if (IsText(psBody, iToken, "::"))
+	if (mpcBodies->IsFixedToken(psBody, iToken, "::"))
 	{
 		iToken++;
 	}
-	while ((iToken + 2 < iTokens) && IsText(psBody, iToken + 1, "::"))
+	while ((iToken + 2 < iTokens) && mpcBodies->IsFixedToken(psBody, iToken + 1, "::"))
 	{
 		iToken += 2;
 	}
@@ -669,11 +669,11 @@ int32 CValueTests::FindTrueFalse(SCPPIndexBody* psBody, int32 iToken)
 	int32	iTokens;
 
 	iTokens = (int32)psBody->maiTokens.NumElements();
-	while (IsText(psBody, iToken, "{"))
+	while (mpcBodies->IsFixedToken(psBody, iToken, "{"))
 	{
 		iToken++;
 	}
-	if (IsText(psBody, iToken, "return"))
+	if (mpcBodies->IsFixedToken(psBody, iToken, "return"))
 	{
 		i = iToken + 1;
 	}
@@ -681,22 +681,22 @@ int32 CValueTests::FindTrueFalse(SCPPIndexBody* psBody, int32 iToken)
 	{
 		for (i = iToken; (i < iTokens) && (i < iToken + 8); i++)
 		{
-			if (IsText(psBody, i, ";") || IsText(psBody, i, "{") || IsText(psBody, i, "}"))
+			if (mpcBodies->IsFixedToken(psBody, i, ";") || mpcBodies->IsFixedToken(psBody, i, "{") || mpcBodies->IsFixedToken(psBody, i, "}"))
 			{
 				return -1;
 			}
-			if (IsText(psBody, i, "="))
+			if (mpcBodies->IsFixedToken(psBody, i, "="))
 			{
 				break;
 			}
 		}
-		if (!IsText(psBody, i, "="))
+		if (!mpcBodies->IsFixedToken(psBody, i, "="))
 		{
 			return -1;
 		}
 		i++;
 	}
-	if ((IsText(psBody, i, "true") || IsText(psBody, i, "false")) && IsText(psBody, i + 1, ";"))
+	if ((mpcBodies->IsFixedToken(psBody, i, "true") || mpcBodies->IsFixedToken(psBody, i, "false")) && mpcBodies->IsFixedToken(psBody, i + 1, ";"))
 	{
 		return i + 1;
 	}
@@ -718,22 +718,22 @@ bool CValueTests::IsFact(SCPPIndexBody* psBody, int32 iToken)
 	bool	bAssigned;
 
 	iTokens = (int32)psBody->maiTokens.NumElements();
-	while (IsText(psBody, iToken, "{"))
+	while (mpcBodies->IsFixedToken(psBody, iToken, "{"))
 	{
 		iToken++;
 	}
-	bAssigned = !IsText(psBody, iToken, "return");
+	bAssigned = !mpcBodies->IsFixedToken(psBody, iToken, "return");
 	for (i = bAssigned ? iToken : iToken + 1; i < iTokens; i++)
 	{
-		if (IsText(psBody, i, ";"))
+		if (mpcBodies->IsFixedToken(psBody, i, ";"))
 		{
 			break;
 		}
-		if (IsText(psBody, i, "(") || IsText(psBody, i, "{") || IsText(psBody, i, "}"))
+		if (mpcBodies->IsFixedToken(psBody, i, "(") || mpcBodies->IsFixedToken(psBody, i, "{") || mpcBodies->IsFixedToken(psBody, i, "}"))
 		{
 			return false;
 		}
-		if (IsText(psBody, i, "="))
+		if (mpcBodies->IsFixedToken(psBody, i, "="))
 		{
 			if (!bAssigned || (i == iToken))
 			{
@@ -759,35 +759,14 @@ bool CValueTests::IsJoinedBy(SCPPIndexBody* psBody, int32 iStart, int32 iEnd, co
 	int32	iClose;
 	int32	iBrackets;
 
-	for (iOpen = 0; IsText(psBody, iStart - 1 - iOpen, "("); iOpen++)
+	for (iOpen = 0; mpcBodies->IsFixedToken(psBody, iStart - 1 - iOpen, "("); iOpen++)
 	{
 	}
-	for (iClose = 0; IsText(psBody, iEnd + iClose, ")"); iClose++)
+	for (iClose = 0; mpcBodies->IsFixedToken(psBody, iEnd + iClose, ")"); iClose++)
 	{
 	}
 	iBrackets = (iOpen < iClose) ? iOpen : iClose;
-	return IsText(psBody, iStart - 1 - iBrackets, szOther) || IsText(psBody, iEnd + iBrackets, szOther);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CValueTests::IsText(SCPPIndexBody* psBody, int32 iToken, const char* szText)
-{
-	int32	iValue;
-
-	if ((iToken < 0) || (iToken >= (int32)psBody->maiTokens.NumElements()))
-	{
-		return false;
-	}
-	iValue = psBody->maiTokens.GetValue((size)iToken);
-	if ((iValue & CPP_BODY_TOKEN_KIND_MASK) != CPPBT_Fixed)
-	{
-		return false;
-	}
-	return StringCompare(mpcBodies->GetText(iValue), szText) == 0;
+	return mpcBodies->IsFixedToken(psBody, iStart - 1 - iBrackets, szOther) || mpcBodies->IsFixedToken(psBody, iEnd + iBrackets, szOther);
 }
 
 

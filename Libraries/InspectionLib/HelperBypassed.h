@@ -131,7 +131,6 @@ protected:
 	int32			GetRank(SCPPIndexBody* psBody, int32 iToken);
 	bool			IsOperandEnd(SCPPIndexBody* psBody, int32 iToken);
 	bool			IsIdentifier(SCPPIndexBody* psBody, int32 iToken);
-	bool			IsText(SCPPIndexBody* psBody, int32 iToken, const char* szText);
 	void			GetStatement(SCPPIndexBody* psBody, int32 iToken, int32* piLine, int32* piColumn, int32* piLastLine);
 	void			AppendHelperPlace(SHelper* psHelper, CChars* pszDest);
 	void			AppendTokens(SCPPIndexBody* psBody, int32 iFirst, int32 iCount, CChars* pszDest);

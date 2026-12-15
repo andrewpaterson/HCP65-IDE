@@ -90,6 +90,7 @@ public:
 	EInspectionTier	GetTier(void) override;
 	void			Inspect(CAnalysis* pcAnalysis) override;
 	void			SetLiteralsFree(bool bLiteralsFree);
+	static bool		IsLocalBoilerplate(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
 
 protected:
 	void			FindWholeBodies(void);

@@ -283,7 +283,7 @@ bool CHelperBypassed::MakeHelper(int32 iBody, SHelper* psHelper)
 
 	psBody = mpcBodies->GetBody((size)iBody);
 	iTokens = (int32)psBody->maiTokens.NumElements();
-	if ((iTokens < 4 + HELPER_BYPASSED_MINIMUM_TOKENS) || !IsText(psBody, 1, "return") || !IsText(psBody, iTokens - 2, ";"))
+	if ((iTokens < 4 + HELPER_BYPASSED_MINIMUM_TOKENS) || !mpcBodies->IsFixedToken(psBody, 1, "return") || !mpcBodies->IsFixedToken(psBody, iTokens - 2, ";"))
 	{
 		return false;
 	}
@@ -323,7 +323,7 @@ bool CHelperBypassed::MakeHelper(int32 iBody, SHelper* psHelper)
 			ePart = HP_Parameter;
 		}
 		else if ((iKind == CPPBT_Fixed) && IsHelperName(szText) && (psHelper->iClass >= 0) &&
-				 !IsText(psBody, i - 1, ".") && !IsText(psBody, i - 1, "->") && !IsText(psBody, i - 1, "::") && !IsText(psBody, i + 1, "::") &&
+				 !mpcBodies->IsFixedToken(psBody, i - 1, ".") && !mpcBodies->IsFixedToken(psBody, i - 1, "->") && !mpcBodies->IsFixedToken(psBody, i - 1, "::") && !mpcBodies->IsFixedToken(psBody, i + 1, "::") &&
 				 (FindMember(psHelper->iClass, szText) >= 0))
 		{
 			ePart = HP_Member;
@@ -357,11 +357,11 @@ bool CHelperBypassed::MakeHelper(int32 iBody, SHelper* psHelper)
 		{
 			iFixed++;
 		}
-		if (IsText(psBody, i, "(") || IsText(psBody, i, "["))
+		if (mpcBodies->IsFixedToken(psBody, i, "(") || mpcBodies->IsFixedToken(psBody, i, "["))
 		{
 			iDepth++;
 		}
-		else if (IsText(psBody, i, ")") || IsText(psBody, i, "]"))
+		else if (mpcBodies->IsFixedToken(psBody, i, ")") || mpcBodies->IsFixedToken(psBody, i, "]"))
 		{
 			iDepth--;
 		}
@@ -807,15 +807,15 @@ bool CHelperBypassed::IsLoopCondition(SCPPIndexBody* psBody, int32 iToken)
 	iDepth = 0;
 	for (i = iToken - 1; i >= 0; i--)
 	{
-		if (IsText(psBody, i, ")"))
+		if (mpcBodies->IsFixedToken(psBody, i, ")"))
 		{
 			iDepth++;
 		}
-		else if (IsText(psBody, i, "("))
+		else if (mpcBodies->IsFixedToken(psBody, i, "("))
 		{
 			if (iDepth == 0)
 			{
-				if (IsText(psBody, i - 1, "for") || IsText(psBody, i - 1, "while"))
+				if (mpcBodies->IsFixedToken(psBody, i - 1, "for") || mpcBodies->IsFixedToken(psBody, i - 1, "while"))
 				{
 					return true;
 				}
@@ -825,7 +825,7 @@ bool CHelperBypassed::IsLoopCondition(SCPPIndexBody* psBody, int32 iToken)
 				iDepth--;
 			}
 		}
-		else if (IsText(psBody, i, "{") || IsText(psBody, i, "}") || (IsText(psBody, i, ";") && (iDepth == 0) && !IsInFor(psBody, i)))
+		else if (mpcBodies->IsFixedToken(psBody, i, "{") || mpcBodies->IsFixedToken(psBody, i, "}") || (mpcBodies->IsFixedToken(psBody, i, ";") && (iDepth == 0) && !IsInFor(psBody, i)))
 		{
 			return false;
 		}
@@ -847,21 +847,21 @@ bool CHelperBypassed::IsInFor(SCPPIndexBody* psBody, int32 iToken)
 	iDepth = 0;
 	for (i = iToken - 1; i >= 0; i--)
 	{
-		if (IsText(psBody, i, ")"))
+		if (mpcBodies->IsFixedToken(psBody, i, ")"))
 		{
 			iDepth++;
 		}
-		else if (IsText(psBody, i, "("))
+		else if (mpcBodies->IsFixedToken(psBody, i, "("))
 		{
 			if (iDepth == 0)
 			{
-				return IsText(psBody, i - 1, "for");
+				return mpcBodies->IsFixedToken(psBody, i - 1, "for");
 			}
 			iDepth--;
 		}
-		else if (IsText(psBody, i, "{") || IsText(psBody, i, "}") || (IsText(psBody, i, ";") && (iDepth == 0)))
+		else if (mpcBodies->IsFixedToken(psBody, i, "{") || mpcBodies->IsFixedToken(psBody, i, "}") || (mpcBodies->IsFixedToken(psBody, i, ";") && (iDepth == 0)))
 		{
-			if (IsText(psBody, i, ";"))
+			if (mpcBodies->IsFixedToken(psBody, i, ";"))
 			{
 				continue;
 			}
@@ -970,7 +970,7 @@ bool CHelperBypassed::MatchParts(SHelper* psHelper, SCPPIndexBody* psBody, int32
 					return false;
 				}
 				iEnd = ParseOperand(psBody, j, iToken);
-				if ((iEnd < 0) || !(IsText(psBody, iEnd, "->") || IsText(psBody, iEnd, ".")) || (psBody->maiTokens.GetValue((size)(iEnd + 1)) != iToken))
+				if ((iEnd < 0) || !(mpcBodies->IsFixedToken(psBody, iEnd, "->") || mpcBodies->IsFixedToken(psBody, iEnd, ".")) || (psBody->maiTokens.GetValue((size)(iEnd + 1)) != iToken))
 				{
 					return false;
 				}
@@ -1115,20 +1115,20 @@ bool CHelperBypassed::IsWholeHelper(int32 iBody, int32 iStart, int32 iEnd)
 
 	psBody = mpcBodies->GetBody((size)iBody);
 	iTokens = (int32)psBody->maiTokens.NumElements();
-	if (!IsText(psBody, 1, "return") || !IsText(psBody, iTokens - 2, ";"))
+	if (!mpcBodies->IsFixedToken(psBody, 1, "return") || !mpcBodies->IsFixedToken(psBody, iTokens - 2, ";"))
 	{
 		return false;
 	}
 	for (i = 2; i < iStart; i++)
 	{
-		if (!IsText(psBody, i, "("))
+		if (!mpcBodies->IsFixedToken(psBody, i, "("))
 		{
 			return false;
 		}
 	}
 	for (i = iEnd; i < iTokens - 2; i++)
 	{
-		if (!IsText(psBody, i, ")"))
+		if (!mpcBodies->IsFixedToken(psBody, i, ")"))
 		{
 			return false;
 		}
@@ -1222,7 +1222,7 @@ int32 CHelperBypassed::ParseOperand(SCPPIndexBody* psBody, int32 iToken, int32 i
 
 	iTokens = (int32)psBody->maiTokens.NumElements();
 	i = iToken;
-	while ((i < iTokens) && (IsText(psBody, i, "*") || IsText(psBody, i, "&")))
+	while ((i < iTokens) && (mpcBodies->IsFixedToken(psBody, i, "*") || mpcBodies->IsFixedToken(psBody, i, "&")))
 	{
 		i++;
 	}
@@ -1231,7 +1231,7 @@ int32 CHelperBypassed::ParseOperand(SCPPIndexBody* psBody, int32 iToken, int32 i
 		return -1;
 	}
 	iKind = psBody->maiTokens.GetValue((size)i) & CPP_BODY_TOKEN_KIND_MASK;
-	if (IsText(psBody, i, "("))
+	if (mpcBodies->IsFixedToken(psBody, i, "("))
 	{
 		i = SkipBrackets(psBody, i);
 		if (i < 0)
@@ -1239,10 +1239,10 @@ int32 CHelperBypassed::ParseOperand(SCPPIndexBody* psBody, int32 iToken, int32 i
 			return -1;
 		}
 	}
-	else if ((iKind != CPPBT_Fixed) || IsHelperName(mpcBodies->GetTokenText(psBody, i)) || IsText(psBody, i, "this"))
+	else if ((iKind != CPPBT_Fixed) || IsHelperName(mpcBodies->GetTokenText(psBody, i)) || mpcBodies->IsFixedToken(psBody, i, "this"))
 	{
 		i++;
-		while (IsText(psBody, i, "::") && IsIdentifier(psBody, i + 1))
+		while (mpcBodies->IsFixedToken(psBody, i, "::") && IsIdentifier(psBody, i + 1))
 		{
 			i += 2;
 		}
@@ -1254,7 +1254,7 @@ int32 CHelperBypassed::ParseOperand(SCPPIndexBody* psBody, int32 iToken, int32 i
 
 	for (;;)
 	{
-		if ((IsText(psBody, i, ".") || IsText(psBody, i, "->")) && IsIdentifier(psBody, i + 1))
+		if ((mpcBodies->IsFixedToken(psBody, i, ".") || mpcBodies->IsFixedToken(psBody, i, "->")) && IsIdentifier(psBody, i + 1))
 		{
 			if ((iStopMember >= 0) && (psBody->maiTokens.GetValue((size)(i + 1)) == iStopMember))
 			{
@@ -1262,7 +1262,7 @@ int32 CHelperBypassed::ParseOperand(SCPPIndexBody* psBody, int32 iToken, int32 i
 			}
 			i += 2;
 		}
-		else if (IsText(psBody, i, "[") || IsText(psBody, i, "("))
+		else if (mpcBodies->IsFixedToken(psBody, i, "[") || mpcBodies->IsFixedToken(psBody, i, "("))
 		{
 			i = SkipBrackets(psBody, i);
 			if (i < 0)
@@ -1294,11 +1294,11 @@ int32 CHelperBypassed::SkipBrackets(SCPPIndexBody* psBody, int32 iToken)
 	iDepth = 0;
 	for (i = iToken; i < iTokens; i++)
 	{
-		if (IsText(psBody, i, "(") || IsText(psBody, i, "["))
+		if (mpcBodies->IsFixedToken(psBody, i, "(") || mpcBodies->IsFixedToken(psBody, i, "["))
 		{
 			iDepth++;
 		}
-		else if (IsText(psBody, i, ")") || IsText(psBody, i, "]"))
+		else if (mpcBodies->IsFixedToken(psBody, i, ")") || mpcBodies->IsFixedToken(psBody, i, "]"))
 		{
 			iDepth--;
 			if (iDepth == 0)
@@ -1306,7 +1306,7 @@ int32 CHelperBypassed::SkipBrackets(SCPPIndexBody* psBody, int32 iToken)
 				return i + 1;
 			}
 		}
-		else if (IsText(psBody, i, ";") || IsText(psBody, i, "{") || IsText(psBody, i, "}"))
+		else if (mpcBodies->IsFixedToken(psBody, i, ";") || mpcBodies->IsFixedToken(psBody, i, "{") || mpcBodies->IsFixedToken(psBody, i, "}"))
 		{
 			return -1;
 		}
@@ -1472,7 +1472,7 @@ bool CHelperBypassed::IsOperandEnd(SCPPIndexBody* psBody, int32 iToken)
 	{
 		return true;
 	}
-	return IsHelperName(mpcBodies->GetTokenText(psBody, iToken)) || IsText(psBody, iToken, ")") || IsText(psBody, iToken, "]") || IsText(psBody, iToken, "this");
+	return IsHelperName(mpcBodies->GetTokenText(psBody, iToken)) || mpcBodies->IsFixedToken(psBody, iToken, ")") || mpcBodies->IsFixedToken(psBody, iToken, "]") || mpcBodies->IsFixedToken(psBody, iToken, "this");
 }
 
 
@@ -1490,27 +1490,6 @@ bool CHelperBypassed::IsIdentifier(SCPPIndexBody* psBody, int32 iToken)
 	}
 	iKind = psBody->maiTokens.GetValue((size)iToken) & CPP_BODY_TOKEN_KIND_MASK;
 	return (iKind == CPPBT_Local) || ((iKind == CPPBT_Fixed) && IsHelperName(mpcBodies->GetTokenText(psBody, iToken)));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CHelperBypassed::IsText(SCPPIndexBody* psBody, int32 iToken, const char* szText)
-{
-	int32	iValue;
-
-	if ((iToken < 0) || (iToken >= (int32)psBody->maiTokens.NumElements()))
-	{
-		return false;
-	}
-	iValue = psBody->maiTokens.GetValue((size)iToken);
-	if ((iValue & CPP_BODY_TOKEN_KIND_MASK) != CPPBT_Fixed)
-	{
-		return false;
-	}
-	return StringCompare(mpcBodies->GetText(iValue), szText) == 0;
 }
 
 
