@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include <ctype.h>
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/HashSetString.h"
 #include "CppCompilerLib/CPPMangler.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
@@ -514,25 +515,53 @@ void CIDEProfiler::AddTreeChildren(int32 iNode, uint32 uiProfileNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A profile's line key ("label\tline\tfile"): its file, and its line in
+// *puiLine.  NULL if it isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+static const char* SplitIDEProfileLineKey(const char* szKey, size* puiLine)
+{
+	const char*	szLine;
+	const char*	szFile;
+
+	szLine = strchr(szKey, '\t');
+	szFile = szLine ? strchr(szLine + 1, '\t') : NULL;
+	if (!szFile)
+	{
+		return NULL;
+	}
+	*puiLine = (size)atoi(szLine + 1);
+	return szFile + 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each measured line's cycles (its code's in every function, and the
 // runtime's it called), by file: a note a line (AppendCycles), "" for a
-// line with none.
+// line with none.  Two passes over the lines: each file numbered as it is
+// first named and its last measured line found, then each line's cycles
+// added into its file's run of one array (each file's lines walked again
+// for every file took 5 s of the 6 of TestBaseLib's W65C816 profile:
+// 572 files, 78,245 lines; ExistingFacilitiesPlan.txt item 29).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEProfiler::MakeNotes(void)
 {
-	CArrayChars			aszKeys;
-	CArrayChars			aszFiles;
-	CArrayTemplate<uint64>	aulliCycles;
-	SAsmLineProfile*	psLine;
-	const char*			szKey;
-	const char*			szLine;
-	const char*			szFile;
-	size				i;
-	size				uiFile;
-	size				uiLine;
-	size				uiLast;
-	CChars				szNotes;
+	CArrayChars							aszKeys;
+	CHashSetString<>					cFiles;
+	CArrayInt							aiLast;
+	CArrayInt							aiStart;
+	CArrayTemplatePrimitive<uint64>		aulliCycles;
+	SAsmLineProfile*					psLine;
+	const char*							szKey;
+	const char*							szFile;
+	size								i;
+	size								uiFile;
+	size								uiLine;
+	size								uiLast;
+	size								uiStart;
+	CChars								szNotes;
 
 	maszNoteFiles.ReInit();
 	maszNotes.ReInit();
@@ -543,62 +572,77 @@ void CIDEProfiler::MakeNotes(void)
 	aszKeys.Init();
 	mcProfile.GetLineKeys(&aszKeys);
 
-	//The files first, then each file's lines' cycles added up.
-	aszFiles.Init();
+	cFiles.Init();
+	aiLast.Init();
 	for (i = 0; i < aszKeys.NumElements(); i++)
 	{
 		szKey = aszKeys.GetText(i);
-		szLine = strchr(szKey, '\t');
-		szFile = szLine ? strchr(szLine + 1, '\t') : NULL;
-		if (szFile && (aszFiles.GetIndex(szFile + 1) == ARRAY_ELEMENT_NOT_FOUND))
+		szFile = SplitIDEProfileLineKey(szKey, &uiLine);
+		if (!szFile)
 		{
-			aszFiles.Add(szFile + 1);
+			continue;
+		}
+		uiFile = (size)cFiles.FindOrAddIndex(szFile);
+		if (uiFile == aiLast.NumElements())
+		{
+			aiLast.Add(0);
+		}
+		if ((uiLine > (size)aiLast.GetValue(uiFile)) && (mcProfile.GetLine(szKey) != NULL))
+		{
+			aiLast.SetValue(uiFile, (int)uiLine);
 		}
 	}
-	szNotes.Init();
-	for (uiFile = 0; uiFile < aszFiles.NumElements(); uiFile++)
+
+	aiStart.Init();
+	uiStart = 0;
+	for (uiFile = 0; uiFile < aiLast.NumElements(); uiFile++)
 	{
-		aulliCycles.Init();
-		for (i = 0; i < aszKeys.NumElements(); i++)
+		aiStart.Add((int)uiStart);
+		uiStart += (size)aiLast.GetValue(uiFile);
+	}
+	aulliCycles.Init();
+	for (i = 0; i < uiStart; i++)
+	{
+		aulliCycles.Add(0);
+	}
+	for (i = 0; i < aszKeys.NumElements(); i++)
+	{
+		szKey = aszKeys.GetText(i);
+		szFile = SplitIDEProfileLineKey(szKey, &uiLine);
+		psLine = szFile ? mcProfile.GetLine(szKey) : NULL;
+		if ((uiLine == 0) || (psLine == NULL))
 		{
-			szKey = aszKeys.GetText(i);
-			szLine = strchr(szKey, '\t');
-			szFile = szLine ? strchr(szLine + 1, '\t') : NULL;
-			if (!szFile || (StringCompare(szFile + 1, aszFiles.GetText(uiFile)) != 0))
-			{
-				continue;
-			}
-			uiLine = (size)atoi(szLine + 1);
-			psLine = mcProfile.GetLine(szKey);
-			if ((uiLine == 0) || (psLine == NULL))
-			{
-				continue;
-			}
-			while (aulliCycles.NumElements() < uiLine)
-			{
-				*aulliCycles.Add() = 0;
-			}
-			*aulliCycles.Get(uiLine - 1) += psLine->ulliCycles + psLine->ulliRuntimeCycles;
+			continue;
 		}
+		uiFile = (size)cFiles.FindOrAddIndex(szFile);
+		*aulliCycles.Get((size)aiStart.GetValue(uiFile) + uiLine - 1) += psLine->ulliCycles + psLine->ulliRuntimeCycles;
+	}
+
+	szNotes.Init();
+	for (uiFile = 0; uiFile < aiLast.NumElements(); uiFile++)
+	{
 		szNotes.Clear();
-		uiLast = aulliCycles.NumElements();
+		uiStart = (size)aiStart.GetValue(uiFile);
+		uiLast = (size)aiLast.GetValue(uiFile);
 		for (uiLine = 0; uiLine < uiLast; uiLine++)
 		{
-			if (*aulliCycles.Get(uiLine) > 0)
+			if (aulliCycles.GetValue(uiStart + uiLine) > 0)
 			{
-				AppendCycles(&szNotes, *aulliCycles.Get(uiLine));
+				AppendCycles(&szNotes, aulliCycles.GetValue(uiStart + uiLine));
 			}
 			if (uiLine + 1 < uiLast)
 			{
 				szNotes.Append('\n');
 			}
 		}
-		maszNoteFiles.Add(aszFiles.GetText(uiFile));
+		maszNoteFiles.Add(cFiles.GetKey(uiFile));
 		maszNotes.Add(szNotes.Text());
-		aulliCycles.Kill();
 	}
 	szNotes.Kill();
-	aszFiles.Kill();
+	aulliCycles.Kill();
+	aiStart.Kill();
+	aiLast.Kill();
+	cFiles.Kill();
 	aszKeys.Kill();
 }
 

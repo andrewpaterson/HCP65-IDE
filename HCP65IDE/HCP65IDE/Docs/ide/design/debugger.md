@@ -398,7 +398,12 @@ IDs, enough for an HCP65 with a Coprocessor Board in every slot (the user's ruli
 the session is stopped, after the host's ([`CIDEDebugger::EndProfile`] waits for every ID sent,
 [`CIDEDebugger::IsEveryProfileCounted`]).  The Profiler's box
 ([`CIDEProfiler::ShowFiles`]) has the files written, the startup program's first and shown; the tabs and the gutter
-notes are the chosen one's (P4).
+notes are the chosen one's (P4).  Showing TestBaseLib's W65C816 profile (from TestBaseLib65 with
+`TEST_PROJECT65_PROFILE`: 13 MB, 3,404 functions, 78,245 lines in 572 files) takes 0.54 s (Reference x64,
+2026-12-15): it took 188 to 297 s, nearly all of it [`CAsmProfile::Read`] giving `sscanf` the rest of the file for
+each line, then 3.3 to 5.1 s, 82% of it [`CIDEProfiler::MakeNotes`] walking every line once for each file (one pass
+now, each file numbered as it is first named; ExistingFacilitiesPlan.txt item 29).  Filling the two tabs doesn't
+show.
 
 What counting a coprocessor costs (`TestHCP65CoprocessorProfile`'s 100,000 CPU cycles, coprocessor 0 counted and
 coprocessor 1 not, 64-bit Release, callgrind, 2026-12-10): the run's host instructions go from 21.3 million to 48.2
