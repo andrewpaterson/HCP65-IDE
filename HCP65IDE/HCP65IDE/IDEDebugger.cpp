@@ -69,6 +69,9 @@ void CIDEDebugger::Init(void)
 	muiSeenProgramChanges = 0;
 	muiChosenProcessor = DEBUG_PROCESSOR_MAIN;
 	mbChoosing = false;
+	muiChosenThread = DEBUG_THREAD_ANY;
+	muiSeenThreadReplies = 0;
+	muiThreadsAsked = 0;
 	maszMessages.Init();
 	mcProcess.Init();
 	mbLaunched = false;
@@ -416,6 +419,9 @@ bool CIDEDebugger::Connect(CProcessChannel* pcChannel)
 	muiSeenProgramChanges = 0;
 	muiChosenProcessor = DEBUG_PROCESSOR_MAIN;
 	mbChoosing = false;
+	muiChosenThread = DEBUG_THREAD_ANY;
+	muiSeenThreadReplies = 0;
+	muiThreadsAsked = 0;
 	muiSeenDisassemblies = 0;
 	muiSeenErrors = 0;
 	muiSeenDataReplies = 0;
@@ -1347,6 +1353,7 @@ bool CIDEDebugger::ChooseProcessor(uint32 uiProcessor)
 		return false;
 	}
 	muiChosenProcessor = uiProcessor;
+	muiChosenThread = DEBUG_THREAD_ANY;
 	mbChoosing = true;
 	muiViews++;
 	return true;
@@ -1368,6 +1375,108 @@ bool CIDEDebugger::IsChosenIdle(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The stopped program's threads, as the emulator gave them at the stop (0
+// until they come, and for an emulator without threads).
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEDebugger::NumThreads(void)
+{
+	return (IsStopped() && (muiThreadsAsked != 0) && (mcClient.GetThreadsRequest() == muiThreadsAsked) && !IsCoprocessor(muiChosenProcessor)) ? mcClient.NumThreads() : 0;
+}
+
+
+uint32 CIDEDebugger::GetThreadID(size uiThread)
+{
+	return (uiThread < NumThreads()) ? mcClient.GetThread(uiThread)->uiThread : DEBUG_THREAD_ANY;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether thread uiThread is the one the windows show: the one chosen, or
+// with none chosen the one stopped (running).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugger::IsThreadChosen(size uiThread)
+{
+	SDebugThread*	psThread;
+
+	if (uiThread >= NumThreads())
+	{
+		return false;
+	}
+	psThread = mcClient.GetThread(uiThread);
+	return (muiChosenThread == DEBUG_THREAD_ANY) ? (psThread->uiState == DTS_Running) : (psThread->uiThread == muiChosenThread);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Thread uiThread (its index in Threads) chosen while stopped: the windows
+// show its registers, calls and locals.  The one stopped is the
+// processor's; another's are as it would have them if it ran now.  The
+// steps step the one stopped whichever is chosen.  False if there is no
+// such thread.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugger::ChooseThread(size uiThread)
+{
+	SDebugThread*	psThread;
+
+	if (uiThread >= NumThreads())
+	{
+		return false;
+	}
+	psThread = mcClient.GetThread(uiThread);
+	muiChosenThread = (psThread->uiState == DTS_Running) ? DEBUG_THREAD_ANY : psThread->uiThread;
+	muiViews++;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The thread chosen that isn't the one stopped, NULL for that one.
+//
+//////////////////////////////////////////////////////////////////////////
+SDebugThread* CIDEDebugger::GetChosenThread(void)
+{
+	if ((muiChosenThread == DEBUG_THREAD_ANY) || !IsStopped())
+	{
+		return NULL;
+	}
+	return mcClient.FindThread(muiChosenThread);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A thread as Threads shows it: its ID, what it does and where, as Call
+// Stack writes the place: "$F3 Waiting: threads.exe!Sleeper Line 31".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugger::AppendThread(size uiThread, CChars* pszDest)
+{
+	static const char*	aszStates[] = { "Running", "Ready", "Waiting", "Ended" };
+	SDebugThread*		psThread;
+	uint32				uiChosen;
+
+	if (uiThread >= NumThreads())
+	{
+		return;
+	}
+	psThread = mcClient.GetThread(uiThread);
+	pszDest->Append('$')->AppendHex(psThread->uiThread, 2)->Append(' ');
+	pszDest->Append((psThread->uiState < 4) ? aszStates[psThread->uiState] : "?")->Append(": ");
+	uiChosen = muiChosenThread;
+	muiChosenThread = (psThread->uiState == DTS_Running) ? DEBUG_THREAD_ANY : psThread->uiThread;
+	AppendAt((psThread->uiState == DTS_Running) ? GetProgramAddress() : psThread->uiAddress, pszDest);
+	muiChosenThread = uiChosen;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A processor as the Processors window shows it: its title, the program
 // a coprocessor runs (or "(idle)"), and where it is stopped, its program
 // and function and line as Call Stack writes them where it has them:
@@ -1376,11 +1485,8 @@ bool CIDEDebugger::IsChosenIdle(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::AppendProcessor(size uiProcessor, CChars* pszDest)
 {
-	SAsmLineEntry*		psLine;
-	SAsmDebugFunction*	psFunction;
-	uint32				uiChosen;
-	uint32				uiAddress;
-	size				uiTable;
+	uint32	uiChosen;
+	uint32	uiThread;
 
 	pszDest->Append(mcClient.GetProcessorTitle(uiProcessor))->Append(": ");
 	if (IsCoprocessor(uiProcessor))
@@ -1397,11 +1503,29 @@ void CIDEDebugger::AppendProcessor(size uiProcessor, CChars* pszDest)
 		pszDest->Append("running");
 		return;
 	}
-	uiAddress = mcClient.GetProcessorStopAddress(uiProcessor);
 	uiChosen = muiChosenProcessor;
+	uiThread = muiChosenThread;
 	muiChosenProcessor = (uint32)uiProcessor;
-	psLine = FindLineTable(uiAddress, &uiTable);
+	muiChosenThread = DEBUG_THREAD_ANY;
+	AppendAt(mcClient.GetProcessorStopAddress(uiProcessor), pszDest);
 	muiChosenProcessor = uiChosen;
+	muiChosenThread = uiThread;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where uiAddress is, as Call Stack writes it where the chosen processor's
+// tables have it ("squares.cop!main Line 25"), else the address.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugger::AppendAt(uint32 uiAddress, CChars* pszDest)
+{
+	SAsmLineEntry*		psLine;
+	SAsmDebugFunction*	psFunction;
+	size				uiTable;
+
+	psLine = FindLineTable(uiAddress, &uiTable);
 	if (!psLine)
 	{
 		mcClient.AppendAddress(pszDest, uiAddress);
@@ -1684,11 +1808,29 @@ void CIDEDebugger::AddStackRecords(CAsm65StackWalker* pcWalker)
 bool CIDEDebugger::GetStackRegisters(SAsmStackRegisters* psRegisters)
 {
 	const CAsmDebugProcessor*	pcProcessor;
+	SDebugThread*				psThread;
 	size						ui;
 	size						uiClient;
 	EAsmStackSpace				eSpace;
 
 	pcProcessor = GetStackProcessor();
+	psThread = GetChosenThread();
+	if (psThread && pcProcessor)
+	{
+		//A thread that isn't the one stopped: its registers as it would have them if it ran now, in its program.
+		psRegisters->Init(psThread->uiAddress, ASS_User);
+		for (ui = 0; ui < pcProcessor->NumRegisters(); ui++)
+		{
+			for (uiClient = 0; (uiClient < mcClient.NumRegisters()) && (uiClient < DEBUG_THREAD_REGISTERS); uiClient++)
+			{
+				if (StringCompare(mcClient.GetRegister(uiClient)->szName, pcProcessor->GetRegisterName(ui)) == 0)
+				{
+					psRegisters->Set(ui, psThread->auiRegisters[uiClient]);
+				}
+			}
+		}
+		return true;
+	}
 	if (!IsStopped() || !pcProcessor || (mcClient.GetRegistersProcessor() != muiChosenProcessor))
 	{
 		//Not its registers yet: a processor just chosen waits for them.
@@ -1851,6 +1993,10 @@ uint32 CIDEDebugger::ToMainSpace(uint32 uiSpace)
 //////////////////////////////////////////////////////////////////////////
 uint32 CIDEDebugger::GetChosenSpace(void)
 {
+	if (GetChosenThread())
+	{
+		return GetStackSpace(ASS_User);
+	}
 	if (muiChosenProcessor == DEBUG_PROCESSOR_MAIN)
 	{
 		return mcClient.GetStopSpace();
@@ -1861,6 +2007,13 @@ uint32 CIDEDebugger::GetChosenSpace(void)
 
 uint32 CIDEDebugger::GetChosenProcess(void)
 {
+	SDebugThread*	psThread;
+
+	psThread = GetChosenThread();
+	if (psThread)
+	{
+		return psThread->uiProcess;
+	}
 	if (muiChosenProcessor == DEBUG_PROCESSOR_MAIN)
 	{
 		return mcClient.GetStopProcess();
@@ -1871,6 +2024,13 @@ uint32 CIDEDebugger::GetChosenProcess(void)
 
 uint32 CIDEDebugger::GetChosenUserProcess(void)
 {
+	SDebugThread*	psThread;
+
+	psThread = GetChosenThread();
+	if (psThread)
+	{
+		return psThread->uiProcess;
+	}
 	if (muiChosenProcessor == DEBUG_PROCESSOR_MAIN)
 	{
 		return mcClient.GetStopUserProcess();
@@ -2209,6 +2369,12 @@ bool CIDEDebugger::Poll(CArrayChars* paszOutput)
 	{
 		muiSeenDisassemblies = mcClient.NumDisassemblies();
 	}
+	if (mcClient.NumThreadReplies() != muiSeenThreadReplies)
+	{
+		//The threads have come: Threads shows them.
+		muiSeenThreadReplies = mcClient.NumThreadReplies();
+		muiViews++;
+	}
 	if (mbClient && mpcBreakpoints && mcClient.IsStopped() && (mcClient.NumMemoryReplies() != muiSeenDataReplies))
 	{
 		muiSeenDataReplies = mcClient.NumMemoryReplies();
@@ -2531,10 +2697,17 @@ void CIDEDebugger::Stopped(void)
 	muiSeenStops = mcClient.NumStops();
 	muiChosenProcessor = mcClient.GetStopProcessor();
 	mbChoosing = false;
+	muiChosenThread = DEBUG_THREAD_ANY;
+	muiThreadsAsked = 0;
 	uiAddress = mcClient.GetStopAddress();
 	if (StepOnInto(uiAddress))
 	{
 		return;
+	}
+	if (mcClient.HasThreads() && !IsCoprocessor(muiChosenProcessor))
+	{
+		//The stopped program's threads, for Threads (the kernal's own code's stop: every program's).
+		muiThreadsAsked = mcClient.ReadThreads(mcClient.GetStopUserProcess());
 	}
 	FindAtCall(uiAddress);
 	switch (mcClient.GetStopReason())
@@ -2739,9 +2912,16 @@ void CIDEDebugger::AppendAddress(CChars* psz, uint32 uiAddress)
 //////////////////////////////////////////////////////////////////////////
 uint32 CIDEDebugger::GetProgramAddress(void) const
 {
+	SDebugThread*	psThread;
+
 	if (!mbClient)
 	{
 		return 0;
+	}
+	psThread = const_cast<CIDEDebugger*>(this)->GetChosenThread();
+	if (psThread)
+	{
+		return psThread->uiAddress;
 	}
 	if (mcClient.GetRegistersProcessor() == muiChosenProcessor)
 	{

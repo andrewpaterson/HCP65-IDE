@@ -1467,7 +1467,8 @@ bool CIDEDebugging::IsDebugScriptRunning(void) const
 // and settled say so and end when there is no session (K6).  wait:<ms> waits a time;
 // waitdelay:<name> waits out one of the IDE's own delays (ScriptWaitdelay).
 // The windows' steps, done at once: printcallstack; printprocessors;
-// processor:<n> (chosen in Processors, 0 the main one); print:<window>
+// processor:<n> (chosen in Processors, 0 the main one); printthreads;
+// thread:<n> (chosen in Threads, 0 the first row); print:<window>
 // (Locals, Autos, Watch1-4, QuickWatch, DataTip: each value shown,
 // CIDEValuesPane::Print); watch:<n>:<expression> (added to Watch n);
 // frame:<n> (the call chosen in Call Stack, 0 the innermost);
@@ -1515,6 +1516,8 @@ const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 		{ "printcallstack", false, IDSW_Any, &CIDEDebugging::ScriptPrintcallstack },
 		{ "printprocessors", false, IDSW_Any, &CIDEDebugging::ScriptPrintprocessors },
 		{ "processor:", true, IDSW_Stopped, &CIDEDebugging::ScriptProcessor },
+		{ "printthreads", false, IDSW_Any, &CIDEDebugging::ScriptPrintthreads },
+		{ "thread:", true, IDSW_Stopped, &CIDEDebugging::ScriptThread },
 		{ "print:", true, IDSW_Any, &CIDEDebugging::ScriptPrint },
 		{ "watch:", true, IDSW_Any, &CIDEDebugging::ScriptWatch },
 		{ "frame:", true, IDSW_Any, &CIDEDebugging::ScriptFrame },
@@ -2033,6 +2036,34 @@ bool CIDEDebugging::ScriptProcessor(const char* szArgument)
 	if (!mcDebugger.ChooseProcessor((uint32)atoi(szArgument)))
 	{
 		printf("Processor %s can't be chosen.\n", szArgument);
+		fflush(stdout);
+	}
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptPrintthreads(const char* szArgument)
+{
+	CChars	sz;
+
+	sz.Init();
+	mpWindows->PrintThreads(&sz);
+	printf("Threads:\n%s", sz.Text());
+	fflush(stdout);
+	sz.Kill();
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptThread(const char* szArgument)
+{
+	if (strchr(szArgument, ':'))
+	{
+		return SayMalformedStep("thread:<n>", szArgument);
+	}
+	if (!mcDebugger.ChooseThread((size)atoi(szArgument)))
+	{
+		printf("Thread %s can't be chosen.\n", szArgument);
 		fflush(stdout);
 	}
 	return true;

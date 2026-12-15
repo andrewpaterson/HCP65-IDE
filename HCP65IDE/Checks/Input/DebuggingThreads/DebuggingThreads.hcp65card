@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Card Image="Output\DebuggingThreads.img">
+  <Program File="Output\$(Platform)\$(Configuration)\threads.exe" Path="\boottest.exe"/>
+  <Program File="..\..\..\..\..\HCP65\HCP65-Emulator\TestHCP65Lib\TestHCP65Lib\Output\OS.SYS" Path="\OS\OS.SYS" Lines="Kernel"/>
+  <Program File="..\..\..\..\..\HCP65\HCP65-Emulator\TestHCP65Lib\TestHCP65Lib\Output\OS2.SYS" Path="\OS\OS2.SYS"/>
+  <Program File="..\..\..\..\..\HCP65\HCP65-Emulator\TestHCP65Lib\TestHCP65Lib\Output\OS3.SYS" Path="\OS\OS3.SYS" Lines="Kernel"/>
+</Card>

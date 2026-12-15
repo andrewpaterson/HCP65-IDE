@@ -28,6 +28,17 @@ def PrepareDebuggingDriver():
 		subprocess.run(['cp', '--sparse=always', DEBUGGING_CARD, szCard], check=True)
 
 
+def PrepareDebuggingThreads():
+	#Input/DebuggingThreads as from nothing, its card a fresh copy of the boot card.
+	CleanDebugging([DEBUGGING_THREADS])
+	os.makedirs(os.path.join(DEBUGGING_THREADS, 'Output'))
+	szCard = os.path.join(DEBUGGING_THREADS, 'Output', 'DebuggingThreads.img')
+	if os.name == 'nt':
+		shutil.copyfile(DEBUGGING_CARD, szCard)
+	else:
+		subprocess.run(['cp', '--sparse=always', DEBUGGING_CARD, szCard], check=True)
+
+
 def PrepareDebugging65C64():
 	#Input/Debugging65C64 as from nothing, before each run; the W65C816's folder is left as it is.
 	CleanDebugging([DEBUGGING_65C64_FOLDER])
@@ -416,6 +427,24 @@ CHECKS = [
 		 r'^Function: KernalCreateDriver \d+ \d+ 1$', r'build succeeded', r'Profiling into .*DebuggingDriver\.Release-HCP65C816\.profile\.',
 		 r'^Module \\OS\\Drivers\\SOUND\.DRV at ', r'^Profiling \\OS\\Drivers\\SOUND\.DRV where it was loaded\.$', r'^Profile written: '],
 		[r'^Stopped: yes', r'ERROR', r"can't profile", r'nothing to profile', r'Profiling from the start']),
+	('debug-threads', {'SOLUTION': os.path.join(DEBUGGING_THREADS, 'DebuggingThreads.sln'), 'RECENT': os.path.join(tempfile.mkdtemp(prefix='IDEChecks-'), 'Recent.xml'),
+	                   'OPEN': 'Threads.cpp', 'BUILD': '1', 'EMULATOR': REFERENCE_EMULATOR, 'PREPARE': PrepareDebuggingThreads,
+	                   'DEBUG': 'built,line:40,start,stopped,settled,printstopped,printthreads,printcallstack,thread:0,settled,printthreads,printcallstack,'
+	                            'print:Locals,thread:2,settled,printthreads,printcallstack,stop,ended'},
+		#A program of three threads stopped at a breakpoint in main (HCP65's Kernal/ThreadsPlan.txt F1): Threads has a row
+		#each, by ID (the counter, the sleeper, main: IDs are given from $FF down), main running and chosen, the sleeper
+		#asleep or woken, the counter ready (preempted in its loop).  The counter chosen (row 0), Call Stack and Locals
+		#are its, from the registers the kernal saved for it (its argument, &guiCount, read in its program's memory), and
+		#its stack ends at its entry, as main's does (UserLib's UserThreadStart has no records past its call); main
+		#chosen again (row 2), they are main's.
+		[r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*Threads\.cpp:40$',
+		 r'^Threads:$', r'^   \$F[0-9A-F] Ready: threads\.exe!Counter Line 2[3-5]$', r'^   \$F[0-9A-F] (Waiting|Ready): ',
+		 r'^=> \$F[0-9A-F] Running: threads\.exe!main Line 40$', r'^=> threads\.exe!main\(\) Line 40$',
+		 r'^=> \$F[0-9A-F] Ready: threads\.exe!Counter Line 2[3-5]$', r'^   \$F[0-9A-F] Running: threads\.exe!main Line 40$',
+		 r'^=> threads\.exe!Counter\(void\* pvArgument = 0x01[0-9a-f]{4}\) Line 2[3-5]$', r'^   \[External Code\]$',
+		 r'^Locals:$', r'^pvArgument = 0x01[0-9a-f]{4} \[void\*\]$',
+		 r'^=> \$F[0-9A-F] Running: threads\.exe!main Line 40$', r'^=> threads\.exe!main\(\) Line 40$'],
+		[r'ERROR', r'\?\?\?', r"can't be chosen", r'UserThreadStart']),
 	('debug-no-session', MakeDebugging(DEBUGGING_W65C816, 'stopped,settled,line:37,start,stopped,stop,stopped'),
 		#stopped and settled with no session, before one is started and after it is stopped, say so and end at once:
 		#they waited for the checks' time limit (CleanupPlan2 K6, question 23).  Started, stopped waits for the

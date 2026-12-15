@@ -28,7 +28,7 @@ runs the emulator with a shared memory channel to it, or attaches to one already
 | New Data Breakpoint... | | A [data breakpoint](#data-breakpoints) on an expression's value or at an address. |
 | Delete All Breakpoints | | Takes them all away, data breakpoints too. |
 | Edit Configurations... | | The [run configurations](building.md#run-configurations). |
-| Windows > | | Call Stack, Processors, Locals, Autos, Watch 1-4, and Hexadecimal Display (see [The debugger's windows](#the-debuggers-windows)). |
+| Windows > | | Call Stack, Processors, Threads, Locals, Autos, Watch 1-4, and Hexadecimal Display (see [The debugger's windows](#the-debuggers-windows)). |
 | QuickWatch... | Shift+F9 | The expression at the caret, in a dialog (see [QuickWatch](#quickwatch)). |
 
 A step is one instruction when the disassembly has the keys, and one source line in a source file.
@@ -257,6 +257,23 @@ the coprocessor writes it, and the status names it ("Data breakpoint: ... on Cop
 ...").  The host writing that memory through the board's window stops too.  A data breakpoint
 stays across the coprocessor's reset or a program loaded again.  Profile counts the coprocessor
 programs on the card too, each into its own project's profile ([Profiling](profiling.md)).
+
+## Debugging threads
+
+A program that starts threads (`KernalStartThread`) has all of them stopped at any stop, as the one
+processor runs them in turns.  The **Threads** window (Debug > Windows > Threads), shown the first
+time a session stops with more than one thread, has a row for each thread of the program that
+stopped: its ID, what it is doing (Running, Ready, Waiting or Ended), and where it is, or where it
+will go on when it next runs:
+
+    => $F2 Running: threads.exe!main Line 40
+       $F3 Waiting: threads.exe!Sleeper Line 15
+       $F4 Ready: threads.exe!Counter Line 25
+
+At a stop the thread that stopped is chosen, with the yellow arrow.  Enter or a double click on
+another chooses it: the Call Stack, Locals, Autos, the Watches and the editor's arrow show that
+thread as it would be if it ran now.  The steps still step the thread that stopped, and a step keeps
+to it: another thread running the same code doesn't end the step.
 
 ## Debugging on Mainboard Full
 

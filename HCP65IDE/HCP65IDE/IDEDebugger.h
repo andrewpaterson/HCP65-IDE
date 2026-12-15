@@ -171,6 +171,10 @@ typedef CArrayTemplate<SIDESourceBreakpoint>	CArrayIDESourceBreakpoints;
 //loads it (its stop), the program moved there first; it ends when the session is stopped.  The coprocessor programs
 //(AddProcessorProfile) are counted in the space of each coprocessor that runs one, from when it is given it (its
 //stop), each under an ID of its own; their counts come when the session is stopped (GetProcessorProfileCounts).
+//
+//An emulator whose processes run threads (CDebugClient::HasThreads) is asked at each stop of the main processor for
+//the stopped program's threads.  The one stopped is chosen; another chosen (ChooseThread) has the windows show its
+//registers, as it would have them if it ran now, and so its calls and locals.  The steps still step the one stopped.
 //Design page: Docs/ide/design/debugger.md
 class CIDEBreakpoints;
 class CIDEPaths;
@@ -194,6 +198,9 @@ protected:
 	size					muiSeenProgramChanges;	//The client's DM_ProcessorProgram count when last told.
 	uint32					muiChosenProcessor;		//The processor the windows show: the one stopped, at each stop.
 	bool					mbChoosing;				//Another was chosen: its registers are asked for.
+	uint32					muiChosenThread;		//The thread the windows show, DEBUG_THREAD_ANY for the one stopped.
+	size					muiSeenThreadReplies;	//The client's DM_Threads count when last shown.
+	uint32					muiThreadsAsked;		//The stop's DM_ReadThreads, 0 for none: its answer is the threads.
 	uint32					muiBreakpointSpace;		//Its DEBUG_SPACE_ANY or index plus one, once welcomed.
 	CArrayChars				maszMessages;			//For the Build tab: what was started, what went wrong.
 	CProcess				mcProcess;
@@ -287,6 +294,11 @@ public:
 	bool					IsCoprocessor(size uiProcessor);
 	size					NumProcessors(void);
 	void					AppendProcessor(size uiProcessor, CChars* pszDest);
+	size					NumThreads(void);
+	uint32					GetThreadID(size uiThread);
+	bool					IsThreadChosen(size uiThread);
+	bool					ChooseThread(size uiThread);
+	void					AppendThread(size uiThread, CChars* pszDest);
 	bool					RunsProgram(size uiProcessor, const char* szCardPath);
 	CIDELineTables*			GetLineTables(void);
 	void					SetBreakpoints(CIDEBreakpoints* pcBreakpoints);
@@ -356,6 +368,8 @@ protected:
 	void					SendModuleProfile(void);
 	bool					TakeProfileCounts(void);
 	void					SendProcessorProfiles(void);
+	void					AppendAt(uint32 uiAddress, CChars* pszDest);
+	SDebugThread*			GetChosenThread(void);
 	void					ClearProcessorProfiles(void);
 	void					EndProcessorProfiles(void);
 	uint32					FindFreeProfile(void);

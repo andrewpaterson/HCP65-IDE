@@ -44,6 +44,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_DEBUG_WATCHES		4		//Watch 1 to 4.
 #define IDE_CALL_STACK_ID		"CallStack"
 #define IDE_PROCESSORS_ID		"Processors"
+#define IDE_THREADS_ID			"Threads"
 #define IDE_LOCALS_ID			"Locals"
 #define IDE_AUTOS_ID			"Autos"
 #define IDE_WATCH_ID			"Watch"		//Then its number, "Watch1".
@@ -66,6 +67,12 @@ class CIDEContent;
 //processor that stopped is chosen; Enter or a double click chooses another, and the other windows, the editor's arrow
 //and the steps follow it (CIDEDebugger::ChooseProcessor).
 //
+//Threads (HCP65's Kernal/ThreadsPlan.txt F1): on an emulator whose processes run threads, a row per thread of the
+//stopped program, "$F3 Waiting: threads.exe!Sleeper Line 31" (its ID, what it does, and where it is or would go on),
+//the chosen one with the yellow arrow; shown the first time a session stops with more than one.  At each stop the
+//thread stopped is chosen; Enter or a double click chooses another, and Call Stack, Locals, Autos, the Watches and the
+//editor's arrow show it as it would be if it ran now (CIDEDebugger::ChooseThread).  The steps step the one stopped.
+//
 //Locals: the chosen call's parameters and locals in scope at its line.  Autos: what the line and the one before use, and
 //what a call just stepped out of returned.  Watch 1-4: expressions typed in (or added by Add Watch, from the editor's
 //menu), kept with the breakpoints in the workspace's .hcp65user.  QuickWatch (Shift+F9) evaluates the expression at the
@@ -83,6 +90,9 @@ protected:
 	Ptr<CTreeTable>			mpProcessors;
 	Ptr<CDockPane>			mpProcessorsTool;
 	bool					mbProcessorsShown;	//Shown this session (the first stop with more than one processor).
+	Ptr<CTreeTable>			mpThreads;
+	Ptr<CDockPane>			mpThreadsTool;
+	bool					mbThreadsShown;		//Shown this session (the first stop with more than one thread).
 	Ptr<CIDEValuesPane>		mpLocals;
 	Ptr<CDockPane>			mpLocalsTool;
 	Ptr<CIDEValuesPane>		mpAutos;
@@ -131,6 +141,7 @@ public:
 	Ptr<CIDEValuesPane>	GetPane(const char* szName);
 	void			PrintCallStack(CChars* pszDest);
 	void			PrintProcessors(CChars* pszDest);
+	void			PrintThreads(CChars* pszDest);
 
 	void			WriteUser(CXMLWriter* pcWriter) override;
 	void			ReadUser(CMarkupTag* pcRoot) override;
@@ -142,6 +153,9 @@ protected:
 	void			ShowProcessors(void);
 	void			ProcessorActivated(void);
 	bool			ShowProcessorsTool(void);
+	void			ShowThreads(void);
+	void			ThreadActivated(void);
+	bool			ShowThreadsTool(void);
 	void			ShowLocals(void);
 	void			ShowAutos(void);
 	void			ShowWatch(size uiWatch);

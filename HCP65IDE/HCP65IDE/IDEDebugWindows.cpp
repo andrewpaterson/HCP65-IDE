@@ -40,7 +40,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Debug > Windows' items, in order (Visual Studio's), then the Watches'.
-static const char*	gaszIDEDebugWindows[] = { "Debug.CallStack", "Debug.Processors", "Debug.Locals", "Debug.Autos", NULL };
+static const char*	gaszIDEDebugWindows[] = { "Debug.CallStack", "Debug.Processors", "Debug.Threads", "Debug.Locals", "Debug.Autos", NULL };
 static const char*	gaszIDEWatchCommands[IDE_DEBUG_WATCHES] = { "Debug.Watch1", "Debug.Watch2", "Debug.Watch3", "Debug.Watch4" };
 
 
@@ -89,6 +89,8 @@ void CIDEDebugWindows::Class(void)
 	M_Pointer(mpCallStackTool);
 	M_Pointer(mpProcessors);
 	M_Pointer(mpProcessorsTool);
+	M_Pointer(mpThreads);
+	M_Pointer(mpThreadsTool);
 	M_Pointer(mpLocals);
 	M_Pointer(mpLocalsTool);
 	M_Pointer(mpAutos);
@@ -133,6 +135,10 @@ void CIDEDebugWindows::Free(void)
 	if (mpProcessors.IsNotNull())
 	{
 		mpProcessors->GetTree()->GetActivationEvent()->Remove(this);
+	}
+	if (mpThreads.IsNotNull())
+	{
+		mpThreads->GetTree()->GetActivationEvent()->Remove(this);
 	}
 	if (mpLocals.IsNotNull())
 	{
@@ -181,6 +187,11 @@ void CIDEDebugWindows::CreatePanes(SDockPlace* psPlace)
 	mpProcessors->GetTree()->GetActivationEvent()->Add(this, &CIDEDebugWindows::ProcessorActivated);
 	mpProcessorsTool = AddTool(IDE_PROCESSORS_ID, "Processors", mpProcessors, &sPlace);
 	mbProcessorsShown = false;
+	OMallocHeld<CTreeTable>(mpThreads, mpcContent->GetWindow(), mpcContent->GetTheme());
+	mpThreads->AddColumn("Name", IDE_CALL_STACK_WIDTH);
+	mpThreads->GetTree()->GetActivationEvent()->Add(this, &CIDEDebugWindows::ThreadActivated);
+	mpThreadsTool = AddTool(IDE_THREADS_ID, "Threads", mpThreads, &sPlace);
+	mbThreadsShown = false;
 	mpAutos = CreateValuesPane(false);
 	mpAutosTool = AddTool(IDE_AUTOS_ID, "Autos", mpAutos->GetComponent(), &sPlace);
 	szID.Init();
@@ -238,6 +249,7 @@ void CIDEDebugWindows::AddCommands(Ptr<CCommandSet> pCommands)
 
 	pCommands->Add("Debug.CallStack", "Call Stack", "", pNoIcon, this, &CIDEDebugWindows::ShowCallStackTool);
 	pCommands->Add("Debug.Processors", "Processors", "", pNoIcon, this, &CIDEDebugWindows::ShowProcessorsTool);
+	pCommands->Add("Debug.Threads", "Threads", "", pNoIcon, this, &CIDEDebugWindows::ShowThreadsTool);
 	pCommands->Add("Debug.Locals", "Locals", "", pNoIcon, this, &CIDEDebugWindows::ShowLocalsTool);
 	pCommands->Add("Debug.Autos", "Autos", "", pNoIcon, this, &CIDEDebugWindows::ShowAutosTool);
 	pCommands->Add("Debug.Watch1", "Watch 1", "", pNoIcon, this, &CIDEDebugWindows::ShowWatch1Tool);
@@ -348,6 +360,7 @@ void CIDEDebugWindows::ShowAll(void)
 
 	ShowCallStack();
 	ShowProcessors();
+	ShowThreads();
 	ShowLocals();
 	ShowAutos();
 	for (ui = 0; ui < maWatches.NumElements(); ui++)
@@ -612,6 +625,7 @@ void CIDEDebugWindows::DebuggingStarted(void)
 	mpcContent->GetDock()->Show(mpCallStackTool);
 	mpcContent->GetDock()->Show(mpLocalsTool);
 	mbProcessorsShown = false;
+	mbThreadsShown = false;
 }
 
 
@@ -681,6 +695,70 @@ void CIDEDebugWindows::ShowProcessors(void)
 	{
 		mbProcessorsShown = true;
 		mpcContent->GetDock()->Show(mpProcessorsTool);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A row per thread of the stopped program, the chosen one with the yellow
+// arrow; empty with one thread, or none (an emulator without threads).
+// Shown the first time a session has more than one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugWindows::ShowThreads(void)
+{
+	Ptr<CTreeContainer>	pTree;
+	CIDEDebugger*		pcDebugger;
+	CChars				szText;
+	size				ui;
+	int32				iChosen;
+
+	pcDebugger = mpcStop->GetDebugger();
+	pTree = mpThreads->GetTree();
+	pTree->RemoveAllNodes();
+	if (pcDebugger->NumThreads() < 2)
+	{
+		return;
+	}
+	szText.Init();
+	iChosen = -1;
+	for (ui = 0; ui < pcDebugger->NumThreads(); ui++)
+	{
+		szText.Clear();
+		pcDebugger->AppendThread(ui, &szText);
+		if (pcDebugger->IsThreadChosen(ui))
+		{
+			iChosen = (int32)ui;
+		}
+		pTree->AddNode(TREE_NO_NODE, szText.Text(), pcDebugger->IsThreadChosen(ui) ? mpCurrentArrow : mpNoArrow, (int64)ui);
+	}
+	szText.Kill();
+	if (iChosen >= 0)
+	{
+		pTree->SelectNode(iChosen);
+	}
+	if (!mbThreadsShown)
+	{
+		mbThreadsShown = true;
+		mpcContent->GetDock()->Show(mpThreadsTool);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Enter or a double click on a thread in Threads chooses it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugWindows::ThreadActivated(void)
+{
+	int32	iNode;
+
+	iNode = mpThreads->GetTree()->GetSelectedNode();
+	if (iNode >= 0)
+	{
+		mpcStop->GetDebugger()->ChooseThread((size)mpThreads->GetTree()->GetNodeData(iNode));
 	}
 }
 
@@ -1172,6 +1250,29 @@ void CIDEDebugWindows::PrintProcessors(CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// For checking: Threads' rows, a line each, "=>" before the chosen one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugWindows::PrintThreads(CChars* pszDest)
+{
+	Ptr<CTreeContainer>	pTree;
+	CChars				szText;
+	int32				iNode;
+
+	pTree = mpThreads->GetTree();
+	szText.Init();
+	for (iNode = 0; iNode < pTree->NumNodes(); iNode++)
+	{
+		pszDest->Append(mpcStop->GetDebugger()->IsThreadChosen((size)pTree->GetNodeData(iNode)) ? "=> " : "   ");
+		szText.Clear();
+		pszDest->Append(pTree->GetNodeText(iNode, &szText))->AppendNewLine();
+	}
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // For checking: Call Stack's rows, a line each, "=>" before the
 // innermost and "->" before the chosen one.
 //
@@ -1260,6 +1361,7 @@ void CIDEDebugWindows::ReadUser(CMarkupTag* pcRoot)
 
 bool CIDEDebugWindows::ShowCallStackTool(void) { mpcContent->GetDock()->Show(mpCallStackTool); return true; }
 bool CIDEDebugWindows::ShowProcessorsTool(void) { mpcContent->GetDock()->Show(mpProcessorsTool); return true; }
+bool CIDEDebugWindows::ShowThreadsTool(void) { mpcContent->GetDock()->Show(mpThreadsTool); return true; }
 bool CIDEDebugWindows::ShowLocalsTool(void) { mpcContent->GetDock()->Show(mpLocalsTool); return true; }
 bool CIDEDebugWindows::ShowAutosTool(void) { mpcContent->GetDock()->Show(mpAutosTool); return true; }
 bool CIDEDebugWindows::ShowWatch1Tool(void) { mpcContent->GetDock()->Show(maWatchTools.Get(0)); return true; }

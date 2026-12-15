@@ -25,7 +25,7 @@ takes data breakpoints or profiles (`DEBUG_CAN_*`); and it disassembles its own 
 Debug tab ([`CIDEDebugView`]) shows what it was told.  So one debugger serves both processors; the only processor
 knowledge on the IDE's side is what the debug records carry.
 
-[`EmulatorDebugLib/DebugProtocol.h`] (version 16) is a request and reply protocol: each request has an ID, and a
+[`EmulatorDebugLib/DebugProtocol.h`] (version 17) is a request and reply protocol: each request has an ID, and a
 request that moves the processor (continue, step, step range, step out, reset) is always answered by a stop or
 running message with its ID, so the debugger knows what the processor is doing without guessing.  The IDE starts
 the emulator itself on a shared memory channel named for it (its name starts with the IDE's thread id, which no
@@ -63,6 +63,21 @@ stack is walked in its space with only its program's line table, and the request
 name it.  A coprocessor's program is found among the workspace's solutions by its `<Coprocessor>` output and
 read when the session starts ([`CIDEDebugger::AddCoprocessorLineTable`]); it isn't moved, as a `.cop` runs where it
 was linked.
+
+A target whose processes run threads (version 17, [`DEBUG_CAN_THREADS`], HCP65's `Kernal/ThreadsPlan.txt` F1) gives
+a process's threads when asked ([`EDebugMessage::DM_ReadThreads`], answered by [`EDebugMessage::DM_Threads`]): each
+one's ID, process, state (running, ready, waiting, ended), stack room, where it goes on, and its registers as it
+would have them if it ran now ([`SDebugThread`]).  The HCP65's kernal tells the emulator once, as it starts, where
+its slot table is and how a slot is laid out (`HCP65_DEBUG_SLOTS`); the emulator reads the table when asked, so
+threads cost the kernal nothing more.  A thread that isn't running has the registers it entered the kernal with,
+and the interrupt's frame on its stack ([`CHCP65DebugTarget::GetThread`]).  Every thread of a program stops at any
+stop, as one processor runs them in turns.  A step, step over or step out keeps to its thread
+([`CDebugServer::IsStepProcess`] compares the thread too), so another thread running the same code doesn't end it.
+
+The IDE asks for the stopped program's threads at each stop of an MPU ([`CIDEDebugger::Stopped`]).  The one stopped
+is chosen; another chosen in the Threads window ([`CIDEDebugger::ChooseThread`], shown once a session stops with
+more than one thread) has its registers given to the stack walk, its stack walked in user mode's space, and so
+its calls, locals and source shown.  The steps still step the one stopped, as Visual Studio's do.
 
 A processor whose space is every space ([`CDebugClient::GetProcessorSpace`] is [`DEBUG_SPACE_ANY`]) is one like the
 main processor: HCP65 Mainboard Full's MPU1 and MPU2 (HCP65's `Kernal/MultiprocessingPlan.txt` D1), each running
@@ -409,9 +424,9 @@ map and the profile have, and the debug records' names are by address, not label
 |---|---|
 | TestAssembler65Lib | The directives linked and read back; the walker on hand written frames of each shape, every step ([`TestAssembler65Lib/TestAsm65StackWalker.cpp`] and its 65C64, interrupt and inline variants). |
 | TestCppCompiler65Lib ([`TestCppCompiler65Lib/TestCPP65Debug.cpp`]) | On both processors, Release, Debug and unoptimised: frames, the stack in a recursion, values, edits, watches, the windows' text, Release variables, inlined rows, constants, every value Release shows one the Debug run held. |
-| TestEmulatorDebugLib | The protocol on both flat targets: memory pages, steps, step ranges in a recursion, data breakpoints, another bus master's watch space and its aliases moving, data breakpoints in another processor's space, a profiled session's counts and their messages in parts, two processors' programs counted at once under their IDs (`TestDebugServerProfileProcessors`), one ended alone and its ID given again (`TestDebugServerEndOneProfile`). |
+| TestEmulatorDebugLib | The protocol on both flat targets: memory pages, steps, step ranges in a recursion, data breakpoints, another bus master's watch space and its aliases moving, data breakpoints in another processor's space, a profiled session's counts and their messages in parts, two processors' programs counted at once under their IDs (`TestDebugServerProfileProcessors`), one ended alone and its ID given again (`TestDebugServerEndOneProfile`), a step kept to its thread while another runs its code (`TestDebugServerThreads`). |
 | TestMicroprocessorLib | Each simulator's data watches. |
-| TestHCP65Lib | The kernal's Walk (each of a program's kernal calls walked up to `main`), data breakpoints in kernel and user space, and in physical memory: the copier's, the kernal's and the SD card's DMA writes (LowWatch); a card program profiled in its process (Profile); a coprocessor's watched writes, its own and the host's through the window, and a step of one stopped by the CPU's (`TestHCP65CoprocessorDataWatches`); a coprocessor's program counted in its space and not its neighbour's (`TestHCP65CoprocessorProfile`). |
+| TestHCP65Lib | The kernal's Walk (each of a program's kernal calls walked up to `main`), data breakpoints in kernel and user space, and in physical memory: the copier's, the kernal's and the SD card's DMA writes (LowWatch); a card program profiled in its process (Profile); a coprocessor's watched writes, its own and the host's through the window, and a step of one stopped by the CPU's (`TestHCP65CoprocessorDataWatches`); a coprocessor's program counted in its space and not its neighbour's (`TestHCP65CoprocessorProfile`); the threads read from a slot table, their states and saved registers (`TestHCP65DebugThreads`), and from the kernal's own at a stack overflow's stop (Threads). |
 | The IDE's checks | The `debug-*` and `profile*` checks, written once and run on both processors ([The IDE Checks](checks.md)). |
 
 ## Decisions
