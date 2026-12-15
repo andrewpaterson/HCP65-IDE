@@ -1226,70 +1226,41 @@ Ptr<CIDEValuesPane> CIDEDebugWindows::GetPane(const char* szName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// For checking: Processors' rows, a line each, "=>" before the chosen
-// one.
+// For checking: the rows of Call Stack, Processors or Threads (szWindow,
+// its ID), a line each after its mark: in Call Stack "=>" before the
+// innermost frame and "->" before the chosen one, in the others "=>"
+// before the chosen row.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEDebugWindows::PrintProcessors(CChars* pszDest)
+void CIDEDebugWindows::PrintRows(const char* szWindow, CChars* pszDest)
 {
 	Ptr<CTreeContainer>	pTree;
 	CChars				szText;
 	int32				iNode;
+	bool				bCallStack;
+	bool				bProcessors;
+	const char*			szMark;
 
-	pTree = mpProcessors->GetTree();
+	bCallStack = StringCompare(szWindow, IDE_CALL_STACK_ID) == 0;
+	bProcessors = StringCompare(szWindow, IDE_PROCESSORS_ID) == 0;
+	pTree = bCallStack ? mpCallStack->GetTree() : (bProcessors ? mpProcessors->GetTree() : mpThreads->GetTree());
 	szText.Init();
 	for (iNode = 0; iNode < pTree->NumNodes(); iNode++)
 	{
-		pszDest->Append(((uint32)iNode == mpcStop->GetDebugger()->GetChosenProcessor()) ? "=> " : "   ");
+		if (bCallStack)
+		{
+			szMark = (iNode == 0) ? "=> " : (((size)iNode == mpcStop->GetSelectedFrame()) ? "-> " : "   ");
+		}
+		else if (bProcessors)
+		{
+			szMark = ((uint32)iNode == mpcStop->GetDebugger()->GetChosenProcessor()) ? "=> " : "   ";
+		}
+		else
+		{
+			szMark = mpcStop->GetDebugger()->IsThreadChosen((size)pTree->GetNodeData(iNode)) ? "=> " : "   ";
+		}
 		szText.Clear();
-		pszDest->Append(pTree->GetNodeText(iNode, &szText))->AppendNewLine();
-	}
-	szText.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// For checking: Threads' rows, a line each, "=>" before the chosen one.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDebugWindows::PrintThreads(CChars* pszDest)
-{
-	Ptr<CTreeContainer>	pTree;
-	CChars				szText;
-	int32				iNode;
-
-	pTree = mpThreads->GetTree();
-	szText.Init();
-	for (iNode = 0; iNode < pTree->NumNodes(); iNode++)
-	{
-		pszDest->Append(mpcStop->GetDebugger()->IsThreadChosen((size)pTree->GetNodeData(iNode)) ? "=> " : "   ");
-		szText.Clear();
-		pszDest->Append(pTree->GetNodeText(iNode, &szText))->AppendNewLine();
-	}
-	szText.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// For checking: Call Stack's rows, a line each, "=>" before the
-// innermost and "->" before the chosen one.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDebugWindows::PrintCallStack(CChars* pszDest)
-{
-	Ptr<CTreeContainer>	pTree;
-	CChars				szText;
-	int32				iNode;
-
-	pTree = mpCallStack->GetTree();
-	szText.Init();
-	for (iNode = 0; iNode < pTree->NumNodes(); iNode++)
-	{
-		pszDest->Append((iNode == 0) ? "=> " : (((size)iNode == mpcStop->GetSelectedFrame()) ? "-> " : "   "));
-		szText.Clear();
-		pszDest->Append(pTree->GetNodeText(iNode, &szText))->AppendNewLine();
+		pszDest->Append(szMark)->Append(pTree->GetNodeText(iNode, &szText))->AppendNewLine();
 	}
 	szText.Kill();
 }

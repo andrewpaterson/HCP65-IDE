@@ -212,6 +212,7 @@ protected:
 	bool				ScriptProfilerjump(const char* szArgument);
 	bool				ScriptProfilerchoose(const char* szArgument);
 	bool				ScriptPrintstopped(const char* szArgument);
+	bool				PrintWindowRows(const char* szTitle, const char* szWindow);
 	bool				ScriptPrintcallstack(const char* szArgument);
 	bool				ScriptPrintprocessors(const char* szArgument);
 	bool				ScriptProcessor(const char* szArgument);

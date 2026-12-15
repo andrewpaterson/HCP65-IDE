@@ -2001,29 +2001,34 @@ bool CIDEDebugging::ScriptPrintstopped(const char* szArgument)
 }
 
 
-bool CIDEDebugging::ScriptPrintcallstack(const char* szArgument)
+//////////////////////////////////////////////////////////////////////////
+//
+// For checking: a debugger window's rows (szWindow, its ID), under its
+// title (CIDEDebugWindows::PrintRows).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::PrintWindowRows(const char* szTitle, const char* szWindow)
 {
 	CChars	sz;
 
 	sz.Init();
-	mpWindows->PrintCallStack(&sz);
-	printf("Call Stack:\n%s", sz.Text());
+	mpWindows->PrintRows(szWindow, &sz);
+	printf("%s:\n%s", szTitle, sz.Text());
 	fflush(stdout);
 	sz.Kill();
 	return true;
 }
 
 
+bool CIDEDebugging::ScriptPrintcallstack(const char* szArgument)
+{
+	return PrintWindowRows("Call Stack", IDE_CALL_STACK_ID);
+}
+
+
 bool CIDEDebugging::ScriptPrintprocessors(const char* szArgument)
 {
-	CChars	sz;
-
-	sz.Init();
-	mpWindows->PrintProcessors(&sz);
-	printf("Processors:\n%s", sz.Text());
-	fflush(stdout);
-	sz.Kill();
-	return true;
+	return PrintWindowRows("Processors", IDE_PROCESSORS_ID);
 }
 
 
@@ -2044,14 +2049,7 @@ bool CIDEDebugging::ScriptProcessor(const char* szArgument)
 
 bool CIDEDebugging::ScriptPrintthreads(const char* szArgument)
 {
-	CChars	sz;
-
-	sz.Init();
-	mpWindows->PrintThreads(&sz);
-	printf("Threads:\n%s", sz.Text());
-	fflush(stdout);
-	sz.Kill();
-	return true;
+	return PrintWindowRows("Threads", IDE_THREADS_ID);
 }
 
 

@@ -1385,12 +1385,6 @@ size CIDEDebugger::NumThreads(void)
 }
 
 
-uint32 CIDEDebugger::GetThreadID(size uiThread)
-{
-	return (uiThread < NumThreads()) ? mcClient.GetThread(uiThread)->uiThread : DEBUG_THREAD_ANY;
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether thread uiThread is the one the windows show: the one chosen, or

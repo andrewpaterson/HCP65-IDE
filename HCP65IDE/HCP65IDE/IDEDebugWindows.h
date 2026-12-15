@@ -139,9 +139,7 @@ public:
 	bool			ToggleHexadecimal(void);
 	bool			IsHexadecimal(void);
 	Ptr<CIDEValuesPane>	GetPane(const char* szName);
-	void			PrintCallStack(CChars* pszDest);
-	void			PrintProcessors(CChars* pszDest);
-	void			PrintThreads(CChars* pszDest);
+	void			PrintRows(const char* szWindow, CChars* pszDest);
 
 	void			WriteUser(CXMLWriter* pcWriter) override;
 	void			ReadUser(CMarkupTag* pcRoot) override;

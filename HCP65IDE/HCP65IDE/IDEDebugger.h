@@ -295,7 +295,6 @@ public:
 	size					NumProcessors(void);
 	void					AppendProcessor(size uiProcessor, CChars* pszDest);
 	size					NumThreads(void);
-	uint32					GetThreadID(size uiThread);
 	bool					IsThreadChosen(size uiThread);
 	bool					ChooseThread(size uiThread);
 	void					AppendThread(size uiThread, CChars* pszDest);
