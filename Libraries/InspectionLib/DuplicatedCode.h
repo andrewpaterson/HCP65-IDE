@@ -90,6 +90,7 @@ public:
 	EInspectionTier	GetTier(void) override;
 	void			Inspect(CAnalysis* pcAnalysis) override;
 	void			SetLiteralsFree(bool bLiteralsFree);
+	//noinspection DataClump: the bodies, a body and its statement are how a statement is named (the texts, the tokens, the statement), not a struct waiting to be made.
 	static bool		IsLocalBoilerplate(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
 
 protected:
