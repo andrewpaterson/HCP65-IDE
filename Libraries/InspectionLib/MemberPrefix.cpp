@@ -527,7 +527,7 @@ void CMemberPrefix::AddForm(CChars* pszForm, CArrayChars* paszDest)
 // Whether pcClass's name is S and a capital or a digit.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMemberPrefix::IsSNamed(CCPPIndexSymbol* pcClass, const void* pvWith)
+bool CMemberPrefix::IsSNamed(CCPPIndexSymbol* pcClass)
 {
 	const char*	szName;
 
@@ -543,7 +543,7 @@ bool CMemberPrefix::IsSNamed(CCPPIndexSymbol* pcClass, const void* pvWith)
 //////////////////////////////////////////////////////////////////////////
 bool CMemberPrefix::IsNotSNamed(CCPPIndexSymbol* pcClass, const void* pvWith)
 {
-	return !IsSNamed(pcClass, pvWith);
+	return !IsSNamed(pcClass);
 }
 
 
@@ -565,7 +565,7 @@ bool CMemberPrefix::IsValueClass(CCPPIndexSymbol* pcClass)
 	}
 	for (i = 0; i < pcClass->maiDerived.NumElements(); i++)
 	{
-		if (!IsSNamed(mpcIndex->GetSymbol((size)pcClass->maiDerived.GetValue(i)), NULL))
+		if (!IsSNamed(mpcIndex->GetSymbol((size)pcClass->maiDerived.GetValue(i))))
 		{
 			return false;
 		}
