@@ -41,7 +41,7 @@ const char* CParameterPrefix::GetName(void)
 //////////////////////////////////////////////////////////////////////////
 EInspectionTier CParameterPrefix::GetTier(void)
 {
-	return IT_Review;
+	return IT_Warning;
 }
 
 

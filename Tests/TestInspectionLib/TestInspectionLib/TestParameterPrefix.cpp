@@ -57,17 +57,17 @@ void Corner(int c1, float b2)\n\
 }\n");
 
 	AssertString("\
-Output/ParameterPrefix/A.cpp:4:31: note: [ParameterPrefix] Parameter pszWrong's type is CGood*, so its prefix is pc, not psz.  Rename it pcWrong.\n\
-Output/ParameterPrefix/A.cpp:4:57: note: [ParameterPrefix] Parameter bWrong's type is int, so its prefix is i, not b.  Rename it iWrong.\n\
-Output/ParameterPrefix/A.cpp:7:34: note: [ParameterPrefix] Parameter pV's type is SValue*, so its prefix is ps, not p.  Rename it psV.\n\
-Output/ParameterPrefix/A.cpp:7:46: note: [ParameterPrefix] Parameter szDest's type is CChars*, so its prefix is psz, not sz.  Rename it pszDest.\n\
-Output/ParameterPrefix/A.cpp:10:17: note: [ParameterPrefix] Parameter x1's type is float, so its prefix is f.  Rename it fX1.\n\
-Output/ParameterPrefix/A.cpp:10:27: note: [ParameterPrefix] Parameter y1's type is float, so its prefix is f.  Rename it fY1.\n\
-Output/ParameterPrefix/A.cpp:10:35: note: [ParameterPrefix] Parameter xStart's type is int, so its prefix is i.  Rename it iXStart.\n\
-Output/ParameterPrefix/A.cpp:13:17: note: [ParameterPrefix] Parameter c1's type is int, so its prefix is i.  Rename it iC1.\n\
-Output/ParameterPrefix/A.cpp:13:27: note: [ParameterPrefix] Parameter b2's type is float, so its prefix is f.  Rename it fB2.\n\
-Analysed 1 files: 0 warnings, 9 for review, 0 suppressed.\n\
-  ParameterPrefix (review): 9\n", cText.Run(&sz));
+Output/ParameterPrefix/A.cpp:4:31: warning: [ParameterPrefix] Parameter pszWrong's type is CGood*, so its prefix is pc, not psz.  Rename it pcWrong.\n\
+Output/ParameterPrefix/A.cpp:4:57: warning: [ParameterPrefix] Parameter bWrong's type is int, so its prefix is i, not b.  Rename it iWrong.\n\
+Output/ParameterPrefix/A.cpp:7:34: warning: [ParameterPrefix] Parameter pV's type is SValue*, so its prefix is ps, not p.  Rename it psV.\n\
+Output/ParameterPrefix/A.cpp:7:46: warning: [ParameterPrefix] Parameter szDest's type is CChars*, so its prefix is psz, not sz.  Rename it pszDest.\n\
+Output/ParameterPrefix/A.cpp:10:17: warning: [ParameterPrefix] Parameter x1's type is float, so its prefix is f.  Rename it fX1.\n\
+Output/ParameterPrefix/A.cpp:10:27: warning: [ParameterPrefix] Parameter y1's type is float, so its prefix is f.  Rename it fY1.\n\
+Output/ParameterPrefix/A.cpp:10:35: warning: [ParameterPrefix] Parameter xStart's type is int, so its prefix is i.  Rename it iXStart.\n\
+Output/ParameterPrefix/A.cpp:13:17: warning: [ParameterPrefix] Parameter c1's type is int, so its prefix is i.  Rename it iC1.\n\
+Output/ParameterPrefix/A.cpp:13:27: warning: [ParameterPrefix] Parameter b2's type is float, so its prefix is f.  Rename it fB2.\n\
+Analysed 1 files: 9 warnings, 0 for review, 0 suppressed.\n\
+  ParameterPrefix (warning): 9\n", cText.Run(&sz));
 
 	//Each one's fix is Rename, of the parameter by its key (its place), to the name the message gives.
 	AssertInt(IF_Rename, cText.mcAnalysis.GetFinding(0)->eFix);

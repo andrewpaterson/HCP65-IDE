@@ -1574,7 +1574,7 @@ xStart` an int's `#!text iXStart`, as the house writes `#!text iX1` and `#!text 
 `#!text x1` and `#!text y1` would both be `#!text f1`. So does any letter with only digits after it, a label
 ([`CMemberPrefix::IsDigits`]): Fix All made BaseLib's `#!text det3x3`'s third row `#!text c1`..`#!text c3` into
 `#!text f1`..`#!text f3` and refused its first two, which would have clashed with it; they are `#!text fA1`..`#!text fC3`
-now. Review until its findings are renamed, then a Warning.
+now. A Warning since 2026-12-17, once its findings were renamed.
 
 Measured 2026-12-17 over the IDE's and the emulator's solutions. Types: 71 of 2,133 classes, 9 of 1,087 structs and 7
 of 420 enums differed; after digits were allowed, 41 findings. 33 were BaseLib's value types (ruled allowed); then
@@ -1585,7 +1585,10 @@ warning); `#!text CCornerEdgesMap` and `#!text TCoprocPointer`, renamed [`SCorne
 Parameters: 2,825 of 82,126 with a prefix differ (3.4%), each group ruled as the table has it: `#!text p` for a
 pointer to a value class is `#!text ps` (894, BaseLib's vector maths' `#!text pV`); `#!text i` for an unsigned type is
 `#!text ui` (346); `#!text pv` for a byte pointer is `#!text pui` (322); `#!text sz` for a [`CChars`] pointer is
-`#!text psz` (167); `#!text arg` for a `#!text void*` is `#!text pv` (98).
+`#!text psz` (167); `#!text arg` for a `#!text void*` is `#!text pv` (98). All renamed (the plan's step 15), most by
+the IDE's Fix All of the check ([`CIDEFindingFixes::FixAllAtCaret`], the `analyse-fix-all` check), solution by solution: BaseLib and
+TestLib 2,284, CommonLibraries' other libraries 485, LogiCim's 76, ProceduralLib's 6; the few it refused, as their
+new names clashed with another name of their function, by hand.
 
 ## CoChange
 
