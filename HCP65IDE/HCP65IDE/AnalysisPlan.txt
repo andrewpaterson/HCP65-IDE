@@ -1,5 +1,6 @@
-Status: in progress 2026-12-08 — steps 0, 0b and 1-7 built; step 9's ThreadRole, SharedPool and LockConsistency built, its CoChange and ClassShape not; step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done but for 4; step 13f (its follow-ups f1-f7) done 2026-12-17
-Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12; step 13g's follow-ups (ruled 2026-12-17; g4 is 13e's last 4 citations, HCP65User.h's, once another session's changes there are committed)
+Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done but for 4; step 13f (its follow-ups f1-f7) done 2026-12-17
+Next: steps 10-12; step 13g's follow-ups (ruled 2026-12-17; g4 is 13e's last 4 citations, HCP65User.h's, once another session's changes there are committed)
+Waiting on the user: step 8's questions (2026-12-17): NamingConvention's table read from the code to confirm before it can be a Warning (S5, decision 8), HouseCalls' promotion, and the doubtful cases of MemberPrefix, InitKillMembers and MemberNotInitialised
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -1361,6 +1362,17 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      own).  IWYU's other half (an #include of a thing reached through another) isn't reported: Optimise #includes
      doesn't add those.  Step 7 is done.
   8. The house rules (5).
+     Done 2026-12-17, each Review but ObjectRules (a Warning; the plan's "Error" is a tier the command hasn't), their
+     findings over the IDE's and the emulator's solutions: MemberPrefix (a field's prefix against its type's forms),
+     HouseCalls (174, all strcmp and its like for StringCompare) with SupersededCall (43: a function whose comment says
+     not to use it, or names its replacement), ObjectRules (5: a Ptr, Weak or object by value in a class that isn't an
+     object), InitKillMembers (8: a member not killed whose Kill releases, inited twice, or killed before one it was
+     given to; the plain reverse order gave 98, nearly all independent containers, so it was narrowed) with
+     MemberNotInitialised (101, arrays and Ptr/Weak left out), ByValueParameter (15, all CChars), NamingConvention (a
+     class not C, a struct not S, an enum not E, 41; a parameter's prefix against its type, 2,825 of 82,126 prefixed:
+     the table is read from the code, for the user to settle before it is a Warning).  The design page's sections are
+     the measurements.  Real faults found and left for the user: CKeyboardKeyList's masKeys never killed,
+     CBaseParser::Init not keeping its logger, COrderedInputChordCriteria::Kill.
   9. CoChange (measured on this history first), ClassShape, ThreadRole then LockConsistency, which takes each
      function's threads from it (planned in CommonLibraries ThreadSafetyPlan.txt step 26, decided 2026-12-08: the
      command's, macro marks on the thread objects, threads inferred from where they start).
@@ -1368,9 +1380,16 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      where the measurements are): a job waiting for its own thread, a pool waited for from two threads, and a field
      used on two threads with no lock held at both in a class that has a lock (RacerD's rule).  F1 and F6 found in the
      commits before their fixes; at HEAD the first two find nothing, and of LockConsistency's 21, 18 kept safe by order
-     (suppressed saying why), 2 real in the emulator (fixed, HCP65 cc57361), 1 wrong.  CoChange and ClassShape are
-     still to do.  LockConsistency's order and its wait under a lock done 2026-12-08 (ThreadSafetyPlan.txt steps 27
+     (suppressed saying why), 2 real in the emulator (fixed, HCP65 cc57361), 1 wrong.  LockConsistency's order and its wait under a lock done 2026-12-08 (ThreadSafetyPlan.txt steps 27
      and 28): 6 of the 18 found ordered, their suppressions gone; no wait under a lock in the programs.
+     CoChange done 2026-12-17, Review: measured first on the histories in Python (git log's hunk headers; 1,265 pairs
+     changed together 5 times or more over the three repositories' whole histories, a command's name in its menu, its
+     script step and its editor items among them), then built over each repository's last 1,000 commits: functions
+     changed together 5 times or more, in half or more of the rarer one's commits, not naming each other, lifecycle
+     functions left out, each group once.  7 findings, 6 read real (the debug port's event queues reset by hand in
+     Watch, the emulator's boards in four functions, a build option in three places), 1 expected.  ClassShape:
+     ClassCohesion was its split half; FeatureEnvy done 2026-12-17, Review (Marinescu's ATFD 5, LAA a third, FDP 3,
+     the house's m fields only): 129, read samples Feature Envy by the definition.  Step 9 is done.
   10. Stubs and slips, unsafe buffers (6 and 7).
   11. B2's 16 bit findings in the command (CCL work; SemanticLayerPlan, once in the way, finished 2026-12-06).
   12. B3, as question 2 is answered.

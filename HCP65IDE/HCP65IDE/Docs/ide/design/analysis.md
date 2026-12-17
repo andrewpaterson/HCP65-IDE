@@ -1627,7 +1627,9 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
 
 - IncludeHygiene's other half (a thing reached through another header's #include, IWYU's "include what you use") isn't
   reported, as Optimise #includes doesn't add those #includes.  The 743 unused #includes it finds aren't removed.
-- Step 8 and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
+- Step 10 and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
+- NamingConvention's table is read from the code and waits on the user's word before it can be a Warning; HouseCalls
+  waits on it to be one.
 - The thread checks: a lock held by a caller isn't seen in its callee (the locks are a function's own); order is taken
   in order of line, so a loop isn't seen (a write above a start in a loop reads as before it), and a thread is its
   name, not its object; a record handed to a thread isn't followed; a virtual's call reaches every override it has
