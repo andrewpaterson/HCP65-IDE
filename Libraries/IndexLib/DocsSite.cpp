@@ -19,6 +19,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/YAMLFile.h"
 #include "BaseLib/TypeNames.h"
@@ -426,11 +427,11 @@ bool CDocsSite::Normalise(CChars* pszSitePath)
 	bInside = true;
 	for (i = 0; (i < aszParts.NumElements()) && bInside; i++)
 	{
-		if ((aszParts.GetText(i)[0] == '\0') || (strcmp(aszParts.GetText(i), ".") == 0))
+		if ((aszParts.GetText(i)[0] == '\0') || (StringCompare(aszParts.GetText(i), ".") == 0))
 		{
 			continue;
 		}
-		if (strcmp(aszParts.GetText(i), "..") == 0)
+		if (StringCompare(aszParts.GetText(i), "..") == 0)
 		{
 			bInside = aszKept.NumElements() > 0;
 			if (bInside)

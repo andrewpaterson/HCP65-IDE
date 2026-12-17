@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
 #include "StandardLib/ClassDefines.h"
 #include "IDEValuesPane.h"
 #include "IDEBreakpoints.h"
@@ -464,7 +465,7 @@ int32 CIDEValuesPane::AddValue(int32 iParent, const char* szName, const char* sz
 	if (mpcStop->IsStopped())
 	{
 		szBefore = macShown[1 - muiShown].Get(szPath);
-		if (szBefore && (strcmp(szBefore, szText.Text()) != 0))
+		if (szBefore && (StringCompare(szBefore, szText.Text()) != 0))
 		{
 			mpTable->SetCellFont(iNode, 1, mpChangedFont);
 		}
@@ -546,7 +547,7 @@ size CIDEValuesPane::FindOpen(const char* szPath)
 
 	for (ui = 0; ui < maszOpen.NumElements(); ui++)
 	{
-		if (strcmp(maszOpen.GetText(ui), szPath) == 0)
+		if (StringCompare(maszOpen.GetText(ui), szPath) == 0)
 		{
 			return ui;
 		}
@@ -566,7 +567,7 @@ int32 CIDEValuesPane::FindPath(const char* szPath)
 
 	for (ui = 0; ui < maszPaths.NumElements(); ui++)
 	{
-		if (strcmp(maszPaths.GetText(ui), szPath) == 0)
+		if (StringCompare(maszPaths.GetText(ui), szPath) == 0)
 		{
 			return (int32)ui;
 		}

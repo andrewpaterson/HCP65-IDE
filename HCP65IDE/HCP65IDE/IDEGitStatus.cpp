@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Timer.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
@@ -221,7 +222,7 @@ void CIDEGitStatus::ShowGitStatus(void)
 		pTab = mpcContent->GetDocuments()->GetTab(i);
 		pcRepository = mcGit.FindRepository(pTab->GetFileName());
 		eState = pcRepository ? pcRepository->GetFileState(pTab->GetFileName()) : GFS_Unmodified;
-		bHeadMoved = pcRepository && pTab->HasBaseText() && (strcmp(pTab->GetBaseHead(), pcRepository->GetStatus()->GetHead()) != 0);
+		bHeadMoved = pcRepository && pTab->HasBaseText() && (StringCompare(pTab->GetBaseHead(), pcRepository->GetStatus()->GetHead()) != 0);
 		if ((eState != pTab->GetGitState()) || bHeadMoved)
 		{
 			ReadGitBase(pTab);

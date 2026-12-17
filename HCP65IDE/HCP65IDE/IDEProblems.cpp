@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayInt.h"
@@ -473,7 +474,7 @@ void CIDEProblems::ShowProblems(Ptr<CIDEResultsPane> pPane, CIDEProblemList* pcP
 		szFile = paszFiles ? paszFiles->GetText(i) : szFileName;
 		uiErrors = 0;
 		uiWarnings = 0;
-		for (j = i; (j < pcProblems->NumProblems()) && (!paszFiles || (strcmp(paszFiles->GetText(j), szFile) == 0)); j++)
+		for (j = i; (j < pcProblems->NumProblems()) && (!paszFiles || (StringCompare(paszFiles->GetText(j), szFile) == 0)); j++)
 		{
 			uiErrors += pcProblems->Get(j)->bWarning ? 0 : 1;
 			uiWarnings += pcProblems->Get(j)->bWarning ? 1 : 0;

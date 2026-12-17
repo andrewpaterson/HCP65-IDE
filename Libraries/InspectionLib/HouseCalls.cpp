@@ -56,7 +56,7 @@ const char* CHouseCalls::GetName(void)
 //////////////////////////////////////////////////////////////////////////
 EInspectionTier CHouseCalls::GetTier(void)
 {
-	return IT_Review;
+	return IT_Warning;
 }
 
 

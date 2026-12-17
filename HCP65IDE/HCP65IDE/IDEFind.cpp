@@ -1022,19 +1022,19 @@ void CIDEFindBar::SetReplaceText(const char* szText)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CCheckBox> CIDEFindBar::GetTick(const char* szName)
 {
-	if (strcmp(szName, "case") == 0)
+	if (StringCompare(szName, "case") == 0)
 	{
 		return mpMatchCase;
 	}
-	if (strcmp(szName, "words") == 0)
+	if (StringCompare(szName, "words") == 0)
 	{
 		return mpWords;
 	}
-	if (strcmp(szName, "regex") == 0)
+	if (StringCompare(szName, "regex") == 0)
 	{
 		return mpRegex;
 	}
-	if (strcmp(szName, "selection") == 0)
+	if (StringCompare(szName, "selection") == 0)
 	{
 		return mpInSelection;
 	}

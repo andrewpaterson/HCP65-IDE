@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/TextFile.h"
@@ -176,7 +177,7 @@ bool CIDEDiffs::ShowCompareWithBranchDialog(void)
 	for (i = 0; i < aszBranches.NumElements(); i++)
 	{
 		aszItems[i] = aszBranches.GetText(i);
-		if (strcmp(aszItems[i], pcRepository->GetStatus()->GetBranch()) == 0)
+		if (StringCompare(aszItems[i], pcRepository->GetStatus()->GetBranch()) == 0)
 		{
 			iSelected = (int)i;
 		}

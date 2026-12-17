@@ -107,35 +107,35 @@ bool CVcxItem::GetExcludedFromBuild(const char* szConfiguration, bool* pbExclude
 //////////////////////////////////////////////////////////////////////////
 EVcxItemType CVcxItem::TypeOf(const char* szElement)
 {
-	if (strcmp(szElement, "ClCompile") == 0)
+	if (StringCompare(szElement, "ClCompile") == 0)
 	{
 		return VIT_ClCompile;
 	}
-	else if (strcmp(szElement, "ClInclude") == 0)
+	else if (StringCompare(szElement, "ClInclude") == 0)
 	{
 		return VIT_ClInclude;
 	}
-	else if (strcmp(szElement, "None") == 0)
+	else if (StringCompare(szElement, "None") == 0)
 	{
 		return VIT_None;
 	}
-	else if (strcmp(szElement, "Text") == 0)
+	else if (StringCompare(szElement, "Text") == 0)
 	{
 		return VIT_Text;
 	}
-	else if (strcmp(szElement, "Image") == 0)
+	else if (StringCompare(szElement, "Image") == 0)
 	{
 		return VIT_Image;
 	}
-	else if (strcmp(szElement, "ResourceCompile") == 0)
+	else if (StringCompare(szElement, "ResourceCompile") == 0)
 	{
 		return VIT_ResourceCompile;
 	}
-	else if (strcmp(szElement, "Natvis") == 0)
+	else if (StringCompare(szElement, "Natvis") == 0)
 	{
 		return VIT_Natvis;
 	}
-	else if (strcmp(szElement, "CustomBuild") == 0)
+	else if (StringCompare(szElement, "CustomBuild") == 0)
 	{
 		return VIT_CustomBuild;
 	}

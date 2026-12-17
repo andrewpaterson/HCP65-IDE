@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdarg.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/XMLFile.h"
@@ -378,7 +379,7 @@ bool CIDEFileTemplates::FindTab(const char* szName, EIDETemplateTab* peDest)
 
 	for (i = 0; i < 3; i++)
 	{
-		if (strcmp(GetTabName(aeTabs[i]), szName) == 0)
+		if (StringCompare(GetTabName(aeTabs[i]), szName) == 0)
 		{
 			*peDest = aeTabs[i];
 			return true;
@@ -799,7 +800,7 @@ const char* CIDEFileTemplates::GetVariables(EIDETemplateTab eTab, const char* sz
 
 	for (i = 0; i < sizeof(gasIDEBuiltInTemplates) / sizeof(SIDEBuiltInTemplate); i++)
 	{
-		if ((gasIDEBuiltInTemplates[i].eTab == eTab) && (strcmp(gasIDEBuiltInTemplates[i].szName, szName) == 0))
+		if ((gasIDEBuiltInTemplates[i].eTab == eTab) && (StringCompare(gasIDEBuiltInTemplates[i].szName, szName) == 0))
 		{
 			return gasIDEBuiltInTemplates[i].szVariables;
 		}

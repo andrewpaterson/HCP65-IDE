@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
@@ -519,7 +520,7 @@ void CIDENewProjectDialog::ApplyEdits(const char* szEdits)
 		{
 			mpGit->SetTicked(atoi(szArgument) != 0);
 		}
-		else if (strcmp(sz, "print") == 0)
+		else if (StringCompare(sz, "print") == 0)
 		{
 			printf("New Project templates:");
 			for (j = 0; j < maiRows.NumElements(); j++)
@@ -530,11 +531,11 @@ void CIDENewProjectDialog::ApplyEdits(const char* szEdits)
 			printf("New Project description: %s\n", mpDescription->GetText());
 			fflush(stdout);
 		}
-		else if (strcmp(sz, "printrows") == 0)
+		else if (StringCompare(sz, "printrows") == 0)
 		{
 			PrintDescriptionRows();
 		}
-		else if (strcmp(sz, "check") == 0)
+		else if (StringCompare(sz, "check") == 0)
 		{
 			bApproved = Approve();
 			PrintIDEDialogCheck("New Project", bApproved, mpError->GetText());

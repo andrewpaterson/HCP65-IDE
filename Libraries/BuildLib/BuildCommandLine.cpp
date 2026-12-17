@@ -964,7 +964,7 @@ bool CBuildCommandLine::IsProgressLine(const char* szLine)
 	uiLength = strlen(szLine);
 	if ((uiLength > 0) && (szLine[uiLength - 1] == ')'))
 	{
-		if ((uiLength >= 17) && (strcmp(&szLine[uiLength - 17], " (compiled again)") == 0))
+		if ((uiLength >= 17) && (StringCompare(&szLine[uiLength - 17], " (compiled again)") == 0))
 		{
 			return true;
 		}

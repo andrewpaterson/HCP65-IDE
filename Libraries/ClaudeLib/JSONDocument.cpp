@@ -19,6 +19,7 @@ along with Codaphela ClaudeLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "JSONDocument.h"
 
 
@@ -238,7 +239,7 @@ size CJSONDocument::GetMember(size uiObject, const char* szName)
 	}
 	for (uiChild = GetFirst(uiObject); uiChild != JSON_NONE; uiChild = GetNext(uiChild))
 	{
-		if (strcmp(GetName(uiChild), szName) == 0)
+		if (StringCompare(GetName(uiChild), szName) == 0)
 		{
 			return uiChild;
 		}

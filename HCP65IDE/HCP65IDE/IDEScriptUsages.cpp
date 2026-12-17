@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Timer.h"
 #include "StandardLib/ClassDefines.h"
 #include "SupportLib/PNGWriter.h"
@@ -96,7 +97,7 @@ void CIDEScript::UsagesUsagepreview(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::UsagesUsagepreviewArg(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetUsages()->GetResultsPane()->SetPreviewShown(strcmp(szArgument, "on") == 0);
+	mpcContent->GetUsages()->GetResultsPane()->SetPreviewShown(StringCompare(szArgument, "on") == 0);
 }
 
 
@@ -108,7 +109,7 @@ void CIDEScript::UsagesUsagepreviewArg(const char* szArgument, Ptr<CIDEEditorTab
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::UsagesUsagesingleclick(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetUsages()->GetResultsPane()->SetNavigateOnSelect(strcmp(szArgument, "on") == 0);
+	mpcContent->GetUsages()->GetResultsPane()->SetNavigateOnSelect(StringCompare(szArgument, "on") == 0);
 }
 
 
@@ -314,7 +315,7 @@ void CIDEScript::UsagesFindtab(const char* szArgument, Ptr<CIDEEditorTab>)
 	pTabs = mpcContent->GetFindWindow()->GetTabs()->GetTabs();
 	for (i = 0; i < pTabs->NumTabs(); i++)
 	{
-		if (strcmp(pTabs->GetTab(i)->GetText(), szArgument) == 0)
+		if (StringCompare(pTabs->GetTab(i)->GetText(), szArgument) == 0)
 		{
 			pTabs->Select(pTabs->GetTab(i));
 		}
@@ -336,7 +337,7 @@ void CIDEScript::UsagesUsagetab(const char* szArgument, Ptr<CIDEEditorTab>)
 	pTabs = mpcContent->GetUsages()->GetTabs();
 	for (i = 0; i < pTabs->NumTabs(); i++)
 	{
-		if (strcmp(pTabs->GetTab(i)->GetText(), szArgument) == 0)
+		if (StringCompare(pTabs->GetTab(i)->GetText(), szArgument) == 0)
 		{
 			pTabs->Select(i);
 			break;
@@ -359,7 +360,7 @@ void CIDEScript::UsagesUsageclosetab(const char* szArgument, Ptr<CIDEEditorTab>)
 	pTabs = mpcContent->GetUsages()->GetTabs();
 	for (i = 0; i < pTabs->NumTabs(); i++)
 	{
-		if (strcmp(pTabs->GetTab(i)->GetText(), szArgument) == 0)
+		if (StringCompare(pTabs->GetTab(i)->GetText(), szArgument) == 0)
 		{
 			pTabs->TabClosePressed(pTabs->GetTab(i));
 			break;
@@ -430,26 +431,26 @@ void CIDEScript::UsagesUsagegroups(const char* szArgument, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::UsagesFocus(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	if (strcmp(szArgument, "explorer") == 0)
+	if (StringCompare(szArgument, "explorer") == 0)
 	{
 		mpcContent->GetWindow()->GetFocus()->SetFocus(mpcContent->GetSolutions()->GetExplorer()->GetTree());
 	}
-	else if (strcmp(szArgument, "build") == 0)
+	else if (StringCompare(szArgument, "build") == 0)
 	{
 		mpcContent->GetDock()->Show(mpcContent->GetBuilding()->GetBuildTool());
 		mpcContent->GetWindow()->GetFocus()->SetFocus(mpcContent->GetBuilding()->GetBuildPane()->GetOutputArea());
 	}
-	else if (strcmp(szArgument, "indexing") == 0)
+	else if (StringCompare(szArgument, "indexing") == 0)
 	{
 		mpcContent->GetDock()->Show(mpcContent->GetIndexing()->GetTool());
 		mpcContent->GetWindow()->GetFocus()->SetFocus(mpcContent->GetIndexing()->GetPane()->GetOutputArea());
 	}
-	else if (strcmp(szArgument, "claude") == 0)
+	else if (StringCompare(szArgument, "claude") == 0)
 	{
 		mpcContent->GetDock()->Show(mpcContent->GetAskClaude()->GetTool());
 		mpcContent->GetWindow()->GetFocus()->SetFocus(mpcContent->GetAskClaude()->GetClaudePane()->GetRequestArea());
 	}
-	else if (strcmp(szArgument, "usages") == 0)
+	else if (StringCompare(szArgument, "usages") == 0)
 	{
 		mpcContent->GetDock()->Show(mpcContent->GetUsages()->GetTool());
 		mpcContent->GetWindow()->GetFocus()->SetFocus(mpcContent->GetUsages()->GetUsagesTree());

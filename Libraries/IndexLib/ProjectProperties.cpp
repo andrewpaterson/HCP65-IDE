@@ -19,6 +19,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/XMLFile.h"
 #include "BaseLib/XMLWriter.h"
@@ -97,7 +98,7 @@ bool SProjectProperties::Read(const char* szProjectFile)
 	if (ReadVcxXMLFileIfThere(&cFile, szPath.Text()))
 	{
 		pcRoot = cFile.mcMarkup.mpcDoc->GetRootTag();
-		bResult = pcRoot && (strcmp(pcRoot->GetName(), PROJECT_PROPERTIES_TAG) == 0);
+		bResult = pcRoot && (StringCompare(pcRoot->GetName(), PROJECT_PROPERTIES_TAG) == 0);
 		if (bResult)
 		{
 			szValue = pcRoot->GetStringAttribute(PROJECT_LICENCE_ATTRIBUTE);

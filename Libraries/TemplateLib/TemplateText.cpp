@@ -19,6 +19,7 @@ along with Codaphela TemplateLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/CPPIdentifier.h"
 #include "BaseLib/CPPString.h"
 #include "BaseLib/JSONWhitespace.h"
@@ -998,7 +999,7 @@ bool CTemplateText::ParseReference(bool bExpression, size* puiExpression)
 	masExpressions.Get(uiExpression)->uiName = uiName;
 	masExpressions.Get(uiExpression)->bQuiet = bQuiet;
 	uiRoot = uiExpression;
-	bForeach = (strcmp(GetName(uiName), "foreach") == 0);
+	bForeach = (StringCompare(GetName(uiName), "foreach") == 0);
 
 	//.name and .name(...).
 	while (Peek() == '.')
@@ -1903,6 +1904,7 @@ bool CTemplateText::Compare(STemplateExpression* psExpression, STemplateValue* p
 		szRight.Init();
 		psLeft->AppendText(&szLeft);
 		psRight->AppendText(&szRight);
+		//noinspection HouseCalls: < and > order the text as strcmp does, by unsigned bytes (UTF-8's order); StringCompare's signed chars would put a byte over 127 before 'a'.
 		iCompare = strcmp(szLeft.Text(), szRight.Text());
 		szRight.Kill();
 		szLeft.Kill();
@@ -2022,7 +2024,7 @@ bool CTemplateText::EvaluateCall(STemplateExpression* psCall, CTemplateValues* p
 
 	szMethod = GetName(psCall->uiName);
 	uiStart = psCall->uiStart;
-	for (eMethod = (ETemplateMethod)0; (eMethod < TM_NumMethods) && (strcmp(gasTemplateMethods[eMethod].szName, szMethod) != 0); eMethod = (ETemplateMethod)(eMethod + 1))
+	for (eMethod = (ETemplateMethod)0; (eMethod < TM_NumMethods) && (StringCompare(gasTemplateMethods[eMethod].szName, szMethod) != 0); eMethod = (ETemplateMethod)(eMethod + 1))
 	{
 	}
 	szMessage.Init();
@@ -2255,7 +2257,7 @@ void CTemplateText::FindMissing(CTemplateValues* pcValues, CTemplateIncludes* pc
 		if (psExpression->eKind == TE_Reference)
 		{
 			szName = GetName(psExpression->uiName);
-			if ((strcmp(szName, "foreach") != 0) && !pcValues->Has(szName) && !paszSet->Contains(szName) && !paszDest->Contains(szName))
+			if ((StringCompare(szName, "foreach") != 0) && !pcValues->Has(szName) && !paszSet->Contains(szName) && !paszDest->Contains(szName))
 			{
 				paszDest->Add(szName);
 			}

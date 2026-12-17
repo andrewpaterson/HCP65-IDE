@@ -71,12 +71,12 @@ void Place(void* pv)\n\
 }\n");
 
 	AssertString("\
-Output/HouseCalls/A.cpp:15:2: note: [HouseCalls] Compare uses strcmp 2 times where the house calls StringCompare (BaseLib/StringHelper.h), which also takes NULL.  Call it.\n\
-Output/HouseCalls/A.cpp:20:2: note: [HouseCalls] Compare uses strcasecmp where the house calls StringInsensitiveCompare (BaseLib/StringHelper.h), which is the same on every compiler and takes NULL.  Call it.\n\
-Output/HouseCalls/A.cpp:26:2: note: [HouseCalls] Make uses new where the house calls NewMalloc<T>() (BaseLib/ConstructorCall.h), which allocates through the house's allocator, zeroes the object and runs its constructor; SafeKill kills and frees it.  Call it.\n\
-Output/HouseCalls/A.cpp:27:2: note: [HouseCalls] Make uses delete where the house calls SafeKill (BaseLib/ConstructorCall.h), which kills the object (its Kill) and frees it through the house's allocator.  Call it.\n\
-Analysed 1 files: 0 warnings, 4 for review, 0 suppressed.\n\
-  HouseCalls (review): 4\n", cText.Run(&sz));
+Output/HouseCalls/A.cpp:15:2: warning: [HouseCalls] Compare uses strcmp 2 times where the house calls StringCompare (BaseLib/StringHelper.h), which also takes NULL.  Call it.\n\
+Output/HouseCalls/A.cpp:20:2: warning: [HouseCalls] Compare uses strcasecmp where the house calls StringInsensitiveCompare (BaseLib/StringHelper.h), which is the same on every compiler and takes NULL.  Call it.\n\
+Output/HouseCalls/A.cpp:26:2: warning: [HouseCalls] Make uses new where the house calls NewMalloc<T>() (BaseLib/ConstructorCall.h), which allocates through the house's allocator, zeroes the object and runs its constructor; SafeKill kills and frees it.  Call it.\n\
+Output/HouseCalls/A.cpp:27:2: warning: [HouseCalls] Make uses delete where the house calls SafeKill (BaseLib/ConstructorCall.h), which kills the object (its Kill) and frees it through the house's allocator.  Call it.\n\
+Analysed 1 files: 4 warnings, 0 for review, 0 suppressed.\n\
+  HouseCalls (warning): 4\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 }

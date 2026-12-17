@@ -948,11 +948,11 @@ void CIDERunConfigurationsDialog::ApplyEdits(const char* szEdits)
 	for (i = 0; i < aszEdits.NumElements(); i++)
 	{
 		sz = aszEdits.GetText(i);
-		if (strcmp(sz, "add") == 0)
+		if (StringCompare(sz, "add") == 0)
 		{
 			AddConfiguration();
 		}
-		else if (strcmp(sz, "remove") == 0)
+		else if (StringCompare(sz, "remove") == 0)
 		{
 			RemoveConfiguration();
 		}
@@ -973,7 +973,7 @@ void CIDERunConfigurationsDialog::ApplyEdits(const char* szEdits)
 			ShowCard();
 		}
 		ApplyIDEChoiceEdit(sz, "stored:", mpStored);
-		if (strcmp(sz, "print") == 0)
+		if (StringCompare(sz, "print") == 0)
 		{
 			printf("Run form: [%s] load [%s] at [%s] card [%s] stored in [%s] cards:", mpName->GetText(), mpLoadFile->GetText(), mpLoadAddress->GetText(), mpCard->GetSelectedText(), mpStored->GetSelectedText());
 			for (j = 1; j < mpCard->NumItems(); j++)
@@ -983,7 +983,7 @@ void CIDERunConfigurationsDialog::ApplyEdits(const char* szEdits)
 			printf("; on it: %d lines\n", (int)mpCardPrograms->NumComponents());
 			fflush(stdout);
 		}
-		else if (strcmp(sz, "check") == 0)
+		else if (StringCompare(sz, "check") == 0)
 		{
 			//Approve first: it sets the error that is printed.
 			bApproved = Approve();

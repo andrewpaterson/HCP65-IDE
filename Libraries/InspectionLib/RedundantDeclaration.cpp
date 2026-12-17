@@ -19,6 +19,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/FileUtil.h"
 #include "CppCompilerLib/CPPSymbol.h"
@@ -164,7 +165,7 @@ bool CRedundantDeclaration::IsHeader(const char* szFileName)
 	size	uiLength;
 
 	uiLength = strlen(szFileName);
-	return ((uiLength > 2) && (strcmp(szFileName + uiLength - 2, ".h") == 0)) || ((uiLength > 4) && (strcmp(szFileName + uiLength - 4, ".hpp") == 0)) || ((uiLength > 4) && (strcmp(szFileName + uiLength - 4, ".inl") == 0));
+	return ((uiLength > 2) && (StringCompare(szFileName + uiLength - 2, ".h") == 0)) || ((uiLength > 4) && (StringCompare(szFileName + uiLength - 4, ".hpp") == 0)) || ((uiLength > 4) && (StringCompare(szFileName + uiLength - 4, ".inl") == 0));
 }
 
 

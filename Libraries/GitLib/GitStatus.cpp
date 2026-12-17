@@ -162,7 +162,7 @@ bool CGitStatus::ParseHeader(const char* szLine)
 	{
 		szValue = szLine + strlen("# branch.oid ");
 		mszHead.Clear();
-		if (strcmp(szValue, "(initial)") != 0)
+		if (StringCompare(szValue, "(initial)") != 0)
 		{
 			mszHead.Append(szValue);
 		}
@@ -171,7 +171,7 @@ bool CGitStatus::ParseHeader(const char* szLine)
 	{
 		szValue = szLine + strlen("# branch.head ");
 		mszBranch.Clear();
-		if (strcmp(szValue, "(detached)") != 0)
+		if (StringCompare(szValue, "(detached)") != 0)
 		{
 			mszBranch.Append(szValue);
 		}

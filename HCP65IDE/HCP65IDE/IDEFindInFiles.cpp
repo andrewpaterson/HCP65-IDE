@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/DebugOutput.h"
 #include "StandardLib/ClassDefines.h"
@@ -532,7 +533,7 @@ void CIDEFindInFiles::FindPreviewShown(SFindInFilesItem* psItem, Ptr<CTextArea> 
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindInFiles::PreviewHighlighted(const char* szFileName, CArrayHighlights* pacHighlights)
 {
-	if (mpDialog.IsNotNull() && (strcmp(mpDialog->GetPreviewTitle(), szFileName) == 0))
+	if (mpDialog.IsNotNull() && (StringCompare(mpDialog->GetPreviewTitle(), szFileName) == 0))
 	{
 		ApplyIDEHighlights(mpDialog->GetPreview()->GetTextArea(), pacHighlights, &mpcContent->GetTodo());
 	}

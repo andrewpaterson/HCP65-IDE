@@ -1452,7 +1452,10 @@ constructor where it allocated), and `#!text delete`, neither after `#!text oper
 ([`CHouseCalls::MatchCall`]). The house's own functions for them ([`StringCompare`], [`NewMalloc`], [`SafeKill`]) are
 left out. One finding a body and call, at its first statement, with the count. Measured 2026-12-17 over the IDE's and
 the emulator's solutions: 174 functions, every one calling `#!text strcmp`; there is no `#!text new`,
-`#!text delete`, `#!text stricmp` or `#!text strcasecmp`. A sample of eleven read, all real. Review.
+`#!text delete`, `#!text stricmp` or `#!text strcasecmp`. A sample of eleven read, all real. The user ruled (r2,
+2026-12-17) the calls changed first, then a Warning: the 351 calls in 84 files call [`StringCompare`] now, but for one
+that orders text, kept with a `//noinspection` (StringCompare compares signed chars, so a byte over 127 sorts before
+`#!text a` where `#!text strcmp`'s unsigned order is UTF-8's). A Warning.
 
 [`CSupersededCall`] looks for the marks a function's own declaration carries ([`CSupersededCall::FindMark`]):
 `#!text [[deprecated]]` before its name, or a comment on its line, just above it, or above the declarations grouped

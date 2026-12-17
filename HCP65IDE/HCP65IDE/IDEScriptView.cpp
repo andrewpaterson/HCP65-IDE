@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Timer.h"
 #include "StandardLib/ClassDefines.h"
@@ -315,11 +316,11 @@ void CIDEScript::ViewFindbar(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 	{
 		pBar->SetReplaceText(szText);
 	}
-	else if (strcmp(szArgument, "replaceone") == 0)
+	else if (StringCompare(szArgument, "replaceone") == 0)
 	{
 		pBar->ReplaceCurrent();
 	}
-	else if (strcmp(szArgument, "replaceall") == 0)
+	else if (StringCompare(szArgument, "replaceall") == 0)
 	{
 		pBar->ReplaceAll();
 	}
@@ -712,7 +713,7 @@ void CIDEScript::ViewLinkhover(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 	size			uiLine;
 	size			uiColumn;
 
-	if (strcmp(szArgument, "off") == 0)
+	if (StringCompare(szArgument, "off") == 0)
 	{
 		mpcContent->GetLinkInfo()->HoldLink(false);
 	}
@@ -761,7 +762,7 @@ void CIDEScript::ViewTiphover(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 	size			uiLine;
 	size			uiColumn;
 
-	if (strcmp(szArgument, "off") == 0)
+	if (StringCompare(szArgument, "off") == 0)
 	{
 		mpcContent->GetQuickDocumentation()->HoldTip(false);
 	}
@@ -1673,7 +1674,7 @@ void CIDEScript::ViewKey(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	const char*	szTyped;
 
-	if (strcmp(szArgument, "f4") == 0)
+	if (StringCompare(szArgument, "f4") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_JumpToSource, true);
 	}
@@ -1687,35 +1688,35 @@ void CIDEScript::ViewKey(const char* szArgument, Ptr<CIDEEditorTab>)
 			mpcContent->GetCompletion()->Poll();
 		}
 	}
-	else if (strcmp(szArgument, "space") == 0)
+	else if (StringCompare(szArgument, "space") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_Space, true);
 	}
-	else if (strcmp(szArgument, "enter") == 0)
+	else if (StringCompare(szArgument, "enter") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_Enter, true);
 	}
-	else if (strcmp(szArgument, "backspace") == 0)
+	else if (StringCompare(szArgument, "backspace") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_Backspace, true);
 	}
-	else if (strcmp(szArgument, "escape") == 0)
+	else if (StringCompare(szArgument, "escape") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_ClearSelection, true);
 	}
-	else if (strcmp(szArgument, "down") == 0)
+	else if (StringCompare(szArgument, "down") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_Down, true);
 	}
-	else if (strcmp(szArgument, "up") == 0)
+	else if (StringCompare(szArgument, "up") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_Up, true);
 	}
-	else if (strcmp(szArgument, "documentend") == 0)
+	else if (StringCompare(szArgument, "documentend") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_DocumentEnd, true);
 	}
-	else if (strcmp(szArgument, "documenthome") == 0)
+	else if (StringCompare(szArgument, "documenthome") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_DocumentHome, true);
 	}

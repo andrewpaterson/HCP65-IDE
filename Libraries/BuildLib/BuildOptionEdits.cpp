@@ -94,14 +94,14 @@ static const SBuildOption gasBuildOptions[] =
 
 
 //Whether an option is a property of the project, and one of its configuration's own.
-static bool IsBuildProperty(const SBuildOption* psOption) { return (psOption->szTool[0] == '\0') || (strcmp(psOption->szTool, BUILD_OPTION_CONFIGURATION) == 0); }
-static bool IsBuildConfigurationProperty(const SBuildOption* psOption) { return strcmp(psOption->szTool, BUILD_OPTION_CONFIGURATION) == 0; }
+static bool IsBuildProperty(const SBuildOption* psOption) { return (psOption->szTool[0] == '\0') || (StringCompare(psOption->szTool, BUILD_OPTION_CONFIGURATION) == 0); }
+static bool IsBuildConfigurationProperty(const SBuildOption* psOption) { return StringCompare(psOption->szTool, BUILD_OPTION_CONFIGURATION) == 0; }
 
 
 //Whether an option has a tool to be named with: the HCP65 compiler's and linker's own, and the properties, haven't.
 static bool HasBuildOptionTool(const SBuildOption* psOption)
 {
-	return !IsBuildProperty(psOption) && (strcmp(psOption->szTool, BUILD_OPTION_COMPILE) != 0) && (strcmp(psOption->szTool, BUILD_OPTION_LINK) != 0);
+	return !IsBuildProperty(psOption) && (StringCompare(psOption->szTool, BUILD_OPTION_COMPILE) != 0) && (StringCompare(psOption->szTool, BUILD_OPTION_LINK) != 0);
 }
 
 
@@ -163,12 +163,12 @@ size FindBuildOption(const char* szName, EBuildOptionKind eKind)
 		}
 		if (szDot)
 		{
-			if ((strlen(gasBuildOptions[i].szTool) == (size)(szDot - szName)) && (strncmp(gasBuildOptions[i].szTool, szName, szDot - szName) == 0) && (strcmp(gasBuildOptions[i].szName, szDot + 1) == 0))
+			if ((strlen(gasBuildOptions[i].szTool) == (size)(szDot - szName)) && (strncmp(gasBuildOptions[i].szTool, szName, szDot - szName) == 0) && (StringCompare(gasBuildOptions[i].szName, szDot + 1) == 0))
 			{
 				return i;
 			}
 		}
-		else if (!HasBuildOptionTool(&gasBuildOptions[i]) && (strcmp(gasBuildOptions[i].szName, szName) == 0))
+		else if (!HasBuildOptionTool(&gasBuildOptions[i]) && (StringCompare(gasBuildOptions[i].szName, szName) == 0))
 		{
 			return i;
 		}
@@ -581,7 +581,7 @@ void CBuildOptionEdits::ReadOption(CBuildConfigurationOptionEdits* pcConfigurati
 	//A toolchain's configuration has the include directories of the one it is read beside (CVcxConfiguration::
 	//GetProperty), Release|Win32's for Release|HCP65C816: those lines are the ones to show and to write.
 	szPlatform = pcProject->mszPlatform.Text();
-	if (((strcmp(psOption->szName, "IncludePath") == 0) || (strcmp(psOption->szName, "AdditionalIncludeDirectories") == 0)) && GetVcxToolchainBasePlatform(szPlatform))
+	if (((StringCompare(psOption->szName, "IncludePath") == 0) || (StringCompare(psOption->szName, "AdditionalIncludeDirectories") == 0)) && GetVcxToolchainBasePlatform(szPlatform))
 	{
 		szPlatform = GetVcxToolchainBasePlatform(szPlatform);
 	}
@@ -695,7 +695,7 @@ size CBuildOptionEdits::CountSheetProjects(const char* szSheet)
 		pcProject = mpcSolution->GetProject(i)->IsLoaded() ? mpcSolution->GetProject(i)->GetProject() : NULL;
 		for (j = 0; pcProject && (j < pcProject->NumSheets()); j++)
 		{
-			if (strcmp(pcProject->GetSheet(j), szSheet) == 0)
+			if (StringCompare(pcProject->GetSheet(j), szSheet) == 0)
 			{
 				uiCount++;
 				break;
@@ -1010,7 +1010,7 @@ void CBuildOptionEdits::SetValue(size uiConfiguration, size uiProject, size uiOp
 {
 	CBuildOptionEdit*	pcEdit;
 
-	if (strcmp(GetValue(uiConfiguration, uiProject, uiOption), szValue) == 0)
+	if (StringCompare(GetValue(uiConfiguration, uiProject, uiOption), szValue) == 0)
 	{
 		return;
 	}
@@ -1425,7 +1425,7 @@ bool CBuildOptionEdits::Check(size uiConfiguration, CChars* pszError)
 	for (i = 0; i < NumBuildOptions(); i++)
 	{
 		szValue = GetValue(uiConfiguration, pcConfiguration->muiStartup, i);
-		if ((GetBuildOption(i)->eKind == BOK_HCP65) && (strcmp(GetBuildOption(i)->szTool, BUILD_OPTION_LINK) == 0) && (szValue[0] != '\0'))
+		if ((GetBuildOption(i)->eKind == BOK_HCP65) && (StringCompare(GetBuildOption(i)->szTool, BUILD_OPTION_LINK) == 0) && (szValue[0] != '\0'))
 		{
 			szName.Init(BUILD_OPTION_LINK ".");
 			szName.Append(GetBuildOption(i)->szName);

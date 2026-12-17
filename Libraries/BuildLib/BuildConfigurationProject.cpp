@@ -513,7 +513,7 @@ bool CBuildConfiguration::SetOwnOption(const char* szOption, CCPPCompileOptions*
 	bool		bValue;
 
 	szEquals = strchr(szOption, '=');
-	if ((szEquals == NULL) || ((strcmp(szEquals + 1, "true") != 0) && (strcmp(szEquals + 1, "false") != 0)))
+	if ((szEquals == NULL) || ((StringCompare(szEquals + 1, "true") != 0) && (StringCompare(szEquals + 1, "false") != 0)))
 	{
 		return false;
 	}

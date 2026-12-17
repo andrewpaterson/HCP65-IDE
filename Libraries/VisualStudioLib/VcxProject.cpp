@@ -772,9 +772,9 @@ void CVcxProject::SetToolchainBases(void)
 		for (j = 0; j < masConfigurations.NumElements(); j++)
 		{
 			pcOther = masConfigurations.Get(j);
-			if (!pcOther->IsToolchain() && (strcmp(pcOther->GetConfiguration(), pcConfiguration->GetConfiguration()) == 0))
+			if (!pcOther->IsToolchain() && (StringCompare(pcOther->GetConfiguration(), pcConfiguration->GetConfiguration()) == 0))
 			{
-				if (strcmp(pcOther->GetPlatform(), szBasePlatform) == 0)
+				if (StringCompare(pcOther->GetPlatform(), szBasePlatform) == 0)
 				{
 					pcBase = pcOther;
 					break;
@@ -927,7 +927,7 @@ void CVcxProject::ReadPropertyGroup(CMarkupTag* pcPropertyGroup)
 	bool			bGlobals;
 
 	szLabel = pcPropertyGroup->GetStringAttribute("Label");
-	bGlobals = (szLabel != NULL) && (strcmp(szLabel, "Globals") == 0);
+	bGlobals = (szLabel != NULL) && (StringCompare(szLabel, "Globals") == 0);
 	szGroupCondition = pcPropertyGroup->GetStringAttribute("Condition");
 	pcTag = pcPropertyGroup->GetTag(&sIter);
 	while (pcTag != NULL)
@@ -1201,7 +1201,7 @@ CVcxConfiguration* CVcxProject::FindConfiguration(const char* szName)
 
 	for (i = 0; i < masConfigurations.NumElements(); i++)
 	{
-		if (strcmp(masConfigurations.Get(i)->GetName(), szName) == 0)
+		if (StringCompare(masConfigurations.Get(i)->GetName(), szName) == 0)
 		{
 			return masConfigurations.Get(i);
 		}

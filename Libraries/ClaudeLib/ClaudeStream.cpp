@@ -19,6 +19,7 @@ along with Codaphela ClaudeLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "ClaudeStream.h"
 
 
@@ -189,19 +190,19 @@ void CClaudeStream::ParseLine(const char* szLine, size uiLength, CArrayClaudeEve
 	{
 		return;
 	}
-	if (strcmp(szType, "system") == 0)
+	if (StringCompare(szType, "system") == 0)
 	{
 		ParseInit(uiRoot, paEvents);
 	}
-	else if (strcmp(szType, "assistant") == 0)
+	else if (StringCompare(szType, "assistant") == 0)
 	{
 		ParseAssistant(uiRoot, paEvents);
 	}
-	else if (strcmp(szType, "user") == 0)
+	else if (StringCompare(szType, "user") == 0)
 	{
 		ParseUser(uiRoot, paEvents);
 	}
-	else if (strcmp(szType, "result") == 0)
+	else if (StringCompare(szType, "result") == 0)
 	{
 		ParseResult(uiRoot, paEvents);
 	}
@@ -221,7 +222,7 @@ void CClaudeStream::ParseInit(size uiRoot, CArrayClaudeEvents* paEvents)
 	CClaudeEvent*	pcEvent;
 
 	szSubtype = mcDocument.GetString(uiRoot, "subtype");
-	if ((szSubtype == NULL) || (strcmp(szSubtype, "init") != 0))
+	if ((szSubtype == NULL) || (StringCompare(szSubtype, "init") != 0))
 	{
 		return;
 	}
@@ -258,7 +259,7 @@ void CClaudeStream::ParseAssistant(size uiRoot, CArrayClaudeEvents* paEvents)
 		{
 			continue;
 		}
-		if (strcmp(szType, "text") == 0)
+		if (StringCompare(szType, "text") == 0)
 		{
 			szText = mcDocument.GetString(uiBlock, "text");
 			if (szText && (szText[0] != '\0'))
@@ -267,7 +268,7 @@ void CClaudeStream::ParseAssistant(size uiRoot, CArrayClaudeEvents* paEvents)
 				pcEvent->SetText(szText);
 			}
 		}
-		else if (strcmp(szType, "tool_use") == 0)
+		else if (StringCompare(szType, "tool_use") == 0)
 		{
 			ParseToolUse(uiBlock, paEvents);
 		}
@@ -311,7 +312,7 @@ void CClaudeStream::ParseToolUse(size uiBlock, CArrayClaudeEvents* paEvents)
 
 	for (i = 0; gaszClaudeEditTools[i] != NULL; i += 2)
 	{
-		if (strcmp(szName, gaszClaudeEditTools[i]) == 0)
+		if (StringCompare(szName, gaszClaudeEditTools[i]) == 0)
 		{
 			szFile = mcDocument.GetString(uiInput, gaszClaudeEditTools[i + 1]);
 			szId = mcDocument.GetString(uiBlock, "id");
@@ -343,7 +344,7 @@ void CClaudeStream::ParseUser(size uiRoot, CArrayClaudeEvents* paEvents)
 	for (uiBlock = mcDocument.GetFirst(uiContent); uiBlock != JSON_NONE; uiBlock = mcDocument.GetNext(uiBlock))
 	{
 		szType = mcDocument.GetString(uiBlock, "type");
-		if (szType && (strcmp(szType, "tool_result") == 0))
+		if (szType && (StringCompare(szType, "tool_result") == 0))
 		{
 			ParseToolResult(uiBlock, paEvents);
 		}
@@ -454,7 +455,7 @@ void CClaudeStream::ParseResult(size uiRoot, CArrayClaudeEvents* paEvents)
 
 	KeepSessionId(uiRoot);
 	szSubtype = mcDocument.GetString(uiRoot, "subtype");
-	bError = mcDocument.GetBool(uiRoot, "is_error", false) || (szSubtype == NULL) || (strcmp(szSubtype, "success") != 0);
+	bError = mcDocument.GetBool(uiRoot, "is_error", false) || (szSubtype == NULL) || (StringCompare(szSubtype, "success") != 0);
 
 	pcEvent = paEvents->Add(CET_Finished);
 	pcEvent->SetError(bError);
@@ -526,7 +527,7 @@ bool IsClaudeEditTool(const char* szTool)
 
 	for (i = 0; gaszClaudeEditTools[i] != NULL; i += 2)
 	{
-		if (strcmp(szTool, gaszClaudeEditTools[i]) == 0)
+		if (StringCompare(szTool, gaszClaudeEditTools[i]) == 0)
 		{
 			return true;
 		}

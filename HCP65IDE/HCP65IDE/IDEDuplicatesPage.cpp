@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/ArrayChars.h"
 #include "WindowLib/FillContainer.h"
 #include "IDEContent.h"
@@ -139,7 +140,7 @@ void CIDEDuplicatesPage::ApplyEdits(const char* szEdits)
 		ApplyIDETextEdit(sz, "tokens:", mpTokens);
 		if ((szArgument = FindIDEStepArgument(sz, "literals:")) != NULL)
 		{
-			mpLiterals->SetTicked(strcmp(szArgument, "on") == 0);
+			mpLiterals->SetTicked(StringCompare(szArgument, "on") == 0);
 		}
 	}
 	aszEdits.Kill();

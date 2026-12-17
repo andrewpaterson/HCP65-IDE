@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
@@ -2268,7 +2269,7 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 		mpDialog->SetOKCaption("Delete Anyway");
 		szMessage.Kill();
 		bDelete = mpDialog->Show(480);
-		if (!bDelete && (strcmp(mpDialog->GetClicked(), "View Usages") == 0))
+		if (!bDelete && (StringCompare(mpDialog->GetClicked(), "View Usages") == 0))
 		{
 			mpcContent->GetUsages()->FindUsages(false);
 		}

@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Timer.h"
 #include "StandardLib/ClassDefines.h"
@@ -1031,7 +1032,7 @@ void CIDEScript::EditMakeconst(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::EditMakeconstArg(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	ChangeQualifierStep(false, strcmp(szArgument, "a") == 0);
+	ChangeQualifierStep(false, StringCompare(szArgument, "a") == 0);
 }
 
 
@@ -1368,7 +1369,7 @@ void CIDEScript::EditMacroinline(const char* szArgument, Ptr<CIDEEditorTab>)
 	szPrinted.Init();
 	if (FindScriptMacro(&sMacro))
 	{
-		iMode = (strcmp(szArgument, "this") == 0) ? IDE_MACRO_INLINE_THIS : IDE_MACRO_INLINE_ALL;
+		iMode = (StringCompare(szArgument, "this") == 0) ? IDE_MACRO_INLINE_THIS : IDE_MACRO_INLINE_ALL;
 		if (mpcContent->GetConvertMacro()->GetInlineProblem(&sMacro, iMode))
 		{
 			printf("Inline Macro: %s\n", mpcContent->GetConvertMacro()->GetInlineProblem(&sMacro, iMode));

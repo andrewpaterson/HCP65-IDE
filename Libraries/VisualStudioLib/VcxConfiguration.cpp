@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
 #include "VcxText.h"
 #include "VcxConfiguration.h"
 
@@ -85,7 +86,7 @@ char* CVcxConfiguration::GetProperty(const char* szName)
 	char*	szValue;
 	bool	bIncludes;
 
-	bIncludes = (strcmp(szName, "IncludePath") == 0) || (strcmp(szName, "ClCompile.AdditionalIncludeDirectories") == 0);
+	bIncludes = (StringCompare(szName, "IncludePath") == 0) || (StringCompare(szName, "ClCompile.AdditionalIncludeDirectories") == 0);
 	szValue = (bIncludes && mpcBase) ? mpcBase->GetProperty(szName) : NULL;
 	if (szValue == NULL)
 	{
@@ -161,7 +162,7 @@ void CVcxConfiguration::GetSources(const char* szName, CArrayTemplatePtr<CVcxSet
 
 	//As GetProperty finds a value: a toolchain's configuration has its base's include directories, and its base's
 	//properties where it has none of its own.
-	bIncludes = (strcmp(szName, "IncludePath") == 0) || (strcmp(szName, "ClCompile.AdditionalIncludeDirectories") == 0);
+	bIncludes = (StringCompare(szName, "IncludePath") == 0) || (StringCompare(szName, "ClCompile.AdditionalIncludeDirectories") == 0);
 	if (bIncludes && mpcBase)
 	{
 		mpcBase->GetSources(szName, papcDest);
@@ -194,11 +195,11 @@ CVcxSettingSource* CVcxConfiguration::GetSource(size uiIndex) { return masSource
 //////////////////////////////////////////////////////////////////////////
 const char* GetVcxToolchainBasePlatform(const char* szPlatform)
 {
-	if (strcmp(szPlatform, VCX_PLATFORM_GCC_X64) == 0)
+	if (StringCompare(szPlatform, VCX_PLATFORM_GCC_X64) == 0)
 	{
 		return "x64";
 	}
-	if ((strcmp(szPlatform, VCX_PLATFORM_HCP65C816) == 0) || (strcmp(szPlatform, VCX_PLATFORM_HCP65C64) == 0))
+	if ((StringCompare(szPlatform, VCX_PLATFORM_HCP65C816) == 0) || (StringCompare(szPlatform, VCX_PLATFORM_HCP65C64) == 0))
 	{
 		return "Win32";
 	}

@@ -683,19 +683,19 @@ void CIDEChangeSignatureDialog::ApplyEdits(const char* szEdits)
 	for (i = 0; i < aszEdits.NumElements(); i++)
 	{
 		sz = aszEdits.GetText(i);
-		if (strcmp(sz, "add") == 0)
+		if (StringCompare(sz, "add") == 0)
 		{
 			AddParameter();
 		}
-		else if (strcmp(sz, "remove") == 0)
+		else if (StringCompare(sz, "remove") == 0)
 		{
 			RemoveParameter();
 		}
-		else if (strcmp(sz, "up") == 0)
+		else if (StringCompare(sz, "up") == 0)
 		{
 			MoveParameter(-1);
 		}
-		else if (strcmp(sz, "down") == 0)
+		else if (StringCompare(sz, "down") == 0)
 		{
 			MoveParameter(1);
 		}
@@ -721,7 +721,7 @@ void CIDEChangeSignatureDialog::ApplyEdits(const char* szEdits)
 		}
 		ApplyIDETextEdit(sz, "function:", mpFunction);
 		ApplyIDETextEdit(sz, "return:", mpReturn);
-		if (strcmp(sz, "print") == 0)
+		if (StringCompare(sz, "print") == 0)
 		{
 			printf("Signature dialog:");
 			for (j = 0; j < masRows.NumElements(); j++)
@@ -734,7 +734,7 @@ void CIDEChangeSignatureDialog::ApplyEdits(const char* szEdits)
 			printf("\nSignature shown: %s\n", mpPreview->GetText());
 			fflush(stdout);
 		}
-		else if (strcmp(sz, "check") == 0)
+		else if (StringCompare(sz, "check") == 0)
 		{
 			//Approve first: it sets the error that is printed.
 			bApproved = Approve();

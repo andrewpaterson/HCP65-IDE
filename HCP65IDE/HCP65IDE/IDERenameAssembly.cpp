@@ -528,7 +528,7 @@ static bool SplitIDEKeyParameters(const char* szKey, CArrayChars* paszDest, bool
 		paszDest->Add(szPart.Text());
 	}
 	szPart.Kill();
-	if ((paszDest->NumElements() > 0) && (strcmp(paszDest->GetText(paszDest->NumElements() - 1), "...") == 0))
+	if ((paszDest->NumElements() > 0) && (StringCompare(paszDest->GetText(paszDest->NumElements() - 1), "...") == 0))
 	{
 		paszDest->RemoveTail();
 		*pbVariadic = true;

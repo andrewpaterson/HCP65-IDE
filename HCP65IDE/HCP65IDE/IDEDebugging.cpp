@@ -1690,7 +1690,7 @@ bool CIDEDebugging::ScriptWaitdelay(const char* szArgument)
 	};
 	size	i;
 
-	if (strcmp(szArgument, "edits") == 0)
+	if (StringCompare(szArgument, "edits") == 0)
 	{
 		return WaitScriptTime((getenv("HCP65_IDE_EDITS_DELAY") ? atoi(getenv("HCP65_IDE_EDITS_DELAY")) : 0) + IDE_DELAY_MARGIN);
 	}

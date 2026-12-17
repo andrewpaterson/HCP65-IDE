@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "StandardLib/Objects.h"
@@ -148,7 +149,7 @@ bool CIDEReformat::AddFileEdits(CIDEFileEdits* pcEdits, const char* szFileName, 
 	}
 	cOwn.Init();
 	pcFormatter = &cOwn;
-	if (pcFormatted && szFormatted && (strcmp(szFormatted, szSource) == 0))
+	if (pcFormatted && szFormatted && (StringCompare(szFormatted, szSource) == 0))
 	{
 		pcFormatter = pcFormatted;
 	}

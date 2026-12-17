@@ -943,7 +943,7 @@ void CIDEMoveNamespace::TakeAllWith(SIDENamespaceMove* psMove)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEMoveNamespace::IsMoved(SIDENamespaceMove* psMove, const char* szKey, const char* szScope)
 {
-	return (strcmp(szKey, psMove->szKey.Text()) == 0) || (strcmp(szScope, psMove->szKey.Text()) == 0) ||
+	return (StringCompare(szKey, psMove->szKey.Text()) == 0) || (StringCompare(szScope, psMove->szKey.Text()) == 0) ||
 		   ((strncmp(szScope, psMove->szKey.Text(), psMove->szKey.Length()) == 0) && (szScope[psMove->szKey.Length()] == ':')) || psMove->aszWith.Contains(szKey);
 }
 

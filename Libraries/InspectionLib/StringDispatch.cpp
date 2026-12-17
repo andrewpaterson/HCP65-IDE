@@ -257,7 +257,7 @@ int32 CStringDispatch::MatchConstantStatement(int32 iFirst, int32 iLast, CChars*
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether a condition compares a subject with one string literal:
-// "StringCompare(s, "x") == 0", "!strcmp(s, "x")", "s.Equals("x")".  Its
+// "StringCompare(s, "x") == 0", "!StringCompare(s, "x")", "s.Equals("x")".  Its
 // subject's text in pszSubject.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -375,7 +375,7 @@ bool CStringDispatch::IsName(int32 iToken)
 	{
 		return false;
 	}
-	return (strcmp(szText, "this") != 0) && (strcmp(szText, "new") != 0);
+	return (StringCompare(szText, "this") != 0) && (StringCompare(szText, "new") != 0);
 }
 
 
@@ -504,6 +504,6 @@ int CStringDispatch::GetKind(int32 iToken)
 //////////////////////////////////////////////////////////////////////////
 bool CStringDispatch::IsText(int32 iToken, const char* szText)
 {
-	return strcmp(GetToken(iToken), szText) == 0;
+	return StringCompare(GetToken(iToken), szText) == 0;
 }
 

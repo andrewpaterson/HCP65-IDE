@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Timer.h"
 #include "StandardLib/ClassDefines.h"
@@ -864,7 +865,7 @@ void CIDEScript::RunCommand(const char* szCommand)
 //////////////////////////////////////////////////////////////////////////
 bool IsIDEScriptStepNamed(const char* szStep, const char* szName, bool bPrefix)
 {
-	return bPrefix ? (strncmp(szStep, szName, strlen(szName)) == 0) : (strcmp(szStep, szName) == 0);
+	return bPrefix ? (strncmp(szStep, szName, strlen(szName)) == 0) : (StringCompare(szStep, szName) == 0);
 }
 
 
@@ -1349,7 +1350,7 @@ bool CIDEScript::ClickMenuItem(Ptr<CMenuContainer> pMenu, const char* szItem)
 	}
 	for (i = 0; i < pMenu->NumItems(); i++)
 	{
-		if (pMenu->GetItem(i).IsNotNull() && (strcmp(pMenu->GetItem(i)->GetText(), szItem) == 0) && pMenu->GetItem(i)->IsEnabled())
+		if (pMenu->GetItem(i).IsNotNull() && (StringCompare(pMenu->GetItem(i)->GetText(), szItem) == 0) && pMenu->GetItem(i)->IsEnabled())
 		{
 			pMenu->Click(pMenu->GetItem(i));
 			return true;
@@ -1466,17 +1467,17 @@ void CIDEScript::ClickMenu(const char* szPath)
 		aszParts.Kill();
 		return;
 	}
-	if (strcmp(aszParts.GetText(0), "Editor") == 0)
+	if (StringCompare(aszParts.GetText(0), "Editor") == 0)
 	{
 		pMenu = mpcContent->GetEditorMenu();
 	}
-	else if (strcmp(aszParts.GetText(0), "Explorer") == 0)
+	else if (StringCompare(aszParts.GetText(0), "Explorer") == 0)
 	{
 		pMenu = mpcContent->GetSolutions()->GetExplorerMenu();
 	}
 	for (i = 0; pMenu.IsNull() && (i < mpcContent->GetMenuBar()->NumMenus()); i++)
 	{
-		if (strcmp(mpcContent->GetMenuBar()->GetItem(i)->GetCaption(), aszParts.GetText(0)) == 0)
+		if (StringCompare(mpcContent->GetMenuBar()->GetItem(i)->GetCaption(), aszParts.GetText(0)) == 0)
 		{
 			pMenu = mpcContent->GetMenuBar()->GetItem(i)->GetMenu();
 		}
@@ -1487,7 +1488,7 @@ void CIDEScript::ClickMenu(const char* szPath)
 		pItem = NULL;
 		for (i = 0; i < pMenu->NumItems(); i++)
 		{
-			if (strcmp(pMenu->GetItem(i)->GetText(), aszParts.GetText(j)) == 0)
+			if (StringCompare(pMenu->GetItem(i)->GetText(), aszParts.GetText(j)) == 0)
 			{
 				pItem = pMenu->GetItem(i);
 			}
@@ -1588,7 +1589,7 @@ void CIDEScript::PrintStartupProjects(void)
 	for (iNode = 0; iNode < pTree->NumNodes(); iNode++)
 	{
 		pFont = pTree->GetNodeFont(iNode);
-		if (pFont.IsNotNull() && pBold.IsNotNull() && (strcmp(pFont->GetFontName(), pBold->GetWhite()->GetFontName()) == 0) &&
+		if (pFont.IsNotNull() && pBold.IsNotNull() && (StringCompare(pFont->GetFontName(), pBold->GetWhite()->GetFontName()) == 0) &&
 			(mpcContent->GetSolutions()->GetExplorer()->GetNode(iNode)->eType == SENT_Project))
 		{
 			szNode.Init();
@@ -1780,7 +1781,7 @@ void CIDEScript::ClickPaneTool(Ptr<CIDEResultsPane> pPane, const char* szCaption
 	pToolbar = pPane->GetToolbar();
 	for (i = 0; i < pToolbar->NumCommandButtons(); i++)
 	{
-		if (strcmp(pToolbar->GetCommandButton(i)->GetCommand()->GetCaption(), szCaption) == 0)
+		if (StringCompare(pToolbar->GetCommandButton(i)->GetCommand()->GetCaption(), szCaption) == 0)
 		{
 			pToolbar->GetCommandButton(i)->Click();
 			return;
@@ -2132,23 +2133,23 @@ void CIDEScript::ClickClaude(const char* szPart)
 	CInt32Rect			cBounds;
 
 	pPane = mpcContent->GetAskClaude()->GetClaudePane();
-	if (strcmp(szPart, "request") == 0)
+	if (StringCompare(szPart, "request") == 0)
 	{
 		pPart = pPane->GetRequestPane();
 	}
-	else if (strcmp(szPart, "conversation") == 0)
+	else if (StringCompare(szPart, "conversation") == 0)
 	{
 		pPart = pPane->GetConversationPane();
 	}
-	else if (strcmp(szPart, "send") == 0)
+	else if (StringCompare(szPart, "send") == 0)
 	{
 		pPart = pPane->GetSendButton();
 	}
-	else if (strcmp(szPart, "stop") == 0)
+	else if (StringCompare(szPart, "stop") == 0)
 	{
 		pPart = pPane->GetStopButton();
 	}
-	else if (strcmp(szPart, "new") == 0)
+	else if (StringCompare(szPart, "new") == 0)
 	{
 		pPart = pPane->GetNewButton();
 	}
@@ -2479,7 +2480,7 @@ void CIDEScript::RunDockMove(const char* szMove)
 	CChars				szAction;
 
 	pDock = mpcContent->GetDock();
-	if (strcmp(szMove, "reset") == 0)
+	if (StringCompare(szMove, "reset") == 0)
 	{
 		pDock->ResetLayout();
 		return;
@@ -2752,26 +2753,26 @@ void CIDEScript::DialogTick(void)
 	printf("Dialog [%s] answered %s\n", pWindow->GetWindowTitle(), szAnswer);
 	fflush(stdout);
 	muiAnswered++;
-	if ((strcmp(szAnswer, "Replace All") == 0) && mpcContent->GetFindInFiles()->GetFind().IsNotNull())
+	if ((StringCompare(szAnswer, "Replace All") == 0) && mpcContent->GetFindInFiles()->GetFind().IsNotNull())
 	{
 		mpcContent->GetFindInFiles()->GetFind()->ReplaceAll();
 		szThisAnswer.Kill();
 		return;
 	}
-	if ((strcmp(szAnswer, "Open in Find Window") == 0) && mpcContent->GetFindInFiles()->GetFind().IsNotNull())
+	if ((StringCompare(szAnswer, "Open in Find Window") == 0) && mpcContent->GetFindInFiles()->GetFind().IsNotNull())
 	{
 		mpcContent->GetFindInFiles()->GetFind()->OpenInFindWindow();
 		szThisAnswer.Kill();
 		return;
 	}
-	if ((strcmp(szAnswer, "OK") == 0) && mpcContent->GetPasteHistory()->GetDialog().IsNotNull() && (mpcContent->GetPasteHistory()->GetDialog()->GetDialog() == mpDialog))
+	if ((StringCompare(szAnswer, "OK") == 0) && mpcContent->GetPasteHistory()->GetDialog().IsNotNull() && (mpcContent->GetPasteHistory()->GetDialog()->GetDialog() == mpDialog))
 	{
 		//Choose Content to Paste's OK chooses what is selected, as clicking it does.
 		mpDialog->OKClicked();
 		szThisAnswer.Kill();
 		return;
 	}
-	mpDialog->Close(((strcmp(szAnswer, "Save") == 0) || (strcmp(szAnswer, "OK") == 0)) ? "OK" : szAnswer);
+	mpDialog->Close(((StringCompare(szAnswer, "Save") == 0) || (StringCompare(szAnswer, "OK") == 0)) ? "OK" : szAnswer);
 	szThisAnswer.Kill();
 }
 
@@ -2886,7 +2887,7 @@ void CIDEScript::PrintDialogFocus(Ptr<CWindow> pWindow)
 
 	pFocussed = pWindow->GetFocus()->GetFocussedComponent();
 	printf("Focus: %s\n", pFocussed.IsNotNull() ? pFocussed.ClassName() : "(none)");
-	if (pFocussed.IsNotNull() && (strcmp(pFocussed.ClassName(), "CCompletionField") == 0))
+	if (pFocussed.IsNotNull() && (StringCompare(pFocussed.ClassName(), "CCompletionField") == 0))
 	{
 		pcCompleting = (CCompletionField*)&pFocussed;
 		printf("Field [%s]", pcCompleting->GetText());
@@ -2900,7 +2901,7 @@ void CIDEScript::PrintDialogFocus(Ptr<CWindow> pWindow)
 		}
 		printf("\n");
 	}
-	else if (pFocussed.IsNotNull() && (strcmp(pFocussed.ClassName(), "CTreeContainer") == 0))
+	else if (pFocussed.IsNotNull() && (StringCompare(pFocussed.ClassName(), "CTreeContainer") == 0))
 	{
 		//A tree's selected node.
 		pcTree = (CTreeContainer*)&pFocussed;

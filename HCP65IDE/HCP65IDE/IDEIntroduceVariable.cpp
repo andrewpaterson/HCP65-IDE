@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "CppCompilerLib/CPP65Type.h"
@@ -1063,7 +1064,7 @@ void CIDEIntroduceVariable::SuggestName(CIDERefactorUnit* pcUnit, CCPPSyntax* pc
 	szType = psDest->szType.Text();
 	uiTypeLength = psDest->szType.Length();
 	bPointer = (uiTypeLength > 0) && (szType[uiTypeLength - 1] == '*');
-	bUnsigned = (strncmp(szType, "unsigned", 8) == 0) || (strncmp(szType, "uint", 4) == 0) || (strcmp(szType, "size") == 0);
+	bUnsigned = (strncmp(szType, "unsigned", 8) == 0) || (strncmp(szType, "uint", 4) == 0) || (StringCompare(szType, "size") == 0);
 	if (strncmp(szType, "const ", 6) == 0)
 	{
 		szType += 6;
@@ -1076,7 +1077,7 @@ void CIDEIntroduceVariable::SuggestName(CIDERefactorUnit* pcUnit, CCPPSyntax* pc
 	{
 		szPrefix = "sz";
 	}
-	else if (strcmp(szType, "CChars") == 0)
+	else if (StringCompare(szType, "CChars") == 0)
 	{
 		szPrefix = "sz";
 	}
@@ -1096,15 +1097,15 @@ void CIDEIntroduceVariable::SuggestName(CIDERefactorUnit* pcUnit, CCPPSyntax* pc
 	{
 		szPrefix = (strncmp(szType, "void", 4) == 0) ? "pv" : "p";
 	}
-	else if (strcmp(szType, "bool") == 0)
+	else if (StringCompare(szType, "bool") == 0)
 	{
 		szPrefix = "b";
 	}
-	else if ((strncmp(szType, "float", 5) == 0) || (strcmp(szType, "double") == 0) || (strcmp(szType, "long double") == 0))
+	else if ((strncmp(szType, "float", 5) == 0) || (StringCompare(szType, "double") == 0) || (StringCompare(szType, "long double") == 0))
 	{
 		szPrefix = "f";
 	}
-	else if (strcmp(szType, "char") == 0)
+	else if (StringCompare(szType, "char") == 0)
 	{
 		szPrefix = "c";
 	}

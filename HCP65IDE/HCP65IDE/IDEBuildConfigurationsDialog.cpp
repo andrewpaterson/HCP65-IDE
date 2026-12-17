@@ -582,7 +582,7 @@ void CIDEBuildConfigurationsDialog::ShowSection(size uiSection)
 	{
 		szText.Append("  (")->Append((uint32)uiSet)->Append(" set)");
 	}
-	if (strcmp(maSectionButtons.Get(uiSection)->GetCaption(), szText.Text()) != 0)
+	if (StringCompare(maSectionButtons.Get(uiSection)->GetCaption(), szText.Text()) != 0)
 	{
 		maSectionButtons.Get(uiSection)->SetCaption(szText.Text());
 	}
@@ -837,7 +837,7 @@ void CIDEBuildConfigurationsDialog::ShowOptions(void)
 		szValue = (uiProject != MAX_SIZE) ? mcOptions.GetValue(miSelected, uiProject, i) : "";
 		if (psOption->bBoolean)
 		{
-			maChecks.Get(maiEditors.GetValue(i))->SetTicked(strcmp(szValue, "true") == 0);
+			maChecks.Get(maiEditors.GetValue(i))->SetTicked(StringCompare(szValue, "true") == 0);
 		}
 		else if (psOption->szChoices != NULL)
 		{
@@ -856,7 +856,7 @@ void CIDEBuildConfigurationsDialog::ShowOptions(void)
 			pChoice->SelectText(szValue);
 			aszChoices.Kill();
 		}
-		else if (strcmp(maFields.Get(maiEditors.GetValue(i))->GetText(), szValue) != 0)
+		else if (StringCompare(maFields.Get(maiEditors.GetValue(i))->GetText(), szValue) != 0)
 		{
 			maFields.Get(maiEditors.GetValue(i))->SetText(szValue);
 		}
@@ -1437,11 +1437,11 @@ void CIDEBuildConfigurationsDialog::ApplyEdits(const char* szEdits)
 			uiOption = (GetKind() < BOK_NumKinds) ? FindBuildOption(szOption.Text(), (EBuildOptionKind)GetKind()) : MAX_SIZE;
 			szOption.Kill();
 		}
-		if (strcmp(sz, "add") == 0)
+		if (StringCompare(sz, "add") == 0)
 		{
 			AddConfiguration();
 		}
-		else if (strcmp(sz, "remove") == 0)
+		else if (StringCompare(sz, "remove") == 0)
 		{
 			RemoveConfiguration();
 		}
@@ -1467,17 +1467,17 @@ void CIDEBuildConfigurationsDialog::ApplyEdits(const char* szEdits)
 		{
 			for (j = 0; j < maSections.NumElements(); j++)
 			{
-				if (((size)maiSectionPages.GetValue(j) == GetKind()) && (strcmp(GetBuildOption(maiSectionOptions.GetValue(j))->szSection, szArgument) == 0))
+				if (((size)maiSectionPages.GetValue(j) == GetKind()) && (StringCompare(GetBuildOption(maiSectionOptions.GetValue(j))->szSection, szArgument) == 0))
 				{
 					ToggleSection(j);
 				}
 			}
 		}
-		else if (strcmp(sz, "print") == 0)
+		else if (StringCompare(sz, "print") == 0)
 		{
 			PrintOptions();
 		}
-		else if (strcmp(sz, "check") == 0)
+		else if (StringCompare(sz, "check") == 0)
 		{
 			//Approve first: it sets the error that is printed.
 			bApproved = Approve();

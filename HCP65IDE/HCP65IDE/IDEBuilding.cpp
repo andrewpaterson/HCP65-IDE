@@ -1334,7 +1334,7 @@ void CIDEBuilding::ShowCleanUpDialog(void)
 		szLabel.Set("");
 		cFileUtil.GetFileName(&szLabel, aszFiles.GetText(i));
 		szLabel.Append(": ")->Append(aszNames.GetText(i));
-		maCleanUpBoxes.Add(mpCleanUp->AddCheckBox(szLabel.Text(), (mpcContent->GetScript()->GetVariables()->szCleanup != NULL) && (strcmp(mpcContent->GetScript()->GetVariables()->szCleanup, "all") == 0)));
+		maCleanUpBoxes.Add(mpCleanUp->AddCheckBox(szLabel.Text(), (mpcContent->GetScript()->GetVariables()->szCleanup != NULL) && (StringCompare(mpcContent->GetScript()->GetVariables()->szCleanup, "all") == 0)));
 		if (mpcContent->GetScript()->GetVariables()->szCleanup != NULL)
 		{
 			printf("Clean up: %s\n", szLabel.Text());

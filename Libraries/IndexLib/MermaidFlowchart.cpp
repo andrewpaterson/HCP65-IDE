@@ -20,6 +20,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include <ctype.h>
+#include "BaseLib/StringHelper.h"
 #include "MermaidFlowchart.h"
 
 
@@ -169,23 +170,23 @@ bool CMermaidFlowchart::ReadHeader(const char* szLine)
 			aszWords.Remove(i - 1);
 		}
 	}
-	bRead = (aszWords.NumElements() >= 1) && (aszWords.NumElements() <= 2) && ((strcmp(aszWords.GetText(0), "flowchart") == 0) || (strcmp(aszWords.GetText(0), "graph") == 0));
+	bRead = (aszWords.NumElements() >= 1) && (aszWords.NumElements() <= 2) && ((StringCompare(aszWords.GetText(0), "flowchart") == 0) || (StringCompare(aszWords.GetText(0), "graph") == 0));
 	if (bRead && (aszWords.NumElements() == 2))
 	{
 		szDirection = aszWords.GetText(1);
-		if ((strcmp(szDirection, "TB") == 0) || (strcmp(szDirection, "TD") == 0))
+		if ((StringCompare(szDirection, "TB") == 0) || (StringCompare(szDirection, "TD") == 0))
 		{
 			meDirection = MD_TopToBottom;
 		}
-		else if (strcmp(szDirection, "BT") == 0)
+		else if (StringCompare(szDirection, "BT") == 0)
 		{
 			meDirection = MD_BottomToTop;
 		}
-		else if (strcmp(szDirection, "LR") == 0)
+		else if (StringCompare(szDirection, "LR") == 0)
 		{
 			meDirection = MD_LeftToRight;
 		}
-		else if (strcmp(szDirection, "RL") == 0)
+		else if (StringCompare(szDirection, "RL") == 0)
 		{
 			meDirection = MD_RightToLeft;
 		}

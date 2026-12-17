@@ -19,6 +19,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/XMLFile.h"
 #include "BaseLib/XMLWriter.h"
@@ -95,7 +96,7 @@ bool SSolutionSettings::Read(const char* szSolutionFile)
 	if (ReadVcxXMLFileIfThere(&cFile, szPath.Text()))
 	{
 		pcRoot = cFile.mcMarkup.mpcDoc->GetRootTag();
-		bResult = pcRoot && (strcmp(pcRoot->GetName(), SOLUTION_SETTINGS_TAG) == 0);
+		bResult = pcRoot && (StringCompare(pcRoot->GetName(), SOLUTION_SETTINGS_TAG) == 0);
 		if (bResult)
 		{
 			szValue = pcRoot->GetStringAttribute(SOLUTION_TEST_DATA_ATTRIBUTE);

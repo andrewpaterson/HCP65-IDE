@@ -1257,7 +1257,7 @@ void CIDETemplateParameter::AppendClassText(SIDETemplateExtraction* psExtraction
 			{
 				szQualified.Set(szTemplateName);
 			}
-			else if (szQualified.StartsWith("~") && (strcmp(&szQualified.Text()[1], szClassName.Text()) == 0))
+			else if (szQualified.StartsWith("~") && (StringCompare(&szQualified.Text()[1], szClassName.Text()) == 0))
 			{
 				szQualified.Set("~");
 				szQualified.Append(szTemplateName);

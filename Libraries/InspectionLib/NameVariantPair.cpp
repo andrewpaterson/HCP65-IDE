@@ -170,7 +170,7 @@ bool CNameVariantPair::FindUsedVariant(const char* szName, CChars* pszDest)
 	{
 		uiMarker = strlen(gaszVariantMarkers[i]);
 		szBase.Init();
-		if ((uiLength > uiMarker) && (strcmp(szLocal + uiLength - uiMarker, gaszVariantMarkers[i]) == 0))
+		if ((uiLength > uiMarker) && (StringCompare(szLocal + uiLength - uiMarker, gaszVariantMarkers[i]) == 0))
 		{
 			szBase.Append(szLocal, uiLength - uiMarker);
 		}

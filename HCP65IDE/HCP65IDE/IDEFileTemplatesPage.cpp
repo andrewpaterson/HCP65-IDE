@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "WindowLib/FillContainer.h"
 #include "WindowLib/GridContainer.h"
 #include "WindowLib/RoundedBoxCanvasDraw.h"
@@ -825,14 +826,14 @@ void CIDEFileTemplatesPage::ApplyEdits(const char* szEdits)
 		sz = aszEdits.GetText(i);
 		if ((szArgument = FindIDEStepArgument(sz, "scheme:")) != NULL)
 		{
-			mpScheme->Select(strcmp(szArgument, "Workspace") == 0 ? 1 : 0);
+			mpScheme->Select(StringCompare(szArgument, "Workspace") == 0 ? 1 : 0);
 			SchemeChanged();
 		}
 		else if ((szArgument = FindIDEStepArgument(sz, "tab:")) != NULL)
 		{
 			for (j = 0; j < 3; j++)
 			{
-				if (strcmp(CIDEFileTemplates::GetTabName(aeTabs[j]), szArgument) == 0)
+				if (StringCompare(CIDEFileTemplates::GetTabName(aeTabs[j]), szArgument) == 0)
 				{
 					mpTabs->Select(j);
 					meTab = aeTabs[j];
@@ -869,23 +870,23 @@ void CIDEFileTemplatesPage::ApplyEdits(const char* szEdits)
 			FileNameChanged();
 		}
 		ApplyIDETextEdit(sz, "author:", mpAuthor);
-		if (strcmp(sz, "add") == 0)
+		if (StringCompare(sz, "add") == 0)
 		{
 			AddClicked(NULL);
 		}
-		else if (strcmp(sz, "remove") == 0)
+		else if (StringCompare(sz, "remove") == 0)
 		{
 			RemoveClicked(NULL);
 		}
-		else if (strcmp(sz, "copy") == 0)
+		else if (StringCompare(sz, "copy") == 0)
 		{
 			CopyClicked(NULL);
 		}
-		else if (strcmp(sz, "reset") == 0)
+		else if (StringCompare(sz, "reset") == 0)
 		{
 			ResetClicked(NULL);
 		}
-		else if (strcmp(sz, "colours") == 0)
+		else if (StringCompare(sz, "colours") == 0)
 		{
 			//What the editor's text is coloured as: "[#if] directive".
 			szShown = mpEditor->GetTextArea()->GetText();
@@ -898,7 +899,7 @@ void CIDEFileTemplatesPage::ApplyEdits(const char* szEdits)
 				}
 			}
 		}
-		else if (strcmp(sz, "show") == 0)
+		else if (StringCompare(sz, "show") == 0)
 		{
 			for (j = 0; j < maszRows.NumElements(); j++)
 			{
