@@ -32,6 +32,7 @@ struct SSwappedArgumentsParameter
 	int32		iFunction;
 	uint32		uiFile;
 	int32		iLine;
+	//noinspection UnusedField: CAnalysis::CompareStructPlaces, a template, reads it.
 	int32		iColumn;
 	const char*	szName;
 };
@@ -46,26 +47,16 @@ static int CompareSwappedArgumentsParameters(const void* pvLeft, const void* pvR
 {
 	SSwappedArgumentsParameter*	psLeft;
 	SSwappedArgumentsParameter*	psRight;
+	int							iCompare;
 
 	psLeft = (SSwappedArgumentsParameter*)pvLeft;
 	psRight = (SSwappedArgumentsParameter*)pvRight;
-	if (psLeft->iFunction != psRight->iFunction)
+	iCompare = CAnalysis::CompareInts(psLeft->iFunction, psRight->iFunction);
+	if (iCompare == 0)
 	{
-		return (psLeft->iFunction < psRight->iFunction) ? -1 : 1;
+		iCompare = CAnalysis::CompareStructPlaces(psLeft, psRight);
 	}
-	if (psLeft->uiFile != psRight->uiFile)
-	{
-		return (psLeft->uiFile < psRight->uiFile) ? -1 : 1;
-	}
-	if (psLeft->iLine != psRight->iLine)
-	{
-		return (psLeft->iLine < psRight->iLine) ? -1 : 1;
-	}
-	if (psLeft->iColumn != psRight->iColumn)
-	{
-		return (psLeft->iColumn < psRight->iColumn) ? -1 : 1;
-	}
-	return 0;
+	return iCompare;
 }
 
 
@@ -135,13 +126,8 @@ void CSwappedArguments::FindCallees(void)
 	asParameters.Init();
 	for (i = 0; i < pcIndex->NumSymbols(); i++)
 	{
-		pcSymbol = pcIndex->GetSymbol(i);
-		if ((pcSymbol->meKind != CPPSK_Parameter) || (pcSymbol->mszKey.Text()[0] != '@'))
-		{
-			continue;
-		}
-		psDeclaration = pcSymbol->GetDeclaration();
-		if (!psDeclaration || (psDeclaration->iContainer < 0) || !IsCPPFunctionKind(pcIndex->GetSymbol((size)psDeclaration->iContainer)->meKind))
+		psDeclaration = CAnalysis::GetDefinitionParameter(pcIndex, i, &pcSymbol);
+		if (!psDeclaration || !IsCPPFunctionKind(pcIndex->GetSymbol((size)psDeclaration->iContainer)->meKind))
 		{
 			continue;
 		}
@@ -164,8 +150,8 @@ void CSwappedArguments::FindCallees(void)
 		}
 		uiName = CAnalysis::FindFunctionName(pcFunction->mszKey.Text(), &uiOpen);
 		szName.Init(pcFunction->mszKey.Text(), uiName, uiOpen);
-		iFound = mcCallees.Get(szName.Text(), -2);
-		mcCallees.Put(szName.Text(), (iFound == -2) ? -(int32)i - 3 : -1);
+		iFound = (CAnalysis::GetInt(&mcCallees, szName.Text(), -2) == -2) ? -(int32)i - 3 : -1;
+		mcCallees.Put(szName.Text(), &iFound);
 		szName.Kill();
 	}
 
@@ -185,7 +171,7 @@ void CSwappedArguments::FindCallees(void)
 		uiName = CAnalysis::FindFunctionName(pcFunction->mszKey.Text(), &uiOpen);
 		uiCount = CAnalysis::CountParameters(pcFunction->mszKey.Text(), uiOpen);
 		szName.Init(pcFunction->mszKey.Text(), uiName, uiOpen);
-		if ((uiCount == j - i) && (uiCount >= 2) && (mcCallees.Get(szName.Text(), -1) == -psFirst->iFunction - 3))
+		if ((uiCount == j - i) && (uiCount >= 2) && (CAnalysis::GetInt(&mcCallees, szName.Text(), -1) == -psFirst->iFunction - 3))
 		{
 			szNames.Init();
 			for (; i < j; i++)
@@ -193,7 +179,8 @@ void CSwappedArguments::FindCallees(void)
 				szNames.Append(asParameters.Get(i)->szName);
 				szNames.Append(',');
 			}
-			mcCallees.Put(szName.Text(), (int32)maszParameters.NumElements());
+			iFound = (int32)maszParameters.NumElements();
+			mcCallees.Put(szName.Text(), &iFound);
 			maszParameters.Add(szNames.Text());
 			szNames.Kill();
 		}
@@ -233,7 +220,7 @@ void CSwappedArguments::InspectToken(int32 iToken)
 	{
 		return;
 	}
-	iCallee = mcCallees.Get(Text(iToken), -1);
+	iCallee = CAnalysis::GetInt(&mcCallees, Text(iToken), -1);
 	if (iCallee < 0)
 	{
 		return;

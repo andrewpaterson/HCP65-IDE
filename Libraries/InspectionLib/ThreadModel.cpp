@@ -41,30 +41,20 @@ static int CompareThreadModelReferences(const void* pvLeft, const void* pvRight)
 {
 	SThreadModelReference*	psLeft;
 	SThreadModelReference*	psRight;
+	int						iCompare;
 
 	psLeft = (SThreadModelReference*)pvLeft;
 	psRight = (SThreadModelReference*)pvRight;
-	if (psLeft->iContainer != psRight->iContainer)
+	iCompare = CAnalysis::CompareInts(psLeft->iContainer, psRight->iContainer);
+	if (iCompare == 0)
 	{
-		return (psLeft->iContainer < psRight->iContainer) ? -1 : 1;
+		iCompare = CAnalysis::CompareStructPlaces(psLeft, psRight);
 	}
-	if (psLeft->uiFile != psRight->uiFile)
+	if (iCompare == 0)
 	{
-		return (psLeft->uiFile < psRight->uiFile) ? -1 : 1;
+		iCompare = CAnalysis::CompareInts(psLeft->iSymbol, psRight->iSymbol);
 	}
-	if (psLeft->iLine != psRight->iLine)
-	{
-		return (psLeft->iLine < psRight->iLine) ? -1 : 1;
-	}
-	if (psLeft->iColumn != psRight->iColumn)
-	{
-		return (psLeft->iColumn < psRight->iColumn) ? -1 : 1;
-	}
-	if (psLeft->iSymbol != psRight->iSymbol)
-	{
-		return (psLeft->iSymbol < psRight->iSymbol) ? -1 : 1;
-	}
-	return 0;
+	return iCompare;
 }
 
 
@@ -76,30 +66,20 @@ static int CompareThreadModelCalls(const void* pvLeft, const void* pvRight)
 {
 	SThreadModelCall*	psLeft;
 	SThreadModelCall*	psRight;
+	int					iCompare;
 
 	psLeft = (SThreadModelCall*)pvLeft;
 	psRight = (SThreadModelCall*)pvRight;
-	if (psLeft->iCaller != psRight->iCaller)
+	iCompare = CAnalysis::CompareInts(psLeft->iCaller, psRight->iCaller);
+	if (iCompare == 0)
 	{
-		return (psLeft->iCaller < psRight->iCaller) ? -1 : 1;
+		iCompare = CAnalysis::CompareStructPlaces(psLeft, psRight);
 	}
-	if (psLeft->uiFile != psRight->uiFile)
+	if (iCompare == 0)
 	{
-		return (psLeft->uiFile < psRight->uiFile) ? -1 : 1;
+		iCompare = CAnalysis::CompareInts(psLeft->iCalled, psRight->iCalled);
 	}
-	if (psLeft->iLine != psRight->iLine)
-	{
-		return (psLeft->iLine < psRight->iLine) ? -1 : 1;
-	}
-	if (psLeft->iColumn != psRight->iColumn)
-	{
-		return (psLeft->iColumn < psRight->iColumn) ? -1 : 1;
-	}
-	if (psLeft->iCalled != psRight->iCalled)
-	{
-		return (psLeft->iCalled < psRight->iCalled) ? -1 : 1;
-	}
-	return 0;
+	return iCompare;
 }
 
 
@@ -112,30 +92,20 @@ static int CompareThreadModelEvents(const void* pvLeft, const void* pvRight)
 {
 	SThreadModelEvent*	psLeft;
 	SThreadModelEvent*	psRight;
+	int					iCompare;
 
 	psLeft = (SThreadModelEvent*)pvLeft;
 	psRight = (SThreadModelEvent*)pvRight;
-	if (psLeft->iContainer != psRight->iContainer)
+	iCompare = CAnalysis::CompareInts(psLeft->iContainer, psRight->iContainer);
+	if (iCompare == 0)
 	{
-		return (psLeft->iContainer < psRight->iContainer) ? -1 : 1;
+		iCompare = CAnalysis::CompareStructPlaces(psLeft, psRight);
 	}
-	if (psLeft->uiFile != psRight->uiFile)
+	if (iCompare == 0)
 	{
-		return (psLeft->uiFile < psRight->uiFile) ? -1 : 1;
+		iCompare = CAnalysis::CompareInts(psLeft->iCalled, psRight->iCalled);
 	}
-	if (psLeft->iLine != psRight->iLine)
-	{
-		return (psLeft->iLine < psRight->iLine) ? -1 : 1;
-	}
-	if (psLeft->iColumn != psRight->iColumn)
-	{
-		return (psLeft->iColumn < psRight->iColumn) ? -1 : 1;
-	}
-	if (psLeft->iCalled != psRight->iCalled)
-	{
-		return (psLeft->iCalled < psRight->iCalled) ? -1 : 1;
-	}
-	return 0;
+	return iCompare;
 }
 
 
@@ -163,19 +133,7 @@ static int CompareThreadModelPlaces(const void* pvLeft, const void* pvRight)
 	{
 		return (psLeft->iThread < psRight->iThread) ? -1 : 1;
 	}
-	if (psLeft->uiFile != psRight->uiFile)
-	{
-		return (psLeft->uiFile < psRight->uiFile) ? -1 : 1;
-	}
-	if (psLeft->iLine != psRight->iLine)
-	{
-		return (psLeft->iLine < psRight->iLine) ? -1 : 1;
-	}
-	if (psLeft->iColumn != psRight->iColumn)
-	{
-		return (psLeft->iColumn < psRight->iColumn) ? -1 : 1;
-	}
-	return 0;
+	return CAnalysis::CompareStructPlaces(psLeft, psRight);
 }
 
 

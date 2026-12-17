@@ -66,9 +66,7 @@ void CIntegerDivisionToFloat::InspectToken(int32 iToken)
 	{
 		return;
 	}
-	iLeft = FindOperandStart(iToken - 1);
-	iRight = FindOperandEnd(iToken + 1);
-	if ((iLeft < 0) || (iRight < 0) || (GetRank(iLeft - 1) == GetRank(iToken)) || !IsIntegerOperand(iLeft, iToken - 1) || !IsIntegerOperand(iToken + 1, iRight))
+	if (!FindOperands(iToken, &iLeft, &iRight) || (GetRank(iLeft - 1) == GetRank(iToken)) || !IsIntegerOperand(iLeft, iToken - 1) || !IsIntegerOperand(iToken + 1, iRight))
 	{
 		return;
 	}

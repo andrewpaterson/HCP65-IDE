@@ -22,6 +22,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __DEAD_CLUSTER_H__
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/MapStringInt.h"
+#include "BaseLib/HashMapString.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "Inspection.h"
 
@@ -35,9 +36,9 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 class CDeadCluster : public CInspection
 {
 protected:
-	CArrayInt		maiState;		//Each symbol's DEAD_CLUSTER_* state.
-	CArrayInt		maiCalls;		//Pairs: the caller, then the function it calls; both candidates.
-	CMapStringInt	mcBodyNames;	//CAnalysis::FindBodyFunctions.
+	CArrayInt				maiState;		//Each symbol's DEAD_CLUSTER_* state.
+	CArrayInt				maiCalls;		//Pairs: the caller, then the function it calls; both candidates.
+	CHashMapString<int32>	mcBodyNames;	//CAnalysis::FindBodyFunctions.
 
 public:
 	const char*		GetName(void) override;

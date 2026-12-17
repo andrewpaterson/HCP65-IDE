@@ -64,9 +64,7 @@ void CRedundantExpression::InspectToken(int32 iToken)
 	{
 		return;
 	}
-	iLeft = FindOperandStart(iToken - 1);
-	iRight = FindOperandEnd(iToken + 1);
-	if ((iLeft < 0) || (iRight < 0) || (GetRank(iLeft - 1) >= iRank) || (GetRank(iRight + 1) > iRank))
+	if (!FindOperands(iToken, &iLeft, &iRight) || (GetRank(iLeft - 1) >= iRank) || (GetRank(iRight + 1) > iRank))
 	{
 		return;
 	}

@@ -1653,10 +1653,10 @@ AllocationSizeArithmetic (a factor counts as a constant when it is a literal, a 
 in an if's, a while's or an assert's condition anywhere in the function counts as tested) and SizeofPointer (a pointer
 known by the house's prefix, as the index's tokens don't carry types).
 
-Measured 2026-12-17 over the IDE's and the emulator's solutions: SelfAssignment 1, [`SVec4`]'s copy setting
-`#!text w = w` (it meant `#!text w = v.w`); RedundantExpression 1, `#!text bInSpecifier || bInSpecifier` in
-RedirectPrintf; IdenticalBranches 1, TextParser's integer suffix (the `#!text mbOutsideText` branch and its else read the
-same); BitwiseLogicalMix, AssignmentInCondition, NoEffectStatement, SuspiciousMemset, TerminatorRoom and SizeofPointer
+Measured 2026-12-17 over the IDE's and the emulator's solutions: SelfAssignment 1, [`SVec4`]'s constructor from a
+three part vector and a `#!text w` setting `#!text w = w`, the member left unset; RedundantExpression 1,
+`#!text bInSpecifier || bInSpecifier` in RedirectPrintf (`#!text bInUnformatted` was meant); IdenticalBranches 1,
+TextParser's integer suffix (the `#!text mbOutsideText` branch and its else read the same); BitwiseLogicalMix, AssignmentInCondition, NoEffectStatement, SuspiciousMemset, TerminatorRoom and SizeofPointer
 none; SimplifyBooleanReturn 121, all real, of the `#!text if (...) { return false; } return true;` form;
 UnboundedFormat 27 (`#!text strcpy` of a parameter into a fixed field, `#!text sprintf` with `%s`), all real;
 AllocationSizeArithmetic 10, the image readers' and the oscilloscope's width times height. Those are real by the
@@ -1681,10 +1681,11 @@ Measured 2026-12-17 over the two solutions: StubBody 30, about 12 placeholders (
 functions on Windows, [`CXMLFile`]'s `#!text Write` returning false, [`CTextRun`]'s `#!text Load`, FatDebug's
 `#!text PrintBiosParameterBlock`), the rest hooks left empty on purpose (StandardLib's `#!text LogObjectAllocation`,
 LeakDetector's) and constant answers (`#!text IsNative`); RedundantCondition 1, a real bug: [`CImage`]'s colour order
-tests one condition for `#!text CCO_GBR`, `#!text CCO_RBG` and `#!text CCO_GRB`, so the last two are never returned;
-CheckAfterUse 1 to read (TestWithoutAssert 1, a timing helper the runner calls); ShadowedName, IntegerDivisionToFloat,
-UnnecessaryCast, SwappedArguments and TautologicalAssert none: the house declares its locals at a body's top, and its
-names say their types. Before the macros' expansions were known, TautologicalAssert gave 74 (a test's own
+tests one condition for `#!text CCO_GBR`, `#!text CCO_RBG` and `#!text CCO_GRB`, so the last two were never returned
+(fixed, with the three slips, in CommonLibraries' a33eebcb0); TestWithoutAssert 1, a timing helper the runner calls;
+CheckAfterUse, ShadowedName, IntegerDivisionToFloat, UnnecessaryCast, SwappedArguments and TautologicalAssert none:
+the house declares its locals at a body's top, and its names say their types.  CheckAfterUse reads an if's test, not a
+while's: a loop moves its pointer, and the test guards its later turns (its last three were such). Before the macros' expansions were known, TautologicalAssert gave 74 (a test's own
 `#!text AssertTemplate`, which computes its actual) and TestWithoutAssert 832; before a declaration had to start a
 statement, ShadowedName gave 168 (`#!text x * fInv;` read as `#!text T* p;`); before SafeKill's `#!text p = __null`
 was read, CheckAfterUse gave 104; before arguments had to be one object's and house-named, SwappedArguments gave 17

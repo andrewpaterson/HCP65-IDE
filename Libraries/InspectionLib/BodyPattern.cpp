@@ -461,6 +461,20 @@ int32 CBodyPattern::FindOperandEnd(int32 iFirst)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The first token of a binary operator's left operand and the last of its
+// right; false if either has none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBodyPattern::FindOperands(int32 iOperator, int32* piLeft, int32* piRight)
+{
+	*piLeft = FindOperandStart(iOperator - 1);
+	*piRight = FindOperandEnd(iOperator + 1);
+	return (*piLeft >= 0) && (*piRight >= 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The first token of argument iArgument (from 0) of the call whose ( is at
 // iOpen, its last in *piLast; -1 if it hasn't so many.
 //
@@ -623,6 +637,43 @@ const char* CBodyPattern::GetFunctionName(void)
 	szName = mpsBody->szName.Text();
 	szScope = strrchr(szName, ':');
 	return (szScope != NULL) ? szScope + 1 : szName;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The body's function's symbol, from its name in the functions
+// CAnalysis::FindBodyFunctions found; NULL when no function, or several
+// (overloads), have it.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPIndexSymbol* CBodyPattern::GetBodySymbol(CHashMapString<int32>* pcFunctions)
+{
+	int32	iSymbol;
+
+	iSymbol = CAnalysis::GetInt(pcFunctions, mpsBody->szName.Text(), -1);
+	return (iSymbol >= 0) ? mpcAnalysis->GetIndex()->GetSymbol((size)iSymbol) : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first token from iFrom to iLast that is the local szName; -1 if
+// none is.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CBodyPattern::FindLocal(int32 iFrom, int32 iLast, const char* szName)
+{
+	int32	i;
+
+	for (i = iFrom; i <= iLast; i++)
+	{
+		if (IsLocal(i) && (StringCompare(Text(i), szName) == 0))
+		{
+			return i;
+		}
+	}
+	return -1;
 }
 
 

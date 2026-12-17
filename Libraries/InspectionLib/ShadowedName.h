@@ -20,7 +20,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __SHADOWED_NAME_H__
 #define __SHADOWED_NAME_H__
-#include "BaseLib/MapStringInt.h"
+#include "BaseLib/HashMapString.h"
+#include "BaseLib/HashSetString.h"
 #include "BodyPattern.h"
 
 
@@ -34,8 +35,8 @@ public:
 	EInspectionTier	GetTier(void) override;
 
 protected:
-	CMapStringInt	mcFunctions;	//Each function by its name (FindBodyFunctions).
-	CMapStringInt	mcParameters;	//Each function's parameters' names: "<function>:<name>".
+	CHashMapString<int32>	mcFunctions;	//Each function by its name (FindBodyFunctions).
+	CHashSetString<>		mcParameters;	//Each function's parameters' names: "<function>:<name>".
 	
 	void			Inspect(CAnalysis* pcAnalysis) override;
 	void			InspectBody(void) override;

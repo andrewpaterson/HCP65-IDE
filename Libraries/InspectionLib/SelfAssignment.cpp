@@ -62,9 +62,7 @@ void CSelfAssignment::InspectToken(int32 iToken)
 	{
 		return;
 	}
-	iLeft = FindOperandStart(iToken - 1);
-	iRight = FindOperandEnd(iToken + 1);
-	if ((iLeft < 0) || (iRight < 0) || ((iLeft > 0) && !IsStringInList(Text(iLeft - 1), gaszSelfAssignmentBefore)) || !(Is(iRight + 1, ";") || Is(iRight + 1, ",") || Is(iRight + 1, ")")))
+	if (!FindOperands(iToken, &iLeft, &iRight) || ((iLeft > 0) && !IsStringInList(Text(iLeft - 1), gaszSelfAssignmentBefore)) || !(Is(iRight + 1, ";") || Is(iRight + 1, ",") || Is(iRight + 1, ")")))
 	{
 		return;
 	}

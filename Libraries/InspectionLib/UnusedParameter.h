@@ -55,7 +55,6 @@ public:
 	void			Inspect(CAnalysis* pcAnalysis) override;
 
 protected:
-	bool			IsSignatureFixed(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction);
 	bool			IsInFunctionType(CCPPIndexSymbol* pcParameter, CCPPIndexSymbol* pcFunction);
 	void			FindParameters(CAnalysis* pcAnalysis, CArrayParameterPlaces* pasDest);
 	void			CountShapes(CCPPIndex* pcIndex, CMapStringInt* pcDest);

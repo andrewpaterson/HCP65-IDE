@@ -93,9 +93,9 @@ void CTestWithoutAssert::Inspect(CAnalysis* pcAnalysis)
 			mpsBody = mpcBodies->GetBody((size)aiBodies.GetValue(i));
 			miTokens = (int32)mpsBody->maiTokens.NumElements();
 			szName = GetFunctionName();
-			if ((mcAsserting.Get(szName, 0) == 0) && IsAsserting())
+			if (!mcAsserting.HasKey(szName) && IsAsserting())
 			{
-				mcAsserting.Put(szName, 1);
+				mcAsserting.FindOrAddIndex(szName);
 				bChanged = true;
 			}
 		}
@@ -107,7 +107,7 @@ void CTestWithoutAssert::Inspect(CAnalysis* pcAnalysis)
 		mpsBody = mpcBodies->GetBody((size)aiBodies.GetValue(i));
 		miTokens = (int32)mpsBody->maiTokens.NumElements();
 		szName = GetFunctionName();
-		if (StringStartsWith(szName, "Test") && (szName[4] >= 'A') && (szName[4] <= 'Z') && (mcAsserting.Get(szName, 0) == 0) && (mcTests.Get(szName, 0) != 0) && IsWithoutParameters())
+		if (StringStartsWith(szName, "Test") && (szName[4] >= 'A') && (szName[4] <= 'Z') && !mcAsserting.HasKey(szName) && mcTests.HasKey(szName) && IsWithoutParameters())
 		{
 			ReportBody("This test asserts nothing, nor does anything it calls: it passes whatever the code does.  Assert what it should find.");
 		}
@@ -143,7 +143,7 @@ void CTestWithoutAssert::FindTests(CArrayInt* paiBodies)
 		{
 			if (IsName(j) && Is(j + 1, "(") && StringStartsWith(Text(j), "Test"))
 			{
-				mcTests.Put(Text(j), 1);
+				mcTests.FindOrAddIndex(Text(j));
 			}
 		}
 	}
@@ -159,16 +159,16 @@ void CTestWithoutAssert::FindTests(CArrayInt* paiBodies)
 //////////////////////////////////////////////////////////////////////////
 bool CTestWithoutAssert::IsWithoutParameters(void)
 {
-	int32		iSymbol;
-	const char*	szKey;
-	size		uiOpen;
+	CCPPIndexSymbol*	pcSymbol;
+	const char*			szKey;
+	size				uiOpen;
 
-	iSymbol = mcFunctions.Get(mpsBody->szName.Text(), -1);
-	if (iSymbol < 0)
+	pcSymbol = GetBodySymbol(&mcFunctions);
+	if (pcSymbol == NULL)
 	{
 		return false;
 	}
-	szKey = mpcAnalysis->GetIndex()->GetSymbol((size)iSymbol)->mszKey.Text();
+	szKey = pcSymbol->mszKey.Text();
 	CAnalysis::FindFunctionName(szKey, &uiOpen);
 	return CAnalysis::CountParameters(szKey, uiOpen) == 0;
 }
@@ -186,7 +186,7 @@ bool CTestWithoutAssert::IsAsserting(void)
 
 	for (i = 0; i < miTokens; i++)
 	{
-		if (IsName(i) && Is(i + 1, "(") && (StringStartsWith(Text(i), "Assert") || StringStartsWith(Text(i), "PrivateAssert") || (mcAsserting.Get(Text(i), 0) != 0)))
+		if (IsName(i) && Is(i + 1, "(") && (StringStartsWith(Text(i), "Assert") || StringStartsWith(Text(i), "PrivateAssert") || mcAsserting.HasKey(Text(i))))
 		{
 			return true;
 		}

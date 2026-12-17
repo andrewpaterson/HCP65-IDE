@@ -20,7 +20,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __SWAPPED_ARGUMENTS_H__
 #define __SWAPPED_ARGUMENTS_H__
-#include "BaseLib/MapStringInt.h"
+#include "BaseLib/HashMapString.h"
 #include "BaseLib/ArrayChars.h"
 #include "BodyPattern.h"
 
@@ -38,8 +38,8 @@ public:
 	EInspectionTier	GetTier(void) override;
 
 protected:
-	CMapStringInt	mcCallees;	//Each function name only one function has, and its parameters (maszParameters).
-	CArrayChars		maszParameters;	//A function's parameters' names, each followed by a comma.
+	CHashMapString<int32>	mcCallees;	//Each function name only one function has, and its parameters (maszParameters).
+	CArrayChars				maszParameters;	//A function's parameters' names, each followed by a comma.
 	
 	void			Inspect(CAnalysis* pcAnalysis) override;
 	void			InspectToken(int32 iToken) override;

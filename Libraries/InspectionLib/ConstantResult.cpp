@@ -53,19 +53,19 @@ EInspectionTier CConstantResult::GetTier(void)
 //////////////////////////////////////////////////////////////////////////
 void CConstantResult::Inspect(CAnalysis* pcAnalysis)
 {
-	CCPPIndex*			pcIndex;
-	CCPPIndexBodies*	pcBodies;
-	SCPPIndexBody*		psBody;
-	CCPPIndexSymbol*	pcFunction;
-	SCPPIndexLocation*	psPlace;
-	CMapStringInt		cFunctions;
-	CMapStringInt		cEnumerators;
-	CMapStringInt		cReturned;
-	size				i;
-	int32				iFunction;
-	const char*			szFileName;
-	CChars				szResult;
-	CChars				szMessage;
+	CCPPIndex*				pcIndex;
+	CCPPIndexBodies*		pcBodies;
+	SCPPIndexBody*			psBody;
+	CCPPIndexSymbol*		pcFunction;
+	SCPPIndexLocation*		psPlace;
+	CHashMapString<int32>	cFunctions;
+	CMapStringInt			cEnumerators;
+	CMapStringInt			cReturned;
+	size					i;
+	int32					iFunction;
+	const char*				szFileName;
+	CChars					szResult;
+	CChars					szMessage;
 
 	pcIndex = pcAnalysis->GetIndex();
 	pcBodies = pcIndex->GetBodies();
@@ -78,7 +78,7 @@ void CConstantResult::Inspect(CAnalysis* pcAnalysis)
 	for (i = 0; i < pcBodies->NumBodies(); i++)
 	{
 		psBody = pcBodies->GetBody(i);
-		iFunction = cFunctions.Get(psBody->szName.Text(), -1);
+		iFunction = CAnalysis::GetInt(&cFunctions, psBody->szName.Text(), -1);
 		if (iFunction < 0)
 		{
 			continue;

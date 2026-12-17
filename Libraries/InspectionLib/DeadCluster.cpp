@@ -194,7 +194,7 @@ void CDeadCluster::FindCalls(CCPPIndex* pcIndex, CMapStringInt* pcNamed)
 			szName.Init(pcBodies->GetBody((size)iBody)->szName);
 			if (!szName.Equals(szKey, uiOpen))
 			{
-				iCaller = mcBodyNames.Get(szName.Text(), -1);
+				iCaller = CAnalysis::GetInt(&mcBodyNames, szName.Text(), -1);
 				AddCall(iCaller, (int32)i);
 			}
 			szName.Kill();

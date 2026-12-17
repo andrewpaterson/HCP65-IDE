@@ -20,7 +20,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __STUB_BODY_H__
 #define __STUB_BODY_H__
-#include "BaseLib/MapStringInt.h"
+#include "BaseLib/HashMapString.h"
 #include "BodyPattern.h"
 
 
@@ -39,11 +39,10 @@ public:
 	EInspectionTier	GetTier(void) override;
 
 protected:
-	CMapStringInt	mcFunctions;
-	
+	CHashMapString<int32>	mcFunctions;	//Each function by its name (FindBodyFunctions).
+
 	void			Inspect(CAnalysis* pcAnalysis) override;
 	void			InspectBody(void) override;
-	bool			IsShapeFixed(CCPPIndexSymbol* pcFunction);
 	bool			IsSpecial(void);
 };
 

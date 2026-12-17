@@ -92,13 +92,8 @@ void CShadowedName::FindParameters(void)
 	pcIndex = mpcAnalysis->GetIndex();
 	for (i = 0; i < pcIndex->NumSymbols(); i++)
 	{
-		pcSymbol = pcIndex->GetSymbol(i);
-		if ((pcSymbol->meKind != CPPSK_Parameter) || (pcSymbol->mszKey.Text()[0] != '@'))
-		{
-			continue;
-		}
-		psDeclaration = pcSymbol->GetDeclaration();
-		if (!psDeclaration || (psDeclaration->iContainer < 0))
+		psDeclaration = CAnalysis::GetDefinitionParameter(pcIndex, i, &pcSymbol);
+		if (!psDeclaration)
 		{
 			continue;
 		}
@@ -106,7 +101,7 @@ void CShadowedName::FindParameters(void)
 		szKey.Append(psDeclaration->iContainer);
 		szKey.Append(':');
 		szKey.Append(CAnalysis::GetLocalName(pcSymbol));
-		mcParameters.Put(szKey.Text(), 1);
+		mcParameters.FindOrAddIndex(szKey.Text());
 		szKey.Kill();
 	}
 }
@@ -383,7 +378,7 @@ bool CShadowedName::IsParameter(int32 iToken)
 	CChars	szKey;
 	bool	bParameter;
 
-	iFunction = mcFunctions.Get(mpsBody->szName.Text(), -1);
+	iFunction = CAnalysis::GetInt(&mcFunctions, mpsBody->szName.Text(), -1);
 	if (iFunction < 0)
 	{
 		return false;
@@ -403,7 +398,7 @@ bool CShadowedName::IsParameter(int32 iToken)
 	szKey.Append(iFunction);
 	szKey.Append(':');
 	szKey.Append(Text(iToken));
-	bParameter = mcParameters.Get(szKey.Text(), 0) != 0;
+	bParameter = mcParameters.HasKey(szKey.Text());
 	szKey.Kill();
 	return bParameter;
 }

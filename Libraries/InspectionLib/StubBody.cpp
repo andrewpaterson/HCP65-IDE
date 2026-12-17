@@ -67,15 +67,15 @@ void CStubBody::Inspect(CAnalysis* pcAnalysis)
 //////////////////////////////////////////////////////////////////////////
 void CStubBody::InspectBody(void)
 {
-	int32		iSymbol;
-	CChars		szMessage;
+	CCPPIndexSymbol*	pcSymbol;
+	CChars				szMessage;
 
 	if (!Is(0, "{") || !((miTokens == 2) || ((miTokens == 5) && Is(1, "return") && IsLiteral(2) && !IsString(2) && Is(3, ";"))) || IsSpecial())
 	{
 		return;
 	}
-	iSymbol = mcFunctions.Get(mpsBody->szName.Text(), -1);
-	if ((iSymbol < 0) || IsShapeFixed(mpcAnalysis->GetIndex()->GetSymbol((size)iSymbol)))
+	pcSymbol = GetBodySymbol(&mcFunctions);
+	if ((pcSymbol == NULL) || CAnalysis::IsSignatureFixed(mpcAnalysis->GetIndex(), pcSymbol))
 	{
 		return;
 	}
@@ -120,37 +120,5 @@ bool CStubBody::IsSpecial(void)
 		return false;
 	}
 	return (memcmp(szName - 2 - uiLength, szName, uiLength) == 0) && ((szName - 2 - uiLength == szFull) || (szName[-3 - (int)uiLength] == ':'));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether something else decides the function's shape: it is virtual,
-// overrides or is overridden, or its address is taken.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CStubBody::IsShapeFixed(CCPPIndexSymbol* pcFunction)
-{
-	SCPPIndexLocation*	psLocation;
-	CArrayInt			aiOverrides;
-	bool				bOverrides;
-	size				i;
-
-	if (pcFunction->mbVirtual)
-	{
-		return true;
-	}
-	for (i = 0; i < pcFunction->NumLocations(); i++)
-	{
-		psLocation = pcFunction->GetLocation(i);
-		if ((psLocation->uiRole == CPPIR_Reference) && (psLocation->uiUsage != CPPUT_Call) && (psLocation->uiUsage != CPPUT_Documentation))
-		{
-			return true;
-		}
-	}
-	aiOverrides.Init();
-	bOverrides = mpcAnalysis->GetIndex()->FindOverrides(pcFunction, &aiOverrides);
-	aiOverrides.Kill();
-	return bOverrides;
 }
 

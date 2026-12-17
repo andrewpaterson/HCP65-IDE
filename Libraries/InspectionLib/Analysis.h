@@ -24,6 +24,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/MapStringInt.h"
+#include "BaseLib/HashMapString.h"
 #include "BaseLib/Atomic.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "Inspection.h"
@@ -137,6 +138,12 @@ public:
 	static	void					AppendPlace(const char* szFunction, const char* szFileName, int32 iLine, CChars* pszDest);
 	static	void					AppendOtherPlaces(size uiOthers, CChars* pszDest);
 	static	int						ComparePlaces(const char* szLeftFile, int32 iLeftLine, int32 iLeftColumn, const char* szRightFile, int32 iRightLine, int32 iRightColumn);
+	static	bool					IsSignatureFixed(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction);
+	static	SCPPIndexLocation*		GetDefinitionParameter(CCPPIndex* pcIndex, size uiSymbol, CCPPIndexSymbol** ppcSymbol);
+	static	int						CompareFilePlaces(uint32 uiLeftFile, int32 iLeftLine, int32 iLeftColumn, uint32 uiRightFile, int32 iRightLine, int32 iRightColumn);
+	static	int						CompareInts(int64 iLeft, int64 iRight);
+	template<class S>
+	static	int						CompareStructPlaces(S* psLeft, S* psRight);
 	static	SCPPIndexStatement*		FindInnermostStatement(SCPPIndexBody* psBody, int32 iToken);
 	static	bool					IsSameTokens(SCPPIndexBody* psBody, int32 iFirst, int32 iOtherFirst, int32 iLength);
 
@@ -151,7 +158,8 @@ public:
 	static	int						FindScopedSymbolIndex(CCPPIndex* pcIndex, const char* szScope, size uiScopeLength, const char* szName);
 	static	CCPPIndexSymbol*		FindDerivedClass(CCPPIndex* pcIndex, CCPPIndexSymbol* pcClass, const char* szName, int iDepth);
 	static	void					FindNamesInBodies(CCPPIndexBodies* pcBodies, int64 iFile, CMapStringInt* pcDest);
-	static	void					FindBodyFunctions(CCPPIndex* pcIndex, CMapStringInt* pcDest);
+	static	void					FindBodyFunctions(CCPPIndex* pcIndex, CHashMapString<int32>* pcDest);
+	static	int32					GetInt(CHashMapString<int32>* pcMap, const char* szKey, int32 iMissing);
 	static	bool					IsConditional(const char* szFileName, SCPPIndexBody* psBody);
 	static	int32					GetLastStatementLine(SCPPIndexBody* psBody);
 	static	bool					IsFieldName(const char* szName);
@@ -180,6 +188,19 @@ protected:
 			const char*				Shown(const char* szFileName, bool bRelative);
 	static	bool					IsIncludeGuard(CArrayChars* paszLines, size uiLine, bool bOutermost);
 };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two structs' places (their uiFile, iLine and iColumn) by
+// CompareFilePlaces: a sort's comparator's.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class S>
+int CAnalysis::CompareStructPlaces(S* psLeft, S* psRight)
+{
+	return CompareFilePlaces(psLeft->uiFile, psLeft->iLine, psLeft->iColumn, psRight->uiFile, psRight->iLine, psRight->iColumn);
+}
 
 
 #endif // __ANALYSIS_H__

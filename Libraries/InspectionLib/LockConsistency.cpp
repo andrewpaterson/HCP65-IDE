@@ -74,19 +74,7 @@ static int CompareLockConsistencyAccesses(const void* pvLeft, const void* pvRigh
 	{
 		return (psLeft->iField < psRight->iField) ? -1 : 1;
 	}
-	if (psLeft->uiFile != psRight->uiFile)
-	{
-		return (psLeft->uiFile < psRight->uiFile) ? -1 : 1;
-	}
-	if (psLeft->iLine != psRight->iLine)
-	{
-		return (psLeft->iLine < psRight->iLine) ? -1 : 1;
-	}
-	if (psLeft->iColumn != psRight->iColumn)
-	{
-		return (psLeft->iColumn < psRight->iColumn) ? -1 : 1;
-	}
-	return 0;
+	return CAnalysis::CompareStructPlaces(psLeft, psRight);
 }
 
 

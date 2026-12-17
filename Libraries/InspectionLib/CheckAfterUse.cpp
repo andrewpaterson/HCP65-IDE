@@ -166,18 +166,15 @@ int32 CCheckAfterUse::FindLaterTest(SCPPIndexStatement* psStatement, int32 iPoin
 // (SafeKill sets it to NULL).
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: both walk the local's places (FindLocal); what each tests at one is its own, unlike IsNullTest's.
 bool CCheckAfterUse::IsChanged(int32 iFirst, int32 iLast, const char* szPointer)
 {
 	int32		i;
 	int32		iOpen;
 	const char*	szCall;
 
-	for (i = iFirst; i <= iLast; i++)
+	for (i = FindLocal(iFirst, iLast, szPointer); i >= 0; i = FindLocal(i + 1, iLast, szPointer))
 	{
-		if (!IsLocal(i) || (StringCompare(Text(i), szPointer) != 0))
-		{
-			continue;
-		}
 		if (Is(i + 1, "=") || Is(i + 1, "++") || Is(i + 1, "--") || Is(i + 1, "+=") || Is(i + 1, "-=") || Is(i - 1, "&") || Is(i - 1, "++") || Is(i - 1, "--"))
 		{
 			return true;
@@ -203,16 +200,13 @@ bool CCheckAfterUse::IsChanged(int32 iFirst, int32 iLast, const char* szPointer)
 // nullptr or 0.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: both walk the local's places (FindLocal); what each tests at one is its own, unlike IsChanged's.
 bool CCheckAfterUse::IsNullTest(int32 iFirst, int32 iLast, const char* szPointer)
 {
 	int32	i;
 
-	for (i = iFirst; i <= iLast; i++)
+	for (i = FindLocal(iFirst, iLast, szPointer); i >= 0; i = FindLocal(i + 1, iLast, szPointer))
 	{
-		if (!IsLocal(i) || (StringCompare(Text(i), szPointer) != 0))
-		{
-			continue;
-		}
 		if (((Is(i - 1, "(") && !IsName(i - 2) && !Is(i - 2, ")") && !Is(i - 2, ">") && !Is(i - 2, "]")) || Is(i - 1, "!") || Is(i - 1, "&&") || Is(i - 1, "||")) && (Is(i + 1, ")") || Is(i + 1, "&&") || Is(i + 1, "||")))
 		{
 			return true;
@@ -239,9 +233,9 @@ bool CCheckAfterUse::IsSetNull(int32 iFirst, int32 iLast, const char* szPointer)
 {
 	int32	i;
 
-	for (i = iFirst; i < iLast; i++)
+	for (i = FindLocal(iFirst, iLast - 1, szPointer); i >= 0; i = FindLocal(i + 1, iLast - 1, szPointer))
 	{
-		if (IsLocal(i) && (StringCompare(Text(i), szPointer) == 0) && Is(i + 1, "=") && IsNull(i + 2))
+		if (Is(i + 1, "=") && IsNull(i + 2))
 		{
 			return true;
 		}

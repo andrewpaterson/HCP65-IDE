@@ -21,11 +21,13 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __BODY_PATTERN_H__
 #define __BODY_PATTERN_H__
 #include "BaseLib/Chars.h"
+#include "BaseLib/HashMapString.h"
 #include "CppCompilerLib/CPPIndexBodies.h"
 #include "Inspection.h"
 
 
 class CAnalysis;
+class CCPPIndexSymbol;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
@@ -50,35 +52,38 @@ protected:
 	virtual void	InspectBody(void);
 	virtual void	InspectToken(int32 iToken);
 
-	const char*		Text(int32 iToken);
-	bool			Is(int32 iToken, const char* szText);
-	bool			IsName(int32 iToken);
-	bool			IsLocal(int32 iToken);
-	bool			IsLiteral(int32 iToken);
-	bool			IsNumber(int32 iToken, const char* szText);
-	bool			IsNumberKind(int32 iToken);
-	bool			IsString(int32 iToken);
-	static bool		IsCapitals(const char* szText);
-	bool			IsCall(int32 iToken, const char* szName);
-	bool			IsOperandEnd(int32 iToken);
-	bool			IsCastClose(int32 iClose);
-	int32			SkipCasts(int32 iFirst);
-	int32			GetRank(int32 iToken);
-	int32			FindClose(int32 iOpen);
-	int32			FindOpen(int32 iClose);
-	int32			FindMatch(int32 iFrom, int32 iStep);
-	int32			FindOperandStart(int32 iLast);
-	int32			FindOperandEnd(int32 iFirst);
-	int32			FindArgument(int32 iOpen, int32 iArgument, int32* piLast);
-	int32			FindArgumentClose(int32 iToken);
-	bool			IsSame(int32 iFirst, int32 iLast, int32 iOtherFirst, int32 iOtherLast);
-	bool			Mentions(int32 iFirst, int32 iLast, const char* szText);
-	void			AppendTokens(CChars* pszDest, int32 iFirst, int32 iLast);
-	void			Report(int32 iToken, const char* szMessage);
-	void			ReportBody(const char* szMessage);
-	const char*		GetFunctionName(void);
-	bool			IsStatementStart(int32 iToken);
-	int32			FindStatementEnd(int32 iFirst);
+	const char*			Text(int32 iToken);
+	bool				Is(int32 iToken, const char* szText);
+	bool				IsName(int32 iToken);
+	bool				IsLocal(int32 iToken);
+	bool				IsLiteral(int32 iToken);
+	bool				IsNumber(int32 iToken, const char* szText);
+	bool				IsNumberKind(int32 iToken);
+	bool				IsString(int32 iToken);
+	static bool			IsCapitals(const char* szText);
+	bool				IsCall(int32 iToken, const char* szName);
+	bool				IsOperandEnd(int32 iToken);
+	bool				IsCastClose(int32 iClose);
+	int32				SkipCasts(int32 iFirst);
+	int32				GetRank(int32 iToken);
+	int32				FindClose(int32 iOpen);
+	int32				FindOpen(int32 iClose);
+	int32				FindMatch(int32 iFrom, int32 iStep);
+	int32				FindOperandStart(int32 iLast);
+	int32				FindOperandEnd(int32 iFirst);
+	bool				FindOperands(int32 iOperator, int32* piLeft, int32* piRight);
+	int32				FindArgument(int32 iOpen, int32 iArgument, int32* piLast);
+	int32				FindArgumentClose(int32 iToken);
+	bool				IsSame(int32 iFirst, int32 iLast, int32 iOtherFirst, int32 iOtherLast);
+	bool				Mentions(int32 iFirst, int32 iLast, const char* szText);
+	void				AppendTokens(CChars* pszDest, int32 iFirst, int32 iLast);
+	void				Report(int32 iToken, const char* szMessage);
+	void				ReportBody(const char* szMessage);
+	const char*			GetFunctionName(void);
+	CCPPIndexSymbol*	GetBodySymbol(CHashMapString<int32>* pcFunctions);
+	int32				FindLocal(int32 iFrom, int32 iLast, const char* szName);
+	bool				IsStatementStart(int32 iToken);
+	int32				FindStatementEnd(int32 iFirst);
 };
 
 

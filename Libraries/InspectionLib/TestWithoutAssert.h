@@ -21,7 +21,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __TEST_WITHOUT_ASSERT_H__
 #define __TEST_WITHOUT_ASSERT_H__
 #include "BaseLib/ArrayInt.h"
-#include "BaseLib/MapStringInt.h"
+#include "BaseLib/HashMapString.h"
+#include "BaseLib/HashSetString.h"
 #include "BodyPattern.h"
 
 
@@ -37,9 +38,9 @@ public:
 	EInspectionTier	GetTier(void) override;
 
 protected:
-	CMapStringInt	mcAsserting;	//The tests' functions that assert, by name.
-	CMapStringInt	mcFunctions;	//Each function by its name (FindBodyFunctions).
-	CMapStringInt	mcTests;		//The functions a suite's runner calls (FindTests).
+	CHashSetString<>		mcAsserting;	//The tests' functions that assert, by name.
+	CHashMapString<int32>	mcFunctions;	//Each function by its name (FindBodyFunctions).
+	CHashSetString<>		mcTests;		//The functions a suite's runner calls (FindTests).
 	
 	bool			IsForTests(void) override;
 	void			Inspect(CAnalysis* pcAnalysis) override;

@@ -1389,13 +1389,14 @@ bool CAnalysis::IsNamedElsewhere(CCPPIndexBodies* pcBodies, CMapStringInt* pcNam
 // or -1 when several functions have it (overloads).
 //
 //////////////////////////////////////////////////////////////////////////
-void CAnalysis::FindBodyFunctions(CCPPIndex* pcIndex, CMapStringInt* pcDest)
+void CAnalysis::FindBodyFunctions(CCPPIndex* pcIndex, CHashMapString<int32>* pcDest)
 {
 	CCPPIndexSymbol*	pcSymbol;
 	const char*			szKey;
 	size				uiOpen;
 	CChars				szName;
-	int32				iFound;
+	int32*				piFound;
+	int32				iSymbol;
 	size				i;
 
 	for (i = 0; i < pcIndex->NumSymbols(); i++)
@@ -1408,17 +1409,33 @@ void CAnalysis::FindBodyFunctions(CCPPIndex* pcIndex, CMapStringInt* pcDest)
 		szKey = pcSymbol->mszKey.Text();
 		FindFunctionName(szKey, &uiOpen);
 		szName.Init(szKey, 0, uiOpen);
-		iFound = pcDest->Get(szName.Text(), -2);
-		if (iFound == -2)
+		iSymbol = (int32)i;
+		piFound = pcDest->Get(szName.Text());
+		if (piFound == NULL)
 		{
-			pcDest->Put(szName.Text(), (int32)i);
+			pcDest->Put(szName.Text(), &iSymbol);
 		}
-		else if (iFound != (int32)i)
+		else if (*piFound != iSymbol)
 		{
-			pcDest->Put(szName.Text(), -1);
+			*piFound = -1;
 		}
 		szName.Kill();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The value of the key, or iMissing when the map hasn't it (as
+// CMapStringInt::Get's default).
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CAnalysis::GetInt(CHashMapString<int32>* pcMap, const char* szKey, int32 iMissing)
+{
+	int32*	piValue;
+
+	piValue = pcMap->Get(szKey);
+	return (piValue != NULL) ? *piValue : iMissing;
 }
 
 
@@ -2535,6 +2552,96 @@ int CAnalysis::ComparePlaces(const char* szLeftFile, int32 iLeftLine, int32 iLef
 	if (iCompare != 0)
 	{
 		return iCompare;
+	}
+	return CompareFilePlaces(0, iLeftLine, iLeftColumn, 0, iRightLine, iRightColumn);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether something else sets pcFunction's parameters: it is virtual or
+// overrides or is overridden, its address is taken (a reference that
+// isn't a call: a function pointer's type is its signature), or it is
+// main.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsSignatureFixed(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction)
+{
+	SCPPIndexLocation*	psLocation;
+	CArrayInt			aiOverrides;
+	bool				bOverrides;
+	size				i;
+
+	if (pcFunction->mbVirtual || pcFunction->mszKey.StartsWith("main("))
+	{
+		return true;
+	}
+	for (i = 0; i < pcFunction->NumLocations(); i++)
+	{
+		psLocation = pcFunction->GetLocation(i);
+		if ((psLocation->uiRole == CPPIR_Reference) && (psLocation->uiUsage != CPPUT_Call) && (psLocation->uiUsage != CPPUT_Documentation))
+		{
+			return true;
+		}
+	}
+	aiOverrides.Init();
+	bOverrides = pcIndex->FindOverrides(pcFunction, &aiOverrides);
+	aiOverrides.Kill();
+	return bOverrides;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index's symbol uiSymbol, in ppcSymbol, and if it is a parameter of a
+// function's definition (its key starts '@') its declaration, which has its
+// function as its container; NULL for any other symbol, and for a
+// declaration's parameters, which have no function.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPIndexLocation* CAnalysis::GetDefinitionParameter(CCPPIndex* pcIndex, size uiSymbol, CCPPIndexSymbol** ppcSymbol)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psDeclaration;
+
+	pcSymbol = pcIndex->GetSymbol(uiSymbol);
+	*ppcSymbol = pcSymbol;
+	if ((pcSymbol->meKind != CPPSK_Parameter) || (pcSymbol->mszKey.Text()[0] != '@'))
+	{
+		return NULL;
+	}
+	psDeclaration = pcSymbol->GetDeclaration();
+	return ((psDeclaration != NULL) && (psDeclaration->iContainer >= 0)) ? psDeclaration : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// -1, 0 or 1 as iLeft is less than, the same as or more than iRight: a
+// comparator's step.
+//
+//////////////////////////////////////////////////////////////////////////
+int CAnalysis::CompareInts(int64 iLeft, int64 iRight)
+{
+	if (iLeft != iRight)
+	{
+		return (iLeft < iRight) ? -1 : 1;
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Places in order of the index's file, line and column: where only
+// grouping and an order that doesn't change matter, not the files' names'.
+//
+//////////////////////////////////////////////////////////////////////////
+int CAnalysis::CompareFilePlaces(uint32 uiLeftFile, int32 iLeftLine, int32 iLeftColumn, uint32 uiRightFile, int32 iRightLine, int32 iRightColumn)
+{
+	if (uiLeftFile != uiRightFile)
+	{
+		return (uiLeftFile < uiRightFile) ? -1 : 1;
 	}
 	if (iLeftLine != iRightLine)
 	{

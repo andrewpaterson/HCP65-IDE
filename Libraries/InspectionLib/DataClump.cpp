@@ -223,13 +223,8 @@ void CDataClump::FindParameters(CArrayDataClumpParameters* pasDest)
 
 	for (i = 0; i < mpcIndex->NumSymbols(); i++)
 	{
-		pcSymbol = mpcIndex->GetSymbol(i);
-		if ((pcSymbol->meKind != CPPSK_Parameter) || (pcSymbol->mszKey.Text()[0] != '@'))
-		{
-			continue;
-		}
-		psDeclaration = pcSymbol->GetDeclaration();
-		if (!psDeclaration || (psDeclaration->iContainer < 0) || (psDeclaration->uiFlags & CPPIF_MACRO) || !mpcAnalysis->IsAnalysed(mpcIndex->GetFileName(psDeclaration->uiFile)))
+		psDeclaration = CAnalysis::GetDefinitionParameter(mpcIndex, i, &pcSymbol);
+		if (!psDeclaration || (psDeclaration->uiFlags & CPPIF_MACRO) || !mpcAnalysis->IsAnalysed(mpcIndex->GetFileName(psDeclaration->uiFile)))
 		{
 			continue;
 		}

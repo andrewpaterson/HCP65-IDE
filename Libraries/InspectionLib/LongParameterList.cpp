@@ -304,13 +304,8 @@ void CLongParameterList::FindNames(CCPPIndex* pcIndex, CArrayLongParameterLists*
 	}
 	for (i = 0; i < pcIndex->NumSymbols(); i++)
 	{
-		pcSymbol = pcIndex->GetSymbol(i);
-		if ((pcSymbol->meKind != CPPSK_Parameter) || (pcSymbol->mszKey.Text()[0] != '@'))
-		{
-			continue;
-		}
-		psDeclaration = pcSymbol->GetDeclaration();
-		if (!psDeclaration || (psDeclaration->iContainer < 0))
+		psDeclaration = CAnalysis::GetDefinitionParameter(pcIndex, i, &pcSymbol);
+		if (!psDeclaration)
 		{
 			continue;
 		}

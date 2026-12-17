@@ -1436,8 +1436,8 @@ TestInspectionLib: code each check must flag and code like it that it must not),
       SizeofPointer 0 over the two solutions, every one read real (the three slips are bugs: Vec4's w = w,
       RedirectPrintf's bInSpecifier || bInSpecifier, TextParser's suffix branches).  Then the other nine, all Review:
       StubBody 30 (about 12 placeholders), RedundantCondition 1 (a bug: CImage's colour order tests one condition
-      three times), CheckAfterUse 1, TestWithoutAssert 1, ShadowedName, IntegerDivisionToFloat, UnnecessaryCast,
-      SwappedArguments and TautologicalAssert 0.  Step 10 is done.
+      three times), TestWithoutAssert 1, CheckAfterUse, ShadowedName, IntegerDivisionToFloat, UnnecessaryCast,
+      SwappedArguments and TautologicalAssert 0.  The four bugs fixed in CommonLibraries a33eebcb0.  Step 10 is done.
   11. B2's 16 bit findings in the command (CCL work; SemanticLayerPlan, once in the way, finished 2026-12-06).
   12. B3, as question 2 is answered.
   13. Step 0c's checks (2026-12-17), in its order a to d: what a read of the HCP65 emulator found and the command

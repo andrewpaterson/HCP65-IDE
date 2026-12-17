@@ -153,13 +153,8 @@ void CUnusedParameter::FindParameters(CAnalysis* pcAnalysis, CArrayParameterPlac
 	pcIndex = pcAnalysis->GetIndex();
 	for (i = 0; i < pcIndex->NumSymbols(); i++)
 	{
-		pcSymbol = pcIndex->GetSymbol(i);
-		if ((pcSymbol->meKind != CPPSK_Parameter) || (pcSymbol->mszKey.Text()[0] != '@'))
-		{
-			continue;
-		}
-		psDeclaration = pcSymbol->GetDeclaration();
-		if (!psDeclaration || (psDeclaration->iContainer < 0))
+		psDeclaration = CAnalysis::GetDefinitionParameter(pcIndex, i, &pcSymbol);
+		if (!psDeclaration)
 		{
 			continue;
 		}
@@ -174,7 +169,7 @@ void CUnusedParameter::FindParameters(CAnalysis* pcAnalysis, CArrayParameterPlac
 		psParameter->iLine = psDeclaration->iLine;
 		psParameter->iColumn = psDeclaration->iColumn;
 		psParameter->iPosition = 0;
-		psParameter->bCandidate = !(psDeclaration->uiFlags & CPPIF_MACRO) && pcAnalysis->IsAnalysed(pcIndex->GetFileName(psDeclaration->uiFile)) && (CAnalysis::GetUses(pcSymbol, -1) == 0) && !IsInFunctionType(pcSymbol, pcFunction) && !IsSignatureFixed(pcIndex, pcFunction);
+		psParameter->bCandidate = !(psDeclaration->uiFlags & CPPIF_MACRO) && pcAnalysis->IsAnalysed(pcIndex->GetFileName(psDeclaration->uiFile)) && (CAnalysis::GetUses(pcSymbol, -1) == 0) && !IsInFunctionType(pcSymbol, pcFunction) && !CAnalysis::IsSignatureFixed(pcIndex, pcFunction);
 	}
 	pasDest->TimSort(CompareParameterPlaces);
 
@@ -340,39 +335,5 @@ bool CUnusedParameter::IsInFunctionType(CCPPIndexSymbol* pcParameter, CCPPIndexS
 		}
 	}
 	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether something else sets pcFunction's parameters: it is virtual or
-// overrides or is overridden, its address is taken (a reference that
-// isn't a call: a function pointer's type is its signature), or it is
-// main.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CUnusedParameter::IsSignatureFixed(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction)
-{
-	SCPPIndexLocation*	psLocation;
-	CArrayInt			aiOverrides;
-	bool				bOverrides;
-	size				i;
-
-	if (pcFunction->mbVirtual || pcFunction->mszKey.StartsWith("main("))
-	{
-		return true;
-	}
-	for (i = 0; i < pcFunction->NumLocations(); i++)
-	{
-		psLocation = pcFunction->GetLocation(i);
-		if ((psLocation->uiRole == CPPIR_Reference) && (psLocation->uiUsage != CPPUT_Call) && (psLocation->uiUsage != CPPUT_Documentation))
-		{
-			return true;
-		}
-	}
-	aiOverrides.Init();
-	bOverrides = pcIndex->FindOverrides(pcFunction, &aiOverrides);
-	aiOverrides.Kill();
-	return bOverrides;
 }
 

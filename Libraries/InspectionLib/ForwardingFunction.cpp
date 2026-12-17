@@ -55,21 +55,21 @@ EInspectionTier CForwardingFunction::GetTier(void)
 //////////////////////////////////////////////////////////////////////////
 void CForwardingFunction::Inspect(CAnalysis* pcAnalysis)
 {
-	CCPPIndex*			pcIndex;
-	CCPPIndexBodies*	pcBodies;
-	SCPPIndexBody*		psBody;
-	CCPPIndexSymbol*	pcFunction;
-	CCPPIndexSymbol*	pcCaller;
-	CMapStringInt		cFunctions;
-	CMapStringInt		cNamed;
-	size				i;
-	int32				iFunction;
-	int32				iCaller;
-	size				uiOpen;
-	size				uiParameters;
-	const char*			szFileName;
-	CChars				szCallee;
-	CChars				szMessage;
+	CCPPIndex*				pcIndex;
+	CCPPIndexBodies*		pcBodies;
+	SCPPIndexBody*			psBody;
+	CCPPIndexSymbol*		pcFunction;
+	CCPPIndexSymbol*		pcCaller;
+	CHashMapString<int32>	cFunctions;
+	CMapStringInt			cNamed;
+	size					i;
+	int32					iFunction;
+	int32					iCaller;
+	size					uiOpen;
+	size					uiParameters;
+	const char*				szFileName;
+	CChars					szCallee;
+	CChars					szMessage;
 
 	pcIndex = pcAnalysis->GetIndex();
 	pcBodies = pcIndex->GetBodies();
@@ -85,7 +85,7 @@ void CForwardingFunction::Inspect(CAnalysis* pcAnalysis)
 		{
 			continue;
 		}
-		iFunction = cFunctions.Get(psBody->szName.Text(), -1);
+		iFunction = CAnalysis::GetInt(&cFunctions, psBody->szName.Text(), -1);
 		if (iFunction < 0)
 		{
 			continue;
