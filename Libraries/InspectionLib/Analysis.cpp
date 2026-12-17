@@ -845,6 +845,7 @@ SInspectionFinding* CAnalysis::AddFinding(CInspection* pcInspection, const char*
 	psFinding->eFix = eFix;
 	psFinding->szSymbol.Init(szSymbol ? szSymbol : "");
 	psFinding->iParameter = iParameter;
+	psFinding->szNewName.Init();
 	psFinding->iPairFile = -1;
 	psFinding->iPairLine = 0;
 	psFinding->iPairColumn = 0;
@@ -888,7 +889,8 @@ void CAnalysis::Suppress(void)
 			}
 			psFinding->szFile.Kill();
 			psFinding->szMessage.Kill();
-			masFindings.Get(i)->szSymbol.Kill();
+			psFinding->szSymbol.Kill();
+			psFinding->szNewName.Kill();
 			masFindings.RemoveAt(i, true);
 		}
 		else

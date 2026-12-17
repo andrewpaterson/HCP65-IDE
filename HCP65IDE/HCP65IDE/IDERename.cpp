@@ -279,6 +279,7 @@ void CIDERename::Init(CIDEContent* pcContent)
 	mabComments[1] = true;
 	mabText[1] = true;
 	mbFiles = true;
+	mbScopeComments = false;
 	maszClassFiles.Init();
 	PostInit();
 }
@@ -299,6 +300,7 @@ void CIDERename::Class(void)
 	M_Pointer(mpFilesBox);
 	U_Unknown(CArrayChars, maszClassFiles);
 	U_Bool(mbFiles);
+	U_Bool(mbScopeComments);
 	U_Unknown(SIDERenameTarget, msRenameTarget);
 	U_BoolArray(mabComments, 2);
 	U_BoolArray(mabText, 2);
@@ -315,6 +317,258 @@ void CIDERename::Free(void)
 {
 	maszClassFiles.Kill();
 	msRenameTarget.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The target is a function's parameter: the index names a parameter at
+// its first place.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDERename::IsParameterTarget(SIDERenameTarget* psTarget)
+{
+	SIDELocation*	psLocation;
+	ECPPSymbolKind	eKind;
+
+	if (psTarget->asLocations.NumElements() == 0)
+	{
+		return false;
+	}
+	psLocation = psTarget->asLocations.Get(0);
+	return mpcContent->GetCodeModel()->FindSymbolKindAt(psLocation->szFileName.Text(), psLocation->iLine, psLocation->iColumn, &eKind) && (eKind == CPPSK_Parameter);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A parameter's name in the comments and strings of its function's own
+// text, added to pasPlaces: each declaration and definition its places
+// are in, from the comment lines above it to its body's } (or, for a
+// declaration, to the end of its line).  Its files' editors are open
+// (RenameSymbol opened them for its places).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDERename::SearchScopeComments(SIDERenameTarget* psTarget, CArrayChars* paszFiles, CArrayIDEPlaces* pasPlaces)
+{
+	SIDELocation*				psLocation;
+	Ptr<CTextArea>				pEditor;
+	const char*					szText;
+	size						uiLength;
+	size						uiFile;
+	size						uiAt;
+	size						uiStart;
+	size						uiEnd;
+	size						i;
+	size						j;
+	SIDELineCounter				sLines;
+	CArrayIDENameOccurrences	asFound;
+	SIDEPlace*					psPlace;
+	CArrayInt					aiDone;
+
+	aiDone.Init();
+	for (i = 0; i < psTarget->asLocations.NumElements(); i++)
+	{
+		psLocation = psTarget->asLocations.Get(i);
+		uiFile = mpcContent->GetDocuments()->FindEditedFile(paszFiles, psLocation->szFileName.Text());
+		pEditor = mpcContent->GetDocuments()->FindTab(paszFiles->GetText(uiFile))->GetEditor();
+		szText = pEditor->GetText();
+		uiLength = strlen(szText);
+		uiAt = pEditor->GetLineStart((size)psLocation->iLine) + (size)psLocation->iColumn;
+
+		//A place inside a range already searched is done.
+		for (j = 0; j < aiDone.NumElements(); j += 3)
+		{
+			if ((aiDone.GetValue(j) == (int)uiFile) && ((size)aiDone.GetValue(j + 1) <= uiAt) && (uiAt < (size)aiDone.GetValue(j + 2)))
+			{
+				break;
+			}
+		}
+		if (j < aiDone.NumElements())
+		{
+			continue;
+		}
+
+		uiStart = FindIDECommentsAbove(szText, pEditor->GetLineStart((size)psLocation->iLine));
+		uiEnd = FindIDEFunctionEnd(szText, uiLength, uiAt);
+		aiDone.Add((int)uiFile);
+		aiDone.Add((int)uiStart);
+		aiDone.Add((int)uiEnd);
+
+		asFound.Init();
+		sLines.Init(&szText[uiStart]);
+		FindIDECppOccurrences(&szText[uiStart], uiEnd - uiStart, psTarget->szName.Text(), false, true, &sLines, &asFound);
+		for (j = 0; j < asFound.NumElements(); j++)
+		{
+			if (asFound.Get(j)->bComment)
+			{
+				psPlace = pasPlaces->Add();
+				psPlace->uiFile = uiFile;
+				psPlace->uiStart = uiStart + asFound.Get(j)->uiStart;
+				psPlace->uiKind = IRP_Comment;
+			}
+		}
+		asFound.Kill();
+	}
+	aiDone.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Renames what is at the caret to szNewName as a finding's fix does:
+// without the dialog, a parameter's comments in its function renamed
+// too (SearchScopeComments).  False, the status line saying why, if it
+// can't be.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDERename::RenameAtCaret(const char* szNewName)
+{
+	SIDERenameTarget	sTarget;
+	const char*			szProblem;
+	CChars				szMessage;
+	bool				bResult;
+
+	bResult = false;
+	sTarget.Init();
+	szMessage.Init();
+	if (!FindRenameTarget(&sTarget))
+	{
+		mpcContent->ShowStatus("Nothing to rename at the caret.");
+	}
+	else if (!sTarget.bRenamable)
+	{
+		AppendIDECannot(&szMessage, "rename ", sTarget.szName.Text(), sTarget.szWhyNot.Text());
+		mpcContent->ShowStatus(szMessage.Text());
+	}
+	else
+	{
+		szProblem = FindNameProblem(&sTarget, szNewName);
+		if (szProblem != NULL)
+		{
+			szMessage.Append(sTarget.szName)->Append(" can't be renamed ")->Append(szNewName)->Append(": ")->Append(szProblem);
+			mpcContent->ShowStatus(szMessage.Text());
+		}
+		else
+		{
+			mbScopeComments = true;
+			bResult = RenameSymbol(&sTarget, szNewName);
+			mbScopeComments = false;
+		}
+	}
+	szMessage.Kill();
+	sTarget.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the comment lines just above the line starting at uiLineStart
+// start (each line's first text "//"): uiLineStart if there are none.
+//
+//////////////////////////////////////////////////////////////////////////
+size FindIDECommentsAbove(const char* szText, size uiLineStart)
+{
+	size	uiStart;
+	size	uiPrevious;
+	size	i;
+
+	uiStart = uiLineStart;
+	while (uiStart > 0)
+	{
+		uiPrevious = uiStart - 1;
+		while ((uiPrevious > 0) && (szText[uiPrevious - 1] != '\n'))
+		{
+			uiPrevious--;
+		}
+		for (i = uiPrevious; (szText[i] == ' ') || (szText[i] == '\t'); i++)
+		{
+		}
+		if ((szText[i] != '/') || (szText[i + 1] != '/'))
+		{
+			break;
+		}
+		uiStart = uiPrevious;
+	}
+	return uiStart;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The end of the declaration or definition whose parameter list uiAt is
+// in: past its body's } (braces in comments, strings and characters not
+// counted), or the end of its line if a ; comes first.  The text's end
+// if neither does.
+//
+//////////////////////////////////////////////////////////////////////////
+size FindIDEFunctionEnd(const char* szText, size uiLength, size uiAt)
+{
+	size	i;
+	int		iParentheses;
+	int		iBraces;
+	char	cQuote;
+
+	iParentheses = 1;
+	iBraces = 0;
+	for (i = uiAt; i < uiLength; i++)
+	{
+		if ((szText[i] == '/') && (szText[i + 1] == '/'))
+		{
+			while ((i < uiLength) && (szText[i] != '\n'))
+			{
+				i++;
+			}
+		}
+		else if ((szText[i] == '/') && (szText[i + 1] == '*'))
+		{
+			for (i += 2; (i + 1 < uiLength) && !((szText[i] == '*') && (szText[i + 1] == '/')); i++)
+			{
+			}
+			i++;
+		}
+		else if ((szText[i] == '"') || (szText[i] == '\''))
+		{
+			cQuote = szText[i];
+			for (i++; (i < uiLength) && (szText[i] != cQuote) && (szText[i] != '\n'); i++)
+			{
+				if (szText[i] == '\\')
+				{
+					i++;
+				}
+			}
+		}
+		else if (szText[i] == '(')
+		{
+			iParentheses++;
+		}
+		else if (szText[i] == ')')
+		{
+			iParentheses--;
+		}
+		else if ((szText[i] == ';') && (iParentheses <= 0) && (iBraces == 0))
+		{
+			while ((i < uiLength) && (szText[i] != '\n'))
+			{
+				i++;
+			}
+			return i;
+		}
+		else if ((szText[i] == '{') && (iParentheses <= 0))
+		{
+			iBraces++;
+		}
+		else if ((szText[i] == '}') && (iParentheses <= 0))
+		{
+			iBraces--;
+			if (iBraces == 0)
+			{
+				return i + 1;
+			}
+		}
+	}
+	return uiLength;
 }
 
 
@@ -815,10 +1069,19 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 		psPlace->uiKind = IRP_Index;
 	}
 
-	//IntelliJ's searches in comments and strings, and for text occurrences.
-	bComments = mabComments[psTarget->bType];
+	//IntelliJ's searches in comments and strings, and for text occurrences.  A parameter's are its function's own, as
+	//IntelliJ searches a local's use scope: its comments and strings, and no text occurrences.
+	bComments = mbScopeComments || mabComments[psTarget->bType];
 	bText = mabText[psTarget->bType];
-	if (bChanged && (bComments || bText))
+	if (bChanged && IsParameterTarget(psTarget))
+	{
+		bText = false;
+		if (bComments)
+		{
+			SearchScopeComments(psTarget, &aszFiles, &asPlaces);
+		}
+	}
+	else if (bChanged && (bComments || bText))
 	{
 		bChanged = SearchRenameFiles(psTarget->szName.Text(), bComments, bText, psTarget->uiAssembly == IAR_Type, &aszFiles, &asPlaces, &szChanged);
 	}

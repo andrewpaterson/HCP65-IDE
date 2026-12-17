@@ -148,6 +148,7 @@ line in the Build tab and press **Alt+Enter**, or right-click the line and choos
 | UnusedResult | Change Signature with `void` returned, made at once. |
 | InconsistentDeclarationParameterName | [Unify Parameter Names](refactoring/change-signature.md). |
 | IncludeHygiene (an `#include` to remove) | [Optimise #includes](refactoring/includes.md) of the file: all of its `#include`s, not that one alone. |
+| MemberPrefix, ParameterPrefix | [Rename](refactoring/rename.md) to the name the message gives, made at once.  A parameter's name in the comments above its function and in its body is renamed too. |
 
 A change that something stands in the way of shows Problems Detected first, as the refactoring does.  The other
 checks' findings take a person, and Apply Fix is dim on them; so is a field or private member that is written but
@@ -157,6 +158,11 @@ The fix is made where the function or field is now, not at the line the finding 
 another without running Analyse again: an earlier fix that moved the lines, or took a parameter out of the same
 function, doesn't matter.  A finding whose fix has been applied has none left.  If what it named is gone or
 changed, the status line says so.
+
+To apply every fix of one check, right-click one of its findings and choose **Fix All of This Check** (IntelliJ's
+"Fix all problems" of an inspection).  The fixes are made one after another, each once the index has the last one's
+edit; the status line then says how many were made, and a finding whose fix couldn't be made (a name something
+else already has) keeps it.
 
 The findings belong to the configuration Analyse ran in.  After you choose another configuration their fixes are
 refused, and the status line asks you to run Analyse again: what nothing uses in one configuration may be used in

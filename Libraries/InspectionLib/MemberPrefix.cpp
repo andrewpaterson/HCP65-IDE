@@ -707,9 +707,10 @@ bool CMemberPrefix::IsHouseClassName(const char* szKey)
 //////////////////////////////////////////////////////////////////////////
 void CMemberPrefix::Report(CCPPIndexSymbol* pcField, const char* szSubject, SCPPIndexLocation* psPlace, SMemberDeclaration* psDeclaration, const char* szMark, const char* szPrefix, const char* szForm)
 {
-	CChars		szMessage;
-	const char*	szName;
-	int			i;
+	CChars				szMessage;
+	const char*			szName;
+	int					i;
+	SInspectionFinding*	psFinding;
 
 	szName = CAnalysis::GetLocalName(pcField);
 	szMessage.Init(szSubject);
@@ -725,7 +726,14 @@ void CMemberPrefix::Report(CCPPIndexSymbol* pcField, const char* szSubject, SCPP
 		szMessage.Append("[]");
 	}
 	szMessage.AppendList(", so its prefix is ", szForm, ", not ", szPrefix, ".  Rename it ", szMark, szForm, &szName[strlen(szMark) + strlen(szPrefix)], ".", NULL);
-	mpcAnalysis->AddPlaceFinding(this, psPlace, szMessage.Text());
+	psFinding = mpcAnalysis->AddPlaceFinding(this, psPlace, szMessage.Text());
+	if (psFinding != NULL)
+	{
+		//Its fix is Rename, to the name the message gives.
+		psFinding->eFix = IF_Rename;
+		psFinding->szSymbol.Set(pcField->mszKey);
+		psFinding->szNewName.AppendList(szMark, szForm, &szName[strlen(szMark) + strlen(szPrefix)], NULL);
+	}
 	szMessage.Kill();
 }
 

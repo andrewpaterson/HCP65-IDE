@@ -2577,6 +2577,40 @@ void CIDEScript::EditPrintfixes(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// fixall:<check>: Fix All of the check's findings of the last Analyse
+// Solution, one after another (the fixed step waits for the last).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditFixall(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetBuilding()->GetFixes()->ApplyAll(szArgument);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printnotfixed: the edits saved (as renamesearch's s says), then the
+// fixes the last Fix All couldn't make, as "Not fixed: 1" then each
+// one's name and why.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditPrintnotfixed(const char*, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEFindingFixes>	pFixes;
+	size					i;
+
+	SaveScriptedEdits();
+	pFixes = mpcContent->GetBuilding()->GetFixes();
+	printf("Not fixed: %u\n", (unsigned)pFixes->NumNotFixed());
+	for (i = 0; i < pFixes->NumNotFixed(); i++)
+	{
+		printf("  %s\n", pFixes->GetNotFixed(i));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // safedelete: what is at the caret deleted, if nothing uses it.
 //
 //////////////////////////////////////////////////////////////////////////

@@ -60,7 +60,9 @@ labels are counted as its function's, which refuses a name only a lambda's own l
 edit per file ([`CTextArea::ReplaceRanges`]) and one undo across them all.  It first checks each place still reads
 the old name.  Rename's searches, IntelliJ's two ticks, add places the index doesn't have:
 
-- **comments and strings**: the old name as a word in them;
+- **comments and strings**: the old name as a word in them; for a parameter, only in its own function's text (the
+  comment lines above each declaration and definition, and the body: [`CIDERename::SearchScopeComments`]), as
+  IntelliJ searches a local's use scope, and with no text occurrences;
 - **text occurrences**: the name as a word in code the index has nothing at ([`CIDECodeModel::FindRoleAt`]), which
   is code an `#if` leaves out in this configuration, and in the projects' `.txt` and `.md` items.
 

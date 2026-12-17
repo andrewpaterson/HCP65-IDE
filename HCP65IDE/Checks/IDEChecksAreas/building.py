@@ -35,6 +35,32 @@ ANALYSIS_COPIED = r'Copied\.cpp:%d:1: warning: \[DuplicatedCode\] %s\'s body is 
 ANALYSIS_UNUSED = r'Analysed\.cpp:%d:12: warning: \[UnusedStaticFunction\] %s\(\) is static and nothing in its file calls it, so nothing can\.  Delete it \(Safe Delete\)\.$'
 
 
+#Parameters whose prefixes don't follow their types, declared and defined (ParameterPrefix's Rename fix), the
+#comments above them and in the body naming them, and one outside naming the same name that is left.
+ANALYSIS_PREFIXES = '''
+
+//pValue is where the values are; iCount how many.
+int Total(int* pValue, unsigned int iCount);
+
+//The sum of the iCount values at pValue.
+int Total(int* pValue, unsigned int iCount)
+{
+	int				iTotal;  //pValue's sum.
+	unsigned int	i;
+
+	iTotal = 0;
+	for (i = 0; i < iCount; i++)
+	{
+		iTotal += pValue[i];
+	}
+	return iTotal;
+}
+
+//iCount here is another's.
+int Sum(void) { int aiValues[2] = {1, 2}; return Total(aiValues, 2); }
+'''
+
+
 ANALYSIS_FIXES = '''
 
 enum EShade
@@ -68,7 +94,7 @@ int Run(void)
 '''
 
 
-def MakeAnalysisCopy(szCounts=None, bUnlistedHeader=False, bFixes=False):
+def MakeAnalysisCopy(szCounts=None, bUnlistedHeader=False, bFixes=False, bPrefixes=False):
 	#A copy of Input/Analysis, so the counts a run keeps beside its solution (Analysis.analysis) are its own; szCounts
 	#is a last run's, written there first.  With bUnlistedHeader Analysed.cpp #includes, at its end, a header that isn't
 	#an item of the project (Unlisted.h, which #includes another, Deeper.h).
@@ -82,6 +108,8 @@ def MakeAnalysisCopy(szCounts=None, bUnlistedHeader=False, bFixes=False):
 		open(os.path.join(szFolder, 'Unlisted.h'), 'w', newline='\n').write('#ifndef UNLISTED_H\n#define UNLISTED_H\n#include "Deeper.h"\n#endif\n')
 		open(os.path.join(szFolder, 'Deeper.h'), 'w', newline='\n').write('#ifndef DEEPER_H\n#define DEEPER_H\n#endif\n')
 		open(os.path.join(szFolder, 'Analysed.cpp'), 'a', newline='\n').write('#include "Unlisted.h"\n')
+	if bPrefixes:
+		open(os.path.join(szFolder, 'Analysed.cpp'), 'a', newline='\n').write(ANALYSIS_PREFIXES)
 	if bFixes:
 		#Code whose findings have fixes (RefactoringGapsPlan.txt D3): two unused enumerators, two unused parameters of one
 		#function and its declaration's other names, and a result no call reads.
@@ -827,6 +855,21 @@ CHECKS = [
 		 r'^Fixes: 4$', r'^\d+\|	SH_Red,$', r'^\d+\|int Scale\(int iValue, int iFactor\);$', r'^\d+\|int Scale\(int iValue, int iFactor\)$',
 		 r'^\d+\|static void Count\(int iShade\)$', r'^\d+\|	return Scale\(1, 3\);$'],
 		[r'Not fixed', r'SH_Green,$', r'SH_Blue,$', r'^\d+\|static int Dead', r'iSpare', r'iLeft\)$']),
+	('analyse-fix-all', dict(MakeAnalysisCopy(bPrefixes=True), **{
+		#Fix All of one check (IntelliJ's fix all problems of an inspection): ParameterPrefix's four findings (the
+		#declaration's parameters and the definition's are each their own) renamed with Rename, each once the index has
+		#the last one's edit, from the last back as a parameter's key is its place; the comments above each and in the
+		#body renamed too, the comment outside the function keeping its name.  Its fixes are then gone.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:printfixes,edit:fixall:ParameterPrefix,fixed,printstatus,'
+		         'edit:printnotfixed,edit:printfixes,printdisklines:Analysed.cpp'}),
+		[r'^  Rename @.*Analysed\.cpp:34:11:pValue to piValue$', r'^  Rename @.*Analysed\.cpp:34:24:iCount to uiCount$',
+		 r'^Status line: Fixed 4 findings of ParameterPrefix\.$', r'^Not fixed: 0$',
+		 r'^\d+\|//piValue is where the values are; uiCount how many\.$', r'^\d+\|int Total\(int\* piValue, unsigned int uiCount\);$',
+		 r'^\d+\|//The sum of the uiCount values at piValue\.$', r'^\d+\|int Total\(int\* piValue, unsigned int uiCount\)$',
+		 r'^\d+\|\tint\t\t\t\tiTotal;  //piValue\'s sum\.$', r'^\d+\|\tfor \(i = 0; i < uiCount; i\+\+\)$', r'^\d+\|\t\tiTotal \+= piValue\[i\];$',
+		 r'^\d+\|//iCount here is another\'s\.$'],
+		[r'^\d+\|.*\bpValue\b', r'^\d+\|(?!//iCount here).*\biCount\b', r'Status line: .*weren\'t']),
 	('analyse-fix-menu', dict(MakeAnalysisCopy(bFixes=True), **{
 		#The Build tab's Apply Fix on a finding's line, and Alt+Enter there (Show Context Actions' key, which is the fix
 		#while the tab has the keys and its caret is on a finding with one): Safe Delete's dialog for the finding's
@@ -838,7 +881,7 @@ CHECKS = [
 		         'edit:outputmenu:build:[UnusedStaticFunction] Dead,edit:key:escape,edit:focus:build,command:Refactor.ContextActions,answered:2,printstatus,fixed,'
 		         'edit:outputmenu:build:[UnusedStaticFunction] Dead,edit:key:escape,'
 		         'configuration:Release|Win32,edit:fixfinding:Run(),printstatus'}),
-		[r'^Menu Output: .*, Apply Fix \[Alt\+Enter\]\(disabled\)$', r'^Menu Output: .*, Apply Fix \[Alt\+Enter\]$',
+		[r'^Menu Output: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\)$', r'^Menu Output: .*, Apply Fix \[Alt\+Enter\], Fix All of This Check$',
 		 r'^Status line: Deleted Unused: 1 declaration in 1 file\.$', r'^Status line: Deleted Dead: 1 declaration in 1 file\.$',
 		 r'^Fix: Safe Delete Run\(\)$', r'^Not fixed$',
 		 r"^Status line: Analyse Solution read Debug\|Win32 and the configuration is now Release\|Win32: run it again for this configuration's findings\.$"],

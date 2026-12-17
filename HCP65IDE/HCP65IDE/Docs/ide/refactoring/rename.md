@@ -31,7 +31,7 @@ The dialog:
 | Field | What it does |
 |---|---|
 | The new name | Starts as the old one, selected. |
-| Search in comments and strings | Also renames the old name as a whole word in comments and strings. |
+| Search in comments and strings | Also renames the old name as a whole word in comments and strings.  For a parameter, only those of its own function: the comments above it and in its body. |
 | Search for text occurrences | Also renames it where the index doesn't have it: code a configuration leaves out, macro bodies, the projects' `.txt` and `.md` files.  What it finds this way is unsure, and is listed first. |
 | Rename files | For a type with files of its own (below): they are renamed too. |
 

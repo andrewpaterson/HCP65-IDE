@@ -108,6 +108,7 @@ protected:
 	bool				mabComments[2];  //Search in comments and strings, for everything else [0] and for types [1].
 	bool				mabText[2];  //Search for text occurrences, the same.
 	bool				mbFiles;  //Rename a type's files with it.
+	bool				mbScopeComments;  //A finding's fix: a parameter's comments in its function renamed whatever the searches say.
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -124,6 +125,7 @@ public:
 	bool	ShowRename(void);
 	bool	RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName, CArrayChars* paszEdited = NULL, CChars* pszStatus = NULL);
 	bool	RenameClass(SIDERenameTarget* psTarget, const char* szNewName, bool bFiles);
+	bool	RenameAtCaret(const char* szNewName);
 	void	SetSearches(bool bComments, bool bText);
 	void	ReadSettings(CMarkupTag* pcSettings);
 	void	WriteSettings(CXMLWriter* pcWriter);
@@ -139,6 +141,8 @@ protected:
 	void	AppendRenamedWith(SIDERenameTarget* psTarget, CChars* pszDest);
 	bool	ApproveRename(void);
 	bool	SearchRenameFiles(const char* szName, bool bComments, bool bText, bool bLayout, CArrayChars* paszFiles, CArrayIDEPlaces* pasPlaces, CChars* pszChanged);
+	bool	IsParameterTarget(SIDERenameTarget* psTarget);
+	void	SearchScopeComments(SIDERenameTarget* psTarget, CArrayChars* paszFiles, CArrayIDEPlaces* pasPlaces);
 };
 
 
@@ -149,6 +153,8 @@ void	AddIDEOccurrence(SIDELineCounter* psLines, size uiStart, bool bComment, CAr
 void	FindIDEWords(const char* szText, size uiStart, size uiEnd, const char* szName, size uiNameLength, bool bComment, SIDELineCounter* psLines, CArrayIDENameOccurrences* pasDest, bool bLayout = false);
 void	FindIDECppOccurrences(const char* szText, size uiLength, const char* szName, bool bCode, bool bComments, SIDELineCounter* psLines, CArrayIDENameOccurrences* pasDest, bool bLayout = false);
 bool	IsIDERenameTextFile(const char* szFileName);
+size	FindIDECommentsAbove(const char* szText, size uiLineStart);
+size	FindIDEFunctionEnd(const char* szText, size uiLength, size uiAt);
 
 
 #endif // __IDE_RENAME_H__

@@ -414,6 +414,8 @@ protected:
 	void	EditSafedelete(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditFixfinding(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditPrintfixes(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditFixall(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditPrintnotfixed(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditSafedeleteAnyway(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	RenameAtCaret(const char* szNewName);
 	void	EditRenamable(const char* szArgument, Ptr<CIDEEditorTab> pTab);

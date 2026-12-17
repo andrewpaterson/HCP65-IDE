@@ -41,6 +41,7 @@ void SIDEFindingFix::Init(SInspectionFinding* psFinding)
 	eFix = psFinding->eFix;
 	szSymbol.Init(psFinding->szSymbol);
 	iParameter = psFinding->iParameter;
+	szNewName.Init(psFinding->szNewName);
 }
 
 
@@ -50,6 +51,7 @@ void SIDEFindingFix::Init(SInspectionFinding* psFinding)
 //////////////////////////////////////////////////////////////////////////
 void SIDEFindingFix::Kill(void)
 {
+	szNewName.Kill();
 	szSymbol.Kill();
 	szMessage.Kill();
 	szCheck.Kill();
@@ -69,6 +71,10 @@ void CIDEFindingFixes::Init(CIDEContent* pcContent)
 	mszConfiguration.Init();
 	maszPending.Init();
 	mbPendingAsk = false;
+	mszFixingAll.Init();
+	muiNextOfAll = 0;
+	muiFixedOfAll = 0;
+	maszNotFixed.Init();
 	PostInit();
 }
 
@@ -84,6 +90,10 @@ void CIDEFindingFixes::Class(void)
 	U_String(mszConfiguration);
 	U_Unknown(CArrayChars, maszPending);
 	U_Bool(mbPendingAsk);
+	U_String(mszFixingAll);
+	U_Size(muiNextOfAll);
+	U_Size(muiFixedOfAll);
+	U_Unknown(CArrayChars, maszNotFixed);
 }
 
 
@@ -94,6 +104,8 @@ void CIDEFindingFixes::Class(void)
 void CIDEFindingFixes::Free(void)
 {
 	Clear();
+	maszNotFixed.Kill();
+	mszFixingAll.Kill();
 	maszPending.Kill();
 	mszConfiguration.Kill();
 	masFixes.Kill();
@@ -110,6 +122,7 @@ void CIDEFindingFixes::AddMenuItems(Ptr<CIDEOutputMenu> pMenu)
 {
 	pMenu->AddSeparator();
 	pMenu->AddOwnCommand("Output.ApplyFix", "Apply Fix", "Alt+Enter", this, &CIDEFindingFixes::FixAtCaret)->SetEnabledCheck(this, &CIDEFindingFixes::IsOnFix);
+	pMenu->AddOwnCommand("Output.FixAll", "Fix All of This Check", "", this, &CIDEFindingFixes::FixAllAtCaret)->SetEnabledCheck(this, &CIDEFindingFixes::IsOnFix);
 }
 
 
@@ -151,11 +164,14 @@ void CIDEFindingFixes::Clear(void)
 	}
 	masFixes.ReInit();
 	maszPending.ReInit();
+	mszFixingAll.Clear();
 }
 
 
 size CIDEFindingFixes::NumFixes(void) const { return masFixes.NumElements(); }
-bool CIDEFindingFixes::IsFixing(void) const { return maszPending.NumElements() > 0; }
+bool CIDEFindingFixes::IsFixing(void) const { return (maszPending.NumElements() > 0) || !mszFixingAll.Empty(); }
+size CIDEFindingFixes::NumNotFixed(void) const { return maszNotFixed.NumElements(); }
+const char* CIDEFindingFixes::GetNotFixed(size uiIndex) { return maszNotFixed.GetText(uiIndex); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -343,6 +359,9 @@ char* CIDEFindingFixes::AppendFixName(size uiFix, CChars* pszDest)
 		cFileUtil.RemovePath(&szSymbols);
 		pszDest->Append("Optimise #includes of ")->Append(szSymbols);
 		break;
+	case IF_Rename:
+		pszDest->Append("Rename ")->Append(szSymbols)->Append(" to ")->Append(psFix->szNewName);
+		break;
 	default:
 		break;
 	}
@@ -377,7 +396,7 @@ bool CIDEFindingFixes::Apply(size uiFix, bool bAsk)
 		szMessage.Kill();
 		return false;
 	}
-	if (IsFixing() || IsIndexBusy())
+	if ((maszPending.NumElements() > 0) || IsIndexBusy())
 	{
 		mpcContent->ShowStatus("The index is being brought up to date: apply the fix when it is.");
 		return false;
@@ -401,6 +420,9 @@ bool CIDEFindingFixes::Apply(size uiFix, bool bAsk)
 		break;
 	case IF_OptimiseIncludes:
 		bResult = OptimiseIncludes(psFix);
+		break;
+	case IF_Rename:
+		bResult = Rename(psFix);
 		break;
 	default:
 		bResult = false;
@@ -431,7 +453,14 @@ void CIDEFindingFixes::Continue(void)
 		mpcContent->GetWindow()->RequestTick(IDE_FIX_POLL);
 		return;
 	}
-	DeleteNext();
+	if (maszPending.NumElements() > 0)
+	{
+		DeleteNext();
+	}
+	else
+	{
+		ApplyNextOfAll();
+	}
 }
 
 
@@ -783,6 +812,116 @@ bool CIDEFindingFixes::OptimiseIncludes(SIDEFindingFix* psFix)
 	bResult = mpcContent->GetIncludes()->FindPlan(&sPlan) && mpcContent->GetIncludes()->Optimise(&sPlan);
 	sPlan.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// MemberPrefix's and ParameterPrefix's fix: Rename, without its dialog,
+// to the name the finding gives.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::Rename(SIDEFindingFix* psFix)
+{
+	if (!OpenSymbol(psFix->szSymbol.Text()))
+	{
+		ShowGone(psFix->szSymbol.Text());
+		return false;
+	}
+	return mpcContent->GetRename()->RenameAtCaret(psFix->szNewName.Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Fix All of This Check: every fix of the check of the finding the Build
+// tab's caret is on.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::FixAllAtCaret(void)
+{
+	int32	iFix;
+
+	iFix = FindFixAtCaret();
+	if (iFix == -1)
+	{
+		mpcContent->ShowStatus("There is no fix for this line.");
+		return;
+	}
+	ApplyAll(masFixes.Get((size)iFix)->szCheck.Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every fix of szCheck's findings applied, one at a time on the window's
+// tick (Continue), each once the index has the last one's edit; from the
+// last (the findings are in place order) back, since a parameter's key
+// is its place, and renaming one moves only what comes after it on its
+// function's lines.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::ApplyAll(const char* szCheck)
+{
+	if (IsFixing())
+	{
+		mpcContent->ShowStatus("Fixes are being applied: fix all when they are done.");
+		return;
+	}
+	mszFixingAll.Set(szCheck);
+	muiNextOfAll = masFixes.NumElements();
+	muiFixedOfAll = 0;
+	maszNotFixed.ReInit();
+	mpcContent->GetWindow()->RequestTick(IDE_FIX_POLL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Fix All's next fix applied; one that isn't made keeps its fix and why
+// is kept.  At the end the status line counts them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::ApplyNextOfAll(void)
+{
+	CChars	szMessage;
+	size	uiFix;
+
+	while ((muiNextOfAll > 0) && !masFixes.Get(muiNextOfAll - 1)->szCheck.Equals(mszFixingAll))
+	{
+		muiNextOfAll--;
+	}
+	if (muiNextOfAll == 0)
+	{
+		szMessage.Init("Fixed ");
+		AppendIDECount(&szMessage, muiFixedOfAll, " finding", " findings")->Append(" of ")->Append(mszFixingAll);
+		if (maszNotFixed.NumElements() > 0)
+		{
+			szMessage.Append("; ");
+			AppendIDECount(&szMessage, maszNotFixed.NumElements(), " wasn't", " weren't")->Append(" (they keep their fix)");
+		}
+		szMessage.Append(".");
+		mszFixingAll.Clear();
+		mpcContent->ShowStatus(szMessage.Text());
+		szMessage.Kill();
+		return;
+	}
+
+	uiFix = muiNextOfAll - 1;
+	szMessage.Init();
+	AppendFixName(uiFix, &szMessage);
+	if (Apply(uiFix, false))
+	{
+		muiFixedOfAll++;
+	}
+	else
+	{
+		szMessage.Append(": ")->Append(mpcContent->GetStatus());
+		maszNotFixed.Add(szMessage.Text());
+	}
+	muiNextOfAll = uiFix;
+	szMessage.Kill();
+	mpcContent->GetWindow()->RequestTick(IDE_FIX_POLL);
 }
 
 

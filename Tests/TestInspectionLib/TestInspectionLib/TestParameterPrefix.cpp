@@ -55,6 +55,12 @@ Output/ParameterPrefix/A.cpp:7:34: note: [ParameterPrefix] Parameter pV's type i
 Output/ParameterPrefix/A.cpp:7:46: note: [ParameterPrefix] Parameter szDest's type is CChars*, so its prefix is psz, not sz.  Rename it pszDest.\n\
 Analysed 1 files: 0 warnings, 4 for review, 0 suppressed.\n\
   ParameterPrefix (review): 4\n", cText.Run(&sz));
+
+	//Each one's fix is Rename, of the parameter by its key (its place), to the name the message gives.
+	AssertInt(IF_Rename, cText.mcAnalysis.GetFinding(0)->eFix);
+	AssertString("@Output/ParameterPrefix/A.cpp:4:24:pszWrong", cText.mcAnalysis.GetFinding(0)->szSymbol.Text());
+	AssertString("pcWrong", cText.mcAnalysis.GetFinding(0)->szNewName.Text());
+	AssertString("psV", cText.mcAnalysis.GetFinding(2)->szNewName.Text());
 	sz.Kill();
 	cText.Kill();
 }

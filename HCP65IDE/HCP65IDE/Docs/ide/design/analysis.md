@@ -1214,14 +1214,24 @@ a script outside worked carets out from line numbers and had to go bottom-up thr
   ([`CIDEFindingFixes::RemoveKeyParameter`]). Without that, the second unused parameter of a function would find
   nothing.
 - A fix is forgotten once it is applied. One whose symbol the index no longer has says so and does nothing.
+- MemberPrefix's and ParameterPrefix's fix is Rename to the message's name ([`CIDERename::RenameAtCaret`]), without
+  the dialog; a parameter's name in comments is looked for in its own function's text only, as IntelliJ searches a
+  local's use scope ([`CIDERename::SearchScopeComments`]): the comment lines above each declaration and definition,
+  and the body.  The step 15 renames (AnalysisPlan.txt) were made by it.
+- Fix All of This Check ([`CIDEFindingFixes::ApplyAll`]) applies a check's fixes one a tick, each once the index has
+  the last one's edit, from the last finding back. A parameter's key is its place (`@file:line:column:name`), and
+  renaming one moves only what comes after it on its own function's lines, so the keys of the findings before it
+  still hold. One that can't be made keeps its fix; why is kept for the status line and the script's
+  `printnotfixed`.
 
 Two refusals. While the index is behind the editors, a key's place can be wrong, so the fix isn't made. And a run's
 findings are its configuration's (D4): [`CIDEFindingFixes::Apply`] compares the configuration the run read with the
 one chosen now. `hcp65index`'s findings never reach this code, so a run made outside in another configuration
 can't be applied by mistake; its summary names the configuration it read.
 
-Checks `analyse-fix` (each kind of fix, by the script's `fixfinding:` step, which applies without dialogs) and
-`analyse-fix-menu` (Apply Fix, Alt+Enter, a dim item, another configuration).
+Checks `analyse-fix` (each kind of fix, by the script's `fixfinding:` step, which applies without dialogs),
+`analyse-fix-all` (Fix All of ParameterPrefix: a declaration's and a definition's parameters renamed with their
+comments, a comment outside left) and `analyse-fix-menu` (Apply Fix, Alt+Enter, a dim item, another configuration).
 
 ## NotForNewCode
 
