@@ -34,7 +34,7 @@ class CAnalysis;
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //The same set of three or more values tested in several places: a case group whose statement says true or false, or
-//a chain of == (or !=) over one expression (AnalysisPlan.txt S3, with S6's changes).  A set in two places, or in
+//a chain of == (or !=) over one expression.  A set in two places, or in
 //three when all are in one file.  A function whose body is little more than the test is the helper to call; without
 //one, one is to be written.  Character sets are only compared within one folder, but a helper other files can
 //call is named to all.

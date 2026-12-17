@@ -48,7 +48,7 @@ EInspectionTier CNeverOverriddenVirtual::GetTier(void)
 //
 // Each virtual function with no override either way, at its first
 // declaration.  A library's is reported too, judged against this solution
-// only: its other users can't all be known (AnalysisPlan.txt question 13).
+// only: its other users can't all be known.
 //
 //////////////////////////////////////////////////////////////////////////
 void CNeverOverriddenVirtual::Inspect(CAnalysis* pcAnalysis)

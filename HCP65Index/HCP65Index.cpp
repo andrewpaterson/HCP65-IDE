@@ -311,7 +311,7 @@ static void InitIndex(CWorkspaceIndex* pcIndex, CBuildWorkspace* pcWorkspace, SI
 //////////////////////////////////////////////////////////////////////////
 //
 // The solutions indexed into one symbol table for the website's
-// references to code (HCP65/Website/DocsPlan.txt D1).
+// references to code.
 //
 //////////////////////////////////////////////////////////////////////////
 static int IndexSolutions(SIndexingOptions* psOptions, const char* szOut, bool bProblems, const char* szDumps, const char* szDumpsFull)
@@ -674,7 +674,7 @@ static int AnalyseSolutions(SIndexingOptions* psOptions, const char* szChanged, 
 		cLastCounts.Kill();
 		szSolution.Kill();
 		szCounts.Kill();
-		//Which configuration each solution was read in: what one leaves out, another uses (RefactoringGapsPlan.txt C1).
+		//Which configuration each solution was read in: what one leaves out, another uses.
 		for (i = 0; i < psOptions->paszSolutions->NumElements(); i++)
 		{
 			szSolution.Init();
@@ -697,7 +697,7 @@ static int AnalyseSolutions(SIndexingOptions* psOptions, const char* szChanged, 
 //////////////////////////////////////////////////////////////////////////
 //
 // The pages' references to code resolved against a written table, for the
-// website's build (HCP65/Website/DocsPlan.txt E1): the same code the IDE
+// website's build: the same code the IDE
 // resolves them with.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -760,7 +760,7 @@ static int ResolvePages(const char* szTable, const char* szFiles, CArrayChars* p
 //////////////////////////////////////////////////////////////////////////
 //
 // The pages' ```cpp blocks compiled and checked, each as a unit of the
-// project the page is an item of (HCP65/Website/DocsPlan.txt F1): the
+// project the page is an item of: the
 // solutions' projects are read, not indexed.
 //
 //////////////////////////////////////////////////////////////////////////

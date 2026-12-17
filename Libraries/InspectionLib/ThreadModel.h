@@ -117,7 +117,7 @@ struct SThreadModelPlace
 };
 
 
-//Something in a function that changes which threads are quiet (ThreadSafetyPlan.txt step 27): a call (its function's
+//Something in a function that changes which threads are quiet: a call (its function's
 //effect) or a start or a wait of the function's own, at its place.
 struct SThreadModelEvent
 {

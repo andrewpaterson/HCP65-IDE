@@ -25,7 +25,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//A library's function nothing in the open solution calls (AnalysisPlan.txt question 13): another solution may, so it
+//A library's function nothing in the open solution calls: another solution may, so it
 //is Review, not a Warning.  A family's unused functions (one class's, their names the same but for type words and
 //digits: PutKeyShort and PutKeyInt, the Vec2 to Vec4 functions, overloads) are one finding naming them (question 11).
 class CUnusedLibraryFunction : public CUnusedFunction

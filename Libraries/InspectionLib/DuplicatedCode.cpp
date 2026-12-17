@@ -591,7 +591,7 @@ void CDuplicatedCode::VerifyGroup(SDuplicateGroup* psGroup)
 //////////////////////////////////////////////////////////////////////////
 //
 // A group with a place in a test keeps only the places whose literals are
-// the same as its first's (AnalysisPlan.txt question 3): a test written
+// the same as its first's: a test written
 // again with other values is how tests are written.  Elsewhere a literal
 // may be another of its kind (question 2).  A whole body taken out is no
 // longer of its group.
@@ -1142,7 +1142,7 @@ void CDuplicatedCode::GetPlace(SDuplicatePlace* psPlace, int32* piLine, int32* p
 // the locals are renamed, every function's are alike, so they say
 // nothing about whether two runs are a copy.  While literals are free, a
 // call given literals only ("printf("...\n");") too: a usage text's lines
-// are each other's then (ExistingFacilitiesPlan.txt step 6).  So is a
+// are each other's then.  So is a
 // switch of nothing but a local set to a literal ("iWidth = 4;") and
 // "break;" by case, and its lines: a table of values by case is any
 // other's (IsTableSwitch, IsTableStatement).

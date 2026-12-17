@@ -47,7 +47,7 @@ typedef CArrayTemplate<SCharacterTestFound> CArrayCharacterTestFound;
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A letter-or-'_' test (and a digit's) written out as character ranges joined by ||: ((c >= 'a') && (c <= 'z')) ||
 //((c >= 'A') && (c <= 'Z')) || (c == '_'), where BaseLib's IsAsciiNameStart, or IsAsciiNameCharacter with the
-//digits, does it (CommonLibraries' ExistingFacilitiesPlan.txt step 4a, the survey's b2, question 21).  Review.
+//digits, does it.  Review.
 class CCharacterTest : public CInspection
 {
 protected:

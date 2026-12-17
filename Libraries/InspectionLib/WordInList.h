@@ -31,7 +31,7 @@ class CAnalysis;
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A for loop looking for a text in a list of texts by hand: its body one if comparing the list's text at the loop's
 //index with something else (StringCompare, strcmp or one ignoring letters' case), which returns or breaks.  BaseLib's
-//FindStringInList and its family do it (CommonLibraries' ExistingFacilitiesPlan.txt step 4a, the survey's b1).
+//FindStringInList and its family do it.
 //Review.
 class CWordInList : public CInspection
 {

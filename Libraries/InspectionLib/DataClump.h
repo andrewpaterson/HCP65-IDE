@@ -53,7 +53,7 @@ typedef CArrayTemplate<CArrayInt>			CArrayDataClumpSlots;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//Parameters passed together (Hall et al.'s data clump; AnalysisPlan.txt S3 K4): DATA_CLUMP_MINIMUM_PARAMETERS or more
+//Parameters passed together (Hall et al.'s data clump): DATA_CLUMP_MINIMUM_PARAMETERS or more
 //with the same types and names in DATA_CLUMP_MINIMUM_FUNCTIONS functions or more; clumps passed to the same functions
 //are one.  A virtual family, and a name's overloads, count once.  A buffer's plumbing (a pointer, its size or
 //stride, data, an address) isn't counted, nor three of one type with component names (r, g, b; x, y, z) or one letter

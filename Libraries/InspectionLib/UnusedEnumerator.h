@@ -44,7 +44,7 @@ typedef CArrayTemplate<SUnusedEnum>	CArrayUnusedEnums;
 //part after its prefix), one of an enum something casts to (its values come as numbers: a file's, a protocol's), a
 //test's, one a macro declares, nor one whose name a unit that didn't parse has.
 //The finding names the arrays the enum's count sizes ("gaszNames[C_NumColours] ="): an enumerator's row in one must go
-//with it, which Safe Delete does (HCP65IDE's RefactoringGapsPlan.txt A2).
+//with it, which Safe Delete does.
 class CUnusedEnumerator : public CInspection
 {
 protected:

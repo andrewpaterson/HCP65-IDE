@@ -1451,7 +1451,7 @@ void CThreadModel::Spread(int32 iFrom, int64 iThreads)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Which threads are quiet where (ThreadSafetyPlan.txt step 27): each
+// Which threads are quiet where: each
 // function's starts, waits and calls in order of place, what each
 // function leaves its threads as, and what they are at each function's
 // entry on each thread it runs on.

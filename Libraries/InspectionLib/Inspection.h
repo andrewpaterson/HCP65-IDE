@@ -35,7 +35,7 @@ enum EInspectionTier
 
 
 //A place a check found, and what to do about it.
-//The refactoring that does what a finding's message says to (RefactoringGapsPlan.txt D3): the IDE applies it from the
+//The refactoring that does what a finding's message says to: the IDE applies it from the
 //finding, to the finding's symbol.
 enum EInspectionFix
 {
