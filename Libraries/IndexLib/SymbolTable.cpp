@@ -180,10 +180,9 @@ void CSymbolTable::Gather(CCPPIndex* pcIndex)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether a page can name the symbol: a type, a function, a variable that
-// isn't inside a function, a field, an enumerator or a macro (at its
-// #define, NavigationGapsPlan.txt decision 4).  Not a namespace (it
-// has no one place), a template's parameters, a function's parameters or
-// labels.
+// isn't inside a function, a field, an enumerator or a macro.  Not a
+// namespace (it has no one place), a template's parameters, a function's
+// parameters or labels.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSymbolTable::IsTabled(CCPPIndexSymbol* pcSymbol)

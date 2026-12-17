@@ -24,9 +24,9 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 
 
-//A solution's settings, shared by everyone who opens it: <solution>.hcp65solution beside its .sln, committed with it
-//(IncludesPlan.txt B3, B4), as Settings' Solution page shows them.  The .hcp65workspace beside it is a user's own
-//(which solutions are open, the startup solution, the configuration chosen).
+//A solution's settings, shared by everyone who opens it: <solution>.hcp65solution beside its .sln, committed with
+//it, as Settings' Solution page shows them.  The .hcp65workspace beside it is a user's own (which solutions are
+//open, the startup solution, the configuration chosen).
 //
 //Each is a list of files, ; between: a path relative to the solution's folder (../ climbs out of it), with * and ?
 //within a name and any case, / or \; one ending in / is a folder and all that is in it; a name alone is a file of

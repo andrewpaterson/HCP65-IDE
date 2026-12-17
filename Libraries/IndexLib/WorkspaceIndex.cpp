@@ -912,12 +912,12 @@ CProject* CWorkspaceIndex::GetProject(size uiProject)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The system headers of a project read with an HCP65 configuration, as
-// its build finds them (CHCP65Build::FindLibc65; ConfigurationsPlan.txt
-// C4-7): the directory of the project called Libc65 that the solution's
-// configuration builds, and that project's own include directories, which
-// the build gives every unit too.  False if the configuration's rows build
-// none: the directory the index was handed is used then.
+// The system headers of a project read with an HCP65 configuration, as its
+// build finds them (CHCP65Build::FindLibc65): the directory of the project
+// called Libc65 that the solution's configuration builds, and that
+// project's own include directories, which the build gives every unit too.
+// False if the configuration's rows build none: the directory the index
+// was handed is used then.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CWorkspaceIndex::AddLibc65(size uiProject, CBuildConfiguration* pcBuild, CProject* pcProject)

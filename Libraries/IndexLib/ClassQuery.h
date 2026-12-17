@@ -70,11 +70,10 @@ class CCPPIndexSymbol;
 struct SCPPIndexLocation;
 
 
-//The classes of the indexed solutions that might already be what a session is about to write (CommonLibraries'
-//ExistingFacilitiesPlan.txt step 3a): those whose name, header comment or fields' names and types have one of the
-//words in them (letters' case aside), and whose fields have every shape asked for.  hcp65index -classes runs it
-//before a class that holds other things or hands out memory is declared.  Only the classes of the workspace's
-//solutions' files are asked, not the system headers'.
+//The classes of the indexed solutions that might already be what a session is about to write: those whose name,
+//header comment or fields' names and types have one of the words in them (letters' case aside), and whose fields
+//have every shape asked for.  hcp65index -classes runs it before a class that holds other things or hands out
+//memory is declared.  Only the classes of the workspace's solutions' files are asked, not the system headers'.
 class CClassQuery
 {
 protected:

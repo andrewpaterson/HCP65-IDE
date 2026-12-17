@@ -107,8 +107,7 @@ typedef CArrayTemplatePtr<SWorkspaceIndexJob>	CArrayWorkspaceIndexJobs;
 typedef CArrayTemplatePtr<CProject>				CArrayWorkspaceProjects;
 
 
-//A documentation page of the workspace (a Markdown item of a project) and what its spans name (HCP65/Website/
-//DocsPlan.txt E3).
+//A documentation page of the workspace (a Markdown item of a project) and what its spans name.
 struct SWorkspacePage
 {
 	CChars					szFile;			//Its full path.

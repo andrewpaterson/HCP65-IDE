@@ -1153,8 +1153,7 @@ int CWorkspaceIndex::FindDeclaringFile(CCPPIndexSymbol* pcSymbol)
 // doesn't define it does (bDeclaredByUser).  A name the file declares
 // with a typedef or an alias (CPPIF_TYPEDEF), or a member of one, is
 // never a need, whatever kind the index made the symbol (a typedef and a
-// class of the same key are one symbol: IncludesPlan.txt H12).  The
-// number added.
+// class of the same key are one symbol).  The number added.
 //
 //////////////////////////////////////////////////////////////////////////
 size CWorkspaceIndex::FindNeeds(const char* szUser, CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest)
@@ -1707,8 +1706,7 @@ bool CIncludeGraph::FindUsedMacro(int iInclude, const char* szText, CChars* pszD
 // those their bodies use in turn: each one's name in paszNames and its
 // body in paszBodies.  A file that expands a macro needs what the body
 // names (ScratchPad.h's SCRATCH_PAD_CHUNK_SIZE is (6 MB), and MB is
-// Numbers.h's: IncludesPlan.txt H2) until the macro's header #includes
-// it.
+// Numbers.h's) until the macro's header #includes it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIncludeGraph::FindUsedMacroBodies(CArrayInt* paiFiles, const char* szText, CArrayChars* paszNames, CArrayChars* paszBodies)

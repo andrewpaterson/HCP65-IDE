@@ -81,8 +81,7 @@ typedef CArrayTemplate<SWorkspaceNeed>	CArrayWorkspaceNeeds;
 //What a file can name that another declares, by name, from the index (CWorkspaceIndex::FindWrittenNames): classes,
 //enums, typedefs, free functions, globals and enumerators, not members (Init would be every class's).  Find gives
 //those a text writes the names of, outside comments and literals, whether the index has the file using them or not:
-//a name in a macro's body, in a template's (resolved only in its instances) or in code an #if leaves out
-//(IncludesPlan.txt C1, the word net Optimise #includes and IncludeHygiene keep an #include by).
+//a name in a macro's body, in a template's (resolved only in its instances) or in code an #if leaves out.
 class CWrittenNames
 {
 protected:
