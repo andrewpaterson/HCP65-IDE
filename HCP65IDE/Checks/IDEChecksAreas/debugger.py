@@ -285,8 +285,10 @@ CHECKS = [
 		#modplay.exe's and OS.SYS's, four with the boot loader's once running), its breakpoint at an offset in it until
 		#the kernal says where it put OS3.SYS, before any program runs, and then there, in a high bank of main memory;
 		#the first program call stops there.  OS2.SYS and OS3.SYS are put on the card with OS.SYS (AddImageCardFiles).
+		#It runs in the user's ModPlay workspace, so it deletes the breakpoints the user's .hcp65user files gave it first
+		#(one of theirs would stop the run before this one); a scripted run never writes those files back.
 		'OPEN': 'KernalProcess.cpp', 'EMULATOR': REFERENCE_EMULATOR,
-		'DEBUG': 'configuration:Release|HCP65C816,command:Build.Build,built,printbuild,line:%d,printbreakpoints,start,stopped,settled,printstopped,printbreakpoints,printlinetables,stop,ended,printbuild' % KERNAL_SELDOM_LINE},
+		'DEBUG': 'command:Debug.DeleteBreakpoints,configuration:Release|HCP65C816,command:Build.Build,built,printbuild,line:%d,printbreakpoints,start,stopped,settled,printstopped,printbreakpoints,printlinetables,stop,ended,printbuild' % KERNAL_SELDOM_LINE},
 		[r"Wrote its seldom code's debug info to .*OS3\.SYS\.debug", r'build succeeded',
 		 r'^Breakpoint: KernalProcess\.cpp:%d -> %d at \$00[0-9A-F]{4}$' % (KERNAL_SELDOM_LINE, KERNAL_SELDOM_LINE),
 		 r'^Stopped: yes, \$[4-9A-F][0-9A-F]:[0-9A-F]{4}, .*KernalProcess\.cpp:%d$' % KERNAL_SELDOM_LINE,

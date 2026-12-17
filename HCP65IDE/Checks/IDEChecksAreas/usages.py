@@ -721,8 +721,9 @@ CHECKS = [
 		[r'^    \{d:54: \}pc\{m:Paint\}er->\{f:Rect\}\(\{v:iTotal\}, \{n:0\}\);$', r'^    \{d:28: \}\{k:void\} \{f:Rect\}\(\{k:int\} \{a:iX\}, '], [r'ERROR', r'\{\?:']),
 	('results-coloured-rows-edited', {
 		#A row of a file edited since it was indexed keeps the colours of its own text: the index's places are out of
-		#date.
-		'SOLUTION': QUICK_INFO, 'WAIT_INDEX': '1', 'OPEN': 'Paint.h', 'CARET': '1:1', 'DIALOG_ANSWER': 'Open in Find Window',
+		#date.  The edits thread is held back so the edit isn't given to the index before the rows show (on a loaded
+		#machine it was, and the rows were rightly the index's).
+		'SOLUTION': QUICK_INFO, 'WAIT_INDEX': '1', 'OPEN': 'Paint.h', 'CARET': '1:1', 'DIALOG_ANSWER': 'Open in Find Window', 'EDITS_DELAY': '10000',
 		'DEBUG': 'edit:caret:40:1,edit:type:\\n,find:0:Paint,answered:1,resultsselect:find:33,printfindparts'},
 		[r'^    \{d:28: \}\{k:void\} Rect\(\{k:int\} iX, '], [r'ERROR', r'\{\?:']),
 	('results-export-autoscroll', {
