@@ -1,5 +1,5 @@
 Status: in progress 2026-12-08 — steps 0, 0b and 1-7 built; step 9's ThreadRole, SharedPool and LockConsistency built, its CoChange and ClassShape not
-Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12
+Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12; step 13 (Step 0c's checks from the emulator's read, planned 2026-12-17, not started)
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -520,6 +520,93 @@ wrongly.
   - StringDispatch: only a ladder whose every branch assigns or returns a constant to one target (a table's
     shape); leave out argv loops and script step handlers; don't join separate ifs.  Seen beside it: 7 ladders use
     strcmp, which HouseCalls reports.
+
+Step 0c: the command against a read of the HCP65 emulator (2026-12-17)
+----------------------------------------------------------------------
+
+2026-12-17: "the HCP65 emulator code is becoming a mess.  Run the tool against it and compare it to problems you
+see", then "Plan how to update the tool to find issues only you found."  Nothing here is built: outlined, and no
+threshold measured.
+
+The run: hcp65index -analyse HCP65Emulator.sln, Debug|GCC-x64, HCP65 at 0cff8a3d: 1,697 findings in the repository,
+80 in the emulator's own code (HCP65Lib 66, HCP65Emulator 14), 1,194 in TestHCP65Lib.  The 80 are small and local:
+DuplicatedCode 25 and NearDuplicate 24 (the boards' Init, ReadRegister, LoadXML; the debug target's Peek and Poke),
+18 unused fields, functions and results, 13 others.  The read (the main headers, HCP65.cpp's first 900 lines,
+HCP65Machine, the app's Setup and machine set-up whole; the rest by searches and counts) found eight things the
+command has no check for.  Only 22 of the emulator's 963 functions are over 60 lines: the mess is in its structure.
+
+Each issue and the check for it.  All Review, in InspectionLib, tested in Tests/TestInspectionLib.
+
+  E1. Two machine models side by side.  CHCP65Machine* mpcMachine is tested for NULL in CHCP65EmulatorRunner (4
+  functions) and CHCP65DebugTarget (5), mbMachine in the app (3 places), mpcMain == &mcOwnMain in CHCP65.
+    NEW OptionalCollaborator: pointer fields of one class type tested for NULL as an if's or ?:'s condition, one
+      branch calling a member on the pointer and the other a member of the same name on another object
+      (mpcMachine->Reset() / mpcHCP65->Reset()).  Grouped by the pointed-to type across classes, reported once at
+      the type with every place; three such branches or more in the solution, to be measured.  A plain bool mode
+      flag (mbMachine) is found only through the ?: that picks &mcMachine or NULL: missed otherwise, at first.
+
+  E2. CHCP65 is a class of many jobs (about 90 public members: the processor, the memory map, the sockets,
+  breakpoints, watches, profiling, fill mode, contention, the clock).
+    ClassCohesion (K5, step 9's ClassShape): LCOM4 over a class above a size threshold, its functions grouped by the
+      fields they use as the suggested split.  Added here: a field nearly every member uses (mcMPU, mpcMain) is left
+      out before grouping, or the class is one group.  That is reasoning, not measured.
+    NEW ForwardingCluster: five members or more whose whole body calls a member of one field (mpcMain->IsFill(); six
+      in CHCP65).  ForwardingFunction wants a single caller, so leaves these.
+
+  E3. CHCP65DebugTarget's index arithmetic by hand.  muiMPUs splits one index into an MPU or else a coprocessor:
+  muiChosen < muiMPUs, uiSpace - muiMPUs, muiMPUs * 2, in about 40 places.
+    NEW BoundaryCount: a count field that, not as a loop's bound, is compared with an index in three functions or
+      more and subtracted from or added to an index in three or more.  Once, at the field.  Fix: two indexes, or a
+      small struct saying which kind.
+
+  E4. A downcast on the base class.  CHCP65Device::AsCoprocessorBoard() returns NULL in the base; 9 calls.
+    NEW BaseKnowsDerived: a virtual of a base class whose return type is a pointer to one of its own derived
+      classes.  The index alone.  The finding gives the number of calls.
+
+  E5. The board types known by their strings in three files.  CHCP65Mainboard::CreateBoard is eleven
+  if (strcmp(...) == 0) blocks, each the same five statements but for names; BoardScene.cpp and HCP65Emulator.cpp
+  name the same macros.  StringDispatch left it: the ifs are separate and each branch does more than return a
+  constant.
+    NEW RepeatedBranch: four or more if, else if or case bodies one after another, the same but for identifiers and
+      literals.  Under DuplicatedCode's six statements, so it leaves them.
+    RepeatedValueSet widened: the same six string macros or more named in two files or more, however used (today
+      only switch cases and || chains).
+
+  E6. Unchecked casts of a lookup's result.  12 of (CHCP65X*)FindBoard(NAME) and 3 of GetBoard, 12 in
+  HCP65Emulator.cpp.
+    NEW LookupDowncast: a C cast or static_cast to a derived class applied to a call that returns its base, three
+      times or more for one function.  Fix: a typed lookup that checks once.
+
+  E7. Class() out of step with the fields.  CHCP65EmulatorApp's leaves out mcMachine, macOthers, mbMachine,
+  mszKeepCard and mcUARTPrinter.
+    NEW ClassFieldsMissing, a house rule (step 8): a CObject class's Ptr<> or Weak field that no M_ or W_ macro in
+      its Class() names.  Decided 2026-12-17: managed fields only, so the five above (all unmanaged) aren't
+      reported.
+
+  E8. Long functions, and comments citing plans.  CHCP65EmulatorApp::Setup is 187 lines, CSNESControllerDraw::
+  MakeCel 145, CHCP65SDCard::Command 142, CHCP65VIA::Write 134; 27 comments cite a plan's step
+  ("MultiprocessingPlan.txt B8").
+    LongFunction (Step 0's NEW, not built): build it.
+    NEW PlanReference: a comment citing <Name>Plan.txt, with a step or not, to be reworded so that it stands on its
+      own.  Decided 2026-12-17: all of them are reported.
+    The empty banners above functions are the house layout: no check.
+
+  E9. NearDuplicate's false pairs: about a dozen of the emulator's 24 pair unrelated code (HCP65ClockIsTimeRegister
+  with AsmW65C816IsCall: each one switch returning true or false).  Proposed: NearDuplicate leaves out two bodies
+  that are each one switch or one chain of constant tests and share no value; RepeatedValueSet has the real ones of
+  that shape.
+
+Not checked: the existing checks' sources (only analysis.md was read), so that RepeatedBranch can use the duplicate
+matcher is assumed.
+
+Order (step 13 of "Order of work"):
+  a. Measure: a script counts each check's candidates over HCP65, HCP65-IDE and CommonLibraries, and 20 of each
+     are read; one under the bar is narrowed or dropped before it is built.
+  b. The index's: BaseKnowsDerived, LookupDowncast, ClassFieldsMissing, PlanReference.
+  c. The syntax tree's: RepeatedBranch, OptionalCollaborator, BoundaryCount, RepeatedValueSet widened, E9.
+  d. LongFunction, then ClassCohesion with ForwardingCluster.
+  Each with its row in Docs/ide/analysis.md and its tests.
+
 
 What the IDE has already (checked 2026-11-29; corrected 2026-12-07, Step 0's S6)
 ---------------------------------------------
@@ -1132,6 +1219,8 @@ TestInspectionLib: code each check must flag and code like it that it must not),
   10. Stubs and slips, unsafe buffers (6 and 7).
   11. B2's 16 bit findings in the command (CCL work; SemanticLayerPlan, once in the way, finished 2026-12-06).
   12. B3, as question 2 is answered.
+  13. Step 0c's checks (2026-12-17), in its order a to d: what a read of the HCP65 emulator found and the command
+      didn't.  Not started.
 Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
 comes in as Review until it is precise enough to be a Warning.
 As plans of their own, not the command's (Step 0b S5's K6 and K7): differential testing of the compilers (Csmith,
