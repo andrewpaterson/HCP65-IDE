@@ -29,7 +29,8 @@ along with Codaphela TestInspectionLib.  If not, see <http://www.gnu.org/license
 // Parameters whose prefix isn't their type's are reported; not those
 // that follow it, nor a parameter with no prefix.  A pointer to a value
 // class is ps, as to a struct.  An axis letter stays in the name: x1 is
-// fX1, not f1 as y1 would be too.
+// fX1, not f1 as y1 would be too; so does a letter with only digits
+// after it, a row's label: c1 is iC1.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestParameterPrefixFound(void)
@@ -50,6 +51,9 @@ void Add(SValue* psDest, SValue* pV, CChars* szDest)\n\
 }\n\
 void Line(float x1, float y1, int xStart)\n\
 {\n\
+}\n\
+void Corner(int c1, float b2)\n\
+{\n\
 }\n");
 
 	AssertString("\
@@ -60,8 +64,10 @@ Output/ParameterPrefix/A.cpp:7:46: note: [ParameterPrefix] Parameter szDest's ty
 Output/ParameterPrefix/A.cpp:10:17: note: [ParameterPrefix] Parameter x1's type is float, so its prefix is f.  Rename it fX1.\n\
 Output/ParameterPrefix/A.cpp:10:27: note: [ParameterPrefix] Parameter y1's type is float, so its prefix is f.  Rename it fY1.\n\
 Output/ParameterPrefix/A.cpp:10:35: note: [ParameterPrefix] Parameter xStart's type is int, so its prefix is i.  Rename it iXStart.\n\
-Analysed 1 files: 0 warnings, 7 for review, 0 suppressed.\n\
-  ParameterPrefix (review): 7\n", cText.Run(&sz));
+Output/ParameterPrefix/A.cpp:13:17: note: [ParameterPrefix] Parameter c1's type is int, so its prefix is i.  Rename it iC1.\n\
+Output/ParameterPrefix/A.cpp:13:27: note: [ParameterPrefix] Parameter b2's type is float, so its prefix is f.  Rename it fB2.\n\
+Analysed 1 files: 0 warnings, 9 for review, 0 suppressed.\n\
+  ParameterPrefix (review): 9\n", cText.Run(&sz));
 
 	//Each one's fix is Rename, of the parameter by its key (its place), to the name the message gives.
 	AssertInt(IF_Rename, cText.mcAnalysis.GetFinding(0)->eFix);

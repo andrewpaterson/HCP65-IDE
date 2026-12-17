@@ -300,6 +300,33 @@
     <ClCompile Include="SizeofPointer.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="StubBody.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="ShadowedName.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="CheckAfterUse.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="IntegerDivisionToFloat.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="UnnecessaryCast.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="RedundantCondition.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="SwappedArguments.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TautologicalAssert.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestWithoutAssert.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="NameVariantPair.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -597,6 +624,33 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="SizeofPointer.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="StubBody.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ShadowedName.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="CheckAfterUse.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IntegerDivisionToFloat.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="UnnecessaryCast.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="RedundantCondition.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="SwappedArguments.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="TautologicalAssert.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="TestWithoutAssert.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="NameVariantPair.h">

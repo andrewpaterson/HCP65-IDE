@@ -47,7 +47,6 @@ protected:
 	virtual void		InspectBody(void);
 	bool				MatchCast(int32 iOpen, int32* piTypeFirst, int32* piTypeEnd);
 	int32				MatchAllocation(int32 iFirst, int32 iTypeFirst, int32 iTypeEnd);
-	bool				IsSameTokens(int32 iFirst, int32 iOtherFirst, int32 iLength);
 	void				Report(int32 iToken, CChars* pszMessage, int32 iTypeFirst, int32 iTypeEnd, const char* szBetween, const char* szAfter);
 	bool				Is(int32 iToken, const char* szText);
 	void				AppendTokens(int32 iFirst, int32 iEnd, CChars* pszDest);

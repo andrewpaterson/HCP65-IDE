@@ -91,6 +91,8 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CBodyPattern`] | Each analysed body's tokens, one at a time, for the checks of a pattern inside a statement: operands, arguments and brackets found in the tokens, and one finding a statement. |
 | [`CSelfAssignment`], [`CRedundantExpression`], [`CIdenticalBranches`], [`CAssignmentInCondition`], [`CBitwiseLogicalMix`], [`CSimplifyBooleanReturn`], [`CNoEffectStatement`], [`CSuspiciousMemset`] | Slips: the same operand twice, the same branch twice, `=` for `==`, precedence, a statement that does nothing, a memset's arguments swapped. |
 | [`CUnboundedFormat`], [`CTerminatorRoom`], [`CAllocationSizeArithmetic`], [`CSizeofPointer`] | Unsafe buffers: a write with no bound, no room for a terminator, a size that may wrap, a pointer's sizeof. |
+| [`CStubBody`], [`CShadowedName`], [`CCheckAfterUse`], [`CIntegerDivisionToFloat`], [`CUnnecessaryCast`], [`CRedundantCondition`], [`CSwappedArguments`] | A placeholder body, a name hiding another, a NULL test after a use, an integer division put in a float, a cast that does nothing, a condition already known, arguments swapped. |
+| [`CTautologicalAssert`], [`CTestWithoutAssert`] | A test's assert that can't fail; a test that asserts nothing. |
 | [`CSharedPool`] | A thread object waited for from two threads. |
 | [`CLockConsistency`] | A field used on two threads with no lock held at both. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
@@ -1569,7 +1571,10 @@ its type, without the `#!text m`. Its declaration is read from the `(` or `,` be
 it refers to. A parameter with no prefix (`#!text x`, `#!text index`) isn't looked at. An axis, `#!text x`, `#!text y`
 or `#!text z`, read as the prefix stays in the name, capitalised: `#!text x1` a float's is `#!text fX1` and `#!text
 xStart` an int's `#!text iXStart`, as the house writes `#!text iX1` and `#!text fX` (25 and 107 of them); without it
-`#!text x1` and `#!text y1` would both be `#!text f1`. Review until its findings are renamed, then a Warning.
+`#!text x1` and `#!text y1` would both be `#!text f1`. So does any letter with only digits after it, a label
+([`CMemberPrefix::IsDigits`]): Fix All made BaseLib's `#!text det3x3`'s third row `#!text c1`..`#!text c3` into
+`#!text f1`..`#!text f3` and refused its first two, which would have clashed with it; they are `#!text fA1`..`#!text fC3`
+now. Review until its findings are renamed, then a Warning.
 
 Measured 2026-12-17 over the IDE's and the emulator's solutions. Types: 71 of 2,133 classes, 9 of 1,087 structs and 7
 of 420 enums differed; after digits were allowed, 41 findings. 33 were BaseLib's value types (ruled allowed); then
@@ -1660,6 +1665,31 @@ definition, though the image readers bound the size where they read the header, 
 gave 9 and every one was `#!text (T*)&x`; before NaN tests were allowed, RedundantExpression gave 10, 8 of them
 `#!text f != f`; before declarations were known, NoEffectStatement gave 215, all `#!text T** pp;`. Review.
 
+The rest of the step: StubBody, ShadowedName, CheckAfterUse, IntegerDivisionToFloat, UnnecessaryCast,
+RedundantCondition and SwappedArguments, and over the tests' files TautologicalAssert and TestWithoutAssert. The index
+knows more than the tokens for some: StubBody and TestWithoutAssert find a body's function by its name
+([`CAnalysis::FindBodyFunctions`]: virtual, overridden, its address taken, its parameters), ShadowedName and
+SwappedArguments read the functions' parameters' names from the index's parameters (only a definition's have their
+function). A body's tokens are the preprocessor's: TestLib's Assert macros are calls of `#!text PrivateAssert...`
+there (`#!text AssertTrue(a)` is `#!text PrivateAssertBool(true, a, ...)`), `#!text BeginTests` is
+`#!text PrivateBeginTests`, and `#!text SafeKill(p)` is `#!text if (p) { p->Kill(); free(p); p = __null; }`, so the
+checks read those. A test is what a suite's runner calls between BeginTests and TestStatistics, taking no parameters; a
+function named `#!text Test...` that only a test calls is a helper. IntegerDivisionToFloat reads types from the house's
+prefixes, as the tokens carry none.
+
+Measured 2026-12-17 over the two solutions: StubBody 30, about 12 placeholders (WinHCP65Screen's six empty drawing
+functions on Windows, [`CXMLFile`]'s `#!text Write` returning false, [`CTextRun`]'s `#!text Load`, FatDebug's
+`#!text PrintBiosParameterBlock`), the rest hooks left empty on purpose (StandardLib's `#!text LogObjectAllocation`,
+LeakDetector's) and constant answers (`#!text IsNative`); RedundantCondition 1, a real bug: [`CImage`]'s colour order
+tests one condition for `#!text CCO_GBR`, `#!text CCO_RBG` and `#!text CCO_GRB`, so the last two are never returned;
+CheckAfterUse 1 to read (TestWithoutAssert 1, a timing helper the runner calls); ShadowedName, IntegerDivisionToFloat,
+UnnecessaryCast, SwappedArguments and TautologicalAssert none: the house declares its locals at a body's top, and its
+names say their types. Before the macros' expansions were known, TautologicalAssert gave 74 (a test's own
+`#!text AssertTemplate`, which computes its actual) and TestWithoutAssert 832; before a declaration had to start a
+statement, ShadowedName gave 168 (`#!text x * fInv;` read as `#!text T* p;`); before SafeKill's `#!text p = __null`
+was read, CheckAfterUse gave 104; before arguments had to be one object's and house-named, SwappedArguments gave 17
+(MD5's rotated `#!text a, b, c, d`). Review.
+
 ## On a change's lines
 
 CommonLibraries' `ExistingFacilitiesPlan.txt` step 5: the findings a change must answer, a handful, not the thousands
@@ -1701,9 +1731,7 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
 
 - IncludeHygiene's other half (a thing reached through another header's #include, IWYU's "include what you use") isn't
   reported, as Optimise #includes doesn't add those #includes.  The 743 unused #includes it finds aren't removed.
-- Step 10's later checks (StubBody, CheckAfterUse, RedundantCondition, ShadowedName, IntegerDivisionToFloat,
-  UnnecessaryCast, SwappedArguments, the tests' TautologicalAssert and TestWithoutAssert) and the steps after it: the
-  order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
+- Steps 11 and 12 (the 16 bit warnings, the checks within a function): AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
 - NamingConvention's table is read from the code and waits on the user's word before it can be a Warning; HouseCalls
   waits on it to be one.
 - The thread checks: a lock held by a caller isn't seen in its callee (the locks are a function's own); order is taken

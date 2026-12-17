@@ -131,7 +131,7 @@ int32 CScratchArray::MatchArrayAllocation(int32 iFirst, int32 iTypeFirst, int32 
 		{
 			return -1;
 		}
-		if (!Is(iComma + 1, "sizeof") || !Is(iComma + 2, "(") || !IsSameTokens(iComma + 3, iTypeFirst, iLength) || !Is(iComma + 3 + iLength, ")") || (iComma + 4 + iLength != iClose))
+		if (!Is(iComma + 1, "sizeof") || !Is(iComma + 2, "(") || !CAnalysis::IsSameTokens(mpsBody, iComma + 3, iTypeFirst, iLength) || !Is(iComma + 3 + iLength, ")") || (iComma + 4 + iLength != iClose))
 		{
 			return -1;
 		}
@@ -157,7 +157,7 @@ bool CScratchArray::IsCounted(int32 iOpen, int32 iClose, int32 iTypeFirst, int32
 	iLength = iTypeEnd - iTypeFirst;
 	for (i = iOpen + 1; i < iClose; i++)
 	{
-		if (Is(i, "sizeof") && Is(i + 1, "(") && IsSameTokens(i + 2, iTypeFirst, iLength) && Is(i + 2 + iLength, ")"))
+		if (Is(i, "sizeof") && Is(i + 1, "(") && CAnalysis::IsSameTokens(mpsBody, i + 2, iTypeFirst, iLength) && Is(i + 2 + iLength, ")"))
 		{
 			iAfter = i + 3 + iLength;
 			if (Is(i - 1, "*") || ((iAfter < iClose) && Is(iAfter, "*")))

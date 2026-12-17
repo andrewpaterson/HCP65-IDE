@@ -117,6 +117,15 @@
     <ClCompile Include="TerminatorRoom.cpp" />
     <ClCompile Include="AllocationSizeArithmetic.cpp" />
     <ClCompile Include="SizeofPointer.cpp" />
+    <ClCompile Include="StubBody.cpp" />
+    <ClCompile Include="ShadowedName.cpp" />
+    <ClCompile Include="CheckAfterUse.cpp" />
+    <ClCompile Include="IntegerDivisionToFloat.cpp" />
+    <ClCompile Include="UnnecessaryCast.cpp" />
+    <ClCompile Include="RedundantCondition.cpp" />
+    <ClCompile Include="SwappedArguments.cpp" />
+    <ClCompile Include="TautologicalAssert.cpp" />
+    <ClCompile Include="TestWithoutAssert.cpp" />
     <ClCompile Include="NameVariantPair.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -218,6 +227,15 @@
     <ClInclude Include="TerminatorRoom.h" />
     <ClInclude Include="AllocationSizeArithmetic.h" />
     <ClInclude Include="SizeofPointer.h" />
+    <ClInclude Include="StubBody.h" />
+    <ClInclude Include="ShadowedName.h" />
+    <ClInclude Include="CheckAfterUse.h" />
+    <ClInclude Include="IntegerDivisionToFloat.h" />
+    <ClInclude Include="UnnecessaryCast.h" />
+    <ClInclude Include="RedundantCondition.h" />
+    <ClInclude Include="SwappedArguments.h" />
+    <ClInclude Include="TautologicalAssert.h" />
+    <ClInclude Include="TestWithoutAssert.h" />
     <ClInclude Include="NameVariantPair.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

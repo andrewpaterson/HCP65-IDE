@@ -96,6 +96,33 @@
     <ClCompile Include="TestSizeofPointer.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestStubBody.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestShadowedName.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestCheckAfterUse.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestIntegerDivisionToFloat.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestUnnecessaryCast.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestRedundantCondition.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSwappedArguments.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestTautologicalAssert.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestTestWithoutAssert.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestNameVariantPair.cpp">
       <Filter>Source</Filter>
     </ClCompile>

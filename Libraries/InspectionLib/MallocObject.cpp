@@ -170,35 +170,11 @@ int32 CMallocObject::MatchAllocation(int32 iFirst, int32 iTypeFirst, int32 iType
 	{
 		return -1;
 	}
-	if (!Is(i, "sizeof") || !Is(i + 1, "(") || !IsSameTokens(i + 2, iTypeFirst, iLength) || !Is(i + 2 + iLength, ")") || !Is(i + 3 + iLength, ")"))
+	if (!Is(i, "sizeof") || !Is(i + 1, "(") || !CAnalysis::IsSameTokens(mpsBody, i + 2, iTypeFirst, iLength) || !Is(i + 2 + iLength, ")") || !Is(i + 3 + iLength, ")"))
 	{
 		return -1;
 	}
 	return i + 3 + iLength;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the iLength tokens from iFirst are those from iOtherFirst.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CMallocObject::IsSameTokens(int32 iFirst, int32 iOtherFirst, int32 iLength)
-{
-	int32	i;
-
-	if (iFirst + iLength > (int32)mpsBody->maiTokens.NumElements())
-	{
-		return false;
-	}
-	for (i = 0; i < iLength; i++)
-	{
-		if (mpsBody->maiTokens.GetValue((size)(iFirst + i)) != mpsBody->maiTokens.GetValue((size)(iOtherFirst + i)))
-		{
-			return false;
-		}
-	}
-	return true;
 }
 
 

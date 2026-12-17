@@ -138,6 +138,7 @@ public:
 	static	void					AppendOtherPlaces(size uiOthers, CChars* pszDest);
 	static	int						ComparePlaces(const char* szLeftFile, int32 iLeftLine, int32 iLeftColumn, const char* szRightFile, int32 iRightLine, int32 iRightColumn);
 	static	SCPPIndexStatement*		FindInnermostStatement(SCPPIndexBody* psBody, int32 iToken);
+	static	bool					IsSameTokens(SCPPIndexBody* psBody, int32 iFirst, int32 iOtherFirst, int32 iLength);
 
 	static	bool					NamesInclude(const char* szNames, const char* szName);
 	static	int						GetUses(CCPPIndexSymbol* pcSymbol, int32 iExcept);

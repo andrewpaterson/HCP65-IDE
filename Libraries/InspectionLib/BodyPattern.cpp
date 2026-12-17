@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <string.h>
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextNavigation.h"
 #include "CppCompilerLib/CPPNameCharacters.h"
@@ -186,11 +187,7 @@ bool CBodyPattern::IsLiteral(int32 iToken)
 //////////////////////////////////////////////////////////////////////////
 bool CBodyPattern::IsNumber(int32 iToken, const char* szText)
 {
-	if ((iToken < 0) || (iToken >= miTokens) || ((mpsBody->maiTokens.GetValue((size)iToken) & CPP_BODY_TOKEN_KIND_MASK) != CPPBT_Number))
-	{
-		return false;
-	}
-	return StringCompare(Text(iToken), szText) == 0;
+	return IsNumberKind(iToken) && (StringCompare(Text(iToken), szText) == 0);
 }
 
 
@@ -236,7 +233,7 @@ bool CBodyPattern::IsCastClose(int32 iClose)
 		return false;
 	}
 	iOpen = FindOpen(iClose);
-	if ((iOpen < 0) || (iClose == iOpen + 1) || IsName(iOpen - 1) || IsStringInList(Text(iOpen - 1), gaszBodyPatternNotCast))
+	if ((iOpen < 0) || (iClose == iOpen + 1) || IsName(iOpen - 1) || (IsStringInList(Text(iOpen - 1), gaszBodyPatternNotCast) && !IsCastClose(iOpen - 1)))
 	{
 		return false;
 	}
@@ -307,26 +304,7 @@ int32 CBodyPattern::GetRank(int32 iToken)
 //////////////////////////////////////////////////////////////////////////
 int32 CBodyPattern::FindClose(int32 iOpen)
 {
-	int32	i;
-	int32	iDepth;
-
-	iDepth = 0;
-	for (i = iOpen; i < miTokens; i++)
-	{
-		if (Is(i, "(") || Is(i, "[") || Is(i, "{"))
-		{
-			iDepth++;
-		}
-		else if (Is(i, ")") || Is(i, "]") || Is(i, "}"))
-		{
-			iDepth--;
-			if (iDepth == 0)
-			{
-				return i;
-			}
-		}
-	}
-	return -1;
+	return FindMatch(iOpen, 1);
 }
 
 
@@ -337,19 +315,29 @@ int32 CBodyPattern::FindClose(int32 iOpen)
 //////////////////////////////////////////////////////////////////////////
 int32 CBodyPattern::FindOpen(int32 iClose)
 {
+	return FindMatch(iClose, -1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bracket matching the one at iFrom, going by iStep: 1 from an
+// opening bracket forward, -1 from a closing one back.  -1 if none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CBodyPattern::FindMatch(int32 iFrom, int32 iStep)
+{
 	int32	i;
 	int32	iDepth;
+	bool	bOpen;
 
 	iDepth = 0;
-	for (i = iClose; i >= 0; i--)
+	for (i = iFrom; (i >= 0) && (i < miTokens); i += iStep)
 	{
-		if (Is(i, ")") || Is(i, "]") || Is(i, "}"))
+		bOpen = Is(i, "(") || Is(i, "[") || Is(i, "{");
+		if (bOpen || Is(i, ")") || Is(i, "]") || Is(i, "}"))
 		{
-			iDepth++;
-		}
-		else if (Is(i, "(") || Is(i, "[") || Is(i, "{"))
-		{
-			iDepth--;
+			iDepth += (bOpen == (iStep > 0)) ? 1 : -1;
 			if (iDepth == 0)
 			{
 				return i;
@@ -524,20 +512,11 @@ int32 CBodyPattern::FindArgument(int32 iOpen, int32 iArgument, int32* piLast)
 //////////////////////////////////////////////////////////////////////////
 bool CBodyPattern::IsSame(int32 iFirst, int32 iLast, int32 iOtherFirst, int32 iOtherLast)
 {
-	int32	i;
-
-	if ((iFirst < 0) || (iOtherFirst < 0) || (iLast < iFirst) || (iLast - iFirst != iOtherLast - iOtherFirst))
+	if ((iLast < iFirst) || (iLast - iFirst != iOtherLast - iOtherFirst))
 	{
 		return false;
 	}
-	for (i = 0; i <= iLast - iFirst; i++)
-	{
-		if (mpsBody->maiTokens.GetValue((size)(iFirst + i)) != mpsBody->maiTokens.GetValue((size)(iOtherFirst + i)))
-		{
-			return false;
-		}
-	}
-	return true;
+	return CAnalysis::IsSameTokens(mpsBody, iFirst, iOtherFirst, iLast - iFirst + 1);
 }
 
 
@@ -609,4 +588,196 @@ void CBodyPattern::Report(int32 iToken, const char* szMessage)
 		return;
 	}
 	mpcAnalysis->AddFinding(this, szFileName, psStatement->iLine, psStatement->iColumn, szMessage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A finding at the body's place: its function as a whole.  Not one in
+// code an #if may change.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBodyPattern::ReportBody(const char* szMessage)
+{
+	const char*	szFileName;
+
+	szFileName = mpcAnalysis->GetIndex()->GetFileName(mpsBody->uiFile);
+	if (CAnalysis::IsConditional(szFileName, mpsBody))
+	{
+		return;
+	}
+	mpcAnalysis->AddBodyFinding(this, mpsBody, mpsBody->iLine, mpsBody->iColumn, szMessage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The body's function's name without its scope: Bar of CFoo::Bar.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CBodyPattern::GetFunctionName(void)
+{
+	const char*	szName;
+	const char*	szScope;
+
+	szName = mpsBody->szName.Text();
+	szScope = strrchr(szName, ':');
+	return (szScope != NULL) ? szScope + 1 : szName;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a statement may start at the token: after a ;, a brace, or a
+// statement's ) (a condition's, a for's), an else or a do.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBodyPattern::IsStatementStart(int32 iToken)
+{
+	int32	iOpen;
+
+	if (Is(iToken - 1, ";") || Is(iToken - 1, "{") || Is(iToken - 1, "}") || Is(iToken - 1, "else") || Is(iToken - 1, "do"))
+	{
+		return true;
+	}
+	if (Is(iToken - 1, ")"))
+	{
+		iOpen = FindOpen(iToken - 1);
+		return Is(iOpen - 1, "if") || Is(iOpen - 1, "while") || Is(iOpen - 1, "for") || Is(iOpen - 1, "switch");
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last token of the statement starting at iFirst: a block's }, a
+// simple statement's ;, or a compound statement's last (an if's with its
+// else, a loop's).  -1 if it doesn't end in the body.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CBodyPattern::FindStatementEnd(int32 iFirst)
+{
+	int32	i;
+	int32	iEnd;
+
+	if (Is(iFirst, "{"))
+	{
+		return FindClose(iFirst);
+	}
+	if ((Is(iFirst, "if") || Is(iFirst, "while") || Is(iFirst, "for") || Is(iFirst, "switch")) && Is(iFirst + 1, "("))
+	{
+		i = FindClose(iFirst + 1);
+		if (i < 0)
+		{
+			return -1;
+		}
+		iEnd = FindStatementEnd(i + 1);
+		if ((iEnd >= 0) && Is(iFirst, "if") && Is(iEnd + 1, "else"))
+		{
+			return FindStatementEnd(iEnd + 2);
+		}
+		return iEnd;
+	}
+	if (Is(iFirst, "do"))
+	{
+		iEnd = FindStatementEnd(iFirst + 1);
+		return (iEnd >= 0) ? FindStatementEnd(iEnd + 1) : -1;
+	}
+	for (i = iFirst; i < miTokens; i++)
+	{
+		if (Is(i, "(") || Is(i, "[") || Is(i, "{"))
+		{
+			i = FindClose(i);
+			if (i < 0)
+			{
+				return -1;
+			}
+		}
+		else if (Is(i, ";"))
+		{
+			return i;
+		}
+		else if (Is(i, "}"))
+		{
+			return -1;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the token is a number literal.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBodyPattern::IsNumberKind(int32 iToken)
+{
+	return (iToken >= 0) && (iToken < miTokens) && ((mpsBody->maiTokens.GetValue((size)iToken) & CPP_BODY_TOKEN_KIND_MASK) == CPPBT_Number);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the token is a string literal.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBodyPattern::IsString(int32 iToken)
+{
+	return (iToken >= 0) && (iToken < miTokens) && ((mpsBody->maiTokens.GetValue((size)iToken) & CPP_BODY_TOKEN_KIND_MASK) == CPPBT_String);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a name is written in capitals (and digits and _): a macro's or a
+// constant's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBodyPattern::IsCapitals(const char* szText)
+{
+	size	i;
+
+	if ((szText[0] < 'A') || (szText[0] > 'Z'))
+	{
+		return false;
+	}
+	for (i = 0; szText[i] != '\0'; i++)
+	{
+		if ((szText[i] >= 'a') && (szText[i] <= 'z'))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The ) closing the call or the brackets the token is an argument in: the
+// first unmatched ) after it; -1 if none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CBodyPattern::FindArgumentClose(int32 iToken)
+{
+	int32	i;
+
+	for (i = iToken; (i >= 0) && (i < miTokens); i++)
+	{
+		if (Is(i, "(") || Is(i, "[") || Is(i, "{"))
+		{
+			i = FindClose(i);
+		}
+		else if (Is(i, ")"))
+		{
+			return i;
+		}
+		else if (Is(i, ";") || Is(i, "}"))
+		{
+			return -1;
+		}
+	}
+	return -1;
 }

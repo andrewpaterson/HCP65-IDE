@@ -700,11 +700,29 @@ bool CMemberPrefix::IsHouseClassName(const char* szKey)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether szText is one digit or more and nothing else.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMemberPrefix::IsDigits(const char* szText)
+{
+	size	i;
+
+	for (i = 0; (szText[i] >= '0') && (szText[i] <= '9'); i++)
+	{
+	}
+	return (i > 0) && (szText[i] == '\0');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The finding at pcField's declaration, naming the prefix szForm its type
 // gives; szSubject names pcField, and szMark is what goes before the
 // prefix ("m" for a member).  An axis, x, y or z, read as its prefix is
 // the name's first letter: x1 is fX1 and xStart iXStart, as the house
-// writes iX1 and fX, not f1 for both x1 and y1.
+// writes iX1 and fX, not f1 for both x1 and y1.  So is any letter with
+// only digits after it, a label of a row or a corner: c1 is fC1, not f1
+// beside a1's fA1.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMemberPrefix::Report(CCPPIndexSymbol* pcField, const char* szSubject, SCPPIndexLocation* psPlace, SMemberDeclaration* psDeclaration, const char* szMark, const char* szPrefix, const char* szForm)
@@ -717,7 +735,7 @@ void CMemberPrefix::Report(CCPPIndexSymbol* pcField, const char* szSubject, SCPP
 	bool				bAxis;
 
 	szName = CAnalysis::GetLocalName(pcField);
-	bAxis = (strlen(szPrefix) == 1) && (strchr("xyz", szPrefix[0]) != NULL);
+	bAxis = (strlen(szPrefix) == 1) && ((strchr("xyz", szPrefix[0]) != NULL) || IsDigits(&szName[strlen(szMark) + 1]));
 	szNewName.Init(szMark);
 	szNewName.Append(szForm);
 	if (bAxis)

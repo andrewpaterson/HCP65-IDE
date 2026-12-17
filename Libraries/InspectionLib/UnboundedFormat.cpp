@@ -89,7 +89,7 @@ bool CUnboundedFormat::IsBounded(int32 iCall)
 	size		i;
 
 	iFirst = FindArgument(iCall + 1, 1, &iLast);
-	if ((iFirst < 0) || (iFirst != iLast) || ((mpsBody->maiTokens.GetValue((size)iFirst) & CPP_BODY_TOKEN_KIND_MASK) != CPPBT_String))
+	if ((iFirst < 0) || (iFirst != iLast) || !IsString(iFirst))
 	{
 		return false;
 	}

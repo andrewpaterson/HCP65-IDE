@@ -100,6 +100,15 @@
     <ClCompile Include="TestTerminatorRoom.cpp" />
     <ClCompile Include="TestAllocationSizeArithmetic.cpp" />
     <ClCompile Include="TestSizeofPointer.cpp" />
+    <ClCompile Include="TestStubBody.cpp" />
+    <ClCompile Include="TestShadowedName.cpp" />
+    <ClCompile Include="TestCheckAfterUse.cpp" />
+    <ClCompile Include="TestIntegerDivisionToFloat.cpp" />
+    <ClCompile Include="TestUnnecessaryCast.cpp" />
+    <ClCompile Include="TestRedundantCondition.cpp" />
+    <ClCompile Include="TestSwappedArguments.cpp" />
+    <ClCompile Include="TestTautologicalAssert.cpp" />
+    <ClCompile Include="TestTestWithoutAssert.cpp" />
     <ClCompile Include="TestNameVariantPair.cpp" />
     <ClCompile Include="TestDeadOption.cpp" />
     <ClCompile Include="TestUnusedField.cpp" />

@@ -830,11 +830,13 @@ CHECKS = [
 		#Analyse Solution: UnusedStaticFunction's findings in the Build tab as a build's warnings, the one a
 		#//noinspection comment names taken out, and the summary.  No run before it, so no last run.  Copied.cpp's
 		#functions are a program's (the project is an application), so UnusedFunction's, not UnusedLibraryFunction's.
+		#Analysed.cpp's four functions each only return a constant: StubBody's.
 		'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,printbuild'}),
 		[ANALYSIS_UNUSED % (2, 'Unused'), ANALYSIS_UNUSED % (15, 'Dead'),
 		 r'[/\\]Analysis[/\\]Copied\.cpp:2:5: note: \[UnusedFunction\] Sum\(int\*, int\) is never called\.  Delete it \(Safe Delete\)\.$',
-		 r'^Analysed 2 files: 4 warnings, 2 for review, 1 suppressed\.$',
-		 r'^  UnusedStaticFunction \(warning\): 2, 1 suppressed$', r'^  UnusedFunction \(review\): 2$', r'^  UnusedLibraryFunction \(review\): 0$'],
+		 r'^Analysed 2 files: 4 warnings, 6 for review, 1 suppressed\.$',
+		 r'^  UnusedStaticFunction \(warning\): 2, 1 suppressed$', r'^  UnusedFunction \(review\): 2$', r'^  UnusedLibraryFunction \(review\): 0$',
+		 r'^  StubBody \(review\): 4$'],
 		[r'Kept\(\)', r'Used\(\)', r'last run', r'ERROR']),
 	('analyse-fix', dict(MakeAnalysisCopy(bFixes=True), **{
 		#A finding's own fix (RefactoringGapsPlan.txt D3), each applied from the last run's findings to its symbol where
@@ -913,7 +915,7 @@ CHECKS = [
 		'DEBUG': 'command:Build.Analyse,analysed,edit:replace:14||//noinspection UnusedStaticFunction,'
 		         'command:Build.Analyse,analysed,printbuild'}),
 		[r'^Analyse Solution runs when the index is up to date\.$', ANALYSIS_UNUSED % (2, 'Unused'),
-		 r'^Analysed 2 files: 3 warnings, 2 for review, 2 suppressed\.$',
+		 r'^Analysed 2 files: 3 warnings, 6 for review, 2 suppressed\.$',
 		 r'^  UnusedStaticFunction \(warning\): 1, last run 2, 2 suppressed$'], [r'Dead\(\) is static', r'ERROR']),
 	('analyse-unlisted-header', dict(MakeAnalysisCopy(bUnlistedHeader=True), **{
 		#The include checks read the #includes of a header no project has as an item, so look for them as the project
@@ -930,7 +932,7 @@ CHECKS = [
 		         'analysed,printanalysis,printbuild'}),
 		[r'^Analysis: running, Analyse off, Cancel on$', r'^Command \[Build\.Analyse\] not found, not enabled or did nothing\.$',
 		 r'^Rename: Dead ', r'^Analysis: idle, Analyse on, Cancel off$', ANALYSIS_UNUSED % (15, 'Dead'),
-		 r'^Analysed 2 files: 4 warnings, 2 for review, 1 suppressed\.$'], [r'ERROR']),
+		 r'^Analysed 2 files: 4 warnings, 6 for review, 1 suppressed\.$'], [r'ERROR']),
 	('analyse-cancel', dict(MakeAnalysisCopy('UnusedStaticFunction\t5\n'), **{
 		#Build > Cancel stops a run while it waits (a minute, were it not stopped): the Build tab says so, nothing it found
 		#is shown, and the last run's counts are kept for the next (which doesn't wait: the delay is the first

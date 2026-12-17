@@ -58,6 +58,15 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "TerminatorRoom.h"
 #include "AllocationSizeArithmetic.h"
 #include "SizeofPointer.h"
+#include "StubBody.h"
+#include "ShadowedName.h"
+#include "CheckAfterUse.h"
+#include "IntegerDivisionToFloat.h"
+#include "UnnecessaryCast.h"
+#include "RedundantCondition.h"
+#include "SwappedArguments.h"
+#include "TautologicalAssert.h"
+#include "TestWithoutAssert.h"
 #include "NameVariantPair.h"
 #include "DeadOption.h"
 #include "UnusedField.h"
@@ -221,7 +230,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[82];
+	CInspection*	apcInspections[91];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -306,7 +315,16 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[79] = NewMalloc<CTerminatorRoom>();
 	apcInspections[80] = NewMalloc<CAllocationSizeArithmetic>();
 	apcInspections[81] = NewMalloc<CSizeofPointer>();
-	for (i = 0; i < 82; i++)
+	apcInspections[82] = NewMalloc<CStubBody>();
+	apcInspections[83] = NewMalloc<CShadowedName>();
+	apcInspections[84] = NewMalloc<CCheckAfterUse>();
+	apcInspections[85] = NewMalloc<CIntegerDivisionToFloat>();
+	apcInspections[86] = NewMalloc<CUnnecessaryCast>();
+	apcInspections[87] = NewMalloc<CRedundantCondition>();
+	apcInspections[88] = NewMalloc<CSwappedArguments>();
+	apcInspections[89] = NewMalloc<CTautologicalAssert>();
+	apcInspections[90] = NewMalloc<CTestWithoutAssert>();
+	for (i = 0; i < 91; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -2473,6 +2491,33 @@ SCPPIndexStatement* CAnalysis::FindInnermostStatement(SCPPIndexBody* psBody, int
 		}
 	}
 	return psInnermost;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the iLength tokens of the body from iFirst are those from
+// iOtherFirst, each the same.  False if either runs outside the body.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsSameTokens(SCPPIndexBody* psBody, int32 iFirst, int32 iOtherFirst, int32 iLength)
+{
+	int32	i;
+	int32	iTokens;
+
+	iTokens = (int32)psBody->maiTokens.NumElements();
+	if ((iFirst < 0) || (iOtherFirst < 0) || (iFirst + iLength > iTokens) || (iOtherFirst + iLength > iTokens))
+	{
+		return false;
+	}
+	for (i = 0; i < iLength; i++)
+	{
+		if (psBody->maiTokens.GetValue((size)(iFirst + i)) != psBody->maiTokens.GetValue((size)(iOtherFirst + i)))
+		{
+			return false;
+		}
+	}
+	return true;
 }
 
 

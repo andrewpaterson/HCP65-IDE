@@ -75,6 +75,7 @@ protected:
 	static bool			IsNotSNamed(CCPPIndexSymbol* pcClass, const void* pvWith);
 	bool				IsValueClass(CCPPIndexSymbol* pcClass);
 	void				Report(CCPPIndexSymbol* pcField, const char* szSubject, SCPPIndexLocation* psPlace, SMemberDeclaration* psDeclaration, const char* szMark, const char* szPrefix, const char* szForm);
+	static bool			IsDigits(const char* szText);
 };
 
 

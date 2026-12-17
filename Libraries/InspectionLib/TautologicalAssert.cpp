@@ -1,0 +1,92 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela InspectionLib
+
+Codaphela InspectionLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela InspectionLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/Chars.h"
+#include "BaseLib/StringHelper.h"
+#include "TautologicalAssert.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CTautologicalAssert::GetName(void)
+{
+	return "TautologicalAssert";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+EInspectionTier CTautologicalAssert::GetTier(void)
+{
+	return IT_Review;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tests' bodies.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTautologicalAssert::IsForTests(void)
+{
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A call of TestLib's asserts (PrivateAssert..., which the Assert macros
+// expand to: AssertTrue(a) is PrivateAssertBool(true, a, ...)) whose
+// expected and actual are the same.  Two constants that differ always fail
+// (AssertTrue(false), a test's "not reached"), which is meant.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTautologicalAssert::InspectToken(int32 iToken)
+{
+	int32	iFirst;
+	int32	iFirstLast;
+	int32	iSecond;
+	int32	iSecondLast;
+	CChars	szMessage;
+
+	if (!StringStartsWith(Text(iToken), "PrivateAssert") || !IsCall(iToken, Text(iToken)))
+	{
+		return;
+	}
+	iFirst = FindArgument(iToken + 1, 0, &iFirstLast);
+	iSecond = FindArgument(iToken + 1, 1, &iSecondLast);
+	if ((iFirst < 0) || (iSecond < 0))
+	{
+		return;
+	}
+	if (IsSame(iFirst, iFirstLast, iSecond, iSecondLast) && !Mentions(iFirst, iFirstLast, "++") && !Mentions(iFirst, iFirstLast, "--"))
+	{
+		szMessage.Init("This assert compares ");
+		AppendTokens(&szMessage, iFirst, iFirstLast);
+		szMessage.Append(" with itself: it can't fail.  Compare what the test computed with what it should be.");
+		Report(iToken, szMessage.Text());
+		szMessage.Kill();
+	}
+}
+
