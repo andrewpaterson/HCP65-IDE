@@ -58,6 +58,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CBaseKnowsDerived`] | A base's virtual returning a class derived from it. |
 | [`CLookupDowncast`] | A lookup whose result its callers cast to the classes derived from what it returns. |
 | [`CPlanReference`] | A comment citing a plan. |
+| [`CClassFieldsMissing`] | A [`Ptr`] or [`Weak`] field its class's `Class()` doesn't name. |
 | [`CCommentInspection`] | A file's comments, outside strings, for the checks that read them (StaleCommentName, PlanReference). |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
@@ -1252,6 +1253,19 @@ comment, not a string's text) and reports a comment line's first word ending `Pl
 Measured 2026-12-17 (as BaseKnowsDerived): 445, HCP65-IDE 208, CommonLibraries 129, HCP65 108 (the plan's script,
 over every tracked file rather than the two solutions', counted 472); its first run found the new checks' own
 headers citing the plan, which were reworded. Review.
+
+## ClassFieldsMissing
+
+The plan's Step 0c, E7, a house rule (StandardLib's objects): `Class()` declares an object's pointers, so the object
+system records a heap from on what each [`Ptr`] points at, walks it and saves it, and knows where each [`Weak`] is.
+[`CClassFieldsMissing`] takes each field whose declaration starts `#!text Ptr<` or `#!text Weak<`
+([`CClassFieldsMissing::ReadManagedType`]), of a class whose `Class()` the index has defined, and reports one with no
+place in `Class()`'s body: a place's container ([`SCPPIndexLocation`]'s `iContainer`) is the function it is in, and a
+field named as a macro's argument (`#!text M_Pointer(mpX)`) is in it too. Managed fields only (ruled 2026-12-17): an
+unmanaged field left out of `Class()` ([`U_Pointer`], [`U_Data`]) isn't reported.
+
+Measured 2026-12-17 (as BaseKnowsDerived): 0. It looked at 1,176 managed fields, 1,171 of them in classes with a
+`Class()`, and every one is named. It stays as a guard, to catch one as it is written. Review.
 
 ## On a change's lines
 

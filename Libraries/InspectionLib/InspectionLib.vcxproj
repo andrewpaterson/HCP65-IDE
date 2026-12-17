@@ -42,6 +42,7 @@
     <ClCompile Include="ChangedLines.cpp" />
     <ClCompile Include="NotForNewCode.cpp" />
     <ClCompile Include="FacilityCopy.cpp" />
+    <ClCompile Include="ClassFieldsMissing.cpp" />
     <ClCompile Include="PlanReference.cpp" />
     <ClCompile Include="LookupDowncast.cpp" />
     <ClCompile Include="BaseKnowsDerived.cpp" />
@@ -106,6 +107,7 @@
     <ClInclude Include="ChangedLines.h" />
     <ClInclude Include="NotForNewCode.h" />
     <ClInclude Include="FacilityCopy.h" />
+    <ClInclude Include="ClassFieldsMissing.h" />
     <ClInclude Include="PlanReference.h" />
     <ClInclude Include="LookupDowncast.h" />
     <ClInclude Include="BaseKnowsDerived.h" />

@@ -129,6 +129,9 @@
     <ClCompile Include="TestFacilityCopy.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestClassFieldsMissing.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestPlanReference.cpp">
       <Filter>Source</Filter>
     </ClCompile>

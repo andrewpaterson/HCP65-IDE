@@ -68,6 +68,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ListByHand.h"
 #include "NotForNewCode.h"
 #include "FacilityCopy.h"
+#include "ClassFieldsMissing.h"
 #include "PlanReference.h"
 #include "BaseKnowsDerived.h"
 #include "LookupDowncast.h"
@@ -184,7 +185,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[53];
+	CInspection*	apcInspections[54];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -240,7 +241,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[50] = NewMalloc<CBaseKnowsDerived>();
 	apcInspections[51] = NewMalloc<CLookupDowncast>();
 	apcInspections[52] = NewMalloc<CPlanReference>();
-	for (i = 0; i < 53; i++)
+	apcInspections[53] = NewMalloc<CClassFieldsMissing>();
+	for (i = 0; i < 54; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

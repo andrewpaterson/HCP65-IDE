@@ -1,5 +1,5 @@
-Status: in progress 2026-12-08 — steps 0, 0b and 1-7 built; step 9's ThreadRole, SharedPool and LockConsistency built, its CoChange and ClassShape not; step 13a (Step 0c's checks measured) done 2026-12-17; 13b's BaseKnowsDerived, LookupDowncast and PlanReference built 2026-12-17
-Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12; step 13b's ClassFieldsMissing, then 13c and d (Step 0c's checks, decided 2026-12-17)
+Status: in progress 2026-12-08 — steps 0, 0b and 1-7 built; step 9's ThreadRole, SharedPool and LockConsistency built, its CoChange and ClassShape not; step 13a (Step 0c's checks measured) done 2026-12-17; step 13b (Step 0c's index checks) done 2026-12-17
+Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12; step 13c and d (Step 0c's checks, decided 2026-12-17)
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -661,7 +661,7 @@ Decided 2026-12-17, 13a's eleven questions, each asked on its own:
 Order (step 13 of "Order of work"):
   a. DONE 2026-12-17 (above).  Measure: a script counts each check's candidates over HCP65, HCP65-IDE and CommonLibraries, and 20 of each
      are read; one under the bar is narrowed or dropped before it is built.
-  b. The index's: BaseKnowsDerived, LookupDowncast (narrowed, measured first), ClassFieldsMissing,
+  b. DONE 2026-12-17.  The index's: BaseKnowsDerived, LookupDowncast (narrowed, measured first), ClassFieldsMissing,
      PlanReference.
      BaseKnowsDerived built 2026-12-17: 3, 13a's three.
      LookupDowncast built 2026-12-17.  Narrowed as ruled (two derived classes or more): 13, by each cast's line 4 real
@@ -670,6 +670,7 @@ Order (step 13 of "Order of work"):
      function takes a key, not nothing nor one integer.  5, the 4 real and CMapUnknownUnknown::Get (weak).
      PlanReference built 2026-12-17: 445 (the script's 472 read every tracked file, not the two solutions'); its
      first run found the new checks' own headers citing this plan, reworded.
+     ClassFieldsMissing built 2026-12-17: 0 of 1,176 managed fields (1,171 in classes with a Class()).  A guard.
   c. The syntax tree's: RepeatedBranch (narrowed), OptionalCollaborator, NearDuplicate's two rules (E9).
   d. LongFunction (150 lines), LargeClass with its forwarding line, then ClassCohesion.
   Not built: BoundaryCount, ForwardingCluster as a check, SharedStringMacros.

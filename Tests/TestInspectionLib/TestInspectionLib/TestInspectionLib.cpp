@@ -47,6 +47,7 @@ void TestListByHand(void);
 void TestChangedLines(void);
 void TestNotForNewCode(void);
 void TestFacilityCopy(void);
+void TestClassFieldsMissing(void);
 void TestPlanReference(void);
 void TestLookupDowncast(void);
 void TestBaseKnowsDerived(void);
@@ -112,6 +113,7 @@ int __cdecl main(void)
 	TestChangedLines();
 	TestNotForNewCode();
 	TestFacilityCopy();
+	TestClassFieldsMissing();
 	TestPlanReference();
 	TestLookupDowncast();
 	TestBaseKnowsDerived();
