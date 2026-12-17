@@ -244,7 +244,6 @@ void CVirtualNearMiss::InspectMember(int32 iClass, int32 iFunction)
 	CChars				szMessage;
 	const char*			szKey;
 	const char*			szVirtualKey;
-	const char*			szFileName;
 	size				uiName;
 	size				uiOpen;
 	size				uiVirtualName;
@@ -261,17 +260,8 @@ void CVirtualNearMiss::InspectMember(int32 iClass, int32 iFunction)
 	{
 		return;
 	}
-	psPlace = pcFunction->GetDeclaration();
+	psPlace = mpcAnalysis->GetAnalysedDeclaredPlace(pcFunction);
 	if (psPlace == NULL)
-	{
-		psPlace = pcFunction->GetDefinition();
-	}
-	if ((psPlace == NULL) || (psPlace->uiFlags & CPPIF_MACRO))
-	{
-		return;
-	}
-	szFileName = mpcIndex->GetFileName(psPlace->uiFile);
-	if (!mpcAnalysis->IsAnalysedCode(szFileName))
 	{
 		return;
 	}
@@ -342,7 +332,7 @@ void CVirtualNearMiss::InspectMember(int32 iClass, int32 iFunction)
 				szMessage.Append(szVirtualKey);
 			}
 			szMessage.Append(", a virtual it doesn't override: a misspelt override?  Rename it to the virtual's name, or further from it if it is another function.");
-			mpcAnalysis->AddFinding(this, szFileName, psPlace->iLine, psPlace->iColumn, szMessage.Text());
+			mpcAnalysis->AddPlaceFinding(this, psPlace, szMessage.Text());
 			szMessage.Kill();
 			aiBases.Kill();
 			return;

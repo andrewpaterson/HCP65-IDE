@@ -75,6 +75,9 @@
     <ClCompile Include="FacilityCopy.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="BaseKnowsDerived.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="InconsistentDeclarationParameterName.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -252,6 +255,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="FacilityCopy.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="BaseKnowsDerived.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="InconsistentDeclarationParameterName.h">

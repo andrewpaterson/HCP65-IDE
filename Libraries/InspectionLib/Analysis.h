@@ -39,6 +39,8 @@ class CChangedLines;
 #define ANALYSIS_USE_READ		0x01	//A reference that isn't only a write: read, called, its address taken.
 #define ANALYSIS_USE_WRITE		0x02	//A reference that assigns it, increments or decrements it.
 
+#define ANALYSIS_MOST_CLASS_DEPTH	16	//The deepest a class hierarchy is searched below a base (FindDerivedClass).
+
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //The Analyse command's run: every check over an index, its findings in the files under a root, those a
@@ -101,9 +103,11 @@ public:
 			bool					IsAnalysed(const char* szFileName);
 			bool					IsAnalysedCode(const char* szFileName);
 			bool					IsAnalysedBody(SCPPIndexBody* psBody);
+			SCPPIndexLocation*		GetAnalysedDeclaredPlace(CCPPIndexSymbol* pcSymbol);
 			//noinspection LongParameterList: eFix, szSymbol and iParameter are the refactoring a finding offers, defaulted for the checks that offer none.
 			SInspectionFinding*		AddFinding(CInspection* pcInspection, const char* szFileName, int32 iLine, int32 iColumn, const char* szMessage, EInspectionFix eFix = IF_None, const char* szSymbol = NULL, int32 iParameter = -1);
 			SInspectionFinding*		AddBodyFinding(CInspection* pcInspection, SCPPIndexBody* psBody, int32 iLine, int32 iColumn, const char* szMessage);
+			SInspectionFinding*		AddPlaceFinding(CInspection* pcInspection, SCPPIndexLocation* psPlace, const char* szMessage);
 	static	void					SetFindingPair(SInspectionFinding* psFinding, SCPPIndexBody* psPair, int32 iPairLine, int32 iPairColumn);
 			void					AddStatementFinding(CInspection* pcInspection, SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, const char* szMessage);
 
@@ -123,9 +127,11 @@ public:
 	static	bool					NamesInclude(const char* szNames, const char* szName);
 	static	int						GetUses(CCPPIndexSymbol* pcSymbol, int32 iExcept);
 	static	const char*				GetLocalName(CCPPIndexSymbol* pcSymbol);
+	static	SCPPIndexLocation*		GetDeclaredPlace(CCPPIndexSymbol* pcSymbol);
 	static	void					AppendPages(CCPPIndex* pcIndex, CCPPIndexSymbol* pcSymbol, const char* szSubject, CChars* pszDest);
 	static	size					FindFunctionName(const char* szKey, size* puiOpen);
 	static	bool					IsSpecialMember(const char* szKey);
+	static	CCPPIndexSymbol*		FindDerivedClass(CCPPIndex* pcIndex, CCPPIndexSymbol* pcClass, const char* szName, int iDepth);
 	static	void					FindNamesInBodies(CCPPIndexBodies* pcBodies, int64 iFile, CMapStringInt* pcDest);
 	static	void					FindBodyFunctions(CCPPIndex* pcIndex, CMapStringInt* pcDest);
 	static	bool					IsConditional(const char* szFileName, SCPPIndexBody* psBody);

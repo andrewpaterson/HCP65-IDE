@@ -68,6 +68,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ListByHand.h"
 #include "NotForNewCode.h"
 #include "FacilityCopy.h"
+#include "BaseKnowsDerived.h"
 #include "InconsistentDeclarationParameterName.h"
 #include "VirtualNearMiss.h"
 #include "StaleCommentName.h"
@@ -181,7 +182,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[50];
+	CInspection*	apcInspections[51];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -234,7 +235,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[47] = NewMalloc<CListByHand>();
 	apcInspections[48] = NewMalloc<CNotForNewCode>();
 	apcInspections[49] = NewMalloc<CFacilityCopy>();
-	for (i = 0; i < 50; i++)
+	apcInspections[50] = NewMalloc<CBaseKnowsDerived>();
+	for (i = 0; i < 51; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -1991,6 +1993,82 @@ void CAnalysis::Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCoun
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where a symbol is declared, or defined if it has no declaration; NULL
+// if it has neither or a macro wrote it.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPIndexLocation* CAnalysis::GetDeclaredPlace(CCPPIndexSymbol* pcSymbol)
+{
+	SCPPIndexLocation*	psPlace;
+
+	psPlace = pcSymbol->GetDeclaration();
+	if (psPlace == NULL)
+	{
+		psPlace = pcSymbol->GetDefinition();
+	}
+	if ((psPlace == NULL) || (psPlace->uiFlags & CPPIF_MACRO))
+	{
+		return NULL;
+	}
+	return psPlace;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// GetDeclaredPlace's place if it is in the analysed code (not a test's,
+// not a library's outside the root); else NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPIndexLocation* CAnalysis::GetAnalysedDeclaredPlace(CCPPIndexSymbol* pcSymbol)
+{
+	SCPPIndexLocation*	psPlace;
+
+	psPlace = GetDeclaredPlace(pcSymbol);
+	if ((psPlace == NULL) || !IsAnalysedCode(mpcIndex->GetFileName(psPlace->uiFile)))
+	{
+		return NULL;
+	}
+	return psPlace;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class below pcClass, at any depth, whose name (its key without
+// its scope) is szName; NULL if there is none.  iDepth is how far below
+// the first class asked about pcClass is (0 for that class).
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPIndexSymbol* CAnalysis::FindDerivedClass(CCPPIndex* pcIndex, CCPPIndexSymbol* pcClass, const char* szName, int iDepth)
+{
+	CCPPIndexSymbol*	pcDerived;
+	CCPPIndexSymbol*	pcFound;
+	size				i;
+
+	if (iDepth >= ANALYSIS_MOST_CLASS_DEPTH)
+	{
+		return NULL;
+	}
+	for (i = 0; i < pcClass->maiDerived.NumElements(); i++)
+	{
+		pcDerived = pcIndex->GetSymbol((size)pcClass->maiDerived.GetValue(i));
+		if (StringCompare(GetLocalName(pcDerived), szName) == 0)
+		{
+			return pcDerived;
+		}
+		pcFound = FindDerivedClass(pcIndex, pcDerived, szName, iDepth + 1);
+		if (pcFound != NULL)
+		{
+			return pcFound;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // "CShape::Draw (Shape.cpp:12)": a function, its file's name and a line
 // (from 0) in it, as a finding names another place.
 //
@@ -2040,6 +2118,17 @@ void CAnalysis::AppendOtherPlaces(size uiOthers, CChars* pszDest)
 SInspectionFinding* CAnalysis::AddBodyFinding(CInspection* pcInspection, SCPPIndexBody* psBody, int32 iLine, int32 iColumn, const char* szMessage)
 {
 	return AddFinding(pcInspection, mpcIndex->GetFileName(psBody->uiFile), iLine, iColumn, szMessage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A finding at a place of the index: a symbol's declaration, a call.
+//
+//////////////////////////////////////////////////////////////////////////
+SInspectionFinding* CAnalysis::AddPlaceFinding(CInspection* pcInspection, SCPPIndexLocation* psPlace, const char* szMessage)
+{
+	return AddFinding(pcInspection, mpcIndex->GetFileName(psPlace->uiFile), psPlace->iLine, psPlace->iColumn, szMessage);
 }
 
 

@@ -55,6 +55,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CStatementTokens`] | A statement's tokens, its grouping parentheses (and its braces, if asked) left out, each with its index in the body, as the shape checks read them. |
 | [`CInconsistentDeclarationParameterName`] | A declaration whose parameters are named otherwise than its definition's. |
 | [`CVirtualNearMiss`] | A member function a letter from a base's virtual it doesn't override. |
+| [`CBaseKnowsDerived`] | A base's virtual returning a class derived from it. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CLayerViolation`] | Projects whose files #include each other's headers. |
@@ -1205,6 +1206,18 @@ Names are compared as written. The plan first made every field name any field an
 over other fields would still be found; over both solutions that gave 494 findings, nearly all a loop searching an
 array beside [`CArrayChars::GetIndex`], because a facility is such a loop and the types were what said it could be
 called instead. As written it gave 66, the true ones first (ExistingFacilitiesPlan.txt question 25). Review.
+
+## BaseKnowsDerived
+
+The plan's Step 0c, E4: [`CHCP65Device::AsCoprocessorBoard`] returns NULL in the base and the board itself in
+[`CHCP65CoprocessorBoard`], so each caller asks the base what an object is. [`CBaseKnowsDerived`] reads each virtual
+member function's declared type from its line ([`CSourceLines::ReadTypeBefore`], which UnusedResult shares; a
+template's type isn't read) and reports it when it is a pointer or reference to a class below the function's own,
+at any depth ([`CAnalysis::FindDerivedClass`]). The count of calls takes in the overrides' ([`CCPPIndex::FindOverrides`]).
+
+Measured 2026-12-17 (Release x64, HCP65IDE.sln and HCP65Emulator.sln with `-root` above the checkouts): 3, the three
+the plan's script found. [`CHCP65Device::AsCoprocessorBoard`] (9 calls), [`CBaseMap::GetBlockMap`] (4) and
+[`CEmbeddedObject::Dehollow`] (6). Review.
 
 ## On a change's lines
 
