@@ -1,5 +1,5 @@
-Status: in progress 2026-12-08 — steps 0, 0b and 1-7 built; step 9's ThreadRole, SharedPool and LockConsistency built, its CoChange and ClassShape not; step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17
-Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12; step 13e, the plan citations reworded (begun 2026-12-17)
+Status: in progress 2026-12-08 — steps 0, 0b and 1-7 built; step 9's ThreadRole, SharedPool and LockConsistency built, its CoChange and ClassShape not; step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done but for 5
+Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12; step 13e's last 5 citations
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -720,6 +720,12 @@ Order (step 13 of "Order of work"):
     b5. PlanReference's 445 citations: reworded, as step 13e, after c and d, a repository at a time in commits of a
         few files each.
   e. The plan citations PlanReference reports, reworded in the comments' own words or naming the design page (b5).
+     Done 2026-12-17 but for 5: 385 of 390 (HCP65-IDE 203, CommonLibraries 130, HCP65 52), 17 commits, comments
+     only.  A citation in a parenthesis is taken out, the parenthesis's other words kept (those after a ": " that
+     follows it, or before it); a part that says more than which plan, or a header naming a check by its plan's
+     step ("R2 of AnalysisPlan.txt"), was reworded by hand; each paragraph rewrapped.  Left: HCP65User.h's 4, in a
+     file another session has uncommitted changes in, and assembler.md's 1, a design page whose decisions cite their
+     plans as their record (the page cites plans in 4 more places PlanReference doesn't report; a question).
 
 
 What the IDE has already (checked 2026-11-29; corrected 2026-12-07, Step 0's S6)
