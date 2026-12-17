@@ -681,7 +681,9 @@ Order (step 13 of "Order of work"):
         that only the 4 real ones are left.  The rule for "a container" is measured before it is built.
     b2. A file in a folder whose name starts Test (TestHCP65Lib, TestInspectionLib) is a test's, as one in a Tests
         folder is (CAnalysis::IsTestFile); what that changes is counted before it is committed.  It takes
-        TestKernalBoard out of LookupDowncast.
+        TestKernalBoard out of LookupDowncast.  Built 2026-12-17: over HCP65IDE.sln and HCP65Emulator.sln it takes
+        out 1,193 findings in TestHCP65Lib and 254 in TestLib (DuplicatedCode 2,708 to 1,488, the kernal tests'
+        repeated set-up; NearDuplicate 1,413 to 1,351; PlanReference 441 to 390; LookupDowncast 5 to 4).
     b3. The other checks' copies of "the declaration, else the definition, not a macro's, in the analysed code"
         (about 17) switch to CAnalysis::GetDeclaredPlace and GetAnalysedDeclaredPlace, in one commit, every count
         unchanged.

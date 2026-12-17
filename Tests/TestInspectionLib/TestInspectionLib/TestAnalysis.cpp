@@ -342,6 +342,25 @@ void TestAnalysisCancel(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A test's file: one in a folder whose name starts Test, not a file whose
+// own name does.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestAnalysisTestFile(void)
+{
+	AssertTrue(CAnalysis::IsTestFile("/Repo/Tests/TestBaseLib/TestChars.cpp"));
+	AssertTrue(CAnalysis::IsTestFile("HCP65-Emulator/TestHCP65Lib/TestHCP65Lib/TestHCP65Kernal.h"));
+	AssertTrue(CAnalysis::IsTestFile("Libraries/TestLib/Assert.cpp"));
+	AssertTrue(CAnalysis::IsTestFile("Tests\\A.cpp"));
+	AssertFalse(CAnalysis::IsTestFile("Libraries/BaseLib/TestHelpers.cpp"));
+	AssertFalse(CAnalysis::IsTestFile("Libraries/HCP65-Tester/Tester.cpp"));
+	AssertFalse(CAnalysis::IsTestFile("TestA.cpp"));
+	AssertFalse(CAnalysis::IsTestFile("Libraries/MyTests/A.cpp"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestAnalysis(void)
@@ -355,6 +374,7 @@ void TestAnalysis(void)
 	TestAnalysisConditionalNames();
 	TestAnalysisCounts();
 	TestAnalysisCancel();
+	TestAnalysisTestFile();
 
 	TestStatistics();
 }

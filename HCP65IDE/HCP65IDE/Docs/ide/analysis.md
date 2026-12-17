@@ -39,7 +39,8 @@ a usage and refuses, so change the page first, or keep the symbol if the page is
 The open solutions' C++ files under the git repository the first solution is in, as the chosen build configuration
 compiles them.  Other repositories' files and the compiler's own headers are left out.  If the files are still
 being indexed, or an edit hasn't been indexed yet, the Build tab says so and the analysis runs when the index is up
-to date.
+to date.  Most checks leave out tests' code: a file in a folder whose name starts Test (a `#!text Tests` folder,
+`#!text TestHCP65Lib`, `#!text TestLib`), as [`CAnalysis::IsTestFile`] decides.
 
 ## While it runs
 

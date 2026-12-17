@@ -1530,13 +1530,14 @@ bool CAnalysis::IsOwnSignature(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether szFileName is a test's: in a Tests folder.  A test's helpers are
+// Whether szFileName is a test's: in a folder whose name starts Test (a
+// Tests folder, TestHCP65Lib, TestLib).  A test's helpers are
 // parameterised and its classes derived for the test's sake.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CAnalysis::IsTestFile(const char* szFileName)
 {
-	return HasPathPart(szFileName, "Tests", true);
+	return HasFolderStarting(szFileName, "Test");
 }
 
 
@@ -1559,6 +1560,35 @@ bool CAnalysis::HasPathPart(const char* szFileName, const char* szPart, bool bFo
 		if (((sz == szFileName) || IsPathSeparator(sz[-1])) && (strncmp(sz, szPart, uiLength) == 0) && (!bFolder || IsPathSeparator(sz[uiLength])))
 		{
 			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a folder of szFileName's path has a name starting szStart.
+// The file's own name isn't a folder's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::HasFolderStarting(const char* szFileName, const char* szStart)
+{
+	size		uiLength;
+	const char*	sz;
+	const char*	szName;
+
+	uiLength = strlen(szStart);
+	szName = szFileName;
+	for (sz = szFileName; *sz != '\0'; sz++)
+	{
+		if (IsPathSeparator(*sz))
+		{
+			if (strncmp(szName, szStart, uiLength) == 0)
+			{
+				return true;
+			}
+			szName = sz + 1;
 		}
 	}
 	return false;
