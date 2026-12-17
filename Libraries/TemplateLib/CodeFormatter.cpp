@@ -747,7 +747,7 @@ void CCodeFormatter::MoveBraces(void)
 //////////////////////////////////////////////////////////////////////////
 bool CCodeFormatter::IsLabelWord(int32 iToken)
 {
-	return (iToken >= 0) && (masTokens.Get((size)iToken)->eKind == CTK_Identifier) && IsOneOf(iToken, gszCodeLabels);
+	return (iToken >= 0) && (iToken < (int32)masTokens.NumElements()) && (masTokens.Get((size)iToken)->eKind == CTK_Identifier) && IsOneOf(iToken, gszCodeLabels);
 }
 
 
