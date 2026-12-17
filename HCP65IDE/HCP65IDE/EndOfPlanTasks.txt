@@ -26,7 +26,7 @@ How work is done here
     UINT or DWORD), tabs, a ////// banner over each function, locals declared at the top of each function, names
     lined up in their column with tabs, one-line functions at the bottom of a class's .cpp.
   - The IDE's checks: HCP65-IDE\HCP65IDE\Checks\IDEChecks.py, run from HCP65IDE\HCP65IDE with
-    D:\claude-tmp\claude\runchecks.py (a wrapper that strips CRs) against ..\x64\Release\HCP65IDE.exe, or with no
+    ..\Checks\runchecks.py (a wrapper that strips CRs) against ..\x64\Release\HCP65IDE.exe, or with no
     window against ..\x64\Reference\HCP65IDERef.exe (build Reference|x64 first), with
     "-open D:/gameengine/HCP65/ModPlay/HCP65ModPlay.sln" and the checks' names, about 30 at a time.  A check is
     (name, settings, [lines expected, in order], [lines that mustn't be there]).
