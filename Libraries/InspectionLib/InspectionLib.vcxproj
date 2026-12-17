@@ -44,6 +44,7 @@
     <ClCompile Include="ChangeHistory.cpp" />
     <ClCompile Include="NotForNewCode.cpp" />
     <ClCompile Include="FacilityCopy.cpp" />
+    <ClCompile Include="FeatureEnvy.cpp" />
     <ClCompile Include="ClassCohesion.cpp" />
     <ClCompile Include="MemberPrefix.cpp" />
     <ClCompile Include="NamingConvention.cpp" />
@@ -62,6 +63,7 @@
     <ClCompile Include="OptionalCollaborator.cpp" />
     <ClCompile Include="RepeatedBranch.cpp" />
     <ClCompile Include="ClassFieldsMissing.cpp" />
+    <ClCompile Include="ClassInspection.cpp" />
     <ClCompile Include="SymbolInspection.cpp" />
     <ClCompile Include="PlanReference.cpp" />
     <ClCompile Include="LookupDowncast.cpp" />
@@ -129,6 +131,7 @@
     <ClInclude Include="ChangeHistory.h" />
     <ClInclude Include="NotForNewCode.h" />
     <ClInclude Include="FacilityCopy.h" />
+    <ClInclude Include="FeatureEnvy.h" />
     <ClInclude Include="ClassCohesion.h" />
     <ClInclude Include="MemberPrefix.h" />
     <ClInclude Include="NamingConvention.h" />
@@ -147,6 +150,7 @@
     <ClInclude Include="OptionalCollaborator.h" />
     <ClInclude Include="RepeatedBranch.h" />
     <ClInclude Include="ClassFieldsMissing.h" />
+    <ClInclude Include="ClassInspection.h" />
     <ClInclude Include="SymbolInspection.h" />
     <ClInclude Include="PlanReference.h" />
     <ClInclude Include="LookupDowncast.h" />

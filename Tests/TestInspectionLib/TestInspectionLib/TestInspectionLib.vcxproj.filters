@@ -132,6 +132,9 @@
     <ClCompile Include="TestFacilityCopy.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestFeatureEnvy.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestClassCohesion.cpp">
       <Filter>Source</Filter>
     </ClCompile>

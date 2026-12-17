@@ -51,37 +51,19 @@ EInspectionTier CClassCohesion::GetTier(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-void CClassCohesion::Inspect(CAnalysis* pcAnalysis)
-{
-	CClassBodies	cClasses;
-	size			i;
-
-	mpcAnalysis = pcAnalysis;
-	mpcBodies = pcAnalysis->GetIndex()->GetBodies();
-	cClasses.Init(pcAnalysis);
-	for (i = 0; i < cClasses.NumClasses(); i++)
-	{
-		if (cClasses.GetClass(i)->NumBodies() >= CLASS_COHESION_FEWEST_MEMBERS)
-		{
-			InspectClass(cClasses.GetClass(i));
-		}
-	}
-	cClasses.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A class's functions joined by the fields they use and their calls of
-// each other, then its groups reported.
+// A class's functions, if it has CLASS_COHESION_FEWEST_MEMBERS or more,
+// joined by the fields they use and their calls of each other, then its
+// groups reported.
 //
 //////////////////////////////////////////////////////////////////////////
 void CClassCohesion::InspectClass(SClassBodies* psClass)
 {
 	SCohesionGraph	sGraph;
 
+	if (psClass->NumBodies() < CLASS_COHESION_FEWEST_MEMBERS)
+	{
+		return;
+	}
 	sGraph.cNodes.Init();
 	sGraph.aiParent.Init();
 	sGraph.aiJoined.Init();

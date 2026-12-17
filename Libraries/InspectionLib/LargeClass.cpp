@@ -46,36 +46,26 @@ EInspectionTier CLargeClass::GetTier(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each class with LARGE_CLASS_FEWEST_MEMBERS bodies or more, at its
+// The class, if it has LARGE_CLASS_FEWEST_MEMBERS bodies or more, at its
 // declaration.
 //
 //////////////////////////////////////////////////////////////////////////
-void CLargeClass::Inspect(CAnalysis* pcAnalysis)
+void CLargeClass::InspectClass(SClassBodies* psClass)
 {
-	CClassBodies	cClasses;
-	SClassBodies*	psClass;
-	size			i;
-	CChars			szMessage;
+	CChars	szMessage;
 
-	mpcBodies = pcAnalysis->GetIndex()->GetBodies();
-	cClasses.Init(pcAnalysis);
-	for (i = 0; i < cClasses.NumClasses(); i++)
+	if (psClass->NumBodies() < LARGE_CLASS_FEWEST_MEMBERS)
 	{
-		psClass = cClasses.GetClass(i);
-		if (psClass->NumBodies() < LARGE_CLASS_FEWEST_MEMBERS)
-		{
-			continue;
-		}
-		szMessage.Init(psClass->szClass.Text());
-		szMessage.Append(" has ");
-		szMessage.Append((int32)psClass->NumBodies());
-		szMessage.Append(" member functions: a class of many jobs, each harder to find and to change alone.");
-		AppendForwards(psClass, &szMessage);
-		szMessage.Append("  Split it by its jobs, each a class it holds (Extract Class).");
-		CClassBodies::AddFinding(pcAnalysis, this, psClass, szMessage.Text());
-		szMessage.Kill();
+		return;
 	}
-	cClasses.Kill();
+	szMessage.Init(psClass->szClass.Text());
+	szMessage.Append(" has ");
+	szMessage.Append((int32)psClass->NumBodies());
+	szMessage.Append(" member functions: a class of many jobs, each harder to find and to change alone.");
+	AppendForwards(psClass, &szMessage);
+	szMessage.Append("  Split it by its jobs, each a class it holds (Extract Class).");
+	CClassBodies::AddFinding(mpcAnalysis, this, psClass, szMessage.Text());
+	szMessage.Kill();
 }
 
 

@@ -23,8 +23,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/MapStringInt.h"
 #include "CppCompilerLib/CPPIndexBodies.h"
-#include "ClassBodies.h"
-#include "Inspection.h"
+#include "ClassInspection.h"
 
 
 #define CLASS_COHESION_FEWEST_MEMBERS	40	//The fewest member functions defined that a class looked at has.
@@ -57,23 +56,18 @@ struct SCohesionGraph
 //and don't call each other (LCOM4, Hitz and Montazeri): jobs that could each be a class.  A field more than
 //CLASS_COHESION_HUB_PERCENT percent of them use (the object's core, mcMPU) and the functions starting and ending the
 //object (Init, Kill, Reset and their like, which use every field) are left out, or every class is one group.  Review.
-class CClassCohesion : public CInspection
+class CClassCohesion : public CClassInspection
 {
-protected:
-	CAnalysis*			mpcAnalysis;
-	CCPPIndexBodies*	mpcBodies;
-
 public:
 	const char*		GetName(void) override;
 	EInspectionTier	GetTier(void) override;
-	void			Inspect(CAnalysis* pcAnalysis) override;
 
 	static bool		IsLifecycleName(const char* szName);
 	static int32	FindRoot(CArrayInt* paiParent, int32 iNode);
 	static void		Union(CArrayInt* paiParent, int32 iNode, int32 iOther);
 
 protected:
-	void			InspectClass(SClassBodies* psClass);
+	void			InspectClass(SClassBodies* psClass) override;
 	void			AddNodes(SClassBodies* psClass, SCohesionGraph* psGraph);
 	void			CountFields(SClassBodies* psClass, SCohesionGraph* psGraph);
 	void			Join(SClassBodies* psClass, SCohesionGraph* psGraph);

@@ -22,8 +22,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __LARGE_CLASS_H__
 #include "BaseLib/ArrayInt.h"
 #include "CppCompilerLib/CPPIndexBodies.h"
-#include "ClassBodies.h"
-#include "Inspection.h"
+#include "ClassInspection.h"
 
 
 #define LARGE_CLASS_FEWEST_MEMBERS		80	//The fewest member functions defined that a class reported has.
@@ -39,17 +38,14 @@ class CAnalysis;
 //each harder to find and to change alone.  The finding says too how many of them only forward to one field (their
 //whole body calls a member of it), when LARGE_CLASS_FEWEST_FORWARDS or more do: a job the class could hand out
 //whole.  Review.
-class CLargeClass : public CInspection
+class CLargeClass : public CClassInspection
 {
-protected:
-	CCPPIndexBodies*	mpcBodies;
-
 public:
 	const char*		GetName(void) override;
 	EInspectionTier	GetTier(void) override;
-	void			Inspect(CAnalysis* pcAnalysis) override;
 
 protected:
+	void			InspectClass(SClassBodies* psClass) override;
 	void			AppendForwards(SClassBodies* psClass, CChars* pszDest);
 	int32			FindForwardedField(SCPPIndexBody* psBody);
 };

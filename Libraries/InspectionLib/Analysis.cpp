@@ -83,6 +83,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ByValueParameter.h"
 #include "NamingConvention.h"
 #include "CoChange.h"
+#include "FeatureEnvy.h"
 #include "PlanReference.h"
 #include "BaseKnowsDerived.h"
 #include "LookupDowncast.h"
@@ -205,7 +206,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[68];
+	CInspection*	apcInspections[69];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -276,7 +277,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[65] = NewMalloc<CByValueParameter>();
 	apcInspections[66] = NewMalloc<CNamingConvention>();
 	apcInspections[67] = NewMalloc<CCoChange>();
-	for (i = 0; i < 68; i++)
+	apcInspections[68] = NewMalloc<CFeatureEnvy>();
+	for (i = 0; i < 69; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

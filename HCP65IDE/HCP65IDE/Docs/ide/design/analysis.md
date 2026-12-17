@@ -64,6 +64,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`COptionalCollaborator`] | A pointer tested for NULL before calling it or another object the same way, again and again. |
 | [`CLongFunction`] | A function of more than 150 lines that isn't a table of rows. |
 | [`CClassBodies`] | The analysed bodies grouped by their class, for the checks of a class as a whole. |
+| [`CClassInspection`] | Each class with member functions in the analysed code, for the checks of a class's functions as a whole (LargeClass, ClassCohesion, FeatureEnvy). |
 | [`CLargeClass`] | A class of 80 member functions or more, and the members only forwarding to one field. |
 | [`CClassCohesion`] | A class whose member functions fall into groups sharing no field and no call (LCOM4). |
 | [`CSymbolInspection`] | Each symbol of a kind the index has, for the checks of one symbol (ClassFieldsMissing, MemberPrefix, SupersededCall). |
@@ -79,6 +80,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CByValueParameter`] | A `#!text CChars`, or a large struct, passed by value and never changed. |
 | [`CNamingConvention`] | A type's name or a parameter's prefix that doesn't follow the house's table. |
 | [`CCoChange`], [`CChangeHistory`] | Functions the history changed together that don't call each other; the functions each commit changed. |
+| [`CFeatureEnvy`] | A member function using more of another object's fields than its own class's. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CLayerViolation`] | Projects whose files #include each other's headers. |
@@ -1566,6 +1568,23 @@ Delete's deletion and its printing. One is the script runner's step table change
 (`#!text CIDEScript::RunEditStep` and `#!text CIDEUsages::ShowUsagesPopup`), which is expected. The measure in
 Python on the whole of each history first found the same kinds (a command's name in its menu, its script step and its
 editor items, since moved to one table). Review.
+
+## FeatureEnvy
+
+The plan's K5, the half of ClassShape that [`CClassCohesion`] doesn't cover: Lanza and Marinescu's Feature Envy
+(2006), a function that uses more of another class's data than its own. [`CFeatureEnvy::FindUses`] counts a member
+function's distinct fields: its own (named alone, through `#!text this`, or one of its class's through another
+object of it) and each other object's, by the name before the `->` or `.` (a local, a parameter or a field). Fields
+are the house's (`#!text mszName`, [`CAnalysis::IsFieldName`]), so a struct's plain members (`#!text psBody->iLine`)
+aren't counted: the house reads structs as data. Marinescu's thresholds, "few" taken as 5 and 3: 5 or more fields of
+one object (ATFD), under a third of the fields used its own (LAA), and no more than 3 objects (FDP). It walks the
+classes through [`CClassInspection`], as LargeClass and ClassCohesion now do.
+
+Measured 2026-12-17 over the IDE's and the emulator's solutions: 129 findings, 80 of them in CommonLibraries (the
+compiler's parser and binder reading a function's or a class's record). Read: [`CBuildConfiguration::SetOwnOption`]
+sets six of [`CCPPCompileOptions`]'s fields and none of its own class's; `#!text CIR65Selector::Operand` reads its back
+end's places and deferred operand. Both are Feature Envy by the definition, though the second is a part of its back
+end by design. Review.
 
 ## On a change's lines
 
