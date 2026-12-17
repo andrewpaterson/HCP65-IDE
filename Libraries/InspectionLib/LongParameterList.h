@@ -44,9 +44,9 @@ typedef CArrayTemplate<SLongParameterList>	CArrayLongParameterLists;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//A function taking LONG_PARAMETER_LIST_MINIMUM parameters or more (Fowler's Long Parameter List; AnalysisPlan.txt
-//S3 K4).  A virtual family is reported once, at its base.  Not one whose parameters are all of one type, each name
-//ending in a digit (a matrix's elements, f11 to f33, a1 to c3): they are one value written out.  Review.
+//A function taking LONG_PARAMETER_LIST_MINIMUM parameters or more (Fowler's Long Parameter List).  A virtual
+//family is reported once, at its base.  Not one whose parameters are all of one type, each name ending in a digit
+//(a matrix's elements, f11 to f33, a1 to c3): they are one value written out.  Review.
 class CLongParameterList : public CInspection
 {
 public:

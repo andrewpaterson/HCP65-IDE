@@ -71,10 +71,10 @@ typedef CArrayTemplate<SNearPair>	CArrayNearPairs;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//R2 of AnalysisPlan.txt: function bodies that are nearly the same, copied and then changed.  Candidates share
-//NEAR_DUPLICATES_PERCENT of their names (SourcererCC's bag of tokens, its prefix filter finding them without
-//comparing every pair); a candidate is near when its tokens in order are (NiCad's measure).  Bodies the same but for
-//their locals and literals are R1's (DuplicatedCode), not near.  NearDuplicate and CloneInconsistency use it.
+//Function bodies that are nearly the same, copied and then changed.  Candidates share NEAR_DUPLICATES_PERCENT of
+//their names (SourcererCC's bag of tokens, its prefix filter finding them without comparing every pair); a candidate
+//is near when its tokens in order are (NiCad's measure).  Bodies the same but for their locals and literals are
+//DuplicatedCode's, not near.  NearDuplicate and CloneInconsistency use it.
 //With SetAgainst the bodies it marks are compared with the
 //others only, never among themselves, and a copy the same but for its locals is kept: a pair's left is a marked one.
 //FacilityCopy uses it.

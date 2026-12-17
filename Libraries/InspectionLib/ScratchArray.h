@@ -26,8 +26,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //An array allocated by hand and freed in the same function: "p = (T*)malloc(n * sizeof(T))" (or calloc(n,
 //sizeof(T))) and free(p) in one body, p a local or a field, never returned nor copied into anything else, where a
-//CArrayTemplate<T> local (Init, Resize, Kill) does it (CommonLibraries' ExistingFacilitiesPlan.txt step 4a, the
-//survey's a2).  It reads the body's tokens as MallocObject does.  Review.
+//CArrayTemplate<T> local (Init, Resize, Kill) does it.  It reads the body's tokens as MallocObject does.  Review.
 class CScratchArray : public CMallocObject
 {
 public:

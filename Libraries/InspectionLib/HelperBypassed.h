@@ -79,11 +79,11 @@ struct SHelperMatch
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//An expression written out that is the body of a short function there is: "call X" (AnalysisPlan.txt S3, with S6's
-//changes; Kawrykow and Robillard's idea).  A helper is a function whose body is "return expression;", its parameters
-//holes any operand fills (the same each time it is used).  Its class's members match only in that class or one derived
-//from it, or after an object the index shows to be of it.  A static helper another file writes out is to be moved
-//where both can call it.  Helpers with the same expression are duplicates.
+//An expression written out that is the body of a short function there is: "call X" (Kawrykow and Robillard's idea).  A
+//helper is a function whose body is "return expression;", its parameters holes any operand fills (the same each time
+//it is used).  Its class's members match only in that class or one derived from it, or after an object the index shows
+//to be of it.  A static helper another file writes out is to be moved where both can call it.  Helpers with the same
+//expression are duplicates.
 class CHelperBypassed : public CInspection
 {
 protected:

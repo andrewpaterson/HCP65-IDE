@@ -37,13 +37,13 @@ class CAnalysis;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//A member used as a hidden argument to the code called while it is set (Fowler's Temporary Field; AnalysisPlan.txt
-//S3 K3), in one block of a function: saved to a local, set, and put back from the local after a call; or set to
-//true, 1 or 0 and reset to the opposite after a call, with no other write between.  Only the function's own class's
-//members.  Not one all of whose reads are in ifs' conditions (a guard), one no other function reads or more than
-//HIDDEN_ARGUMENT_MOST_READERS do (the class's state), one set so in HIDDEN_ARGUMENT_CONTEXT_FUNCTIONS functions of its
-//class or more (its context: a parser's scope), nor a function saving HIDDEN_ARGUMENT_SNAPSHOT_MEMBERS or more (a
-//snapshot).  One finding per function.  Review.
+//A member used as a hidden argument to the code called while it is set (Fowler's Temporary Field), in one block of a
+//function: saved to a local, set, and put back from the local after a call; or set to true, 1 or 0 and reset to the
+//opposite after a call, with no other write between.  Only the function's own class's members.  Not one all of whose
+//reads are in ifs' conditions (a guard), one no other function reads or more than HIDDEN_ARGUMENT_MOST_READERS do (the
+//class's state), one set so in HIDDEN_ARGUMENT_CONTEXT_FUNCTIONS functions of its class or more (its context: a
+//parser's scope), nor a function saving HIDDEN_ARGUMENT_SNAPSHOT_MEMBERS or more (a snapshot).  One finding per
+//function.  Review.
 class CHiddenArgumentMember : public CInspection
 {
 protected:

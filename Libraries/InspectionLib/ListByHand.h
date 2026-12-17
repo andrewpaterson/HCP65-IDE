@@ -42,11 +42,10 @@ typedef CArrayTemplate<SListByHandWalk> CArrayListByHandWalks;
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A linked list by hand: a for or while loop stepping a pointer along a field of the thing it points at (p = p->psNext),
-//where a CArrayTemplatePtr does it if the list is only added to and a CLinkedListTemplate if elements leave its middle
-//(CommonLibraries' ExistingFacilitiesPlan.txt step 4a, the survey's a1).  The field's name says it is the next or
-//previous element (Next or Prev in it): one that climbs to a parent, an owner or an outer scope is a tree's, not a
-//list's.  One finding a field name, at its first walk in the files' order, with the number of walks; not BaseLib's
-//own containers.  Review.
+//where a CArrayTemplatePtr does it if the list is only added to and a CLinkedListTemplate if elements leave its middle.
+//The field's name says it is the next or previous element (Next or Prev in it): one that climbs to a parent, an owner
+//or an outer scope is a tree's, not a list's.  One finding a field name, at its first walk in the files' order, with
+//the number of walks; not BaseLib's own containers.  Review.
 class CListByHand : public CInspection
 {
 protected:

@@ -139,12 +139,12 @@ void CIncludeHygiene::Inspect(CAnalysis* pcAnalysis)
 //
 // The file's #includes that nothing it names comes from, as Optimise
 // #includes decides it: each thing the file names is credited to the
-// #include of its header, else to the first that reaches it (a thing of
-// no project's to each #include that reaches a <> one).  Not a <> one,
-// one inside an #if, code included as text (inside braces, or an .inl),
-// one that finds nothing, a source's of its own header, one whose macro
-// the file uses (or a macro the file uses uses in its body: IncludesPlan.txt
-// H2), nor one bringing a name the file writes (the word net).
+// #include of its header, else to the first that reaches it (a thing of no
+// project's to each #include that reaches a <> one).  Not a <> one, one
+// inside an #if, code included as text (inside braces, or an .inl), one that
+// finds nothing, a source's of its own header, one whose macro the file uses
+// (or a macro the file uses uses in its body), nor one bringing a name the
+// file writes (the word net).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIncludeHygiene::InspectIncludes(const char* szFileName, CArrayWorkspaceNeeds* pasNeeds)

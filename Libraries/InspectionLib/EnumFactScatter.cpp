@@ -271,8 +271,7 @@ void CEnumFactScatter::Report(int32 iEnum, CArrayInt* paiBodies)
 //
 // Whether pcEnum is a result's type (TRISTATE): more functions return it
 // than fields, locals, parameters, globals and aliases declare it
-// together.  Its values are tested where each call returns, by design
-// (AnalysisPlan.txt question 5).
+// together.  Its values are tested where each call returns, by design.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CEnumFactScatter::IsResultEnum(CCPPIndexSymbol* pcEnum)

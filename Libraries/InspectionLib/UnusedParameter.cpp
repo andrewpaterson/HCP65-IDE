@@ -251,13 +251,12 @@ void CUnusedParameter::FindUsedPositions(CCPPIndex* pcIndex, CArrayParameterPlac
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether pcFunction's parameter at iPosition is another's too: an
-// overload with as many parameters is chosen by their types
-// (CObjectsGuard(const void*) beside CObjectsGuard(const CObjects*)), and
-// a member's signature another class has, which uses that parameter, is
-// a template's or a macro's contract (Load(CFileReader*)).  Another class's
-// that doesn't use it either is no reason to keep it (AnalysisPlan.txt
-// question 9).
+// Whether pcFunction's parameter at iPosition is another's too: an overload
+// with as many parameters is chosen by their types (CObjectsGuard(const
+// void*) beside CObjectsGuard(const CObjects*)), and a member's signature
+// another class has, which uses that parameter, is a template's or a
+// macro's contract (Load(CFileReader*)).  Another class's that doesn't use
+// it either is no reason to keep it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CUnusedParameter::IsSharedShape(CMapStringInt* pcShapes, CMapStringInt* pcUsedPositions, CCPPIndexSymbol* pcFunction, int32 iPosition)

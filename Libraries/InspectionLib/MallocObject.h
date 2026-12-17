@@ -30,8 +30,7 @@ class CAnalysis;
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //One object allocated with a cast and its size: (T*)malloc(sizeof(T)) or (T*)calloc(1, sizeof(T)), where BaseLib's
-//NewMalloc<T>() allocates it, zeroes it and runs its constructor (CommonLibraries' ExistingFacilitiesPlan.txt step
-//4a, the survey's b3).  Review.
+//NewMalloc<T>() allocates it, zeroes it and runs its constructor.  Review.
 class CMallocObject : public CInspection
 {
 protected:

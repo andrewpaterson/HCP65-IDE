@@ -64,8 +64,8 @@ typedef CArrayTemplate<CArrayHandLoopTokens>	CArrayHandLoopShapes;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//AnalysisPlan.txt's HandLoop: a loop written by hand where a helper does it (Tran: twice the loops, less of the
-//library), from a table of shapes (gasHandLoopShapes).  Review.
+//A loop written by hand where a helper does it (Tran: twice the loops, less of the library), from a table of
+//shapes (gasHandLoopShapes).  Review.
 class CHandLoop : public CInspection
 {
 protected:

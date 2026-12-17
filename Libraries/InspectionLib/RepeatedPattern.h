@@ -62,9 +62,9 @@ typedef CArrayTemplate<SPatternPlace>	CArrayPatternPlaces;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//R3 of AnalysisPlan.txt: the same calls in the same order in REPEATED_PATTERN_MINIMUM_BODIES bodies or more, a helper
-//not written (Engler's deviant behaviour the other way round: what is common is the finding).  One finding a pattern,
-//at its first place.  Review.
+//The same calls in the same order in REPEATED_PATTERN_MINIMUM_BODIES bodies or more, a helper not written (Engler's
+//deviant behaviour the other way round: what is common is the finding).  One finding a pattern, at its first place.
+//Review.
 class CRepeatedPattern : public CInspection
 {
 protected:

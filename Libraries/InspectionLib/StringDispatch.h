@@ -33,9 +33,8 @@ class CAnalysis;
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //An if-else ladder comparing one value with STRING_DISPATCH_MINIMUM_RUNGS strings or more (StringCompare, strcmp,
-//Equals), every branch, its else's too, setting one target to a constant or returning one: a table's shape
-//(AnalysisPlan.txt S2).  Not a ladder of separate ifs, one any branch of which does more, nor one over a program's
-//arguments.  Review.
+//Equals), every branch, its else's too, setting one target to a constant or returning one: a table's shape.  Not a
+//ladder of separate ifs, one any branch of which does more, nor one over a program's arguments.  Review.
 class CStringDispatch : public CInspection
 {
 protected:

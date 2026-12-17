@@ -140,12 +140,12 @@ typedef CArrayTemplate<SThreadModelEvent>		CArrayThreadModelEvents;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//Which threads each function of an index runs on, for the ThreadRole checks (CommonLibraries' ThreadSafetyPlan.txt
-//step 26).  The threads are the ones BaseLib/ThreadRole.h's THREAD_ROLE marks name, and Window.  A function given
-//to a marked object's Run or Start (or to a THREAD_RUNS function) starts on its thread, and every function it calls
-//runs there too; a function no start reaches runs on Window.  A pool handed on through a CJobs* (SetJobs, a field
-//assigned) takes the threads of what it was given.  The calls are the index's: a virtual's call calls its overrides,
-//if it has no more than THREAD_MODEL_MAX_OVERRIDES.
+//Which threads each function of an index runs on, for the ThreadRole checks.  The threads are the ones
+//BaseLib/ThreadRole.h's THREAD_ROLE marks name, and Window.  A function given to a marked object's Run or Start (or
+//to a THREAD_RUNS function) starts on its thread, and every function it calls runs there too; a function no start
+//reaches runs on Window.  A pool handed on through a CJobs* (SetJobs, a field assigned) takes the threads of what it
+//was given.  The calls are the index's: a virtual's call calls its overrides, if it has no more than
+//THREAD_MODEL_MAX_OVERRIDES.
 //A call's object and arguments are found by their places on the line: the object right before the call's . or ->, a
 //pool or function argument right after its ( or (&.  OMalloc<Class>(...) and ONMalloc call Class's Init in their
 //template, a call the index joins for every class and so isn't read: the model calls it from OMalloc's place, the Init

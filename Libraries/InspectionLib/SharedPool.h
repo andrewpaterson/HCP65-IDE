@@ -27,9 +27,9 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A pool waited for from two threads: a Wait waits for every job the pool has, so each thread waits for the other's
-//jobs too (CommonLibraries' ThreadSafetyPlan.txt step 26, question 8; Sculpt's gcSculptJobs, given to the page and
-//the baker).  Reported at the pool's THREAD_ROLE declaration with a path to a wait from each of two of the threads
-//(CThreadModel's).  A pool whose waits never overlap is a finding to suppress with the reason.
+//jobs too (Sculpt's gcSculptJobs, given to the page and the baker).  Reported at the pool's THREAD_ROLE
+//declaration with a path to a wait from each of two of the threads (CThreadModel's).  A pool whose waits never
+//overlap is a finding to suppress with the reason.
 class CSharedPool : public CInspection
 {
 public:

@@ -48,8 +48,8 @@ typedef CArrayTemplate<SChangedFile> CArrayChangedFiles;
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //The lines a change touches, read from "git diff -U0" (the new side's lines of each hunk, and the line above a hunk
 //that only removes) and from the files git doesn't track, which are changed whole: the Analyse command's findings on
-//them are the ones a commit must answer (hcp65index -analyse -changed; CommonLibraries' ExistingFacilitiesPlan.txt
-//step 5).  Paths are compared with either separator, and on Windows letters' case aside.
+//them are the ones a commit must answer (hcp65index -analyse -changed).  Paths are compared with either separator,
+//and on Windows letters' case aside.
 class CChangedLines
 {
 protected:

@@ -45,9 +45,8 @@ typedef CArrayTemplate<SCloneRename>	CArrayCloneRenames;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//CloneInconsistency of AnalysisPlan.txt (R2's), the slip of a copy changed by hand: in a near pair (CNearDuplicates),
-//a name the copy renames in CLONE_INCONSISTENCY_MINIMUM_RENAMES places or more but leaves as it was in one (CP-Miner's
-//renaming rule).  Review.
+//The slip of a copy changed by hand: in a near pair (CNearDuplicates), a name the copy renames in
+//CLONE_INCONSISTENCY_MINIMUM_RENAMES places or more but leaves as it was in one (CP-Miner's renaming rule).  Review.
 class CCloneInconsistency : public CInspection
 {
 protected:

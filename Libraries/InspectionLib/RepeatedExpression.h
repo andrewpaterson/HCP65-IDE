@@ -64,8 +64,8 @@ typedef CArrayTemplate<SRepeatedGroup>	CArrayRepeatedGroups;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//RepeatedExpression of AnalysisPlan.txt: a statement, or two, below DuplicatedCode's six, written the same (but for
-//its locals' names) in REPEATED_EXPRESSION_MINIMUM_PLACES places or more: a function or a variable not written.
+//A statement, or two, below DuplicatedCode's six, written the same (but for its locals' names) in
+//REPEATED_EXPRESSION_MINIMUM_PLACES places or more: a function or a variable not written.
 //One finding a group, at its first place, the groups most tokens times places first.  Review.
 class CRepeatedExpression : public CInspection
 {

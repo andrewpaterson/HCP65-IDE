@@ -69,9 +69,10 @@ typedef CArrayTemplate<SDuplicateWindow>	CArrayDuplicateWindows;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//R1 of AnalysisPlan.txt: function bodies, and runs of a block's statements, written again elsewhere the same but for
-//their locals' names (each always the same other name, as Find Duplicates matches) and their literals (each another
-//of its kind; SetLiteralsFree(false) wants them the same).  A copy with a place in a test has the same literals.  The index keeps each body's tokens (CCPPIndexBodies).  IntelliJ IDEA's name for the inspection.
+//Function bodies, and runs of a block's statements, written again elsewhere the same but for their locals' names (each
+//always the same other name, as Find Duplicates matches) and their literals (each another of its kind;
+//SetLiteralsFree(false) wants them the same).  A copy with a place in a test has the same literals.  The index keeps
+//each body's tokens (CCPPIndexBodies).  IntelliJ IDEA's name for the inspection.
 class CDuplicatedCode : public CInspection
 {
 protected:

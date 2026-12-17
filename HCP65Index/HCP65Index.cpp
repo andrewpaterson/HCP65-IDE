@@ -46,8 +46,8 @@ along with Codaphela HCP65Index.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //The solutions' index, which with -progress says on stderr each unit it has indexed, relative to -root, and with
-//-dumps writes what each unit's preprocessor and parser made (CCPPProofDump), for CppCompilerLib's
-//ConsolidationPlan.txt step 10-0.
+//-dumps writes what each unit's preprocessor and parser made (CCPPProofDump), to be compared with the compiler's
+//own dumps of the same units.
 class CHCP65Index : public CWorkspaceIndex
 {
 protected:
@@ -199,16 +199,15 @@ static void PrintUsage(void)
 	printf("  -changed prints only the findings on the lines the working tree's diff against <commit> touches (git diff\n");
 	printf("  -U0 -b, in the repository the first solution is in: a line only realigned isn't changed, and a hunk that only\n");
 	printf("  removes touches the line above it), and on the files git doesn't track, then how many those are; the\n");
-	printf("  summary's counts are still the whole run's\n");
-	printf("  (CommonLibraries' ExistingFacilitiesPlan.txt step 5).  The exit code is 1 if git can't give the diff.\n");
+	printf("  summary's counts are still the whole run's.  The exit code is 1 if git can't give the diff.\n");
 	printf("  -changed <a>..<b> takes the lines the commits after <a> up to <b> touch, and no untracked files (the git\n");
 	printf("  hook's run of one commit, <commit>~1..<commit>).  -repository reads the diff in the git repository <folder>\n");
 	printf("  is in, not the first solution's (a commit to CommonLibraries, analysed through another repository's\n");
 	printf("  solutions with a -root above both).\n");
 	printf("hcp65index -classes <words> [-holds <shapes>] [-root <folder>] [-config <name>] [-libc65 <directory>] <solution.sln>...\n");
 	printf("  Indexes the solutions as above and lists the classes defined in their files (not the system headers') that\n");
-	printf("  might already be what is about to be written (CClassQuery; CommonLibraries' ExistingFacilitiesPlan.txt step\n");
-	printf("  3): those whose name, header comment, or fields' names and types have one of the words (\"pool,chunk,reuse\",\n");
+	printf("  might already be what is about to be written (CClassQuery): those whose name,\n");
+	printf("  header comment, or fields' names and types have one of the words (\"pool,chunk,reuse\",\n");
 	printf("  letters' case aside; - for any), and whose fields have each of -holds' shapes: pointer, count (an integer),\n");
 	printf("  self (a pointer to its own class).  Each class a line, <file>:<line>: <key> (what matched), the file relative\n");
 	printf("  to -root (as -analyse's), then its header comment, or \"(no comment)\".\n");

@@ -356,9 +356,9 @@ void CAnalysis::FindUnparsedNames(CMapStringInt* pcDest)
 // (FindConditionalNames).  What is there may use it, so an unused check
 // asks this last, of what it would report, and leaves the symbol out.
 // Each one left out is counted for the summary (NumLeftOut,
-// NumLeftOutConditional; HCP65IDE's RefactoringGapsPlan.txt A1 and C1:
-// three functions defined and called in a unit that didn't parse, and one
-// with its 13 calls inside "#ifdef _WIN32", were reported unused).
+// NumLeftOutConditional; three functions defined and called in a unit
+// that didn't parse, and one with its 13 calls inside "#ifdef _WIN32",
+// were reported unused).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CAnalysis::IsNamedUnseen(CCPPIndexSymbol* pcSymbol, CCPPIndexSymbol* pcWith)
@@ -903,8 +903,7 @@ int CAnalysis::GetUses(CCPPIndexSymbol* pcSymbol, int32 iExcept)
 // "It", or its name where the finding has several).  A page's reference
 // isn't a use to GetUses, so the unused checks report the symbol; it is
 // one to Safe Delete, which refuses: the finding says so, and the page is
-// changed with the code or the symbol kept knowingly (HCP65IDE's
-// RefactoringGapsPlan.txt C2, question 1).
+// changed with the code or the symbol kept knowingly.
 //
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AppendPages(CCPPIndex* pcIndex, CCPPIndexSymbol* pcSymbol, const char* szSubject, CChars* pszDest)

@@ -29,11 +29,11 @@ class CAnalysis;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//CommonLibraries' ExistingFacilitiesPlan.txt step 4b: a function body nearly one of a facility's
-//(CNearDuplicates::SetAgainst), its names as written (question 25): a facility written again.  The facilities are
-//what the Existing Facilities page and Choosing a Container name (their references to code, places of usage
-//CPPUT_Documentation): a class's bodies, or a function's.  A body in the facility's own folder (library) or class is
-//its sibling, not a copy.  A finding at the body, naming the facility's most like it.  Review.
+//A function body nearly one of a facility's (CNearDuplicates::SetAgainst), its names as written: a facility written
+//again.  The facilities are what the Existing Facilities page and Choosing a Container name (their references to
+//code, places of usage CPPUT_Documentation): a class's bodies, or a function's.  A body in the facility's own
+//folder (library) or class is its sibling, not a copy.  A finding at the body, naming the facility's most like it.
+//Review.
 class CFacilityCopy : public CInspection
 {
 public:

@@ -26,12 +26,12 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//A job that waits for its own thread's jobs, itself among them, so never finishes (CommonLibraries'
-//ThreadSafetyPlan.txt step 26; the IDE's F1, a completion job waiting for the edits thread).  The threads are
-//CThreadModel's: a path of calls from a function started on a thread to a wait for that thread is reported once a
-//start, shortest first, at the call into the first function of the path the thread doesn't have to itself (where the
-//job leaves its own code), with the path written out.  Also a BaseLib/ThreadRole.h mark that marks nothing (in a
-//function's body, or before no declaration), and a function whose THREAD_ON marks leave out a thread it runs on.
+//A job that waits for its own thread's jobs, itself among them, so never finishes (as a completion job once waited
+//for the edits thread).  The threads are CThreadModel's: a path of calls from a function started on a thread to a
+//wait for that thread is reported once a start, shortest first, at the call into the first function of the path the
+//thread doesn't have to itself (where the job leaves its own code), with the path written out.  Also a
+//BaseLib/ThreadRole.h mark that marks nothing (in a function's body, or before no declaration), and a function whose
+//THREAD_ON marks leave out a thread it runs on.
 class CThreadRoleInspection : public CInspection
 {
 public:

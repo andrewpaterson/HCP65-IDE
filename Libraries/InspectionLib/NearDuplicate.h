@@ -28,7 +28,7 @@ class CAnalysis;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//R2 of AnalysisPlan.txt: a function body nearly the same as another's, copied and then changed (CNearDuplicates).
+//A function body nearly the same as another's, copied and then changed (CNearDuplicates).
 //A finding at each, naming the one most like it.  Review.
 class CNearDuplicate : public CInspection
 {

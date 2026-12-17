@@ -49,8 +49,7 @@ EInspectionTier CSingleImplementation::GetTier(void)
 //
 // Each abstract class with one derived class, which has none, at the
 // class's definition.  A library's is reported too, judged against this
-// solution only: its other users can't all be known (AnalysisPlan.txt
-// question 13).
+// solution only: its other users can't all be known.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSingleImplementation::Inspect(CAnalysis* pcAnalysis)

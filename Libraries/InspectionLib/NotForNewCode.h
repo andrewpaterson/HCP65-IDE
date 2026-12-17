@@ -33,10 +33,10 @@ struct SNotForNewCodeClass
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A class Choosing a Container (CommonLibraries' baselib/choosing.md) marks "not for new code" used on a changed line:
-//CMapStringInt and the other sorted maps of texts where CHashMapString does it, CSetString where CHashSetString does
-//(CommonLibraries' ExistingFacilitiesPlan.txt step 4a's sixth finding, the survey's c1).  The page says code that has
-//one keeps it until it is changed for a reason, so the check reports only in a run with changed lines
-//(CAnalysis::SetChanged, hcp65index -analyse -changed), and only the uses on them; not BaseLib's own.  Review.
+//CMapStringInt and the other sorted maps of texts where CHashMapString does it, CSetString where CHashSetString does.
+//The page says code that has one keeps it until it is changed for a reason, so the check reports only in a run with
+//changed lines (CAnalysis::SetChanged, hcp65index -analyse -changed), and only the uses on them; not BaseLib's own.
+//Review.
 class CNotForNewCode : public CInspection
 {
 public:
