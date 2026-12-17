@@ -1217,7 +1217,7 @@ a script outside worked carets out from line numbers and had to go bottom-up thr
 - MemberPrefix's and ParameterPrefix's fix is Rename to the message's name ([`CIDERename::RenameAtCaret`]), without
   the dialog; a parameter's name in comments is looked for in its own function's text only, as IntelliJ searches a
   local's use scope ([`CIDERename::SearchScopeComments`]): the comment lines above each declaration and definition,
-  and the body.  The step 15 renames (AnalysisPlan.txt) were made by it.
+  and the body, whose code an `#if` leaves out is renamed too (a Windows branch the Linux index doesn't see).  The step 15 renames (AnalysisPlan.txt) were made by it.
 - Fix All of This Check ([`CIDEFindingFixes::ApplyAll`]) applies a check's fixes one a tick, each once the index has
   the last one's edit, from the last finding back. A parameter's key is its place (`@file:line:column:name`), and
   renaming one moves only what comes after it on its own function's lines, so the keys of the findings before it

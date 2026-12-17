@@ -108,7 +108,6 @@ protected:
 	bool				mabComments[2];  //Search in comments and strings, for everything else [0] and for types [1].
 	bool				mabText[2];  //Search for text occurrences, the same.
 	bool				mbFiles;  //Rename a type's files with it.
-	bool				mbScopeComments;  //A finding's fix: a parameter's comments in its function renamed whatever the searches say.
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -123,7 +122,7 @@ public:
 	const char*	FindNameProblem(SIDERenameTarget* psTarget, const char* szName);
 	void	QueueRename(void);
 	bool	ShowRename(void);
-	bool	RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName, CArrayChars* paszEdited = NULL, CChars* pszStatus = NULL);
+	bool	RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName, CArrayChars* paszEdited = NULL, CChars* pszStatus = NULL, bool bScopeComments = false);
 	bool	RenameClass(SIDERenameTarget* psTarget, const char* szNewName, bool bFiles);
 	bool	RenameAtCaret(const char* szNewName);
 	void	SetSearches(bool bComments, bool bText);

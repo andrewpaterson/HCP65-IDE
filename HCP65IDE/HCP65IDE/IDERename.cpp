@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/TextNavigation.h"
 #include "SupportLib/PNGWriter.h"
 #include "StandardLib/ClassDefines.h"
 #include "IDEContent.h"
@@ -279,7 +280,6 @@ void CIDERename::Init(CIDEContent* pcContent)
 	mabComments[1] = true;
 	mabText[1] = true;
 	mbFiles = true;
-	mbScopeComments = false;
 	maszClassFiles.Init();
 	PostInit();
 }
@@ -300,7 +300,6 @@ void CIDERename::Class(void)
 	M_Pointer(mpFilesBox);
 	U_Unknown(CArrayChars, maszClassFiles);
 	U_Bool(mbFiles);
-	U_Bool(mbScopeComments);
 	U_Unknown(SIDERenameTarget, msRenameTarget);
 	U_BoolArray(mabComments, 2);
 	U_BoolArray(mabText, 2);
@@ -343,10 +342,11 @@ bool CIDERename::IsParameterTarget(SIDERenameTarget* psTarget)
 //////////////////////////////////////////////////////////////////////////
 //
 // A parameter's name in the comments and strings of its function's own
-// text, added to pasPlaces: each declaration and definition its places
-// are in, from the comment lines above it to its body's } (or, for a
-// declaration, to the end of its line).  Its files' editors are open
-// (RenameSymbol opened them for its places).
+// text, and in its code where the index has nothing (an #if this
+// configuration leaves out), added to pasPlaces: each declaration and
+// definition its places are in, from the comment lines above it to its
+// body's } (or, for a declaration, to the end of its line).  Its files'
+// editors are open (RenameSymbol opened them for its places).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDERename::SearchScopeComments(SIDERenameTarget* psTarget, CArrayChars* paszFiles, CArrayIDEPlaces* pasPlaces)
@@ -365,6 +365,9 @@ void CIDERename::SearchScopeComments(SIDERenameTarget* psTarget, CArrayChars* pa
 	CArrayIDENameOccurrences	asFound;
 	SIDEPlace*					psPlace;
 	CArrayInt					aiDone;
+	size						uiFound;
+	size						uiLine;
+	uint8						uiRole;
 
 	aiDone.Init();
 	for (i = 0; i < psTarget->asLocations.NumElements(); i++)
@@ -397,16 +400,23 @@ void CIDERename::SearchScopeComments(SIDERenameTarget* psTarget, CArrayChars* pa
 
 		asFound.Init();
 		sLines.Init(&szText[uiStart]);
-		FindIDECppOccurrences(&szText[uiStart], uiEnd - uiStart, psTarget->szName.Text(), false, true, &sLines, &asFound);
+		FindIDECppOccurrences(&szText[uiStart], uiEnd - uiStart, psTarget->szName.Text(), true, true, &sLines, &asFound);
 		for (j = 0; j < asFound.NumElements(); j++)
 		{
-			if (asFound.Get(j)->bComment)
+			uiFound = uiStart + asFound.Get(j)->uiStart;
+			if (!asFound.Get(j)->bComment)
 			{
-				psPlace = pasPlaces->Add();
-				psPlace->uiFile = uiFile;
-				psPlace->uiStart = uiStart + asFound.Get(j)->uiStart;
-				psPlace->uiKind = IRP_Comment;
+				//Code the index has a place at is a place already (or another symbol's).
+				uiLine = pEditor->FindLine(uiFound);
+				if (mpcContent->GetCodeModel()->FindRoleAt(psLocation->szFileName.Text(), (int)uiLine, (int)(uiFound - pEditor->GetLineStart(uiLine)), &uiRole))
+				{
+					continue;
+				}
 			}
+			psPlace = pasPlaces->Add();
+			psPlace->uiFile = uiFile;
+			psPlace->uiStart = uiFound;
+			psPlace->uiKind = asFound.Get(j)->bComment ? IRP_Comment : IRP_Text;
 		}
 		asFound.Kill();
 	}
@@ -451,9 +461,7 @@ bool CIDERename::RenameAtCaret(const char* szNewName)
 		}
 		else
 		{
-			mbScopeComments = true;
-			bResult = RenameSymbol(&sTarget, szNewName);
-			mbScopeComments = false;
+			bResult = RenameSymbol(&sTarget, szNewName, NULL, NULL, true);
 		}
 	}
 	szMessage.Kill();
@@ -482,7 +490,7 @@ size FindIDECommentsAbove(const char* szText, size uiLineStart)
 		{
 			uiPrevious--;
 		}
-		for (i = uiPrevious; (szText[i] == ' ') || (szText[i] == '\t'); i++)
+		for (i = uiPrevious; CTextNavigation::IsSpaceOrTab(szText[i]); i++)
 		{
 		}
 		if ((szText[i] != '/') || (szText[i + 1] != '/'))
@@ -988,11 +996,12 @@ bool CIDERename::SearchRenameFiles(const char* szName, bool bComments, bool bTex
 // file's editor (opening it if it isn't open), as one edit per file and
 // one undo across them all (Control+Z).  With the searches remembered for its kind (see
 // SetSearches) the name is changed in comments and strings, and as text
-// the index doesn't have, too.  Nothing is changed if any place no longer
+// the index doesn't have, too; bScopeComments (a finding's fix) searches
+// a parameter's own function's comments whatever they say.  Nothing is changed if any place no longer
 // has the old name: the file was edited since it was indexed.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName, CArrayChars* paszEdited, CChars* pszStatus)
+bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName, CArrayChars* paszEdited, CChars* pszStatus, bool bScopeComments)
 {
 	size				uiAssembly;
 	size				uiUnsure;
@@ -1071,7 +1080,7 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 
 	//IntelliJ's searches in comments and strings, and for text occurrences.  A parameter's are its function's own, as
 	//IntelliJ searches a local's use scope: its comments and strings, and no text occurrences.
-	bComments = mbScopeComments || mabComments[psTarget->bType];
+	bComments = bScopeComments || mabComments[psTarget->bType];
 	bText = mabText[psTarget->bType];
 	if (bChanged && IsParameterTarget(psTarget))
 	{

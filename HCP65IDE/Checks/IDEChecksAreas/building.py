@@ -53,6 +53,9 @@ int Total(int* pValue, unsigned int iCount)
 	{
 		iTotal += pValue[i];
 	}
+#if 0
+	iTotal = pValue[iCount - 1];
+#endif
 	return iTotal;
 }
 
@@ -859,7 +862,8 @@ CHECKS = [
 		#Fix All of one check (IntelliJ's fix all problems of an inspection): ParameterPrefix's four findings (the
 		#declaration's parameters and the definition's are each their own) renamed with Rename, each once the index has
 		#the last one's edit, from the last back as a parameter's key is its place; the comments above each and in the
-		#body renamed too, the comment outside the function keeping its name.  Its fixes are then gone.
+		#body renamed too, and the body's code an #if leaves out; the comment outside the function keeps its name.  Its
+		#fixes are then gone.
 		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',
 		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:printfixes,edit:fixall:ParameterPrefix,fixed,printstatus,'
 		         'edit:printnotfixed,edit:printfixes,printdisklines:Analysed.cpp'}),
@@ -867,7 +871,7 @@ CHECKS = [
 		 r'^Status line: Fixed 4 findings of ParameterPrefix\.$', r'^Not fixed: 0$',
 		 r'^\d+\|//piValue is where the values are; uiCount how many\.$', r'^\d+\|int Total\(int\* piValue, unsigned int uiCount\);$',
 		 r'^\d+\|//The sum of the uiCount values at piValue\.$', r'^\d+\|int Total\(int\* piValue, unsigned int uiCount\)$',
-		 r'^\d+\|\tint\t\t\t\tiTotal;  //piValue\'s sum\.$', r'^\d+\|\tfor \(i = 0; i < uiCount; i\+\+\)$', r'^\d+\|\t\tiTotal \+= piValue\[i\];$',
+		 r'^\d+\|\tint\t\t\t\tiTotal;  //piValue\'s sum\.$', r'^\d+\|\tfor \(i = 0; i < uiCount; i\+\+\)$', r'^\d+\|\t\tiTotal \+= piValue\[i\];$', r'^\d+\|\tiTotal = piValue\[uiCount - 1\];$',
 		 r'^\d+\|//iCount here is another\'s\.$'],
 		[r'^\d+\|.*\bpValue\b', r'^\d+\|(?!//iCount here).*\biCount\b', r'Status line: .*weren\'t']),
 	('analyse-fix-menu', dict(MakeAnalysisCopy(bFixes=True), **{

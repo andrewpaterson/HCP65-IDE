@@ -148,7 +148,7 @@ line in the Build tab and press **Alt+Enter**, or right-click the line and choos
 | UnusedResult | Change Signature with `void` returned, made at once. |
 | InconsistentDeclarationParameterName | [Unify Parameter Names](refactoring/change-signature.md). |
 | IncludeHygiene (an `#include` to remove) | [Optimise #includes](refactoring/includes.md) of the file: all of its `#include`s, not that one alone. |
-| MemberPrefix, ParameterPrefix | [Rename](refactoring/rename.md) to the name the message gives, made at once.  A parameter's name in the comments above its function and in its body is renamed too. |
+| MemberPrefix, ParameterPrefix | [Rename](refactoring/rename.md) to the name the message gives, made at once.  A parameter's name in the comments above its function and in its body, and in its body's code an `#if` leaves out, is renamed too. |
 
 A change that something stands in the way of shows Problems Detected first, as the refactoring does.  The other
 checks' findings take a person, and Apply Fix is dim on them; so is a field or private member that is written but
