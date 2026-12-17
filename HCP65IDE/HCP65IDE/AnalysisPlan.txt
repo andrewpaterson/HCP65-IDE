@@ -1388,8 +1388,11 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      r8. NamingConvention's table, each group ruled: an S-named class is allowed for BaseLib's value types (the 37);
          a pointer to an S type is ps, so BaseLib's maths' pV becomes psV and the like (the 894, renamed); unsigned
          parameters are ui (346 kept); a CChars* is psz (167 kept); void* is pv, not arg (98 kept); a byte pointer is
-         pui, not pv (322 kept, as r5).  The table is confirmed (S5, decision 8); whether it then becomes a Warning,
-         with its findings still to rename, is the user's to say.
+         pui, not pv (322 kept, as r5).  The table is confirmed (S5, decision 8).  Its tier, ruled 2026-12-17: a
+         type's name becomes a Warning now (about 4 left once S value classes are allowed); a parameter's prefix stays
+         Review until its findings (about 2,825, the 894 pV among them) are renamed with the IDE's Rename, a step of
+         its own, and then becomes a Warning.  All of it a Warning at once would take the full run's warnings from
+         1,945 to about 4,800 and hide the other checks'.
      r9. ObjectRules stays a Warning: two tiers.
      r10. Fix the three faults: CKeyboardKeyList's masKeys never killed, CBaseParser::Init not keeping its logger,
          COrderedInputChordCriteria::Kill; each its own commit with its test.
