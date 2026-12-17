@@ -104,6 +104,19 @@
     <ClCompile Include="TemplateOneInstantiation.cpp" />
     <ClCompile Include="RedundantDeclaration.cpp" />
     <ClCompile Include="UnreachableCode.cpp" />
+    <ClCompile Include="BodyPattern.cpp" />
+    <ClCompile Include="SelfAssignment.cpp" />
+    <ClCompile Include="RedundantExpression.cpp" />
+    <ClCompile Include="IdenticalBranches.cpp" />
+    <ClCompile Include="AssignmentInCondition.cpp" />
+    <ClCompile Include="BitwiseLogicalMix.cpp" />
+    <ClCompile Include="SimplifyBooleanReturn.cpp" />
+    <ClCompile Include="NoEffectStatement.cpp" />
+    <ClCompile Include="SuspiciousMemset.cpp" />
+    <ClCompile Include="UnboundedFormat.cpp" />
+    <ClCompile Include="TerminatorRoom.cpp" />
+    <ClCompile Include="AllocationSizeArithmetic.cpp" />
+    <ClCompile Include="SizeofPointer.cpp" />
     <ClCompile Include="NameVariantPair.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -192,6 +205,19 @@
     <ClInclude Include="TemplateOneInstantiation.h" />
     <ClInclude Include="RedundantDeclaration.h" />
     <ClInclude Include="UnreachableCode.h" />
+    <ClInclude Include="BodyPattern.h" />
+    <ClInclude Include="SelfAssignment.h" />
+    <ClInclude Include="RedundantExpression.h" />
+    <ClInclude Include="IdenticalBranches.h" />
+    <ClInclude Include="AssignmentInCondition.h" />
+    <ClInclude Include="BitwiseLogicalMix.h" />
+    <ClInclude Include="SimplifyBooleanReturn.h" />
+    <ClInclude Include="NoEffectStatement.h" />
+    <ClInclude Include="SuspiciousMemset.h" />
+    <ClInclude Include="UnboundedFormat.h" />
+    <ClInclude Include="TerminatorRoom.h" />
+    <ClInclude Include="AllocationSizeArithmetic.h" />
+    <ClInclude Include="SizeofPointer.h" />
     <ClInclude Include="NameVariantPair.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

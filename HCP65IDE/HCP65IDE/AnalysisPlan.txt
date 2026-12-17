@@ -1,5 +1,5 @@
-Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done but for 4; step 13f (its follow-ups f1-f7) done 2026-12-17
-Next: step 15 (r8's parameter renames, then ParameterPrefix a Warning), when the user says; steps 10-12; step 13g's follow-ups (ruled 2026-12-17; g4 is 13e's last 4 citations, HCP65User.h's, once another session's changes there are committed)
+Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done; step 13f (its follow-ups f1-f7) done 2026-12-17; step 13g's g3 and g4 done 2026-12-17; step 10 started 2026-12-17 (twelve checks)
+Next: step 15 (BaseLib's and the IDE's and the emulator's parameters renamed; CommonLibraries' other libraries, then ParameterPrefix a Warning); step 10's later checks; steps 11 and 12; step 13g's g1
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -1429,11 +1429,18 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      Watch, the emulator's boards in four functions, a build option in three places), 1 expected.  ClassShape:
      ClassCohesion was its split half; FeatureEnvy done 2026-12-17, Review (Marinescu's ATFD 5, LAA a third, FDP 3,
      the house's m fields only): 129, read samples Feature Envy by the definition.  Step 9 is done.
-  10. Stubs and slips, unsafe buffers (6 and 7).
+  10. Stubs and slips, unsafe buffers (6 and 7).  Started 2026-12-17: CBodyPattern (a body's tokens walked one at a
+      time, operands and casts found in them) and its first twelve checks, all Review: SelfAssignment 1,
+      RedundantExpression 1, IdenticalBranches 1, AssignmentInCondition 0, BitwiseLogicalMix 0, SimplifyBooleanReturn
+      121, NoEffectStatement 0, SuspiciousMemset 0, UnboundedFormat 27, TerminatorRoom 0, AllocationSizeArithmetic 10,
+      SizeofPointer 0 over the two solutions, every one read real (the three slips are bugs: Vec4's w = w,
+      RedirectPrintf's bInSpecifier || bInSpecifier, TextParser's suffix branches).  Left: StubBody, CheckAfterUse,
+      RedundantCondition, ShadowedName, IntegerDivisionToFloat, UnnecessaryCast, SwappedArguments, TautologicalAssert
+      and TestWithoutAssert.
   11. B2's 16 bit findings in the command (CCL work; SemanticLayerPlan, once in the way, finished 2026-12-06).
   12. B3, as question 2 is answered.
   13. Step 0c's checks (2026-12-17), in its order a to d: what a read of the HCP65 emulator found and the command
-      didn't.  13a (the measuring) done 2026-12-17 and its questions answered; b to d not started.
+      didn't.  13a to 13f done 2026-12-17; 13g's g3 and g4 done, g1 left.
   14. SupersededCall's table mined from git history (step 8's r4): functions whose callers a commit moved to another,
       shown to the user to confirm; a call to a confirmed one reported.
   15. ParameterPrefix's findings renamed with the IDE's Rename (step 8's r8, ruled a step of its own): about 2,825 over

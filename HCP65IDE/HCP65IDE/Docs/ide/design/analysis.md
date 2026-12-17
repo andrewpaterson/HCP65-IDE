@@ -88,6 +88,9 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CIncludeHygiene`] | An #include nothing comes from; a function defined in a header without inline. |
 | [`CThreadModel`] | Each function's threads, from the [`BaseLib/ThreadRole.h`] marks, and each thread's starts and waits: what the three thread checks share. |
 | [`CThreadRoleInspection`] | A job that waits for its own thread. |
+| [`CBodyPattern`] | Each analysed body's tokens, one at a time, for the checks of a pattern inside a statement: operands, arguments and brackets found in the tokens, and one finding a statement. |
+| [`CSelfAssignment`], [`CRedundantExpression`], [`CIdenticalBranches`], [`CAssignmentInCondition`], [`CBitwiseLogicalMix`], [`CSimplifyBooleanReturn`], [`CNoEffectStatement`], [`CSuspiciousMemset`] | Slips: the same operand twice, the same branch twice, `=` for `==`, precedence, a statement that does nothing, a memset's arguments swapped. |
+| [`CUnboundedFormat`], [`CTerminatorRoom`], [`CAllocationSizeArithmetic`], [`CSizeofPointer`] | Unsafe buffers: a write with no bound, no room for a terminator, a size that may wrap, a pointer's sizeof. |
 | [`CSharedPool`] | A thread object waited for from two threads. |
 | [`CLockConsistency`] | A field used on two threads with no lock held at both. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
@@ -1624,6 +1627,39 @@ sets six of [`CCPPCompileOptions`]'s fields and none of its own class's; `#!text
 end's places and deferred operand. Both are Feature Envy by the definition, though the second is a part of its back
 end by design. Review.
 
+## Slips and unsafe buffers
+
+The plan's step 10: the slips and the unsafe buffer calls the analysers of others find (clang-tidy's
+`#!text bugprone-*`, PVS-Studio's V501 and V512, the MS linter's C6281 and C6386, IntelliJ's "constant conditions"), which
+the emulator's review found by hand. Each is a [`CBodyPattern`]: the analysed bodies' tokens walked one at a time
+([`CBodyPattern::InspectToken`], or [`CBodyPattern::InspectBody`] for the whole body), with no tree. An operand is found
+in the tokens: back from its last token over brackets, members and prefix operators to the first
+([`CBodyPattern::FindOperandStart`]), and forward again ([`CBodyPattern::FindOperandEnd`]); an operator is binary only
+after an operand's end ([`CBodyPattern::GetRank`] gives C++'s precedence), and a `)` ends an operand only if it doesn't
+end a C cast ([`CBodyPattern::IsCastClose`]: its `(` isn't a call's, it holds only a type's words, and an operand
+follows), so `#!text (T*)&x == p` takes `&` as an address, not as a bitwise and. Operands are compared token for token
+([`CBodyPattern::IsSame`]). A statement is reported once, at the innermost statement holding the token, and not in code
+an `#if` may change.
+
+The slips: SelfAssignment, RedundantExpression, IdenticalBranches, AssignmentInCondition, BitwiseLogicalMix,
+SimplifyBooleanReturn, NoEffectStatement and SuspiciousMemset. The unsafe buffers: UnboundedFormat (a copy of a
+string literal, or a literal format with no `%s`, is bounded by what it is given and isn't reported), TerminatorRoom,
+AllocationSizeArithmetic (a factor counts as a constant when it is a literal, a `sizeof` or a capitals name; a factor
+in an if's, a while's or an assert's condition anywhere in the function counts as tested) and SizeofPointer (a pointer
+known by the house's prefix, as the index's tokens don't carry types).
+
+Measured 2026-12-17 over the IDE's and the emulator's solutions: SelfAssignment 1, [`SVec4`]'s copy setting
+`#!text w = w` (it meant `#!text w = v.w`); RedundantExpression 1, `#!text bInSpecifier || bInSpecifier` in
+RedirectPrintf; IdenticalBranches 1, TextParser's integer suffix (the `#!text mbOutsideText` branch and its else read the
+same); BitwiseLogicalMix, AssignmentInCondition, NoEffectStatement, SuspiciousMemset, TerminatorRoom and SizeofPointer
+none; SimplifyBooleanReturn 121, all real, of the `#!text if (...) { return false; } return true;` form;
+UnboundedFormat 27 (`#!text strcpy` of a parameter into a fixed field, `#!text sprintf` with `%s`), all real;
+AllocationSizeArithmetic 10, the image readers' and the oscilloscope's width times height. Those are real by the
+definition, though the image readers bound the size where they read the header, in another function
+(PNGReader's `#!text PNG_MAX_PIXELS`), which the check doesn't follow. Before the casts were known, BitwiseLogicalMix
+gave 9 and every one was `#!text (T*)&x`; before NaN tests were allowed, RedundantExpression gave 10, 8 of them
+`#!text f != f`; before declarations were known, NoEffectStatement gave 215, all `#!text T** pp;`. Review.
+
 ## On a change's lines
 
 CommonLibraries' `ExistingFacilitiesPlan.txt` step 5: the findings a change must answer, a handful, not the thousands
@@ -1665,7 +1701,9 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
 
 - IncludeHygiene's other half (a thing reached through another header's #include, IWYU's "include what you use") isn't
   reported, as Optimise #includes doesn't add those #includes.  The 743 unused #includes it finds aren't removed.
-- Step 10 and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
+- Step 10's later checks (StubBody, CheckAfterUse, RedundantCondition, ShadowedName, IntegerDivisionToFloat,
+  UnnecessaryCast, SwappedArguments, the tests' TautologicalAssert and TestWithoutAssert) and the steps after it: the
+  order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
 - NamingConvention's table is read from the code and waits on the user's word before it can be a Warning; HouseCalls
   waits on it to be one.
 - The thread checks: a lock held by a caller isn't seen in its callee (the locks are a function's own); order is taken

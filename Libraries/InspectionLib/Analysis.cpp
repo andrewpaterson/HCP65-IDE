@@ -46,6 +46,18 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "TemplateOneInstantiation.h"
 #include "RedundantDeclaration.h"
 #include "UnreachableCode.h"
+#include "SelfAssignment.h"
+#include "RedundantExpression.h"
+#include "IdenticalBranches.h"
+#include "AssignmentInCondition.h"
+#include "BitwiseLogicalMix.h"
+#include "SimplifyBooleanReturn.h"
+#include "NoEffectStatement.h"
+#include "SuspiciousMemset.h"
+#include "UnboundedFormat.h"
+#include "TerminatorRoom.h"
+#include "AllocationSizeArithmetic.h"
+#include "SizeofPointer.h"
 #include "NameVariantPair.h"
 #include "DeadOption.h"
 #include "UnusedField.h"
@@ -209,7 +221,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[70];
+	CInspection*	apcInspections[82];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -282,7 +294,19 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[67] = NewMalloc<CCoChange>();
 	apcInspections[68] = NewMalloc<CFeatureEnvy>();
 	apcInspections[69] = NewMalloc<CParameterPrefix>();
-	for (i = 0; i < 70; i++)
+	apcInspections[70] = NewMalloc<CSelfAssignment>();
+	apcInspections[71] = NewMalloc<CRedundantExpression>();
+	apcInspections[72] = NewMalloc<CIdenticalBranches>();
+	apcInspections[73] = NewMalloc<CAssignmentInCondition>();
+	apcInspections[74] = NewMalloc<CBitwiseLogicalMix>();
+	apcInspections[75] = NewMalloc<CSimplifyBooleanReturn>();
+	apcInspections[76] = NewMalloc<CNoEffectStatement>();
+	apcInspections[77] = NewMalloc<CSuspiciousMemset>();
+	apcInspections[78] = NewMalloc<CUnboundedFormat>();
+	apcInspections[79] = NewMalloc<CTerminatorRoom>();
+	apcInspections[80] = NewMalloc<CAllocationSizeArithmetic>();
+	apcInspections[81] = NewMalloc<CSizeofPointer>();
+	for (i = 0; i < 82; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

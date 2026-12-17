@@ -60,6 +60,42 @@
     <ClCompile Include="TestUnreachableCode.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestSelfAssignment.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestRedundantExpression.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestIdenticalBranches.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestAssignmentInCondition.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestBitwiseLogicalMix.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSimplifyBooleanReturn.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestNoEffectStatement.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSuspiciousMemset.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestUnboundedFormat.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestTerminatorRoom.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestAllocationSizeArithmetic.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSizeofPointer.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestNameVariantPair.cpp">
       <Filter>Source</Filter>
     </ClCompile>

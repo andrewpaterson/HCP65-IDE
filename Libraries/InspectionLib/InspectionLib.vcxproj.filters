@@ -261,6 +261,45 @@
     <ClCompile Include="UnreachableCode.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="BodyPattern.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="SelfAssignment.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="RedundantExpression.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="IdenticalBranches.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="AssignmentInCondition.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="BitwiseLogicalMix.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="SimplifyBooleanReturn.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="NoEffectStatement.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="SuspiciousMemset.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="UnboundedFormat.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TerminatorRoom.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="AllocationSizeArithmetic.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="SizeofPointer.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="NameVariantPair.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -519,6 +558,45 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="UnreachableCode.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="BodyPattern.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="SelfAssignment.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="RedundantExpression.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IdenticalBranches.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="AssignmentInCondition.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="BitwiseLogicalMix.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="SimplifyBooleanReturn.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="NoEffectStatement.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="SuspiciousMemset.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="UnboundedFormat.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="TerminatorRoom.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="AllocationSizeArithmetic.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="SizeofPointer.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="NameVariantPair.h">
