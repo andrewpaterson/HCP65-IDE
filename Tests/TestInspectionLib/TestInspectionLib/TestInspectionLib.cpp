@@ -57,6 +57,7 @@ void TestMemberPrefix(void);
 void TestHouseCalls(void);
 void TestSupersededCall(void);
 void TestObjectRules(void);
+void TestInitKillMembers(void);
 void TestPlanReference(void);
 void TestLookupDowncast(void);
 void TestBaseKnowsDerived(void);
@@ -132,6 +133,7 @@ int __cdecl main(void)
 	TestHouseCalls();
 	TestSupersededCall();
 	TestObjectRules();
+	TestInitKillMembers();
 	TestPlanReference();
 	TestLookupDowncast();
 	TestBaseKnowsDerived();

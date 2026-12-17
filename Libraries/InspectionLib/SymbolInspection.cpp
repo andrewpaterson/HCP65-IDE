@@ -19,6 +19,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
+#include "BaseLib/TextNavigation.h"
 #include "CppCompilerLib/CPPSymbol.h"
 #include "Analysis.h"
 #include "SymbolInspection.h"
@@ -57,7 +59,7 @@ void CSymbolInspection::Inspect(CAnalysis* pcAnalysis)
 // class's scope, then each scope out from it.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPIndexSymbol* CSymbolInspection::FindType(CCPPIndexSymbol* pcField, const char* szType)
+CCPPIndexSymbol* CSymbolInspection::FindType(CCPPIndex* pcIndex, CCPPIndexSymbol* pcField, const char* szType)
 {
 	const char*	szKey;
 	size		uiScope;
@@ -69,14 +71,14 @@ CCPPIndexSymbol* CSymbolInspection::FindType(CCPPIndexSymbol* pcField, const cha
 		if ((szKey[uiScope - 1] == ':') && (szKey[uiScope - 2] == ':'))
 		{
 			uiScope -= 2;
-			iType = CAnalysis::FindScopedSymbolIndex(mpcIndex, szKey, uiScope, szType);
+			iType = CAnalysis::FindScopedSymbolIndex(pcIndex, szKey, uiScope, szType);
 			if (iType >= 0)
 			{
-				return mpcIndex->GetSymbol((size)iType);
+				return pcIndex->GetSymbol((size)iType);
 			}
 		}
 	}
-	return mpcIndex->FindSymbol(szType);
+	return pcIndex->FindSymbol(szType);
 }
 
 
@@ -96,8 +98,100 @@ bool CSymbolInspection::IsKey(CCPPIndexSymbol* pcClass, const void* szKey)
 // Whether pcClass is the class szBase or derives from it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSymbolInspection::DerivesFrom(CCPPIndexSymbol* pcClass, const char* szBase)
+bool CSymbolInspection::DerivesFrom(CCPPIndex* pcIndex, CCPPIndexSymbol* pcClass, const char* szBase)
 {
-	return mpcIndex->AnyBase(pcClass, IsKey, szBase);
+	return pcIndex->AnyBase(pcClass, IsKey, szBase);
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class szType names, written in pcField's declaration (its template
+// arguments, if any, dropped), found from pcField's scope out, through
+// typedefs and usings to what they name; NULL if it isn't a class the
+// index has.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPIndexSymbol* CSymbolInspection::FindDeclaredClass(CCPPIndex* pcIndex, CSourceLines* pcLines, CCPPIndexSymbol* pcField, const char* szType)
+{
+	CCPPIndexSymbol*	pcType;
+	CChars				szName;
+	const char*			szLine;
+	int					iOpen;
+	int					iFollowed;
+
+	szName.Init(szType);
+	pcType = NULL;
+	for (iFollowed = 0; iFollowed < SYMBOL_INSPECTION_MOST_TYPEDEFS; iFollowed++)
+	{
+		iOpen = szName.Find('<');
+		if (iOpen >= 0)
+		{
+			szName.SetLength((size)iOpen);
+		}
+		pcType = FindType(pcIndex, pcField, szName.Text());
+		if ((pcType == NULL) || (pcType->meKind != CPPSK_Typedef))
+		{
+			break;
+		}
+		szLine = pcLines->GetPlaceLine(pcIndex, CAnalysis::GetFirstPlace(pcType));
+		szName.Clear();
+		if ((szLine == NULL) || !ReadTypedefTarget(szLine, &szName))
+		{
+			pcType = NULL;
+			break;
+		}
+		pcField = pcType;
+	}
+	szName.Kill();
+	return ((pcType != NULL) && IsCPPClassKind(pcType->meKind)) ? pcType : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type a typedef or a using on szLine names, appended to pszDest:
+// "CArrayTemplate<SFoo>" of "typedef CArrayTemplate<SFoo> CArrayFoo;" and
+// of "using CArrayFoo = CArrayTemplate<SFoo>;".  False if the line is
+// neither.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSymbolInspection::ReadTypedefTarget(const char* szLine, CChars* pszDest)
+{
+	const char*	szStart;
+	const char*	szEnd;
+
+	szStart = strstr(szLine, "typedef ");
+	if (szStart != NULL)
+	{
+		szStart += strlen("typedef ");
+	}
+	else
+	{
+		szStart = strstr(szLine, "using ");
+		szStart = (szStart != NULL) ? strchr(szStart, '=') : NULL;
+		if (szStart == NULL)
+		{
+			return false;
+		}
+		szStart++;
+	}
+	szStart = SkipBlanks(szStart);
+	if (StartsWithWholeWord(szStart, "const"))
+	{
+		szStart = SkipBlanks(szStart + strlen("const"));
+	}
+	for (szEnd = szStart; CTextNavigation::IsWordChar(*szEnd) || (*szEnd == ':') || (*szEnd == '<'); szEnd++)
+	{
+		if (*szEnd == '<')
+		{
+			break;
+		}
+	}
+	if (szEnd == szStart)
+	{
+		return false;
+	}
+	pszDest->Append(szStart, (size)(szEnd - szStart));
+	return true;
+}

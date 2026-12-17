@@ -47,6 +47,9 @@
     <ClCompile Include="HouseCalls.cpp" />
     <ClCompile Include="SupersededCall.cpp" />
     <ClCompile Include="ObjectRules.cpp" />
+    <ClCompile Include="MemberNotInitialised.cpp" />
+    <ClCompile Include="InitKillMembers.cpp" />
+    <ClCompile Include="LifecycleInspection.cpp" />
     <ClCompile Include="LargeClass.cpp" />
     <ClCompile Include="ClassBodies.cpp" />
     <ClCompile Include="LongFunction.cpp" />
@@ -123,6 +126,9 @@
     <ClInclude Include="HouseCalls.h" />
     <ClInclude Include="SupersededCall.h" />
     <ClInclude Include="ObjectRules.h" />
+    <ClInclude Include="MemberNotInitialised.h" />
+    <ClInclude Include="InitKillMembers.h" />
+    <ClInclude Include="LifecycleInspection.h" />
     <ClInclude Include="LargeClass.h" />
     <ClInclude Include="ClassBodies.h" />
     <ClInclude Include="LongFunction.h" />

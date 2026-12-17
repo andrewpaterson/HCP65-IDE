@@ -395,7 +395,7 @@ bool CMemberPrefix::GetLetters(CCPPIndexSymbol* pcField, SMemberDeclaration* psD
 	}
 	else
 	{
-		pcType = FindType(pcField, szName.Text());
+		pcType = FindType(mpcIndex, pcField, szName.Text());
 		if ((pcType != NULL) && (pcType->meKind == CPPSK_Enum))
 		{
 			paszDest->Add("e");

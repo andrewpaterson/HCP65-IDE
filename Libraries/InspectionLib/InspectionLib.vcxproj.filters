@@ -90,6 +90,15 @@
     <ClCompile Include="ObjectRules.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="MemberNotInitialised.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="InitKillMembers.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="LifecycleInspection.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="LargeClass.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -312,6 +321,15 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="ObjectRules.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="MemberNotInitialised.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="InitKillMembers.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="LifecycleInspection.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="LargeClass.h">

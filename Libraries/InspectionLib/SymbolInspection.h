@@ -28,6 +28,10 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 class CAnalysis;
 
 
+//How many typedefs FindDeclaredClass follows to the class one names.
+#define SYMBOL_INSPECTION_MOST_TYPEDEFS	4
+
+
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A check of each symbol of a kind the index has (IsInspectedKind), one at a time (InspectSymbol), with the source
 //lines to read their declarations from.
@@ -45,9 +49,12 @@ protected:
 	virtual bool		IsInspectedKind(ECPPSymbolKind eKind) = 0;
 	virtual void		InspectSymbol(CCPPIndexSymbol* pcSymbol) = 0;
 
-	CCPPIndexSymbol*	FindType(CCPPIndexSymbol* pcField, const char* szType);
-	bool				DerivesFrom(CCPPIndexSymbol* pcClass, const char* szBase);
-	static bool			IsKey(CCPPIndexSymbol* pcClass, const void* szKey);
+public:
+	static CCPPIndexSymbol*	FindType(CCPPIndex* pcIndex, CCPPIndexSymbol* pcField, const char* szType);
+	static CCPPIndexSymbol*	FindDeclaredClass(CCPPIndex* pcIndex, CSourceLines* pcLines, CCPPIndexSymbol* pcField, const char* szType);
+	static bool				ReadTypedefTarget(const char* szLine, CChars* pszDest);
+	static bool				DerivesFrom(CCPPIndex* pcIndex, CCPPIndexSymbol* pcClass, const char* szBase);
+	static bool				IsKey(CCPPIndexSymbol* pcClass, const void* szKey);
 };
 
 

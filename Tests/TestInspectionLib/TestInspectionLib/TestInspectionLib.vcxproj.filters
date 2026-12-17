@@ -159,6 +159,9 @@
     <ClCompile Include="TestObjectRules.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestInitKillMembers.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestPlanReference.cpp">
       <Filter>Source</Filter>
     </ClCompile>

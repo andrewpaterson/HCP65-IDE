@@ -71,6 +71,9 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CHouseCalls`] | A call the house writes another way: strcmp, new and delete. |
 | [`CSupersededCall`] | A call of a function the code's own comment says not to call. |
 | [`CObjectRules`] | A Ptr, a Weak or an object held by a class that isn't an object. |
+| [`CLifecycleInspection`] | Each class with an Init: its Init and Kill bodies and what they call, for the two below. |
+| [`CInitKillMembers`] | A field inited and never killed, inited twice, or killed before a field given its address. |
+| [`CMemberNotInitialised`] | A field an Init never names. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CLayerViolation`] | Projects whose files #include each other's headers. |
@@ -1466,6 +1469,38 @@ of the rule, an object's `#!text Ptr` missing from its `#!text Class()`, is Clas
 [`CFocus::FindTabStops`]'s caller, holding the components Tab moves between) and [`CKeyGiver::mpOwner`] (a
 `#!text CWindow` held by a class embedded in [`CKeymapPage`]). The plan asked for an Error; there are two tiers, so
 it is a Warning, read first.
+
+## InitKillMembers and MemberNotInitialised
+
+The plan's step 8's checks of the house's `#!text Init` and `#!text Kill`. [`CLifecycleInspection`] walks the classes
+with an `#!text Init` defined in the analysed code ([`CClassBodies`]): their `#!text Init` and `#!text Kill` bodies,
+every overload, and the class's own member functions those call, at any depth, by name
+([`CLifecycleInspection::FindReached`]); a field is named in a body if a token is its name and the class has a
+field of that name.
+
+[`CInitKillMembers`] reads each `#!text Init`'s `#!text mcField.Init(`. A field whose type's `#!text Kill` releases
+something, which nothing `#!text Kill` reaches names, is leaked. A `#!text Kill` releases something if its body calls a
+function or deletes ([`CInitKillMembers::IsReleasing`]), or if the analysed code has no body for it. An empty one
+(`#!text CRectangle`'s) or one only setting fields (`#!text CSpinLock`'s) needs no call. The field type's own
+`#!text Kill` decides; failing that, the first a base declares. A field inited twice in `#!text Init`'s own block
+(block 0, every time it runs) leaks the first. The plan asked for `#!text Kill` in the reverse of `#!text Init`'s
+order. Measured 2026-12-17, that was 98 findings, nearly all independent containers whose order doesn't matter. So it
+is narrowed to the order that does matter: `#!text Kill` killing a field before another whose `#!text Init` was given
+its address (`#!text mcB.Init(&mcA)`), which may still use it. Measured then: 8. They are
+[`CKeyboardKeyList::Init`], which inits `#!text masKeys` while its `#!text Kill` kills `#!text maszKeys` (a leak);
+`#!text COrderedInputChordCriteria`, whose `#!text Kill` only calls its base's; two of `#!text CWinRefWindow`'s
+fields; and four killed before the field given their address ([`CDurableFile::Kill`], [`CCPPUnit::Kill`]). Review.
+
+[`CMemberNotInitialised`] lists each class's fields once (the index keeps no list of a class's members): the first
+by the class's key, the rest linked by symbol index. It reports each `#!text Init` whose reach never names one.
+[`NewMalloc`] zeroes a heap object's memory, so such a field is zero there. It holds garbage in an object on the
+stack, embedded in one that isn't, or inited again after `#!text Kill`. Left out ([`CMemberNotInitialised::IsSettable`]):
+a static, a `#!text constexpr`, a constant, a reference, a field with its own initialiser, an array (a buffer its
+counts guard, as the UART's FIFOs are) and a `#!text Ptr` or `#!text Weak` (their constructors set them); and an
+`#!text Init` that clears the object with `#!text memset(this, ...)`. Measured then: 216 at first, 101 with arrays and
+`#!text Ptr`s left out. Among them is [`CBaseParser`]'s `#!text Init`, which is given a logger and doesn't keep it, while
+`#!text mpcLogger` is used later. Many are fields another function inits later (`#!text CDockState`'s
+`#!text mcTree`). Review.
 
 ## On a change's lines
 

@@ -89,7 +89,7 @@ void CObjectRules::InspectSymbol(CCPPIndexSymbol* pcField)
 	szClass.Init(szKey, 0, (size)(szName - szKey) - 2);
 	pcClass = mpcIndex->FindSymbol(szClass.Text());
 	szClass.Kill();
-	if ((pcClass != NULL) && IsCPPClassKind(pcClass->meKind) && !DerivesFrom(pcClass, OBJECT_RULES_OBJECT_BASE))
+	if ((pcClass != NULL) && IsCPPClassKind(pcClass->meKind) && !DerivesFrom(mpcIndex, pcClass, OBJECT_RULES_OBJECT_BASE))
 	{
 		Report(pcField, pcClass, psPlace, szHeld);
 	}
@@ -107,9 +107,7 @@ const char* CObjectRules::GetHeld(CCPPIndexSymbol* pcField, const char* szLine, 
 {
 	SMemberDeclaration	sDeclaration;
 	CCPPIndexSymbol*	pcType;
-	CChars				szName;
 	const char*			szHeld;
-	int					iOpen;
 
 	if (!CMemberPrefix::ReadDeclaration(szLine, iColumn, &sDeclaration))
 	{
@@ -128,18 +126,11 @@ const char* CObjectRules::GetHeld(CCPPIndexSymbol* pcField, const char* szLine, 
 		}
 		else
 		{
-			szName.Init(sDeclaration.szType);
-			iOpen = szName.Find('<');
-			if (iOpen >= 0)
-			{
-				szName.SetLength((size)iOpen);
-			}
-			pcType = FindType(pcField, szName.Text());
-			if ((pcType != NULL) && IsCPPClassKind(pcType->meKind) && DerivesFrom(pcType, OBJECT_RULES_OBJECT_BASE))
+			pcType = FindDeclaredClass(mpcIndex, &mcLines, pcField, sDeclaration.szType.Text());
+			if ((pcType != NULL) && DerivesFrom(mpcIndex, pcType, OBJECT_RULES_OBJECT_BASE))
 			{
 				szHeld = "an object";
 			}
-			szName.Kill();
 		}
 	}
 	sDeclaration.szType.Kill();
