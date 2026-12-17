@@ -12,12 +12,17 @@ REPOSITORIES = (("CommonLibraries", ["Libraries"]), ("HCP65-IDE", ["."]))
 LEFT_OUT = re.compile(r"(Tests|HCP65IDE/Checks)/")
 
 
-def analysed_files(extensions=(".cpp", ".h")):
+#Step 0c's prototypes read HCP65 too: its programs and libraries, not its tests.
+REPOSITORIES_0C = REPOSITORIES + (("HCP65", ["."]),)
+LEFT_OUT_0C = re.compile(r"(Tests|HCP65IDE/Checks|HCP65-Emulator/TestHCP65Lib)/")
+
+
+def analysed_files(extensions=(".cpp", ".h"), repositories=REPOSITORIES, left_out=LEFT_OUT):
 	files = []
-	for repository, folders in REPOSITORIES:
+	for repository, folders in repositories:
 		out = subprocess.run(["git", "-C", repository, "ls-files"] + folders, capture_output=True, text=True, check=True).stdout
 		for path in out.splitlines():
-			if path.endswith(extensions) and not LEFT_OUT.match(path):
+			if path.endswith(extensions) and not left_out.match(path):
 				files.append(repository + "/" + path)
 	return sorted(files)
 

@@ -10,6 +10,8 @@ folder of the same name beside it.
   and HCP65-IDE (RepeatedValueSet and StringDispatch, HiddenArgumentMember, HelperBypassed, LongParameterList and
   DataClump), and drew the samples whose precision is in its S6.  Run from the folder holding the checkouts; each
   says how in its first lines.  Text only: the checks proper use the index and the syntax tree.
+  `structure.py` and `nearduplicates.py` (2026-12-17) measured its Step 0c checks the same way, over HCP65 too (what a
+  read of the HCP65 emulator found that the command didn't); `test_structure.py` tests their rules on small sources.
 
 | Files | Are | From |
 |---|---|---|
