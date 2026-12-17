@@ -15,5 +15,8 @@
     <None Include="Docs\compiler\building.md">
       <Filter>Docs\compiler</Filter>
     </None>
+    <None Include="Docs\compiler\quick-start.md">
+      <Filter>Docs\compiler</Filter>
+    </None>
   </ItemGroup>
 </Project>
