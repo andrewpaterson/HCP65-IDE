@@ -28,7 +28,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 enum EMarkdownSpanKind
 {
 	MSK_Plain,			//`Name`
-	MSK_Reference,		//[`Name`]: a reference to code (HCP65/Website/DocsPlan.txt D).
+	MSK_Reference,		//[`Name`]: a reference to code.
 	MSK_Link,			//A link's or an image's text, [`Name`](url) or [`Name`][ref], or a definition [`Name`]: url.
 	MSK_Escaped,		//\[`Name`]: written so as not to be a reference.
 };

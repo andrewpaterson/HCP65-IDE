@@ -24,7 +24,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 
 
-//A ```cpp block of a page: an example that compiles (HCP65/Website/DocsPlan.txt F1).
+//A ```cpp block of a page: an example that compiles.
 struct SPageExample
 {
 	int		iFence;		//0 based: the line of its opening fence.

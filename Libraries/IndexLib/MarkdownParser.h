@@ -40,7 +40,7 @@ struct SMarkdownLine
 typedef CArrayTemplate<SMarkdownLine>	CArrayMarkdownLines;
 
 
-//Reads a page of the website into a CMarkdownDocument (MarkdownPreviewPlan.txt P3), as MkDocs reads it: CommonMark's
+//Reads a page of the website into a CMarkdownDocument, as MkDocs reads it: CommonMark's
 //blocks where Python-Markdown agrees, Python-Markdown's where it doesn't (a list nests at four spaces, and two is a
 //sibling; a list or a table doesn't interrupt a paragraph; lists next to each other are one), and the extensions
 //mkdocs.yml has: tables, admonition, pymdownx.details, attr_list ({#id} on a heading), toc (each heading's anchor),

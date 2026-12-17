@@ -35,7 +35,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //Each thread indexing has a whole parsed unit, and a workspace its memory is kept in (TakeUnitWorkspace).  Measured
 //2026-12-13 on nine solutions (2,322 files), 8 cores: 8 threads 302 s, 12 threads 235 s, 16 threads 231 s and more
-//memory, so 12 (RefactoringGapsPlan.txt question 16).
+//memory, so 12.
 #define WORKSPACE_INDEX_THREADS	12
 
 
@@ -1371,7 +1371,7 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	//Parsed and gathered on this thread; only the merge waits for the other threads.  The unit's tokens and tree are
 	//allocated from a workspace this thread has to itself and the next unit uses again: a tree's memory taken from
 	//the heap chunk by chunk, and given back, for every unit had the threads waiting for the heap's lock more than
-	//they parsed (RefactoringGapsPlan.txt question 16).
+	//they parsed.
 	szErrors.Init();
 	pcWorkspace = TakeUnitWorkspace();
 	cUnit.Init(pcWorkspace);

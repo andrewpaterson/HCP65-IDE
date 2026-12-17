@@ -68,7 +68,7 @@ struct SPageReference
 typedef CArrayTemplate<SPageReference>	CArrayPageReferences;
 
 
-//What a reference to code in a page names (HCP65/Website/DocsPlan.txt D, E1), for the website's build (hcp65index
+//What a reference to code in a page names, for the website's build (hcp65index
 //-resolve) and the IDE alike:
 //  - A symbol by its qualified name: [`CTextArea`], [`CTextArea::ReplaceRanges`].  An overloaded function without
 //    its parameters is its first declaration (types first, then by file and line); with them,

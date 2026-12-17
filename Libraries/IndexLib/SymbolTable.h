@@ -27,7 +27,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPSymbol.h"
 
 
-//Where documentation links to a symbol (HCP65/Website/DocsPlan.txt D1).
+//Where documentation links to a symbol.
 struct SSymbolTableEntry
 {
 	CChars			szKey;		//The index's key: "CShape", "CShape::Init(int)", "CountSides(CShape*)".

@@ -37,7 +37,7 @@ struct SDocsSiteSource
 typedef CArrayTemplate<SDocsSiteSource>	CArrayDocsSiteSources;
 
 
-//A website's map of its pages, from its mkdocs.yml (HCP65/Website/DocsPlan.txt E4): each extra.sources folder
+//A website's map of its pages, from its mkdocs.yml: each extra.sources folder
 //(relative to the folder holding the repositories, two up) and the site folder its files land in, so a link between
 //pages ([text](../compiler/building.md)), which is between their places in the site, finds the file it names
 //wherever that lives; and the folders a snippet's path (--8<-- "examples/hello.asm") is looked for in

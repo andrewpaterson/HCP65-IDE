@@ -537,7 +537,7 @@ void CWorkspaceIndex::FindWrittenNames(CWrittenNames* pcDest)
 // macro, as needs of the file that #defines it: a macro isn't a need
 // FindNeeds gives (Optimise #includes reads a file's own macros from the
 // texts), but a header's #include that goes may have brought one to the
-// files that #include the header (IncludesPlan.txt C4).  The number
+// files that #include the header.  The number
 // added.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -618,7 +618,7 @@ size CWorkspaceIndex::FindMacroNeeds(CArrayChars* paszDeclared, CArrayWorkspaceN
 // the body's token), each as a need of szFile on a file that #defines it,
 // one need for each such file.  A macro szFile #defines itself isn't one.
 // A header whose macro's body uses another's then gets the #include it
-// lacks (IncludesPlan.txt H2).  The number added.
+// lacks.  The number added.
 //
 //////////////////////////////////////////////////////////////////////////
 size CWorkspaceIndex::FindFileMacroNeeds(const char* szFile, CArrayWorkspaceNeeds* pasDest)
@@ -757,7 +757,7 @@ void CWorkspaceIndex::FindWrittenNamesHeld(CWrittenNames* pcDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The solution a file is judged by (IncludesPlan.txt B3): the solution
+// The solution a file is judged by: the solution
 // of the project it is an item of, else the first open solution whose
 // folder it is in.  *pbHas: the solution has the file as an item.  NULL
 // if no open solution has it.
@@ -853,7 +853,7 @@ bool CWorkspaceIndex::IsSolutionFile(const char* szFileName, bool bExported)
 // szInclude (as written, without its quotes) though nothing it names
 // comes from it: Optimise #includes found it didn't compile without
 // (SetNeededIncludes), so IncludeHygiene, which makes no such trial,
-// doesn't report it (HCP65IDE's RefactoringGapsPlan.txt C3).
+// doesn't report it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CWorkspaceIndex::IsNeededInclude(const char* szFileName, const char* szInclude)
@@ -1404,7 +1404,7 @@ size CIncludeGraph::NumFiles(void) { return masFiles.NumElements(); }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the file is an exported header (IncludesPlan.txt B4): its
+// Whether the file is an exported header: its
 // solution's settings say it bundles others on purpose, so its #includes
 // are what it gives its includers.  Asked of its solution once.
 //
@@ -1791,7 +1791,7 @@ void CIncludeGraph::FindUsedMacroBodies(CArrayInt* paiFiles, const char* szText,
 // macro szText (iFile's text) uses, and no other of iFile's #includes
 // brings it: ScratchPad.cpp expands SCRATCH_PAD_CHUNK_SIZE, ScratchPad.h's,
 // whose body uses Numbers.h's MB, so its #include of Numbers.h is kept
-// until ScratchPad.h has one (IncludesPlan.txt H2).  The macro in
+// until ScratchPad.h has one.  The macro in
 // pszMacro, the one whose body uses it in pszThrough.
 //
 //////////////////////////////////////////////////////////////////////////

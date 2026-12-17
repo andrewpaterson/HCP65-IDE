@@ -28,7 +28,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SymbolTable.h"
 
 
-//What a block of a page is (MarkdownPreviewPlan.txt P3).
+//What a block of a page is.
 enum EMarkdownBlockKind
 {
 	MBK_Document,		//The page: its blocks are its children.
@@ -80,7 +80,7 @@ typedef CArrayTemplate<SMarkdownRun>	CArrayMarkdownRuns;
 
 enum EMarkdownLinkKind
 {
-	MLK_Reference,		//[`Name`]: a reference to code (HCP65/Website/DocsPlan.txt D).
+	MLK_Reference,		//[`Name`]: a reference to code.
 	MLK_Page,			//[text](../ide/editor.md#tabs): another page or file of the site.
 	MLK_Anchor,			//[text](#tabs): a place in the same page.
 	MLK_External,		//[text](https://...), <https://...>: another website.

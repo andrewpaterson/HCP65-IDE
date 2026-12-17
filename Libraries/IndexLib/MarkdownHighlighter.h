@@ -24,7 +24,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ReferenceResolver.h"
 
 
-//The colours a documentation page is shown in (HCP65/Website/DocsPlan.txt E5), as the C++ highlighter's kinds so the
+//The colours a documentation page is shown in, as the C++ highlighter's kinds so the
 //editor's themes colour them: a heading as a keyword; a code span as a string; a reference to code as what it names
 //(a class, a function...), or as unresolved when it names nothing; an HTML comment as a comment; a fence's own lines
 //as directives, and a ```cpp block's C++ lexically (comments, strings, characters, numbers and keywords; F compiles

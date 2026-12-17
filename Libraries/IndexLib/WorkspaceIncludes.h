@@ -122,7 +122,7 @@ struct SIncludeGraphFile
 	CChars		szFileName;
 	bool		bRead;
 	bool		bOpaque;		//Found by a <> #include: what it #includes isn't followed.
-	int			iExported;		//An exported header (its solution's settings say: IncludesPlan.txt B4), -1 until it is asked.
+	int			iExported;		//An exported header (its solution's settings say), -1 until it is asked.
 	CArrayInt	aiIncludes;
 };
 
