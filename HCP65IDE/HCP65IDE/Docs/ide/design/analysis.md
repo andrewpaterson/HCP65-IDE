@@ -60,6 +60,8 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CPlanReference`] | A comment citing a plan. |
 | [`CClassFieldsMissing`] | A [`Ptr`] or [`Weak`] field its class's `Class()` doesn't name. |
 | [`CCommentInspection`] | A file's comments, outside strings, for the checks that read them (StaleCommentName, PlanReference). |
+| [`CRepeatedBranch`] | Branches the same but for names, one after another: an if-else chain's or a switch's. |
+| [`COptionalCollaborator`] | A pointer tested for NULL before calling it or another object the same way, again and again. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CLayerViolation`] | Projects whose files #include each other's headers. |
@@ -722,7 +724,13 @@ case each.
    ([`SNearPair::IsFamily`]): the same shape calling another function or naming another field, merged only through a
    function pointer.
 4. [`CNearDuplicate`] reports each body of a near pair at its definition, naming the body most like it and how many
-   more there are.  A body in a family's pair isn't reported: its other pairs are the family's shape again.
+   more there are.  A body in a family's pair isn't reported: its other pairs are the family's shape again.  Nor is a
+   pair alike only in shape ([`CNearDuplicates::IsShapeOnly`], the plan's Step 0c, E9): two bodies that each call
+   nothing and are, besides their declarations, one switch, or ifs and a last return, sharing no constant (a
+   literal, or a name written as another's: a capital or `_` first; a macro's constant is its number in a body); or
+   two in different folders, under [`NEAR_DUPLICATES_APART_PERCENT`] (90%) the same, that share no name but their
+   locals (a capital or `_` first, or a field's `m` name). A binary search written twice names nothing either, but
+   is in one folder or more alike.
 
 [`CNearDuplicates::Align`] gives the alignment of a pair's own tokens (locals by name), for CloneInconsistency.
 
@@ -738,6 +746,13 @@ refusal text [`KeepIDERefusal`] builds, a file name's characters checked in a co
 InputLib's chord criteria printed by two copies of one switch, and the assembler's number attribute reading written
 again from [`CMarkupTag::GetInt64Attribute`].  Its time is lost in the indexing's: hcp65index over CommonLibraries'
 solutions takes 67 s with it alone, as with DuplicatedCode alone.  Review.
+
+Step 4's rules measured 2026-12-17 (HCP65IDE.sln and HCP65Emulator.sln with `-root` above the checkouts): they take
+out 5 pairs, 10 findings. Four are false: the clock's [`HCP65ClockIsTimeRegister`] and the assembler's
+[`AsmW65C816IsCall`] (each a switch returning true or false), the clock's register bits and the WAV channel mask,
+[`CHCP65SNESKeys::FindButton`] and [`CIR65Code::RegisterIndex`], and [`CHCP65VIABoard::NumVIAs`] and
+[`SIR65Frame::NumSaved`]. One is a real copy the "names" rule loses: [`EndsWithIDEPath`] and [`IsSameWorkspaceFile`]
+fold a path's characters (a `\` to `/`, a capital to small) the same way in two libraries.
 
 ## CloneInconsistency
 
@@ -1270,6 +1285,46 @@ unmanaged field left out of `Class()` ([`U_Pointer`], [`U_Data`]) isn't reported
 
 Measured 2026-12-17 (as BaseKnowsDerived): 0. It looked at 1,176 managed fields, 1,171 of them in classes with a
 `Class()`, and every one is named. It stays as a guard, to catch one as it is written. Review.
+
+## RepeatedBranch
+
+The plan's Step 0c, E3: [`CHCP65Mainboard::CreateBoard`]'s eleven ifs, each comparing the type's name, making one
+board, starting it and returning it, where a table of names and makers would do. [`CRepeatedBranch`] reads each
+analysed body's statements over [`CStatementTokens`] (braces kept), as StringDispatch does. In each block a run of
+if statements one after another gives its branches: each if-else chain's if and else-if bodies (an else's own body
+isn't a branch), an else-if's own statement skipped as its chain's first if has it ([`CRepeatedBranch::IsAfterElse`]).
+Each switch gives its case bodies, split at its top level's `case` and `default` labels, a label falling through
+adding none ([`CRepeatedBranch::InspectSwitch`]). Two bodies are the same when they are token for token, a name or a
+local any name and a literal any of its kind, keywords and punctuation as written ([`CRepeatedBranch::GetShape`]).
+
+The narrowed rule (ruled 2026-12-17): [`REPEATED_BRANCH_FEWEST_BODIES`] (4) the same one after another, each calling
+something (a table that sets values is right as it is), of [`REPEATED_BRANCH_FEWEST_IF`] (3) statements or more for
+an if's (two are mostly a guard's) or [`REPEATED_BRANCH_FEWEST_CASE`] (2) for a case's, not counting a jump out: a
+break, a continue, or a return of nothing or of a constant ([`CRepeatedBranch::IsJump`]), so a dispatch whose cases
+each call one function and return true is left alone. A statement is reported once, at its longest run.
+
+Measured 2026-12-17 (as BaseKnowsDerived): 15 at first, 7 of them dispatch switches (`#!text case X: Call(X);
+return true;`) that counted the return as a statement, and a switch with two runs reported twice; with the jumps left
+out and one finding a statement, 8. Read: 4 real ([`CHCP65Mainboard::CreateBoard`]; [`CHCP65Build`]'s four
+configurations, each getting its size and writing; the disassembler's address modes, a table of digits and suffixes;
+[`CCalcOperator`]'s seven comparisons each setting one or zero) and 4 weak: [`CArrayBlock`]'s stride cases (constant
+sizes, for speed), the debug server's motion cases (two lines each), and [`CW65C816Meta`]'s two runs that differ only
+in the function each calls (as NearDuplicate's families). Review.
+
+## OptionalCollaborator
+
+The plan's Step 0c, E5: [`CHCP65EmulatorRunner`] tests `#!text mpcMachine` in six places, calling the machine when
+there is one and the single processor (`#!text mpcHCP65`) the same way when there isn't. [`COptionalCollaborator`]
+walks each analysed body's tokens for `#!text p ? p->M(...) : q->M(...)` and for `#!text if (p)` or `#!text if (!p)`
+with both branches braced, the branch where `#!text p` is set calling `#!text p->M(` and the other `#!text M` of
+another object ([`COptionalCollaborator::MatchCalls`], [`COptionalCollaborator::CallsOnOther`]). The pointer's class
+is its field's declared type: the field is looked up in the body's class and its type read from its declaration's
+line ([`CSourceLines::ReadTypeBefore`]); a pointer that isn't a field is counted by its name. A class with
+[`OPTIONAL_COLLABORATOR_FEWEST`] (3) such branches or more, a function's branches over one pointer and member counted
+once, is reported at its first, naming up to [`OPTIONAL_COLLABORATOR_NAMED`] members.
+
+Measured 2026-12-17 (as BaseKnowsDerived): 1, the one the plan found: `#!text CHCP65Machine`, optional in 6 branches
+of [`CHCP65EmulatorRunner`] and [`CHCP65DebugTarget`] (Reset, IsStopped, Run). Review.
 
 ## On a change's lines
 

@@ -33,6 +33,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #define NEAR_DUPLICATES_PERCENT				70	//How much of the larger of two bodies the other must share (NiCad's 70%).
 #define NEAR_DUPLICATES_MOST_TOKENS			3000	//Bodies of more tokens aren't compared: their alignment costs too much.
 #define NEAR_DUPLICATES_SWAP_WEIGHT			4	//A pair is a family's (SNearPair::IsFamily) when its swapped names, times this, are as many as its other differences.
+#define NEAR_DUPLICATES_APART_PERCENT		90	//A pair naming nothing in common is alike only in shape (IsShapeOnly) when under this much the same.
 
 
 //A body compared: its index in the bodies, its names (Fixed identifier and keyword tokens) sorted by value, the
@@ -99,6 +100,7 @@ public:
 	void			AppendBodyNear(int32 iBody, size uiPair, const char* szBetween, size uiOthers, CChars* pszDest);
 	SCPPIndexBody*	GetBody(int32 iBody);
 	void			Align(int32 iLeft, int32 iRight, CArrayInt* paiMatched);
+	bool			IsShapeOnly(SNearPair* psPair);
 
 protected:
 	void			AddBodies(void);
@@ -112,6 +114,12 @@ protected:
 	int32			CountCommonSubsequence(CArrayInt* paiLeft, CArrayInt* paiRight);
 	static int32	GetToken(int32 iToken);
 	bool			IsName(int32 iToken);
+	bool			IsTestsOnly(SCPPIndexBody* psBody);
+	bool			CallsSomething(SCPPIndexBody* psBody);
+	bool			IsStatementStart(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, const char* szWord);
+	void			AddOthersNames(SCPPIndexBody* psBody, bool bFields, bool bLiterals, CArrayInt* paiDest);
+	bool			ShareAny(CArrayInt* paiLeft, CArrayInt* paiRight);
+	bool			IsSameFolder(SCPPIndexBody* psBody, SCPPIndexBody* psOther);
 };
 
 

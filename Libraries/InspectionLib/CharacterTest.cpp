@@ -65,6 +65,7 @@ void CCharacterTest::Inspect(CAnalysis* pcAnalysis)
 	size			i;
 
 	mpcAnalysis = pcAnalysis;
+	//noinspection RepeatedExpression: each token check's own fields, set where it starts (RepeatedBranch's, HandLoop's).
 	mpcBodies = pcAnalysis->GetIndex()->GetBodies();
 	mcTokens.Init(mpcBodies);
 	masFound.Init();

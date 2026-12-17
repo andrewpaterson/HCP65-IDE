@@ -19,6 +19,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Chars.h"
+#include "BaseLib/StringHelper.h"
+#include "CppCompilerLib/CppTokeniser.h"
 #include "Analysis.h"
 #include "NearDuplicates.h"
 
@@ -720,3 +722,235 @@ bool SNearPair::IsFamily(void)
 	return iSwaps * NEAR_DUPLICATES_SWAP_WEIGHT >= iOthers;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a pair is alike only in its shape, the false pairs the
+// readers of NearDuplicate's findings found: two bodies that are each one switch or one chain of tests
+// calling nothing and share no constant (two tables of different
+// things), or two bodies in different folders, under
+// NEAR_DUPLICATES_APART_PERCENT the same, that name nothing in common but
+// their own locals (a function called, a field, a macro, an enumerator,
+// a class).  A binary search written twice names nothing either, but is
+// in one folder or more alike.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CNearDuplicates::IsShapeOnly(SNearPair* psPair)
+{
+	SCPPIndexBody*	psLeft;
+	SCPPIndexBody*	psRight;
+	CArrayInt		aiLeft;
+	CArrayInt		aiRight;
+	bool			bShapeOnly;
+
+	psLeft = GetBody(psPair->iLeft);
+	psRight = GetBody(psPair->iRight);
+	aiLeft.Init();
+	aiRight.Init();
+	bShapeOnly = false;
+	if (IsTestsOnly(psLeft) && IsTestsOnly(psRight))
+	{
+		AddOthersNames(psLeft, false, true, &aiLeft);
+		AddOthersNames(psRight, false, true, &aiRight);
+		bShapeOnly = !ShareAny(&aiLeft, &aiRight);
+	}
+	else if ((psPair->iPercent < NEAR_DUPLICATES_APART_PERCENT) && !IsSameFolder(psLeft, psRight))
+	{
+		AddOthersNames(psLeft, true, false, &aiLeft);
+		AddOthersNames(psRight, true, false, &aiRight);
+		bShapeOnly = !ShareAny(&aiLeft, &aiRight);
+	}
+	aiRight.Kill();
+	aiLeft.Kill();
+	return bShapeOnly;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a body calls nothing and is, besides its declarations, one
+// switch, or ifs and a last return.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CNearDuplicates::IsTestsOnly(SCPPIndexBody* psBody)
+{
+	SCPPIndexStatement*	psStatement;
+	size				i;
+	size				uiStatements;
+	size				uiSwitches;
+	size				uiIfs;
+	bool				bReturned;
+
+	if (CallsSomething(psBody))
+	{
+		return false;
+	}
+	uiStatements = 0;
+	uiSwitches = 0;
+	uiIfs = 0;
+	bReturned = false;
+	for (i = 0; i < psBody->masStatements.NumElements(); i++)
+	{
+		psStatement = psBody->masStatements.Get(i);
+		if ((psStatement->iBlock != 0) || (psStatement->iFlags & CPPIS_DECLARES_ONLY))
+		{
+			continue;
+		}
+		if (bReturned)
+		{
+			return false;
+		}
+		uiStatements++;
+		if (IsStatementStart(psBody, psStatement, "switch"))
+		{
+			uiSwitches++;
+		}
+		else if (IsStatementStart(psBody, psStatement, "if"))
+		{
+			uiIfs++;
+		}
+		else if (IsStatementStart(psBody, psStatement, "return") && (uiIfs > 0))
+		{
+			bReturned = true;
+		}
+		else
+		{
+			return false;
+		}
+	}
+	return ((uiSwitches == 1) && (uiStatements == 1)) || ((uiSwitches == 0) && bReturned);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a body calls something: a name, not a keyword, before a (.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CNearDuplicates::CallsSomething(SCPPIndexBody* psBody)
+{
+	size		i;
+	int32		iToken;
+	const char*	szText;
+
+	for (i = 0; i + 1 < psBody->maiTokens.NumElements(); i++)
+	{
+		iToken = psBody->maiTokens.GetValue(i);
+		if (!IsName(iToken) || (StringCompare(mpcBodies->GetText(psBody->maiTokens.GetValue(i + 1)), "(") != 0))
+		{
+			continue;
+		}
+		szText = mpcBodies->GetText(iToken);
+		if (!IsCPPKeyword(szText, StrLen(szText), false))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CNearDuplicates::IsStatementStart(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, const char* szWord)
+{
+	return StringCompare(mpcBodies->GetText(psBody->maiTokens.GetValue((size)psStatement->iFirst)), szWord) == 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The text indices of what a body names that isn't its own, each once:
+// each name not a local, a keyword or NULL, TRUE or FALSE, that the house
+// style writes as another's (a capital or _ first, or a field's m name if
+// bFields); and its literals if bLiterals (a macro's constant is its
+// number here).  A struct's member (psPlace->iLine) and a C function
+// aren't told from a local's name, so they are left out.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNearDuplicates::AddOthersNames(SCPPIndexBody* psBody, bool bFields, bool bLiterals, CArrayInt* paiDest)
+{
+	size		i;
+	size		j;
+	int32		iToken;
+	int32		iKind;
+	const char*	szText;
+	bool		bOthers;
+
+	for (i = 0; i < psBody->maiTokens.NumElements(); i++)
+	{
+		iToken = psBody->maiTokens.GetValue(i);
+		iKind = iToken & CPP_BODY_TOKEN_KIND_MASK;
+		szText = mpcBodies->GetText(iToken);
+		if (IsCPPBodyLiteral(iKind))
+		{
+			bOthers = bLiterals;
+		}
+		else if (IsName(iToken))
+		{
+			if ((szText[0] >= 'A' && szText[0] <= 'Z') || (szText[0] == '_'))
+			{
+				bOthers = !IsCPPKeyword(szText, StrLen(szText), false) && (StringCompare(szText, "NULL") != 0) && (StringCompare(szText, "TRUE") != 0) && (StringCompare(szText, "FALSE") != 0);
+			}
+			else
+			{
+				for (j = 1; (szText[j] >= 'a') && (szText[j] <= 'z'); j++)
+				{
+				}
+				bOthers = bFields && (szText[0] == 'm') && (szText[j] >= 'A') && (szText[j] <= 'Z');
+			}
+		}
+		else
+		{
+			bOthers = false;
+		}
+		if (bOthers)
+		{
+			paiDest->AddIfUnique(iToken >> CPP_BODY_TOKEN_KIND_BITS);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CNearDuplicates::ShareAny(CArrayInt* paiLeft, CArrayInt* paiRight)
+{
+	size	i;
+
+	for (i = 0; i < paiLeft->NumElements(); i++)
+	{
+		if (paiRight->Find(paiLeft->GetValue(i)) != ARRAY_ELEMENT_NOT_FOUND)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CNearDuplicates::IsSameFolder(SCPPIndexBody* psBody, SCPPIndexBody* psOther)
+{
+	const char*	szLeft;
+	const char*	szRight;
+	const char*	szLeftSlash;
+	const char*	szRightSlash;
+
+	szLeft = mpcIndex->GetFileName(psBody->uiFile);
+	szRight = mpcIndex->GetFileName(psOther->uiFile);
+	szLeftSlash = strrchr(szLeft, '/');
+	szRightSlash = strrchr(szRight, '/');
+	if ((szLeftSlash == NULL) || (szRightSlash == NULL))
+	{
+		return (szLeftSlash == NULL) && (szRightSlash == NULL);
+	}
+	return ((szLeftSlash - szLeft) == (szRightSlash - szRight)) && (memcmp(szLeft, szRight, (size_t)(szLeftSlash - szLeft)) == 0);
+}

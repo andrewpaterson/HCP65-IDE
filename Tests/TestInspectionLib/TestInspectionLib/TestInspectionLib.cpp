@@ -47,6 +47,8 @@ void TestListByHand(void);
 void TestChangedLines(void);
 void TestNotForNewCode(void);
 void TestFacilityCopy(void);
+void TestOptionalCollaborator(void);
+void TestRepeatedBranch(void);
 void TestClassFieldsMissing(void);
 void TestPlanReference(void);
 void TestLookupDowncast(void);
@@ -113,6 +115,8 @@ int __cdecl main(void)
 	TestChangedLines();
 	TestNotForNewCode();
 	TestFacilityCopy();
+	TestOptionalCollaborator();
+	TestRepeatedBranch();
 	TestClassFieldsMissing();
 	TestPlanReference();
 	TestLookupDowncast();

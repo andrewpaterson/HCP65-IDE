@@ -111,6 +111,8 @@
     <ClCompile Include="TestChangedLines.cpp" />
     <ClCompile Include="TestNotForNewCode.cpp" />
     <ClCompile Include="TestFacilityCopy.cpp" />
+    <ClCompile Include="TestOptionalCollaborator.cpp" />
+    <ClCompile Include="TestRepeatedBranch.cpp" />
     <ClCompile Include="TestClassFieldsMissing.cpp" />
     <ClCompile Include="TestPlanReference.cpp" />
     <ClCompile Include="TestLookupDowncast.cpp" />

@@ -93,6 +93,10 @@ void CNearDuplicate::Inspect(CAnalysis* pcAnalysis)
 			abFamily.Set((size)psPair->iRight, true);
 			continue;
 		}
+		if (cNear.IsShapeOnly(psPair))
+		{
+			continue;
+		}
 		cNear.CountPair(i, psPair->iLeft, &aiBest, &aiCount);
 		cNear.CountPair(i, psPair->iRight, &aiBest, &aiCount);
 	}

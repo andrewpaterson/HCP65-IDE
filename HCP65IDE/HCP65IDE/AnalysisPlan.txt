@@ -671,7 +671,18 @@ Order (step 13 of "Order of work"):
      PlanReference built 2026-12-17: 445 (the script's 472 read every tracked file, not the two solutions'); its
      first run found the new checks' own headers citing this plan, reworded.
      ClassFieldsMissing built 2026-12-17: 0 of 1,176 managed fields (1,171 in classes with a Class()).  A guard.
-  c. The syntax tree's: RepeatedBranch (narrowed), OptionalCollaborator, NearDuplicate's two rules (E9).
+  c. DONE 2026-12-17.  The syntax tree's: RepeatedBranch (narrowed), OptionalCollaborator, NearDuplicate's two rules
+     (E9).  Built over the index's body tokens (the bodies' statements, not a syntax tree).
+     RepeatedBranch: 15 at first, 7 of them dispatch switches (a call and "return true;" a case) and one switch
+     reported twice; a return of nothing or of a constant now counts as a jump, as break does, and a statement is
+     reported once, at its longest run.  8: 4 real (CreateBoard, HCP65Build's configurations, the disassembler's
+     address modes, CalcOperator's comparisons) and 4 weak (ArrayBlock's stride cases, for speed; DebugServer's
+     motion cases; W65C816Meta's two runs differing only in the function called).  The prototype's 10 had 8 real.
+     OptionalCollaborator: 1, CHCP65Machine in 6 branches of the emulator's runner and debug target, as found.
+     NearDuplicate's rules take out 5 pairs (10 findings): 4 false (the clock's switch and AsmW65C816IsCall, the
+     clock's register bits and the WAV channel mask, FindButton and RegisterIndex, NumVIAs and NumSaved) and 1 real
+     the "names" rule loses (EndsWithIDEPath and IsSameWorkspaceFile fold a path's characters alike).  A macro's
+     constant is its number in a body, so numbers count as constants for the "switch" rule.
   d. LongFunction (150 lines), LargeClass with its forwarding line, then ClassCohesion.
   Not built: BoundaryCount, ForwardingCluster as a check, SharedStringMacros.
   Each with its row in Docs/ide/analysis.md and its tests.

@@ -75,6 +75,12 @@
     <ClCompile Include="FacilityCopy.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="OptionalCollaborator.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="RepeatedBranch.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="ClassFieldsMissing.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -264,6 +270,12 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="FacilityCopy.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="OptionalCollaborator.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="RepeatedBranch.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="ClassFieldsMissing.h">
