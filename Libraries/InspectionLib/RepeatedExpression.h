@@ -23,6 +23,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "CppCompilerLib/CPPIndexBodies.h"
 #include "Inspection.h"
+#include "StatementTokens.h"
 
 
 #define REPEATED_EXPRESSION_MINIMUM_TOKENS	15	//The fewest tokens in a statement, or two, reported.
@@ -66,7 +67,9 @@ typedef CArrayTemplate<SRepeatedGroup>	CArrayRepeatedGroups;
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A statement, or two, below DuplicatedCode's six, written the same (but for its locals' names) in
 //REPEATED_EXPRESSION_MINIMUM_PLACES places or more: a function or a variable not written.
-//One finding a group, at its first place, the groups most tokens times places first.  Review.
+//One finding a group, at its first place, the groups most tokens times places first.  Not one call alone whose
+//arguments are all variables (AddPlaceFinding(this, psPlace, szMessage.Text())): nothing is left to write once.
+//Review.
 class CRepeatedExpression : public CInspection
 {
 protected:
@@ -87,6 +90,9 @@ protected:
 	void			AddFragment(CArrayRepeatedFragments* pasDest, int32 iBody, int32 iStatement, int32 iCount);
 	bool			IsSimple(SCPPIndexStatement* psStatement);
 	bool			IsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
+	bool			IsCallOfVariables(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
+	bool			AreVariables(CStatementTokens* pcTokens, size uiFirst, size uiEnd);
+	bool			IsVariable(CStatementTokens* pcTokens, size uiFirst, size uiEnd);
 	void			Normalise(SRepeatedFragment* psFragment, CArrayInt* paiDest);
 	void			FindGroups(CArrayRepeatedFragments* pasFragments);
 	void			AddGroup(CArrayRepeatedFragments* pasFragments, CArrayInt* paiGroup);

@@ -21,6 +21,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/ArrayBit.h"
+#include "CppCompilerLib/CppTokeniser.h"
 #include "Analysis.h"
 #include "DuplicatedCode.h"
 #include "RepeatedExpression.h"
@@ -163,7 +164,7 @@ void CRepeatedExpression::AddFragments(int32 iBody)
 		{
 			continue;
 		}
-		if (psStatement->iLast - psStatement->iFirst + 1 >= REPEATED_EXPRESSION_MINIMUM_TOKENS)
+		if ((psStatement->iLast - psStatement->iFirst + 1 >= REPEATED_EXPRESSION_MINIMUM_TOKENS) && !IsCallOfVariables(psBody, psStatement))
 		{
 			AddFragment(&masSingles, iBody, (int32)i, 1);
 		}
@@ -235,6 +236,125 @@ bool CRepeatedExpression::IsSimple(SCPPIndexStatement* psStatement)
 bool CRepeatedExpression::IsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement)
 {
 	return CDuplicatedCode::IsLocalBoilerplate(mpcBodies, psBody, psStatement);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the statement is one call, of a function or through an object
+// (a.F, p->F, C::F), whose arguments are all variables
+// (AddPlaceFinding(this, psPlace, szMessage.Text())): written again, it
+// is the call itself, with nothing to write once.  A literal or a
+// constant among them (Init(false, true), AddAccess(IMAGE_OPACITY)) is
+// a value written again, and is kept.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRepeatedExpression::IsCallOfVariables(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement)
+{
+	CStatementTokens	cTokens;
+	size				i;
+	size				uiEnd;
+	size				uiClose;
+	bool				bCall;
+
+	cTokens.Init(mpcBodies);
+	cTokens.Gather(psBody, psStatement, false);
+	uiEnd = cTokens.NumTokens();
+	if ((uiEnd > 0) && cTokens.Is(uiEnd - 1, ";"))
+	{
+		uiEnd--;
+	}
+	bCall = false;
+	if (cTokens.IsName(0))
+	{
+		i = 1;
+		while ((cTokens.Is(i, ".") || cTokens.Is(i, "->") || cTokens.Is(i, "::")) && cTokens.IsName(i + 1))
+		{
+			i += 2;
+		}
+		if ((i < uiEnd) && cTokens.Is(i, "("))
+		{
+			uiClose = cTokens.FindClose(i);
+			bCall = (uiClose == uiEnd - 1) && AreVariables(&cTokens, i + 1, uiClose);
+		}
+	}
+	cTokens.Kill();
+	return bCall;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the arguments from uiFirst to before uiEnd, a comma between
+// each, are each a variable (IsVariable); false for none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRepeatedExpression::AreVariables(CStatementTokens* pcTokens, size uiFirst, size uiEnd)
+{
+	size	uiComma;
+
+	if (uiFirst >= uiEnd)
+	{
+		return false;
+	}
+	for (;;)
+	{
+		uiComma = pcTokens->FindTopLevel(uiFirst, uiEnd, ",");
+		if (uiComma == uiEnd)
+		{
+			return IsVariable(pcTokens, uiFirst, uiEnd);
+		}
+		if (!IsVariable(pcTokens, uiFirst, uiComma))
+		{
+			return false;
+		}
+		uiFirst = uiComma + 1;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the tokens from uiFirst to before uiEnd are a variable: & or *
+// or neither, a name the house gives a variable (a lower case letter
+// first, not a keyword such as true, or this), then members (.x, ->x)
+// each with an empty call or none (szMessage.Text()).  A constant's,
+// an enumerator's or a macro's name starts with a capital.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRepeatedExpression::IsVariable(CStatementTokens* pcTokens, size uiFirst, size uiEnd)
+{
+	size		i;
+	const char*	szName;
+
+	i = uiFirst;
+	if ((i < uiEnd) && (pcTokens->Is(i, "&") || pcTokens->Is(i, "*")))
+	{
+		i++;
+	}
+	if ((i >= uiEnd) || !pcTokens->IsName(i))
+	{
+		return false;
+	}
+	szName = pcTokens->GetText(i);
+	if (!pcTokens->Is(i, "this") && ((szName[0] < 'a') || (szName[0] > 'z') || IsCPPKeyword(szName, strlen(szName), false)))
+	{
+		return false;
+	}
+	i++;
+	while (i < uiEnd)
+	{
+		if (!(pcTokens->Is(i, ".") || pcTokens->Is(i, "->")) || (i + 1 >= uiEnd) || !pcTokens->IsName(i + 1))
+		{
+			return false;
+		}
+		i += 2;
+		if ((i + 1 < uiEnd) && pcTokens->Is(i, "(") && pcTokens->Is(i + 1, ")"))
+		{
+			i += 2;
+		}
+	}
+	return true;
 }
 
 

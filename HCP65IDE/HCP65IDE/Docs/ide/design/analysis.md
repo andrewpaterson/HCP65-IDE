@@ -789,7 +789,10 @@ helper for the same job). Review.
 The plan's fragment below DuplicatedCode's six statements, scored by size times places (the cheap form of idiom
 mining). [`CRepeatedExpression`] takes each body's statements with none inside them, and each two of them one after
 the other in a block, of [`REPEATED_EXPRESSION_MINIMUM_TOKENS`] tokens or more, leaving out tests' and
-DuplicatedCode's boilerplate ([`CRepeatedExpression::AddFragments`]). Each is hashed with its locals named by the
+DuplicatedCode's boilerplate ([`CRepeatedExpression::AddFragments`]), and a statement that is one call whose
+arguments are all variables ([`CRepeatedExpression::IsCallOfVariables`]: a name the house gives a variable, lower case
+first, or `this`, with `&`, `*`, members and empty calls; ruled 2026-12-17, step 13f's f1): written again it is the
+call itself, nothing to write once, where a literal or a constant passed again is a value. Each is hashed with its locals named by the
 order they are first used ([`CRepeatedExpression::Normalise`]: a = b + a is c = d + c, not c = c + d), literals as
 they are; the same hash and tokens make a group, a place overlapping another of its group (two pairs of three
 statements alike) not counted ([`CRepeatedExpression::AddGroup`]). The groups are reported most tokens times places

@@ -91,6 +91,50 @@ Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// One call whose arguments are all variables (a pointer, an address, an
+// accessor's result, this), in three places: the call itself, not
+// reported.  The same call passing true again is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRepeatedExpressionCallOfVariables(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "RepeatedExpression");
+	cText.Add("A.cpp", "\
+class CName { public: const char* Text(void); };\n\
+class CFinder\n\
+{\n\
+public:\n\
+	int		miPlace;\n\
+	void	Add(CFinder* pc, int* pi, const char* sz);\n\
+	void	Mark(CFinder* pc, int* pi, const char* sz, bool b);\n\
+	void	First(CName* pcName);\n\
+	void	Second(CName* pcOther);\n\
+	void	Third(CName* pcThird);\n\
+	void	Fourth(CName* pcName);\n\
+	void	Fifth(CName* pcOther);\n\
+	void	Sixth(CName* pcThird);\n\
+};\n\
+void CFinder::First(CName* pcName) { this->Add(this, &miPlace, pcName->Text()); }\n\
+void CFinder::Second(CName* pcOther) { this->Add(this, &miPlace, pcOther->Text()); }\n\
+void CFinder::Third(CName* pcThird) { this->Add(this, &miPlace, pcThird->Text()); }\n\
+void CFinder::Fourth(CName* pcName) { this->Mark(this, &miPlace, pcName->Text(), true); }\n\
+void CFinder::Fifth(CName* pcOther) { this->Mark(this, &miPlace, pcOther->Text(), true); }\n\
+void CFinder::Sixth(CName* pcThird) { this->Mark(this, &miPlace, pcThird->Text(), true); }\n");
+
+	AssertString("\
+A.cpp:18:39: note: [RepeatedExpression] CFinder::Fourth's statement (18 tokens) is written the same in 3 places, as in CFinder::Fifth (A.cpp:19) and 1 other place: a function, or a value, not named.  Write it once and call it.\n\
+Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
+  RepeatedExpression (review): 1\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRepeatedExpression(void)
@@ -99,6 +143,7 @@ void TestRepeatedExpression(void)
 
 	TestRepeatedExpressionPair();
 	TestRepeatedExpressionTwice();
+	TestRepeatedExpressionCallOfVariables();
 
 	TestStatistics();
 }
