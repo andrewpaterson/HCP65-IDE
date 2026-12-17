@@ -63,6 +63,9 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CRepeatedBranch`] | Branches the same but for names, one after another: an if-else chain's or a switch's. |
 | [`COptionalCollaborator`] | A pointer tested for NULL before calling it or another object the same way, again and again. |
 | [`CLongFunction`] | A function of more than 150 lines that isn't a table of rows. |
+| [`CClassBodies`] | The analysed bodies grouped by their class, for the checks of a class as a whole. |
+| [`CLargeClass`] | A class of 80 member functions or more, and the members only forwarding to one field. |
+| [`CClassCohesion`] | A class whose member functions fall into groups sharing no field and no call (LCOM4). |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CLayerViolation`] | Projects whose files #include each other's headers. |
@@ -1340,6 +1343,39 @@ Measured 2026-12-17 (as BaseKnowsDerived): 115, CommonLibraries 57, HCP65-IDE 46
 over every tracked file and before tables were left out, counted 136 over 150 lines). The longest are
 [`CBC7Encoder::CompressCell`] (368 lines), [`FatFormat`] (359), [`CRaster65Mesh::Make`] (323) and
 [`CIDEIncludes::Optimise`] (317); the emulator's is [`CHCP65EmulatorApp::Setup`] (187). Review.
+
+## LargeClass and ClassCohesion
+
+The plan's Step 0c, E2: [`CHCP65`] is a class of many jobs (the processor, the memory map, the sockets, breakpoints,
+watches, profiling, fill mode, contention, the clock). Both checks read a class's member functions through
+[`CClassBodies`]: the analysed bodies grouped by their class, a body's class being its name less its own, kept when
+the index has a class of that name.
+
+[`CLargeClass`] reports a class of [`LARGE_CLASS_FEWEST_MEMBERS`] (80) bodies or more at its declaration. Its
+forwarding line was ForwardingCluster (ruled 2026-12-17: a line of this finding, not a check): the members whose whole
+body is `#!text field->Member(...);`, with or without a return ([`CLargeClass::FindForwardedField`]), counted by
+field, and the field most forward to named when [`LARGE_CLASS_FEWEST_FORWARDS`] (5) or more do. A field is a name
+written as one in the house style ([`CAnalysis::IsFieldName`], which HiddenArgumentMember shares).
+
+[`CClassCohesion`] is LCOM4 (Hitz and Montazeri): a class of [`CLASS_COHESION_FEWEST_MEMBERS`] (40) bodies or more,
+its functions by name (overloads are one) joined when they use a field in common or one calls the other (a name and a
+`(`, not after `.` or `->`), with union-find ([`SCohesionGraph`]). Left out first: a field more than
+[`CLASS_COHESION_HUB_PERCENT`] (15%) of the functions use (the object's core, `#!text mcMPU`), and the functions
+starting and ending the object (a name starting `#!text Init`, `#!text Kill`, `#!text Reset`, `#!text Class`,
+`#!text Free`, `#!text Save`, `#!text Load`, `#!text Clear`, `#!text Dump` or `#!text Validate`), which use every
+field and join every group. A class with [`CLASS_COHESION_FEWEST_GROUPS`] (3) groups or more of
+[`CLASS_COHESION_FEWEST_IN_GROUP`] (3) or more is reported, its largest groups named.
+
+Measured 2026-12-17 (as BaseKnowsDerived). LargeClass: 49, from [`CIDEScript`] (407) down; [`CHCP65`] has 89, and
+its line names the 8 members forwarding to `#!text mpcMain`, the plan's own count. Others forward a job whole too:
+[`CCPP65Builder`] 20 to `#!text mcProgram`, [`CImage`] 27 to `#!text mcChannels`. ClassCohesion: 21 (the plan's
+script 7, with its own reading of the code). Read by their groups' names, as the script's were: 8 plausible splits
+([`CIDEScript`]'s 39 groups, [`CIDECodeModel`]'s edits thread and its queries, [`CIDEDebugging`], [`CIDESolutions`],
+[`CDockManager`]'s theme, [`CCodabase`]'s locks, [`CIRModule`]'s spaces, [`CCommand`]'s contexts and keys), 7 weak,
+and 6 false: one job and a few accessor trios (`#!text AddX`, `#!text NumX`, `#!text GetX` over one collection), as
+[`CKicadSchemFile`] and [`CCPPUnit`] are. Leaving out a class whose second group has under five would take out those
+6 and [`CDockManager`], 14 left; that is the user's to rule. It does not find [`CHCP65`], as the plan's script didn't: its jobs share
+the mode's state. Review.
 
 ## On a change's lines
 

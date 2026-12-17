@@ -137,6 +137,7 @@ public:
 	static	void					FindBodyFunctions(CCPPIndex* pcIndex, CMapStringInt* pcDest);
 	static	bool					IsConditional(const char* szFileName, SCPPIndexBody* psBody);
 	static	int32					GetLastStatementLine(SCPPIndexBody* psBody);
+	static	bool					IsFieldName(const char* szName);
 	static	bool					IsConditional(const char* szFileName, int32 iFirst, int32 iLast);
 	static	bool					HasConditional(const char* szFileName);
 	static	bool					IsTestFile(const char* szFileName);

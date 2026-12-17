@@ -75,6 +75,15 @@
     <ClCompile Include="FacilityCopy.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="ClassCohesion.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="LargeClass.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="ClassBodies.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="LongFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -273,6 +282,15 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="FacilityCopy.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ClassCohesion.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="LargeClass.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ClassBodies.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="LongFunction.h">

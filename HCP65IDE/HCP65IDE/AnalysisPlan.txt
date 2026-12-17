@@ -686,6 +686,10 @@ Order (step 13 of "Order of work"):
   d. LongFunction (150 lines), LargeClass with its forwarding line, then ClassCohesion.
      LongFunction built 2026-12-17: 115 (CommonLibraries 57, HCP65-IDE 46, HCP65 12), not about 130: the two
      solutions' code, not every tracked file.  The longest CBC7Encoder::CompressCell, 368 lines.
+     LargeClass and ClassCohesion built 2026-12-17.  LargeClass: 49; CHCP65 has 89, and its line names the 8 members
+     forwarding to mpcMain.  ClassCohesion: 21, not 7: by the groups' names 8 plausible, 7 weak and 6 false (one job
+     and accessor trios, AddX NumX GetX over one collection).  Leaving out a class whose second group is under 5
+     would take out those 6 and CDockManager (its theme, plausible), 14 left (a question).  It doesn't find CHCP65, as 13a said.
   Not built: BoundaryCount, ForwardingCluster as a check, SharedStringMacros.
   Each with its row in Docs/ide/analysis.md and its tests.
 

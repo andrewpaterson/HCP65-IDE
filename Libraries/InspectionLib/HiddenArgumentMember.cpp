@@ -365,32 +365,11 @@ int32 CHiddenArgumentMember::MatchMember(SCPPIndexBody* psBody, int32 iFirst, in
 		szLast = szToken;
 		if ((strcmp(mpcBodies->GetTokenText(psBody, i + 1), "->") != 0) && (strcmp(mpcBodies->GetTokenText(psBody, i + 1), ".") != 0))
 		{
-			return IsMemberName(szLast) ? i + 1 : -1;
+			return CAnalysis::IsFieldName(szLast) ? i + 1 : -1;
 		}
 		pszDest->Append(mpcBodies->GetTokenText(psBody, i + 1));
 	}
 	return -1;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a name is a member's by the house's prefixes: m, a type's one
-// to five small letters, a capital (mbBusy, mpcState, miDepth).
-//
-//////////////////////////////////////////////////////////////////////////
-bool CHiddenArgumentMember::IsMemberName(const char* szName)
-{
-	size	i;
-
-	if (szName[0] != 'm')
-	{
-		return false;
-	}
-	for (i = 1; (szName[i] >= 'a') && (szName[i] <= 'z'); i++)
-	{
-	}
-	return (i >= 2) && (i <= 6) && (szName[i] >= 'A') && (szName[i] <= 'Z');
 }
 
 

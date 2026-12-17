@@ -67,7 +67,6 @@ protected:
 	bool			IsSet(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, CChars* pszMember, CChars* pszValue);
 	bool			IsRestored(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, const char* szMember, const char* szLocal);
 	int32			MatchMember(SCPPIndexBody* psBody, int32 iFirst, int32 iLast, CChars* pszDest);
-	bool			IsMemberName(const char* szName);
 	bool			HasCall(SCPPIndexBody* psBody, int32 iFirst, int32 iLast);
 	bool			HasWrite(SCPPIndexBody* psBody, int32 iFirst, int32 iLast, const char* szMember, const char* szExcept);
 	bool			IsGuard(SCPPIndexBody* psBody, const char* szMember);

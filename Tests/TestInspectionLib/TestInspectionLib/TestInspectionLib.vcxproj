@@ -111,6 +111,8 @@
     <ClCompile Include="TestChangedLines.cpp" />
     <ClCompile Include="TestNotForNewCode.cpp" />
     <ClCompile Include="TestFacilityCopy.cpp" />
+    <ClCompile Include="TestClassCohesion.cpp" />
+    <ClCompile Include="TestLargeClass.cpp" />
     <ClCompile Include="TestLongFunction.cpp" />
     <ClCompile Include="TestOptionalCollaborator.cpp" />
     <ClCompile Include="TestRepeatedBranch.cpp" />

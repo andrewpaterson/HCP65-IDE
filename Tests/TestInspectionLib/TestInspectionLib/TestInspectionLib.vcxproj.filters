@@ -129,6 +129,12 @@
     <ClCompile Include="TestFacilityCopy.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestClassCohesion.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestLargeClass.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestLongFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>

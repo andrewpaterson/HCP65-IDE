@@ -68,6 +68,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ListByHand.h"
 #include "NotForNewCode.h"
 #include "FacilityCopy.h"
+#include "ClassCohesion.h"
+#include "LargeClass.h"
 #include "LongFunction.h"
 #include "OptionalCollaborator.h"
 #include "RepeatedBranch.h"
@@ -188,7 +190,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[57];
+	CInspection*	apcInspections[59];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -248,7 +250,9 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[54] = NewMalloc<CRepeatedBranch>();
 	apcInspections[55] = NewMalloc<COptionalCollaborator>();
 	apcInspections[56] = NewMalloc<CLongFunction>();
-	for (i = 0; i < 57; i++)
+	apcInspections[57] = NewMalloc<CLargeClass>();
+	apcInspections[58] = NewMalloc<CClassCohesion>();
+	for (i = 0; i < 59; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -1274,6 +1278,27 @@ bool CAnalysis::IsConditional(const char* szFileName, SCPPIndexBody* psBody)
 
 	iLast = GetLastStatementLine(psBody) + 1;
 	return IsConditional(szFileName, psBody->iLine, (iLast > psBody->iLine) ? iLast : psBody->iLine);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a name is written as a field's, in the house style: m, one to
+// five small letters for its type, then a capital (mpcMain, mcMPU).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsFieldName(const char* szName)
+{
+	size	i;
+
+	if (szName[0] != 'm')
+	{
+		return false;
+	}
+	for (i = 1; (szName[i] >= 'a') && (szName[i] <= 'z'); i++)
+	{
+	}
+	return (i >= 2) && (i <= 6) && (szName[i] >= 'A') && (szName[i] <= 'Z');
 }
 
 

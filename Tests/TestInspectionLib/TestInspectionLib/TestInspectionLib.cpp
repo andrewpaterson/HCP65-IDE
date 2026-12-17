@@ -47,6 +47,8 @@ void TestListByHand(void);
 void TestChangedLines(void);
 void TestNotForNewCode(void);
 void TestFacilityCopy(void);
+void TestClassCohesion(void);
+void TestLargeClass(void);
 void TestLongFunction(void);
 void TestOptionalCollaborator(void);
 void TestRepeatedBranch(void);
@@ -116,6 +118,8 @@ int __cdecl main(void)
 	TestChangedLines();
 	TestNotForNewCode();
 	TestFacilityCopy();
+	TestClassCohesion();
+	TestLargeClass();
 	TestLongFunction();
 	TestOptionalCollaborator();
 	TestRepeatedBranch();
