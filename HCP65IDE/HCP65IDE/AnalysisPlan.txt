@@ -1,6 +1,5 @@
 Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done but for 4; step 13f (its follow-ups f1-f7) done 2026-12-17
-Next: steps 10-12; step 13g's follow-ups (ruled 2026-12-17; g4 is 13e's last 4 citations, HCP65User.h's, once another session's changes there are committed)
-Waiting on the user: step 8's questions (2026-12-17): NamingConvention's table read from the code to confirm before it can be a Warning (S5, decision 8), HouseCalls' promotion, and the doubtful cases of MemberPrefix, InitKillMembers and MemberNotInitialised
+Next: step 8's follow-ups r1-r11 (the user's rulings, 2026-12-17), when the user says to build them; steps 10-12; step 13g's follow-ups (ruled 2026-12-17; g4 is 13e's last 4 citations, HCP65User.h's, once another session's changes there are committed)
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -1373,6 +1372,28 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      the table is read from the code, for the user to settle before it is a Warning).  The design page's sections are
      the measurements.  Real faults found and left for the user: CKeyboardKeyList's masKeys never killed,
      CBaseParser::Init not keeping its logger, COrderedInputChordCriteria::Kill.
+     Its follow-ups, the user's rulings on its questions (2026-12-17, asked one at a time), not built:
+     r1. ThirdParty: no check reports findings in a ThirdParty folder (UnusedField's 1,908 and UnusedEnumerator's 106
+         there); the index still reads the code.
+     r2. HouseCalls: change the 174 calls to the house's functions first, then make it a Warning.
+     r3. CMarkupTag::GetAttribute's "Do not use this method. I can't remember why.": find why (its history and code);
+         if no reason holds remove the comment, else name the replacement and move the 27 callers.  CFileBasic::Read's
+         comment says WriteData for ReadData: fix it either way.
+     r4. SupersededCall's table mined from git history (callers moved from one function to another): a later step
+         (14 in "Order of work").
+     r5. MemberPrefix, each doubtful case ruled: CAtomicInt as i is right (allow it); the CT* constant classes'
+         mcValue follows its type (rename); mt for size is mui (rename the 6); a byte pointer is mpui, not mpv (rename).
+     r6. InitKillMembers' Kill order stays narrowed to a dependency killed first.
+     r7. MemberNotInitialised keeps reporting fields set lazily by another function.
+     r8. NamingConvention's table, each group ruled: an S-named class is allowed for BaseLib's value types (the 37);
+         a pointer to an S type is ps, so BaseLib's maths' pV becomes psV and the like (the 894, renamed); unsigned
+         parameters are ui (346 kept); a CChars* is psz (167 kept); void* is pv, not arg (98 kept); a byte pointer is
+         pui, not pv (322 kept, as r5).  The table is confirmed (S5, decision 8); whether it then becomes a Warning,
+         with its findings still to rename, is the user's to say.
+     r9. ObjectRules stays a Warning: two tiers.
+     r10. Fix the three faults: CKeyboardKeyList's masKeys never killed, CBaseParser::Init not keeping its logger,
+         COrderedInputChordCriteria::Kill; each its own commit with its test.
+     r11. Install the analysis post-commit hook here (python3 ../CommonLibraries/analysis_hook.py install).
   9. CoChange (measured on this history first), ClassShape, ThreadRole then LockConsistency, which takes each
      function's threads from it (planned in CommonLibraries ThreadSafetyPlan.txt step 26, decided 2026-12-08: the
      command's, macro marks on the thread objects, threads inferred from where they start).
@@ -1395,6 +1416,8 @@ TestInspectionLib: code each check must flag and code like it that it must not),
   12. B3, as question 2 is answered.
   13. Step 0c's checks (2026-12-17), in its order a to d: what a read of the HCP65 emulator found and the command
       didn't.  13a (the measuring) done 2026-12-17 and its questions answered; b to d not started.
+  14. SupersededCall's table mined from git history (step 8's r4): functions whose callers a commit moved to another,
+      shown to the user to confirm; a call to a confirmed one reported.
 Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
 comes in as Review until it is precise enough to be a Warning.
 As plans of their own, not the command's (Step 0b S5's K6 and K7): differential testing of the compilers (Csmith,
