@@ -644,13 +644,13 @@ void CIDEIcons::Fill(CImageDraw* pcDraw, CVectorPath* pcPath, ARGB32 sColour)
 // A one pixel wide stroke.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEIcons::AddLine(CVectorPath* pcPath, float64 x1, float64 y1, float64 x2, float64 y2)
+void CIDEIcons::AddLine(CVectorPath* pcPath, float64 fX1, float64 fY1, float64 fX2, float64 fY2)
 {
 	SFloat64Vec2	sStart;
 	SFloat64Vec2	sEnd;
 
-	sStart.Init(x1, y1);
-	sEnd.Init(x2, y2);
+	sStart.Init(fX1, fY1);
+	sEnd.Init(fX2, fY2);
 	AddVectorStroke(pcPath, &sStart, &sEnd, 0.5);
 }
 

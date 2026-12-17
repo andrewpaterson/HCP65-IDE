@@ -224,24 +224,24 @@ bool CIDEDuplicateMatcher::IsNamedAlone(CIDERefactorUnit* pcUnit, int32 iToken)
 // literals: they must be the same.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEDuplicateMatcher::IsLiteral(CIDERefactorUnit* pcUnit, int32 iToken, char* pcKind)
+bool CIDEDuplicateMatcher::IsLiteral(CIDERefactorUnit* pcUnit, int32 iToken, char* szKind)
 {
 	CCPPToken*	pcToken;
 
 	pcToken = pcUnit->GetTokeniser()->Get((size)iToken);
 	if (pcToken->IsNumber())
 	{
-		*pcKind = 'n';
+		*szKind = 'n';
 		return true;
 	}
 	if (pcToken->IsString())
 	{
-		*pcKind = 's';
+		*szKind = 's';
 		return true;
 	}
 	if (pcToken->IsChar())
 	{
-		*pcKind = 'c';
+		*szKind = 'c';
 		return true;
 	}
 	return false;

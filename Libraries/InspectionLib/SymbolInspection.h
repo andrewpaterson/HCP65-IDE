@@ -55,7 +55,7 @@ public:
 	static CCPPIndexSymbol*	FindDeclaredClass(CCPPIndex* pcIndex, CSourceLines* pcLines, CCPPIndexSymbol* pcField, const char* szType);
 	static bool				ReadTypedefTarget(const char* szLine, CChars* pszDest);
 	static bool				DerivesFrom(CCPPIndex* pcIndex, CCPPIndexSymbol* pcClass, const char* szBase);
-	static bool				IsKey(CCPPIndexSymbol* pcClass, const void* szKey);
+	static bool				IsKey(CCPPIndexSymbol* pcClass, const void* pvKey);
 };
 
 

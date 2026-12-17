@@ -94,12 +94,12 @@ CCPPIndexSymbol* CSymbolInspection::FindScopedType(CCPPIndex* pcIndex, const cha
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether pcClass's key is szKey.
+// Whether pcClass's key is pvKey.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSymbolInspection::IsKey(CCPPIndexSymbol* pcClass, const void* szKey)
+bool CSymbolInspection::IsKey(CCPPIndexSymbol* pcClass, const void* pvKey)
 {
-	return pcClass->mszKey.Equals((const char*)szKey);
+	return pcClass->mszKey.Equals((const char*)pvKey);
 }
 
 

@@ -51,7 +51,7 @@ public:
 	bool	IsFixedIdentifier(int32 iToken);
 
 	static bool	IsNamedAlone(CIDERefactorUnit* pcUnit, int32 iToken);
-	static bool	IsLiteral(CIDERefactorUnit* pcUnit, int32 iToken, char* pcKind);
+	static bool	IsLiteral(CIDERefactorUnit* pcUnit, int32 iToken, char* szKind);
 
 protected:
 	size	FindFree(SPreprocessedToken* psToken);

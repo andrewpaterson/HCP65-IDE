@@ -324,7 +324,7 @@ int CMarkdownSpans::FindSpanClose(const char* szText, int iLength, int iFrom, in
 // (CleanupPlan3 W9).
 //
 //////////////////////////////////////////////////////////////////////////
-int CMarkdownSpans::FindFence(const char* szLine, int iLength, char* pcFence, int* piAfter)
+int CMarkdownSpans::FindFence(const char* szLine, int iLength, char* szFence, int* piAfter)
 {
 	int		i;
 	int		j;
@@ -335,12 +335,12 @@ int CMarkdownSpans::FindFence(const char* szLine, int iLength, char* pcFence, in
 	{
 		return 0;
 	}
-	*pcFence = szLine[i];
-	for (iStart = i; (i < iLength) && (szLine[i] == *pcFence); i++)
+	*szFence = szLine[i];
+	for (iStart = i; (i < iLength) && (szLine[i] == *szFence); i++)
 	{
 	}
 	*piAfter = i;
-	if (*pcFence == '`')
+	if (*szFence == '`')
 	{
 		for (j = i; j < iLength; j++)
 		{

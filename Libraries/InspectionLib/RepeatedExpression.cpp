@@ -78,10 +78,10 @@ static int CompareRepeatedGroups(const void* pvLeft, const void* pvRight)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static uint64 MixRepeatedHash(uint64 ulHash, uint64 ulValue)
+static uint64 MixRepeatedHash(uint64 uiHash, uint64 uiValue)
 {
-	ulHash ^= ulValue + 0x9E3779B97F4A7C15ULL + (ulHash << 6) + (ulHash >> 2);
-	return ulHash * 0x100000001B3ULL;
+	uiHash ^= uiValue + 0x9E3779B97F4A7C15ULL + (uiHash << 6) + (uiHash >> 2);
+	return uiHash * 0x100000001B3ULL;
 }
 
 
