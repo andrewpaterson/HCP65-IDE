@@ -154,6 +154,7 @@ void CBuildPlain::Init(void)
 	mszLate.Init();
 	maszLateEntries.Init();
 	mszSeldom.Init();
+	mszHex.Init();
 	maszSeldomEntries.Init();
 	maszSeldomForbidden.Init();
 	mszProfile.Init();
@@ -169,6 +170,7 @@ void CBuildPlain::Kill(void)
 	mszProfile.Kill();
 	maszSeldomForbidden.Kill();
 	maszSeldomEntries.Kill();
+	mszHex.Kill();
 	mszSeldom.Kill();
 	maszLateEntries.Kill();
 	mszLate.Kill();
@@ -325,6 +327,7 @@ int CBuildPlain::ParseValueOption(CArrayChars* paszArguments, size* puiIndex, co
 		{ "exe", false, &CBuildPlain::ParseText },
 		{ "entry", false, &CBuildPlain::ParseText },
 		{ "image", false, &CBuildPlain::ParseText },
+		{ "hex", false, &CBuildPlain::ParseText },
 		{ "module", false, &CBuildPlain::ParseText },
 		{ "coprocessor", false, &CBuildPlain::ParseText },
 		{ "profile", false, &CBuildPlain::ParseText },
@@ -476,6 +479,7 @@ bool CBuildPlain::ParseText(const char* szOption, const char* szValue, CChars* p
 		{ "exe", &CBuildPlain::mszExecutable, false },
 		{ "entry", &CBuildPlain::mszEntry, false },
 		{ "image", &CBuildPlain::mszImage, false },
+		{ "hex", &CBuildPlain::mszHex, false },
 		{ "module", &CBuildPlain::mszModule, false },
 		{ "coprocessor", &CBuildPlain::mszCoprocessor, false },
 		{ "profile", &CBuildPlain::mszProfile, false },
@@ -735,9 +739,9 @@ bool CBuildPlain::Finish(CChars* pszError)
 		pszError->Set("-coprocessor needs its entry symbol (-entry).");
 		return false;
 	}
-	if (mszImage.Empty() && (mbSize || mbFill || mbLoad || mbText || (maszRegions.NumElements() > 0) || !mszLate.Empty() || !mszSeldom.Empty()))
+	if (mszImage.Empty() && (mbSize || mbFill || mbLoad || mbText || (maszRegions.NumElements() > 0) || !mszLate.Empty() || !mszSeldom.Empty() || !mszHex.Empty()))
 	{
-		pszError->Set("-size, -fill, -load, -text, -region, -late and -seldom are for an image: they need -image.");
+		pszError->Set("-size, -fill, -load, -text, -region, -hex, -late and -seldom are for an image: they need -image.");
 		return false;
 	}
 	if (mszLate.Empty() != (maszLateEntries.NumElements() == 0))
@@ -847,6 +851,7 @@ bool CBuildPlain::MakeConfiguration(CBuildConfiguration* pcConfiguration, CChars
 	{
 		pcImage = pcConfiguration->SetImage(mszImage.Text(), muiSize, (uint8)muiFill, muiLimit, muiLoad);
 		pcImage->SetText(muiText);
+		pcImage->SetHex(mszHex.Text());
 		for (i = 0; i < maszRegions.NumElements(); i++)
 		{
 			ParseRegion(maszRegions.GetText(i), &uiStart, &uiEnd, &uiOffset);
@@ -1148,6 +1153,11 @@ bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirect
 			psRegion = pcImage->GetRegion(i);
 			paszArguments->Add("-region");
 			paszArguments->Add("0x")->AppendHex((uint32)psRegion->uiStart)->Append(",0x")->AppendHex((uint32)psRegion->uiEnd)->Append(",0x")->AppendHex((uint32)psRegion->uiOffset);
+		}
+		if (pcImage->HasHex())
+		{
+			paszArguments->Add("-hex");
+			paszArguments->Add(pcImage->GetHexFile());
 		}
 		if (pcImage->HasLate())
 		{

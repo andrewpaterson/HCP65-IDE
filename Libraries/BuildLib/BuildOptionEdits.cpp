@@ -65,6 +65,7 @@ static const SBuildOption gasBuildOptions[] =
 	{ BUILD_OPTION_LINK, "Load", "Image's load address", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_LINK, "Text", "Image's text address", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_LINK, "Regions", "Image's regions", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
+	{ BUILD_OPTION_LINK, "HexFile", "Image's Intel hex file", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_LINK, "LateFile", "Image's late code file", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_LINK, "LateRegion", "Image's late code region", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_LINK, "LateEntries", "Image's late code entries", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },

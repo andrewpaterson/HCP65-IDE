@@ -811,6 +811,7 @@ void TestBuildWorkspaceProjectLinked(void)
 	AssertInt(0x7F000, pcConfiguration->GetImage()->GetLateEnd());
 	AssertSize(2, pcConfiguration->GetImage()->NumLateEntries());
 	AssertString("Other", pcConfiguration->GetImage()->GetLateEntry(1));
+	AssertString("l.hex", pcConfiguration->GetImage()->GetHexFile());
 	AssertTrue(pcConfiguration->GetImage()->HasSeldom());
 	AssertString("l3.rom", pcConfiguration->GetImage()->GetSeldomFile());
 	AssertSize(2, pcConfiguration->GetImage()->NumSeldomEntries());

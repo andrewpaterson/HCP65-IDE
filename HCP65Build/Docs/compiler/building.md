@@ -99,6 +99,7 @@ a project with none is only compiled.
 |---|---|
 | `Executable`, with `Entry`, `Limit` and `Symbols` | A program the HCP65 kernal loads and runs.  `Symbols` are absolute symbols the loader or the program reads, `Name=Value` separated by semicolons, such as `UserHeapSize=0x180000`. |
 | `Image`, with `Size`, `Fill`, `Limit`, `Load`, `Text` and `Regions` | A file of a fixed size, such as a ROM.  `Regions` say where the code linked at each range of addresses goes in the file, `Start-End@Offset` separated by semicolons. |
+| An `Image`'s `HexFile` | The same image as Intel hex, in `HexFile` beside it, from its `Load` address and without what is only the fill: for a ROM programmer, or an emulator that loads one. |
 | An `Image`'s `LateFile`, `LateRegion` and `LateEntries` | Its late code, which it loads itself, in `LateFile` beside it: what only the `LateEntries` (symbols separated by semicolons) lead to, linked in `LateRegion` (`Start-End`) as far as it holds ([Late code](../65c64/linking.md#late-code)).  The kernal's is `OS2.SYS`. |
 | An `Image`'s `SeldomFile`, `SeldomEntries` and `SeldomForbidden` | Its seldom code, a module it loads itself anywhere, in `SeldomFile` beside it: what only the `SeldomEntries` (symbols separated by semicolons) lead to.  The link fails if a `SeldomForbidden` symbol reaches it ([Seldom code](../65c64/linking.md#seldom-code)).  The kernal's is `OS3.SYS`.  The build writes its debug info beside it (`OS3.SYS.debug`). |
 | `Module`, with `Entry` and `Limit` | A relocatable driver the kernal can load anywhere in a bank. |
@@ -179,6 +180,7 @@ units are linked only when something uses them.  Sources can be `.cpp` or `.asm`
 | `-unoptimised <project>` | As `Unoptimised`: the project isn't optimised.  Give it again for each project. |
 | `-exe <file> -entry <symbol> [-limit <n>] [-symbol <name>=<n>]...` | Link an executable. |
 | `-image <file> -size <n> [-fill <n>] [-limit <n>] [-load <n>] -region <start>,<end>,<offset>...` | Link an image. |
+| `-hex <file>` | Write the image as Intel hex too. |
 | `-late <file>,<start>,<end> -late-entry <symbol>...` | The image's late code. |
 | `-seldom <file> -seldom-entry <symbol>... [-seldom-forbidden <symbol>...]` | The image's seldom code. |
 | `-module <file> -entry <symbol> [-limit <n>]` | Link a module (a driver). |

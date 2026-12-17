@@ -713,7 +713,7 @@ void TestBuildCommandLinePlainParse(void)
 
 	const char* aszLateNoImage[] = { "hcp65build", "-program", "P", "A.cpp", "-late", "p2.rom,0x100,0x200", "-late-entry", "S" };
 	AssertFalse(TestBuildCommandLineParses(8, aszLateNoImage, &szLine));
-	AssertString("-size, -fill, -load, -text, -region, -late and -seldom are for an image: they need -image.", szLine.Text());
+	AssertString("-size, -fill, -load, -text, -region, -hex, -late and -seldom are for an image: they need -image.", szLine.Text());
 
 	const char* aszSeldomNoEntry[] = { "hcp65build", "-program", "P", "A.cpp", "-image", "p.rom", "-size", "16", "-region", "0,16,0", "-seldom", "p3.rom" };
 	AssertFalse(TestBuildCommandLineParses(12, aszSeldomNoEntry, &szLine));
@@ -723,9 +723,13 @@ void TestBuildCommandLinePlainParse(void)
 	AssertFalse(TestBuildCommandLineParses(12, aszForbiddenNoSeldom, &szLine));
 	AssertString("-seldom needs a -seldom-entry, and -seldom-entry and -seldom-forbidden need -seldom.", szLine.Text());
 
+	const char* aszHexNoImage[] = { "hcp65build", "-program", "P", "A.cpp", "-hex", "p.hex" };
+	AssertFalse(TestBuildCommandLineParses(6, aszHexNoImage, &szLine));
+	AssertString("-size, -fill, -load, -text, -region, -hex, -late and -seldom are for an image: they need -image.", szLine.Text());
+
 	const char* aszSeldomNoImage[] = { "hcp65build", "-program", "P", "A.cpp", "-seldom", "p3.rom", "-seldom-entry", "S" };
 	AssertFalse(TestBuildCommandLineParses(8, aszSeldomNoImage, &szLine));
-	AssertString("-size, -fill, -load, -text, -region, -late and -seldom are for an image: they need -image.", szLine.Text());
+	AssertString("-size, -fill, -load, -text, -region, -hex, -late and -seldom are for an image: they need -image.", szLine.Text());
 
 	const char* aszBadLate[] = { "hcp65build", "-program", "P", "A.cpp", "-late", "0x100,0x200" };
 	AssertFalse(TestBuildCommandLineParses(6, aszBadLate, &szLine));
@@ -862,7 +866,7 @@ void TestBuildCommandLineOwnOptions(void)
 	AssertTrue(cCommandLine.Parse(8, aszShowImage));
 	AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
 	AssertTrue(strstr(cCommandLine.GetLastLine(), " -image l.rom -size 0x110 ") != NULL);
-	AssertTrue(strstr(cCommandLine.GetLastLine(), " -late 'l2.rom,0x70000,0x7F000' -late-entry Late -late-entry Other -seldom l3.rom -seldom-entry Rare -seldom-entry Rarer -seldom-forbidden Irq") != NULL);
+	AssertTrue(strstr(cCommandLine.GetLastLine(), " -hex l.hex -late 'l2.rom,0x70000,0x7F000' -late-entry Late -late-entry Other -seldom l3.rom -seldom-entry Rare -seldom-entry Rarer -seldom-forbidden Irq") != NULL);
 	cCommandLine.Kill();
 
 	const char* aszPlain[] = { "hcp65build", "@" TEST_COMMAND_LINE_OUTPUT _FS_ "Own.plain", "-listings", TEST_COMMAND_LINE_OUTPUT _FS_ "OwnPlain" };
@@ -1037,9 +1041,9 @@ void TestBuildCommandLinePlainCoprocessor(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An image with seldom code (as the kernal's OS3.SYS): the build writes
-// the seldom code beside the image, says how big it is, and writes its
-// debug info beside it (HCP65's HCP65CleanupPlan1 L11).
+// An image with a hex file and seldom code (as the kernal's OS3.SYS): the
+// build writes both beside the image, says how big the seldom code is, and
+// writes its debug info beside it (HCP65's HCP65CleanupPlan1 L11).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildCommandLinePlainSeldom(void)
@@ -1065,11 +1069,13 @@ void TestBuildCommandLinePlainSeldom(void)
 	cFileUtil.FullPath(&szCode);
 
 	const char* aszSeldom[] = { "hcp65build", "-libc65", TEST_COMMAND_LINE_LIBC65, "-I", TEST_COMMAND_LINE_LIBRARIES, "-program", "Seldom", szStart.Text(), szCode.Text(),
-								"-image", "s.rom", "-size", "0x10100", "-text", "0x10000", "-region", "0xFF00,0x20000,0", "-seldom", "s3.rom", "-seldom-entry", "_Rare",
+								"-image", "s.rom", "-hex", "s.hex", "-size", "0x10100", "-text", "0x10000", "-region", "0xFF00,0x20000,0", "-seldom", "s3.rom", "-seldom-entry", "_Rare",
 								"-nofloats", "-no-mathtables", "-o", TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom" _FS_ "Out", "-listings", TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom" _FS_ "Listing" };
 	cCommandLine.Init();
 	AssertTrue(cCommandLine.Parse((int)(sizeof(aszSeldom) / sizeof(aszSeldom[0])), aszSeldom));
 	AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
+	AssertTrue(cCommandLine.HasLine("Wrote it as Intel hex to "));
+	AssertTrue(cFileUtil.Exists(TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom" _FS_ "Out" _FS_ "s.hex"));
 	AssertTrue(cCommandLine.HasLine("Wrote its seldom code, "));
 	AssertTrue(cCommandLine.HasLine("Wrote its seldom code's debug info to "));
 	AssertTrue(cFileUtil.Exists(TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom" _FS_ "Out" _FS_ "s.rom"));

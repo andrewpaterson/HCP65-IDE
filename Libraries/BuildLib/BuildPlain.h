@@ -69,6 +69,7 @@ bool	BuildParseUint32(const char* szNumber, uint32* puiValue);
 //										Link an executable, as HCP65Link's Executable.
 //	-image <file> -size <n> [-fill <n>] [-limit <n>] [-load <n>] -region <start>,<end>,<offset> [-region ...]
 //										Link an image, as HCP65Link's Image.
+//	-hex <file>							The image as Intel hex too, as HCP65Link's HexFile.
 //	-late <file>,<start>,<end> -late-entry <symbol> [-late-entry ...]
 //										The image's late code, as HCP65Link's LateFile, LateRegion and
 //										LateEntries (CAsm65Linker::SetLate).
@@ -115,6 +116,7 @@ protected:
 	CChars					mszLate;			//"File,Start,End", checked.
 	CArrayChars				maszLateEntries;
 	CChars					mszSeldom;			//-seldom's file, empty if none.
+	CChars					mszHex;				//-hex's file, empty if none.
 	CArrayChars				maszSeldomEntries;
 	CArrayChars				maszSeldomForbidden;
 	CChars					mszProfile;			//-profile's file, empty if none.

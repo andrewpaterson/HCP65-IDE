@@ -847,6 +847,7 @@ bool CHCP65Build::WriteProgram(CArrayChars* paszLines)
 	CFileUtil		cFileUtil;
 	CTextFile		cMap;
 	CChars			szSeldom;
+	CChars			szHex;
 	char			szLine[128];
 	size			uiSize;
 	size			i;
@@ -896,6 +897,19 @@ bool CHCP65Build::WriteProgram(CArrayChars* paszLines)
 		szErrors.Append(".");
 		paszLines->Add(szErrors.Text());
 		szErrors.Kill();
+	}
+
+	//An image's hex file was written beside it (CAsm65Image::Write).
+	if (bResult && mpcConfiguration->HasImage() && mpcConfiguration->GetImage()->HasHex())
+	{
+		GetProgramPath(&szPath);
+		mpcConfiguration->GetImage()->HexPath(szPath.Text(), &szHex);
+		szErrors.Init("Wrote it as Intel hex to ");
+		szErrors.Append(szHex);
+		szErrors.Append(".");
+		paszLines->Add(szErrors.Text());
+		szErrors.Kill();
+		szHex.Kill();
 	}
 
 	//An image's seldom code was written beside it (CAsm65Image::Write), and its debug info goes beside that, its

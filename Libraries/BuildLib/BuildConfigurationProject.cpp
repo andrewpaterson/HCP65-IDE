@@ -44,8 +44,8 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 //HCP65Compile's settings are named as CBuildConfiguration's comment names them.  Those of the whole program
 //are read from the startup project's group; those about one project's code (gaszOwnOptions) from each project's
 //own, the startup project's being what a project that says nothing has.  HCP65Link is the startup project's: one of Executable, Module or Image names the file
-//linked, with Entry and Limit, an executable's Symbols (Name=Value;...), and an image's Size, Fill, Load, Text and
-//Regions (Start-End@Offset;...).  A setting a project hasn't is as the configuration had it.
+//linked, with Entry and Limit, an executable's Symbols (Name=Value;...), and an image's Size, Fill, Load, Text,
+//Regions (Start-End@Offset;...) and HexFile.  A setting a project hasn't is as the configuration had it.
 #define HCP65_COMPILE	"HCP65Compile."
 #define HCP65_LINK		"HCP65Link."
 
@@ -361,6 +361,7 @@ bool CBuildConfiguration::ReadProjectLink(CVcxConfiguration* pcConfiguration, CC
 	char*				szModule;
 	char*				szCoprocessor;
 	char*				szImage;
+	char*				szHex;
 	char*				szEntry;
 	char*				szList;
 	const char*			sz;
@@ -406,6 +407,11 @@ bool CBuildConfiguration::ReadProjectLink(CVcxConfiguration* pcConfiguration, CC
 		}
 		pcImage = SetImage(szImage, uiSize, (uint8)uiFill, uiLimit, uiLoad);
 		pcImage->SetText(uiText);
+		szHex = GetSetting(pcConfiguration, HCP65_LINK, "HexFile");
+		if (szHex)
+		{
+			pcImage->SetHex(szHex);
+		}
 		szList = GetSetting(pcConfiguration, HCP65_LINK, "Regions");
 		for (sz = szList; bResult && sz && (*sz != '\0'); )
 		{

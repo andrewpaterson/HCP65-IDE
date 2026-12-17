@@ -42,6 +42,7 @@
       <LateFile>l2.rom</LateFile>
       <LateRegion>0x70000-0x7F000</LateRegion>
       <LateEntries>Late;Other</LateEntries>
+      <HexFile>l.hex</HexFile>
       <SeldomFile>l3.rom</SeldomFile>
       <SeldomEntries>Rare;Rarer</SeldomEntries>
       <SeldomForbidden>Irq</SeldomForbidden>
