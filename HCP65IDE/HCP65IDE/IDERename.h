@@ -141,7 +141,10 @@ protected:
 	bool	ApproveRename(void);
 	bool	SearchRenameFiles(const char* szName, bool bComments, bool bText, bool bLayout, CArrayChars* paszFiles, CArrayIDEPlaces* pasPlaces, CChars* pszChanged);
 	bool	IsParameterTarget(SIDERenameTarget* psTarget);
-	void	SearchScopeComments(SIDERenameTarget* psTarget, CArrayChars* paszFiles, CArrayIDEPlaces* pasPlaces);
+	void	FindParameterScopes(SIDERenameTarget* psTarget, CArrayChars* paszFiles, CArrayInt* paiDest);
+	void	FindScopeOccurrences(CArrayChars* paszFiles, CArrayInt* paiScopes, const char* szName, bool bCode, bool bComments, CArrayIDEPlaces* pasDest);
+	void	SearchScopeComments(SIDERenameTarget* psTarget, CArrayChars* paszFiles, CArrayInt* paiScopes, CArrayIDEPlaces* pasPlaces);
+	bool	IsNameInScope(CArrayChars* paszFiles, CArrayInt* paiScopes, const char* szNewName, CChars* pszWhere);
 };
 
 

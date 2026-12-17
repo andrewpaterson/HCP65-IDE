@@ -341,86 +341,151 @@ bool CIDERename::IsParameterTarget(SIDERenameTarget* psTarget)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A parameter's name in the comments and strings of its function's own
-// text, and in its code where the index has nothing (an #if this
-// configuration leaves out), added to pasPlaces: each declaration and
-// definition its places are in, from the comment lines above it to its
-// body's } (or, for a declaration, to the end of its line).  Its files'
-// editors are open (RenameSymbol opened them for its places).
+// The texts a parameter is in, as triples of file (in paszFiles), start
+// and end in paiDest: each declaration and definition its places are in,
+// from the comment lines above it to its body's } (or, for a declaration,
+// to the end of its line).  Its files' editors are open (RenameSymbol
+// opened them for its places).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDERename::SearchScopeComments(SIDERenameTarget* psTarget, CArrayChars* paszFiles, CArrayIDEPlaces* pasPlaces)
+void CIDERename::FindParameterScopes(SIDERenameTarget* psTarget, CArrayChars* paszFiles, CArrayInt* paiDest)
 {
-	SIDELocation*				psLocation;
-	Ptr<CTextArea>				pEditor;
-	const char*					szText;
-	size						uiLength;
-	size						uiFile;
-	size						uiAt;
-	size						uiStart;
-	size						uiEnd;
-	size						i;
-	size						j;
-	SIDELineCounter				sLines;
-	CArrayIDENameOccurrences	asFound;
-	SIDEPlace*					psPlace;
-	CArrayInt					aiDone;
-	size						uiFound;
-	size						uiLine;
-	uint8						uiRole;
+	SIDELocation*	psLocation;
+	Ptr<CTextArea>	pEditor;
+	const char*		szText;
+	size			uiFile;
+	size			uiAt;
+	size			i;
+	size			j;
 
-	aiDone.Init();
 	for (i = 0; i < psTarget->asLocations.NumElements(); i++)
 	{
 		psLocation = psTarget->asLocations.Get(i);
 		uiFile = mpcContent->GetDocuments()->FindEditedFile(paszFiles, psLocation->szFileName.Text());
 		pEditor = mpcContent->GetDocuments()->FindTab(paszFiles->GetText(uiFile))->GetEditor();
 		szText = pEditor->GetText();
-		uiLength = strlen(szText);
 		uiAt = pEditor->GetLineStart((size)psLocation->iLine) + (size)psLocation->iColumn;
 
-		//A place inside a range already searched is done.
-		for (j = 0; j < aiDone.NumElements(); j += 3)
+		//A place inside a text already found is done.
+		for (j = 0; j < paiDest->NumElements(); j += 3)
 		{
-			if ((aiDone.GetValue(j) == (int)uiFile) && ((size)aiDone.GetValue(j + 1) <= uiAt) && (uiAt < (size)aiDone.GetValue(j + 2)))
+			if ((paiDest->GetValue(j) == (int)uiFile) && ((size)paiDest->GetValue(j + 1) <= uiAt) && (uiAt < (size)paiDest->GetValue(j + 2)))
 			{
 				break;
 			}
 		}
-		if (j < aiDone.NumElements())
+		if (j == paiDest->NumElements())
 		{
-			continue;
+			paiDest->Add((int)uiFile);
+			paiDest->Add((int)FindIDECommentsAbove(szText, pEditor->GetLineStart((size)psLocation->iLine)));
+			paiDest->Add((int)FindIDEFunctionEnd(szText, strlen(szText), uiAt));
 		}
+	}
+}
 
-		uiStart = FindIDECommentsAbove(szText, pEditor->GetLineStart((size)psLocation->iLine));
-		uiEnd = FindIDEFunctionEnd(szText, uiLength, uiAt);
-		aiDone.Add((int)uiFile);
-		aiDone.Add((int)uiStart);
-		aiDone.Add((int)uiEnd);
 
+//////////////////////////////////////////////////////////////////////////
+//
+// The places of szName in the texts of paiScopes (FindParameterScopes):
+// its code's when bCode, its comments' and strings' when bComments.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDERename::FindScopeOccurrences(CArrayChars* paszFiles, CArrayInt* paiScopes, const char* szName, bool bCode, bool bComments, CArrayIDEPlaces* pasDest)
+{
+	Ptr<CTextArea>				pEditor;
+	const char*					szText;
+	size						uiFile;
+	size						uiStart;
+	size						i;
+	size						j;
+	SIDELineCounter				sLines;
+	CArrayIDENameOccurrences	asFound;
+	SIDEPlace*					psPlace;
+
+	for (i = 0; i < paiScopes->NumElements(); i += 3)
+	{
+		uiFile = (size)paiScopes->GetValue(i);
+		uiStart = (size)paiScopes->GetValue(i + 1);
+		pEditor = mpcContent->GetDocuments()->FindTab(paszFiles->GetText(uiFile))->GetEditor();
+		szText = pEditor->GetText();
 		asFound.Init();
 		sLines.Init(&szText[uiStart]);
-		FindIDECppOccurrences(&szText[uiStart], uiEnd - uiStart, psTarget->szName.Text(), true, true, &sLines, &asFound);
+		FindIDECppOccurrences(&szText[uiStart], (size)paiScopes->GetValue(i + 2) - uiStart, szName, bCode, bComments, &sLines, &asFound);
 		for (j = 0; j < asFound.NumElements(); j++)
 		{
-			uiFound = uiStart + asFound.Get(j)->uiStart;
-			if (!asFound.Get(j)->bComment)
-			{
-				//Code the index has a place at is a place already (or another symbol's).
-				uiLine = pEditor->FindLine(uiFound);
-				if (mpcContent->GetCodeModel()->FindRoleAt(psLocation->szFileName.Text(), (int)uiLine, (int)(uiFound - pEditor->GetLineStart(uiLine)), &uiRole))
-				{
-					continue;
-				}
-			}
-			psPlace = pasPlaces->Add();
+			psPlace = pasDest->Add();
 			psPlace->uiFile = uiFile;
-			psPlace->uiStart = uiFound;
+			psPlace->uiStart = uiStart + asFound.Get(j)->uiStart;
 			psPlace->uiKind = asFound.Get(j)->bComment ? IRP_Comment : IRP_Text;
 		}
 		asFound.Kill();
 	}
-	aiDone.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A parameter's name in the comments and strings of its function's own
+// texts (paiScopes), and in their code where the index has nothing (an
+// #if this configuration leaves out), added to pasPlaces.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDERename::SearchScopeComments(SIDERenameTarget* psTarget, CArrayChars* paszFiles, CArrayInt* paiScopes, CArrayIDEPlaces* pasPlaces)
+{
+	CArrayIDEPlaces	asFound;
+	SIDEPlace*		psFound;
+	Ptr<CTextArea>	pEditor;
+	size			uiLine;
+	uint8			uiRole;
+	size			i;
+
+	asFound.Init();
+	FindScopeOccurrences(paszFiles, paiScopes, psTarget->szName.Text(), true, true, &asFound);
+	for (i = 0; i < asFound.NumElements(); i++)
+	{
+		psFound = asFound.Get(i);
+		if (psFound->uiKind == IRP_Text)
+		{
+			//Code the index has a place at is a place already (or another symbol's).
+			pEditor = mpcContent->GetDocuments()->FindTab(paszFiles->GetText(psFound->uiFile))->GetEditor();
+			uiLine = pEditor->FindLine(psFound->uiStart);
+			if (mpcContent->GetCodeModel()->FindRoleAt(paszFiles->GetText(psFound->uiFile), (int)uiLine, (int)(psFound->uiStart - pEditor->GetLineStart(uiLine)), &uiRole))
+			{
+				continue;
+			}
+		}
+		pasPlaces->Add(psFound);
+	}
+	asFound.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szNewName is already code in a parameter's function's texts
+// (paiScopes): another parameter's name or a local's, or a member or
+// global the body uses, which the renamed parameter would hide.  Where,
+// as file:line, in pszWhere.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDERename::IsNameInScope(CArrayChars* paszFiles, CArrayInt* paiScopes, const char* szNewName, CChars* pszWhere)
+{
+	CArrayIDEPlaces	asFound;
+	SIDEPlace*		psFound;
+	bool			bFound;
+
+	asFound.Init();
+	FindScopeOccurrences(paszFiles, paiScopes, szNewName, true, false, &asFound);
+	bFound = asFound.NumElements() > 0;
+	if (bFound)
+	{
+		psFound = asFound.Get(0);
+		pszWhere->Append(paszFiles->GetText(psFound->uiFile));
+		pszWhere->Append(':');
+		pszWhere->Append(mpcContent->GetDocuments()->FindTab(paszFiles->GetText(psFound->uiFile))->GetEditor()->FindLine(psFound->uiStart) + 1);
+	}
+	asFound.Kill();
+	return bFound;
 }
 
 
@@ -1029,6 +1094,8 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 	CArrayIDELocations	asUnparsed;
 	CChars				szUnparsed;
 	size				uiUnparsed;
+	CArrayInt			aiScopes;
+	CChars				szClash;
 
 	//Each file's editor, opened (not shown) if it isn't open.
 	aszFiles.Init();
@@ -1080,14 +1147,22 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 
 	//IntelliJ's searches in comments and strings, and for text occurrences.  A parameter's are its function's own, as
 	//IntelliJ searches a local's use scope: its comments and strings, and no text occurrences.
+	//A parameter can't take a name its function's code already has.
 	bComments = bScopeComments || mabComments[psTarget->bType];
 	bText = mabText[psTarget->bType];
+	aiScopes.Init();
+	szClash.Init();
 	if (bChanged && IsParameterTarget(psTarget))
 	{
 		bText = false;
-		if (bComments)
+		FindParameterScopes(psTarget, &aszFiles, &aiScopes);
+		if (IsNameInScope(&aszFiles, &aiScopes, szNewName, &szClash))
 		{
-			SearchScopeComments(psTarget, &aszFiles, &asPlaces);
+			bChanged = false;
+		}
+		else if (bComments)
+		{
+			SearchScopeComments(psTarget, &aszFiles, &aiScopes, &asPlaces);
 		}
 	}
 	else if (bChanged && (bComments || bText))
@@ -1098,8 +1173,15 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 	if (!bChanged)
 	{
 		szMessage.Init("Rename stopped: ");
-		szMessage.Append(szChanged);
-		szMessage.Append(" has changed since it was indexed.  Save it and try again once it has been indexed.");
+		if (!szClash.Empty())
+		{
+			szMessage.AppendList(psTarget->szName.Text(), "'s function already has ", szNewName, " (", szClash.Text(), ").", NULL);
+		}
+		else
+		{
+			szMessage.Append(szChanged);
+			szMessage.Append(" has changed since it was indexed.  Save it and try again once it has been indexed.");
+		}
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
@@ -1201,6 +1283,8 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 	}
 
 	szChanged.Kill();
+	szClash.Kill();
+	aiScopes.Kill();
 	asPlaces.Kill();
 	for (i = 0; paszEdited && bChanged && (i < aszFiles.NumElements()); i++)
 	{

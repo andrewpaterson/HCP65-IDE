@@ -702,7 +702,9 @@ bool CMemberPrefix::IsHouseClassName(const char* szKey)
 //
 // The finding at pcField's declaration, naming the prefix szForm its type
 // gives; szSubject names pcField, and szMark is what goes before the
-// prefix ("m" for a member).
+// prefix ("m" for a member).  An axis, x, y or z, read as its prefix is
+// the name's first letter: x1 is fX1 and xStart iXStart, as the house
+// writes iX1 and fX, not f1 for both x1 and y1.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMemberPrefix::Report(CCPPIndexSymbol* pcField, const char* szSubject, SCPPIndexLocation* psPlace, SMemberDeclaration* psDeclaration, const char* szMark, const char* szPrefix, const char* szForm)
@@ -711,8 +713,18 @@ void CMemberPrefix::Report(CCPPIndexSymbol* pcField, const char* szSubject, SCPP
 	const char*			szName;
 	int					i;
 	SInspectionFinding*	psFinding;
+	CChars				szNewName;
+	bool				bAxis;
 
 	szName = CAnalysis::GetLocalName(pcField);
+	bAxis = (strlen(szPrefix) == 1) && (strchr("xyz", szPrefix[0]) != NULL);
+	szNewName.Init(szMark);
+	szNewName.Append(szForm);
+	if (bAxis)
+	{
+		szNewName.Append((char)toupper((unsigned char)szPrefix[0]));
+	}
+	szNewName.Append(&szName[strlen(szMark) + strlen(szPrefix)]);
 	szMessage.Init(szSubject);
 	szMessage.Append("'s type is ");
 	if (psDeclaration->bUnsigned)
@@ -725,15 +737,21 @@ void CMemberPrefix::Report(CCPPIndexSymbol* pcField, const char* szSubject, SCPP
 	{
 		szMessage.Append("[]");
 	}
-	szMessage.AppendList(", so its prefix is ", szForm, ", not ", szPrefix, ".  Rename it ", szMark, szForm, &szName[strlen(szMark) + strlen(szPrefix)], ".", NULL);
+	szMessage.AppendList(", so its prefix is ", szForm, NULL);
+	if (!bAxis)
+	{
+		szMessage.AppendList(", not ", szPrefix, NULL);
+	}
+	szMessage.AppendList(".  Rename it ", szNewName.Text(), ".", NULL);
 	psFinding = mpcAnalysis->AddPlaceFinding(this, psPlace, szMessage.Text());
 	if (psFinding != NULL)
 	{
 		//Its fix is Rename, to the name the message gives.
 		psFinding->eFix = IF_Rename;
 		psFinding->szSymbol.Set(pcField->mszKey);
-		psFinding->szNewName.AppendList(szMark, szForm, &szName[strlen(szMark) + strlen(szPrefix)], NULL);
+		psFinding->szNewName.Set(szNewName);
 	}
+	szNewName.Kill();
 	szMessage.Kill();
 }
 

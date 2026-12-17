@@ -1215,7 +1215,9 @@ a script outside worked carets out from line numbers and had to go bottom-up thr
   nothing.
 - A fix is forgotten once it is applied. One whose symbol the index no longer has says so and does nothing.
 - MemberPrefix's and ParameterPrefix's fix is Rename to the message's name ([`CIDERename::RenameAtCaret`]), without
-  the dialog; a parameter's name in comments is looked for in its own function's text only, as IntelliJ searches a
+  the dialog. A parameter isn't renamed to a name its function's code already has: another parameter's, a local's, or
+  a member or global the body uses, which it would hide ([`CIDERename::IsNameInScope`]); the fix is kept and says
+  so. A parameter's name in comments is looked for in its own function's text only, as IntelliJ searches a
   local's use scope ([`CIDERename::SearchScopeComments`]): the comment lines above each declaration and definition,
   and the body, whose code an `#if` leaves out is renamed too (a Windows branch the Linux index doesn't see).  The step 15 renames (AnalysisPlan.txt) were made by it.
 - Fix All of This Check ([`CIDEFindingFixes::ApplyAll`]) applies a check's fixes one a tick, each once the index has
@@ -1553,8 +1555,10 @@ is then `#!text s`. A type is reported where it is defined, so a `//noinspection
 [`CParameterPrefix`] is the parameters' half, a check of its own as the two have different tiers: a parameter's prefix,
 its lower case letters before a capital ([`CMemberPrefix::ReadLowerPrefix`]), is one of the forms MemberPrefix gives
 its type, without the `#!text m`. Its declaration is read from the `(` or `,` before it, a reference read as the type
-it refers to. A parameter with no prefix (`#!text x`, `#!text index`) isn't looked at. Review until its findings are
-renamed, then a Warning.
+it refers to. A parameter with no prefix (`#!text x`, `#!text index`) isn't looked at. An axis, `#!text x`, `#!text y`
+or `#!text z`, read as the prefix stays in the name, capitalised: `#!text x1` a float's is `#!text fX1` and `#!text
+xStart` an int's `#!text iXStart`, as the house writes `#!text iX1` and `#!text fX` (25 and 107 of them); without it
+`#!text x1` and `#!text y1` would both be `#!text f1`. Review until its findings are renamed, then a Warning.
 
 Measured 2026-12-17 over the IDE's and the emulator's solutions. Types: 71 of 2,133 classes, 9 of 1,087 structs and 7
 of 420 enums differed; after digits were allowed, 41 findings. 33 were BaseLib's value types (ruled allowed); then

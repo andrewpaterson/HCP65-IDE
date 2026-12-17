@@ -898,7 +898,7 @@ void CIDEFindingFixes::ApplyNextOfAll(void)
 		if (maszNotFixed.NumElements() > 0)
 		{
 			szMessage.Append("; ");
-			AppendIDECount(&szMessage, maszNotFixed.NumElements(), " wasn't", " weren't")->Append(" (they keep their fix)");
+			AppendIDECount(&szMessage, maszNotFixed.NumElements(), " wasn't (it keeps its fix)", " weren't (they keep their fix)");
 		}
 		szMessage.Append(".");
 		mszFixingAll.Clear();

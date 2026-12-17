@@ -28,7 +28,8 @@ along with Codaphela TestInspectionLib.  If not, see <http://www.gnu.org/license
 //
 // Parameters whose prefix isn't their type's are reported; not those
 // that follow it, nor a parameter with no prefix.  A pointer to a value
-// class is ps, as to a struct.
+// class is ps, as to a struct.  An axis letter stays in the name: x1 is
+// fX1, not f1 as y1 would be too.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestParameterPrefixFound(void)
@@ -46,6 +47,9 @@ void Go(CGood* pcGood, CGood* pszWrong, int iCount, int bWrong, const char* szTe
 }\n\
 void Add(SValue* psDest, SValue* pV, CChars* szDest)\n\
 {\n\
+}\n\
+void Line(float x1, float y1, int xStart)\n\
+{\n\
 }\n");
 
 	AssertString("\
@@ -53,14 +57,19 @@ Output/ParameterPrefix/A.cpp:4:31: note: [ParameterPrefix] Parameter pszWrong's 
 Output/ParameterPrefix/A.cpp:4:57: note: [ParameterPrefix] Parameter bWrong's type is int, so its prefix is i, not b.  Rename it iWrong.\n\
 Output/ParameterPrefix/A.cpp:7:34: note: [ParameterPrefix] Parameter pV's type is SValue*, so its prefix is ps, not p.  Rename it psV.\n\
 Output/ParameterPrefix/A.cpp:7:46: note: [ParameterPrefix] Parameter szDest's type is CChars*, so its prefix is psz, not sz.  Rename it pszDest.\n\
-Analysed 1 files: 0 warnings, 4 for review, 0 suppressed.\n\
-  ParameterPrefix (review): 4\n", cText.Run(&sz));
+Output/ParameterPrefix/A.cpp:10:17: note: [ParameterPrefix] Parameter x1's type is float, so its prefix is f.  Rename it fX1.\n\
+Output/ParameterPrefix/A.cpp:10:27: note: [ParameterPrefix] Parameter y1's type is float, so its prefix is f.  Rename it fY1.\n\
+Output/ParameterPrefix/A.cpp:10:35: note: [ParameterPrefix] Parameter xStart's type is int, so its prefix is i.  Rename it iXStart.\n\
+Analysed 1 files: 0 warnings, 7 for review, 0 suppressed.\n\
+  ParameterPrefix (review): 7\n", cText.Run(&sz));
 
 	//Each one's fix is Rename, of the parameter by its key (its place), to the name the message gives.
 	AssertInt(IF_Rename, cText.mcAnalysis.GetFinding(0)->eFix);
 	AssertString("@Output/ParameterPrefix/A.cpp:4:24:pszWrong", cText.mcAnalysis.GetFinding(0)->szSymbol.Text());
 	AssertString("pcWrong", cText.mcAnalysis.GetFinding(0)->szNewName.Text());
 	AssertString("psV", cText.mcAnalysis.GetFinding(2)->szNewName.Text());
+	AssertString("fX1", cText.mcAnalysis.GetFinding(4)->szNewName.Text());
+	AssertString("iXStart", cText.mcAnalysis.GetFinding(6)->szNewName.Text());
 	sz.Kill();
 	cText.Kill();
 }

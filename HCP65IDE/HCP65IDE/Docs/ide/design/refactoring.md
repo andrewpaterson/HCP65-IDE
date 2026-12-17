@@ -63,7 +63,9 @@ the old name.  Rename's searches, IntelliJ's two ticks, add places the index doe
 - **comments and strings**: the old name as a word in them; for a parameter, only in its own function's text (the
   comment lines above each declaration and definition, and the body: [`CIDERename::SearchScopeComments`]), as
   IntelliJ searches a local's use scope, with its name in that text's code the index has nothing at (an `#if` this
-  configuration leaves out) and no text occurrences elsewhere;
+  configuration leaves out) and no text occurrences elsewhere; a new name that text's code already has (another
+  parameter's or a local's, or a member the body uses) stops it ([`CIDERename::IsNameInScope`]), as IntelliJ's
+  conflicts do;
 - **text occurrences**: the name as a word in code the index has nothing at ([`CIDECodeModel::FindRoleAt`]), which
   is code an `#if` leaves out in this configuration, and in the projects' `.txt` and `.md` items.
 

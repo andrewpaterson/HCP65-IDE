@@ -61,6 +61,9 @@ int Total(int* pValue, unsigned int iCount)
 
 //iCount here is another's.
 int Sum(void) { int aiValues[2] = {1, 2}; return Total(aiValues, 2); }
+
+//pSide renamed would be a second iSide.
+int Pair(int pSide, int iSide) { return pSide + iSide; }
 '''
 
 
@@ -863,16 +866,17 @@ CHECKS = [
 		#declaration's parameters and the definition's are each their own) renamed with Rename, each once the index has
 		#the last one's edit, from the last back as a parameter's key is its place; the comments above each and in the
 		#body renamed too, and the body's code an #if leaves out; the comment outside the function keeps its name.  Its
-		#fixes are then gone.
+		#fixes are then gone.  Pair's pSide isn't renamed iSide, a name its function has: that one is kept and says why.
 		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',
 		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:printfixes,edit:fixall:ParameterPrefix,fixed,printstatus,'
 		         'edit:printnotfixed,edit:printfixes,printdisklines:Analysed.cpp'}),
 		[r'^  Rename @.*Analysed\.cpp:34:11:pValue to piValue$', r'^  Rename @.*Analysed\.cpp:34:24:iCount to uiCount$',
-		 r'^Status line: Fixed 4 findings of ParameterPrefix\.$', r'^Not fixed: 0$',
+		 r"^Status line: Fixed 4 findings of ParameterPrefix; 1 wasn't \(it keeps its fix\)\.$", r'^Not fixed: 1$',
+		 r"^  Rename @.*:pSide to iSide: Rename stopped: pSide's function already has iSide \(.*Analysed\.cpp:\d+\)\.$",
 		 r'^\d+\|//piValue is where the values are; uiCount how many\.$', r'^\d+\|int Total\(int\* piValue, unsigned int uiCount\);$',
 		 r'^\d+\|//The sum of the uiCount values at piValue\.$', r'^\d+\|int Total\(int\* piValue, unsigned int uiCount\)$',
 		 r'^\d+\|\tint\t\t\t\tiTotal;  //piValue\'s sum\.$', r'^\d+\|\tfor \(i = 0; i < uiCount; i\+\+\)$', r'^\d+\|\t\tiTotal \+= piValue\[i\];$', r'^\d+\|\tiTotal = piValue\[uiCount - 1\];$',
-		 r'^\d+\|//iCount here is another\'s\.$'],
+		 r'^\d+\|//iCount here is another\'s\.$', r'^\d+\|int Pair\(int pSide, int iSide\) \{ return pSide \+ iSide; \}$'],
 		[r'^\d+\|.*\bpValue\b', r'^\d+\|(?!//iCount here).*\biCount\b', r'Status line: .*weren\'t']),
 	('analyse-fix-menu', dict(MakeAnalysisCopy(bFixes=True), **{
 		#The Build tab's Apply Fix on a finding's line, and Alt+Enter there (Show Context Actions' key, which is the fix
