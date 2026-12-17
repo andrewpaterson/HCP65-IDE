@@ -37,7 +37,7 @@ class CCPPIndexSymbol;
 //An enum whose facts are written in N functions outside its own files (those of its file's name): a switch on it whose
 //case groups return or assign what calls nothing (a size, a name, another value), or an || chain testing a set of
 //its values.  Fowler's Repeated Switches, with the reading of its first sample: a switch
-//that does different work for each value is dispatch, not a fact.  Not a result's type (TRISTATE: more functions
+//that does different work for each value is dispatch, not a fact.  Not a result's type (ETristate: more functions
 //return it than anything else declares it).  Reported once, at the enum, with its places.
 class CEnumFactScatter : public CInspection
 {

@@ -269,7 +269,7 @@ void CEnumFactScatter::Report(int32 iEnum, CArrayInt* paiBodies)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether pcEnum is a result's type (TRISTATE): more functions return it
+// Whether pcEnum is a result's type (ETristate): more functions return it
 // than fields, locals, parameters, globals and aliases declare it
 // together.  Its values are tested where each call returns, by design.
 //
