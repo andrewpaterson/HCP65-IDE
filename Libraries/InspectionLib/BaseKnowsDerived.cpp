@@ -102,7 +102,7 @@ void CBaseKnowsDerived::InspectFunction(CCPPIndexSymbol* pcFunction)
 	{
 		return;
 	}
-	szLine = mcLines.GetLine(mpcIndex->GetFileName(psPlace->uiFile), psPlace->iLine);
+	szLine = mcLines.GetPlaceLine(mpcIndex, psPlace);
 	if ((szLine == NULL) || !CSourceLines::ReadTypeBefore(szLine, psPlace->iColumn, &szType, &bIndirect))
 	{
 		return;

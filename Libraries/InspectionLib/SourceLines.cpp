@@ -135,6 +135,17 @@ const char* CSourceLines::GetLine(const char* szFileName, int32 iLine)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The line a place of the index is on, or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CSourceLines::GetPlaceLine(CCPPIndex* pcIndex, SCPPIndexLocation* psPlace)
+{
+	return GetLine(pcIndex->GetFileName(psPlace->uiFile), psPlace->iLine);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The type a declaration on szLine gives the name at iColumn: the word
 // before it ("uint8* CFoo::Get(" gives uint8), past the name's scopes and
 // its * and & (*pbIndirect says if there were any).  False if there is no

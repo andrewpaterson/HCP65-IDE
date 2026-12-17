@@ -374,7 +374,7 @@ bool CUnusedResult::ReturnsValue(CCPPIndexSymbol* pcFunction, SCPPIndexLocation*
 	{
 		return false;
 	}
-	szLine = mcLines.GetLine(mpcIndex->GetFileName(psDeclaration->uiFile), psDeclaration->iLine);
+	szLine = mcLines.GetPlaceLine(mpcIndex, psDeclaration);
 	if ((szLine == NULL) || !CSourceLines::ReadTypeBefore(szLine, psDeclaration->iColumn, &szType, &bIndirect))
 	{
 		return false;

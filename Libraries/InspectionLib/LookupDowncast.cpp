@@ -233,7 +233,7 @@ CCPPIndexSymbol* CLookupDowncast::FindReturnedBase(SCPPIndexLocation* psDeclarat
 	bool			bIndirect;
 	int32			iBase;
 
-	szLine = mcLines.GetLine(mpcIndex->GetFileName(psDeclaration->uiFile), psDeclaration->iLine);
+	szLine = mcLines.GetPlaceLine(mpcIndex, psDeclaration);
 	if ((szLine == NULL) || !CSourceLines::ReadTypeBefore(szLine, psDeclaration->iColumn, &szType, &bIndirect))
 	{
 		return NULL;

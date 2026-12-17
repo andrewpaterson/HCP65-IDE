@@ -23,6 +23,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/MapStringInt.h"
 #include "BaseLib/PrimitiveTypes.h"
+#include "CppCompilerLib/CPPIndex.h"
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
@@ -41,6 +42,7 @@ public:
 
 	CArrayChars*	Get(const char* szFileName);
 	const char*		GetLine(const char* szFileName, int32 iLine);
+	const char*		GetPlaceLine(CCPPIndex* pcIndex, SCPPIndexLocation* psPlace);
 
 	static bool		Read(const char* szFileName, CArrayChars* paszDest);
 	static bool		ReadTypeBefore(const char* szLine, int32 iColumn, CChars* pszType, bool* pbIndirect);
