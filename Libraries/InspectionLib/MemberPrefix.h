@@ -23,7 +23,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
 #include "CppCompilerLib/CPPIndex.h"
-#include "FieldInspection.h"
+#include "SymbolInspection.h"
 
 
 class CAnalysis;
@@ -49,7 +49,7 @@ struct SMemberDeclaration
 //as s are accepted (ruled both ways until settled).  A type the index can't say is a class, a struct or an enum (a
 //typedef, a template's parameter), a collection class (its prefix says what it holds), and a field of a class not
 //named in the house's way or in a ThirdParty folder, are left out.  Review.
-class CMemberPrefix : public CFieldInspection
+class CMemberPrefix : public CSymbolInspection
 {
 public:
 	const char*		GetName(void) override;
@@ -65,7 +65,8 @@ public:
 
 protected:
 	static void			AddForm(CChars* pszForm, CArrayChars* paszDest);
-	void				InspectField(CCPPIndexSymbol* pcField) override;
+	bool				IsInspectedKind(ECPPSymbolKind eKind) override;
+	void				InspectSymbol(CCPPIndexSymbol* pcField) override;
 	bool				GetLetters(CCPPIndexSymbol* pcField, SMemberDeclaration* psDeclaration, CArrayChars* paszDest);
 	CCPPIndexSymbol*	FindType(CCPPIndexSymbol* pcField, const char* szType);
 	const char*			GetClassKey(CCPPIndexSymbol* pcClass);

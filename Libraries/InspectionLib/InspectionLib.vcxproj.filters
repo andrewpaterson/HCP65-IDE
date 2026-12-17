@@ -81,6 +81,12 @@
     <ClCompile Include="MemberPrefix.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="HouseCalls.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="SupersededCall.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="LargeClass.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -99,7 +105,7 @@
     <ClCompile Include="ClassFieldsMissing.cpp">
       <Filter>Source</Filter>
     </ClCompile>
-    <ClCompile Include="FieldInspection.cpp">
+    <ClCompile Include="SymbolInspection.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="PlanReference.cpp">
@@ -296,6 +302,12 @@
     <ClInclude Include="MemberPrefix.h">
       <Filter>Source</Filter>
     </ClInclude>
+    <ClInclude Include="HouseCalls.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="SupersededCall.h">
+      <Filter>Source</Filter>
+    </ClInclude>
     <ClInclude Include="LargeClass.h">
       <Filter>Source</Filter>
     </ClInclude>
@@ -314,7 +326,7 @@
     <ClInclude Include="ClassFieldsMissing.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="FieldInspection.h">
+    <ClInclude Include="SymbolInspection.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="PlanReference.h">

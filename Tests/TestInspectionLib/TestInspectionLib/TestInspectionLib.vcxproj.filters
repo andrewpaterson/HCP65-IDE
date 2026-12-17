@@ -150,6 +150,12 @@
     <ClCompile Include="TestMemberPrefix.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestHouseCalls.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSupersededCall.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestPlanReference.cpp">
       <Filter>Source</Filter>
     </ClCompile>

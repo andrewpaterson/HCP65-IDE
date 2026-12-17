@@ -415,7 +415,7 @@ int32 COptionalCollaborator::FindClose(int32 iOpen, const char* szOpen, const ch
 //////////////////////////////////////////////////////////////////////////
 const char* COptionalCollaborator::GetText(int32 iToken)
 {
-	return mpcBodies->GetText(mpsBody->maiTokens.GetValue((size)iToken));
+	return mpcBodies->GetTokenText(mpsBody, iToken);
 }
 
 

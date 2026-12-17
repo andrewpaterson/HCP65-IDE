@@ -22,7 +22,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __CLASS_FIELDS_MISSING_H__
 #include "BaseLib/Chars.h"
 #include "CppCompilerLib/CPPIndex.h"
-#include "FieldInspection.h"
+#include "SymbolInspection.h"
 
 
 class CAnalysis;
@@ -34,7 +34,7 @@ class CAnalysis;
 //from) on what each points at, walks it and saves it; one left out is a pointer it can't see.  Managed fields only
 //(ruled 2026-12-17): a field whose declaration starts Ptr< or Weak<.  Named means the field is referred to in
 //Class()'s body, as a macro's argument is.  Review.
-class CClassFieldsMissing : public CFieldInspection
+class CClassFieldsMissing : public CSymbolInspection
 {
 public:
 	const char*		GetName(void) override;
@@ -43,7 +43,8 @@ public:
 	static bool		ReadManagedType(const char* szLine, int32 iColumn, bool* pbWeak);
 
 protected:
-	void			InspectField(CCPPIndexSymbol* pcField) override;
+	bool			IsInspectedKind(ECPPSymbolKind eKind) override;
+	void			InspectSymbol(CCPPIndexSymbol* pcField) override;
 	bool			IsNamedIn(CCPPIndexSymbol* pcField, int iFunction);
 };
 

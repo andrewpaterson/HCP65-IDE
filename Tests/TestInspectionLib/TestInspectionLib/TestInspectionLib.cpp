@@ -54,6 +54,8 @@ void TestOptionalCollaborator(void);
 void TestRepeatedBranch(void);
 void TestClassFieldsMissing(void);
 void TestMemberPrefix(void);
+void TestHouseCalls(void);
+void TestSupersededCall(void);
 void TestPlanReference(void);
 void TestLookupDowncast(void);
 void TestBaseKnowsDerived(void);
@@ -126,6 +128,8 @@ int __cdecl main(void)
 	TestRepeatedBranch();
 	TestClassFieldsMissing();
 	TestMemberPrefix();
+	TestHouseCalls();
+	TestSupersededCall();
 	TestPlanReference();
 	TestLookupDowncast();
 	TestBaseKnowsDerived();

@@ -75,6 +75,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "RepeatedBranch.h"
 #include "ClassFieldsMissing.h"
 #include "MemberPrefix.h"
+#include "HouseCalls.h"
+#include "SupersededCall.h"
 #include "PlanReference.h"
 #include "BaseKnowsDerived.h"
 #include "LookupDowncast.h"
@@ -191,7 +193,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[60];
+	CInspection*	apcInspections[62];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -254,7 +256,9 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[57] = NewMalloc<CLargeClass>();
 	apcInspections[58] = NewMalloc<CClassCohesion>();
 	apcInspections[59] = NewMalloc<CMemberPrefix>();
-	for (i = 0; i < 60; i++)
+	apcInspections[60] = NewMalloc<CHouseCalls>();
+	apcInspections[61] = NewMalloc<CSupersededCall>();
+	for (i = 0; i < 62; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

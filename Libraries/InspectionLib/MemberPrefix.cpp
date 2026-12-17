@@ -76,12 +76,23 @@ EInspectionTier CMemberPrefix::GetTier(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Fields.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMemberPrefix::IsInspectedKind(ECPPSymbolKind eKind)
+{
+	return eKind == CPPSK_Field;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // pcField reported at its declaration if its name has a prefix, its type
 // is one the house's table has letters for, and the prefix is none of the
 // forms the type allows.
 //
 //////////////////////////////////////////////////////////////////////////
-void CMemberPrefix::InspectField(CCPPIndexSymbol* pcField)
+void CMemberPrefix::InspectSymbol(CCPPIndexSymbol* pcField)
 {
 	SCPPIndexLocation*	psPlace;
 	const char*			szLine;

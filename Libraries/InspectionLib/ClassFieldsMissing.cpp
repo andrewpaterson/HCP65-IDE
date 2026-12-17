@@ -48,11 +48,22 @@ EInspectionTier CClassFieldsMissing::GetTier(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Fields.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CClassFieldsMissing::IsInspectedKind(ECPPSymbolKind eKind)
+{
+	return eKind == CPPSK_Field;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // pcField reported at its declaration if it is a Ptr or a Weak, its
 // class has a Class() defined, and Class()'s body doesn't name it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CClassFieldsMissing::InspectField(CCPPIndexSymbol* pcField)
+void CClassFieldsMissing::InspectSymbol(CCPPIndexSymbol* pcField)
 {
 	SCPPIndexLocation*	psPlace;
 	CCPPIndexSymbol*	pcClassFunction;

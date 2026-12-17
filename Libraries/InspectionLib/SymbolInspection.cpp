@@ -20,16 +20,17 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "CppCompilerLib/CPPSymbol.h"
 #include "Analysis.h"
-#include "FieldInspection.h"
+#include "SymbolInspection.h"
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every field the index has, each given to InspectField.
+// Every symbol the index has of the kind the check inspects, each given
+// to InspectSymbol.
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection NearDuplicate: each check's walk over the index's symbols of one kind, its own state set up around it.
-void CFieldInspection::Inspect(CAnalysis* pcAnalysis)
+void CSymbolInspection::Inspect(CAnalysis* pcAnalysis)
 {
 	CCPPIndexSymbol*	pcSymbol;
 	size				i;
@@ -40,9 +41,9 @@ void CFieldInspection::Inspect(CAnalysis* pcAnalysis)
 	for (i = 0; i < mpcIndex->NumSymbols(); i++)
 	{
 		pcSymbol = mpcIndex->GetSymbol(i);
-		if (pcSymbol->meKind == CPPSK_Field)
+		if (IsInspectedKind(pcSymbol->meKind))
 		{
-			InspectField(pcSymbol);
+			InspectSymbol(pcSymbol);
 		}
 	}
 	mcLines.Kill();

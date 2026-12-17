@@ -66,8 +66,10 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CClassBodies`] | The analysed bodies grouped by their class, for the checks of a class as a whole. |
 | [`CLargeClass`] | A class of 80 member functions or more, and the members only forwarding to one field. |
 | [`CClassCohesion`] | A class whose member functions fall into groups sharing no field and no call (LCOM4). |
-| [`CFieldInspection`] | Each field the index has, for the checks of one field (ClassFieldsMissing, MemberPrefix). |
+| [`CSymbolInspection`] | Each symbol of a kind the index has, for the checks of one symbol (ClassFieldsMissing, MemberPrefix, SupersededCall). |
 | [`CMemberPrefix`] | A member whose prefix doesn't follow its type. |
+| [`CHouseCalls`] | A call the house writes another way: strcmp, new and delete. |
+| [`CSupersededCall`] | A call of a function the code's own comment says not to call. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CLayerViolation`] | Projects whose files #include each other's headers. |
@@ -1426,6 +1428,29 @@ taken in: text classes, unions, an `#!text a` for each dimension, `#!text pa`, U
 71, each a prefix the table doesn't allow: `#!text uint32` and `#!text uint16` as `#!text i` (19), small integers as
 `#!text c` (a char's letter; 7, as [`CDate`]'s `#!text mcMonth`), a size as `#!text t` (6), the constant classes'
 `#!text mcValue` (7, [`CCTInt`] and its like), a struct pointer as `#!text pc` (3). Review.
+
+## HouseCalls and SupersededCall
+
+The plan's step 8: the calls the house rules name (CommonLibraries' CLAUDE.md), and those the code itself says are
+superseded. [`CHouseCalls`] reads each analysed body's tokens for the table's calls (`gasHouseCalls`): a C function's
+name followed by `(`, not after `.` or `->`; `#!text new` not followed by `(` (a place: [`NewMalloc`] runs a
+constructor where it allocated), and `#!text delete`, neither after `#!text operator`
+([`CHouseCalls::MatchCall`]). The house's own functions for them ([`StringCompare`], [`NewMalloc`], [`SafeKill`]) are
+left out. One finding a body and call, at its first statement, with the count. Measured 2026-12-17 over the IDE's and
+the emulator's solutions: 174 functions, every one calling `#!text strcmp`; there is no `#!text new`,
+`#!text delete`, `#!text stricmp` or `#!text strcasecmp`. A sample of eleven read, all real. Review.
+
+[`CSupersededCall`] looks for the marks a function's own declaration carries ([`CSupersededCall::FindMark`]):
+`#!text [[deprecated]]` before its name, or a comment on its line, just above it, or above the declarations grouped
+with it, saying "use X instead", "do not use this" (or these), "not for new code" or "superseded by"
+([`CSupersededCall::IsMark`]); else its definition's comment. Then each function calling it, from the index's call
+places, once, outside its class, and not one of the same name: a file class's own `#!text Write` forwards to the file
+it wraps, implementing what the comment speaks of. A mention in a comment of `#!text [[deprecated]]` doesn't count
+(the attribute's own warnings, [`CCPPAttributes::WarnDeprecated`], were the first run's false ones). The plan's table
+of superseded functions mined from the history isn't built: what it would hold needs the user's word first (Step 0's
+S5). Measured then: 43, from two comments only: [`CMarkupTag::GetAttribute`]'s "Do not use this method.  I can't
+remember why." (26 calls) and [`CFileBasic`]'s Write and Read, "Generally you shouldn't use these.  Use WriteData
+instead." (17). Review.
 
 ## On a change's lines
 

@@ -18,8 +18,8 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#ifndef __FIELD_INSPECTION_H__
-#define __FIELD_INSPECTION_H__
+#ifndef __SYMBOL_INSPECTION_H__
+#define __SYMBOL_INSPECTION_H__
 #include "CppCompilerLib/CPPIndex.h"
 #include "SourceLines.h"
 #include "Inspection.h"
@@ -29,9 +29,9 @@ class CAnalysis;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//A check of each field the index has, one at a time (InspectField), with the source lines to read their
-//declarations from.
-class CFieldInspection : public CInspection
+//A check of each symbol of a kind the index has (IsInspectedKind), one at a time (InspectSymbol), with the source
+//lines to read their declarations from.
+class CSymbolInspection : public CInspection
 {
 protected:
 	CAnalysis*		mpcAnalysis;
@@ -42,9 +42,10 @@ public:
 	void			Inspect(CAnalysis* pcAnalysis) override;
 
 protected:
-	virtual void	InspectField(CCPPIndexSymbol* pcField) = 0;
+	virtual bool	IsInspectedKind(ECPPSymbolKind eKind) = 0;
+	virtual void	InspectSymbol(CCPPIndexSymbol* pcSymbol) = 0;
 };
 
 
-#endif // __FIELD_INSPECTION_H__
+#endif // __SYMBOL_INSPECTION_H__
 
