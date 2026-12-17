@@ -504,7 +504,6 @@ bool CHiddenArgumentMember::IsGuard(SCPPIndexBody* psBody, const char* szMember)
 CCPPIndexSymbol* CHiddenArgumentMember::FindField(SCPPIndexBody* psBody, const char* szMember)
 {
 	CCPPIndex*	pcIndex;
-	CChars		szKey;
 	const char*	szName;
 	const char*	szClass;
 	int32		iField;
@@ -516,12 +515,7 @@ CCPPIndexSymbol* CHiddenArgumentMember::FindField(SCPPIndexBody* psBody, const c
 		return NULL;
 	}
 	pcIndex = mpcAnalysis->GetIndex();
-	szKey.Init();
-	szKey.Append(psBody->szName.Text(), (int)(szClass - psBody->szName.Text()));
-	szKey.Append("::");
-	szKey.Append(szName);
-	iField = pcIndex->FindSymbolIndex(szKey.Text());
-	szKey.Kill();
+	iField = CAnalysis::FindScopedSymbolIndex(pcIndex, psBody->szName.Text(), (size)(szClass - psBody->szName.Text()), szName);
 	if (iField < 0)
 	{
 		return NULL;

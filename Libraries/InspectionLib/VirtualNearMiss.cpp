@@ -349,13 +349,5 @@ void CVirtualNearMiss::InspectMember(int32 iClass, int32 iFunction)
 //////////////////////////////////////////////////////////////////////////
 bool CVirtualNearMiss::HasMember(CCPPIndexSymbol* pcClass, const char* szNameAndParameters)
 {
-	CChars	szKey;
-	bool	bHas;
-
-	szKey.Init(pcClass->mszKey);
-	szKey.Append("::");
-	szKey.Append(szNameAndParameters);
-	bHas = mpcIndex->FindSymbol(szKey.Text()) != NULL;
-	szKey.Kill();
-	return bHas;
+	return CAnalysis::FindScopedSymbolIndex(mpcIndex, pcClass->mszKey.Text(), pcClass->mszKey.Length(), szNameAndParameters) >= 0;
 }

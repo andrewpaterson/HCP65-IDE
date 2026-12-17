@@ -66,6 +66,8 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CClassBodies`] | The analysed bodies grouped by their class, for the checks of a class as a whole. |
 | [`CLargeClass`] | A class of 80 member functions or more, and the members only forwarding to one field. |
 | [`CClassCohesion`] | A class whose member functions fall into groups sharing no field and no call (LCOM4). |
+| [`CFieldInspection`] | Each field the index has, for the checks of one field (ClassFieldsMissing, MemberPrefix). |
+| [`CMemberPrefix`] | A member whose prefix doesn't follow its type. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CLayerViolation`] | Projects whose files #include each other's headers. |
@@ -1396,6 +1398,34 @@ and 6 false: one job and a few accessor trios (`#!text AddX`, `#!text NumX`, `#!
 [`CKicadSchemFile`] and [`CCPPUnit`] are. Leaving out a class whose second group has under five takes out those 6 and
 [`CDockManager`], 14 left (step 13f's f3). It does not find [`CHCP65`], as the plan's script didn't: its jobs share the
 mode's state. Review.
+
+## MemberPrefix
+
+The plan's step 8, the house rules (CommonLibraries' CLAUDE.md: a member's prefix follows its type), with the table its
+question 5 read from the code and settled on 2026-11-29. The index keeps no types, so [`CMemberPrefix`] reads a
+field's declaration from its line, as OptionalCollaborator does ([`CMemberPrefix::ReadDeclaration`]): its type's words
+(less `#!text const`, `#!text static` and the others that don't change a prefix), the pointers before the name, and
+the `[]` and a bit-field's width after it. A function pointer, a reference and fields declared together aren't read.
+The prefix is the lower case letters between the `#!text m` and the first capital ([`CMemberPrefix::ReadPrefix`]).
+
+The letters come first from the integer and float names, built-in and BaseLib's (`#!text uint32` is
+`#!text ui`; a one-bit bit-field may be `#!text b`) ([`CMemberPrefix::GetPrimitiveLetters`]), then from the index:
+the type's symbol looked for in the field's scope and out from it, an enum `#!text e`, a class by the word it is
+defined with ([`CMemberPrefix::GetClassKey`]: `#!text s` a struct, `#!text u` a union, `#!text c` a class). A
+typedef's type isn't followed (its name says nothing the index keeps), nor a template's parameter. A class named for a
+collection, or deriving from one (Array, List, Set, Map, Queue, Stack, Index, Tree, Pool or Cache a word of its name,
+[`CMemberPrefix::IsCollectionName`]), is left out: its prefix says what it holds (`#!text mapc`, `#!text mas`,
+`#!text mlc`). A text class ([`CChars`], [`CLargeChars`]) is `#!text sz` or `#!text c`.
+[`CMemberPrefix::MakeForms`] makes every prefix the declaration allows, the house's first, which the finding gives.
+
+The first run (2026-12-17) found 238: 138 in `#!text ThirdParty` (Vulkan's `#!text maxImageCount` read as prefix
+`#!text ax`) and timsort's `#!text minGallop`, both left out now, by the folder and by the field's class's name (a
+`#!text C` or an `#!text S` and a capital, [`CMemberPrefix::IsHouseClassName`]); and others the table didn't cover,
+taken in: text classes, unions, an `#!text a` for each dimension, `#!text pa`, UTF-8's and UTF-16's text as
+`#!text sz`, and the old `#!text CPointer` as `#!text p`. Measured then over the IDE's and the emulator's solutions:
+71, each a prefix the table doesn't allow: `#!text uint32` and `#!text uint16` as `#!text i` (19), small integers as
+`#!text c` (a char's letter; 7, as [`CDate`]'s `#!text mcMonth`), a size as `#!text t` (6), the constant classes'
+`#!text mcValue` (7, [`CCTInt`] and its like), a struct pointer as `#!text pc` (3). Review.
 
 ## On a change's lines
 

@@ -48,32 +48,6 @@ EInspectionTier CClassFieldsMissing::GetTier(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every field the analysed code declares.
-//
-//////////////////////////////////////////////////////////////////////////
-//noinspection NearDuplicate: each check's walk over the index's functions, its own state set up around it.
-void CClassFieldsMissing::Inspect(CAnalysis* pcAnalysis)
-{
-	CCPPIndexSymbol*	pcSymbol;
-	size				i;
-
-	mpcAnalysis = pcAnalysis;
-	mpcIndex = pcAnalysis->GetIndex();
-	mcLines.Init();
-	for (i = 0; i < mpcIndex->NumSymbols(); i++)
-	{
-		pcSymbol = mpcIndex->GetSymbol(i);
-		if (pcSymbol->meKind == CPPSK_Field)
-		{
-			InspectField(pcSymbol);
-		}
-	}
-	mcLines.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // pcField reported at its declaration if it is a Ptr or a Weak, its
 // class has a Class() defined, and Class()'s body doesn't name it.
 //

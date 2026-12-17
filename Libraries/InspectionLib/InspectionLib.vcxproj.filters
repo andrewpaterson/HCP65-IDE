@@ -78,6 +78,9 @@
     <ClCompile Include="ClassCohesion.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="MemberPrefix.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="LargeClass.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -94,6 +97,9 @@
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="ClassFieldsMissing.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="FieldInspection.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="PlanReference.cpp">
@@ -287,6 +293,9 @@
     <ClInclude Include="ClassCohesion.h">
       <Filter>Source</Filter>
     </ClInclude>
+    <ClInclude Include="MemberPrefix.h">
+      <Filter>Source</Filter>
+    </ClInclude>
     <ClInclude Include="LargeClass.h">
       <Filter>Source</Filter>
     </ClInclude>
@@ -303,6 +312,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="ClassFieldsMissing.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="FieldInspection.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="PlanReference.h">

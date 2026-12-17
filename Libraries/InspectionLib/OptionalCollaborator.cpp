@@ -282,24 +282,17 @@ void COptionalCollaborator::AddBranch(int32 iPointer, const char* szMember)
 //////////////////////////////////////////////////////////////////////////
 void COptionalCollaborator::GetPointerType(const char* szPointer, CChars* pszDest)
 {
-	CChars				szKey;
 	CChars				szType;
 	CCPPIndexSymbol*	pcField;
 	SCPPIndexLocation*	psPlace;
 	const char*			szLine;
 	int					iScope;
+	int					iField;
 	bool				bIndirect;
 
-	szKey.Init(mpsBody->szName);
-	iScope = (int)szKey.FindFromEnd("::");
-	pcField = NULL;
-	if (iScope >= 0)
-	{
-		szKey.SetLength((size)iScope + 2);
-		szKey.Append(szPointer);
-		pcField = mpcIndex->FindSymbol(szKey.Text());
-	}
-	szKey.Kill();
+	iScope = (int)mpsBody->szName.FindFromEnd("::");
+	iField = (iScope >= 0) ? CAnalysis::FindScopedSymbolIndex(mpcIndex, mpsBody->szName.Text(), (size)iScope, szPointer) : -1;
+	pcField = (iField >= 0) ? mpcIndex->GetSymbol((size)iField) : NULL;
 	psPlace = ((pcField != NULL) && (pcField->meKind == CPPSK_Field)) ? CAnalysis::GetFirstPlace(pcField) : NULL;
 	szLine = (psPlace != NULL) ? mcLines.GetPlaceLine(mpcIndex, psPlace) : NULL;
 	if ((szLine != NULL) && CSourceLines::ReadTypeBefore(szLine, psPlace->iColumn, &szType, &bIndirect))

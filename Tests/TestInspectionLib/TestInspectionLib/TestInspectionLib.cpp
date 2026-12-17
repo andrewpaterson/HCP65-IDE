@@ -53,6 +53,7 @@ void TestLongFunction(void);
 void TestOptionalCollaborator(void);
 void TestRepeatedBranch(void);
 void TestClassFieldsMissing(void);
+void TestMemberPrefix(void);
 void TestPlanReference(void);
 void TestLookupDowncast(void);
 void TestBaseKnowsDerived(void);
@@ -124,6 +125,7 @@ int __cdecl main(void)
 	TestOptionalCollaborator();
 	TestRepeatedBranch();
 	TestClassFieldsMissing();
+	TestMemberPrefix();
 	TestPlanReference();
 	TestLookupDowncast();
 	TestBaseKnowsDerived();

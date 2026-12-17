@@ -132,6 +132,7 @@ public:
 	static	void					AppendPages(CCPPIndex* pcIndex, CCPPIndexSymbol* pcSymbol, const char* szSubject, CChars* pszDest);
 	static	size					FindFunctionName(const char* szKey, size* puiOpen);
 	static	bool					IsSpecialMember(const char* szKey);
+	static	int						FindScopedSymbolIndex(CCPPIndex* pcIndex, const char* szScope, size uiScopeLength, const char* szName);
 	static	CCPPIndexSymbol*		FindDerivedClass(CCPPIndex* pcIndex, CCPPIndexSymbol* pcClass, const char* szName, int iDepth);
 	static	void					FindNamesInBodies(CCPPIndexBodies* pcBodies, int64 iFile, CMapStringInt* pcDest);
 	static	void					FindBodyFunctions(CCPPIndex* pcIndex, CMapStringInt* pcDest);

@@ -117,6 +117,7 @@
     <ClCompile Include="TestOptionalCollaborator.cpp" />
     <ClCompile Include="TestRepeatedBranch.cpp" />
     <ClCompile Include="TestClassFieldsMissing.cpp" />
+    <ClCompile Include="TestMemberPrefix.cpp" />
     <ClCompile Include="TestPlanReference.cpp" />
     <ClCompile Include="TestLookupDowncast.cpp" />
     <ClCompile Include="TestBaseKnowsDerived.cpp" />

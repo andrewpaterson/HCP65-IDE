@@ -74,6 +74,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "OptionalCollaborator.h"
 #include "RepeatedBranch.h"
 #include "ClassFieldsMissing.h"
+#include "MemberPrefix.h"
 #include "PlanReference.h"
 #include "BaseKnowsDerived.h"
 #include "LookupDowncast.h"
@@ -190,7 +191,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[59];
+	CInspection*	apcInspections[60];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -252,7 +253,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[56] = NewMalloc<CLongFunction>();
 	apcInspections[57] = NewMalloc<CLargeClass>();
 	apcInspections[58] = NewMalloc<CClassCohesion>();
-	for (i = 0; i < 59; i++)
+	apcInspections[59] = NewMalloc<CMemberPrefix>();
+	for (i = 0; i < 60; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -2130,6 +2132,27 @@ SCPPIndexLocation* CAnalysis::GetAnalysedDeclaredPlace(CCPPIndexSymbol* pcSymbol
 		return NULL;
 	}
 	return psPlace;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index of the symbol szName in the scope szScope's first
+// uiScopeLength characters (szScope::szName), -1 if the index has none.
+//
+//////////////////////////////////////////////////////////////////////////
+int CAnalysis::FindScopedSymbolIndex(CCPPIndex* pcIndex, const char* szScope, size uiScopeLength, const char* szName)
+{
+	CChars	szKey;
+	int		iSymbol;
+
+	szKey.Init();
+	szKey.Append(szScope, (int)uiScopeLength);
+	szKey.Append("::");
+	szKey.Append(szName);
+	iSymbol = pcIndex->FindSymbolIndex(szKey.Text());
+	szKey.Kill();
+	return iSymbol;
 }
 
 
