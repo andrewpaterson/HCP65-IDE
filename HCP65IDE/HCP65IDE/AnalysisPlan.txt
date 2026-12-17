@@ -1,6 +1,5 @@
 Status: in progress 2026-12-08 — steps 0, 0b and 1-7 built; step 9's ThreadRole, SharedPool and LockConsistency built, its CoChange and ClassShape not; step 13a (Step 0c's checks measured) done 2026-12-17
-Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12; step 13b to d (Step 0c's checks), after its questions
-Waiting on the user: Step 0c's eleven questions from 13a (which of its checks are built, and their thresholds)
+Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12; step 13b to d (Step 0c's checks, decided 2026-12-17)
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -643,27 +642,29 @@ line, not by opening the code.  "Narrowed" is the rule after the first reading.
     "names" left out real copies.  E9's "about a dozen" of the emulator's 24 was 7.
 
 Seen while reading (not the command's): CIndexTreeMemory::RecurseValidateLimits (IndexTreeMemory.cpp:1984) and
-CIndexTreeFile's (IndexTreeFile.cpp:2669) print the first index in the last child's error message.
+CIndexTreeFile's (IndexTreeFile.cpp:2669) printed the first index in the last child's error message.
 
-Questions from 13a, for the user, one at a time:
-  1. E2: ClassCohesion doesn't find CHCP65.  LargeClass by size (33 at 80 members), ClassCohesion (7), or both?
-  2. ForwardingCluster is under the bar (4 of 15 narrowed): dropped, or a line of the LargeClass finding?
-  3. BoundaryCount: one real finding in the three repositories.  Dropped?
-  4. OptionalCollaborator: one finding, real.  Built to catch the next, or dropped?
-  5. LookupDowncast: 5 real and 4 weak of 16.  Review as it is, or narrowed (casts to two derived classes or more)?
-  6. RepeatedBranch narrowed loses 2 real findings to drop 8 tables: taken?
-  7. LongFunction: which threshold?  454 at 100 lines is a long list; 136 at 150, 47 at 200.
-  8. PlanReference: 472 comments to reword, many in classes' header comments: still all of them?
-  9. E9: the narrowings leave out 13 of 836 pairs.  Worth building?
-  10. SharedStringMacros: 5 pairs, 3 the emulator's.  Dropped (RepeatedBranch has CreateBoard)?
-  11. The two error messages above: fix them?
+Decided 2026-12-17, 13a's eleven questions, each asked on its own:
+  1. E2: both.  LargeClass (80 members or more) and ClassCohesion, which adds a split where it finds one.
+  2. ForwardingCluster: no finding of its own; a line of LargeClass's message ("8 members only forward to mpcMain").
+  3. BoundaryCount: dropped.  CHCP65DebugTarget's muiMPUs stays here as one to change by hand.
+  4. OptionalCollaborator: built.
+  5. LookupDowncast: narrowed to a function whose result is cast to two derived classes or more (FindBoard,
+     FindAncestor, GetBoard), measured before it is built.
+  6. RepeatedBranch: the narrowed rule (10 findings; the 2 real ones it loses are accepted).
+  7. LongFunction: over 150 lines, tables of rows left out (about 130).
+  8. PlanReference: all of them, as ruled, now that they are counted (472).
+  9. E9: built, both rules ("switch", and "names" with its folder and 90% limits).
+  10. SharedStringMacros (RepeatedValueSet widened): dropped; RepeatedBranch has CreateBoard.
+  11. The two error messages: fixed (CommonLibraries, 2026-12-17).
 
 Order (step 13 of "Order of work"):
   a. DONE 2026-12-17 (above).  Measure: a script counts each check's candidates over HCP65, HCP65-IDE and CommonLibraries, and 20 of each
      are read; one under the bar is narrowed or dropped before it is built.
-  b. The index's: BaseKnowsDerived, LookupDowncast, ClassFieldsMissing, PlanReference.
-  c. The syntax tree's: RepeatedBranch, OptionalCollaborator, BoundaryCount, RepeatedValueSet widened, E9.
-  d. LongFunction, then ClassCohesion with ForwardingCluster.
+  b. The index's: BaseKnowsDerived, LookupDowncast (narrowed, measured first), ClassFieldsMissing, PlanReference.
+  c. The syntax tree's: RepeatedBranch (narrowed), OptionalCollaborator, NearDuplicate's two rules (E9).
+  d. LongFunction (150 lines), LargeClass with its forwarding line, then ClassCohesion.
+  Not built: BoundaryCount, ForwardingCluster as a check, SharedStringMacros.
   Each with its row in Docs/ide/analysis.md and its tests.
 
 
@@ -1279,7 +1280,7 @@ TestInspectionLib: code each check must flag and code like it that it must not),
   11. B2's 16 bit findings in the command (CCL work; SemanticLayerPlan, once in the way, finished 2026-12-06).
   12. B3, as question 2 is answered.
   13. Step 0c's checks (2026-12-17), in its order a to d: what a read of the HCP65 emulator found and the command
-      didn't.  13a (the measuring) done 2026-12-17; b to d wait for its questions.
+      didn't.  13a (the measuring) done 2026-12-17 and its questions answered; b to d not started.
 Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
 comes in as Review until it is precise enough to be a Warning.
 As plans of their own, not the command's (Step 0b S5's K6 and K7): differential testing of the compilers (Csmith,
