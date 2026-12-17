@@ -1,5 +1,6 @@
-Status: in progress 2026-12-08 — steps 0, 0b and 1-7 built; step 9's ThreadRole, SharedPool and LockConsistency built, its CoChange and ClassShape not
-Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12; step 13 (Step 0c's checks from the emulator's read, planned 2026-12-17, not started)
+Status: in progress 2026-12-08 — steps 0, 0b and 1-7 built; step 9's ThreadRole, SharedPool and LockConsistency built, its CoChange and ClassShape not; step 13a (Step 0c's checks measured) done 2026-12-17
+Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12; step 13b to d (Step 0c's checks), after its questions
+Waiting on the user: Step 0c's eleven questions from 13a (which of its checks are built, and their thresholds)
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -599,8 +600,66 @@ Each issue and the check for it.  All Review, in InspectionLib, tested in Tests/
 Not checked: the existing checks' sources (only analysis.md was read), so that RepeatedBranch can use the duplicate
 matcher is assumed.
 
+Step 13a, measured 2026-12-17.  HCP65-IDE's reports/Analysis prototypes: structure.py (text only, as Step 0b's
+prototypes; its rules tested by test_structure.py) over the 4,840 tracked .cpp and .h of CommonLibraries/Libraries,
+HCP65-IDE and HCP65 without their tests (35,412 functions, 3,637 classes); nearduplicates.py over the command's own
+NearDuplicate findings (HCP65Emulator.sln's run, and HCP65IDE.sln's with -root above the checkouts: 4,307 files).
+How each was read is said: where the candidates were few all were read, and several were judged from the finding's
+line, not by opening the code.  "Narrowed" is the rule after the first reading.
+
+  OptionalCollaborator: 1 (CHCP65Machine, 6 branches).  Real, and the only one in the three repositories.
+  ForwardingCluster: 61.  20 read by their members' names: 3 real, the rest adapters and decorators, which are
+    right to forward (CIndexTreeFileAccess, CDockManager's state).  Narrowed (a class of 40 members or more, the
+    cluster at most a quarter of them): 15, all read the same way, 4 real (CHCP65's 8 to mpcMain; CCPP65Builder's
+    three).  Under the bar either way.
+  ClassCohesion (LCOM4; calls join; a field over 15% of the members use and the Init, Kill, Reset family left out):
+    7 of the 137 classes of 40 members or more (CIDEScript, CIDEDebugging, CIDECodeModel, CIDESolutions, CCodabase,
+    CComponent, CIRModule), plausible by their groups' names, not read.  It does not find CHCP65, E2's own case:
+    one group of 54 to 85 under every variant tried (hubs at 10, 15, 25%; calls joining or not; lifecycle in or
+    out), since its jobs share the mode's state.  A job that more than 15% of a class's members do is all hubs,
+    so the measure can't see a class of a few large jobs.  By fields alone (calls not joining) it is 29 of 137.
+  LargeClass (size alone): 33 classes of 80 members or more (CHCP65 has 88), 137 of 40 or more.
+  BoundaryCount: 9, all read: 1 real (muiMPUs); the others are elapsed times and widths (muiTick, miThumbLength).
+    Narrowed (the index less the count is a call's argument in two functions, the count compared in two): 3, 1 real.
+  BaseKnowsDerived: 3 (CHCP65Device::AsCoprocessorBoard, 9 calls; CBaseMap::GetBlockMap, 4;
+    CEmbeddedObject::Dehollow, 7).  All are the rule's; only the first was read in its code.
+  RepeatedBranch (4 bodies, 3 statements): 17, all read: 9 real, 8 a switch setting two values a case (a table).
+    Narrowed (each body calls something; a case 2 statements besides its break, an if 3, since an if of two is
+    mostly a guard): 10, 8 real and 2 weak, and 2 of the real ones lost (CInputDevicesReader::ReadValueChannel,
+    CJavaSyntaxParser::ParseModifiers).  It finds CreateBoard.
+  SharedStringMacros (RepeatedValueSet widened): 5 pairs of files: 3 are the emulator's board names (real, one
+    cluster), 2 a format's names in its reader and writer or two siblings (right as they are).
+  LookupDowncast: 16 functions (FindAncestor 33 casts, GetParent 20, GetNode 17, FindBoard 12).  All judged from
+    the casts' lines: 5 real, 4 weak, 5 idiom (a list's node, a back end's own factory, a token after its kind is
+    tested), 2 the script's (Get() matched by name alone; the index resolves the call).
+  ClassFieldsMissing: 0 of the 1,203 Ptr<> and Weak<> fields of the 505 classes with a Class().  A guard only.
+  LongFunction (over 100 lines or 25 branches): 573; 20 read by name and size, 2 of them tables of rows.  Narrowed
+    (over 100 lines with a branch for every ten, or over 40 branches): 454.  By lines alone: 472 over 100, 136 over
+    150, 47 over 200, 10 over 300.
+  PlanReference: 472 comments (HCP65-IDE 203, CommonLibraries 147, HCP65 122); 20 read, all citations.
+  E9, NearDuplicate's pairs alike only in shape: of 836 pairs (87 and 749), "switch" leaves out 3 and "names" (no
+    name shared but locals', different folders, under 90%) 10; all 13 read, 12 false pairs and 1 arguable
+    (CCPP65DebugValues::ReadLong and CFileReader::ReadLittleEndianInt32).  Without the folder and 90% limits
+    "names" left out real copies.  E9's "about a dozen" of the emulator's 24 was 7.
+
+Seen while reading (not the command's): CIndexTreeMemory::RecurseValidateLimits (IndexTreeMemory.cpp:1984) and
+CIndexTreeFile's (IndexTreeFile.cpp:2669) print the first index in the last child's error message.
+
+Questions from 13a, for the user, one at a time:
+  1. E2: ClassCohesion doesn't find CHCP65.  LargeClass by size (33 at 80 members), ClassCohesion (7), or both?
+  2. ForwardingCluster is under the bar (4 of 15 narrowed): dropped, or a line of the LargeClass finding?
+  3. BoundaryCount: one real finding in the three repositories.  Dropped?
+  4. OptionalCollaborator: one finding, real.  Built to catch the next, or dropped?
+  5. LookupDowncast: 5 real and 4 weak of 16.  Review as it is, or narrowed (casts to two derived classes or more)?
+  6. RepeatedBranch narrowed loses 2 real findings to drop 8 tables: taken?
+  7. LongFunction: which threshold?  454 at 100 lines is a long list; 136 at 150, 47 at 200.
+  8. PlanReference: 472 comments to reword, many in classes' header comments: still all of them?
+  9. E9: the narrowings leave out 13 of 836 pairs.  Worth building?
+  10. SharedStringMacros: 5 pairs, 3 the emulator's.  Dropped (RepeatedBranch has CreateBoard)?
+  11. The two error messages above: fix them?
+
 Order (step 13 of "Order of work"):
-  a. Measure: a script counts each check's candidates over HCP65, HCP65-IDE and CommonLibraries, and 20 of each
+  a. DONE 2026-12-17 (above).  Measure: a script counts each check's candidates over HCP65, HCP65-IDE and CommonLibraries, and 20 of each
      are read; one under the bar is narrowed or dropped before it is built.
   b. The index's: BaseKnowsDerived, LookupDowncast, ClassFieldsMissing, PlanReference.
   c. The syntax tree's: RepeatedBranch, OptionalCollaborator, BoundaryCount, RepeatedValueSet widened, E9.
@@ -1220,7 +1279,7 @@ TestInspectionLib: code each check must flag and code like it that it must not),
   11. B2's 16 bit findings in the command (CCL work; SemanticLayerPlan, once in the way, finished 2026-12-06).
   12. B3, as question 2 is answered.
   13. Step 0c's checks (2026-12-17), in its order a to d: what a read of the HCP65 emulator found and the command
-      didn't.  Not started.
+      didn't.  13a (the measuring) done 2026-12-17; b to d wait for its questions.
 Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
 comes in as Review until it is precise enough to be a Warning.
 As plans of their own, not the command's (Step 0b S5's K6 and K7): differential testing of the compilers (Csmith,
