@@ -44,6 +44,7 @@
     <ClCompile Include="FacilityCopy.cpp" />
     <ClCompile Include="ClassCohesion.cpp" />
     <ClCompile Include="MemberPrefix.cpp" />
+    <ClCompile Include="NamingConvention.cpp" />
     <ClCompile Include="HouseCalls.cpp" />
     <ClCompile Include="SupersededCall.cpp" />
     <ClCompile Include="ObjectRules.cpp" />
@@ -126,6 +127,7 @@
     <ClInclude Include="FacilityCopy.h" />
     <ClInclude Include="ClassCohesion.h" />
     <ClInclude Include="MemberPrefix.h" />
+    <ClInclude Include="NamingConvention.h" />
     <ClInclude Include="HouseCalls.h" />
     <ClInclude Include="SupersededCall.h" />
     <ClInclude Include="ObjectRules.h" />

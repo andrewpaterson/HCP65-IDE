@@ -56,6 +56,7 @@ public:
 	EInspectionTier	GetTier(void) override;
 
 	static bool		ReadPrefix(const char* szName, CChars* pszDest);
+	static bool		ReadLowerPrefix(const char* szName, size uiStart, CChars* pszDest);
 	static bool		ReadDeclaration(const char* szLine, int32 iColumn, SMemberDeclaration* psDest);
 	static bool		GetPrimitiveLetters(SMemberDeclaration* psDeclaration, CArrayChars* paszDest);
 	static void		MakeForms(SMemberDeclaration* psDeclaration, CArrayChars* paszLetters, CArrayChars* paszDest);
@@ -70,7 +71,7 @@ protected:
 	bool				GetLetters(CCPPIndexSymbol* pcField, SMemberDeclaration* psDeclaration, CArrayChars* paszDest);
 	const char*			GetClassKey(CCPPIndexSymbol* pcClass);
 	static bool			IsCollectionClass(CCPPIndexSymbol* pcClass, const void* pvWith);
-	void				Report(CCPPIndexSymbol* pcField, SCPPIndexLocation* psPlace, SMemberDeclaration* psDeclaration, const char* szPrefix, const char* szForm);
+	void				Report(CCPPIndexSymbol* pcField, const char* szSubject, SCPPIndexLocation* psPlace, SMemberDeclaration* psDeclaration, const char* szMark, const char* szPrefix, const char* szForm);
 };
 
 

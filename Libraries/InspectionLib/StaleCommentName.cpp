@@ -24,6 +24,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPSymbol.h"
 #include "Analysis.h"
 #include "SourceLines.h"
+#include "NamingConvention.h"
 #include "StaleCommentName.h"
 
 
@@ -44,7 +45,7 @@ static bool IsCommentNameChar(char c)
 //////////////////////////////////////////////////////////////////////////
 static bool IsClassShaped(const char* szName, size uiLength)
 {
-	return (uiLength >= 4) && ((szName[0] == 'C') || (szName[0] == 'S') || (szName[0] == 'E')) && (szName[1] >= 'A') && (szName[1] <= 'Z') && (szName[2] >= 'a') && (szName[2] <= 'z');
+	return (uiLength >= 4) && CNamingConvention::IsTypeLetter(szName[0]) && (szName[1] >= 'A') && (szName[1] <= 'Z') && (szName[2] >= 'a') && (szName[2] <= 'z');
 }
 
 

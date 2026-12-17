@@ -165,6 +165,9 @@
     <ClCompile Include="TestByValueParameter.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestNamingConvention.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestPlanReference.cpp">
       <Filter>Source</Filter>
     </ClCompile>

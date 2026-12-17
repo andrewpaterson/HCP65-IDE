@@ -77,6 +77,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CInitKillMembers`] | A field inited and never killed, inited twice, or killed before a field given its address. |
 | [`CMemberNotInitialised`] | A field an Init never names. |
 | [`CByValueParameter`] | A `#!text CChars`, or a large struct, passed by value and never changed. |
+| [`CNamingConvention`] | A type's name or a parameter's prefix that doesn't follow the house's table. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CLayerViolation`] | Projects whose files #include each other's headers. |
@@ -1517,6 +1518,25 @@ changed is assigned, incremented, its address taken, a field of it assigned, or 
 read ([`CByValueParameter::IsChanged`]). The structs passed by value here are small (`#!text SIRReference`, one
 `#!text uint32`; `#!text SInt32Vec2`), so none has more than four fields. Measured 2026-12-17: 15, every one a
 `#!text CChars`: [`CString`]'s nine, [`CArrayChars`]'s `#!text Add`, [`CDiskFile`]'s `#!text Init` and the rest. Review.
+
+## NamingConvention
+
+The plan's step 8's names beyond members (Naturalize). Its table is read from the code, and the user settles it
+before it can be a Warning (the plan's S5, decision 8). [`CNamingConvention`] derives from [`CMemberPrefix`]: a
+class's name starts C, a struct's S and an enum's E, by the keyword its definition is written with
+([`CNamingConvention::GetTypeLetter`]), then a capital or a digit (`#!text S65C64Operand`). A parameter's prefix, its
+lower case letters before a capital ([`CMemberPrefix::ReadLowerPrefix`]), is one of the forms MemberPrefix gives its
+type, without the `#!text m`. Its declaration is read from the `(` or `,` before it, a reference read as the type it
+refers to. A parameter with no prefix (`#!text x`, `#!text index`) isn't looked at.
+
+Measured 2026-12-17 over the IDE's and the emulator's solutions. Types: 71 of 2,133 classes, 9 of 1,087 structs and 7
+of 420 enums differ; after digits were allowed, 41 findings. Most are BaseLib's value types named S but declared
+`#!text class` (`#!text SFloat32Vec3`, `#!text SInt32Vec2`, `#!text SQuaternion`); the rest are [`Ptr`],
+`#!text Weak`, `#!text Void`, `#!text TRISTATE` and two structs. Parameters: 2,825 of 82,126 with a prefix differ
+(3.4%). The largest groups: `#!text pc` written `#!text p` (894, all BaseLib's vector maths, `#!text SFloat32Vec3* pV`);
+`#!text ui` written `#!text i` (346, `#!text uint16` 201, `#!text uint32` 94); `#!text pui` written `#!text pv`
+(322, byte pointers); `#!text psz` written `#!text sz` (167); `#!text pv` written `#!text arg` (98, thread
+functions). Which of these the table allows is the user's to settle. Review.
 
 ## On a change's lines
 

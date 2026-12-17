@@ -120,7 +120,7 @@ void CMemberPrefix::InspectSymbol(CCPPIndexSymbol* pcField)
 			MakeForms(&sDeclaration, &aszLetters, &aszForms);
 			if ((aszForms.NumElements() > 0) && !aszForms.Contains(szPrefix.Text()))
 			{
-				Report(pcField, psPlace, &sDeclaration, szPrefix.Text(), aszForms.Get(0)->Text());
+				Report(pcField, pcField->mszKey.Text(), psPlace, &sDeclaration, "m", szPrefix.Text(), aszForms.Get(0)->Text());
 			}
 			aszForms.Kill();
 		}
@@ -140,20 +140,33 @@ void CMemberPrefix::InspectSymbol(CCPPIndexSymbol* pcField)
 //////////////////////////////////////////////////////////////////////////
 bool CMemberPrefix::ReadPrefix(const char* szName, CChars* pszDest)
 {
-	size	i;
-
 	if (szName[0] != 'm')
 	{
 		return false;
 	}
-	for (i = 1; islower((unsigned char)szName[i]); i++)
+	return ReadLowerPrefix(szName, 1, pszDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The lower case letters of szName from uiStart, before a capital, a digit
+// or _ ("pc" of pcFile from 0, of mpcFile from 1), put in pszDest; false
+// if there are none, or nothing of that kind follows (index).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMemberPrefix::ReadLowerPrefix(const char* szName, size uiStart, CChars* pszDest)
+{
+	size	i;
+
+	for (i = uiStart; islower((unsigned char)szName[i]); i++)
 	{
 	}
-	if ((i == 1) || !(isupper((unsigned char)szName[i]) || isdigit((unsigned char)szName[i]) || (szName[i] == '_')))
+	if ((i == uiStart) || !(isupper((unsigned char)szName[i]) || isdigit((unsigned char)szName[i]) || (szName[i] == '_')))
 	{
 		return false;
 	}
-	pszDest->Init(szName, 1, i);
+	pszDest->Init(szName, uiStart, i);
 	return true;
 }
 
@@ -625,17 +638,18 @@ bool CMemberPrefix::IsHouseClassName(const char* szKey)
 //////////////////////////////////////////////////////////////////////////
 //
 // The finding at pcField's declaration, naming the prefix szForm its type
-// gives.
+// gives; szSubject names pcField, and szMark is what goes before the
+// prefix ("m" for a member).
 //
 //////////////////////////////////////////////////////////////////////////
-void CMemberPrefix::Report(CCPPIndexSymbol* pcField, SCPPIndexLocation* psPlace, SMemberDeclaration* psDeclaration, const char* szPrefix, const char* szForm)
+void CMemberPrefix::Report(CCPPIndexSymbol* pcField, const char* szSubject, SCPPIndexLocation* psPlace, SMemberDeclaration* psDeclaration, const char* szMark, const char* szPrefix, const char* szForm)
 {
 	CChars		szMessage;
 	const char*	szName;
 	int			i;
 
 	szName = CAnalysis::GetLocalName(pcField);
-	szMessage.Init(pcField->mszKey);
+	szMessage.Init(szSubject);
 	szMessage.Append("'s type is ");
 	if (psDeclaration->bUnsigned)
 	{
@@ -647,7 +661,7 @@ void CMemberPrefix::Report(CCPPIndexSymbol* pcField, SCPPIndexLocation* psPlace,
 	{
 		szMessage.Append("[]");
 	}
-	szMessage.AppendList(", so its prefix is ", szForm, ", not ", szPrefix, ".  Rename it m", szForm, &szName[1 + strlen(szPrefix)], ".", NULL);
+	szMessage.AppendList(", so its prefix is ", szForm, ", not ", szPrefix, ".  Rename it ", szMark, szForm, &szName[strlen(szMark) + strlen(szPrefix)], ".", NULL);
 	mpcAnalysis->AddPlaceFinding(this, psPlace, szMessage.Text());
 	szMessage.Kill();
 }
