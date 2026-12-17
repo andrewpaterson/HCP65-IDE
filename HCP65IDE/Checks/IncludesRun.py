@@ -37,7 +37,7 @@ import argparse, collections, concurrent.futures, glob, html, json, os, re, shle
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
-REPOSITORIES = ['CommonLibraries', 'HCP65', 'HCP65-IDE', 'LogiCim', 'HCP65-Sculpt', 'SFT']
+REPOSITORIES = ['CommonLibraries', 'HCP65', 'HCP65-IDE', 'LogiCim', 'HCP65-Sculpt', 'SFT65']
 JOBS = 12
 #The solutions the workspace opens, from a tree's folder: the IDE's first, the startup solution.
 SOLUTIONS = ['HCP65-IDE/HCP65IDE/HCP65IDE.sln', 'CommonLibraries/Tests/*/*.sln', 'CommonLibraries/Tools/*/*.sln',
@@ -46,7 +46,7 @@ SOLUTIONS = ['HCP65-IDE/HCP65IDE/HCP65IDE.sln', 'CommonLibraries/Tests/*/*.sln',
 			 'HCP65/Tests/TestLibc65/TestLibc65.sln', 'HCP65/Tests/TestCppCompiler65Lib/TestCppCompiler65Lib.sln',
 			 'HCP65/Tests/TestEmulatorDebugLib/TestEmulatorDebugLib.sln', 'LogiCim/LogiCim/LogiCim.sln', 'LogiCim/Tests/*/*.sln',
 			 'HCP65-Sculpt/HCP65Sculpt/HCP65Sculpt.sln', 'HCP65-Sculpt/Tests/TestSculptLib/TestSculptLib.sln',
-			 'SFT/SFT-Emulator/SFTEmulator.sln']
+			 'SFT65/SFT-Emulator/SFTEmulator.sln']
 #The native CMake projects built, from a tree's folder (the 65 suites build their native parts only).
 PROJECTS = ['CommonLibraries/Tests/TestBaseLib', 'CommonLibraries/Tests/TestCppCompilerLib',
 			'CommonLibraries/Tests/TestEmulatorLib',
@@ -66,7 +66,7 @@ PROJECTS = ['CommonLibraries/Tests/TestBaseLib', 'CommonLibraries/Tests/TestCppC
 			'HCP65/HCP65-Emulator/HCP65Emulator', 'HCP65/HCP65-Emulator/TestHCP65Lib', 'HCP65/HCP65-Tester',
 			'HCP65/Tests/TestAssembler65Lib', 'HCP65/Tests/TestLibc65', 'HCP65/X65C64-Emulator/X65C64Emulator',
 			'LogiCim/LogiCim', 'LogiCim/Tests/TestKicadImporterLib', 'LogiCim/Tests/TestLogicimLib',
-			'SFT/SFT-Emulator/SFTEmulator', 'SFT/SFT-Emulator/TestSFTLib']
+			'SFT65/SFT-Emulator/SFTEmulator', 'SFT65/SFT-Emulator/TestSFTLib']
 INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"')
 
 
