@@ -745,13 +745,6 @@ Order (step 13 of "Order of work"):
      arithmetic cases, Init then one operator call each, which c read as its comparisons) and the debug server's
      motion cases, both differing only in the function called.  Building it found that a run of separate ifs was
      compared from the last statement gathered; each body's tokens are now copied as it is added.
-  g. Follow-ups to f, ruled 2026-12-17 (not built yet):
-    g1. TestLib's typed asserts (247 DuplicatedCode findings since f4): their shared body written once, a template or
-        a helper taking what differs, the typed Assert functions kept as thin wrappers; every suite run after.
-    g2. f7's rule kept as built: CalcOperator's arithmetic cases and the debug server's motion cases stay out.
-    g3. PlanReference also finds a plan named without ".txt" (only plans that exist, followed by a step, question or
-        item word) and citations in test files; measured before any are reworded.
-    g4. HCP65User.h's 4 citations (13e) reworded once that file has no other session's uncommitted changes.
     f1. RepeatedExpression leaves out a single call whose arguments are only variables (10 of 881, all false); one
         that passes constants again is still reported.
     f2. Analyse made deterministic with threads: find what depends on the threads' order and fix it.
@@ -761,6 +754,13 @@ Order (step 13 of "Order of work"):
     f5. EndsWithIDEPath and IsSameWorkspaceFile's path fold merged by hand into one helper.
     f6. Design pages keep their plan citations as their decisions' record: PlanReference skips Markdown pages.
     f7. RepeatedBranch leaves out a run whose branches differ only in the function each calls (W65C816Meta's 2).
+  g. Follow-ups to f, ruled 2026-12-17 (not built yet):
+    g1. TestLib's typed asserts (247 DuplicatedCode findings since f4): their shared body written once, a template or
+        a helper taking what differs, the typed Assert functions kept as thin wrappers; every suite run after.
+    g2. f7's rule kept as built: CalcOperator's arithmetic cases and the debug server's motion cases stay out.
+    g3. PlanReference also finds a plan named without ".txt" (only plans that exist, followed by a step, question or
+        item word) and citations in test files; measured before any are reworded.
+    g4. HCP65User.h's 4 citations (13e) reworded once that file has no other session's uncommitted changes.
 
 
 What the IDE has already (checked 2026-11-29; corrected 2026-12-07, Step 0's S6)
