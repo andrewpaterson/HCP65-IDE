@@ -78,7 +78,8 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CInitKillMembers`] | A field inited and never killed, inited twice, or killed before a field given its address. |
 | [`CMemberNotInitialised`] | A field an Init never names. |
 | [`CByValueParameter`] | A `#!text CChars`, or a large struct, passed by value and never changed. |
-| [`CNamingConvention`] | A type's name or a parameter's prefix that doesn't follow the house's table. |
+| [`CNamingConvention`] | A type's name that doesn't follow the house's table. |
+| [`CParameterPrefix`] | A parameter's prefix that doesn't follow its type. |
 | [`CCoChange`], [`CChangeHistory`] | Functions the history changed together that don't call each other; the functions each commit changed. |
 | [`CFeatureEnvy`] | A member function using more of another object's fields than its own class's. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
@@ -100,7 +101,9 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 What is analysed is the open solutions' files under the repository the first solution is in, or under its folder if
 it isn't in a repository (question 11, 2026-12-07).  On the command line `-root` can name another folder.  The index
 is the code model's, in the chosen build configuration only (question 6).  A finding's file must be under the root,
-so system headers and other repositories' code are left out.  [`CAnalysis::IsAnalysed`] takes `/` and `\` as the same
+so system headers and other repositories' code are left out, and not in a `#!text ThirdParty` folder
+([`CAnalysis::IsThirdParty`], ruled 2026-12-17: UnusedField found 1,908 and UnusedEnumerator 106 there, in code the
+house doesn't change); [`CAnalysis::AddFinding`] drops both.  [`CAnalysis::IsAnalysed`] takes `/` and `\` as the same
 separator: on Windows the index's files have `\` and a repository's root `/`.
 
 Each check adds its findings.  They are sorted by file, line, column and check, because the index's order differs
@@ -1522,24 +1525,32 @@ read ([`CByValueParameter::IsChanged`]). The structs passed by value here are sm
 `#!text uint32`; `#!text SInt32Vec2`), so none has more than four fields. Measured 2026-12-17: 15, every one a
 `#!text CChars`: [`CString`]'s nine, [`CArrayChars`]'s `#!text Add`, [`CDiskFile`]'s `#!text Init` and the rest. Review.
 
-## NamingConvention
+## NamingConvention and ParameterPrefix
 
-The plan's step 8's names beyond members (Naturalize). Its table is read from the code, and the user settles it
-before it can be a Warning (the plan's S5, decision 8). [`CNamingConvention`] derives from [`CMemberPrefix`]: a
+The plan's step 8's names beyond members (Naturalize). The table was read from the code, then confirmed by the user
+group by group (2026-12-17, the plan's S5, decision 8). [`CNamingConvention`] derives from [`CMemberPrefix`]: a
 class's name starts C, a struct's S and an enum's E, by the keyword its definition is written with
-([`CNamingConvention::GetTypeLetter`]), then a capital or a digit (`#!text S65C64Operand`). A parameter's prefix, its
-lower case letters before a capital ([`CMemberPrefix::ReadLowerPrefix`]), is one of the forms MemberPrefix gives its
-type, without the `#!text m`. Its declaration is read from the `(` or `,` before it, a reference read as the type it
-refers to. A parameter with no prefix (`#!text x`, `#!text index`) isn't looked at.
+([`CNamingConvention::GetTypeLetter`]), then a capital or a digit (`#!text S65C64Operand`). A value class may be named
+S though declared `#!text class` ([`CMemberPrefix::IsValueClass`]: it, every class it derives from and every class
+derived from it named S, as BaseLib's `#!text SFloat32Vec3` from `#!text SVec3<float32, float64>`), and its prefix
+is then `#!text s`. A type is reported where it is defined, so a `//noinspection` goes there. A Warning.
+
+[`CParameterPrefix`] is the parameters' half, a check of its own as the two have different tiers: a parameter's prefix,
+its lower case letters before a capital ([`CMemberPrefix::ReadLowerPrefix`]), is one of the forms MemberPrefix gives
+its type, without the `#!text m`. Its declaration is read from the `(` or `,` before it, a reference read as the type
+it refers to. A parameter with no prefix (`#!text x`, `#!text index`) isn't looked at. Review until its findings are
+renamed, then a Warning.
 
 Measured 2026-12-17 over the IDE's and the emulator's solutions. Types: 71 of 2,133 classes, 9 of 1,087 structs and 7
-of 420 enums differ; after digits were allowed, 41 findings. Most are BaseLib's value types named S but declared
-`#!text class` (`#!text SFloat32Vec3`, `#!text SInt32Vec2`, `#!text SQuaternion`); the rest are [`Ptr`],
-`#!text Weak`, `#!text Void`, `#!text TRISTATE` and two structs. Parameters: 2,825 of 82,126 with a prefix differ
-(3.4%). The largest groups: `#!text pc` written `#!text p` (894, all BaseLib's vector maths, `#!text SFloat32Vec3* pV`);
-`#!text ui` written `#!text i` (346, `#!text uint16` 201, `#!text uint32` 94); `#!text pui` written `#!text pv`
-(322, byte pointers); `#!text psz` written `#!text sz` (167); `#!text pv` written `#!text arg` (98, thread
-functions). Which of these the table allows is the user's to settle. Review.
+of 420 enums differed; after digits were allowed, 41 findings. 33 were BaseLib's value types (ruled allowed); then
+[`Ptr`], `#!text Weak` and `#!text Void`, the object system's names, kept with a `//noinspection` saying why;
+`#!text TRISTATE`; `#!text timsort` and `#!text timsort_run`, renamed `#!text STimSort` and `#!text STimSortRun` in an anonymous
+namespace (the file is compiled twice with different fields, which broke the one definition rule: GCC's `-Wodr`
+warning); `#!text CCornerEdgesMap` and `#!text TCoprocPointer`, renamed [`SCornerEdgesMap`] and [`CCoprocPointer`].
+Parameters: 2,825 of 82,126 with a prefix differ (3.4%), each group ruled as the table has it: `#!text p` for a
+pointer to a value class is `#!text ps` (894, BaseLib's vector maths' `#!text pV`); `#!text i` for an unsigned type is
+`#!text ui` (346); `#!text pv` for a byte pointer is `#!text pui` (322); `#!text sz` for a [`CChars`] pointer is
+`#!text psz` (167); `#!text arg` for a `#!text void*` is `#!text pv` (98).
 
 ## CoChange
 

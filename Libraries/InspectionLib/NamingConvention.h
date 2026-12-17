@@ -25,18 +25,15 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//The house's names beyond members (the plan's B1, Naturalize), its table read from the code: a class's name starts C,
-//a struct's S and an enum's E, then a capital; a parameter's prefix follows its type as a member's does
-//(MemberPrefix's forms, without the m): pc a pointer to a class, ps to a struct, sz text, i an int.  A parameter
-//whose name has no prefix (x, i, index) isn't looked at.  Review until the user settles the table (the plan's S5,
-//decision 8: mined rules are shown first).
+//The house's type names (the plan's B1, Naturalize), its table read from the code and confirmed by the user
+//(2026-12-17): a class's name starts C, a struct's S and an enum's E, then a capital or a digit; a value class may be
+//named S (IsValueClass).  A Warning.  Parameters' prefixes are ParameterPrefix's.
 class CNamingConvention : public CMemberPrefix
 {
 public:
 	const char*		GetName(void) override;
 	EInspectionTier	GetTier(void) override;
 
-	static int32	FindParameterStart(const char* szLine, int32 iColumn);
 	static char		GetTypeLetter(ECPPSymbolKind eKind, const char* szClassKey);
 	static bool		IsTypeLetter(char c);
 
@@ -44,7 +41,6 @@ protected:
 	bool			IsInspectedKind(ECPPSymbolKind eKind) override;
 	void			InspectSymbol(CCPPIndexSymbol* pcSymbol) override;
 	void			InspectType(CCPPIndexSymbol* pcType, SCPPIndexLocation* psPlace);
-	void			InspectParameter(CCPPIndexSymbol* pcParameter, SCPPIndexLocation* psPlace);
 };
 
 

@@ -82,6 +82,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MemberNotInitialised.h"
 #include "ByValueParameter.h"
 #include "NamingConvention.h"
+#include "ParameterPrefix.h"
 #include "CoChange.h"
 #include "FeatureEnvy.h"
 #include "PlanReference.h"
@@ -206,7 +207,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[69];
+	CInspection*	apcInspections[70];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -278,7 +279,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[66] = NewMalloc<CNamingConvention>();
 	apcInspections[67] = NewMalloc<CCoChange>();
 	apcInspections[68] = NewMalloc<CFeatureEnvy>();
-	for (i = 0; i < 69; i++)
+	apcInspections[69] = NewMalloc<CParameterPrefix>();
+	for (i = 0; i < 70; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -806,18 +808,30 @@ bool CAnalysis::IsAnalysed(const char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether szFileName is in a ThirdParty folder: code the house didn't
+// write and doesn't change, read for what it declares but never reported.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsThirdParty(const char* szFileName)
+{
+	return HasPathPart(szFileName, "ThirdParty", true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A finding of pcInspection at a place (from 0), if its file is under
 // the root.  eFix is the refactoring that does what the message says to,
 // to the symbol with the key szSymbol (several keys: a line each) and its
 // parameter iParameter, from 0.  Returns it, NULL if its file isn't
-// analysed.
+// analysed or is third-party code (IsThirdParty).
 //
 //////////////////////////////////////////////////////////////////////////
 SInspectionFinding* CAnalysis::AddFinding(CInspection* pcInspection, const char* szFileName, int32 iLine, int32 iColumn, const char* szMessage, EInspectionFix eFix, const char* szSymbol, int32 iParameter)
 {
 	SInspectionFinding*	psFinding;
 
-	if (!IsAnalysed(szFileName))
+	if (!IsAnalysed(szFileName) || IsThirdParty(szFileName))
 	{
 		return NULL;
 	}

@@ -60,6 +60,7 @@ void TestObjectRules(void);
 void TestInitKillMembers(void);
 void TestByValueParameter(void);
 void TestNamingConvention(void);
+void TestParameterPrefix(void);
 void TestCoChange(void);
 void TestFeatureEnvy(void);
 void TestPlanReference(void);
@@ -140,6 +141,7 @@ int __cdecl main(void)
 	TestInitKillMembers();
 	TestByValueParameter();
 	TestNamingConvention();
+	TestParameterPrefix();
 	TestCoChange();
 	TestFeatureEnvy();
 	TestPlanReference();

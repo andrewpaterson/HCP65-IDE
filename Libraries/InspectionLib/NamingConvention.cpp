@@ -42,40 +42,37 @@ const char* CNamingConvention::GetName(void)
 //////////////////////////////////////////////////////////////////////////
 EInspectionTier CNamingConvention::GetTier(void)
 {
-	return IT_Review;
+	return IT_Warning;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Classes, enums and parameters.
+// Classes and enums.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CNamingConvention::IsInspectedKind(ECPPSymbolKind eKind)
 {
-	return IsCPPClassKind(eKind) || (eKind == CPPSK_Enum) || (eKind == CPPSK_Parameter);
+	return IsCPPClassKind(eKind) || (eKind == CPPSK_Enum);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pcSymbol at its declaration in the analysed code, not a third party's.
+// pcSymbol at its definition in the analysed code, else its declaration:
+// a name is fixed (or kept, saying why) where the type is written.
 //
 //////////////////////////////////////////////////////////////////////////
 void CNamingConvention::InspectSymbol(CCPPIndexSymbol* pcSymbol)
 {
 	SCPPIndexLocation*	psPlace;
 
-	psPlace = mpcAnalysis->GetAnalysedDeclaredPlace(pcSymbol);
-	if ((psPlace == NULL) || CAnalysis::HasPathPart(mpcIndex->GetFileName(psPlace->uiFile), "ThirdParty", true))
+	psPlace = pcSymbol->GetDefinition();
+	if ((psPlace == NULL) || !mpcAnalysis->IsAnalysed(mpcIndex->GetFileName(psPlace->uiFile)))
 	{
-		return;
+		psPlace = mpcAnalysis->GetAnalysedDeclaredPlace(pcSymbol);
 	}
-	if (pcSymbol->meKind == CPPSK_Parameter)
-	{
-		InspectParameter(pcSymbol, psPlace);
-	}
-	else
+	if (psPlace != NULL)
 	{
 		InspectType(pcSymbol, psPlace);
 	}
@@ -121,7 +118,8 @@ bool CNamingConvention::IsTypeLetter(char c)
 //////////////////////////////////////////////////////////////////////////
 //
 // A class's, a struct's or an enum's name against its letter, then a
-// capital or a digit (S65C64Operand).
+// capital or a digit (S65C64Operand); a value class may be named S
+// (IsValueClass).
 //
 //////////////////////////////////////////////////////////////////////////
 void CNamingConvention::InspectType(CCPPIndexSymbol* pcType, SCPPIndexLocation* psPlace)
@@ -134,7 +132,7 @@ void CNamingConvention::InspectType(CCPPIndexSymbol* pcType, SCPPIndexLocation* 
 	szName = CAnalysis::GetLocalName(pcType);
 	szKind = (pcType->meKind == CPPSK_Enum) ? "enum" : GetClassKey(pcType);
 	cLetter = GetTypeLetter(pcType->meKind, szKind);
-	if ((cLetter == '\0') || !isalpha((unsigned char)szName[0]) || ((szName[0] == cLetter) && (isupper((unsigned char)szName[1]) || isdigit((unsigned char)szName[1]))))
+	if ((cLetter == '\0') || !isalpha((unsigned char)szName[0]) || ((szName[0] == cLetter) && (isupper((unsigned char)szName[1]) || isdigit((unsigned char)szName[1]))) || IsValueClass(pcType))
 	{
 		return;
 	}
@@ -151,85 +149,5 @@ void CNamingConvention::InspectType(CCPPIndexSymbol* pcType, SCPPIndexLocation* 
 	szMessage.AppendList(&szName[1], ".", NULL);
 	mpcAnalysis->AddPlaceFinding(this, psPlace, szMessage.Text());
 	szMessage.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A parameter's prefix against the forms its type gives, read from its
-// declaration's own text (from the ( or , before it).
-//
-//////////////////////////////////////////////////////////////////////////
-void CNamingConvention::InspectParameter(CCPPIndexSymbol* pcParameter, SCPPIndexLocation* psPlace)
-{
-	SMemberDeclaration	sDeclaration;
-	CArrayChars			aszLetters;
-	CArrayChars			aszForms;
-	CChars				szPrefix;
-	CChars				szText;
-	CChars				szSubject;
-	const char*			szLine;
-	int32				iStart;
-
-	szLine = mcLines.GetPlaceLine(mpcIndex, psPlace);
-	if ((szLine == NULL) || (psPlace->iColumn <= 0) || ((size)psPlace->iColumn > strlen(szLine)) || !ReadLowerPrefix(CAnalysis::GetLocalName(pcParameter), 0, &szPrefix))
-	{
-		return;
-	}
-	iStart = FindParameterStart(szLine, psPlace->iColumn);
-	szText.Init(szLine, (size)iStart, (size)psPlace->iColumn);
-	szText.Replace('&', ' ');
-	if (ReadDeclaration(szText.Text(), psPlace->iColumn - iStart, &sDeclaration))
-	{
-		aszLetters.Init();
-		if (GetLetters(pcParameter, &sDeclaration, &aszLetters))
-		{
-			aszForms.Init();
-			MakeForms(&sDeclaration, &aszLetters, &aszForms);
-			if ((aszForms.NumElements() > 0) && !aszForms.Contains(szPrefix.Text()))
-			{
-				szSubject.Init("Parameter ");
-				szSubject.Append(CAnalysis::GetLocalName(pcParameter));
-				Report(pcParameter, szSubject.Text(), psPlace, &sDeclaration, "", szPrefix.Text(), aszForms.Get(0)->Text());
-				szSubject.Kill();
-			}
-			aszForms.Kill();
-		}
-		aszLetters.Kill();
-		sDeclaration.szType.Kill();
-	}
-	szText.Kill();
-	szPrefix.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Where the parameter whose name is at iColumn of szLine starts: after
-// the ( or , before it, outside < >; 0 if the line has neither.
-//
-//////////////////////////////////////////////////////////////////////////
-int32 CNamingConvention::FindParameterStart(const char* szLine, int32 iColumn)
-{
-	int32	i;
-	int		iDepth;
-
-	iDepth = 0;
-	for (i = iColumn - 1; i >= 0; i--)
-	{
-		if (szLine[i] == '>')
-		{
-			iDepth++;
-		}
-		else if (szLine[i] == '<')
-		{
-			iDepth--;
-		}
-		else if ((iDepth == 0) && ((szLine[i] == '(') || (szLine[i] == ',')))
-		{
-			return i + 1;
-		}
-	}
-	return 0;
 }
 

@@ -126,6 +126,7 @@
     <ClCompile Include="TestInitKillMembers.cpp" />
     <ClCompile Include="TestByValueParameter.cpp" />
     <ClCompile Include="TestNamingConvention.cpp" />
+    <ClCompile Include="TestParameterPrefix.cpp" />
     <ClCompile Include="TestPlanReference.cpp" />
     <ClCompile Include="TestLookupDowncast.cpp" />
     <ClCompile Include="TestBaseKnowsDerived.cpp" />

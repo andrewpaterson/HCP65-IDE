@@ -20,15 +20,16 @@ along with Codaphela TestInspectionLib.  If not, see <http://www.gnu.org/license
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Chars.h"
 #include "TestLib/Assert.h"
-#include "InspectionLib/NamingConvention.h"
 #include "IndexText.h"
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // A class not named C, a struct named C and an enum not named E are
-// reported, and parameters whose prefix isn't their type's; not those
-// that follow it, nor a parameter with no prefix.
+// reported, as Warnings; not those that follow it, nor a value class:
+// one named S whose bases and derived classes are all named S (a template
+// too).  An S-named class with a base or a derived class named C isn't a
+// value class.  A type is reported where it is defined, not declared.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNamingConventionFound(void)
@@ -38,7 +39,6 @@ void TestNamingConventionFound(void)
 
 	cText.Init(NULL, "NamingConvention");
 	cText.AddWritten("Output/NamingConvention/A.cpp", "\
-class CChars {};\n\
 class CGood {};\n\
 class Bad {};\n\
 struct SGood {};\n\
@@ -46,44 +46,26 @@ struct S65Good {};\n\
 struct CWrong {};\n\
 enum EGood { EG_One };\n\
 enum Colour { C_Red };\n\
-void Go(CGood* pcGood, CGood* pszWrong, int iCount, int bWrong, const char* szText, CChars& szName, int x)\n\
-{\n\
-}\n");
+class SValue { public: float x; };\n\
+class SDerived : public CGood {};\n\
+class Late;\n\
+template<class T> class SVec { public: T x; };\n\
+class SVecF : public SVec<float> {};\n\
+class SBase {};\n\
+class CFromS : public SBase {};\n\
+class Late {};\n");
 
 	AssertString("\
-Output/NamingConvention/A.cpp:3:7: note: [NamingConvention] Bad is a class, so its name starts C and a capital or a digit.  Rename it CBad.\n\
-Output/NamingConvention/A.cpp:6:8: note: [NamingConvention] CWrong is a struct, so its name starts S and a capital or a digit.  Rename it SWrong.\n\
-Output/NamingConvention/A.cpp:8:6: note: [NamingConvention] Colour is an enum, so its name starts E and a capital or a digit.  Rename it EColour.\n\
-Output/NamingConvention/A.cpp:9:31: note: [NamingConvention] Parameter pszWrong's type is CGood*, so its prefix is pc, not psz.  Rename it pcWrong.\n\
-Output/NamingConvention/A.cpp:9:57: note: [NamingConvention] Parameter bWrong's type is int, so its prefix is i, not b.  Rename it iWrong.\n\
-Analysed 1 files: 0 warnings, 5 for review, 0 suppressed.\n\
-  NamingConvention (review): 5\n", cText.Run(&sz));
+Output/NamingConvention/A.cpp:2:7: warning: [NamingConvention] Bad is a class, so its name starts C and a capital or a digit.  Rename it CBad.\n\
+Output/NamingConvention/A.cpp:5:8: warning: [NamingConvention] CWrong is a struct, so its name starts S and a capital or a digit.  Rename it SWrong.\n\
+Output/NamingConvention/A.cpp:7:6: warning: [NamingConvention] Colour is an enum, so its name starts E and a capital or a digit.  Rename it EColour.\n\
+Output/NamingConvention/A.cpp:9:7: warning: [NamingConvention] SDerived is a class, so its name starts C and a capital or a digit.  Rename it CDerived.\n\
+Output/NamingConvention/A.cpp:13:7: warning: [NamingConvention] SBase is a class, so its name starts C and a capital or a digit.  Rename it CBase.\n\
+Output/NamingConvention/A.cpp:15:7: warning: [NamingConvention] Late is a class, so its name starts C and a capital or a digit.  Rename it CLate.\n\
+Analysed 1 files: 6 warnings, 0 for review, 0 suppressed.\n\
+  NamingConvention (warning): 6\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A parameter's prefix is its lower case letters before a capital; where
-// a parameter starts is after the ( or , before it, outside < >.
-//
-//////////////////////////////////////////////////////////////////////////
-void TestNamingConventionReading(void)
-{
-	CChars	szPrefix;
-
-	AssertTrue(CNamingConvention::ReadLowerPrefix("pcFile", 0, &szPrefix));
-	AssertString("pc", szPrefix.Text());
-	szPrefix.Kill();
-	AssertTrue(CNamingConvention::ReadLowerPrefix("mpcFile", 1, &szPrefix));
-	AssertString("pc", szPrefix.Text());
-	szPrefix.Kill();
-	AssertFalse(CNamingConvention::ReadLowerPrefix("index", 0, &szPrefix));
-	AssertFalse(CNamingConvention::ReadLowerPrefix("Name", 0, &szPrefix));
-	AssertInt(15, CNamingConvention::FindParameterStart("void Go(int iA, CMap<int, int>* pcMap)", 32));
-	AssertInt(8, CNamingConvention::FindParameterStart("void Go(int iA, CMap<int, int>* pcMap)", 12));
-	AssertInt(0, CNamingConvention::FindParameterStart("	int iA", 6));
 }
 
 
@@ -96,7 +78,6 @@ void TestNamingConvention(void)
 	BeginTests();
 
 	TestNamingConventionFound();
-	TestNamingConventionReading();
 
 	TestStatistics();
 }

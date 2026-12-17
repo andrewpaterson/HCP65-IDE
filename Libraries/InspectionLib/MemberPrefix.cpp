@@ -51,6 +51,8 @@ static const char* gaszMemberPrefixUint64Types[] = {"uint64", "uint64_t", NULL};
 static const char* gaszMemberPrefixSizeTypes[] = {"size", "lsize", "size_t", NULL};
 static const char* gaszMemberPrefixIntTypes[] = {"int", "short", "long", "short int", "long int", "int8", "int16", "int32", "int8_t", "int16_t", "int32_t", "ptrdiff_t", "intptr_t", NULL};
 static const char* gaszMemberPrefixUintTypes[] = {"uint", "uint8", "uint16", "uint32", "uint8_t", "uint16_t", "uint32_t", "uintptr_t", NULL};
+//BaseLib's classes that hold one integer and are read as it: i, as an int's (the user, 2026-12-17).
+static const char* gaszMemberPrefixIntClasses[] = {"CAtomicInt", NULL};
 static const char* gaszMemberPrefixFloatTypes[] = {"float", "double", "long double", "float32", "float64", NULL};
 
 
@@ -102,7 +104,7 @@ void CMemberPrefix::InspectSymbol(CCPPIndexSymbol* pcField)
 	CArrayChars			aszForms;
 
 	psPlace = mpcAnalysis->GetAnalysedDeclaredPlace(pcField);
-	if ((psPlace == NULL) || !IsHouseClassName(pcField->mszKey.Text()) || CAnalysis::HasPathPart(mpcIndex->GetFileName(psPlace->uiFile), "ThirdParty", true))
+	if ((psPlace == NULL) || !IsHouseClassName(pcField->mszKey.Text()))
 	{
 		return;
 	}
@@ -401,6 +403,11 @@ bool CMemberPrefix::GetLetters(CCPPIndexSymbol* pcField, SMemberDeclaration* psD
 		paszDest->Add("p");
 		bLetters = true;
 	}
+	else if (IsStringInList(szLocal, gaszMemberPrefixIntClasses))
+	{
+		paszDest->Add("i");
+		bLetters = true;
+	}
 	else if (!IsCollectionName(szLocal) && IsTextClassName(szLocal))
 	{
 		paszDest->AddList("sz", "c", NULL);
@@ -417,7 +424,11 @@ bool CMemberPrefix::GetLetters(CCPPIndexSymbol* pcField, SMemberDeclaration* psD
 		else if ((pcType != NULL) && IsCPPClassKind(pcType->meKind) && !mpcIndex->AnyBase(pcType, IsCollectionClass, NULL))
 		{
 			szKeyWord = GetClassKey(pcType);
-			if (StringCompare(szKeyWord, "union") == 0)
+			if (IsValueClass(pcType))
+			{
+				paszDest->Add("s");
+			}
+			else if (StringCompare(szKeyWord, "union") == 0)
 			{
 				paszDest->Add("u");
 			}
@@ -508,6 +519,58 @@ void CMemberPrefix::AddForm(CChars* pszForm, CArrayChars* paszDest)
 		paszDest->Add(pszForm->Text());
 	}
 	pszForm->Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcClass's name is S and a capital or a digit.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMemberPrefix::IsSNamed(CCPPIndexSymbol* pcClass, const void* pvWith)
+{
+	const char*	szName;
+
+	szName = CAnalysis::GetLocalName(pcClass);
+	return (szName[0] == 'S') && (isupper((unsigned char)szName[1]) || isdigit((unsigned char)szName[1]));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcClass isn't named S and a capital or a digit (AnyBase's test).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMemberPrefix::IsNotSNamed(CCPPIndexSymbol* pcClass, const void* pvWith)
+{
+	return !IsSNamed(pcClass, pvWith);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcClass is a value class: it, every class it derives from and
+// every class derived from it named S and a capital or a digit (BaseLib's
+// SFloat32Vec3, declared class, from SVec3<float32, float64>).  Its name
+// is allowed and its prefix is s, as a struct's (the user, 2026-12-17).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMemberPrefix::IsValueClass(CCPPIndexSymbol* pcClass)
+{
+	size	i;
+
+	if (!IsCPPClassKind(pcClass->meKind) || mpcIndex->AnyBase(pcClass, IsNotSNamed, NULL))
+	{
+		return false;
+	}
+	for (i = 0; i < pcClass->maiDerived.NumElements(); i++)
+	{
+		if (!IsSNamed(mpcIndex->GetSymbol((size)pcClass->maiDerived.GetValue(i)), NULL))
+		{
+			return false;
+		}
+	}
+	return true;
 }
 
 

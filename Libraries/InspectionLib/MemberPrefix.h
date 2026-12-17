@@ -71,6 +71,9 @@ protected:
 	bool				GetLetters(CCPPIndexSymbol* pcField, SMemberDeclaration* psDeclaration, CArrayChars* paszDest);
 	const char*			GetClassKey(CCPPIndexSymbol* pcClass);
 	static bool			IsCollectionClass(CCPPIndexSymbol* pcClass, const void* pvWith);
+	static bool			IsSNamed(CCPPIndexSymbol* pcClass, const void* pvWith);
+	static bool			IsNotSNamed(CCPPIndexSymbol* pcClass, const void* pvWith);
+	bool				IsValueClass(CCPPIndexSymbol* pcClass);
 	void				Report(CCPPIndexSymbol* pcField, const char* szSubject, SCPPIndexLocation* psPlace, SMemberDeclaration* psDeclaration, const char* szMark, const char* szPrefix, const char* szForm);
 };
 

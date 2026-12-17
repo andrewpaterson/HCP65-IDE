@@ -52,6 +52,8 @@ class CChars {};\n\
 class CLargeChars {};\n\
 typedef unsigned char uint8;\n\
 union UValue { int i; float f; };\n\
+class CAtomicInt { public: int miValue; };\n\
+class SValue { public: float x; };\n\
 class CThing\n\
 {\n\
 public:\n\
@@ -94,6 +96,10 @@ public:\n\
 	size*		mpauiCounts;\n\
 	uint8*		mszUTF8;\n\
 	CLargeChars	mszLarge;\n\
+	CAtomicInt	miCount;\n\
+	CAtomicInt	mcCount;\n\
+	SValue		msValue;\n\
+	SValue		mcValue2;\n\
 };\n\
 struct VkThing\n\
 {\n\
@@ -101,18 +107,20 @@ struct VkThing\n\
 };\n");
 
 	AssertString("\
-Output/MemberPrefix/A.cpp:18:10: note: [MemberPrefix] CThing::miBad's type is uint32, so its prefix is ui, not i.  Rename it muiBad.\n\
-Output/MemberPrefix/A.cpp:21:8: note: [MemberPrefix] CThing::miFlag's type is bool, so its prefix is b, not i.  Rename it mbFlag.\n\
-Output/MemberPrefix/A.cpp:25:7: note: [MemberPrefix] CThing::mcB's type is SB, so its prefix is s, not c.  Rename it msB.\n\
-Output/MemberPrefix/A.cpp:27:8: note: [MemberPrefix] CThing::mpA's type is CA*, so its prefix is pc, not p.  Rename it mpcA.\n\
-Output/MemberPrefix/A.cpp:30:7: note: [MemberPrefix] CThing::miC's type is EC, so its prefix is e, not i.  Rename it meC.\n\
-Output/MemberPrefix/A.cpp:33:9: note: [MemberPrefix] CThing::mpcText's type is char*, so its prefix is sz, not pc.  Rename it mszText.\n\
-Output/MemberPrefix/A.cpp:43:11: note: [MemberPrefix] CThing::miU's type is unsigned int, so its prefix is ui, not i.  Rename it muiU.\n\
-Output/MemberPrefix/A.cpp:46:8: note: [MemberPrefix] CThing::miArray's type is int[], so its prefix is ai, not i.  Rename it maiArray.\n\
-Output/MemberPrefix/A.cpp:50:10: note: [MemberPrefix] CThing::mcValue's type is UValue, so its prefix is u, not c.  Rename it muValue.\n\
-Output/MemberPrefix/A.cpp:52:7: note: [MemberPrefix] CThing::masB's type is SB[][], so its prefix is aas, not as.  Rename it maasB.\n\
-Analysed 1 files: 0 warnings, 10 for review, 0 suppressed.\n\
-  MemberPrefix (review): 10\n", cText.Run(&sz));
+Output/MemberPrefix/A.cpp:20:10: note: [MemberPrefix] CThing::miBad's type is uint32, so its prefix is ui, not i.  Rename it muiBad.\n\
+Output/MemberPrefix/A.cpp:23:8: note: [MemberPrefix] CThing::miFlag's type is bool, so its prefix is b, not i.  Rename it mbFlag.\n\
+Output/MemberPrefix/A.cpp:27:7: note: [MemberPrefix] CThing::mcB's type is SB, so its prefix is s, not c.  Rename it msB.\n\
+Output/MemberPrefix/A.cpp:29:8: note: [MemberPrefix] CThing::mpA's type is CA*, so its prefix is pc, not p.  Rename it mpcA.\n\
+Output/MemberPrefix/A.cpp:32:7: note: [MemberPrefix] CThing::miC's type is EC, so its prefix is e, not i.  Rename it meC.\n\
+Output/MemberPrefix/A.cpp:35:9: note: [MemberPrefix] CThing::mpcText's type is char*, so its prefix is sz, not pc.  Rename it mszText.\n\
+Output/MemberPrefix/A.cpp:45:11: note: [MemberPrefix] CThing::miU's type is unsigned int, so its prefix is ui, not i.  Rename it muiU.\n\
+Output/MemberPrefix/A.cpp:48:8: note: [MemberPrefix] CThing::miArray's type is int[], so its prefix is ai, not i.  Rename it maiArray.\n\
+Output/MemberPrefix/A.cpp:52:10: note: [MemberPrefix] CThing::mcValue's type is UValue, so its prefix is u, not c.  Rename it muValue.\n\
+Output/MemberPrefix/A.cpp:54:7: note: [MemberPrefix] CThing::masB's type is SB[][], so its prefix is aas, not as.  Rename it maasB.\n\
+Output/MemberPrefix/A.cpp:59:13: note: [MemberPrefix] CThing::mcCount's type is CAtomicInt, so its prefix is i, not c.  Rename it miCount.\n\
+Output/MemberPrefix/A.cpp:61:10: note: [MemberPrefix] CThing::mcValue2's type is SValue, so its prefix is s, not c.  Rename it msValue2.\n\
+Analysed 1 files: 0 warnings, 12 for review, 0 suppressed.\n\
+  MemberPrefix (review): 12\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 }

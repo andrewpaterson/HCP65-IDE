@@ -75,6 +75,32 @@ Analysed 3 files: 1 warnings, 0 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// No check reports a finding in a ThirdParty folder: code the house
+// doesn't change (CAnalysis::IsThirdParty).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUnusedStaticFunctionThirdParty(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init();
+	cText.Add("ThirdParty/Zlib/A.cpp", "\
+static int Unused(void) { return 1; }\n");
+	cText.Add("B.cpp", "\
+static int Unused(void) { return 1; }\n");
+
+	AssertString("\
+B.cpp:1:12: warning: [UnusedStaticFunction] Unused() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).\n\
+Analysed 2 files: 1 warnings, 0 for review, 0 suppressed.\n\
+  UnusedStaticFunction (warning): 1\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUnusedStaticFunction(void)
@@ -83,6 +109,7 @@ void TestUnusedStaticFunction(void)
 
 	TestUnusedStaticFunctionUnits();
 	TestUnusedStaticFunctionSameName();
+	TestUnusedStaticFunctionThirdParty();
 
 	TestStatistics();
 }
