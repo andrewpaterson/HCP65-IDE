@@ -1271,11 +1271,14 @@ how the code came to be, read by whoever was building it; a reader of the code l
 is finished it is deleted or kept only as a record. [`CPlanReference`] reads each analysed file's comments through
 [`CCommentInspection`] (StaleCommentName's walk, moved there for it: the `//` comments and each line of a block
 comment, not a string's text) and reports a comment line's first word ending `Plan`, then digits or none, then
-`.txt` ([`CPlanReference::FindPlanName`]). Every one is reported, with a step or not (ruled 2026-12-17). Not a test's.
+`.txt` ([`CPlanReference::FindPlanName`]). Every one is reported, with a step or not (ruled 2026-12-17). Not a test's,
+nor a page's ([`CWorkspaceIndex::IsPageFile`]): a design page's decisions cite their plans as their record, and a
+page's text isn't comments (ruled 2026-12-17).
 
 Measured 2026-12-17 (as BaseKnowsDerived): 445, HCP65-IDE 208, CommonLibraries 129, HCP65 108 (the plan's script,
 over every tracked file rather than the two solutions', counted 472); its first run found the new checks' own
-headers citing the plan, which were reworded. Review.
+headers citing the plan, which were reworded. Step 13e reworded 385 of the 390 left by then, a repository at a time.
+Review.
 
 ## ClassFieldsMissing
 

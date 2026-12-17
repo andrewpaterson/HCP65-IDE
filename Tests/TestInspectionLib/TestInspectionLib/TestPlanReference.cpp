@@ -29,7 +29,7 @@ along with Codaphela TestInspectionLib.  If not, see <http://www.gnu.org/license
 // A plan named in a // comment, with a step, and on a block comment's
 // second line, with digits, is reported where its name starts; once for
 // a line naming two.  Not one in a string, the word plan, Plan.txt
-// alone, a .txt that isn't a plan's, nor one in a test's file.
+// alone, a .txt that isn't a plan's, nor one in a test's file or a page.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPlanReferenceFound(void)
@@ -49,11 +49,15 @@ int Cards(void);\n");
 	cText.AddWritten("Output/PlanReference/Tests/B.cpp", "\
 //As TestsPlan.txt asks.\n\
 int Tests(void);\n");
+	cText.AddWrittenPage("Output/PlanReference/Docs/design.md", "\
+# Design\n\
+\n\
+- [`Boards`] kept (2026-12-11, // `DesignPlan.txt` Q1).\n", "Boards", CPPSK_Function);
 
 	AssertString("\
 Output/PlanReference/A.cpp:1:27: note: [PlanReference] The comment cites MultiprocessingPlan.txt, a plan: a reader without it can't follow the comment, nor one who comes after it is finished.  Say what it means in the comment's own words, or name the design page.\n\
 Output/PlanReference/A.cpp:4:5: note: [PlanReference] The comment cites CardsPlan2.txt, a plan: a reader without it can't follow the comment, nor one who comes after it is finished.  Say what it means in the comment's own words, or name the design page.\n\
-Analysed 2 files: 0 warnings, 2 for review, 0 suppressed.\n\
+Analysed 3 files: 0 warnings, 2 for review, 0 suppressed.\n\
   PlanReference (review): 2\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();

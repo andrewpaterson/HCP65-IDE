@@ -21,6 +21,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/TextNavigation.h"
 #include "CppCompilerLib/CPPIndex.h"
+#include "IndexLib/WorkspaceIndex.h"
 #include "Analysis.h"
 #include "PlanReference.h"
 
@@ -47,7 +48,8 @@ EInspectionTier CPlanReference::GetTier(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The comments of every analysed file that isn't a test's.
+// The comments of every analysed file that isn't a test's nor a page: a
+// design page's decisions cite their plans as their record.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPlanReference::Inspect(CAnalysis* pcAnalysis)
@@ -61,7 +63,7 @@ void CPlanReference::Inspect(CAnalysis* pcAnalysis)
 	for (i = 0; i < pcIndex->NumFiles(); i++)
 	{
 		szFileName = pcIndex->GetFileName(i);
-		if (pcAnalysis->IsAnalysedCode(szFileName))
+		if (pcAnalysis->IsAnalysedCode(szFileName) && !CWorkspaceIndex::IsPageFile(szFileName))
 		{
 			InspectFileComments(szFileName);
 		}

@@ -114,6 +114,29 @@ void CIndexedText::AddWritten(const char* szFileName, const char* szSource)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A documentation page written to disk and in the index as the workspace
+// has one: by its reference to szKey (AddPageReference), not parsed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexedText::AddWrittenPage(const char* szFileName, const char* szSource, const char* szKey, ECPPSymbolKind eKind)
+{
+	CFileUtil	cFileUtil;
+	CTextFile	cFile;
+	CChars		szName;
+
+	szName.Init(szFileName);
+	cFileUtil.FixSeparators(&szName);
+	cFileUtil.TouchDir(szName.Text(), true);
+	cFile.Init(szSource);
+	AssertTrue(cFile.Write(szName.Text()));
+	cFile.Kill();
+	AddPageReference(szName.Text(), szKey, eKind);
+	szName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The analysis run, printed with its files relative to the root.
 //
 //////////////////////////////////////////////////////////////////////////

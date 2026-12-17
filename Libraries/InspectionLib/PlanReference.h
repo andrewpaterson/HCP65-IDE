@@ -31,7 +31,8 @@ class CAnalysis;
 //A comment citing a plan (<Name>Plan.txt B8): the plan is a record of how the code came to be, read by
 //whoever wrote it, and a reader of the code without it can't follow the comment, nor can one who comes after the
 //plan is finished and gone.  Any <Name>Plan.txt or <Name>Plan<digits>.txt, with a step or not (ruled 2026-12-17:
-//all of them).  One finding a comment's line, at the first.  Not a test's.  Review.
+//all of them).  One finding a comment's line, at the first.  Not a test's, nor a page's (a design page's decisions
+//cite their plans as their record).  Review.
 class CPlanReference : public CCommentInspection
 {
 protected:
