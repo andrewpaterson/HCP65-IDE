@@ -572,9 +572,9 @@ bool CIDESolutions::CanShowProjectProperties(void)
 // licence, what the File Header template writes at the top of the files
 // made in it (LGPL 3, AGPL 3 or None), and the mkdocs.yml of the website
 // its pages are part of, for a workspace without one as an item
-// (relative to the project's folder, HCP65/Website/DocsPlan.txt E3).
-// False if nothing was changed.  (Test data and exported headers are its
-// solution's settings: Settings' Solution page.)
+// (relative to the project's folder).  False if nothing was changed.
+// (Test data and exported headers are its solution's settings: Settings'
+// Solution page.)
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDESolutions::ShowProjectProperties(void)
@@ -1379,11 +1379,10 @@ bool CIDESolutions::CanOpenWithSystemProgram(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Solution Explorer's selected file opened in the program the system has
-// for it, a PDF's, a spreadsheet's, a KiCad board's (HCP65/Website/
-// DocsPlan.txt E6, ThreadLib's OpenFileWithSystemProgram): xdg-open on
-// Linux, ShellExecute on Windows, or the program HCP65_IDE_SYSTEM_OPEN
-// names (the checks' stand-in).  It runs on
-// its own; the IDE doesn't wait for it.  False if it couldn't be started.
+// for it, a PDF's, a spreadsheet's, a KiCad board's: xdg-open on Linux,
+// ShellExecute on Windows, or the program HCP65_IDE_SYSTEM_OPEN names
+// (the checks' stand-in).  It runs on its own; the IDE doesn't wait for
+// it.  False if it couldn't be started.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDESolutions::OpenWithSystemProgram(void)

@@ -63,10 +63,10 @@ class CXMLWriter;
 //
 //After the file is edited it searches again at the next tick (Update): the highlights are of the text as it is.
 //
-//A documentation page's tab in Preview Only searches its preview instead (the user, MarkdownPreviewPlan.txt decision
-//9): the rich view's text areas in page order, each match highlighted in its own area and marked on the preview's
-//scroll bar, the current one selected and scrolled to; no Replace (the preview is read only), and In Selection isn't
-//shown.  It changes over when the layout does.
+//A documentation page's tab in Preview Only searches its preview instead: the rich view's text areas in page order,
+//each match highlighted in its own area and marked on the preview's scroll bar, the current one selected and
+//scrolled to; no Replace (the preview is read only), and In Selection isn't shown.  It changes over when the layout
+//does.
 class CIDEFindBar : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEFindBar);

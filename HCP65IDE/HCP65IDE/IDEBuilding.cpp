@@ -209,9 +209,8 @@ bool CIDEBuilding::RebuildAll(void)
 // open solutions' files under the first one's repository, in the chosen
 // build configuration as the code model has indexed it, the findings in
 // the Build tab.  When the index isn't up to date it runs once it is
-// (PollAnalysis).  It runs on its own thread, the IDE going on beside it
-// (IndexLockPlan.txt part C).  False if there is no solution, or a build
-// or another analysis is running.
+// (PollAnalysis).  It runs on its own thread, the IDE going on beside it.
+// False if there is no solution, or a build or another analysis is running.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEBuilding::Analyse(void)
@@ -583,8 +582,7 @@ bool CIDEAnalysisTexts::GetFileText(const char* szFileName, CTextFile* pcFile, c
 //////////////////////////////////////////////////////////////////////////
 //
 // What is analysed: the files under the git repository the first open
-// solution is in, or under its folder if it isn't in one (AnalysisPlan.txt
-// question 11).
+// solution is in, or under its folder if it isn't in one.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::FindAnalysisRoot(CChars* pszDest)

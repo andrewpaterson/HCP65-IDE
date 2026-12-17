@@ -1908,9 +1908,9 @@ uint32 CIDEDebugger::GetStackSpace(EAsmStackSpace eSpace)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether a processor is a coprocessor: one with a space of its own.  The
-// main processor and the other MPUs of a Mainboard Full (HCP65's
-// Kernal/MultiprocessingPlan.txt D1) are in every space: each runs the
-// kernal and its processes, its spaces named for it ("MPU1 Kernel").
+// main processor and the other MPUs of a Mainboard Full are in every
+// space: each runs the kernal and its processes, its spaces named for it
+// ("MPU1 Kernel").
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugger::IsCoprocessor(size uiProcessor)

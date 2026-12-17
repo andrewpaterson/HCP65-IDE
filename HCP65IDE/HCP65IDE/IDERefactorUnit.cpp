@@ -633,11 +633,10 @@ bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcText
 //////////////////////////////////////////////////////////////////////////
 //
 // The unit szUnit parsed from the text pcTexts has for it, with
-// szHeaderText the text of the header szHeader wherever the unit
-// includes it, given to this parse alone: a header's change checked in a
-// unit other than the one that indexed it (Optimise #includes,
-// IncludesPlan.txt E1).  With bCheck its expressions are typed.  False if
-// it isn't in a project or its text can't be had.
+// szHeaderText the text of the header szHeader wherever the unit includes
+// it, given to this parse alone: a header's change checked in a unit
+// other than the one that indexed it.  With bCheck its expressions are
+// typed.  False if it isn't in a project or its text can't be had.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDERefactorUnit::ParseWithHeader(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, const char* szHeader, const char* szHeaderText, bool bCheck)
@@ -798,10 +797,10 @@ static const char* FindIDEErrorMessage(const char* szError)
 // The errors NumErrors counts, each as a key (AppendIDEErrorKey), sorted,
 // for a trial check to be compared with the check as the file is: a
 // refactoring is worse when its check has an error the other hasn't
-// (HasIDENewErrors), not when it has more (errors one takes away hide
-// one it adds: IncludesPlan.txt H3).  An error in a system header isn't
-// one: those are the front end's, not the code's.  A unit that wasn't
-// parsed has the one key "(not parsed)".
+// (HasIDENewErrors), not when it has more (errors one takes away hide one
+// it adds).  An error in a system header isn't one: those are the front
+// end's, not the code's.  A unit that wasn't parsed has the one key
+// "(not parsed)".
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDERefactorUnit::FindErrorKeys(CArrayChars* paszDest)
@@ -1118,9 +1117,9 @@ bool CIDERefactorUnit::GetRange(CCPPSyntax* pcNode, SCPPSyntaxRange* psDest)
 // parameter is written.  One a macro makes its first or last token of
 // (NULL, MAX(a, b), "int* p = NULL") has no range of its own: it is then
 // what is written between the ( or , before it and the , or ) after it
-// (GetEnclosedRange; RefactoringGapsPlan.txt B4, B5: such a call wasn't
-// read as a call, and such a parameter refused the change).  False if
-// those aren't written in the file either: a macro makes the list.
+// (GetEnclosedRange: without it such a call wasn't read as a call, and
+// such a parameter refused the change).  False if those aren't written
+// in the file either: a macro makes the list.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDERefactorUnit::GetArgumentRange(CCPPSyntax* pcArgument, SCPPSyntaxRange* psDest)

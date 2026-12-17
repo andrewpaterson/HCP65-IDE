@@ -116,16 +116,13 @@ void CIDEEditedFiles::UpdateEditedSyntaxNow(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The edited tabs given to the code model's edits thread, or with bNow
-// worked out on this thread.  A tab is indexed again only once the whole
-// solution has been (IsIndexing), and again after the index is built
-// again from the files.  While Analyse Solution runs nothing is indexed
-// (it holds the index), but with bNow, which wants the index as the
-// editors have it, it waits for the run to end, in a dialog with Cancel
-// (IndexLockPlan.txt question 1); without bIndexNow (bNow for the
-// syntax alone) nothing is indexed, so nothing waits.  Without bNow, nothing is given while the thread
-// is busy: the tabs keep their edits and are given once it has finished.
-// See UpdateEditedTabs for what is returned.
+// The edited tabs given to the code model's edits thread, or with bNow worked out on this thread.  A
+// tab is indexed again only once the whole solution has been (IsIndexing), and again after the index
+// is built again from the files.  While Analyse Solution runs nothing is indexed (it holds the index),
+// but with bNow, which wants the index as the editors have it, it waits for the run to end, in a
+// dialog with Cancel; without bIndexNow (bNow for the syntax alone) nothing is indexed, so nothing
+// waits.  Without bNow, nothing is given while the thread is busy: the tabs keep their edits and are
+// given once it has finished.  See UpdateEditedTabs for what is returned.
 //
 //////////////////////////////////////////////////////////////////////////
 int64 CIDEEditedFiles::GiveEditedTabs(int64 iNow, bool bNow, bool bIndexNow)

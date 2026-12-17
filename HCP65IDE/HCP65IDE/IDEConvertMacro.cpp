@@ -1034,8 +1034,7 @@ void CIDEConvertMacro::FindErrors(SIDEMacro* psMacro, char* szNewText, CArrayCha
 //
 // Whether the macro's file and the files that use it compile as well
 // with szConverted where the file has uiStart to uiEnd as they do now:
-// their checks have no error they haven't now (IncludesPlan.txt H11:
-// compared, not counted).
+// their checks have no error they haven't now (compared, not counted).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEConvertMacro::CheckConverted(SIDEMacro* psMacro, size uiStart, size uiEnd, const char* szConverted, CArrayChars* paszMore)

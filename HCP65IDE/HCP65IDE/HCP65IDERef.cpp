@@ -109,8 +109,7 @@ static Ptr<CWinRefWindowFactory> CreateReferenceFactory(void)
 //
 // The heap pointers removed inside objects not attached to the root
 // while the IDE ran, and by the class of the object, if there were any:
-// objects are built attached (CommonLibraries' WindowLib
-// RootedBuildPlan.txt), and the checks fail on this line.
+// objects are built attached, and the checks fail on this line.
 //
 //////////////////////////////////////////////////////////////////////////
 static void PrintUnrootedRemovals(void)

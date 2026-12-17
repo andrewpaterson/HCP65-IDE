@@ -103,15 +103,14 @@ bool CIDEFeature::FindCaretSymbol(CChars* pszKey, uint8* puiKind, uint8* puiRole
 //
 // The places the units whose last parse had errors name the symbol in
 // their code, as text: the index has no place for what the parser didn't
-// read, so a function such a unit defines and calls looks unused
-// (RefactoringGapsPlan.txt A1: Safe Delete took CCPPTokeniser::Floating's
-// declaration and left its definition).  Each is added to pasDest, a
-// reference, and counted; the units' names are added to pszUnits
-// ("Broken.cpp and Other.cpp").  A place the index has is left out: it is
-// this symbol's, found already, or another's.  Nothing for a local, a
-// parameter or a macro (a local's name is in every unit; a macro's uses
-// are the preprocessor's), nor for a name that isn't one word (an
-// operator, a destructor).
+// read, so a function such a unit defines and calls looks unused (Safe
+// Delete took CCPPTokeniser::Floating's declaration and left its
+// definition).  Each is added to pasDest, a reference, and counted; the
+// units' names are added to pszUnits ("Broken.cpp and Other.cpp").  A
+// place the index has is left out: it is this symbol's, found already, or
+// another's.  Nothing for a local, a parameter or a macro (a local's name
+// is in every unit; a macro's uses are the preprocessor's), nor for a
+// name that isn't one word (an operator, a destructor).
 //
 //////////////////////////////////////////////////////////////////////////
 size CIDEFeature::FindUnparsedOccurrences(const char* szKey, CArrayIDELocations* pasDest, CChars* pszUnits)

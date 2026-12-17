@@ -1010,8 +1010,7 @@ bool CIDEIncludes::FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest)
 	psDest->bExported = !psDest->bTestData && bHeader && pcModel->IsExported(psDest->szFileName.Text());
 	if (psDest->bTestData || psDest->bExported)
 	{
-		//A test reads it as it is, or its #includes are what it gives its includers (its solution's settings say:
-		//IncludesPlan.txt B3, B4).
+		//A test reads it as it is, or its #includes are what it gives its includers (its solution's settings say).
 		cFile.Init();
 		if (pcTexts->GetFileText(psDest->szFileName.Text(), &cFile, &szText, &uiLength))
 		{
@@ -2054,8 +2053,7 @@ void CIDEIncludes::FindErrors(const char* szFileName, char* szText, const char* 
 // an #include, and its text with it (MakeDependantEdits).  A unit the
 // plan is tried in includes some of them, and compiles only if they have
 // their #includes too: a trial that gave only the unit its own would
-// fail on the headers', and the #include would be kept for nothing
-// (RefactoringGapsPlan.txt, question 9).
+// fail on the headers', and the #include would be kept for nothing.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEIncludes::MakeDependantTexts(SIDEIncludePlan* psPlan, CArrayChars* paszFiles, CArrayChars* paszTexts)
@@ -2340,12 +2338,12 @@ static void SplitIDELines(const char* szText, CArrayChars* paszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the plan done leaves an error there isn't (IncludesPlan.txt H3:
-// errors compared, not counted): in the file's check (IsFileWorse), or in
-// one of the units a header's change is checked in (FindUnitsChecked),
-// each given its own #include if it is a dependant.  A unit's errors as it
-// is are found only when it has some with the plan done.  szBroken is the
-// unit that had an error more, if it was one of those.
+// Whether the plan done leaves an error there isn't (errors compared, not
+// counted): in the file's check (IsFileWorse), or in one of the units a
+// header's change is checked in (FindUnitsChecked), each given its own
+// #include if it is a dependant.  A unit's errors as it is are found only
+// when it has some with the plan done.  szBroken is the unit that had an
+// error more, if it was one of those.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIncludes::IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText)

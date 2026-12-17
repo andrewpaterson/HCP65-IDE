@@ -325,10 +325,9 @@ bool CIDEConfigurations::SetConfiguration(const char* szConfiguration)
 //
 // pcRun and the build configuration szConfiguration it builds chosen,
 // and if pcRun is a shared one, the solution it is beside as the startup
-// solution: it says how that solution's program is debugged
-// (ConfigurationsPlan.txt question 28).  The code is parsed as that
-// builds it: if it changed the solutions are indexed again and the open
-// files are highlighted again.
+// solution: it says how that solution's program is debugged.  The code
+// is parsed as that builds it: if it changed the solutions are indexed
+// again and the open files are highlighted again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEConfigurations::Choose(CRunConfiguration* pcRun, const char* szConfiguration)

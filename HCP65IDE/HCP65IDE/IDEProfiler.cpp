@@ -542,8 +542,8 @@ static const char* SplitIDEProfileLineKey(const char* szKey, size* puiLine)
 // line with none.  Two passes over the lines: each file numbered as it is
 // first named and its last measured line found, then each line's cycles
 // added into its file's run of one array (each file's lines walked again
-// for every file took 5 s of the 6 of TestBaseLib's W65C816 profile:
-// 572 files, 78,245 lines; ExistingFacilitiesPlan.txt item 29).
+// for every file took 5 s of the 6 of TestBaseLib's W65C816 profile: 572
+// files, 78,245 lines).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEProfiler::MakeNotes(void)
