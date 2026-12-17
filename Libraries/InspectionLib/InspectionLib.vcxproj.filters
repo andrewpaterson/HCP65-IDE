@@ -39,6 +39,9 @@
     <ClCompile Include="CloneInconsistency.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="CoChange.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="RepeatedExpression.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -67,6 +70,9 @@
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="ChangedLines.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="ChangeHistory.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="NotForNewCode.cpp">
@@ -284,6 +290,9 @@
     <ClInclude Include="CloneInconsistency.h">
       <Filter>Source</Filter>
     </ClInclude>
+    <ClInclude Include="CoChange.h">
+      <Filter>Source</Filter>
+    </ClInclude>
     <ClInclude Include="RepeatedExpression.h">
       <Filter>Source</Filter>
     </ClInclude>
@@ -312,6 +321,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="ChangedLines.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ChangeHistory.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="NotForNewCode.h">

@@ -82,6 +82,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MemberNotInitialised.h"
 #include "ByValueParameter.h"
 #include "NamingConvention.h"
+#include "CoChange.h"
 #include "PlanReference.h"
 #include "BaseKnowsDerived.h"
 #include "LookupDowncast.h"
@@ -96,6 +97,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "LockConsistency.h"
 #include "SourceLines.h"
 #include "ChangedLines.h"
+#include "ChangeHistory.h"
 #include "Analysis.h"
 
 
@@ -158,6 +160,9 @@ void CAnalysis::Init(CCPPIndex* pcIndex, const char* szRoot)
 	mpcTexts = NULL;
 	mpcIncludeGraph = NULL;
 	mpcChanged = NULL;
+	mfRunGit = NULL;
+	maszRepositories.Init();
+	mpcHistory = NULL;
 	miCancelled = 0;
 	miInspected = 0;
 }
@@ -172,6 +177,8 @@ void CAnalysis::Kill(void)
 	size			i;
 	CInspection*	pcInspection;
 
+	SafeKill(mpcHistory);
+	maszRepositories.Kill();
 	SafeKill(mpcIncludeGraph);
 	mcProgramFiles.Kill();
 	mcLeftOutConditional.Kill();
@@ -198,7 +205,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[67];
+	CInspection*	apcInspections[68];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -268,7 +275,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[64] = NewMalloc<CMemberNotInitialised>();
 	apcInspections[65] = NewMalloc<CByValueParameter>();
 	apcInspections[66] = NewMalloc<CNamingConvention>();
-	for (i = 0; i < 67; i++)
+	apcInspections[67] = NewMalloc<CCoChange>();
+	for (i = 0; i < 68; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -698,6 +706,55 @@ void CAnalysis::SetChanged(CChangedLines* pcChanged)
 CChangedLines* CAnalysis::GetChanged(void) { return mpcChanged; }
 CWorkspaceIndex* CAnalysis::GetWorkspace(void) { return mpcWorkspace; }
 CWorkspaceFileTexts* CAnalysis::GetFileTexts(void) { return mpcTexts; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The repositories paszRepositories' histories are read with fRunGit, as
+// a check first asks for them (GetHistory).
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::SetHistory(FAnalysisRunGit fRunGit, CArrayChars* paszRepositories)
+{
+	mfRunGit = fRunGit;
+	maszRepositories.ReInit();
+	maszRepositories.Copy(paszRepositories);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The functions the repositories' recent commits changed together
+// (CChangeHistory), shared by the checks that ask; NULL if SetHistory
+// wasn't called.  A repository git can't read adds nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+CChangeHistory* CAnalysis::GetHistory(void)
+{
+	CArrayChars	aszArguments;
+	CChars		szLog;
+	size		i;
+
+	if ((mfRunGit == NULL) || (mpcHistory != NULL))
+	{
+		return mpcHistory;
+	}
+	mpcHistory = NewMalloc<CChangeHistory>();
+	mpcHistory->Init();
+	aszArguments.Init();
+	CChangeHistory::AddLogArguments(&aszArguments);
+	for (i = 0; i < maszRepositories.NumElements(); i++)
+	{
+		szLog.Init();
+		if (mfRunGit(maszRepositories.GetText(i), &aszArguments, &szLog, NULL))
+		{
+			mpcHistory->AddLog(szLog.Text());
+		}
+		szLog.Kill();
+	}
+	aszArguments.Kill();
+	return mpcHistory;
+}
 
 
 //////////////////////////////////////////////////////////////////////////

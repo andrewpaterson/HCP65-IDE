@@ -68,6 +68,10 @@ public:
 	EInspectionTier	GetTier(void) override;
 	void			Inspect(CAnalysis* pcAnalysis) override;
 
+	static bool		IsLifecycleName(const char* szName);
+	static int32	FindRoot(CArrayInt* paiParent, int32 iNode);
+	static void		Union(CArrayInt* paiParent, int32 iNode, int32 iOther);
+
 protected:
 	void			InspectClass(SClassBodies* psClass);
 	void			AddNodes(SClassBodies* psClass, SCohesionGraph* psGraph);
@@ -76,8 +80,6 @@ protected:
 	void			Report(SClassBodies* psClass, SCohesionGraph* psGraph);
 	bool			IsLifecycle(SCPPIndexBody* psBody);
 	bool			IsFieldToken(int32 iToken);
-	static int32	FindRoot(CArrayInt* paiParent, int32 iNode);
-	static void		Union(CArrayInt* paiParent, int32 iNode, int32 iOther);
 };
 
 

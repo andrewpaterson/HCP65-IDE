@@ -78,6 +78,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CMemberNotInitialised`] | A field an Init never names. |
 | [`CByValueParameter`] | A `#!text CChars`, or a large struct, passed by value and never changed. |
 | [`CNamingConvention`] | A type's name or a parameter's prefix that doesn't follow the house's table. |
+| [`CCoChange`], [`CChangeHistory`] | Functions the history changed together that don't call each other; the functions each commit changed. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CLayerViolation`] | Projects whose files #include each other's headers. |
@@ -1537,6 +1538,34 @@ of 420 enums differ; after digits were allowed, 41 findings. Most are BaseLib's 
 `#!text ui` written `#!text i` (346, `#!text uint16` 201, `#!text uint32` 94); `#!text pui` written `#!text pv`
 (322, byte pointers); `#!text psz` written `#!text sz` (167); `#!text pv` written `#!text arg` (98, thread
 functions). Which of these the table allows is the user's to settle. Review.
+
+## CoChange
+
+The plan's K1: the same knowledge written in other text, found from the history rather than the code (ROSE, Zimmermann
+et al., ICSE 2004: association rules over version history find coupling program analysis can't; Gall et al.'s
+threshold of five). [`CChangeHistory`] reads `#!text git log -p -U0` over each repository's last 1,000 commits
+([`CChangeHistory::AddLogArguments`]): git's hunk headers name the function each hunk is in, so no history needs
+indexing. A hunk that starts, after comments, with a function of its own is that function's, not the header's (a
+function added below another, [`CChangeHistory::AddHunk`]); only scoped names count (a file's static functions' names
+say nothing of where they are); a commit changing more than 30 functions (a rename, a sweep) pairs none of them.
+
+[`CAnalysis::SetHistory`] takes the repositories and the git runner (GitLib's [`RunGit`]: InspectionLib doesn't link
+GitLib); the history is read on the analysis's thread when [`CCoChange`] first asks ([`CAnalysis::GetHistory`]).
+`hcp65index` gives the repositories its analysed files are in, the IDE those of its solution's files.
+[`CCoChange::IsCoupled`] keeps a pair changed together 5 times or more, in half or more of the commits that changed
+the one changed less, both with analysed bodies, neither starting or ending an object ([`CClassCohesion`]'s
+lifecycle names), and neither naming the other (a call, or its address taken). The pairs are joined into groups,
+each reported once at the function in most of its pairs.
+
+Measured 2026-12-17 over the IDE's and the emulator's solutions (about 1 s of git in a 220 s run): 7 findings. Read:
+the debug port's event queues each written into in [`CHCP65DebugPort::Tell`] and reset by hand in
+[`CHCP65DebugPort::Watch`]; the emulator's boards in [`CHCP65EmulatorApp::Setup`], `#!text ChangeBoards`, `#!text Run`
+and the tick; a build option in [`CBuildPlain::MakeConfiguration`], [`CBuildCommandLine::WriteUsage`] and the build
+configurations dialog; the index's tables gathered and printed ([`CCPPIndex::Gather`], [`CCPPIndex::Print`]); Safe
+Delete's deletion and its printing. One is the script runner's step table changed with the feature a step drives
+(`#!text CIDEScript::RunEditStep` and `#!text CIDEUsages::ShowUsagesPopup`), which is expected. The measure in
+Python on the whole of each history first found the same kinds (a command's name in its menu, its script step and its
+editor items, since moved to one table). Review.
 
 ## On a change's lines
 

@@ -144,6 +144,7 @@ protected:
 	void				ShowBuildTab(void);
 	bool				IsIndexBusy(void);
 	void				StartAnalysisRun(void);
+	void				SetAnalysisHistory(void);
 	void				ShowAnalysisProgress(void);
 	void				FinishAnalysis(void);
 	void				AnalysisWaitTick(void);

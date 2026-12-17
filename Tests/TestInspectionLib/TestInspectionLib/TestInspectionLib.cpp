@@ -60,6 +60,7 @@ void TestObjectRules(void);
 void TestInitKillMembers(void);
 void TestByValueParameter(void);
 void TestNamingConvention(void);
+void TestCoChange(void);
 void TestPlanReference(void);
 void TestLookupDowncast(void);
 void TestBaseKnowsDerived(void);
@@ -138,6 +139,7 @@ int __cdecl main(void)
 	TestInitKillMembers();
 	TestByValueParameter();
 	TestNamingConvention();
+	TestCoChange();
 	TestPlanReference();
 	TestLookupDowncast();
 	TestBaseKnowsDerived();

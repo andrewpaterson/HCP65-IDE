@@ -361,7 +361,20 @@ void CClassCohesion::Report(SClassBodies* psClass, SCohesionGraph* psGraph)
 //////////////////////////////////////////////////////////////////////////
 bool CClassCohesion::IsLifecycle(SCPPIndexBody* psBody)
 {
-	return FindPrefixInList(CClassBodies::GetLocalName(psBody), gaszClassCohesionLifecycle) != ARRAY_ELEMENT_NOT_FOUND;
+	return IsLifecycleName(CClassBodies::GetLocalName(psBody));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a function named szName (its own name, no scope) starts or ends
+// an object's life, or saves, loads, clears or dumps it: a function every
+// field's change reaches (Init, KillChildren, Load).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CClassCohesion::IsLifecycleName(const char* szName)
+{
+	return FindPrefixInList(szName, gaszClassCohesionLifecycle) != ARRAY_ELEMENT_NOT_FOUND;
 }
 
 

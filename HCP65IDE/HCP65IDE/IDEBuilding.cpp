@@ -40,7 +40,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/JewelImageGenerator.h"
 #include "VisualStudioLib/VcxProjectConfigurations.h"
 #include "GitLib/GitRepository.h"
+#include "GitLib/GitRepositories.h"
+#include "GitLib/GitCommand.h"
 #include "IDEGit.h"
+#include "IDEGitStatus.h"
 #include "StandardLib/ClassDefines.h"
 #include "VisualStudioLib/VcxText.h"
 #include "IDEContent.h"
@@ -327,10 +330,34 @@ void CIDEBuilding::StartAnalysisRun(void)
 	mpcAnalysis->AddInspections();
 	mcAnalysisTexts.Copy(mpcContent);
 	mpcAnalysis->SetWorkspace(mpcContent->GetCodeModel(), &mcAnalysisTexts);
+	SetAnalysisHistory();
 	mpcContent->GetCodeModel()->StartAnalysis(mpcAnalysis);
 	szRoot.Kill();
 	ShowAnalysisProgress();
 	mpcContent->GetWindow()->RequestTick(IDE_BUILD_POLL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The repositories the solution's files are in, whose recent commits the
+// analysis reads (CAnalysis::SetHistory, for CoChange) on its thread.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBuilding::SetAnalysisHistory(void)
+{
+	CGitRepositories*	pcGit;
+	CArrayChars			aszRepositories;
+	size				i;
+
+	pcGit = mpcContent->GetGitStatus()->GetGit();
+	aszRepositories.Init();
+	for (i = 0; i < pcGit->NumRepositories(); i++)
+	{
+		aszRepositories.Add(pcGit->GetRepository(i)->GetRoot());
+	}
+	mpcAnalysis->SetHistory(RunGit, &aszRepositories);
+	aszRepositories.Kill();
 }
 
 

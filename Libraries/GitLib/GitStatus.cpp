@@ -20,6 +20,7 @@ along with Codaphela GitLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "GitStatus.h"
 
 
@@ -34,16 +35,6 @@ const char* gaszGitFileStateNames[NUM_GIT_FILE_STATES] =
 	"Ignored",
 	"Conflicted",
 };
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool GitStartsWith(const char* szString, const char* szStart)
-{
-	return strncmp(szString, szStart, strlen(szStart)) == 0;
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -167,7 +158,7 @@ bool CGitStatus::ParseHeader(const char* szLine)
 {
 	const char*	szValue;
 
-	if (GitStartsWith(szLine, "# branch.oid "))
+	if (StringStartsWith(szLine, "# branch.oid "))
 	{
 		szValue = szLine + strlen("# branch.oid ");
 		mszHead.Clear();
@@ -176,7 +167,7 @@ bool CGitStatus::ParseHeader(const char* szLine)
 			mszHead.Append(szValue);
 		}
 	}
-	else if (GitStartsWith(szLine, "# branch.head "))
+	else if (StringStartsWith(szLine, "# branch.head "))
 	{
 		szValue = szLine + strlen("# branch.head ");
 		mszBranch.Clear();
@@ -185,12 +176,12 @@ bool CGitStatus::ParseHeader(const char* szLine)
 			mszBranch.Append(szValue);
 		}
 	}
-	else if (GitStartsWith(szLine, "# branch.upstream "))
+	else if (StringStartsWith(szLine, "# branch.upstream "))
 	{
 		mszUpstream.Clear();
 		mszUpstream.Append(szLine + strlen("# branch.upstream "));
 	}
-	else if (GitStartsWith(szLine, "# branch.ab +"))
+	else if (StringStartsWith(szLine, "# branch.ab +"))
 	{
 		szValue = szLine + strlen("# branch.ab +");
 		miAhead = atoi(szValue);

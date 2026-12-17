@@ -36,6 +36,7 @@ along with Codaphela HCP65Index.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPProofDump.h"
 #include "GitLib/GitRepository.h"
 #include "GitLib/GitCommand.h"
+#include "GitLib/GitRepositories.h"
 #include "InspectionLib/Analysis.h"
 #include "InspectionLib/ChangedLines.h"
 
@@ -489,6 +490,41 @@ static int FindClasses(const char* szWords, const char* szShapes, SIndexingOptio
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The repositories pcAnalysis's files are in, whose recent commits it
+// reads (CAnalysis::SetHistory, for CoChange).
+//
+//////////////////////////////////////////////////////////////////////////
+static void SetHistory(CAnalysis* pcAnalysis)
+{
+	CCPPIndex*			pcIndex;
+	CGitRepositories	cGit;
+	CArrayChars			aszRepositories;
+	const char*			szFile;
+	size				i;
+
+	pcIndex = pcAnalysis->GetIndex();
+	cGit.Init();
+	for (i = 0; i < pcIndex->NumFiles(); i++)
+	{
+		szFile = pcIndex->GetFileName(i);
+		if ((szFile != NULL) && pcAnalysis->IsAnalysed(szFile))
+		{
+			cGit.FindRepository(szFile);
+		}
+	}
+	aszRepositories.Init();
+	for (i = 0; i < cGit.NumRepositories(); i++)
+	{
+		aszRepositories.Add(cGit.GetRepository(i)->GetRoot());
+	}
+	pcAnalysis->SetHistory(RunGit, &aszRepositories);
+	aszRepositories.Kill();
+	cGit.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The lines the working tree's diff against szCommit touches, in the
 // repository szRepositoryFolder is in (NULL for the first solution's),
 // and the files git doesn't track there: false, said on stderr, if git
@@ -638,6 +674,7 @@ static int AnalyseSolutions(SIndexingOptions* psOptions, const char* szChanged, 
 		cAnalysis.Init(cIndex.GetIndex(), szFolder.Text());
 		cAnalysis.AddInspections();
 		cAnalysis.SetWorkspace(&cIndex, &cTexts);
+		SetHistory(&cAnalysis);
 		if (szChanged != NULL)
 		{
 			cAnalysis.SetChanged(&cChanged);

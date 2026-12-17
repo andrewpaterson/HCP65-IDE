@@ -33,6 +33,12 @@ class CWorkspaceIndex;
 class CWorkspaceFileTexts;
 class CIncludeGraph;
 class CChangedLines;
+class CChangeHistory;
+
+
+//The git command line, as GitLib's RunGit: git run in szDirectory, its output added to pszOutput, why it failed to
+//pszErrors.  InspectionLib doesn't link GitLib; whoever runs the analysis gives it (CAnalysis::SetHistory).
+typedef bool (*FAnalysisRunGit)(const char* szDirectory, CArrayChars* paszArguments, CChars* pszOutput, CChars* pszErrors);
 
 
 //What CAnalysis::GetUses finds of a symbol.
@@ -67,6 +73,9 @@ protected:
 	CWorkspaceFileTexts*		mpcTexts;			//includes checks need them, and do nothing without them.
 	CIncludeGraph*				mpcIncludeGraph;	//Made as a check first asks for it (GetIncludeGraph).
 	CChangedLines*				mpcChanged;			//Print shows only the findings on these lines, if set (SetChanged).
+	FAnalysisRunGit				mfRunGit;			//How the repositories' histories are read (SetHistory), and which; NULL,
+	CArrayChars					maszRepositories;	//none is.
+	CChangeHistory*				mpcHistory;			//Read as a check first asks for it (GetHistory).
 	int32						miCancelled;		//1 once Cancel is called (AtomicStore): Run stops at the next check, the long
 													//checks inside their loops (IsCancelled).
 	int32						miInspected;		//The checks Run has finished (AtomicStore).
@@ -88,6 +97,8 @@ public:
 			void					SetWorkspace(CWorkspaceIndex* pcWorkspace, CWorkspaceFileTexts* pcTexts);
 			void					SetChanged(CChangedLines* pcChanged);
 			CChangedLines*			GetChanged(void);
+			void					SetHistory(FAnalysisRunGit fRunGit, CArrayChars* paszRepositories);
+			CChangeHistory*			GetHistory(void);
 			bool					IsProgramFile(const char* szFileName);
 			void					Run(void);
 			void					Cancel(void);

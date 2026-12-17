@@ -30,6 +30,7 @@
     <ClCompile Include="NearDuplicates.cpp" />
     <ClCompile Include="NearDuplicate.cpp" />
     <ClCompile Include="CloneInconsistency.cpp" />
+    <ClCompile Include="CoChange.cpp" />
     <ClCompile Include="RepeatedExpression.cpp" />
     <ClCompile Include="RepeatedPattern.cpp" />
     <ClCompile Include="HandLoop.cpp" />
@@ -40,6 +41,7 @@
     <ClCompile Include="ScratchArray.cpp" />
     <ClCompile Include="ListByHand.cpp" />
     <ClCompile Include="ChangedLines.cpp" />
+    <ClCompile Include="ChangeHistory.cpp" />
     <ClCompile Include="NotForNewCode.cpp" />
     <ClCompile Include="FacilityCopy.cpp" />
     <ClCompile Include="ClassCohesion.cpp" />
@@ -113,6 +115,7 @@
     <ClInclude Include="NearDuplicates.h" />
     <ClInclude Include="NearDuplicate.h" />
     <ClInclude Include="CloneInconsistency.h" />
+    <ClInclude Include="CoChange.h" />
     <ClInclude Include="RepeatedExpression.h" />
     <ClInclude Include="RepeatedPattern.h" />
     <ClInclude Include="HandLoop.h" />
@@ -123,6 +126,7 @@
     <ClInclude Include="ScratchArray.h" />
     <ClInclude Include="ListByHand.h" />
     <ClInclude Include="ChangedLines.h" />
+    <ClInclude Include="ChangeHistory.h" />
     <ClInclude Include="NotForNewCode.h" />
     <ClInclude Include="FacilityCopy.h" />
     <ClInclude Include="ClassCohesion.h" />
