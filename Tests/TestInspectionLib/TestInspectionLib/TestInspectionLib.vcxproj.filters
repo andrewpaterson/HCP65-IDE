@@ -162,6 +162,9 @@
     <ClCompile Include="TestInitKillMembers.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestByValueParameter.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestPlanReference.cpp">
       <Filter>Source</Filter>
     </ClCompile>

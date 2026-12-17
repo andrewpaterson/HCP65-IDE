@@ -122,6 +122,7 @@
     <ClCompile Include="TestSupersededCall.cpp" />
     <ClCompile Include="TestObjectRules.cpp" />
     <ClCompile Include="TestInitKillMembers.cpp" />
+    <ClCompile Include="TestByValueParameter.cpp" />
     <ClCompile Include="TestPlanReference.cpp" />
     <ClCompile Include="TestLookupDowncast.cpp" />
     <ClCompile Include="TestBaseKnowsDerived.cpp" />

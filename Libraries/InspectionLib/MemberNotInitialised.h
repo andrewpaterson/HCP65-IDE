@@ -21,7 +21,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __MEMBER_NOT_INITIALISED_H__
 #define __MEMBER_NOT_INITIALISED_H__
 #include "BaseLib/ArrayInt.h"
-#include "BaseLib/MapStringInt.h"
+#include "ClassFields.h"
 #include "LifecycleInspection.h"
 
 
@@ -38,8 +38,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 class CMemberNotInitialised : public CLifecycleInspection
 {
 protected:
-	CMapStringInt	mcFirstFields;  //Each class's first field, by the class's key, as a symbol index.
-	CArrayInt		maiNextFields;  //By a field's symbol index, the next of its class's (-1 at the last).
+	CClassFields	mcFields;
 
 public:
 	const char*		GetName(void) override;

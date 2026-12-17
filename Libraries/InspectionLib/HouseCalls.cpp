@@ -62,29 +62,6 @@ EInspectionTier CHouseCalls::GetTier(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every analysed body but the house's own functions for the calls.
-//
-//////////////////////////////////////////////////////////////////////////
-//noinspection NearDuplicate: each check's walk over the index's bodies, its own state set up around it.
-void CHouseCalls::Inspect(CAnalysis* pcAnalysis)
-{
-	size		i;
-
-	mpcAnalysis = pcAnalysis;
-	mpcBodies = pcAnalysis->GetIndex()->GetBodies();
-	for (i = 0; i < mpcBodies->NumBodies(); i++)
-	{
-		mpsBody = mpcBodies->GetBody(i);
-		if (pcAnalysis->IsAnalysedBody(mpsBody) && !IsHouseFunction())
-		{
-			InspectBody();
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Each call of the table's in the body, counted; reported at its first.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -96,6 +73,10 @@ void CHouseCalls::InspectBody(void)
 	int		aiCounts[NUM_HOUSE_CALLS];
 	size	j;
 
+	if (IsHouseFunction())
+	{
+		return;
+	}
 	for (j = 0; j < NUM_HOUSE_CALLS; j++)
 	{
 		aiFirsts[j] = -1;

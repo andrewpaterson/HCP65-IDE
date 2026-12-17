@@ -54,34 +54,11 @@ EInspectionTier CMemberNotInitialised::GetTier(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each class's fields, linked from the first by symbol index: the index
-// keeps no list of a class's members.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMemberNotInitialised::Start(void)
 {
-	CCPPIndexSymbol*	pcSymbol;
-	CChars				szClass;
-	int					iScope;
-	size				i;
-
-	mcFirstFields.Init();
-	maiNextFields.Init();
-	maiNextFields.Resize(mpcIndex->NumSymbols());
-	for (i = mpcIndex->NumSymbols(); i > 0; i--)
-	{
-		maiNextFields.SetValue(i - 1, -1);
-		pcSymbol = mpcIndex->GetSymbol(i - 1);
-		iScope = pcSymbol->mszKey.FindFromEnd("::");
-		if ((pcSymbol->meKind != CPPSK_Field) || (iScope <= 0))
-		{
-			continue;
-		}
-		szClass.Init(pcSymbol->mszKey.Text(), 0, (size)iScope);
-		maiNextFields.SetValue(i - 1, mcFirstFields.Get(szClass.Text(), -1));
-		mcFirstFields.Put(szClass.Text(), (int)(i - 1));
-		szClass.Kill();
-	}
+	mcFields.Init(mpcIndex);
 }
 
 
@@ -91,8 +68,7 @@ void CMemberNotInitialised::Start(void)
 //////////////////////////////////////////////////////////////////////////
 void CMemberNotInitialised::Stop(void)
 {
-	maiNextFields.Kill();
-	mcFirstFields.Kill();
+	mcFields.Kill();
 }
 
 
@@ -106,7 +82,7 @@ void CMemberNotInitialised::InspectClass(void)
 	int		iFirstField;
 	size	i;
 
-	iFirstField = mcFirstFields.Get(mpsClass->szClass.Text(), -1);
+	iFirstField = mcFields.GetFirst(mpsClass->szClass.Text());
 	if (iFirstField < 0)
 	{
 		return;
@@ -142,7 +118,7 @@ void CMemberNotInitialised::InspectInit(int iInit, int iFirstField)
 		cNamed.Init();
 		aiMissing.Init();
 		AddNames(&aiReached, &cNamed);
-		for (iField = iFirstField; iField >= 0; iField = maiNextFields.GetValue((size)iField))
+		for (iField = iFirstField; iField >= 0; iField = mcFields.GetNext(iField))
 		{
 			pcField = mpcIndex->GetSymbol((size)iField);
 			if ((cNamed.Get(CAnalysis::GetLocalName(pcField), 0) == 0) && IsSettable(pcField))

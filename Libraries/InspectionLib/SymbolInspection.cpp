@@ -61,11 +61,21 @@ void CSymbolInspection::Inspect(CAnalysis* pcAnalysis)
 //////////////////////////////////////////////////////////////////////////
 CCPPIndexSymbol* CSymbolInspection::FindType(CCPPIndex* pcIndex, CCPPIndexSymbol* pcField, const char* szType)
 {
-	const char*	szKey;
-	size		uiScope;
-	int			iType;
+	return FindScopedType(pcIndex, pcField->mszKey.Text(), szType);
+}
 
-	szKey = pcField->mszKey.Text();
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The symbol szType names where szKey (a field's, a function's) is: in
+// each scope of szKey from the innermost out, then at file scope.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPIndexSymbol* CSymbolInspection::FindScopedType(CCPPIndex* pcIndex, const char* szKey, const char* szType)
+{
+	size	uiScope;
+	int		iType;
+
 	for (uiScope = strlen(szKey); uiScope >= 2; uiScope--)
 	{
 		if ((szKey[uiScope - 1] == ':') && (szKey[uiScope - 2] == ':'))

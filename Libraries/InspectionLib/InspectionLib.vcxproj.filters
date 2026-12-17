@@ -93,6 +93,15 @@
     <ClCompile Include="MemberNotInitialised.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="ByValueParameter.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="BodyInspection.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="ClassFields.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="InitKillMembers.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -324,6 +333,15 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="MemberNotInitialised.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ByValueParameter.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="BodyInspection.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ClassFields.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="InitKillMembers.h">

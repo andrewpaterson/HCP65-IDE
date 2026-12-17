@@ -51,6 +51,7 @@ protected:
 
 public:
 	static CCPPIndexSymbol*	FindType(CCPPIndex* pcIndex, CCPPIndexSymbol* pcField, const char* szType);
+	static CCPPIndexSymbol*	FindScopedType(CCPPIndex* pcIndex, const char* szKey, const char* szType);
 	static CCPPIndexSymbol*	FindDeclaredClass(CCPPIndex* pcIndex, CSourceLines* pcLines, CCPPIndexSymbol* pcField, const char* szType);
 	static bool				ReadTypedefTarget(const char* szLine, CChars* pszDest);
 	static bool				DerivesFrom(CCPPIndex* pcIndex, CCPPIndexSymbol* pcClass, const char* szBase);

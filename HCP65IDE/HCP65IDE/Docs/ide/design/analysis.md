@@ -67,6 +67,8 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CLargeClass`] | A class of 80 member functions or more, and the members only forwarding to one field. |
 | [`CClassCohesion`] | A class whose member functions fall into groups sharing no field and no call (LCOM4). |
 | [`CSymbolInspection`] | Each symbol of a kind the index has, for the checks of one symbol (ClassFieldsMissing, MemberPrefix, SupersededCall). |
+| [`CBodyInspection`] | Each analysed function body, for the checks of one body at a time (HouseCalls, ByValueParameter). |
+| [`CClassFields`] | Each class's fields, linked, for the checks of a class's fields as a whole (MemberNotInitialised, ByValueParameter). |
 | [`CMemberPrefix`] | A member whose prefix doesn't follow its type. |
 | [`CHouseCalls`] | A call the house writes another way: strcmp, new and delete. |
 | [`CSupersededCall`] | A call of a function the code's own comment says not to call. |
@@ -74,6 +76,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CLifecycleInspection`] | Each class with an Init: its Init and Kill bodies and what they call, for the two below. |
 | [`CInitKillMembers`] | A field inited and never killed, inited twice, or killed before a field given its address. |
 | [`CMemberNotInitialised`] | A field an Init never names. |
+| [`CByValueParameter`] | A `#!text CChars`, or a large struct, passed by value and never changed. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CLayerViolation`] | Projects whose files #include each other's headers. |
@@ -1501,6 +1504,19 @@ counts guard, as the UART's FIFOs are) and a `#!text Ptr` or `#!text Weak` (thei
 `#!text Ptr`s left out. Among them is [`CBaseParser`]'s `#!text Init`, which is given a logger and doesn't keep it, while
 `#!text mpcLogger` is used later. Many are fields another function inits later (`#!text CDockState`'s
 `#!text mcTree`). Review.
+
+## ByValueParameter
+
+The plan's step 8's copies where a reference does (Tran: 1.39 times as common in AI code). [`CByValueParameter`]
+reads each analysed definition's parameter list from its text ([`CByValueParameter::InspectBody`]), from the
+function's name's `(` to its `)`, over eight lines at most. A parameter whose type is one word (no pointer,
+reference, array or template, `#!text const` dropped) is a copy worth saying if it is a [`CChars`] or a struct (an
+`#!text S` name) of more than four fields ([`CClassFields`] counts them). A `#!text CChars` has no copy constructor,
+so its copy shares its caller's buffer. One the body changes is worse than this check says, and isn't reported:
+changed is assigned, incremented, its address taken, a field of it assigned, or a member called that doesn't only
+read ([`CByValueParameter::IsChanged`]). The structs passed by value here are small (`#!text SIRReference`, one
+`#!text uint32`; `#!text SInt32Vec2`), so none has more than four fields. Measured 2026-12-17: 15, every one a
+`#!text CChars`: [`CString`]'s nine, [`CArrayChars`]'s `#!text Add`, [`CDiskFile`]'s `#!text Init` and the rest. Review.
 
 ## On a change's lines
 

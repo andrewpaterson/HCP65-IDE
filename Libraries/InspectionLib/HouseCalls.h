@@ -21,8 +21,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __HOUSE_CALLS_H__
 #define __HOUSE_CALLS_H__
 #include "BaseLib/Chars.h"
-#include "CppCompilerLib/CPPIndexBodies.h"
-#include "Inspection.h"
+#include "BodyInspection.h"
 
 
 class CAnalysis;
@@ -43,20 +42,14 @@ struct SHouseCall
 //tokens: a C function's name followed by (, not a member's (after . or ->); new not given a place (new (pv) T runs a
 //constructor where NewMalloc put it) and delete, neither after operator.  Once a body and call, at the first.  Not
 //in the house's own functions for them.  Review.
-class CHouseCalls : public CInspection
+class CHouseCalls : public CBodyInspection
 {
-protected:
-	CAnalysis*			mpcAnalysis;
-	CCPPIndexBodies*	mpcBodies;
-	SCPPIndexBody*		mpsBody;
-
 public:
 	const char*		GetName(void) override;
 	EInspectionTier	GetTier(void) override;
-	void			Inspect(CAnalysis* pcAnalysis) override;
 
 protected:
-	void			InspectBody(void);
+	void			InspectBody(void) override;
 	int				MatchCall(int32 iToken);
 	bool			IsAfterMember(int32 iToken);
 	void			Report(int iCall, int32 iToken, int iCount);
