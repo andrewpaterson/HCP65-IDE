@@ -359,10 +359,7 @@ void CUnusedResult::FindDiscarded(SCPPIndexBody* psBody, CArrayInt* paiDest)
 //////////////////////////////////////////////////////////////////////////
 bool CUnusedResult::ReturnsValue(CCPPIndexSymbol* pcFunction, SCPPIndexLocation* psDeclaration, bool* pbPointer)
 {
-	CArrayChars*	paszLines;
 	const char*		szLine;
-	const char*		szEnd;
-	const char*		szStart;
 	bool			bIndirect;
 	CChars			szType;
 	CChars			szClass;
@@ -373,41 +370,15 @@ bool CUnusedResult::ReturnsValue(CCPPIndexSymbol* pcFunction, SCPPIndexLocation*
 	bool			bValue;
 
 	*pbPointer = false;
-	paszLines = mcLines.Get(mpcIndex->GetFileName(psDeclaration->uiFile));
-	if ((paszLines == NULL) || (psDeclaration->iLine < 0) || ((size)psDeclaration->iLine >= paszLines->NumElements()) || (psDeclaration->uiFlags & CPPIF_MACRO))
+	if (psDeclaration->uiFlags & CPPIF_MACRO)
 	{
 		return false;
 	}
-	szLine = paszLines->GetText((size)psDeclaration->iLine);
-	if ((size)psDeclaration->iColumn > strlen(szLine))
+	szLine = mcLines.GetLine(mpcIndex->GetFileName(psDeclaration->uiFile), psDeclaration->iLine);
+	if ((szLine == NULL) || !CSourceLines::ReadTypeBefore(szLine, psDeclaration->iColumn, &szType, &bIndirect))
 	{
 		return false;
 	}
-	szEnd = szLine + psDeclaration->iColumn;
-	while ((szEnd - szLine >= 2) && (szEnd[-1] == ':') && (szEnd[-2] == ':'))
-	{
-		szEnd -= 2;
-		while ((szEnd > szLine) && (CTextNavigation::IsWordChar(szEnd[-1]) || (szEnd[-1] == '>') || (szEnd[-1] == '<')))
-		{
-			szEnd--;
-		}
-	}
-	bIndirect = false;
-	while ((szEnd > szLine) && (CTextNavigation::IsSpaceOrTab(szEnd[-1]) || (szEnd[-1] == '*') || (szEnd[-1] == '&')))
-	{
-		bIndirect |= (szEnd[-1] == '*') || (szEnd[-1] == '&');
-		szEnd--;
-	}
-	szStart = szEnd;
-	while ((szStart > szLine) && CTextNavigation::IsWordChar(szStart[-1]))
-	{
-		szStart--;
-	}
-	if (szStart == szEnd)
-	{
-		return false;
-	}
-	szType.Init(szStart, 0, (size)(szEnd - szStart));
 	bValue = !(szType.Equals("void") && !bIndirect) && !szType.Equals("virtual") && !szType.Equals("static") && !szType.Equals("inline") && !szType.Equals("explicit");
 	if (bValue && bIndirect)
 	{

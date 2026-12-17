@@ -45,6 +45,7 @@
     <ClCompile Include="InconsistentDeclarationParameterName.cpp" />
     <ClCompile Include="VirtualNearMiss.cpp" />
     <ClCompile Include="StaleCommentName.cpp" />
+    <ClCompile Include="CommentInspection.cpp" />
     <ClCompile Include="HeaderIncludeCycle.cpp" />
     <ClCompile Include="LayerViolation.cpp" />
     <ClCompile Include="IncludeHygiene.cpp" />
@@ -105,6 +106,7 @@
     <ClInclude Include="InconsistentDeclarationParameterName.h" />
     <ClInclude Include="VirtualNearMiss.h" />
     <ClInclude Include="StaleCommentName.h" />
+    <ClInclude Include="CommentInspection.h" />
     <ClInclude Include="HeaderIncludeCycle.h" />
     <ClInclude Include="LayerViolation.h" />
     <ClInclude Include="IncludeHygiene.h" />

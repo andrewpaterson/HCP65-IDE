@@ -22,6 +22,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __SOURCE_LINES_H__
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/MapStringInt.h"
+#include "BaseLib/PrimitiveTypes.h"
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
@@ -39,8 +40,10 @@ public:
 	void			Kill(void);
 
 	CArrayChars*	Get(const char* szFileName);
+	const char*		GetLine(const char* szFileName, int32 iLine);
 
 	static bool		Read(const char* szFileName, CArrayChars* paszDest);
+	static bool		ReadTypeBefore(const char* szLine, int32 iColumn, CChars* pszType, bool* pbIndirect);
 };
 
 

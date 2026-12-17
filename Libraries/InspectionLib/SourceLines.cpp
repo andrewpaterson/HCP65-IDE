@@ -19,8 +19,10 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
+#include <string.h>
 #include "BaseLib/Chars.h"
 #include "BaseLib/TextFile.h"
+#include "BaseLib/TextNavigation.h"
 #include "SourceLines.h"
 
 
@@ -109,5 +111,69 @@ bool CSourceLines::Read(const char* szFileName, CArrayChars* paszDest)
 	cFile.Kill();
 	szText.SplitLines(paszDest);
 	szText.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line iLine (from 0) of szFileName, NULL if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CSourceLines::GetLine(const char* szFileName, int32 iLine)
+{
+	CArrayChars*	paszLines;
+
+	paszLines = Get(szFileName);
+	if ((paszLines == NULL) || (iLine < 0) || ((size)iLine >= paszLines->NumElements()))
+	{
+		return NULL;
+	}
+	return paszLines->GetText((size)iLine);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type a declaration on szLine gives the name at iColumn: the word
+// before it ("uint8* CFoo::Get(" gives uint8), past the name's scopes and
+// its * and & (*pbIndirect says if there were any).  False if there is no
+// word there (a template's type, Ptr<CFoo>, has none).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSourceLines::ReadTypeBefore(const char* szLine, int32 iColumn, CChars* pszType, bool* pbIndirect)
+{
+	const char*		szEnd;
+	const char*		szStart;
+
+	*pbIndirect = false;
+	if ((iColumn < 0) || ((size)iColumn > strlen(szLine)))
+	{
+		return false;
+	}
+	szEnd = szLine + iColumn;
+	while ((szEnd - szLine >= 2) && (szEnd[-1] == ':') && (szEnd[-2] == ':'))
+	{
+		szEnd -= 2;
+		while ((szEnd > szLine) && (CTextNavigation::IsWordChar(szEnd[-1]) || (szEnd[-1] == '>') || (szEnd[-1] == '<')))
+		{
+			szEnd--;
+		}
+	}
+	while ((szEnd > szLine) && (CTextNavigation::IsSpaceOrTab(szEnd[-1]) || (szEnd[-1] == '*') || (szEnd[-1] == '&')))
+	{
+		*pbIndirect |= (szEnd[-1] == '*') || (szEnd[-1] == '&');
+		szEnd--;
+	}
+	szStart = szEnd;
+	while ((szStart > szLine) && CTextNavigation::IsWordChar(szStart[-1]))
+	{
+		szStart--;
+	}
+	if (szStart == szEnd)
+	{
+		return false;
+	}
+	pszType->Init(szStart, 0, (size)(szEnd - szStart));
 	return true;
 }

@@ -23,7 +23,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/MapStringInt.h"
 #include "CppCompilerLib/CPPIndex.h"
-#include "Inspection.h"
+#include "CommentInspection.h"
 
 
 class CAnalysis;
@@ -39,7 +39,7 @@ class CAnalysis;
 //or more of the index's do (CIDE, CCPP).  A rename or a delete that left the comment behind.  The house's comments
 //explain with examples (CGauge::Reset, NS::CFoo), which the index doesn't have and project names don't look like: they
 //aren't reported.  One finding a name a file, at its first place.  Review.
-class CStaleCommentName : public CInspection
+class CStaleCommentName : public CCommentInspection
 {
 protected:
 	CAnalysis*		mpcAnalysis;
@@ -48,6 +48,7 @@ protected:
 	CMapStringInt	mcMembers;		//Every name with its scope's name before it, "CFoo::Bar".
 	CMapStringInt	mcScopes;		//Each class's, struct's, enum's and namespace's name, to its symbol's index + 1.
 	CMapStringInt	mcPrefixes;		//How many classes', structs' and enums' names start with each four letters.
+	CMapStringInt	mcReported;		//The names the file being read has been reported for.
 
 public:
 	const char*		GetName(void) override;
@@ -57,7 +58,7 @@ public:
 protected:
 	void			FindNames(void);
 	void			InspectFile(const char* szFileName);
-	void			InspectComment(const char* szFileName, int32 iLine, int32 iColumn, const char* szComment, size uiLength, CMapStringInt* pcReported);
+	void			InspectComment(const char* szFileName, int32 iLine, int32 iColumn, const char* szComment, size uiLength) override;
 	bool			IsKnown(CMapStringInt* pcMap, const char* szName, size uiLength);
 	bool			IsProjectShaped(const char* szName, size uiLength);
 	bool			IsStaleMember(const char* szScope, size uiScopeLength, const char* szMember, size uiMemberLength);

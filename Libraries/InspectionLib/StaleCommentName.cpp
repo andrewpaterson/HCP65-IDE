@@ -254,84 +254,9 @@ void CStaleCommentName::FindNames(void)
 //////////////////////////////////////////////////////////////////////////
 void CStaleCommentName::InspectFile(const char* szFileName)
 {
-	CArrayChars		aszLines;
-	CMapStringInt	cReported;
-	const char*		sz;
-	const char*		szEnd;
-	size			uiLine;
-	size			i;
-	size			uiStart;
-	bool			bBlock;
-	char			cQuote;
-
-	aszLines.Init();
-	if (!CSourceLines::Read(szFileName, &aszLines))
-	{
-		aszLines.Kill();
-		return;
-	}
-	cReported.Init();
-	bBlock = false;
-	for (uiLine = 0; uiLine < aszLines.NumElements(); uiLine++)
-	{
-		sz = aszLines.GetText(uiLine);
-		i = 0;
-		while (sz[i] != '\0')
-		{
-			if (bBlock)
-			{
-				szEnd = strstr(&sz[i], "*/");
-				uiStart = i;
-				if (szEnd == NULL)
-				{
-					i = strlen(sz);
-				}
-				else
-				{
-					i = (size)(szEnd - sz);
-					bBlock = false;
-				}
-				InspectComment(szFileName, (int32)uiLine, (int32)uiStart, &sz[uiStart], i - uiStart, &cReported);
-				if (!bBlock)
-				{
-					i += 2;
-				}
-				continue;
-			}
-			if ((sz[i] == '"') || (sz[i] == '\''))
-			{
-				cQuote = sz[i];
-				i++;
-				while ((sz[i] != '\0') && (sz[i] != cQuote))
-				{
-					if ((sz[i] == '\\') && (sz[i + 1] != '\0'))
-					{
-						i++;
-					}
-					i++;
-				}
-				if (sz[i] != '\0')
-				{
-					i++;
-				}
-				continue;
-			}
-			if ((sz[i] == '/') && (sz[i + 1] == '/'))
-			{
-				InspectComment(szFileName, (int32)uiLine, (int32)(i + 2), &sz[i + 2], strlen(&sz[i + 2]), &cReported);
-				break;
-			}
-			if ((sz[i] == '/') && (sz[i + 1] == '*'))
-			{
-				bBlock = true;
-				i += 2;
-				continue;
-			}
-			i++;
-		}
-	}
-	cReported.Kill();
-	aszLines.Kill();
+	mcReported.Init();
+	InspectFileComments(szFileName);
+	mcReported.Kill();
 }
 
 
@@ -342,7 +267,7 @@ void CStaleCommentName::InspectFile(const char* szFileName)
 // (CFoo.cpp) nor one in a path or a dotted name.
 //
 //////////////////////////////////////////////////////////////////////////
-void CStaleCommentName::InspectComment(const char* szFileName, int32 iLine, int32 iColumn, const char* szComment, size uiLength, CMapStringInt* pcReported)
+void CStaleCommentName::InspectComment(const char* szFileName, int32 iLine, int32 iColumn, const char* szComment, size uiLength)
 {
 	size		i;
 	size		uiWord;
@@ -429,9 +354,9 @@ void CStaleCommentName::InspectComment(const char* szFileName, int32 iLine, int3
 
 		szName.Init();
 		szName.AppendSubString(szComment, uiWord, i);
-		if (pcReported->Get(szName.Text(), 0) == 0)
+		if (mcReported.Get(szName.Text(), 0) == 0)
 		{
-			pcReported->Put(szName.Text(), 1);
+			mcReported.Put(szName.Text(), 1);
 			szMessage.Init("The comment names ");
 			szMessage.Append(szName);
 			szMessage.Append(", which nothing in the solution is called: renamed or deleted?  Name what it is now.");
