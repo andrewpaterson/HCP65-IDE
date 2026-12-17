@@ -1370,7 +1370,8 @@ its functions by name (overloads are one) joined when they use a field in common
 starting and ending the object (a name starting `#!text Init`, `#!text Kill`, `#!text Reset`, `#!text Class`,
 `#!text Free`, `#!text Save`, `#!text Load`, `#!text Clear`, `#!text Dump` or `#!text Validate`), which use every
 field and join every group. A class with [`CLASS_COHESION_FEWEST_GROUPS`] (3) groups or more of
-[`CLASS_COHESION_FEWEST_IN_GROUP`] (3) or more is reported, its largest groups named.
+[`CLASS_COHESION_FEWEST_IN_GROUP`] (3) or more, the second largest [`CLASS_COHESION_FEWEST_IN_SECOND`] (5) or more, is
+reported, its largest groups named: one job with small trios beside it isn't jobs to split (ruled 2026-12-17).
 
 Measured 2026-12-17 (as BaseKnowsDerived). LargeClass: 49, from [`CIDEScript`] (407) down; [`CHCP65`] has 89, and
 its line names the 8 members forwarding to `#!text mpcMain`, the plan's own count. Others forward a job whole too:
@@ -1379,9 +1380,9 @@ script 7, with its own reading of the code). Read by their groups' names, as the
 ([`CIDEScript`]'s 39 groups, [`CIDECodeModel`]'s edits thread and its queries, [`CIDEDebugging`], [`CIDESolutions`],
 [`CDockManager`]'s theme, [`CCodabase`]'s locks, [`CIRModule`]'s spaces, [`CCommand`]'s contexts and keys), 7 weak,
 and 6 false: one job and a few accessor trios (`#!text AddX`, `#!text NumX`, `#!text GetX` over one collection), as
-[`CKicadSchemFile`] and [`CCPPUnit`] are. Leaving out a class whose second group has under five would take out those
-6 and [`CDockManager`], 14 left; that is the user's to rule. It does not find [`CHCP65`], as the plan's script didn't: its jobs share
-the mode's state. Review.
+[`CKicadSchemFile`] and [`CCPPUnit`] are. Leaving out a class whose second group has under five takes out those 6 and
+[`CDockManager`], 14 left (step 13f's f3). It does not find [`CHCP65`], as the plan's script didn't: its jobs share the
+mode's state. Review.
 
 ## On a change's lines
 

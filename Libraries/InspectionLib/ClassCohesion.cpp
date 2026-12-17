@@ -254,8 +254,10 @@ void CClassCohesion::Join(SClassBodies* psClass, SCohesionGraph* psGraph)
 //////////////////////////////////////////////////////////////////////////
 //
 // The class, when CLASS_COHESION_FEWEST_GROUPS groups or more of joined
-// functions have CLASS_COHESION_FEWEST_IN_GROUP or more: the largest
-// named, and the hubs left out.
+// functions have CLASS_COHESION_FEWEST_IN_GROUP or more, the second
+// largest CLASS_COHESION_FEWEST_IN_SECOND or more (one job, with AddX,
+// NumX and GetX over a collection beside it, isn't jobs to split): the
+// largest named, and the hubs left out.
 //
 //////////////////////////////////////////////////////////////////////////
 void CClassCohesion::Report(SClassBodies* psClass, SCohesionGraph* psGraph)
@@ -296,7 +298,7 @@ void CClassCohesion::Report(SClassBodies* psClass, SCohesionGraph* psGraph)
 		}
 		aiRoots.InsertAt((int)i, j);
 	}
-	if (aiRoots.NumElements() >= CLASS_COHESION_FEWEST_GROUPS)
+	if ((aiRoots.NumElements() >= CLASS_COHESION_FEWEST_GROUPS) && (aiSizes.GetValue((size)aiRoots.GetValue(1)) >= CLASS_COHESION_FEWEST_IN_SECOND))
 	{
 		uiFunctions = psClass->NumBodies();
 		szMessage.Init(psClass->szClass.Text());
