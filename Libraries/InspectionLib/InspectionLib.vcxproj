@@ -46,6 +46,7 @@
     <ClCompile Include="MemberPrefix.cpp" />
     <ClCompile Include="HouseCalls.cpp" />
     <ClCompile Include="SupersededCall.cpp" />
+    <ClCompile Include="ObjectRules.cpp" />
     <ClCompile Include="LargeClass.cpp" />
     <ClCompile Include="ClassBodies.cpp" />
     <ClCompile Include="LongFunction.cpp" />
@@ -121,6 +122,7 @@
     <ClInclude Include="MemberPrefix.h" />
     <ClInclude Include="HouseCalls.h" />
     <ClInclude Include="SupersededCall.h" />
+    <ClInclude Include="ObjectRules.h" />
     <ClInclude Include="LargeClass.h" />
     <ClInclude Include="ClassBodies.h" />
     <ClInclude Include="LongFunction.h" />

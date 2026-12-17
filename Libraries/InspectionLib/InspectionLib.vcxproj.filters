@@ -87,6 +87,9 @@
     <ClCompile Include="SupersededCall.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="ObjectRules.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="LargeClass.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -306,6 +309,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="SupersededCall.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ObjectRules.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="LargeClass.h">

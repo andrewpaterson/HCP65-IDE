@@ -86,7 +86,7 @@ time its name is written, with
 
 ### The class hierarchy and template families
 
-<!-- tests TestCppIndexOverrides TestCppIndexRemoveFile TestCppIndexRemoveFileHierarchy
+<!-- tests TestCppIndexOverrides TestCppIndexAnyBase TestCppIndexRemoveFile TestCppIndexRemoveFileHierarchy
 TestCppIndexTemplateInstances -->
 
 The class hierarchy is kept from what each file says (a class's bases, a function declared virtual), so it can be
@@ -98,7 +98,11 @@ overrides a virtual one; with none virtual above it, they override nothing (an e
 overrides another `#!case TestCppIndexOverrides`.  A file that changed is forgotten and indexed again: its old
 places go, the other files' stay and its new ones are found `#!case TestCppIndexRemoveFile`; its bases and virtual
 declarations go with it, so indexed again without them nothing overrides, while another file's are kept
-`#!case TestCppIndexRemoveFileHierarchy`.
+`#!case TestCppIndexRemoveFileHierarchy`.  [`CCPPIndex::AnyBase`] walks a class and every class above it, along each
+line of bases, asking a test of each: [`CCPPIndex::IsDerivedFrom`] asks whether it is the base given (the overriders
+[`CIDECodeModel::FindOverriders`] finds, for the gutter's marks and Safe Delete), the Analyse command's checks
+whether it is an object or a collection
+`#!case TestCppIndexAnyBase`.
 
 What a name in a template's body names depends on the arguments: `mp->Init()` in `CHolder<M>` is `CFoo::Init` in
 `CHolder<CFoo>` and `CBar::Init` in `CHolder<CBar>`.  It is a reference of each, in whichever unit the instance is,

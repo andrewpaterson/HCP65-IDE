@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <string.h>
 #include "CppCompilerLib/CPPSymbol.h"
 #include "Analysis.h"
 #include "SymbolInspection.h"
@@ -47,5 +48,56 @@ void CSymbolInspection::Inspect(CAnalysis* pcAnalysis)
 		}
 	}
 	mcLines.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The symbol szType names where pcField is declared: in the field's
+// class's scope, then each scope out from it.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPIndexSymbol* CSymbolInspection::FindType(CCPPIndexSymbol* pcField, const char* szType)
+{
+	const char*	szKey;
+	size		uiScope;
+	int			iType;
+
+	szKey = pcField->mszKey.Text();
+	for (uiScope = strlen(szKey); uiScope >= 2; uiScope--)
+	{
+		if ((szKey[uiScope - 1] == ':') && (szKey[uiScope - 2] == ':'))
+		{
+			uiScope -= 2;
+			iType = CAnalysis::FindScopedSymbolIndex(mpcIndex, szKey, uiScope, szType);
+			if (iType >= 0)
+			{
+				return mpcIndex->GetSymbol((size)iType);
+			}
+		}
+	}
+	return mpcIndex->FindSymbol(szType);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcClass's key is szKey.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSymbolInspection::IsKey(CCPPIndexSymbol* pcClass, const void* szKey)
+{
+	return pcClass->mszKey.Equals((const char*)szKey);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcClass is the class szBase or derives from it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSymbolInspection::DerivesFrom(CCPPIndexSymbol* pcClass, const char* szBase)
+{
+	return mpcIndex->AnyBase(pcClass, IsKey, szBase);
 }
 

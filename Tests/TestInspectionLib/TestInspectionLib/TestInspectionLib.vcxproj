@@ -120,6 +120,7 @@
     <ClCompile Include="TestMemberPrefix.cpp" />
     <ClCompile Include="TestHouseCalls.cpp" />
     <ClCompile Include="TestSupersededCall.cpp" />
+    <ClCompile Include="TestObjectRules.cpp" />
     <ClCompile Include="TestPlanReference.cpp" />
     <ClCompile Include="TestLookupDowncast.cpp" />
     <ClCompile Include="TestBaseKnowsDerived.cpp" />

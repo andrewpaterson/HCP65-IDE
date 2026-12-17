@@ -1861,35 +1861,6 @@ size CIDECodeModel::FindSymbolsIn(CArrayIDEFileRanges* pasRanges, CArrayChars* p
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether pcClass is pcBase or has it for a base class, however far up.
-// Call it with the index's mutex held.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDECodeModel::IsDerivedClass(CCPPIndexSymbol* pcClass, CCPPIndexSymbol* pcBase, int iDepth)
-{
-	size	i;
-
-	if (pcClass == pcBase)
-	{
-		return true;
-	}
-	if (iDepth > 32)
-	{
-		return false;
-	}
-	for (i = 0; i < pcClass->maiBases.NumElements(); i++)
-	{
-		if (IsDerivedClass(mcIndex.GetSymbol((size)pcClass->maiBases.GetValue(i)), pcBase, iDepth + 1))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The declarations and definitions of the member functions that override
 // the virtual member function szKey in the classes derived from its
 // class, added to pasDest: what is left overriding nothing if it is taken
@@ -1931,7 +1902,7 @@ size CIDECodeModel::FindOverriders(const char* szKey, CArrayIDELocations* pasDes
 			szParameters.Kill();
 			szName.Kill();
 			szScope.Kill();
-			if (pcOtherClass && (pcOtherClass != pcClass) && IsDerivedClass(pcOtherClass, pcClass, 0))
+			if (pcOtherClass && (pcOtherClass != pcClass) && mcIndex.IsDerivedFrom(pcOtherClass, pcClass))
 			{
 				uiOverriders++;
 				for (j = 0; j < pcOther->NumLocations(); j++)

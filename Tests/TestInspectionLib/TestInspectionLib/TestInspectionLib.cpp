@@ -56,6 +56,7 @@ void TestClassFieldsMissing(void);
 void TestMemberPrefix(void);
 void TestHouseCalls(void);
 void TestSupersededCall(void);
+void TestObjectRules(void);
 void TestPlanReference(void);
 void TestLookupDowncast(void);
 void TestBaseKnowsDerived(void);
@@ -130,6 +131,7 @@ int __cdecl main(void)
 	TestMemberPrefix();
 	TestHouseCalls();
 	TestSupersededCall();
+	TestObjectRules();
 	TestPlanReference();
 	TestLookupDowncast();
 	TestBaseKnowsDerived();

@@ -70,6 +70,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CMemberPrefix`] | A member whose prefix doesn't follow its type. |
 | [`CHouseCalls`] | A call the house writes another way: strcmp, new and delete. |
 | [`CSupersededCall`] | A call of a function the code's own comment says not to call. |
+| [`CObjectRules`] | A Ptr, a Weak or an object held by a class that isn't an object. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CLayerViolation`] | Projects whose files #include each other's headers. |
@@ -1451,6 +1452,20 @@ of superseded functions mined from the history isn't built: what it would hold n
 S5). Measured then: 43, from two comments only: [`CMarkupTag::GetAttribute`]'s "Do not use this method.  I can't
 remember why." (26 calls) and [`CFileBasic`]'s Write and Read, "Generally you shouldn't use these.  Use WriteData
 instead." (17). Review.
+
+## ObjectRules
+
+The plan's step 8's object rules (StandardLib's objects): a class holding a `#!text Ptr`, a `#!text Weak` or an
+object must be an object. [`CObjectRules`] reads each field's declaration (MemberPrefix's reader,
+[`CMemberPrefix::ReadDeclaration`]): a `#!text Ptr<>` or `#!text Weak<>` by value, or a class deriving from
+[`CEmbeddedObject`] (a [`CObject`], a collection) by value or in an array, found as MemberPrefix finds a field's
+type ([`CSymbolInspection::FindType`]). A pointer to an object is a plain pointer and isn't one. Its class must
+derive from [`CEmbeddedObject`] too ([`CSymbolInspection::DerivesFrom`], over [`CCPPIndex::AnyBase`]). The other half
+of the rule, an object's `#!text Ptr` missing from its `#!text Class()`, is ClassFieldsMissing's. Measured
+2026-12-17: five, each the rule broken: [`SFocusTabStops`]'s four (a struct on the stack of
+[`CFocus::FindTabStops`]'s caller, holding the components Tab moves between) and [`CKeyGiver::mpOwner`] (a
+`#!text CWindow` held by a class embedded in [`CKeymapPage`]). The plan asked for an Error; there are two tiers, so
+it is a Warning, read first.
 
 ## On a change's lines
 

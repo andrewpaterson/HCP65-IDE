@@ -401,7 +401,7 @@ bool CMemberPrefix::GetLetters(CCPPIndexSymbol* pcField, SMemberDeclaration* psD
 			paszDest->Add("e");
 			bLetters = true;
 		}
-		else if ((pcType != NULL) && IsCPPClassKind(pcType->meKind) && !IsCollection(pcType, 0))
+		else if ((pcType != NULL) && IsCPPClassKind(pcType->meKind) && !mpcIndex->AnyBase(pcType, IsCollectionClass, NULL))
 		{
 			szKeyWord = GetClassKey(pcType);
 			if (StringCompare(szKeyWord, "union") == 0)
@@ -500,35 +500,6 @@ void CMemberPrefix::AddForm(CChars* pszForm, CArrayChars* paszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The symbol szType names where pcField is declared: in the field's
-// class's scope, then each scope out from it.
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPIndexSymbol* CMemberPrefix::FindType(CCPPIndexSymbol* pcField, const char* szType)
-{
-	const char*	szKey;
-	size		uiScope;
-	int			iType;
-
-	szKey = pcField->mszKey.Text();
-	for (uiScope = strlen(szKey); uiScope >= 2; uiScope--)
-	{
-		if ((szKey[uiScope - 1] == ':') && (szKey[uiScope - 2] == ':'))
-		{
-			uiScope -= 2;
-			iType = CAnalysis::FindScopedSymbolIndex(mpcIndex, szKey, uiScope, szType);
-			if (iType >= 0)
-			{
-				return mpcIndex->GetSymbol((size)iType);
-			}
-		}
-	}
-	return mpcIndex->FindSymbol(szType);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The word before pcClass's name where it is defined (else declared):
 // "struct", "union" or "class"; "" if it is none of them.
 //
@@ -546,7 +517,7 @@ const char* CMemberPrefix::GetClassKey(CCPPIndexSymbol* pcClass)
 	{
 		psPlace = CAnalysis::GetDeclaredPlace(pcClass);
 	}
-	szLine = (psPlace != NULL) ? mcLines.GetPlaceLine(mpcIndex, psPlace) : NULL;
+	szLine = mcLines.GetPlaceLine(mpcIndex, psPlace);
 	if ((szLine == NULL) || (psPlace->iColumn < 0) || ((size)psPlace->iColumn > strlen(szLine)))
 	{
 		return "";
@@ -564,31 +535,13 @@ const char* CMemberPrefix::GetClassKey(CCPPIndexSymbol* pcClass)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether pcClass, or a class it derives from, has a collection's name.
+// Whether pcClass's name is a collection's (IsCollectionName); pvWith,
+// CCPPIndex::AnyBase's, isn't used.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMemberPrefix::IsCollection(CCPPIndexSymbol* pcClass, int iDepth)
+bool CMemberPrefix::IsCollectionClass(CCPPIndexSymbol* pcClass, const void* pvWith)
 {
-	size	i;
-	int		iBase;
-
-	if (IsCollectionName(CAnalysis::GetLocalName(pcClass)))
-	{
-		return true;
-	}
-	if (iDepth >= 8)
-	{
-		return false;
-	}
-	for (i = 0; i < pcClass->maiBases.NumElements(); i++)
-	{
-		iBase = pcClass->maiBases.GetValue(i);
-		if ((iBase >= 0) && IsCollection(mpcIndex->GetSymbol((size)iBase), iDepth + 1))
-		{
-			return true;
-		}
-	}
-	return false;
+	return IsCollectionName(CAnalysis::GetLocalName(pcClass));
 }
 
 

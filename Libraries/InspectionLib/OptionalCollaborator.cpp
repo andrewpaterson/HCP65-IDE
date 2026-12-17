@@ -294,7 +294,7 @@ void COptionalCollaborator::GetPointerType(const char* szPointer, CChars* pszDes
 	iField = (iScope >= 0) ? CAnalysis::FindScopedSymbolIndex(mpcIndex, mpsBody->szName.Text(), (size)iScope, szPointer) : -1;
 	pcField = (iField >= 0) ? mpcIndex->GetSymbol((size)iField) : NULL;
 	psPlace = ((pcField != NULL) && (pcField->meKind == CPPSK_Field)) ? CAnalysis::GetFirstPlace(pcField) : NULL;
-	szLine = (psPlace != NULL) ? mcLines.GetPlaceLine(mpcIndex, psPlace) : NULL;
+	szLine = mcLines.GetPlaceLine(mpcIndex, psPlace);
 	if ((szLine != NULL) && CSourceLines::ReadTypeBefore(szLine, psPlace->iColumn, &szType, &bIndirect))
 	{
 		pszDest->Append(szType);

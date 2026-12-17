@@ -68,9 +68,8 @@ protected:
 	bool				IsInspectedKind(ECPPSymbolKind eKind) override;
 	void				InspectSymbol(CCPPIndexSymbol* pcField) override;
 	bool				GetLetters(CCPPIndexSymbol* pcField, SMemberDeclaration* psDeclaration, CArrayChars* paszDest);
-	CCPPIndexSymbol*	FindType(CCPPIndexSymbol* pcField, const char* szType);
 	const char*			GetClassKey(CCPPIndexSymbol* pcClass);
-	bool				IsCollection(CCPPIndexSymbol* pcClass, int iDepth);
+	static bool			IsCollectionClass(CCPPIndexSymbol* pcClass, const void* pvWith);
 	void				Report(CCPPIndexSymbol* pcField, SCPPIndexLocation* psPlace, SMemberDeclaration* psDeclaration, const char* szPrefix, const char* szForm);
 };
 

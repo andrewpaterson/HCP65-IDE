@@ -135,11 +135,15 @@ const char* CSourceLines::GetLine(const char* szFileName, int32 iLine)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The line a place of the index is on, or NULL.
+// The line a place of the index is on, or NULL (for no place too).
 //
 //////////////////////////////////////////////////////////////////////////
 const char* CSourceLines::GetPlaceLine(CCPPIndex* pcIndex, SCPPIndexLocation* psPlace)
 {
+	if (psPlace == NULL)
+	{
+		return NULL;
+	}
 	return GetLine(pcIndex->GetFileName(psPlace->uiFile), psPlace->iLine);
 }
 

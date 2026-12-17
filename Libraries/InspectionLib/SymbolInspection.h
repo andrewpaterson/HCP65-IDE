@@ -42,8 +42,12 @@ public:
 	void			Inspect(CAnalysis* pcAnalysis) override;
 
 protected:
-	virtual bool	IsInspectedKind(ECPPSymbolKind eKind) = 0;
-	virtual void	InspectSymbol(CCPPIndexSymbol* pcSymbol) = 0;
+	virtual bool		IsInspectedKind(ECPPSymbolKind eKind) = 0;
+	virtual void		InspectSymbol(CCPPIndexSymbol* pcSymbol) = 0;
+
+	CCPPIndexSymbol*	FindType(CCPPIndexSymbol* pcField, const char* szType);
+	bool				DerivesFrom(CCPPIndexSymbol* pcClass, const char* szBase);
+	static bool			IsKey(CCPPIndexSymbol* pcClass, const void* szKey);
 };
 
 

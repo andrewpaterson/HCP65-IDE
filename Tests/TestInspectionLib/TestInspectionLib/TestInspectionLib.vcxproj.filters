@@ -156,6 +156,9 @@
     <ClCompile Include="TestSupersededCall.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestObjectRules.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestPlanReference.cpp">
       <Filter>Source</Filter>
     </ClCompile>
