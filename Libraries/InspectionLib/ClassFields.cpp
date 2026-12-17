@@ -43,7 +43,7 @@ void CClassFields::Init(CCPPIndex* pcIndex)
 	{
 		maiNextFields.SetValue(i - 1, -1);
 		pcSymbol = pcIndex->GetSymbol(i - 1);
-		iScope = pcSymbol->mszKey.FindFromEnd("::");
+		iScope = (int)pcSymbol->mszKey.FindFromEnd("::");
 		if ((pcSymbol->meKind != CPPSK_Field) || (iScope <= 0))
 		{
 			continue;

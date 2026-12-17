@@ -321,7 +321,7 @@ void CInitKillMembers::Start(void)
 	for (i = 0; i < mpcBodies->NumBodies(); i++)
 	{
 		psBody = mpcBodies->GetBody(i);
-		iScope = psBody->szName.FindFromEnd("::");
+		iScope = (int)psBody->szName.FindFromEnd("::");
 		if ((iScope <= 0) || (StringCompare(CClassBodies::GetLocalName(psBody), "Kill") != 0))
 		{
 			continue;
