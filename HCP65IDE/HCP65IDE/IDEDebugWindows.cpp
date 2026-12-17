@@ -1316,8 +1316,8 @@ void CIDEDebugWindows::ReadUser(CMarkupTag* pcRoot)
 		{
 			continue;
 		}
-		szWindow = pcTag->GetAttribute((char*)"Window");
-		szExpression = pcTag->GetAttribute((char*)"Expression");
+		szWindow = pcTag->GetStringAttribute("Window");
+		szExpression = pcTag->GetStringAttribute("Expression");
 		if (szWindow && szExpression && (atoi(szWindow) >= 1) && (atoi(szWindow) <= IDE_DEBUG_WATCHES))
 		{
 			maszWatches[atoi(szWindow) - 1].Add(szExpression);

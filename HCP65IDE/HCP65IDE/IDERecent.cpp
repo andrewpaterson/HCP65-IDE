@@ -718,9 +718,9 @@ void CIDERecent::ReadUser(CMarkupTag* pcRoot)
 		{
 			continue;
 		}
-		szFile = pcTag->GetAttribute((char*)"File");
-		szLine = pcTag->GetAttribute((char*)"Line");
-		szColumn = pcTag->GetAttribute((char*)"Column");
+		szFile = pcTag->GetStringAttribute("File");
+		szLine = pcTag->GetStringAttribute("Line");
+		szColumn = pcTag->GetStringAttribute("Column");
 		if (szFile)
 		{
 			//A file written elsewhere, or by hand, may separate its folders otherwise than the open files are.

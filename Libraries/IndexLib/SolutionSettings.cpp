@@ -98,11 +98,11 @@ bool SSolutionSettings::Read(const char* szSolutionFile)
 		bResult = pcRoot && (strcmp(pcRoot->GetName(), SOLUTION_SETTINGS_TAG) == 0);
 		if (bResult)
 		{
-			szValue = pcRoot->GetAttribute(SOLUTION_TEST_DATA_ATTRIBUTE);
+			szValue = pcRoot->GetStringAttribute(SOLUTION_TEST_DATA_ATTRIBUTE);
 			szTestData.Set(szValue ? szValue : "");
-			szValue = pcRoot->GetAttribute(SOLUTION_EXPORTED_ATTRIBUTE);
+			szValue = pcRoot->GetStringAttribute(SOLUTION_EXPORTED_ATTRIBUTE);
 			szExported.Set(szValue ? szValue : "");
-			szValue = pcRoot->GetAttribute(SOLUTION_NEEDED_ATTRIBUTE);
+			szValue = pcRoot->GetStringAttribute(SOLUTION_NEEDED_ATTRIBUTE);
 			szNeeded.Set(szValue ? szValue : "");
 		}
 	}

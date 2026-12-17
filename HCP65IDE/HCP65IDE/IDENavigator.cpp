@@ -539,7 +539,7 @@ void CIDENavigator::ReadSettings(CMarkupTag* pcSettings)
 	maszRecentActions.ReInit();
 	for (pcTag = pcGoTo->GetTag(&sIterator); pcTag; pcTag = pcGoTo->GetNextTag(&sIterator))
 	{
-		szName = (StringCompare(pcTag->GetName(), IDE_GO_TO_ACTION_TAG) == 0) ? pcTag->GetAttribute((char*)"Name") : NULL;
+		szName = (StringCompare(pcTag->GetName(), IDE_GO_TO_ACTION_TAG) == 0) ? pcTag->GetStringAttribute("Name") : NULL;
 		if (szName && (szName[0] != '\0') && !maszRecentActions.Contains(szName) && (maszRecentActions.NumElements() < IDE_GO_TO_RECENT_ACTIONS))
 		{
 			maszRecentActions.Add(szName);
@@ -598,7 +598,7 @@ void CIDENavigator::ReadUser(CMarkupTag* pcRoot)
 		{
 			continue;
 		}
-		szKey = pcTag->GetAttribute((char*)"Key");
+		szKey = pcTag->GetStringAttribute("Key");
 		if (szKey && (szKey[0] != '\0') && !paszRecent->Contains(szKey) && (paszRecent->NumElements() < IDE_GO_TO_RECENT))
 		{
 			paszRecent->Add(szKey);

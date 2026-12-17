@@ -100,12 +100,12 @@ bool SProjectProperties::Read(const char* szProjectFile)
 		bResult = pcRoot && (strcmp(pcRoot->GetName(), PROJECT_PROPERTIES_TAG) == 0);
 		if (bResult)
 		{
-			szValue = pcRoot->GetAttribute(PROJECT_LICENCE_ATTRIBUTE);
+			szValue = pcRoot->GetStringAttribute(PROJECT_LICENCE_ATTRIBUTE);
 			if (szValue && (szValue[0] != '\0'))
 			{
 				szLicence.Set(szValue);
 			}
-			szValue = pcRoot->GetAttribute(PROJECT_DOCS_SITE_ATTRIBUTE);
+			szValue = pcRoot->GetStringAttribute(PROJECT_DOCS_SITE_ATTRIBUTE);
 			szDocsSite.Set(szValue ? szValue : "");
 		}
 	}

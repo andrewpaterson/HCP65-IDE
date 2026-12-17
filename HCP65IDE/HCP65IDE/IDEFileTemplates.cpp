@@ -518,13 +518,13 @@ bool CIDEFileTemplates::ReadScheme(EIDETemplateScheme eScheme, const char* szDir
 	bResult = (pcRoot != NULL);
 	for (pcTag = pcRoot ? pcRoot->GetTag(&sIterator) : NULL; pcTag; pcTag = pcRoot->GetNextTag(&sIterator))
 	{
-		szName = pcTag->GetAttribute("Name");
-		if (!szName || !pcTag->GetAttribute("Tab") || !FindTab(pcTag->GetAttribute("Tab"), &eTab))
+		szName = pcTag->GetStringAttribute("Name");
+		if (!szName || !pcTag->GetStringAttribute("Tab") || !FindTab(pcTag->GetStringAttribute("Tab"), &eTab))
 		{
 			bResult = false;
 			continue;
 		}
-		sTemplate.Init(eTab, eScheme, szName, pcTag->GetAttribute("Extension"), pcTag->GetAttribute("FileName"), pcTag->GetAttribute("Parent"), "");
+		sTemplate.Init(eTab, eScheme, szName, pcTag->GetStringAttribute("Extension"), pcTag->GetStringAttribute("FileName"), pcTag->GetStringAttribute("Parent"), "");
 		szPath.Init();
 		AppendTemplateFile(szDirectory, &sTemplate, &szPath);
 		cText.Init();

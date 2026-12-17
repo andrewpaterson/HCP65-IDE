@@ -567,8 +567,8 @@ void CIDEMarkdownPreviews::ReadUser(CMarkupTag* pcRoot)
 		{
 			continue;
 		}
-		szFile = pcTag->GetAttribute((char*)"File");
-		eLayout = CIDEMarkdownPreview::FindLayout(pcTag->GetAttribute((char*)"Layout"));
+		szFile = pcTag->GetStringAttribute("File");
+		eLayout = CIDEMarkdownPreview::FindLayout(pcTag->GetStringAttribute("Layout"));
 		if (szFile && (eLayout != IPL_Count) && (eLayout != IDE_PREVIEW_LAYOUT_DEFAULT))
 		{
 			//A file written elsewhere, or by hand, may separate its folders otherwise than the open files are.

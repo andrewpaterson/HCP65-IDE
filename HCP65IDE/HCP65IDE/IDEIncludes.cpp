@@ -2520,7 +2520,7 @@ void CIDEIncludes::ReadSettings(CMarkupTag* pcSettings)
 	int			iValue;
 
 	pcTag = pcSettings->GetTag(IDE_INCLUDES_SETTINGS_TAG);
-	szValue = pcTag ? pcTag->GetAttribute(IDE_INCLUDES_UNITS_ATTRIBUTE) : NULL;
+	szValue = pcTag ? pcTag->GetStringAttribute(IDE_INCLUDES_UNITS_ATTRIBUTE) : NULL;
 	if (szValue != NULL)
 	{
 		iValue = atoi(szValue);

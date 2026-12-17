@@ -435,9 +435,9 @@ void CIDEBreakpoints::ReadSourceBreakpoints(CMarkupTag* pcRoot)
 		{
 			continue;
 		}
-		szFile = pcTag->GetAttribute((char*)"File");
-		szLine = pcTag->GetAttribute((char*)"Line");
-		szEnabled = pcTag->GetAttribute((char*)"Enabled");
+		szFile = pcTag->GetStringAttribute("File");
+		szLine = pcTag->GetStringAttribute("Line");
+		szEnabled = pcTag->GetStringAttribute("Enabled");
 		if (szFile && szLine && (atoi(szLine) > 0))
 		{
 			//A file written elsewhere, or by hand, may separate its folders otherwise than the open files are.

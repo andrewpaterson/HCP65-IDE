@@ -1464,7 +1464,9 @@ it wraps, implementing what the comment speaks of. A mention in a comment of `#!
 of superseded functions mined from the history isn't built: what it would hold needs the user's word first (Step 0's
 S5). Measured then: 43, from two comments only: [`CMarkupTag::GetAttribute`]'s "Do not use this method.  I can't
 remember why." (26 calls) and [`CFileBasic`]'s Write and Read, "Generally you shouldn't use these.  Use WriteData
-instead." (17). Review.
+instead." (17). The first had a reason after all (r3, 2026-12-17): it gave any attribute's data as text, unchecked, a
+JSON number's too. It is gone, its 53 calls in InputLib and the IDE calling [`CMarkupTag::GetStringAttribute`]. The
+second now names ReadData for Read. Review.
 
 ## ObjectRules
 

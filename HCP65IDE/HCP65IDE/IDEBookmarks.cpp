@@ -1033,9 +1033,9 @@ void CIDEBookmarks::ReadUser(CMarkupTag* pcRoot)
 		{
 			continue;
 		}
-		szFile = pcTag->GetAttribute((char*)"File");
-		szLine = pcTag->GetAttribute((char*)"Line");
-		szMnemonic = pcTag->GetAttribute((char*)"Mnemonic");
+		szFile = pcTag->GetStringAttribute("File");
+		szLine = pcTag->GetStringAttribute("Line");
+		szMnemonic = pcTag->GetStringAttribute("Mnemonic");
 		if (szFile && szLine && (atoi(szLine) > 0))
 		{
 			//A file written elsewhere, or by hand, may separate its folders otherwise than the open files are.
