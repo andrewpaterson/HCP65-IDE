@@ -142,7 +142,7 @@ public:
 	static	bool					HasConditional(const char* szFileName);
 	static	bool					IsTestFile(const char* szFileName);
 	static	bool					HasPathPart(const char* szFileName, const char* szPart, bool bFolder);
-	static	bool					HasFolderStarting(const char* szFileName, const char* szStart);
+	static	bool					HasFolderStarting(const char* szFileName, const char* szStart, const char* szNotIn);
 	static	bool					IsTestSymbol(CCPPIndex* pcIndex, CCPPIndexSymbol* pcSymbol);
 	static	bool					IsOwnSignature(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction);
 	static	void					FindEnumerators(CCPPIndex* pcIndex, CMapStringInt* pcDest);

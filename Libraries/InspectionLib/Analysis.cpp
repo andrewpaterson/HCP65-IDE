@@ -1576,13 +1576,15 @@ bool CAnalysis::IsOwnSignature(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether szFileName is a test's: in a folder whose name starts Test (a
-// Tests folder, TestHCP65Lib, TestLib).  A test's helpers are
-// parameterised and its classes derived for the test's sake.
+// Tests folder, TestHCP65Lib), a test project's.  A test's helpers are
+// parameterised and its classes derived for the test's sake.  A Test
+// folder in a Libraries folder is a library's (TestLib, the tests'
+// framework, which other code links).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CAnalysis::IsTestFile(const char* szFileName)
 {
-	return HasFolderStarting(szFileName, "Test");
+	return HasFolderStarting(szFileName, "Test", "Libraries");
 }
 
 
@@ -1613,26 +1615,32 @@ bool CAnalysis::HasPathPart(const char* szFileName, const char* szPart, bool bFo
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a folder of szFileName's path has a name starting szStart.
-// The file's own name isn't a folder's.
+// Whether a folder of szFileName's path has a name starting szStart, one
+// not directly in a folder called szNotIn.  The file's own name isn't a
+// folder's.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CAnalysis::HasFolderStarting(const char* szFileName, const char* szStart)
+bool CAnalysis::HasFolderStarting(const char* szFileName, const char* szStart, const char* szNotIn)
 {
 	size		uiLength;
+	size		uiNotInLength;
 	const char*	sz;
 	const char*	szName;
+	const char*	szParent;
 
 	uiLength = strlen(szStart);
+	uiNotInLength = strlen(szNotIn);
 	szName = szFileName;
+	szParent = NULL;
 	for (sz = szFileName; *sz != '\0'; sz++)
 	{
 		if (IsPathSeparator(*sz))
 		{
-			if (strncmp(szName, szStart, uiLength) == 0)
+			if ((strncmp(szName, szStart, uiLength) == 0) && ((szParent == NULL) || ((size)(szName - 1 - szParent) != uiNotInLength) || (strncmp(szParent, szNotIn, uiNotInLength) != 0)))
 			{
 				return true;
 			}
+			szParent = szName;
 			szName = sz + 1;
 		}
 	}

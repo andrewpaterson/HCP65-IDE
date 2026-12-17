@@ -40,7 +40,8 @@ The open solutions' C++ files under the git repository the first solution is in,
 compiles them.  Other repositories' files and the compiler's own headers are left out.  If the files are still
 being indexed, or an edit hasn't been indexed yet, the Build tab says so and the analysis runs when the index is up
 to date.  Most checks leave out tests' code: a file in a folder whose name starts Test (a `#!text Tests` folder,
-`#!text TestHCP65Lib`, `#!text TestLib`), as [`CAnalysis::IsTestFile`] decides.
+`#!text TestHCP65Lib`), as [`CAnalysis::IsTestFile`] decides.  A Test folder in a `#!text Libraries` folder is a
+library's (`#!text TestLib`, the tests' framework) and is analysed.
 
 ## While it runs
 
