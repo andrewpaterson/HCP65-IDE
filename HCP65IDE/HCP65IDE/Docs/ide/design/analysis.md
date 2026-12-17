@@ -245,7 +245,9 @@ Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln):
   written once per type (BaseLib's vectors), which a template would be.
 - With literals of a kind and tests' the same (questions 2 and 3): 169 in HCP65-IDE and 2,489 in CommonLibraries,
   929 of those in tests (their literals the same), 676 in BaseLib (the vectors' functions, which differ by type), 247
-  in TestLib (its asserts, one for each type).
+  in TestLib: 238 of them its word lists (`#!text Words.cpp`, a run of `#!text pasz->Add("...")` calls, each six a
+  copy of the next), the rest its asserts, one for each type, whose shared body is now written once (the plan's 13g's
+  g1, 2026-12-17: `#!text FailedValues`).
 - So it is a Warning (question 1: kept one).  What it found includes a highlight switch written in both the IDE and CppCompilerLib, the
   refactorings' "Can't ..." status lines, and the statement counter this step had copied into CppCompilerLib (now
   shared).
