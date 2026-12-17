@@ -28,7 +28,9 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 // Each comment of szFileName given to InspectComment: its line and the
 // column its text starts at (from 0), and the text, without its // or
-// its /* and */.  False if the file can't be read.
+// its /* and */.  A string or character literal whose line ends in \
+// goes on on the next line (C++ translation phase 2), as a test's text does.
+// False if the file can't be read.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCommentInspection::InspectFileComments(const char* szFileName)
@@ -41,6 +43,7 @@ bool CCommentInspection::InspectFileComments(const char* szFileName)
 	size			uiStart;
 	bool			bBlock;
 	char			cQuote;
+	char			cOpen;
 
 	aszLines.Init();
 	if (!CSourceLines::Read(szFileName, &aszLines))
@@ -49,6 +52,7 @@ bool CCommentInspection::InspectFileComments(const char* szFileName)
 		return false;
 	}
 	bBlock = false;
+	cOpen = '\0';
 	for (uiLine = 0; uiLine < aszLines.NumElements(); uiLine++)
 	{
 		sz = aszLines.GetText(uiLine);
@@ -75,10 +79,16 @@ bool CCommentInspection::InspectFileComments(const char* szFileName)
 				}
 				continue;
 			}
-			if ((sz[i] == '"') || (sz[i] == '\''))
+			if ((cOpen != '\0') || (sz[i] == '"') || (sz[i] == '\''))
 			{
-				cQuote = sz[i];
-				i++;
+				//The literal the last line left open, or one starting here.
+				cQuote = cOpen;
+				cOpen = '\0';
+				if (cQuote == '\0')
+				{
+					cQuote = sz[i];
+					i++;
+				}
 				while ((sz[i] != '\0') && (sz[i] != cQuote))
 				{
 					if ((sz[i] == '\\') && (sz[i + 1] != '\0'))
@@ -90,6 +100,10 @@ bool CCommentInspection::InspectFileComments(const char* szFileName)
 				if (sz[i] != '\0')
 				{
 					i++;
+				}
+				else if ((i > 0) && (sz[i - 1] == '\\'))
+				{
+					cOpen = cQuote;
 				}
 				continue;
 			}

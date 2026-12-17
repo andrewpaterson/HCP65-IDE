@@ -1305,9 +1305,17 @@ how the code came to be, read by whoever was building it; a reader of the code l
 is finished it is deleted or kept only as a record. [`CPlanReference`] reads each analysed file's comments through
 [`CCommentInspection`] (StaleCommentName's walk, moved there for it: the `//` comments and each line of a block
 comment, not a string's text) and reports a comment line's first word ending `Plan`, then digits or none, then
-`.txt` ([`CPlanReference::FindPlanName`]). Every one is reported, with a step or not (ruled 2026-12-17). Not a test's,
-nor a page's ([`CWorkspaceIndex::IsPageFile`]): a design page's decisions cite their plans as their record, and a
-page's text isn't comments (ruled 2026-12-17).
+`.txt` ([`CPlanReference::FindPlanName`]). Every one is reported, with a step or not (ruled 2026-12-17). Not a page's
+([`CWorkspaceIndex::IsPageFile`]): a design page's decisions cite their plans as their record, and a page's text isn't
+comments (ruled 2026-12-17).
+
+Step 13g's g3 (ruled 2026-12-17) added two. A plan named without `.txt` (`#!text CleanupPlan3 G9`): only a plan the
+projects have as an item ([`CPlanReference::FindPlans`], from [`CAnalysis::GetItem`], the workspace's project files),
+and only with a step, question or item after it ([`CPlanReference::IsItemAfter`]: the word, or a label such as
+`#!text T4` or `#!text E1a`), so a plan's name used as a word isn't one. And a test's comments, which were left out.
+The comment walk then had to know a string whose line ends in `\` goes on (C++ translation phase 2): a test's input text,
+spliced onto lines of its own, had read as comments.  Measured 2026-12-17 over the two solutions: 1 to 353, 61 of
+them in tests, 255 without `.txt` (228 `#!text CleanupPlan3`); 20 sampled were all citations. Not reworded yet.
 
 Measured 2026-12-17 (as BaseKnowsDerived): 445, HCP65-IDE 208, CommonLibraries 129, HCP65 108 (the plan's script,
 over every tracked file rather than the two solutions', counted 472); its first run found the new checks' own

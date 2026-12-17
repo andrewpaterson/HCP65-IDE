@@ -18,7 +18,10 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <ctype.h>
 #include <string.h>
+#include "BaseLib/FileUtil.h"
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/TextNavigation.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "IndexLib/WorkspaceIndex.h"
@@ -48,8 +51,8 @@ EInspectionTier CPlanReference::GetTier(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The comments of every analysed file that isn't a test's nor a page: a
-// design page's decisions cite their plans as their record.
+// The comments of every analysed file, a test's too, that isn't a page:
+// a design page's decisions cite their plans as their record.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPlanReference::Inspect(CAnalysis* pcAnalysis)
@@ -59,13 +62,47 @@ void CPlanReference::Inspect(CAnalysis* pcAnalysis)
 	size		i;
 
 	mpcAnalysis = pcAnalysis;
+	mcPlans.Init();
+	FindPlans(pcAnalysis, &mcPlans);
 	pcIndex = pcAnalysis->GetIndex();
 	for (i = 0; i < pcIndex->NumFiles(); i++)
 	{
 		szFileName = pcIndex->GetFileName(i);
-		if (pcAnalysis->IsAnalysedCode(szFileName) && !CWorkspaceIndex::IsPageFile(szFileName))
+		if (pcAnalysis->IsAnalysed(szFileName) && !CWorkspaceIndex::IsPageFile(szFileName))
 		{
 			InspectFileComments(szFileName);
+		}
+	}
+	mcPlans.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The names, without ".txt", of the projects' items that are plans
+// (<Name>Plan.txt or <Name>Plan<digits>.txt), whichever folder they are in.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPlanReference::FindPlans(CAnalysis* pcAnalysis, CHashSetString<>* pcDest)
+{
+	const char*	szItem;
+	const char*	szName;
+	size		uiStart;
+	CChars		szPlan;
+	size		i;
+
+	for (i = 0; i < pcAnalysis->NumItems(); i++)
+	{
+		szItem = pcAnalysis->GetItem(i);
+		szName = FindPathFileName(szItem);
+		if (FindPlanName(szName, strlen(szName), &uiStart, &szPlan))
+		{
+			if ((uiStart == 0) && (szPlan.Length() == strlen(szName)))
+			{
+				szPlan.RemoveFromEnd(4);
+				pcDest->FindOrAddIndex(szPlan.Text());
+			}
+			szPlan.Kill();
 		}
 	}
 }
@@ -73,16 +110,38 @@ void CPlanReference::Inspect(CAnalysis* pcAnalysis)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The comment's first plan, reported where its name starts.
+// The comment's first plan, reported where its name starts: one named
+// with ".txt" (FindPlanName) or one of the projects' with a step after it
+// (FindPlanCitation), whichever comes first.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPlanReference::InspectComment(const char* szFileName, int32 iLine, int32 iColumn, const char* szComment, size uiLength)
 {
 	size	uiStart;
+	size	uiCitation;
 	CChars	szName;
+	CChars	szCitation;
 	CChars	szMessage;
+	bool	bName;
+	bool	bCitation;
 
-	if (!FindPlanName(szComment, uiLength, &uiStart, &szName))
+	bName = FindPlanName(szComment, uiLength, &uiStart, &szName);
+	bCitation = FindPlanCitation(szComment, uiLength, &mcPlans, &uiCitation, &szCitation);
+	if (bCitation && (!bName || (uiCitation < uiStart)))
+	{
+		if (bName)
+		{
+			szName.Kill();
+		}
+		szName.Init(szCitation);
+		uiStart = uiCitation;
+		bName = true;
+	}
+	if (bCitation)
+	{
+		szCitation.Kill();
+	}
+	if (!bName)
 	{
 		return;
 	}
@@ -136,4 +195,80 @@ bool CPlanReference::FindPlanName(const char* szText, size uiLength, size* puiSt
 		uiStart = uiEnd;
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first word of szText's uiLength characters that is a plan of
+// pcPlans named without ".txt" and followed by a step, question or item
+// (IsItemAfter): "ThreadsPlan T4", "DocsPlan's step 3".  *puiStart is
+// where it starts and *pszName (initialised if found) is it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPlanReference::FindPlanCitation(const char* szText, size uiLength, CHashSetString<>* pcPlans, size* puiStart, CChars* pszName)
+{
+	size	uiStart;
+	size	uiEnd;
+
+	uiStart = 0;
+	while (uiStart < uiLength)
+	{
+		if (!CTextNavigation::IsWordChar(szText[uiStart]))
+		{
+			uiStart++;
+			continue;
+		}
+		uiEnd = uiStart;
+		while ((uiEnd < uiLength) && CTextNavigation::IsWordChar(szText[uiEnd]))
+		{
+			uiEnd++;
+		}
+		if (pcPlans->HasKey(&szText[uiStart], uiEnd - uiStart) && IsItemAfter(szText, uiLength, uiEnd))
+		{
+			*puiStart = uiStart;
+			pszName->Init(szText, uiStart, uiEnd);
+			return true;
+		}
+		uiStart = uiEnd;
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a step, question or item of a plan follows uiAfter in szText,
+// after "'s" and a space or none: the word step, question or item, or a
+// label, capitals then digits ("T4", "C10", "E1a").
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPlanReference::IsItemAfter(const char* szText, size uiLength, size uiAfter)
+{
+	static const char*	aszWords[] = {"step", "steps", "question", "questions", "item", "items", NULL};
+	size				i;
+	size				uiEnd;
+	size				uiCapitals;
+
+	i = uiAfter;
+	if ((i + 2 <= uiLength) && (strncmp(&szText[i], "'s", 2) == 0))
+	{
+		i += 2;
+	}
+	if ((i >= uiLength) || (szText[i] != ' '))
+	{
+		return false;
+	}
+	i++;
+	for (uiEnd = i; (uiEnd < uiLength) && CTextNavigation::IsWordChar(szText[uiEnd]); uiEnd++)
+	{
+	}
+	if (FindStringInList(&szText[i], uiEnd - i, aszWords) != ARRAY_ELEMENT_NOT_FOUND)
+	{
+		return true;
+	}
+	for (uiCapitals = i; (uiCapitals < uiEnd) && isupper((unsigned char)szText[uiCapitals]); uiCapitals++)
+	{
+	}
+	return (uiCapitals > i) && (uiCapitals - i <= 2) && (uiCapitals < uiEnd) && isdigit((unsigned char)szText[uiCapitals]);
 }

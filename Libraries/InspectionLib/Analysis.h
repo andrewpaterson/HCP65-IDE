@@ -69,6 +69,7 @@ protected:
 	bool						mbConditionalNames;	//(FindConditionalNames), found when first asked for, and the symbols
 	CMapStringInt				mcLeftOutConditional;	//left out for being named there (IsNamedUnseen).
 	CMapStringInt				mcProgramFiles;		//The files of the solution's programs (AddProgramFile); the rest are libraries'.
+	CArrayChars					maszItems;			//Project items given without a workspace (AddItem: a test's plans).
 	CWorkspaceIndex*			mpcWorkspace;		//The projects, their include directories and the files' texts (SetWorkspace): the
 	CWorkspaceFileTexts*		mpcTexts;			//includes checks need them, and do nothing without them.
 	CIncludeGraph*				mpcIncludeGraph;	//Made as a check first asks for it (GetIncludeGraph).
@@ -94,6 +95,9 @@ public:
 			size					NumLeftOutConditional(void);
 			bool					IsUnseenName(CMapStringInt* pcNames, CCPPIndexSymbol* pcSymbol);
 			void					AddProgramFile(const char* szFileName);
+			void					AddItem(const char* szFileName);
+			size					NumItems(void);
+			const char*				GetItem(size uiItem);
 			void					SetWorkspace(CWorkspaceIndex* pcWorkspace, CWorkspaceFileTexts* pcTexts);
 			void					SetChanged(CChangedLines* pcChanged);
 			CChangedLines*			GetChanged(void);

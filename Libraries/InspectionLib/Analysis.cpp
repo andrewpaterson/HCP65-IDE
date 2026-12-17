@@ -158,6 +158,7 @@ void CAnalysis::Init(CCPPIndex* pcIndex, const char* szRoot)
 	mbConditionalNames = false;
 	mcLeftOutConditional.Init();
 	mcProgramFiles.Init();
+	maszItems.Init();
 	mpcWorkspace = NULL;
 	mpcTexts = NULL;
 	mpcIncludeGraph = NULL;
@@ -183,6 +184,7 @@ void CAnalysis::Kill(void)
 	maszRepositories.Kill();
 	SafeKill(mpcIncludeGraph);
 	mcProgramFiles.Kill();
+	maszItems.Kill();
 	mcLeftOutConditional.Kill();
 	mcConditionalNames.Kill();
 	mcLeftOut.Kill();
@@ -328,6 +330,30 @@ void CAnalysis::AddUnparsed(const char* szFileName)
 void CAnalysis::AddProgramFile(const char* szFileName)
 {
 	mcProgramFiles.Put(szFileName, 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The projects' items, code or not (plans, pages): the workspace's
+// (CWorkspaceIndex::GetProjectFile), or without one those AddItem gave.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::AddItem(const char* szFileName)
+{
+	maszItems.Add(szFileName);
+}
+
+
+size CAnalysis::NumItems(void)
+{
+	return mpcWorkspace ? mpcWorkspace->NumProjectFiles() : maszItems.NumElements();
+}
+
+
+const char* CAnalysis::GetItem(size uiItem)
+{
+	return mpcWorkspace ? mpcWorkspace->GetProjectFile(uiItem) : maszItems.GetText(uiItem);
 }
 
 

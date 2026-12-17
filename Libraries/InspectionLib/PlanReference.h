@@ -21,6 +21,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __PLAN_REFERENCE_H__
 #define __PLAN_REFERENCE_H__
 #include "BaseLib/Chars.h"
+#include "BaseLib/HashSetString.h"
 #include "CommentInspection.h"
 
 
@@ -31,12 +32,14 @@ class CAnalysis;
 //A comment citing a plan (<Name>Plan.txt B8): the plan is a record of how the code came to be, read by
 //whoever wrote it, and a reader of the code without it can't follow the comment, nor can one who comes after the
 //plan is finished and gone.  Any <Name>Plan.txt or <Name>Plan<digits>.txt, with a step or not (ruled 2026-12-17:
-//all of them).  One finding a comment's line, at the first.  Not a test's, nor a page's (a design page's decisions
-//cite their plans as their record).  Review.
+//all of them), and a plan of the projects' named without ".txt" and followed by a step, question or item (13g's g3:
+//ThreadsPlan T4).  One finding a comment's line, at the first.  A test's too (g3), not a page's (a design page's
+//decisions cite their plans as their record).  Review.
 class CPlanReference : public CCommentInspection
 {
 protected:
-	CAnalysis*	mpcAnalysis;
+	CAnalysis*			mpcAnalysis;
+	CHashSetString<>	mcPlans;		//The projects' plans' names, without ".txt" (FindPlans).
 
 public:
 	const char*		GetName(void) override;
@@ -44,6 +47,9 @@ public:
 	void			Inspect(CAnalysis* pcAnalysis) override;
 
 	static bool		FindPlanName(const char* szText, size uiLength, size* puiStart, CChars* pszName);
+	static bool		FindPlanCitation(const char* szText, size uiLength, CHashSetString<>* pcPlans, size* puiStart, CChars* pszName);
+	static bool		IsItemAfter(const char* szText, size uiLength, size uiAfter);
+	static void		FindPlans(CAnalysis* pcAnalysis, CHashSetString<>* pcDest);
 
 protected:
 	void			InspectComment(const char* szFileName, int32 iLine, int32 iColumn, const char* szComment, size uiLength) override;
