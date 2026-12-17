@@ -237,11 +237,10 @@ CBuildConfiguration* CBuildConfigurations::Add(const char* szName, EBuildToolcha
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The configuration called szName, NULL if there is none.  A name with
-// one of Visual Studio's own platforms that the solution hasn't
-// (Release|x64, in a workspace written before its solution's platforms were
-// renamed: ConfigurationsPlan.txt C11-2) finds the one of the solution's
-// own name for it (Release|MSVC-x64).
+// The configuration called szName, NULL if there is none.  A name with one
+// of Visual Studio's own platforms that the solution hasn't (Release|x64,
+// in a workspace written before its solution's platforms were renamed)
+// finds the one of the solution's own name for it (Release|MSVC-x64).
 //
 //////////////////////////////////////////////////////////////////////////
 CBuildConfiguration* CBuildConfigurations::FindConfiguration(const char* szName)

@@ -39,8 +39,8 @@ static CCPPTargetW65C816	gcBuildTargetW65C816;
 static const char* gaszBuildToolchainNames[BT_NumToolchains] = { "W65C816", "65C64", "MSVC", "GCC" };
 
 //The platform of each toolchain's configurations ("Release|HCP65C816"), by EBuildToolchain; NULL for MSVC, whose
-//configurations are the solution's own.  Until ConfigurationsPlan.txt's question 1 a toolchain's platform was its name
-//("Release|W65C816", "Release|65C64", "Release|GCC"), and such a name is still read (CurrentName).
+//configurations are the solution's own.  Before the platforms were given these names a toolchain's platform was its
+//name ("Release|W65C816", "Release|65C64", "Release|GCC"), and such a name is still read (CurrentName).
 static const char* gaszBuildToolchainPlatforms[BT_NumToolchains] = { VCX_PLATFORM_HCP65C816, VCX_PLATFORM_HCP65C64, NULL, VCX_PLATFORM_GCC_X64 };
 
 

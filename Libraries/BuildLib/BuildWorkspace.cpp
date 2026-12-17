@@ -661,8 +661,7 @@ void CBuildWorkspace::RemoveStaleRunConfigurations(void)
 // A private run configuration that is only a build configuration's
 // default (its name and nothing more: AddDefaultRunConfigurations) goes
 // when a shared one builds that configuration: it was there because
-// nothing else was, and says nothing of how to debug
-// (ConfigurationsPlan.txt question 28).
+// nothing else was, and says nothing of how to debug.
 //
 //////////////////////////////////////////////////////////////////////////
 void CBuildWorkspace::RemoveSupersededRunConfigurations(void)

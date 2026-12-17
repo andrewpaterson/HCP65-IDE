@@ -562,8 +562,8 @@ void CHCP65Build::AddDescription(CArrayChars* paszLines)
 //
 // A program with threads: one whose own project (not a library) defines
 // CPP65_THREADS_NAME, with or without a value.  The builder then gives the
-// define to every library it links, Libc65 too (Kernal/ThreadsPlan.txt
-// Q9), where a project's other defines are its own.
+// define to every library it links, Libc65 too, where a project's other
+// defines are its own.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CHCP65Build::IsThreadsProgram(void)
