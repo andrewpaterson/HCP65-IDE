@@ -82,7 +82,7 @@ bool CMSVCBuild::AddCommands(CArrayChars* paszLines)
 	}
 	psCommand->aszArguments.Add("/m");
 	//No worker process kept from an earlier build: one would do this build's work from outside its group, and Cancel
-	//wouldn't stop it (IndexLockPlan.txt D5).
+	//wouldn't stop it.
 	psCommand->aszArguments.Add("/nr:false");
 	psCommand->aszArguments.Add("/nologo");
 	psCommand->aszArguments.Add("/v:minimal");

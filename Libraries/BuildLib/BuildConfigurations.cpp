@@ -129,7 +129,7 @@ void CBuildConfigurations::AddDefaults(CVcxSolution* pcSolution)
 //
 // Whether a solution configuration is szPlatform's ("Win32"): by its own
 // name (Debug|Win32), or, a solution's platforms being names of its own
-// (Debug|MSVC-x86: ConfigurationsPlan.txt C11-2), by the platform of the
+// (Debug|MSVC-x86), by the platform of the
 // project configuration its first project's row names (Debug|Win32).
 //
 //////////////////////////////////////////////////////////////////////////

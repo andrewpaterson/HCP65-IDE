@@ -32,7 +32,7 @@ class CBuildConfiguration;
 
 //A card: an SD card's image and the programs on it, each a file a build makes and its path on the card's FAT volume.
 //It is a file of its own (BootCard.hcp65card), committed, which the run configurations that debug on the card name
-//(CRunConfiguration::GetCard), so a card many programs share is said once (ConfigurationsPlan.txt question 27):
+//(CRunConfiguration::GetCard), so a card many programs share is said once:
 //
 //	<Card Image="..\HCP65-Emulator\TestHCP65Lib\TestHCP65Lib\Output\BootCard.img">
 //		<Program File="..\Kernal\Output\$(Platform)\$(Configuration)\OS.SYS" Path="\OS\OS.SYS" Lines="Kernel"/>
@@ -46,7 +46,7 @@ class CBuildConfiguration;
 //seldom code, OS3.SYS, or a driver) it says the kernal loads it from its path: its line table is moved to where it put
 //it.
 //
-//A card a test suite runs on (HCP65-IDE's TestBaseLibOnHCP65Plan.txt T6) starts each run as a copy of another, Base
+//A card a test suite runs on starts each run as a copy of another, Base
 //(the system card, with the kernal, INIT and the maths tables), and has host folders and files copied onto it, each a
 //Folder or a File:
 //

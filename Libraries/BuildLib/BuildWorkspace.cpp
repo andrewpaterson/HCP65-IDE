@@ -893,7 +893,7 @@ void CBuildWorkspace::AddImageCardFiles(CBuildConfiguration* pcDest, CBuildConfi
 //
 // How pcRun says its build configuration is debugged, given to that build
 // configuration of every solution, where debugging and hcp65build -card
-// read it (ConfigurationsPlan.txt C8): each solution whose program is on
+// read it: each solution whose program is on
 // the run configuration's card is on it at the card's path for it; the
 // startup solution's also has the run configuration's loads and breakpoint
 // space, the other solutions' programs on the card as files to put on it
@@ -1790,7 +1790,7 @@ void CBuildWorkspace::GetCardPrograms(const char* szConfiguration, EBuildProgram
 //
 // Whether a project of uiSolution's names one of uiOther's in a
 // <ProjectReference>: a host program and the coprocessor program it
-// loads, built by a solution of its own (CoprocessorPlan.txt C7), which
+// loads, built by a solution of its own, which
 // the host isn't linked with.  Its path is relative to the project.
 //
 //////////////////////////////////////////////////////////////////////////

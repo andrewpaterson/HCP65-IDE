@@ -24,7 +24,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CommandBuild.h"
 
 
-//Whether a command of a build needs running (ConfigurationsPlan.txt question 31): Build runs it only if what it makes
+//Whether a command of a build needs running: Build runs it only if what it makes
 //is older than something it is made from, or was made by a different command line; Rebuild All runs every one.
 //
 //What a command makes (an object, a library, a program) has its command line kept beside it in <file>.cmd.  It is up

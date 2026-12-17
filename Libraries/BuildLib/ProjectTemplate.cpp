@@ -910,7 +910,7 @@ void CProjectTemplate::ChangeText(const char* szRelative, const char* szName, co
 //////////////////////////////////////////////////////////////////////////
 //
 // True if szName can name a project: letters and digits, starting with
-// a capital letter (NewProjectPlan.txt Q9), since it becomes file names,
+// a capital letter, since it becomes file names,
 // a struct's (SMandelJob) and macros' (MANDEL_ID).  Else why, in
 // pszWhyNot.
 //
@@ -951,7 +951,7 @@ bool IsProjectNameUsable(const char* szName, CChars* pszWhyNot)
 //
 // True if a project named szName can be made in szLocation: szLocation
 // is a folder or can be made, and szLocation/szName isn't there or is an
-// empty folder (NewProjectPlan.txt Q10).  Else why, in pszWhyNot.
+// empty folder.  Else why, in pszWhyNot.
 //
 //////////////////////////////////////////////////////////////////////////
 bool IsProjectLocationUsable(const char* szLocation, const char* szName, CChars* pszWhyNot)

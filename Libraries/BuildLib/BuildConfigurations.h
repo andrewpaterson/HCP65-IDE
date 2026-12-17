@@ -27,7 +27,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //The file a solution's build configurations were once kept in, beside it.  It is no longer read: a build says so if
-//one is there (ConfigurationsPlan.txt question 36).
+//one is there.
 #define BUILD_CONFIGURATIONS_OLD_EXTENSION	".hcp65build"
 
 

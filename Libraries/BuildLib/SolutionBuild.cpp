@@ -66,7 +66,7 @@ void CSolutionBuild::End(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A solution's build configurations were once in a file beside it, which
-// isn't read any more (ConfigurationsPlan.txt question 36): a build says
+// isn't read any more: a build says
 // so when one is there, as what it said no longer happens.
 //
 //////////////////////////////////////////////////////////////////////////

@@ -380,7 +380,7 @@ void CBuildConfiguration::SetBreakpointSpace(const char* szSpace)
 //////////////////////////////////////////////////////////////////////////
 //
 // The breakpoint space: the one set, or else worked out from what is
-// debugged (ConfigurationsPlan.txt question 10).  On the W65C816 an
+// debugged.  On the W65C816 an
 // executable's is "User" and a module's or an image's "Kernel"; "" is
 // every space, as on the 65C64, which has none.
 //
@@ -824,7 +824,7 @@ void CBuildConfiguration::GetUnoptimisedProjects(CArrayChars* paszDest)
 // The compiler's options for what this configuration chooses, set into
 // pcDest (what it doesn't choose is left as it was).  The build and the
 // IDE's code model both take them from here, so the code model reads a
-// program as it is built (ExceptionsPlan.txt question 17).
+// program as it is built.
 //
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::SetCompileOptions(CCPPCompileOptions* pcDest) const

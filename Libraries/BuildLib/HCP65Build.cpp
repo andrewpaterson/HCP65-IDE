@@ -86,7 +86,7 @@ void CHCP65Build::SetLibc65Directory(const char* szDirectory)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Libc65 from the solution (ConfigurationsPlan.txt C4-7, question 23): the
+// Libc65 from the solution: the
 // project called Libc65 that the configuration's rows build gives the
 // system headers' directory and the runtime, in place of the directory
 // the build was handed.  A solution that lists the HCP65 configuration

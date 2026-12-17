@@ -77,7 +77,7 @@ static const SBuildOption gasBuildOptions[] =
 	{ "ClCompile", "AdditionalIncludeDirectories", "Additional include directories", false, false, "", BOK_HCP65, true, ';', NULL, NULL },
 	{ BUILD_OPTION_PROPERTY, "IncludePath", "Include directories", false, false, "", BOK_HCP65, true, ';', NULL, NULL },
 
-	//g++'s (ConfigurationsPlan.txt C9, stage 1): what CGCCBuild reads of a project's GCC-x64 configuration.
+	//g++'s: what CGCCBuild reads of a project's GCC-x64 configuration.
 	{ "Link", "AdditionalDependencies", "Libraries linked", true, false, "", BOK_GCC, true, ';', NULL, NULL },
 	{ "Link", "AdditionalOptions", "Linker options", true, false, "", BOK_GCC, true, ' ', NULL, NULL },
 	{ "ClCompile", "PreprocessorDefinitions", "Defines", false, false, "", BOK_GCC, true, ';', NULL, NULL },

@@ -28,7 +28,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #define PROJECT_TEMPLATE_MAX_NAME		64
 
 
-//A project template (HCP65-IDE's NewProjectPlan.txt): a folder that is a project which builds as it is, and a
+//A project template: a folder that is a project which builds as it is, and a
 //Template.xml in it saying what New Project makes of it:
 //
 //	<ProjectTemplate Name="Coprocessor program" Word="Squares" Open="Squares.hcp65workspace">

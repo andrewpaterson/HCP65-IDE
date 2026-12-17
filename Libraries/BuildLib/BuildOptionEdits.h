@@ -61,7 +61,7 @@ enum EBuildOptionKind
 //An option a project says for a toolchain.  The HCP65 compiler's and linker's are in a project's HCP65Compile or
 //HCP65Link (BuildConfigurationProject.cpp); g++'s are the ClCompile and Link settings a GCC build reads
 //(CGCCBuild: the defines, the options, and what a program is linked with); MSVC's are the ClCompile and Link
-//settings the projects and their sheets set (ConfigurationsPlan.txt C9, stage 2's survey), each with the values
+//settings the projects and their sheets set, each with the values
 //Visual Studio's property pages give it.
 //One of the whole program's is read from the startup project alone; the others are each project's own.
 //
@@ -160,7 +160,7 @@ typedef CArrayTemplatePtr<CBuildConfigurationOptionEdits>	CArrayBuildConfigurati
 
 
 //The options of a solution's HCP65 and GCC configurations, edited where they are kept: in its projects and the property
-//sheets they import (ConfigurationsPlan.txt C9, questions 33 to 35).  Each option of each project has a value and
+//sheets they import.  Each option of each project has a value and
 //the place it is from.  SetValue changes the value where it is from, so a sheet's changes every project that takes
 //it; SetPlace makes it the project's own, for one configuration or the platform, or takes its own lines away again so
 //a sheet's, the program's or the default is its value.  Nothing is written until Apply, which sets each edited

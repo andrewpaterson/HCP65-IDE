@@ -34,7 +34,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 //W65C816 starts the default emulator, with its folder and arguments if it has them, and one that builds with GCC
 //starts what it linked of the startup solution's startup project, in the project's folder.
 //
-//One that debugs an HCP65 program also says how (ConfigurationsPlan.txt C8): the card it runs on, a card file
+//One that debugs an HCP65 program also says how: the card it runs on, a card file
 //(CBuildCard) which lists the programs on it; the files the emulator is given first (<Load File Address/>, the boot
 //loader's ROM); and, only to override what is worked out from what is debugged, the breakpoint space.
 //
@@ -42,7 +42,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 //		<Load File="..\Boot\Output\HCP65C816\Release\Boot.rom" Address="0x0"/>
 //	</RunConfiguration>
 //
-//A program that runs on the card as a test suite does (HCP65-IDE's TestBaseLibOnHCP65Plan.txt T6) says what
+//A program that runs on the card as a test suite does says what
 //\OS\STARTUP.TXT is on the card for the run, a line each (<StartUp Line=""/>), and where the card a run made is kept
 //(KeepCard, written by the emulator as it closes: --keep-card), to look at what it wrote:
 //

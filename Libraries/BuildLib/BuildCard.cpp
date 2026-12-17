@@ -431,7 +431,7 @@ void ResolveBuildPath(const char* szFrom, const char* szPath, CChars* pszDest)
 // The solution that builds szFile, a file in a project's Output folder
 // (Kernal/Output/HCP65C816/Release/OS.SYS): the .sln beside the folder
 // (Kernal/HCP65Kernal.sln).  False for a file in no Output folder, or
-// one with no solution there (NewProjectPlan.txt Q12).
+// one with no solution there.
 //
 //////////////////////////////////////////////////////////////////////////
 bool FindBuildingSolution(const char* szFile, CChars* pszSolution)

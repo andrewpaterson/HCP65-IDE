@@ -76,7 +76,7 @@ bool CGCCBuild::AddCommands(CArrayChars* paszLines)
 	bool				bFolder;
 
 #ifndef LINUX_GNU
-	//GCC-x64 is g++ for 64-bit Linux (ConfigurationsPlan.txt question 19).
+	//GCC-x64 is g++ for 64-bit Linux.
 	paszLines->Add("A GCC-x64 configuration is built on Linux.");
 	return false;
 #endif // LINUX_GNU

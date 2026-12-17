@@ -26,7 +26,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BuildConfiguration.h"
 
 
-//What a project says in its .vcxproj for an HCP65 configuration (ConfigurationsPlan.txt C4), each a setting of a
+//What a project says in its .vcxproj for an HCP65 configuration, each a setting of a
 //tool as MSVC's are of ClCompile and Link:
 //
 //  <ItemDefinitionGroup Condition="'$(Platform)'=='HCP65C816'">
