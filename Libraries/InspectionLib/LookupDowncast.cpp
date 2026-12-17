@@ -129,7 +129,7 @@ void CLookupDowncast::InspectFunction(CCPPIndexSymbol* pcFunction)
 		return;
 	}
 	pcBase = FindReturnedBase(psDeclaration);
-	if (pcBase == NULL)
+	if ((pcBase == NULL) || IsOwnKind(pcFunction, pcBase))
 	{
 		return;
 	}
@@ -217,6 +217,39 @@ bool CLookupDowncast::IsKeyedLookup(const char* szKey)
 	}
 	szParameters.Kill();
 	return bKeyed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcFunction's class is pcBase, the class it returns, or one
+// derived from it: a collection of its own kind (StandardLib's maps and
+// arrays are CUnknowns holding CUnknowns, a tree's node gives its parent
+// node).  What it holds is cast by the collection's own users.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLookupDowncast::IsOwnKind(CCPPIndexSymbol* pcFunction, CCPPIndexSymbol* pcBase)
+{
+	const char*			szKey;
+	size				uiName;
+	size				uiOpen;
+	CChars				szClass;
+	CCPPIndexSymbol*	pcClass;
+
+	szKey = pcFunction->mszKey.Text();
+	uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
+	if (uiName < 2)
+	{
+		return false;
+	}
+	szClass.Init(szKey, 0, uiName - 2);
+	pcClass = mpcIndex->FindSymbol(szClass.Text());
+	szClass.Kill();
+	if (pcClass == NULL)
+	{
+		return false;
+	}
+	return (pcClass == pcBase) || (CAnalysis::FindDerivedClass(mpcIndex, pcBase, CAnalysis::GetLocalName(pcClass), 0) == pcClass);
 }
 
 

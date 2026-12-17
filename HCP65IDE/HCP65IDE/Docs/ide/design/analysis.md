@@ -1239,7 +1239,11 @@ Measured 2026-12-17 (as BaseKnowsDerived): 13, by reading each cast's line 4 rea
 [`CHCP65Mainboard::GetBoard`]; the kernal tests' [`TestKernalBoard`], 88 casts) and 9 a container's own business:
 an array's object at a position, a pointer's object, a tree's node of the tree's kind, a token after its kind is
 tested. So the function must take a key ([`CLookupDowncast::IsKeyedLookup`]): not nothing, and not one integer. That
-leaves 5, the 4 real and [`CMapUnknownUnknown`]'s Get (weak: a map of objects). Review.
+leaves 5, the 4 real and [`CMapUnknownUnknown`]'s Get (weak: a map of objects). Narrowed again as the user ruled
+(2026-12-17), to leave the map out: a lookup whose own class is the class it returns, or derives from it, is a
+collection of its own kind ([`CLookupDowncast::IsOwnKind`]; StandardLib's maps and arrays are `#!text CUnknown`s holding
+them), and its users' casts are its business. With the tests left out too (`#!text TestKernalBoard` is a test's), 3, all
+real: [`CIDERefactorUnit::FindAncestor`], [`CHCP65Mainboard::FindBoard`] and [`CHCP65Mainboard::GetBoard`]. Review.
 
 ## PlanReference
 

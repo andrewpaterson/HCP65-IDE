@@ -37,12 +37,12 @@ class CAnalysis;
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A lookup whose result its callers cast to the classes derived from what it returns: (CHCP65Audio*)
-//FindBoard(HCP65_AUDIO_NAME), each cast unchecked.  A function returning a pointer to a class with derived classes,
-//its result cast (a C cast, static_cast or reinterpret_cast; not dynamic_cast, which checks) at LOOKUP_DOWNCAST_FEWEST_CASTS
-//of its calls or more, to LOOKUP_DOWNCAST_FEWEST_CLASSES derived classes or more, and taking a key: a list's node
-//cast to its one derived node, a container's object at a position and a pointer's object are the container's own
-//business, and aren't reported.  Read from the calls' lines: a cast written over two
-//lines isn't seen.  Review.
+//FindBoard(HCP65_AUDIO_NAME), each cast unchecked.  A function returning a pointer to a class with derived classes, its
+//result cast (a C cast, static_cast or reinterpret_cast; not dynamic_cast, which checks) at
+//LOOKUP_DOWNCAST_FEWEST_CASTS of its calls or more, to LOOKUP_DOWNCAST_FEWEST_CLASSES derived classes or more, and
+//taking a key: a list's node cast to its one derived node, a container's object at a position, a pointer's object and
+//what a collection of its own kind holds (a map that is a CUnknown, of CUnknowns) are the container's own business, and
+//aren't reported.  Read from the calls' lines: a cast written over two lines isn't seen.  Review.
 class CLookupDowncast : public CInspection
 {
 protected:
@@ -60,6 +60,7 @@ protected:
 	void				FindBases(void);
 	void				InspectFunction(CCPPIndexSymbol* pcFunction);
 	CCPPIndexSymbol*	FindReturnedBase(SCPPIndexLocation* psDeclaration);
+	bool				IsOwnKind(CCPPIndexSymbol* pcFunction, CCPPIndexSymbol* pcBase);
 	void				Report(CCPPIndexSymbol* pcFunction, SCPPIndexLocation* psDeclaration, CCPPIndexSymbol* pcBase, SCPPIndexLocation* psFirst, size uiCasts, CArrayChars* paszClasses);
 
 public:

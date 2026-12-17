@@ -31,7 +31,8 @@ along with Codaphela TestInspectionLib.  If not, see <http://www.gnu.org/license
 // static_cast, is reported at the lookup.  Not one cast to only one
 // derived class (a list's own node), nor a dynamic_cast, nor a cast to a
 // class that isn't derived from it, nor a container's object at a
-// position or a pointer's object.
+// position or a pointer's object, nor what a collection of its own kind
+// holds.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLookupDowncastFound(void)
@@ -62,6 +63,11 @@ class CNode\n\
 class CFileNode : public CNode\n\
 {\n\
 };\n\
+class CRegistry : public CDevice\n\
+{\n\
+public:\n\
+	CDevice*	Find(const char* sz);\n\
+};\n\
 class CBoard\n\
 {\n\
 public:\n\
@@ -74,7 +80,7 @@ public:\n\
 CDevice* CBoard::FindBoard(const char* sz) { return 0; }\n\
 CNode* CBoard::GetNode(int i) { return 0; }\n\
 CBoard* CBoard::Next(void) { return 0; }\n\
-void Use(CBoard* pcBoard, CBoard cBoard)\n\
+void Use(CBoard* pcBoard, CBoard cBoard, CRegistry* pcRegistry)\n\
 {\n\
 	CAudio*		pcAudio;\n\
 	CVideo*		pcVideo;\n\
@@ -96,10 +102,13 @@ void Use(CBoard* pcBoard, CBoard cBoard)\n\
 	pcAudio = (CAudio*)pcBoard->Object();\n\
 	pcVideo = (CVideo*)pcBoard->Object();\n\
 	pcDisk = (CDisk*)pcBoard->Object();\n\
+	pcAudio = (CAudio*)pcRegistry->Find(\"Audio\");\n\
+	pcVideo = (CVideo*)pcRegistry->Find(\"Video\");\n\
+	pcDisk = (CDisk*)pcRegistry->Find(\"Disk\");\n\
 }\n");
 
 	AssertString("\
-Output/LookupDowncast/A.cpp:25:11: note: [LookupDowncast] CBoard::FindBoard(char const*)'s result, a CDevice*, is cast to a class derived from it 3 times, to 3 classes (CAudio, CVideo, CDisk), as at the first (A.cpp:42): no cast checks the object is one.  Give it a lookup that returns the class it finds, checking the type once (a function for each class, or a template), and call that.\n\
+Output/LookupDowncast/A.cpp:30:11: note: [LookupDowncast] CBoard::FindBoard(char const*)'s result, a CDevice*, is cast to a class derived from it 3 times, to 3 classes (CAudio, CVideo, CDisk), as at the first (A.cpp:47): no cast checks the object is one.  Give it a lookup that returns the class it finds, checking the type once (a function for each class, or a template), and call that.\n\
 Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
   LookupDowncast (review): 1\n", cText.Run(&sz));
 	sz.Kill();
