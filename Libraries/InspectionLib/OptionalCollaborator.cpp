@@ -291,7 +291,7 @@ void COptionalCollaborator::GetPointerType(const char* szPointer, CChars* pszDes
 	bool				bIndirect;
 
 	szKey.Init(mpsBody->szName);
-	iScope = szKey.FindFromEnd("::");
+	iScope = (int)szKey.FindFromEnd("::");
 	pcField = NULL;
 	if (iScope >= 0)
 	{

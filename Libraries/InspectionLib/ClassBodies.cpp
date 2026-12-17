@@ -49,7 +49,7 @@ void CClassBodies::Init(CAnalysis* pcAnalysis)
 	for (i = 0; i < pcBodies->NumBodies(); i++)
 	{
 		psBody = pcBodies->GetBody(i);
-		iScope = psBody->szName.FindFromEnd("::");
+		iScope = (int)psBody->szName.FindFromEnd("::");
 		if ((iScope <= 0) || !pcAnalysis->IsAnalysedBody(psBody))
 		{
 			continue;
