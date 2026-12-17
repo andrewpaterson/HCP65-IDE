@@ -22,6 +22,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "CppCompilerLib/CppTokeniser.h"
 #include "Analysis.h"
+#include "FacilityCopy.h"
 #include "NearDuplicates.h"
 
 
@@ -939,18 +940,5 @@ bool CNearDuplicates::ShareAny(CArrayInt* paiLeft, CArrayInt* paiRight)
 //////////////////////////////////////////////////////////////////////////
 bool CNearDuplicates::IsSameFolder(SCPPIndexBody* psBody, SCPPIndexBody* psOther)
 {
-	const char*	szLeft;
-	const char*	szRight;
-	const char*	szLeftSlash;
-	const char*	szRightSlash;
-
-	szLeft = mpcIndex->GetFileName(psBody->uiFile);
-	szRight = mpcIndex->GetFileName(psOther->uiFile);
-	szLeftSlash = strrchr(szLeft, '/');
-	szRightSlash = strrchr(szRight, '/');
-	if ((szLeftSlash == NULL) || (szRightSlash == NULL))
-	{
-		return (szLeftSlash == NULL) && (szRightSlash == NULL);
-	}
-	return ((szLeftSlash - szLeft) == (szRightSlash - szRight)) && (memcmp(szLeft, szRight, (size_t)(szLeftSlash - szLeft)) == 0);
+	return CFacilityCopy::IsSameFolder(mpcIndex->GetFileName(psBody->uiFile), mpcIndex->GetFileName(psOther->uiFile));
 }
