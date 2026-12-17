@@ -111,6 +111,7 @@
     <ClCompile Include="TestChangedLines.cpp" />
     <ClCompile Include="TestNotForNewCode.cpp" />
     <ClCompile Include="TestFacilityCopy.cpp" />
+    <ClCompile Include="TestLookupDowncast.cpp" />
     <ClCompile Include="TestBaseKnowsDerived.cpp" />
     <ClCompile Include="TestInconsistentDeclarationParameterName.cpp" />
     <ClCompile Include="TestVirtualNearMiss.cpp" />

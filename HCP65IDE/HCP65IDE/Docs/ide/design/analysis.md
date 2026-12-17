@@ -56,6 +56,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CInconsistentDeclarationParameterName`] | A declaration whose parameters are named otherwise than its definition's. |
 | [`CVirtualNearMiss`] | A member function a letter from a base's virtual it doesn't override. |
 | [`CBaseKnowsDerived`] | A base's virtual returning a class derived from it. |
+| [`CLookupDowncast`] | A lookup whose result its callers cast to the classes derived from what it returns. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CLayerViolation`] | Projects whose files #include each other's headers. |
@@ -1218,6 +1219,24 @@ at any depth ([`CAnalysis::FindDerivedClass`]). The count of calls takes in the 
 Measured 2026-12-17 (Release x64, HCP65IDE.sln and HCP65Emulator.sln with `-root` above the checkouts): 3, the three
 the plan's script found. [`CHCP65Device::AsCoprocessorBoard`] (9 calls), [`CBaseMap::GetBlockMap`] (4) and
 [`CEmbeddedObject::Dehollow`] (6). Review.
+
+## LookupDowncast
+
+The plan's Step 0c, E6: the emulator's `#!text (CHCP65Audio*)FindBoard(HCP65_AUDIO_NAME)`, each cast unchecked.
+[`CLookupDowncast`] takes each function that returns a pointer to a class with derived classes, read from its
+declaration's line, and reads each of its calls' lines back from the call's name over what it is called on (names,
+`.`, `->`, `::`, and bracketed groups) to a `(T*)`, `static_cast<T*>(` or `reinterpret_cast<T*>(`
+([`CLookupDowncast::MatchCast`]). A function cast to a class below its own three times or more
+([`LOOKUP_DOWNCAST_FEWEST_CASTS`]), to two classes or more ([`LOOKUP_DOWNCAST_FEWEST_CLASSES`]), is reported. The
+casts are counted where the code is analysed, so a library's container used by the analysed code is reported at the
+first cast.
+
+Measured 2026-12-17 (as BaseKnowsDerived): 13, by reading each cast's line 4 real
+([`CIDERefactorUnit::FindAncestor`], 33 casts to 11 classes; [`CHCP65Mainboard::FindBoard`] and
+[`CHCP65Mainboard::GetBoard`]; the kernal tests' [`TestKernalBoard`], 88 casts) and 9 a container's own business:
+an array's object at a position, a pointer's object, a tree's node of the tree's kind, a token after its kind is
+tested. So the function must take a key ([`CLookupDowncast::IsKeyedLookup`]): not nothing, and not one integer. That
+leaves 5, the 4 real and [`CMapUnknownUnknown`]'s Get (weak: a map of objects). Review.
 
 ## On a change's lines
 

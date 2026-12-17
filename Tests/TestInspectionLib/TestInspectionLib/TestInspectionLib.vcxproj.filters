@@ -129,6 +129,9 @@
     <ClCompile Include="TestFacilityCopy.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestLookupDowncast.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestBaseKnowsDerived.cpp">
       <Filter>Source</Filter>
     </ClCompile>

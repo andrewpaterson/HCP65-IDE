@@ -47,6 +47,7 @@ void TestListByHand(void);
 void TestChangedLines(void);
 void TestNotForNewCode(void);
 void TestFacilityCopy(void);
+void TestLookupDowncast(void);
 void TestBaseKnowsDerived(void);
 void TestInconsistentDeclarationParameterName(void);
 void TestVirtualNearMiss(void);
@@ -110,6 +111,7 @@ int __cdecl main(void)
 	TestChangedLines();
 	TestNotForNewCode();
 	TestFacilityCopy();
+	TestLookupDowncast();
 	TestBaseKnowsDerived();
 	TestInconsistentDeclarationParameterName();
 	TestVirtualNearMiss();
