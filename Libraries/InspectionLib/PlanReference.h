@@ -49,6 +49,7 @@ public:
 	static bool		FindPlanName(const char* szText, size uiLength, size* puiStart, CChars* pszName);
 	static bool		FindPlanCitation(const char* szText, size uiLength, CHashSetString<>* pcPlans, size* puiStart, CChars* pszName);
 	static bool		IsItemAfter(const char* szText, size uiLength, size uiAfter);
+	static bool		FindNextWord(const char* szText, size uiLength, size uiFrom, size* puiStart, size* puiEnd);
 	static void		FindPlans(CAnalysis* pcAnalysis, CHashSetString<>* pcDest);
 
 protected:

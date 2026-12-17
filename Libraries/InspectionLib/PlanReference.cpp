@@ -168,19 +168,9 @@ bool CPlanReference::FindPlanName(const char* szText, size uiLength, size* puiSt
 	size	uiEnd;
 	size	uiPlan;
 
-	uiStart = 0;
-	while (uiStart < uiLength)
+	uiEnd = 0;
+	while (FindNextWord(szText, uiLength, uiEnd, &uiStart, &uiEnd))
 	{
-		if (!CTextNavigation::IsWordChar(szText[uiStart]))
-		{
-			uiStart++;
-			continue;
-		}
-		uiEnd = uiStart;
-		while ((uiEnd < uiLength) && CTextNavigation::IsWordChar(szText[uiEnd]))
-		{
-			uiEnd++;
-		}
 		uiPlan = uiEnd;
 		while ((uiPlan > uiStart) && (szText[uiPlan - 1] >= '0') && (szText[uiPlan - 1] <= '9'))
 		{
@@ -192,7 +182,6 @@ bool CPlanReference::FindPlanName(const char* szText, size uiLength, size* puiSt
 			pszName->Init(szText, uiStart, uiEnd + 4);
 			return true;
 		}
-		uiStart = uiEnd;
 	}
 	return false;
 }
@@ -211,26 +200,15 @@ bool CPlanReference::FindPlanCitation(const char* szText, size uiLength, CHashSe
 	size	uiStart;
 	size	uiEnd;
 
-	uiStart = 0;
-	while (uiStart < uiLength)
+	uiEnd = 0;
+	while (FindNextWord(szText, uiLength, uiEnd, &uiStart, &uiEnd))
 	{
-		if (!CTextNavigation::IsWordChar(szText[uiStart]))
-		{
-			uiStart++;
-			continue;
-		}
-		uiEnd = uiStart;
-		while ((uiEnd < uiLength) && CTextNavigation::IsWordChar(szText[uiEnd]))
-		{
-			uiEnd++;
-		}
 		if (pcPlans->HasKey(&szText[uiStart], uiEnd - uiStart) && IsItemAfter(szText, uiLength, uiEnd))
 		{
 			*puiStart = uiStart;
 			pszName->Init(szText, uiStart, uiEnd);
 			return true;
 		}
-		uiStart = uiEnd;
 	}
 	return false;
 }
@@ -271,4 +249,28 @@ bool CPlanReference::IsItemAfter(const char* szText, size uiLength, size uiAfter
 	{
 	}
 	return (uiCapitals > i) && (uiCapitals - i <= 2) && (uiCapitals < uiEnd) && isdigit((unsigned char)szText[uiCapitals]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first word (letters, digits and _) of szText's uiLength characters
+// from uiFrom: where it starts in *puiStart and ends in *puiEnd.  False if
+// there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPlanReference::FindNextWord(const char* szText, size uiLength, size uiFrom, size* puiStart, size* puiEnd)
+{
+	size	uiStart;
+	size	uiEnd;
+
+	for (uiStart = uiFrom; (uiStart < uiLength) && !CTextNavigation::IsWordChar(szText[uiStart]); uiStart++)
+	{
+	}
+	for (uiEnd = uiStart; (uiEnd < uiLength) && CTextNavigation::IsWordChar(szText[uiEnd]); uiEnd++)
+	{
+	}
+	*puiStart = uiStart;
+	*puiEnd = uiEnd;
+	return uiEnd > uiStart;
 }
