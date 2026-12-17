@@ -616,6 +616,25 @@ void TestWorkspaceIndexSourceFiles(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// One file whatever the case and separators of its names, and a path
+// ending with another so (the Navigate menu's projects' files).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWorkspaceIndexSameFile(void)
+{
+	AssertTrue(IsSameWorkspaceFile("Libraries/BaseLib/Chars.h", "libraries\\baselib\\CHARS.H"));
+	AssertFalse(IsSameWorkspaceFile("Libraries/BaseLib/Chars.h", "Libraries/BaseLib/Chars.hpp"));
+	AssertFalse(IsSameWorkspaceFile("Chars.h", "Char.h"));
+	AssertTrue(EndsWithWorkspaceFile("/Repo/Libraries/BaseLib/Chars.h", "\\baselib\\chars.h"));
+	AssertTrue(EndsWithWorkspaceFile("Chars.h", "Chars.h"));
+	AssertTrue(EndsWithWorkspaceFile("Chars.h", ""));
+	AssertFalse(EndsWithWorkspaceFile("Chars.h", "/Chars.h"));
+	AssertFalse(EndsWithWorkspaceFile("/Repo/Libraries/BaseLib/Chars.h", "/Char.h"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // GCC's headers' folders are of its newest version, by its numbers, named
 // as its folder is (CleanupPlan3 W9: 4.9.2's were looked for in 4).
 //
@@ -1077,6 +1096,7 @@ void TestWorkspaceIndex(void)
 	BeginTests();
 
 	TestWorkspaceIndexSourceFiles();
+	TestWorkspaceIndexSameFile();
 	TestWorkspaceIndexSample();
 	TestWorkspaceIndexUnincluded();
 	TestWorkspaceIndexThreadMarks();

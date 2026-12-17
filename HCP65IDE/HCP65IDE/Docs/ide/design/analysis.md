@@ -755,8 +755,9 @@ Step 4's rules measured 2026-12-17 (HCP65IDE.sln and HCP65Emulator.sln with `-ro
 out 5 pairs, 10 findings. Four are false: the clock's [`HCP65ClockIsTimeRegister`] and the assembler's
 [`AsmW65C816IsCall`] (each a switch returning true or false), the clock's register bits and the WAV channel mask,
 [`CHCP65SNESKeys::FindButton`] and [`CIR65Code::RegisterIndex`], and [`CHCP65VIABoard::NumVIAs`] and
-[`SIR65Frame::NumSaved`]. One is a real copy the "names" rule loses: [`EndsWithIDEPath`] and [`IsSameWorkspaceFile`]
-fold a path's characters (a `\` to `/`, a capital to small) the same way in two libraries.
+[`SIR65Frame::NumSaved`]. One is a real copy the "names" rule loses: the Navigate menu's `#!text EndsWithIDEPath` and
+[`IsSameWorkspaceFile`] folded a path's characters (a `\` to `/`, a capital to small) the same way in two libraries;
+the first is now [`EndsWithWorkspaceFile`], calling the second (step 13f's f5).
 
 ## CloneInconsistency
 

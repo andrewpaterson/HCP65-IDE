@@ -329,8 +329,8 @@ bool IsIndexedHeaderFile(const char* szFileName)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether two file names are one file: their separators and case aside,
-// as the IDE names files on Windows and Linux (CleanupPlan3 A17: the
-// Problems list and the page examples each had this).
+// as the IDE names files on Windows and Linux (the Problems list and the
+// page examples each had this once).
 //
 //////////////////////////////////////////////////////////////////////////
 bool IsSameWorkspaceFile(const char* szFileName, const char* szOther)
@@ -354,6 +354,27 @@ bool IsSameWorkspaceFile(const char* szFileName, const char* szOther)
 			return true;
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szFileName ends with szEnd (a separator and a name, say), as
+// IsSameWorkspaceFile compares them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool EndsWithWorkspaceFile(const char* szFileName, const char* szEnd)
+{
+	size	uiLength;
+	size	uiEnd;
+
+	uiLength = strlen(szFileName);
+	uiEnd = strlen(szEnd);
+	if (uiLength < uiEnd)
+	{
+		return false;
+	}
+	return IsSameWorkspaceFile(&szFileName[uiLength - uiEnd], szEnd);
 }
 
 

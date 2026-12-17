@@ -773,42 +773,9 @@ Ptr<CGoToDialog> CIDENavigator::GetGoTo(void) const { return mpGoTo; }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether szPath ends with szEnd, whatever the case of either and
-// whichever separators they have.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool EndsWithIDEPath(const char* szPath, const char* szEnd)
-{
-	size	uiPath;
-	size	uiEnd;
-	char	cPath;
-	char	cEnd;
-
-	uiPath = strlen(szPath);
-	uiEnd = strlen(szEnd);
-	if (uiPath < uiEnd)
-	{
-		return false;
-	}
-	for (; uiEnd > 0; uiEnd--, uiPath--)
-	{
-		cPath = szPath[uiPath - 1];
-		cEnd = szEnd[uiEnd - 1];
-		cPath = (cPath == '\\') ? '/' : (((cPath >= 'A') && (cPath <= 'Z')) ? (char)(cPath - 'A' + 'a') : cPath);
-		cEnd = (cEnd == '\\') ? '/' : (((cEnd >= 'A') && (cEnd <= 'Z')) ? (char)(cEnd - 'A' + 'a') : cEnd);
-		if (cPath != cEnd)
-		{
-			return false;
-		}
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The first of the projects' files whose path ends with szEnd (a
-// separator and a name, say), in pszDest.  False if none does.
+// separator and a name, say), case and separators aside
+// (EndsWithWorkspaceFile), in pszDest.  False if none does.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDENavigator::FindProjectFileEnding(const char* szEnd, CChars* pszDest)
@@ -819,7 +786,7 @@ bool CIDENavigator::FindProjectFileEnding(const char* szEnd, CChars* pszDest)
 	pcCodeModel = mpcContent->GetCodeModel();
 	for (i = 0; i < pcCodeModel->NumProjectFiles(); i++)
 	{
-		if (EndsWithIDEPath(pcCodeModel->GetProjectFile(i), szEnd))
+		if (EndsWithWorkspaceFile(pcCodeModel->GetProjectFile(i), szEnd))
 		{
 			pszDest->Set(pcCodeModel->GetProjectFile(i));
 			return true;

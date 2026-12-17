@@ -331,6 +331,7 @@ protected:
 bool IsIndexedSourceFile(const char* szFileName);
 bool IsIndexedHeaderFile(const char* szFileName);
 bool IsSameWorkspaceFile(const char* szFileName, const char* szOther);
+bool EndsWithWorkspaceFile(const char* szFileName, const char* szEnd);
 
 
 #endif // __WORKSPACE_INDEX_H__
