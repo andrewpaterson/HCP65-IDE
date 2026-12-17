@@ -1,5 +1,6 @@
 Status: in progress 2026-12-08 — steps 0, 0b and 1-7 built; step 9's ThreadRole, SharedPool and LockConsistency built, its CoChange and ClassShape not; step 13a (Step 0c's checks measured) done 2026-12-17; step 13b (Step 0c's index checks) done 2026-12-17
-Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12; step 13c and d (Step 0c's checks, decided 2026-12-17)
+Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12; step 13b's follow-ups (b1-b4, decided 2026-12-17), then 13c and d (Step 0c's checks, decided 2026-12-17); then
+  13e, the plan citations reworded
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -675,6 +676,21 @@ Order (step 13 of "Order of work"):
   d. LongFunction (150 lines), LargeClass with its forwarding line, then ClassCohesion.
   Not built: BoundaryCount, ForwardingCluster as a check, SharedStringMacros.
   Each with its row in Docs/ide/analysis.md and its tests.
+
+  Decided 2026-12-17, step 13b's five questions, each asked on its own:
+    b1. LookupDowncast: narrowed further, to leave out a generic map's lookup (CMapUnknownUnknown::Get, weak), so
+        that only the 4 real ones are left.  The rule for "a container" is measured before it is built.
+    b2. A file in a folder whose name starts Test (TestHCP65Lib, TestInspectionLib) is a test's, as one in a Tests
+        folder is (CAnalysis::IsTestFile); what that changes is counted before it is committed.  It takes
+        TestKernalBoard out of LookupDowncast.
+    b3. The other checks' copies of "the declaration, else the definition, not a macro's, in the analysed code"
+        (about 17) switch to CAnalysis::GetDeclaredPlace and GetAnalysedDeclaredPlace, in one commit, every count
+        unchanged.
+    b4. RepeatedExpression: measured first (how many of its findings are one call whose arguments are plain names,
+        as AddPlaceFinding(this, psPlace, szMessage.Text()) in four checks), then decided.
+    b5. PlanReference's 445 citations: reworded, as step 13e, after c and d, a repository at a time in commits of a
+        few files each.
+  e. The plan citations PlanReference reports, reworded in the comments' own words or naming the design page (b5).
 
 
 What the IDE has already (checked 2026-11-29; corrected 2026-12-07, Step 0's S6)
