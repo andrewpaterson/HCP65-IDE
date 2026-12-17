@@ -1,5 +1,6 @@
-Status: in progress 2026-12-08 — steps 0, 0b and 1-7 built; step 9's ThreadRole, SharedPool and LockConsistency built, its CoChange and ClassShape not; step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done but for 5
-Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12; step 13e's last 5 citations (HCP65User.h's 4); step 13f's follow-ups (ruled 2026-12-17)
+Status: in progress 2026-12-08 — steps 0, 0b and 1-7 built; step 9's ThreadRole, SharedPool and LockConsistency built, its CoChange and ClassShape not; step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done but for 4; step 13f (its follow-ups f1-f7) done 2026-12-17
+Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12; step 13e's last 4 citations (HCP65User.h's, which another session has uncommitted changes in)
+Waiting on the user: TestLib's 247 DuplicatedCode findings back with f4 (its asserts written once per type): a template, or suppressed; f7 also took out CalcOperator's arithmetic cases, which 13c counted real
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -726,7 +727,25 @@ Order (step 13 of "Order of work"):
      step ("R2 of AnalysisPlan.txt"), was reworded by hand; each paragraph rewrapped.  Left: HCP65User.h's 4, in a
      file another session has uncommitted changes in, and assembler.md's 1, a design page whose decisions cite their
      plans as their record (the page cites plans in 4 more places PlanReference doesn't report; a question).
-  f. Follow-ups, ruled 2026-12-17 (not built yet):
+  f. DONE 2026-12-17.  Follow-ups, ruled 2026-12-17, as below; 8 commits (HCP65-IDE 0da33051, 861b9574, ada5a642,
+     ce20a1e1, ae6b2148, 25a35569, 6f12e275; CommonLibraries 68f658e6f).  Measured over the two solutions against e1's
+     run (the same command, from d3's binary): 1,693 warnings and 8,032 for review then, 1,936 and 8,000 now, the same
+     byte for byte run after run but for a file another session was editing.  DuplicatedCode 1,486 to 1,729 (f4's
+     TestLib), RepeatedExpression 882 to 850 (f1), ClassCohesion 21 to 14 (f3), RepeatedBranch 8 to 4 (f7),
+     PlanReference 5 to 4 (f6); the other changes of a few are the code's own since e1.
+     f1: 41 single calls out, not b4's 10: b4 counted calls of bare names, and a variable here is also one reached
+     through ., -> or & (SplitIDESymbolKey(pcSymbol->mszKey.Text(), &szScope, ...)), as ruled.
+     f2: the index's merge order was the threads' order, and a header was gathered in whichever unit reached it
+     first.  The workspace index now merges its units in their order, and a merge leaves out what a unit gathered in a
+     file an earlier unit gave the index (but what Gather keeps there even so: names the semantic pass resolved, a
+     macro body's), making the symbols and texts it keeps in the order a unit gathers them.  TestBaseLib's solution:
+     864 to 866 warnings before; now the same output on 1 and 12 threads, byte for byte.
+     f5: EndsWithIDEPath is now IndexLib's EndsWithWorkspaceFile, calling IsSameWorkspaceFile.
+     f7: built as "the bodies differ only in literals and in what a call standing as a statement calls" (a call whose
+     value is used still counts as one job given what differs).  It took out CalcOperator's run too (its seven
+     arithmetic cases, Init then one operator call each, which c read as its comparisons) and the debug server's
+     motion cases, both differing only in the function called.  Building it found that a run of separate ifs was
+     compared from the last statement gathered; each body's tokens are now copied as it is added.
     f1. RepeatedExpression leaves out a single call whose arguments are only variables (10 of 881, all false); one
         that passes constants again is still reported.
     f2. Analyse made deterministic with threads: find what depends on the threads' order and fix it.
