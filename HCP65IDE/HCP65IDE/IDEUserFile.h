@@ -44,6 +44,9 @@ public:
 	//What it wrote is taken from the root's tags, in place of what it had; pcRoot is NULL when there is no file, and
 	//it then has nothing.
 	virtual void	ReadUser(CMarkupTag* pcRoot) =0;
+
+protected:
+	static bool		ReadPlace(CMarkupTag* pcTag, CChars* pszPath, int* piLine);
 };
 
 

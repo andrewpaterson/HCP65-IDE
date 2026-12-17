@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <stdlib.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/XMLFile.h"
@@ -91,6 +92,34 @@ void CIDEUserFile::GetFileName(CChars* pszDest)
 	}
 	cFileUtil.RemoveExtension(pszDest);
 	pszDest->Append(IDE_USER_SETTINGS_EXTENSION);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The place a part's tag names, File="..." Line="12": the file into
+// pszPath (Init'ed here, only when the tag has one), its folders
+// separated as the open files' are (a file written elsewhere, or by
+// hand, may separate them otherwise); the line into piLine, counted from
+// 1, or 0 if the tag hasn't one.  False if the tag names no file.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEUserPart::ReadPlace(CMarkupTag* pcTag, CChars* pszPath, int* piLine)
+{
+	char*		szFile;
+	char*		szLine;
+	CFileUtil	cFileUtil;
+
+	szFile = pcTag->GetStringAttribute("File");
+	szLine = pcTag->GetStringAttribute("Line");
+	*piLine = szLine ? atoi(szLine) : 0;
+	if (szFile == NULL)
+	{
+		return false;
+	}
+	pszPath->Init(szFile);
+	cFileUtil.FixSeparators(pszPath);
+	return true;
 }
 
 
