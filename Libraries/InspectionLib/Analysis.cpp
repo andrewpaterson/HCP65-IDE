@@ -2030,6 +2030,21 @@ void CAnalysis::Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCoun
 //////////////////////////////////////////////////////////////////////////
 //
 // Where a symbol is declared, or defined if it has no declaration; NULL
+// if it has neither.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPIndexLocation* CAnalysis::GetFirstPlace(CCPPIndexSymbol* pcSymbol)
+{
+	SCPPIndexLocation*	psPlace;
+
+	psPlace = pcSymbol->GetDeclaration();
+	return (psPlace != NULL) ? psPlace : pcSymbol->GetDefinition();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a symbol is declared, or defined if it has no declaration; NULL
 // if it has neither or a macro wrote it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2037,11 +2052,7 @@ SCPPIndexLocation* CAnalysis::GetDeclaredPlace(CCPPIndexSymbol* pcSymbol)
 {
 	SCPPIndexLocation*	psPlace;
 
-	psPlace = pcSymbol->GetDeclaration();
-	if (psPlace == NULL)
-	{
-		psPlace = pcSymbol->GetDefinition();
-	}
+	psPlace = GetFirstPlace(pcSymbol);
 	if ((psPlace == NULL) || (psPlace->uiFlags & CPPIF_MACRO))
 	{
 		return NULL;

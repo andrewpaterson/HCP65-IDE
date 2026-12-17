@@ -428,11 +428,7 @@ void CConstantParameter::Report(CAnalysis* pcAnalysis, SConstantCalls* psCalls)
 	const char*			szName;
 
 	pcFunction = mpcIndex->GetSymbol((size)psCalls->iFunction);
-	psPlace = pcFunction->GetDeclaration();
-	if (psPlace == NULL)
-	{
-		psPlace = pcFunction->GetDefinition();
-	}
+	psPlace = CAnalysis::GetFirstPlace(pcFunction);
 	if (psPlace == NULL)
 	{
 		return;
@@ -641,11 +637,7 @@ bool CConstantParameter::IsSiblingVaried(SConstantCalls* psCalls, const char* sz
 			continue;
 		}
 		pcOther = mpcIndex->GetSymbol((size)psOther->iFunction);
-		psOtherPlace = pcOther->GetDeclaration();
-		if (psOtherPlace == NULL)
-		{
-			psOtherPlace = pcOther->GetDefinition();
-		}
+		psOtherPlace = CAnalysis::GetFirstPlace(pcOther);
 		if ((psOtherPlace == NULL) || (psPlace == NULL) || (psOtherPlace->uiFile != psPlace->uiFile))
 		{
 			continue;

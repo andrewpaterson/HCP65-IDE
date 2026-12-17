@@ -70,12 +70,8 @@ void CNeverOverriddenVirtual::Inspect(CAnalysis* pcAnalysis)
 		{
 			continue;
 		}
-		psPlace = pcSymbol->GetDeclaration();
+		psPlace = CAnalysis::GetDeclaredPlace(pcSymbol);
 		if (psPlace == NULL)
-		{
-			psPlace = pcSymbol->GetDefinition();
-		}
-		if ((psPlace == NULL) || (psPlace->uiFlags & CPPIF_MACRO))
 		{
 			continue;
 		}

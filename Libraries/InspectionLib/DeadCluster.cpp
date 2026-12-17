@@ -304,11 +304,7 @@ void CDeadCluster::Report(CAnalysis* pcAnalysis, CCPPIndex* pcIndex, int32 iFunc
 	aiCallers.Kill();
 
 	pcFunction = pcIndex->GetSymbol((size)iFunction);
-	psPlace = pcFunction->GetDeclaration();
-	if (psPlace == NULL)
-	{
-		psPlace = pcFunction->GetDefinition();
-	}
+	psPlace = CAnalysis::GetFirstPlace(pcFunction);
 	szFileName = pcIndex->GetFileName(psPlace->uiFile);
 	if ((pcFirst == NULL) || !pcAnalysis->IsAnalysed(szFileName))
 	{

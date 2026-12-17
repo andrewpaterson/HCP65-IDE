@@ -878,11 +878,7 @@ bool CLockConsistency::Report(CAnalysis* pcAnalysis, int32 iField, CChars* pszMe
 
 	pcIndex = pcAnalysis->GetIndex();
 	pcField = pcIndex->GetSymbol(iField);
-	psPlace = pcField->GetDeclaration();
-	if (psPlace == NULL)
-	{
-		psPlace = pcField->GetDefinition();
-	}
+	psPlace = CAnalysis::GetFirstPlace(pcField);
 	if (psPlace == NULL)
 	{
 		return false;

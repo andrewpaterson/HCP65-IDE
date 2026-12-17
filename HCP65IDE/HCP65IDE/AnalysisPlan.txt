@@ -688,9 +688,18 @@ Order (step 13 of "Order of work"):
         repeated set-up; NearDuplicate 1,413 to 1,351; PlanReference 441 to 390; LookupDowncast 5 to 4).
     b3. The other checks' copies of "the declaration, else the definition, not a macro's, in the analysed code"
         (about 17) switch to CAnalysis::GetDeclaredPlace and GetAnalysedDeclaredPlace, in one commit, every count
-        unchanged.
+        unchanged.  Built 2026-12-17: 11 copies in 10 checks, not about 17.  Some don't leave a macro's place out,
+        so CAnalysis::GetFirstPlace (the declaration, else the definition) keeps them as they were; DeadCluster's
+        and ThreadModel's definition-first copies stay.  Over TestBaseLib.sln with -threads 1 the output is byte for
+        byte the same.  With -threads 12 it is not the same from run to run of one binary (864 to 866 warnings,
+        1,517 to 1,521 for review): Analyse isn't deterministic threaded, before this change too (a question).
     b4. RepeatedExpression: measured first (how many of its findings are one call whose arguments are plain names,
-        as AddPlaceFinding(this, psPlace, szMessage.Text()) in four checks), then decided.
+        as AddPlaceFinding(this, psPlace, szMessage.Text()) in four checks), then decided.  Measured 2026-12-17,
+        after b2: 881 findings, 499 runs of two statements and 382 single statements; 147 of those are one call, 19
+        of them with only names or constants as arguments.  10 of the 19 pass only variables (AddPlaceFinding,
+        SplitPath, AppendSubString...: false); 9 pass constants again (CW65DataOperation::Init's bools, AddAccess,
+        AddComponent, memset's XM_PLAYED_ROWS: weak or real).  Leaving out a single call of variables only takes 10
+        (a question).
     b5. PlanReference's 445 citations: reworded, as step 13e, after c and d, a repository at a time in commits of a
         few files each.
   e. The plan citations PlanReference reports, reworded in the comments' own words or naming the design page (b5).

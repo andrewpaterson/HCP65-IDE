@@ -92,11 +92,7 @@ void CUnusedResult::Inspect(CAnalysis* pcAnalysis)
 		{
 			continue;
 		}
-		psDeclaration = pcFunction->GetDeclaration();
-		if (psDeclaration == NULL)
-		{
-			psDeclaration = pcFunction->GetDefinition();
-		}
+		psDeclaration = CAnalysis::GetFirstPlace(pcFunction);
 		szFileName = psDeclaration ? mpcIndex->GetFileName(psDeclaration->uiFile) : NULL;
 		if ((szFileName == NULL) || !pcAnalysis->IsAnalysedCode(szFileName) || !ReturnsValue(pcFunction, psDeclaration, &bPointer) || (bPointer && IsInReadFamily(pcFunction)))
 		{

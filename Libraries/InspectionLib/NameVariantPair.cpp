@@ -100,11 +100,7 @@ void CNameVariantPair::Inspect(CAnalysis* pcAnalysis)
 		{
 			continue;
 		}
-		psPlace = pcSymbol->GetDeclaration();
-		if (psPlace == NULL)
-		{
-			psPlace = pcSymbol->GetDefinition();
-		}
+		psPlace = CAnalysis::GetFirstPlace(pcSymbol);
 		szFileName = psPlace ? mpcIndex->GetFileName(psPlace->uiFile) : NULL;
 		if ((szFileName == NULL) || !pcAnalysis->IsAnalysed(szFileName))
 		{

@@ -77,11 +77,7 @@ void CUnusedEnumerator::Inspect(CAnalysis* pcAnalysis)
 		{
 			continue;
 		}
-		psDeclaration = pcEnumerator->GetDeclaration();
-		if (psDeclaration == NULL)
-		{
-			psDeclaration = pcEnumerator->GetDefinition();
-		}
+		psDeclaration = CAnalysis::GetFirstPlace(pcEnumerator);
 		iEnum = FindEnumSymbol(pcEnumerator);
 		if ((psDeclaration == NULL) || (psDeclaration->uiFlags & CPPIF_MACRO) || IsCastTo(iEnum))
 		{

@@ -262,11 +262,7 @@ void CThreadRoleInspection::ReportOn(CAnalysis* pcAnalysis, CThreadModel* pcMode
 
 	pcIndex = pcAnalysis->GetIndex();
 	pcFunction = pcIndex->GetSymbol(iFunction);
-	psPlace = pcFunction->GetDeclaration();
-	if (psPlace == NULL)
-	{
-		psPlace = pcFunction->GetDefinition();
-	}
+	psPlace = CAnalysis::GetFirstPlace(pcFunction);
 	szFileName = pcIndex->GetFileName(psPlace->uiFile);
 	if (!pcAnalysis->IsAnalysed(szFileName))
 	{

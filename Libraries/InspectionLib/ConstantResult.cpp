@@ -87,11 +87,7 @@ void CConstantResult::Inspect(CAnalysis* pcAnalysis)
 		pcFunction = pcIndex->GetSymbol((size)iFunction);
 		if (FindResult(pcBodies, psBody, &cEnumerators, &szResult) && CAnalysis::IsOwnSignature(pcIndex, pcFunction) && IsOnlyCalled(pcFunction) && !IsReturned(pcFunction, &cReturned))
 		{
-			psPlace = pcFunction->GetDeclaration();
-			if (psPlace == NULL)
-			{
-				psPlace = pcFunction->GetDefinition();
-			}
+			psPlace = CAnalysis::GetFirstPlace(pcFunction);
 			szFileName = psPlace ? pcIndex->GetFileName(psPlace->uiFile) : NULL;
 			if (szFileName && pcAnalysis->IsAnalysed(szFileName) && !CAnalysis::IsConditional(pcIndex->GetFileName(psBody->uiFile), psBody))
 			{
