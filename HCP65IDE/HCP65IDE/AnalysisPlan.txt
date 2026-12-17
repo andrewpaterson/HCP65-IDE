@@ -1,5 +1,5 @@
-Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done but for 4; step 13f (its follow-ups f1-f7) done 2026-12-17
-Next: step 8's follow-ups r1-r11 (the user's rulings, 2026-12-17), when the user says to build them; steps 10-12; step 13g's follow-ups (ruled 2026-12-17; g4 is 13e's last 4 citations, HCP65User.h's, once another session's changes there are committed)
+Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done but for 4; step 13f (its follow-ups f1-f7) done 2026-12-17
+Next: step 15 (r8's parameter renames, then ParameterPrefix a Warning), when the user says; steps 10-12; step 13g's follow-ups (ruled 2026-12-17; g4 is 13e's last 4 citations, HCP65User.h's, once another session's changes there are committed)
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -1372,7 +1372,8 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      the table is read from the code, for the user to settle before it is a Warning).  The design page's sections are
      the measurements.  Real faults found and left for the user: CKeyboardKeyList's masKeys never killed,
      CBaseParser::Init not keeping its logger, COrderedInputChordCriteria::Kill.
-     Its follow-ups, the user's rulings on its questions (2026-12-17, asked one at a time), not built:
+     Its follow-ups, the user's rulings on its questions (2026-12-17, asked one at a time), built 2026-12-17 but r8's
+     parameter renames (step 15):
      r1. ThirdParty: no check reports findings in a ThirdParty folder (UnusedField's 1,908 and UnusedEnumerator's 106
          there); the index still reads the code.
      r2. HouseCalls: change the 174 calls to the house's functions first, then make it a Warning.
@@ -1397,6 +1398,20 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      r10. Fix the three faults: CKeyboardKeyList's masKeys never killed, CBaseParser::Init not keeping its logger,
          COrderedInputChordCriteria::Kill; each its own commit with its test.
      r11. Install the analysis post-commit hook here (python3 ../CommonLibraries/analysis_hook.py install).
+     Built 2026-12-17.  r11: the hook is in CommonLibraries, HCP65, HCP65-IDE, LogiCim and SFT65, and each commit
+     after it was answered.  r1: CAnalysis::IsThirdParty, no finding there (UnusedField 2,097 to 189, UnusedEnumerator
+     128 to 22).  r8's types: NamingConvention is types only and a Warning; a value class is one named S whose bases
+     and derived classes are named S too (BaseLib's SFloat32Vec3 from SVec3<>), its prefix s; a type is reported at
+     its definition.  Of its 41, the 33 value classes allowed, TimSort's two structs renamed (they broke the one
+     definition rule: TimSort.cpp is compiled twice with different fields), SCornerEdgesMap and CCoprocPointer
+     renamed, Ptr, Weak and Void kept saying why, TRISTATE left (the 1).  ParameterPrefix is the parameters' half, at
+     Review (2,825).  r5: CAtomicInt is i; the CT* constants' values, the six mt sizes and the two mpv byte pointers
+     renamed.  r10: the three faults fixed with tests (and, found on the way, CKeyboardKeyList's Init started no key,
+     and COrderedInputChordCriteria::RemoveLastAction leaked a nested criteria; both fixed).  r3: the comment's reason
+     held (GetAttribute(name) gave any attribute as text, unchecked): the method is gone, its 53 calls (26 InputLib,
+     26 IDE, and one line with two) call GetStringAttribute; CFileBasic::Read's comment names ReadData.  r2: 351
+     strcmp calls in 84 files call StringCompare; one that orders text keeps strcmp with a //noinspection
+     (StringCompare's signed chars sort a byte over 127 first); HouseCalls is a Warning.
   9. CoChange (measured on this history first), ClassShape, ThreadRole then LockConsistency, which takes each
      function's threads from it (planned in CommonLibraries ThreadSafetyPlan.txt step 26, decided 2026-12-08: the
      command's, macro marks on the thread objects, threads inferred from where they start).
@@ -1421,6 +1436,19 @@ TestInspectionLib: code each check must flag and code like it that it must not),
       didn't.  13a (the measuring) done 2026-12-17 and its questions answered; b to d not started.
   14. SupersededCall's table mined from git history (step 8's r4): functions whose callers a commit moved to another,
       shown to the user to confirm; a call to a confirmed one reported.
+  15. ParameterPrefix's findings renamed with the IDE's Rename (step 8's r8, ruled a step of its own): about 2,825 over
+      the IDE's and the emulator's solutions, BaseLib's maths' 894 pV to psV among them, then ParameterPrefix becomes
+      a Warning.  The hook's runs leave theirs for it (TimSort's port's names, CMarkupTag::GetAttribute's szName).
+      The user's rulings after r1-r11 (2026-12-17, asked one at a time), not built:
+      s1. Step 15 is next, when the user says to start it.
+      s2. TRISTATE is renamed ETristate (223 files), a commit of its own, every suite run after.
+      s3. Channels' char* mpvUserData and mpvDataCache are mpui, as r5's byte pointers.
+      s4. debug-kernal-seldom is isolated from the solution's per-user file (ModPlay's holds a breakpoint at
+          Kernal.cpp line 20 that stops the run first); the user's file is left as it is.
+      s5. LifeCycle.h:224's Release warning (CKillable incomplete, from IndexTreeEvictionStrategy and
+          IndexedDataEvictedList) is fixed.
+      s6. TimSort's port's parameters are renamed with the rest in step 15.
+      s7. results-coloured-rows-edited's failure under load (it passes alone) is found and fixed.
 Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
 comes in as Review until it is precise enough to be a Warning.
 As plans of their own, not the command's (Step 0b S5's K6 and K7): differential testing of the compilers (Csmith,
