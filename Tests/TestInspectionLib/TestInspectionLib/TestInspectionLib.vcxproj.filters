@@ -129,6 +129,9 @@
     <ClCompile Include="TestFacilityCopy.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestLongFunction.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestOptionalCollaborator.cpp">
       <Filter>Source</Filter>
     </ClCompile>

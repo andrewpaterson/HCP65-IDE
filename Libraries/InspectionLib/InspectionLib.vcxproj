@@ -42,6 +42,7 @@
     <ClCompile Include="ChangedLines.cpp" />
     <ClCompile Include="NotForNewCode.cpp" />
     <ClCompile Include="FacilityCopy.cpp" />
+    <ClCompile Include="LongFunction.cpp" />
     <ClCompile Include="OptionalCollaborator.cpp" />
     <ClCompile Include="RepeatedBranch.cpp" />
     <ClCompile Include="ClassFieldsMissing.cpp" />
@@ -109,6 +110,7 @@
     <ClInclude Include="ChangedLines.h" />
     <ClInclude Include="NotForNewCode.h" />
     <ClInclude Include="FacilityCopy.h" />
+    <ClInclude Include="LongFunction.h" />
     <ClInclude Include="OptionalCollaborator.h" />
     <ClInclude Include="RepeatedBranch.h" />
     <ClInclude Include="ClassFieldsMissing.h" />

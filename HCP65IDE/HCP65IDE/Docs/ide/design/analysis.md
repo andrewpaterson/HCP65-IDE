@@ -62,6 +62,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CCommentInspection`] | A file's comments, outside strings, for the checks that read them (StaleCommentName, PlanReference). |
 | [`CRepeatedBranch`] | Branches the same but for names, one after another: an if-else chain's or a switch's. |
 | [`COptionalCollaborator`] | A pointer tested for NULL before calling it or another object the same way, again and again. |
+| [`CLongFunction`] | A function of more than 150 lines that isn't a table of rows. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CLayerViolation`] | Projects whose files #include each other's headers. |
@@ -1325,6 +1326,20 @@ once, is reported at its first, naming up to [`OPTIONAL_COLLABORATOR_NAMED`] mem
 
 Measured 2026-12-17 (as BaseKnowsDerived): 1, the one the plan found: `#!text CHCP65Machine`, optional in 6 branches
 of [`CHCP65EmulatorRunner`] and [`CHCP65DebugTarget`] (Reset, IsStopped, Run). Review.
+
+## LongFunction
+
+The plan's Step 0's long and complex functions (SlopCodeBench's erosion): an agent adds to a function rather than
+splitting it. [`CLongFunction`] counts a body's lines between its braces as its last statement's last line less its
+definition's ([`CAnalysis::GetLastStatementLine`], which IsConditional shares), and reports one over
+[`LONG_FUNCTION_MOST_LINES`] (150, ruled 2026-12-17) unless it is a table: fewer branches (`if`, `for`, `while`,
+`case`, `&&` and `||` tokens) than one for each [`LONG_FUNCTION_LINES_A_BRANCH`] (10) lines, mostly rows of data,
+read one at a time.
+
+Measured 2026-12-17 (as BaseKnowsDerived): 115, CommonLibraries 57, HCP65-IDE 46 and HCP65 12 (the plan's script,
+over every tracked file and before tables were left out, counted 136 over 150 lines). The longest are
+[`CBC7Encoder::CompressCell`] (368 lines), [`FatFormat`] (359), [`CRaster65Mesh::Make`] (323) and
+[`CIDEIncludes::Optimise`] (317); the emulator's is [`CHCP65EmulatorApp::Setup`] (187). Review.
 
 ## On a change's lines
 

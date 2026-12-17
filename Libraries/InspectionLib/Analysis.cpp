@@ -68,6 +68,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ListByHand.h"
 #include "NotForNewCode.h"
 #include "FacilityCopy.h"
+#include "LongFunction.h"
 #include "OptionalCollaborator.h"
 #include "RepeatedBranch.h"
 #include "ClassFieldsMissing.h"
@@ -187,7 +188,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[56];
+	CInspection*	apcInspections[57];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -246,7 +247,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[53] = NewMalloc<CClassFieldsMissing>();
 	apcInspections[54] = NewMalloc<CRepeatedBranch>();
 	apcInspections[55] = NewMalloc<COptionalCollaborator>();
-	for (i = 0; i < 56; i++)
+	apcInspections[56] = NewMalloc<CLongFunction>();
+	for (i = 0; i < 57; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -1269,17 +1271,32 @@ void CAnalysis::FindBodyFunctions(CCPPIndex* pcIndex, CMapStringInt* pcDest)
 bool CAnalysis::IsConditional(const char* szFileName, SCPPIndexBody* psBody)
 {
 	int32	iLast;
+
+	iLast = GetLastStatementLine(psBody) + 1;
+	return IsConditional(szFileName, psBody->iLine, (iLast > psBody->iLine) ? iLast : psBody->iLine);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last line of a body's statements (its } is on the line after, or
+// on it), -1 if it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CAnalysis::GetLastStatementLine(SCPPIndexBody* psBody)
+{
+	int32	iLast;
 	size	i;
 
-	iLast = psBody->iLine;
+	iLast = -1;
 	for (i = 0; i < psBody->masStatements.NumElements(); i++)
 	{
-		if (psBody->masStatements.Get(i)->iLastLine + 1 > iLast)
+		if (psBody->masStatements.Get(i)->iLastLine > iLast)
 		{
-			iLast = psBody->masStatements.Get(i)->iLastLine + 1;
+			iLast = psBody->masStatements.Get(i)->iLastLine;
 		}
 	}
-	return IsConditional(szFileName, psBody->iLine, iLast);
+	return iLast;
 }
 
 

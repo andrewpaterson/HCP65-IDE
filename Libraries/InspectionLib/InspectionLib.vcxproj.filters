@@ -75,6 +75,9 @@
     <ClCompile Include="FacilityCopy.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="LongFunction.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="OptionalCollaborator.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -270,6 +273,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="FacilityCopy.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="LongFunction.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="OptionalCollaborator.h">
