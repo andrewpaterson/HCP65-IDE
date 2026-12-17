@@ -100,6 +100,7 @@ struct SWorkspaceIndexJob
 	size				uiIndex;		//In the index's jobs.
 	size				uiProject;		//The workspace's.
 	CChars				szFileName;
+	CCPPIndexUnit*		pcGathered;		//Its names, gathered and waiting for the jobs before it to be merged (MergeJobs).
 };
 
 
@@ -180,6 +181,7 @@ protected:
 	bool						mbHeadersQueued;		//by the last unit's thread (AddUnincludedHeaders, with mcIndexMutex held alone; mbHeadersQueued).
 	size						muiIndexings;			//How many times the index has been started (StartIndexing).
 	CHashMapString<int32>		mcIncluders;			//A file to the first indexed unit that included it (the job's index).
+	size						muiMerged;				//The jobs merged into the index, in their order (MergeJobs, with mcIndexMutex).
 	CArrayChars					maszUnparsed;			//The units whose last parse had errors, by full path (with mcUnparsedMutex): no
 	CMutex						mcUnparsedMutex;		//check sees what the parser skipped (GetUnparsedUnits).
 
@@ -325,6 +327,8 @@ protected:
 	void					AddPagePlace(CCPPIndexUnit* pcUnit, SSymbolTableEntry* psEntry, const char* szPage, int iLine, int iColumn, int iLength);
 	size					AddHeaderJobs(void);
 	bool					AddUnincludedHeaders(void);
+	void					MergeJobs(void);
+	void					MergeJob(SWorkspaceIndexJob* psJob);
 };
 
 

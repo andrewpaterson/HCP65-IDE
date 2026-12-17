@@ -208,14 +208,15 @@ void TestWorkspaceIndexSample(void)
 	AssertNotNull(pcIndex->FindSymbol("Debugging()"));
 	AssertNull(pcIndex->FindSymbol("Narrow()"));
 
-	//The header both units include (where CShape is defined) was gathered by the first to include it.
+	//The header both units include (where CShape is defined) was gathered by the first to include it, Main.cpp, the
+	//first job: units are merged in their order.
 	psDefinition = pcIndex->FindSymbol("CShape")->GetDefinition();
 	AssertNotNull(psDefinition);
 	AssertTrue(TestWorkspaceIndexEndsWith(pcIndex->GetFileName(psDefinition->uiFile), "Shape.h"));
 	szUnit.Init();
 	AssertTrue(cIndex.GetIncluder(pcIndex->GetFileName(psDefinition->uiFile), &uiProject, &szUnit));
 	AssertSize(0, uiProject);
-	AssertTrue(szUnit.EndsWith("Main.cpp") || szUnit.EndsWith("Shape.cpp"));
+	AssertTrue(szUnit.EndsWith("Main.cpp"));
 	szUnit.Kill();
 
 	cIndex.Kill();
@@ -630,6 +631,231 @@ void TestWorkspaceIndexSameFile(void)
 	AssertTrue(EndsWithWorkspaceFile("Chars.h", ""));
 	AssertFalse(EndsWithWorkspaceFile("Chars.h", "/Chars.h"));
 	AssertFalse(EndsWithWorkspaceFile("/Repo/Libraries/BaseLib/Chars.h", "/Char.h"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A workspace of iUnits units in Output/Order, each including Order.h,
+// whose names depend on the macro only the first unit defines, and each
+// expanding its macro over a class of its own; the first the longest, so
+// on threads it is often merged last.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestWorkspaceIndexMakeOrder(int iUnits, CChars* pszSolution)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFolder;
+	CChars		szText;
+	CChars		szItems;
+	CChars		szFile;
+	CTextFile	cFile;
+	int			i;
+	int			j;
+
+	szFolder.Init("Output" _FS_ "Order");
+	cFileUtil.FullPath(&szFolder);
+	cFileUtil.RemoveDir(szFolder.Text());
+	AssertTrue(cFileUtil.TouchDir(szFolder.Text(), false));
+
+	szItems.Init();
+	for (i = 0; i < iUnits; i++)
+	{
+		szText.Init();
+		if (i == 0)
+		{
+			szText.Append("#define ORDER_FIRST\n");
+		}
+		szText.Append("#include \"Order.h\"\nstruct SUnit");
+		szText.Append(i);
+		szText.Append(" { int Size(void) { return 3; } };\nint Use");
+		szText.Append(i);
+		szText.Append("(void) { SUnit");
+		szText.Append(i);
+		szText.Append(" s; return ORDER_SIZE(s); }\n");
+		for (j = 0; j < ((i == 0) ? 400 : 1); j++)
+		{
+			szText.Append("int Unit");
+			szText.Append(i);
+			szText.Append("_");
+			szText.Append(j);
+			szText.Append("(int k)\n{\n\tint\tn;\n\n\tn = k * ");
+			szText.Append(j + 1);
+			szText.Append(";\n\tif (n > 10)\n\t{\n\t\tn -= 10;\n\t}\n\treturn n + ");
+			szText.Append((i == 0) ? "FirstBody();\n}\n" : "OtherBody();\n}\n");
+		}
+		szFile.Init(szFolder);
+		szFile.Append(_FS_ "Unit");
+		szFile.Append(i);
+		szFile.Append(".cpp");
+		cFile.Init(szText.Text());
+		AssertTrue(cFile.Write(szFile.Text()));
+		cFile.Kill();
+		szFile.Kill();
+		szText.Kill();
+		szItems.Append("    <ClCompile Include=\"Unit");
+		szItems.Append(i);
+		szItems.Append(".cpp\" />\n");
+	}
+
+	szFile.Init(szFolder);
+	szFile.Append(_FS_ "Order.h");
+	cFile.Init("\
+#ifndef ORDER_H\n\
+#define ORDER_H\n\
+#define ORDER_SIZE(s) (s).Size()\n\
+#ifdef ORDER_FIRST\n\
+inline int FirstBody(void) { return 1; }\n\
+#else\n\
+inline int OtherBody(void) { return 2; }\n\
+#endif\n\
+#endif\n");
+	AssertTrue(cFile.Write(szFile.Text()));
+	cFile.Kill();
+	szFile.Kill();
+
+	szFile.Init(szFolder);
+	szFile.Append(_FS_ "Order.vcxproj");
+	szText.Init("\
+<?xml version=\"1.0\" encoding=\"utf-8\"?>\n\
+<Project DefaultTargets=\"Build\" ToolsVersion=\"16.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\n\
+  <ItemGroup Label=\"ProjectConfigurations\">\n\
+    <ProjectConfiguration Include=\"Debug|x64\">\n\
+      <Configuration>Debug</Configuration>\n\
+      <Platform>x64</Platform>\n\
+    </ProjectConfiguration>\n\
+  </ItemGroup>\n\
+  <PropertyGroup Label=\"Globals\">\n\
+    <ProjectGuid>{4B7D2E19-6C3A-4E58-9F21-A83C5D07E6B4}</ProjectGuid>\n\
+    <RootNamespace>Order</RootNamespace>\n\
+  </PropertyGroup>\n\
+  <Import Project=\"$(VCTargetsPath)\\Microsoft.Cpp.Default.props\" />\n\
+  <PropertyGroup Condition=\"'$(Configuration)|$(Platform)'=='Debug|x64'\" Label=\"Configuration\">\n\
+    <ConfigurationType>StaticLibrary</ConfigurationType>\n\
+    <PlatformToolset>v142</PlatformToolset>\n\
+  </PropertyGroup>\n\
+  <Import Project=\"$(VCTargetsPath)\\Microsoft.Cpp.props\" />\n\
+  <ItemGroup>\n");
+	szText.Append(szItems);
+	szText.Append("\
+  </ItemGroup>\n\
+  <ItemGroup>\n\
+    <ClInclude Include=\"Order.h\" />\n\
+  </ItemGroup>\n\
+  <Import Project=\"$(VCTargetsPath)\\Microsoft.Cpp.targets\" />\n\
+</Project>\n");
+	cFile.Init(szText.Text());
+	AssertTrue(cFile.Write(szFile.Text()));
+	cFile.Kill();
+	szText.Kill();
+	szFile.Kill();
+
+	pszSolution->Init(szFolder);
+	pszSolution->Append(_FS_ "Order.sln");
+	cFile.Init("\
+Microsoft Visual Studio Solution File, Format Version 12.00\n\
+# Visual Studio Version 16\n\
+VisualStudioVersion = 16.0.31402.337\n\
+MinimumVisualStudioVersion = 10.0.40219.1\n\
+Project(\"{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}\") = \"Order\", \"Order.vcxproj\", \"{4B7D2E19-6C3A-4E58-9F21-A83C5D07E6B4}\"\n\
+EndProject\n\
+Global\n\
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution\n\
+		Debug|x64 = Debug|x64\n\
+	EndGlobalSection\n\
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution\n\
+		{4B7D2E19-6C3A-4E58-9F21-A83C5D07E6B4}.Debug|x64.ActiveCfg = Debug|x64\n\
+		{4B7D2E19-6C3A-4E58-9F21-A83C5D07E6B4}.Debug|x64.Build.0 = Debug|x64\n\
+	EndGlobalSection\n\
+EndGlobal\n");
+	AssertTrue(cFile.Write(pszSolution->Text()));
+	cFile.Kill();
+	szItems.Kill();
+	szFolder.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The workspace indexed on iThreads threads, its symbols and places
+// (CCPPIndex::Print) and its bodies in their order in pszDest.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestWorkspaceIndexPrintOrder(const char* szSolution, int iThreads, CChars* pszDest)
+{
+	CBuildWorkspace		cWorkspace;
+	CWorkspaceIndex		cIndex;
+	CCPPIndex*			pcIndex;
+	SCPPIndexBody*		psBody;
+	SCPPIndexLocation*	psDefinition;
+	CChars				szUnit;
+	size				uiProject;
+	size				i;
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(szSolution));
+	cIndex.Init(&cWorkspace);
+	cIndex.SetThreads(iThreads);
+	cIndex.StartIndexing();
+	cIndex.WaitForIndexing();
+
+	pcIndex = cIndex.GetIndex();
+	pszDest->Init();
+	pcIndex->Print(pszDest);
+	for (i = 0; i < pcIndex->GetBodies()->NumBodies(); i++)
+	{
+		psBody = pcIndex->GetBodies()->GetBody(i);
+		pszDest->Append(psBody->szName);
+		pszDest->Append(' ');
+		pszDest->Append(psBody->iLine);
+		pszDest->AppendNewLine();
+	}
+
+	//Order.h is the first unit's: its definitions, not the others' (theirs call OtherBody all the same).
+	AssertNotNull(pcIndex->FindSymbol("FirstBody()"));
+	AssertNotNull(pcIndex->FindSymbol("OtherBody()"));
+	AssertNull(pcIndex->FindSymbol("OtherBody()")->GetDefinition());
+
+	//Each unit's expansion of ORDER_SIZE keeps what its body names in Order.h, though the first unit gave the header.
+	AssertTrue(TestWorkspaceIndexHasPlaceIn(pcIndex, "SUnit0::Size()", "Order.h"));
+	AssertTrue(TestWorkspaceIndexHasPlaceIn(pcIndex, "SUnit9::Size()", "Order.h"));
+	AssertTrue(TestWorkspaceIndexHasPlaceIn(pcIndex, "SUnit15::Size()", "Order.h"));
+	szUnit.Init();
+	psDefinition = pcIndex->FindSymbol("FirstBody()")->GetDefinition();
+	AssertNotNull(psDefinition);
+	AssertTrue(cIndex.GetIncluder(pcIndex->GetFileName(psDefinition->uiFile), &uiProject, &szUnit));
+	AssertTrue(szUnit.EndsWith("Unit0.cpp"));
+	szUnit.Kill();
+
+	cIndex.Kill();
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index is the same on eight threads, run after run, as on one: units
+// are merged in their order and a header is the first unit's that
+// included it, whichever thread finished first.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWorkspaceIndexSameEachRun(void)
+{
+	CChars	szSolution;
+	CChars	szOne;
+	CChars	szThreads;
+	int		i;
+
+	TestWorkspaceIndexMakeOrder(16, &szSolution);
+	TestWorkspaceIndexPrintOrder(szSolution.Text(), 1, &szOne);
+	for (i = 0; i < 4; i++)
+	{
+		TestWorkspaceIndexPrintOrder(szSolution.Text(), 8, &szThreads);
+		AssertString(szOne.Text(), szThreads.Text());
+		szThreads.Kill();
+	}
+	szOne.Kill();
+	szSolution.Kill();
 }
 
 
@@ -1097,6 +1323,7 @@ void TestWorkspaceIndex(void)
 
 	TestWorkspaceIndexSourceFiles();
 	TestWorkspaceIndexSameFile();
+	TestWorkspaceIndexSameEachRun();
 	TestWorkspaceIndexSample();
 	TestWorkspaceIndexUnincluded();
 	TestWorkspaceIndexThreadMarks();

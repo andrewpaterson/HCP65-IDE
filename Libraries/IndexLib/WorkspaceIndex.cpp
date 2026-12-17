@@ -422,6 +422,7 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 	mcUnitWorkspacesMutex.Init();
 	muiIndexings = 0;
 	mcIncluders.Init();
+	muiMerged = 0;
 	maszUnparsed.Init();
 	mcUnparsedMutex.Init();
 
@@ -561,10 +562,16 @@ void CWorkspaceIndex::StopJobs(void)
 	for (i = 0; i < mapsJobs.NumElements(); i++)
 	{
 		psJob = mapsJobs.GetPtr(i);
+		if (psJob->pcGathered)
+		{
+			psJob->pcGathered->Kill();
+			SafeFree(psJob->pcGathered);
+		}
 		psJob->szFileName.Kill();
 		free(psJob);
 	}
 	mapsJobs.ReInit();
+	muiMerged = 0;
 }
 
 
@@ -1040,6 +1047,7 @@ void CWorkspaceIndex::StartIndexing(void)
 	mcIndex.Kill();
 	mcIndex.Init();
 	mcIncluders.ReInit();
+	muiMerged = 0;
 	mcIndexMutex.Unlock();
 	mcUnparsedMutex.Lock();
 	maszUnparsed.ReInit();
@@ -1092,6 +1100,7 @@ void CWorkspaceIndex::StartIndexing(void)
 			psJob->pcIndex = this;
 			psJob->uiIndex = mapsJobs.NumElements();
 			psJob->uiProject = i;
+			psJob->pcGathered = NULL;
 			mapsJobs.Add(psJob);
 		}
 	}
@@ -1175,6 +1184,7 @@ size CWorkspaceIndex::AddHeaderJobs(void)
 			psJob->pcIndex = this;
 			psJob->uiIndex = mapsJobs.NumElements();
 			psJob->uiProject = i;
+			psJob->pcGathered = NULL;
 			mapsJobs.Add(psJob);
 			*mcIncluders.FindOrAdd(psJob->szFileName.Text(), psJob->szFileName.Length(), &bAdded) = (int32)psJob->uiIndex;
 			uiAdded++;
@@ -1366,13 +1376,12 @@ size CWorkspaceIndex::NumUnitWorkspaces(void)
 void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 {
 	CParsedUnit				cUnit;
-	CCPPIndexUnit			cGathered;
+	CCPPIndexUnit*			pcGathered;
 	CWorkspaceIndexedFiles	cIndexed;
 	CChars					szErrors;
 	CArrayChars				aszErrors;
 	bool					bCancelled;
 	size					i;
-	int32*					piJob;
 	bool					bAdded;
 	bool					bLast;
 	size					uiIndexed;
@@ -1396,12 +1405,13 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	szErrors.Init();
 	pcWorkspace = TakeUnitWorkspace();
 	cUnit.Init(pcWorkspace);
-	cGathered.Init();
+	pcGathered = NewMalloc<CCPPIndexUnit>();
+	pcGathered->Init();
 	if (ParseUnit(psJob->uiProject, psJob->szFileName.Text(), NULL, &cUnit, &szErrors))
 	{
 		//A header another unit indexed first isn't gathered again.
 		cIndexed.Init(this, psJob->uiIndex);
-		GatherUnit(&cUnit, &cGathered, &cIndexed);
+		GatherUnit(&cUnit, pcGathered, &cIndexed);
 		cIndexed.Kill();
 	}
 	cUnit.Kill();
@@ -1426,16 +1436,11 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 		szNoGCCHeaders.Append(": its #include <...> lines are skipped.");
 	}
 
+	//Merged in the jobs' order, whichever thread finished first, so the index is the same each run: a header is the
+	//first unit's that included it, as on one thread (MergeJobs).
 	mcIndexMutex.Lock();
-	mcIndex.Merge(&cGathered);
-	for (i = 0; i < cGathered.mcFiles.NumElements(); i++)
-	{
-		piJob = mcIncluders.FindOrAdd(cGathered.mcFiles.GetKey(i), cGathered.mcFiles.GetKeyLength(i), &bAdded);
-		if (bAdded)
-		{
-			*piJob = (int32)psJob->uiIndex;
-		}
-	}
+	psJob->pcGathered = pcGathered;
+	MergeJobs();
 	mcIndexMutex.Unlock();
 
 	//What it couldn't include (a header's problem is the same in every unit that includes it, so it is kept once).
@@ -1482,8 +1487,71 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	}
 
 	aszErrors.Kill();
-	cGathered.Kill();
 	szErrors.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The jobs gathered, merged into the index in their order from the first
+// not merged yet: those after one still being gathered wait for it.
+// Each skips what it gathered in a file a job before it gave the index
+// (it began before that job was merged), so a header is the first
+// unit's that included it whichever threads ran which units when, and
+// the index's symbols, files and bodies are in the same order each run.
+// Call it with mcIndexMutex held alone.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::MergeJobs(void)
+{
+	SWorkspaceIndexJob*	psJob;
+
+	while (muiMerged < mapsJobs.NumElements())
+	{
+		psJob = mapsJobs.GetPtr(muiMerged);
+		if (psJob->pcGathered == NULL)
+		{
+			return;
+		}
+		MergeJob(psJob);
+		psJob->pcGathered->Kill();
+		SafeFree(psJob->pcGathered);
+		muiMerged++;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A job's gathered names merged into the index, but those in a file
+// another job gave it (in mcIncluders); the files it gave are its own.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::MergeJob(SWorkspaceIndexJob* psJob)
+{
+	CCPPIndexUnit*	pcGathered;
+	CArrayInt		aiSkipped;
+	size			i;
+	int32*			piJob;
+	bool			bAdded;
+
+	pcGathered = psJob->pcGathered;
+	aiSkipped.Init();
+	for (i = 0; i < pcGathered->mcFiles.NumElements(); i++)
+	{
+		piJob = mcIncluders.Get(pcGathered->mcFiles.GetKey(i));
+		aiSkipped.Add(((piJob != NULL) && (*piJob >= 0) && ((size)*piJob != psJob->uiIndex)) ? 1 : 0);
+	}
+	mcIndex.Merge(pcGathered, &aiSkipped);
+	for (i = 0; i < pcGathered->mcFiles.NumElements(); i++)
+	{
+		piJob = mcIncluders.FindOrAdd(pcGathered->mcFiles.GetKey(i), pcGathered->mcFiles.GetKeyLength(i), &bAdded);
+		if (bAdded)
+		{
+			*piJob = (int32)psJob->uiIndex;
+		}
+	}
+	aiSkipped.Kill();
 }
 
 

@@ -138,7 +138,15 @@ A unit is gathered without touching the index ([`CCPPIndex::Gather`] into a [`CC
 gathered on several threads at once, and then merged ([`CCPPIndex::Merge`]) one at a time.  A header's names are
 the same in every unit that includes it, so a unit skips the names of a file another unit has indexed already
 ([`CCPPIndexedFiles`]); it keeps the names its semantic pass resolved there, because a template's body is typed
-only in the units that instantiate it.
+only in the units that instantiate it, and those a macro's body gives its expansions.
+
+The units are merged in their jobs' order, whichever thread finished first ([`CWorkspaceIndex::MergeJobs`]): one
+gathered before those ahead of it waits.  A unit that began before an earlier one was merged gathered that one's
+headers too; the merge leaves out what it gathered in a file another job gave the index, as the unit would have
+skipped it ([`CWorkspaceIndex::MergeJob`], [`SCPPIndexEntry::bKeptIndexed`]), and makes the symbols and texts what it
+keeps names in the order a unit gathers them ([`CCPPIndex::AddKeptSymbols`]).  So a header is the first unit's that
+includes it and the index is the same on any number of threads, run after run, as the Analyse command's findings are
+(the analysis plan's step 13f, f2: before it, 864 to 866 warnings on TestBaseLib's solution).
 
 ### What the checks read
 
@@ -293,8 +301,8 @@ the skipped text as it was written `#!case TestCppParserErrorRecovery`.  The res
   [`CWorkspaceIndex::IsMissingSystemDirectories`] says so.
 - **The files.**  Every `ClCompile` item that is C or C++ ([`IsIndexedSourceFile`]; an HCP65 project's `.asm` items
   aren't), each a job on 12 worker threads.  Headers are indexed through the units that include them, their
-  preprocessed output kept for all the units in one [`CPPHeaderCache`].  The first unit to index a header is its
-  includer ([`CWorkspaceIndex::GetIncluder`]): an edited header is parsed in that unit.  Once every unit is indexed,
+  preprocessed output kept for all the units in one [`CPPHeaderCache`].  The first unit, in the jobs' order, to
+  include a header is its includer ([`CWorkspaceIndex::GetIncluder`]): an edited header is parsed in that unit.  Once every unit is indexed,
   each `ClInclude` header that none included is indexed as a unit of its own, and is its own includer
   ([`CWorkspaceIndex::AddUnincludedHeaders`], [`IsIndexedHeaderFile`]): a class nothing uses yet, a template only
   a test instantiates, is still in the index, so Navigate, Find Usages and the website's references to code see it.
