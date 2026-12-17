@@ -38,7 +38,7 @@ enum EIDEScope
 	IS_CurrentFile,		//The file the editor shows.
 	IS_OpenFiles,		//The files with an editor's tab.
 	IS_Directory,		//The files in a directory, and under it.
-	IS_ThisClass,		//The class the caret is in (or names): its definition and its members' (NavigationGapsPlan.txt K2).
+	IS_ThisClass,		//The class the caret is in (or names): its definition and its members'.
 	IS_Count
 };
 

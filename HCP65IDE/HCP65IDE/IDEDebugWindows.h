@@ -53,7 +53,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 class CIDEContent;
 
 
-//The debugger's windows (DebuggerPlan.txt E, decision 2: Visual Studio's), docked tool windows with the Debug tab,
+//The debugger's windows (Visual Studio's), docked tool windows with the Debug tab,
 //hidden until they are shown from Debug > Windows (and Call Stack and Locals as debugging starts), each showing the
 //stop as it is now (CIDEDebugStop, CIDEDebugging's) and empty while the emulator runs:
 //
@@ -61,13 +61,13 @@ class CIDEContent;
 //yellow arrow.  Enter or a double click on one chooses it: its line is shown in the editor, with a green arrow in the
 //gutter, and Locals, Autos and the Watches show that call.
 //
-//Processors (HCP65's CoprocessorPlan.txt D5, Q21: Visual Studio's Threads window): on a computer with coprocessors, a
+//Processors (Visual Studio's Threads window): on a computer with coprocessors, a
 //row per processor, "Coprocessor 0: \\squares.cop, squares.cop!main Line 25" (its program, or "(idle)", and where it
 //is stopped), the chosen one with the yellow arrow; shown the first time a session has more than one.  At each stop the
 //processor that stopped is chosen; Enter or a double click chooses another, and the other windows, the editor's arrow
 //and the steps follow it (CIDEDebugger::ChooseProcessor).
 //
-//Threads (HCP65's Kernal/ThreadsPlan.txt F1): on an emulator whose processes run threads, a row per thread of the
+//Threads: on an emulator whose processes run threads, a row per thread of the
 //stopped program, "$F3 Waiting: threads.exe!Sleeper Line 31" (its ID, what it does, and where it is or would go on),
 //the chosen one with the yellow arrow; shown the first time a session stops with more than one.  At each stop the
 //thread stopped is chosen; Enter or a double click chooses another, and Call Stack, Locals, Autos, the Watches and the

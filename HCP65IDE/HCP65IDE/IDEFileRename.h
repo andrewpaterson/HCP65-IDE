@@ -73,7 +73,7 @@ typedef CArrayTemplate<SIDEFileEdit>	CArrayIDEFileEdits;
 
 
 //Rename File (RenameFile.txt): files renamed in their directories, with every #include that finds them, every link and
-//snippet path of the workspace's documentation pages that names them (HCP65/Website/DocsPlan.txt E4), the items of
+//snippet path of the workspace's documentation pages that names them, the items of
 //every project that has them, their editor tabs and the undo log, as IntelliJ's rename of a file.  A tracked file is
 //renamed with git mv.  The #includes' edits are one undo group, and the files edited are saved.  A file's related
 //files are the ones a class's Rename takes with it: the same stem in the same directory, or the stem and an _ part

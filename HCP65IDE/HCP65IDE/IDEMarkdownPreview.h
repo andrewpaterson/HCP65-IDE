@@ -38,7 +38,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 class CIDEContent;
 
 
-//How a page's tab shows it, as IntelliJ IDEA's Markdown editor does (MarkdownPreviewPlan.txt P4, decision 5).
+//How a page's tab shows it, as IntelliJ IDEA's Markdown editor does.
 enum EIDEPreviewLayout
 {
 	IPL_EditorOnly,
@@ -52,7 +52,7 @@ enum EIDEPreviewLayout
 #define IDE_PREVIEW_LAYOUT_DEFAULT	IPL_EditorAndPreview
 
 
-//A documentation page's preview in its tab (MarkdownPreviewPlan.txt P4): the page as the website shows it (a
+//A documentation page's preview in its tab: the page as the website shows it (a
 //CRichView) beside its editor, in a split, under a bar whose three buttons at the right choose the layout: the editor
 //only, the editor and the preview, or the preview only.  The edits thread parses the page (CIDECodeModel::ParsePage)
 //when it is opened and after each pause in its edits; SetMarkdown makes the view's document from it: its blocks, a

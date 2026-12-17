@@ -56,7 +56,7 @@ public:
 typedef CArrayTemplate<CIDEBuildDialogEntry>	CArrayIDEBuildDialogEntries;
 
 
-//Edit Build Configurations (ConfigurationsPlan.txt C9): a solution's build configurations, which are its solution
+//Edit Build Configurations: a solution's build configurations, which are its solution
 //configurations, on the left, and the one selected on the right: its name, its toolchain and the project whose own
 //code's options show, then one page of two sections (question 30).  The
 //first has the whole program's options, which are the startup project's: what it is compiled with and what it is
@@ -66,7 +66,7 @@ typedef CArrayTemplate<CIDEBuildDialogEntry>	CArrayIDEBuildDialogEntries;
 //projects share it, the program, or the default.  Changing a value writes it where the drop-down says; choosing
 //another place moves it.
 //
-//The page is its toolchain's (ConfigurationsPlan.txt C9, stage 1): the HCP65 compiler's options for an HCP65
+//The page is its toolchain's: the HCP65 compiler's options for an HCP65
 //configuration, g++'s for a GCC one and MSVC's for any other.  One of g++'s adds up: each
 //place has a line of its own, the drop-down chooses whose line the field shows and moves nothing, and the line under
 //the field says what all of them come to (CBuildOptionEdits::GetEffective).

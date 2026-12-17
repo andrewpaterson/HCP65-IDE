@@ -794,7 +794,7 @@ bool CIDEDebugger::StepOut(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A StepLine that stopped at the first instruction of an inlined call's
-// code, from outside it, is at the call (DebuggerFixesPlan.txt G5): none of
+// code, from outside it, is at the call: none of
 // the call is run yet.  The outermost such inline (miAtCall), with any
 // inside it that start there too, isn't shown; the windows and the editor
 // show the call.  Any other stop shows where it is.
@@ -1364,7 +1364,7 @@ bool CIDEDebugger::ChooseProcessor(uint32 uiProcessor)
 //
 // Stopped with a coprocessor chosen that runs no program ("(idle)" in
 // Processors: reset, closed, or never given one), which can't be stepped
-// (CoprocessorPlan.txt Q22: its steps are greyed).
+// (its steps are greyed).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugger::IsChosenIdle(void)
@@ -2061,7 +2061,7 @@ bool CIDEDebugger::IsStopUserProcess(uint32 uiProcess)
 //////////////////////////////////////////////////////////////////////////
 //
 // The space a data breakpoint at an address goes in: the chosen
-// coprocessor's (HCP65's Kernal/CoprocessorDebugPlan.txt Q1), otherwise
+// coprocessor's, otherwise
 // the run configuration's (GetBreakpointSpace).
 //
 //////////////////////////////////////////////////////////////////////////

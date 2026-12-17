@@ -56,7 +56,7 @@ typedef CArrayTemplate<SCPPSyntaxRange>			CArrayIDESyntaxRanges;
 
 
 //A return statement of a definition's body that returns something (not a lambda's in it, nor a local class's
-//function's): Change Signature writes it again where the function is to return nothing (RefactoringGapsPlan.txt B1).
+//function's): Change Signature writes it again where the function is to return nothing.
 struct SIDESignatureReturn
 {
 	SCPPSyntaxRange	sStatement;	//From its "return" to after its ;.

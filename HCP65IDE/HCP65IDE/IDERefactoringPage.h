@@ -31,7 +31,7 @@ class CIDEContent;
 
 
 //Settings' Refactoring page: how many of the units that #include a header Optimise #includes checks the header's change
-//in, the nearest first (0 for all of them: IncludesPlan.txt E1).  OK keeps it, and it is written with the IDE's
+//in, the nearest first (0 for all of them).  OK keeps it, and it is written with the IDE's
 //settings.
 class CIDERefactoringPage : public CSettingsPage
 {

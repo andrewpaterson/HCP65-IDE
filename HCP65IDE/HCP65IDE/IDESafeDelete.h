@@ -89,26 +89,26 @@ struct SIDESafeDeletion
 //What counts as a use: a reference left outside what is taken out (a call from a function that is itself taken out
 //doesn't); a function in a derived class overriding it; a label of it in hand written assembly; a template's body
 //naming it through an instance (it is a reference, Refactorings.txt T1); its name in the code of a unit that didn't
-//parse, whose uses the index doesn't have (RefactoringGapsPlan.txt A1).
+//parse, whose uses the index doesn't have.
 //
 //A whole declaration is taken out with its lines, the comment lines directly above it and the blank lines that
 //were between it and what follows; one declarator of several ("int a, b;") or an enumerator goes with its comma.
 //It can't be deleted (the status line says why) if a declaration of it is made by a macro or left out by the
 //configuration, is in a file that isn't in the solution, or is a parameter (Change Signature's).
 //
-//An enumerator's row goes with it (RefactoringGapsPlan.txt A2): where an array's bound is a later enumerator of its
+//An enumerator's row goes with it: where an array's bound is a later enumerator of its
 //enum that counts them (CPPCC_NumCounts; the names UnusedEnumerator knows as bounds) and its initialiser has a row
 //for each enumerator before that one, the row at the enumerator's place is taken out, with its comma.  The enum
 //must give no enumerator a value.  Left alone, the array would have a row too many, which doesn't compile.
 //
-//What only it used is offered (RefactoringGapsPlan.txt A3 and question 8), as IntelliJ offers what a deletion leaves
+//What only it used is offered, as IntelliJ offers what a deletion leaves
 //unused: a static function, a class's private member, or a variable declared only in the files it is taken out of,
 //that what is taken out names and nothing left does.  A dialog lists them, each ticked, before anything is changed:
 //those left ticked are deleted with it, as one undo, and what they in turn leave unused is asked about the same way
 //until nothing more is found.  The status line names what was deleted with it and what was kept.  Without the
 //dialog (a script's step, a fix applied without asking) they are named and left.
 //
-//A macro (NavigationGapsPlan.txt L5) is taken out as its #defines and #undefs, each the whole directive with its
+//A macro is taken out as its #defines and #undefs, each the whole directive with its
 //continuation lines (and the comment lines above it, as a declaration's); what is left using it is its expansions,
 //its tests (#ifdef, #ifndef, defined()) and the names in other macros' bodies, a use made by ## pasting said to be
 //one.  One the configuration or the compiler defines can't be deleted; a #define of it in code the configuration

@@ -37,7 +37,7 @@ class CMarkupTag;
 class CXMLWriter;
 
 
-//Getting about a file by what it declares (NavigationPlan.txt's stage B), as IntelliJ IDEA's: File Structure
+//Getting about a file by what it declares, as IntelliJ IDEA's: File Structure
 //(Control+F12), a chooser of the active file's outline, nested, each row its kind's icon, its name with its parameters
 //and its line, filtered as it is typed in, the entry the caret is in selected to begin with; and Next and Previous
 //Method (Alt+Down and Alt+Up), the caret put on the name of the next function the file declares or defines after

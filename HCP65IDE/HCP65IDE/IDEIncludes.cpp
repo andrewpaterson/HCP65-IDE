@@ -341,7 +341,7 @@ void CIDEIncludes::FindExplorerFiles(int32 iNode, CArrayChars* paszFiles)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Solution Explorer's Optimise #includes (IncludesPlan.txt G2): the
+// Solution Explorer's Optimise #includes: the
 // selected file, or every C and C++ file of the selected folder, project
 // or solution, each in turn as Control+Alt+O does it, as one undo each,
 // with what other files are given shown first.  The headers go first, so
@@ -819,7 +819,7 @@ void CIDEIncludes::AddPlannedWhy(SIDEIncludePlan* psPlan, const char* szHeader, 
 		}
 	}
 
-	//Only with a name the file's own build finds it by (IncludesPlan.txt H6).
+	//Only with a name the file's own build finds it by.
 	szName.Init();
 	bFound = mpcContent->GetCodeModel()->MakeIncludeName(psPlan->szFileName.Text(), szHeader, &szName);
 	szName.Kill();
@@ -1128,10 +1128,10 @@ bool CIDEIncludes::FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest)
 	}
 
 	//Macros the file expands, in its code or in its own macros' bodies, that nothing it #includes #defines: the header
-	//that does is #included (IncludesPlan.txt H2: ScratchPad.h's SCRATCH_PAD_CHUNK_SIZE uses Numbers.h's MB).
+	//that does is #included (ScratchPad.h's SCRATCH_PAD_CHUNK_SIZE uses Numbers.h's MB).
 	AddMacroHeaders(psDest, &cGraph, iFile, &aiNodes);
 
-	//The word net (IncludesPlan.txt C1): a name of something an #include brings that the file writes, though the index
+	//The word net: a name of something an #include brings that the file writes, though the index
 	//has no use of it here (in a macro's body, a template's, or code an #if leaves out), keeps that #include.
 	cWritten.Init();
 	pcModel->FindWrittenNames(&cWritten);
@@ -1200,7 +1200,7 @@ bool CIDEIncludes::FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest)
 			}
 			else if (cGraph.FindUsedThroughMacro(iFile, &aiNodes, aiNodes.GetValue(i), szText, &szMacro, &szThrough))
 			{
-				//A macro's body uses it, of a macro the file uses (IncludesPlan.txt H2).
+				//A macro's body uses it, of a macro the file uses.
 				psUse->szWhy.Set("its macro ");
 				psUse->szWhy.Append(szMacro)->Append(" is used, through ")->Append(szThrough);
 			}
@@ -1245,7 +1245,7 @@ bool CIDEIncludes::FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each #include the plan makes a forward declaration tried alone in the
-// file's check (IncludesPlan.txt D2): one it has a new error with is
+// file's check: one it has a new error with is
 // needed, as the file uses the whole class (converts a pointer to it to
 // a base's, deletes it, names a member or measures it), in a macro's
 // expansion too.  The type checker reports each of those uses of a class
@@ -1428,7 +1428,7 @@ void CIDEIncludes::FindDependants(SIDEIncludePlan* psPlan)
 				}
 				else
 				{
-					//Its build doesn't find the header: the #includes that bring it stay (IncludesPlan.txt H6).
+					//Its build doesn't find the header: the #includes that bring it stay.
 					bAgain |= KeepBringing(psPlan, &cGraph, cGraph.Get(psNeed->szDeclared.Text()), psNeed->szUser.Text());
 				}
 				szName.Kill();
@@ -2156,7 +2156,7 @@ void CIDEIncludes::FindPlanErrors(SIDEIncludePlan* psPlan, const char* szText, C
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the file's check with the plan done has an error it hasn't as
-// it is (IncludesPlan.txt H3: not more errors, an error more).
+// it is (not more errors, an error more).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIncludes::IsFileWorse(SIDEIncludePlan* psPlan, const char* szText)
@@ -2175,7 +2175,7 @@ bool CIDEIncludes::IsFileWorse(SIDEIncludePlan* psPlan, const char* szText)
 //////////////////////////////////////////////////////////////////////////
 //
 // The units a header's change is checked in besides the one that indexed
-// it, which FindPlanErrors checks (IncludesPlan.txt E1): those that
+// it, which FindPlanErrors checks: those that
 // #include it, directly or through other headers, the nearest first and
 // its own project's before others' at each step, as many as Settings'
 // Refactoring page says (0: all of them); and every dependant that is a
@@ -2266,7 +2266,7 @@ void CIDEIncludes::FindUnitsChecked(SIDEIncludePlan* psPlan)
 				}
 			}
 		}
-		//Past the limit the walk goes on, counting the units it doesn't check, for the status (IncludesPlan.txt H8).
+		//Past the limit the walk goes on, counting the units it doesn't check, for the status.
 		for (i = 0; i < aszOwn.NumElements() + aszOthers.NumElements(); i++)
 		{
 			psPlan->uiUnitsReaching++;
@@ -2442,7 +2442,7 @@ bool CIDEIncludes::IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The #includes the plan adds, each tried (IncludesPlan.txt H5): one the
+// The #includes the plan adds, each tried: one the
 // file's check has an error with that it hasn't without is taken back
 // (TestMap.cpp declares its own CMapIntInt, so MapIntInt.h's conflicts).
 // Last first, each against the plan as the later ones left it.  Whether
@@ -2670,7 +2670,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 		aiWhats.Kill();
 	}
 
-	//Each #include the plan adds that brings an error is taken back (IncludesPlan.txt H5).
+	//Each #include the plan adds that brings an error is taken back.
 	bTried = (uiRemoved > 0);
 	if (szText && TakeBackAdditions(psPlan, szText))
 	{
@@ -2715,7 +2715,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 	}
 	if (szText && !psPlan->bTestData && !psPlan->bExported)
 	{
-		//What the file needs though it names nothing of it, kept for IncludeHygiene (RefactoringGapsPlan.txt C3).
+		//What the file needs though it names nothing of it, kept for IncludeHygiene.
 		aszNeeded.Init();
 		for (i = 0; i < psPlan->asUses.NumElements(); i++)
 		{

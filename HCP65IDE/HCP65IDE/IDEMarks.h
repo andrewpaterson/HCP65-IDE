@@ -48,7 +48,7 @@ class CIDEEditorTab;
 #define IDE_OVERRIDES_BOTH			'x'		//Of a function that does both.
 
 
-//What marks an editor's lines beside the bookmarks (NavigationPlan.txt's stage C), as IntelliJ IDEA's:
+//What marks an editor's lines beside the bookmarks, as IntelliJ IDEA's:
 //
 //Next Change and Previous Change (Control+Alt+Shift+Down and Up) put the caret on the next or the previous run of
 //lines changed since the last commit (the gutter's change bars).  The changed lines are marked on the scroll bar too,

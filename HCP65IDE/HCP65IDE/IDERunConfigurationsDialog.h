@@ -38,7 +38,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //buttons under them, and the one selected in a form on the right.  It works on copies, so Cancel changes nothing.
 //OK isn't allowed while a name is empty or used twice.
 //
-//How an HCP65 program is debugged is in the form too (ConfigurationsPlan.txt C8-3, question 29): the file loaded first
+//How an HCP65 program is debugged is in the form too: the file loaded first
 //and its address, and its card, chosen by name from the card files found near the solutions, with what the card file
 //says under it.  A run configuration with more than one file loaded first shows the first and says so, and keeps them
 //all: they are edited in its file.  Stored in says where it is kept: the user's workspace (private), or beside one of

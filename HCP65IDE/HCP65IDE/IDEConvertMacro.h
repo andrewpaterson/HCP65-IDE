@@ -136,7 +136,7 @@ struct SIDEMacro
 //checked as they would be, and must have no error they hadn't).
 //
 //Classes a macro makes from a text included more than once (as ARRAY_BLOCK made BaseLib's arrays) are T6's, and not
-//this; BaseLib's are real templates now (CommonLibraries' ArrayTemplatesPlan.txt).
+//this; BaseLib's are real templates now.
 class CIDEConvertMacro : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEConvertMacro);

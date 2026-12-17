@@ -33,7 +33,7 @@ class CIDEEditorTab;
 struct SIDEEditedFile;
 
 
-//The documentation pages' previews (MarkdownPreviewPlan.txt P4): each page's tab is given one (CIDEMarkdownPreview)
+//The documentation pages' previews: each page's tab is given one (CIDEMarkdownPreview)
 //when it is opened, in the layout the page was left in, and the page parsed by the edits thread when it comes back.
 //The View menu's Editor Only, Editor and Preview and Preview Only (no keys, as IntelliJ IDEA's; the keymap can give
 //them some) change the active tab's.  The layouts pages were left in are kept in the workspace's per-user file:

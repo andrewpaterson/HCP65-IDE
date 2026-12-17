@@ -42,7 +42,7 @@ enum EIDEOutlineKind
 	IOK_Field,
 	IOK_Variable,
 	IOK_Typedef,
-	IOK_Macro,			//A #define, at the top whatever it is written in (NavigationGapsPlan.txt L6).
+	IOK_Macro,			//A #define, at the top whatever it is written in.
 
 	IOK_NumKinds
 };
@@ -69,7 +69,7 @@ struct SIDEOutlineEntry
 typedef CArrayTemplate<SIDEOutlineEntry>	CArrayIDEOutlineEntries;
 
 
-//A file's outline (NavigationPlan.txt, S4): what it declares, in the order it declares it, each entry after the one
+//A file's outline: what it declares, in the order it declares it, each entry after the one
 //it is in: namespaces, classes, enums, functions (declared and defined), fields, variables and typedefs, and the
 //file's #defines (but an include guard's), each at the top as a macro has no scope.  What is declared inside a
 //function's body isn't in it, nor what a macro made or another file declares.  A #define has no body to be in:

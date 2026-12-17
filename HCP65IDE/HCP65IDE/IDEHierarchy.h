@@ -106,7 +106,7 @@ public:
 };
 
 
-//The Hierarchy tool window (NavigationPlan.txt's stage G), as IntelliJ IDEA's: one window with a tab for each
+//The Hierarchy tool window, as IntelliJ IDEA's: one window with a tab for each
 //hierarchy asked for (CIDEResultsTabs: a new one takes the chosen tab's place unless that is pinned).
 //
 //  - Type Hierarchy (Control+H): the class at the caret (a class named there, the class of a member named there, a

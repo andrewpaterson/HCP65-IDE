@@ -2085,7 +2085,7 @@ void CIDECodeModel::StartAnalysis(CAnalysis* pcAnalysis)
 //
 // On the analysis thread: the run, the index held shared, so the UI's
 // queries go on beside it and a write into the index (the edits thread's
-// merge) waits for it to end (IndexLockPlan.txt question 1).
+// merge) waits for it to end.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDECodeModel::RunAnalysisThread(void)

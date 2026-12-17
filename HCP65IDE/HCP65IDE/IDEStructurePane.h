@@ -53,7 +53,7 @@ protected:
 	int32					miShownEntry;  //The entry the caret was in when a node was last selected for it.
 	bool					mbSortByName;
 	bool					mbShowFields;
-	bool					mbShowMacros;  //The file's #defines are shown (Show Macros, on to start with: NavigationGapsPlan.txt L6).
+	bool					mbShowMacros;  //The file's #defines are shown (Show Macros, on to start with).
 	bool					mbDirty;  //How it is sorted or what it shows has changed since the tree was made.
 
 public:

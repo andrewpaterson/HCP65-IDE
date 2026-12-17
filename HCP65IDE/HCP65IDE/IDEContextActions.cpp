@@ -139,7 +139,7 @@ bool CIDEContextActions::Show(void)
 
 	if (mpcContent->GetBuilding()->GetFixes()->IsFocusedOnFix())
 	{
-		//On a finding in the Build tab the action is its fix (RefactoringGapsPlan.txt D3).
+		//On a finding in the Build tab the action is its fix.
 		mpcContent->GetBuilding()->GetFixes()->FixAtCaret();
 		return true;
 	}

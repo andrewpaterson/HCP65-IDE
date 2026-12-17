@@ -452,7 +452,7 @@ void CIDEFileEdits::FindErrors(bool bEdited, CArrayChars* paszDest)
 //////////////////////////////////////////////////////////////////////////
 //
 // The errors the files would have with the edits made that they haven't
-// as they are (IncludesPlan.txt H11): a refactoring that can't tell by
+// as they are: a refactoring that can't tell by
 // itself whether what it leaves compiles does nothing if there are any.
 // Compared, not counted, so a false error the edits take away doesn't
 // hide a real one they bring (H3).
@@ -718,7 +718,7 @@ size CIDERefactorUnit::NumErrors(void)
 // places in it taken out ("(12, 7)", and "(12)"), and the macro use it
 // was made in (" (in READ_DIAL at Use.cpp (49, 11))"), so an error in a
 // macro's body is the same error when Convert Macro makes the macro a
-// function (IncludesPlan.txt H11).
+// function.
 //
 //////////////////////////////////////////////////////////////////////////
 static void AppendIDEErrorKey(const char* szFile, const char* szMessage, CChars* pszDest)

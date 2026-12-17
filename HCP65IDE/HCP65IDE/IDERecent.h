@@ -73,7 +73,7 @@ enum EIDESelectInTarget
 };
 
 
-//Getting about between files by where the user has been (NavigationPlan.txt's stage E), as IntelliJ IDEA's.  It
+//Getting about between files by where the user has been, as IntelliJ IDEA's.  It
 //keeps the files shown in editors, the most recently shown first, the closed ones too (heard from the content as a
 //tab is chosen or closed).  The places the text was edited are CIDENavigationHistory's, and the Switcher and Select
 //Next and Previous Tab CIDESwitcher's (CleanupPlan3 G10).

@@ -56,7 +56,7 @@ struct SIDEBookmark
 typedef CArrayTemplate<SIDEBookmark>	CArrayIDEBookmarks;
 
 
-//Bookmarks, as IntelliJ IDEA's (NextIDEWork.txt's item 7, with the user's keys; NavigationPlan.txt's stage C).
+//Bookmarks, as IntelliJ IDEA's (NextIDEWork.txt's item 7, with the user's keys).
 //Toggle Bookmark (Control+F11) marks the caret's line, or unmarks it.  Toggle Bookmark with Mnemonic
 //(Control+Shift+F11) asks for a digit or a letter in a prompt over the editor and gives the line that mnemonic,
 //taking it from the line that had it; Control+0 to Control+9 go to the bookmark with that digit, in whichever file.

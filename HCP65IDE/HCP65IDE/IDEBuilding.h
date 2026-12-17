@@ -45,7 +45,7 @@ class CIDEContent;
 
 
 //The open files' texts as they were when Analyse Solution started, the disk's for the rest: what its thread reads, as
-//nothing of the UI's may be read from it (IndexLockPlan.txt C2).
+//nothing of the UI's may be read from it.
 class CIDEAnalysisTexts : public CWorkspaceFileTexts
 {
 protected:

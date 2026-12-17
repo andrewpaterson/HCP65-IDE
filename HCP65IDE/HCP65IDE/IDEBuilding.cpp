@@ -188,7 +188,7 @@ bool CIDEBuilding::Build(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Rebuild All: Build, with everything built whether or not it is up to
-// date (ConfigurationsPlan.txt question 31).
+// date.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEBuilding::RebuildAll(void)
@@ -426,9 +426,9 @@ void CIDEBuilding::KillAnalysis(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Build > Cancel (no key yet: IndexLockPlan.txt question 5): a build
+// Build > Cancel (no key yet): a build
 // stops as soon as it can, the Build tab ending "build cancelled." once it
-// has (PollBuild; IndexLockPlan.txt question 3).  Analyse Solution,
+// has (PollBuild).  Analyse Solution,
 // waiting or running, stops, its run at its next check or inside a long
 // one.  False if nothing is running.
 //
@@ -472,7 +472,7 @@ void CIDEBuilding::SetBuildDelay(int iMilliseconds) { mcBuild.SetDelay(iMillisec
 // On the UI thread, before it writes into the index (an edit indexed now,
 // for Rename, Find Usages or a refactoring): returns once Analyse
 // Solution's run has ended, a dialog saying so meanwhile, the window going
-// on.  Its Cancel cancels the run (IndexLockPlan.txt question 1).
+// on.  Its Cancel cancels the run.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::WaitForAnalysisOnUIThread(void)
@@ -1008,7 +1008,7 @@ bool CIDEBuilding::CanEditConfigurations(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The startup solution's build configurations edited, the chosen one
-// selected (ConfigurationsPlan.txt C9).  OK saves them; Clean Up saves
+// selected.  OK saves them; Clean Up saves
 // them and then offers the configurations no solution builds.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1269,7 +1269,7 @@ void CIDEBuilding::FindUnbuiltConfigurations(CArrayChars* paszFiles, CArrayChars
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Clean Up (ConfigurationsPlan.txt question 35): the projects'
+// Clean Up: the projects'
 // configurations that no open solution builds, which removing and renaming
 // build configurations leave behind, each a box to tick.  None is ticked:
 // a solution that isn't open may build one (a library's Reference, for a

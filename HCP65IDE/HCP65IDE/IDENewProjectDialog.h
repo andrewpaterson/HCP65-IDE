@@ -48,7 +48,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 typedef CArrayTemplate<CProjectTemplate>	CArrayIDEProjectTemplates;
 
 
-//File, New, Project... (HCP65-IDE's NewProjectPlan.txt D7), as IntelliJ IDEA's New Project: the project templates on
+//File, New, Project..., as IntelliJ IDEA's New Project: the project templates on
 //the left (HCP65's, then the user's under a heading), and on the right the chosen one's description, the new project's
 //name and location, the folder that will be made, and the git box.  Create isn't allowed while the name or the location
 //won't do (IsProjectNameUsable, IsProjectLocationUsable), and why is shown under them.  Outside a git working tree the

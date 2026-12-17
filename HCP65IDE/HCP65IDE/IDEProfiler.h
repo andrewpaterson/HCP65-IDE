@@ -59,7 +59,7 @@ class CIDEEditorTab;
 //("_Sum__FP8CCounteri" is Sum, "_CClass__M" CClass::M).
 //
 //A box above the tabs has the profiles a profiled run wrote (ShowFiles): the startup program's first, then each
-//coprocessor program's (HCP65's Kernal/CoprocessorDebugPlan.txt P4); the tabs and the notes are of the one chosen.
+//coprocessor program's; the tabs and the notes are of the one chosen.
 //Design page: Docs/ide/design/debugger.md
 class CIDEProfiler : public CIDEFeature
 {

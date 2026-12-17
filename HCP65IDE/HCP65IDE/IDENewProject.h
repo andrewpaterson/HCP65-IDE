@@ -38,7 +38,7 @@ class CXMLWriter;
 #define IDE_NEW_PROJECT_GITIGNORE			"Output/\nListing/\n*.hcp65user\n*.layout.user\n"
 
 
-//File, New, Project... (HCP65-IDE's NewProjectPlan.txt): a project made from a template (BuildLib's CProjectTemplate)
+//File, New, Project...: a project made from a template (BuildLib's CProjectTemplate)
 //chosen in its dialog (CIDENewProjectDialog), and opened in place of the open workspace (Q4).  The templates are
 //HCP65's (HCP65/Templates, beside the IDE's checkout) and the user's (projectTemplates beside their settings file).  In
 //a git working tree the made folder is staged; outside one, with the box ticked, it becomes a repository of its own

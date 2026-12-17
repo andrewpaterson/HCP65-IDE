@@ -178,7 +178,7 @@ void CIDENewFile::FillMenu(Ptr<CMenuContainer> pMenu, bool bRefactorings)
 	pCommand = mpcContent->GetCommands().IsNotNull() ? mpcContent->GetCommands()->Find("File.NewProject") : Ptr<CCommand>();
 	if (!bRefactorings && pCommand.IsNotNull())
 	{
-		//File's New starts with Project... (NewProjectPlan.txt D7), as IntelliJ IDEA's does.  It is filled again as
+		//File's New starts with Project..., as IntelliJ IDEA's does.  It is filled again as
 		//it opens, so the first fill, before the commands are made, leaves it out.
 		pMenu->AddItem(pCommand);
 		pMenu->AddSeparator();

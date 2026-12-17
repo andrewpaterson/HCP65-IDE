@@ -66,7 +66,7 @@ enum EIDEDebugState
 
 
 //A coprocessor program a profiled session counts (CIDEDebugger::AddProcessorProfile), on each coprocessor that runs it
-//under an ID of its own, after the own program's (HCP65's Kernal/CoprocessorDebugPlan.txt P3).  Its count ends when
+//under an ID of its own, after the own program's.  Its count ends when
 //the coprocessor is given another program (protocol 15), its ID given again once its counts have come.
 #define IDE_MAX_PROCESSOR_PROFILES	(DEBUG_MAX_PROFILES - 1)
 

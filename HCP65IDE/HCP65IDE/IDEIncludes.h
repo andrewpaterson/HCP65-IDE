@@ -38,7 +38,7 @@ struct SIDECaretContext;
 
 
 //How many of the units that #include a header Optimise #includes checks the header's change in, nearest first, unless
-//Settings' Refactoring page says (0 for all of them: IncludesPlan.txt E1).
+//Settings' Refactoring page says (0 for all of them).
 #define IDE_INCLUDES_UNITS_CHECKED	20
 
 

@@ -165,7 +165,7 @@ void CIDENavigator::GoToSearch(size uiTab, CNameMatcher* pcMatcher, CGoToItems* 
 	}
 
 	//With nothing typed, the recent files come first, the active one at the top and the one before it selected, as
-	//IntelliJ's Search Everywhere has them (NavigationGapsPlan.txt H).
+	//IntelliJ's Search Everywhere has them.
 	if (pcMatcher->IsEmpty())
 	{
 		pActive = mpcContent->GetDocuments()->GetActiveTab();
@@ -942,7 +942,7 @@ bool CIDENavigator::FindIncludedFile(CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 //
 // On a documentation page, where the reference to code at the caret links
-// to, as the website's link does (HCP65/Website/DocsPlan.txt E4): its
+// to, as the website's link does: its
 // symbol's declaration in its header, or a file, the website's symbol
 // table saying where for what the workspace doesn't have.  With bGo it is
 // gone to.  False if the caret isn't on a reference that links.

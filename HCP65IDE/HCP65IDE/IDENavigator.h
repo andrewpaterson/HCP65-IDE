@@ -44,7 +44,7 @@ class CIDEContent;
 //definition; and Alt+O, between a .cpp and its header.  The files it searches are the code model's list of the
 //projects' files (CIDECodeModel::GetProjectFile).
 //
-//And the "go to"s that can have more than one answer (NavigationPlan.txt, S1): Go to Implementation (Control+Alt+B)
+//And the "go to"s that can have more than one answer: Go to Implementation (Control+Alt+B)
 //Go to Super Method (Control+U) and Go to Type Declaration (Control+Shift+B).  Each finds its targets from the symbol
 //at the caret and ends in GoToTargets; Go to Related Symbol (Control+Alt+Home) lists them all under headings, with
 //the file's other half and the symbol's other declarations.  Control+click on a name in an editor (the text area's

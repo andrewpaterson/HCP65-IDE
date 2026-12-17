@@ -51,7 +51,7 @@ struct SIDEFindingFix
 typedef CArrayTemplate<SIDEFindingFix>	CArrayIDEFindingFixes;
 
 
-//A finding's own fix, applied from the finding (RefactoringGapsPlan.txt D3), as IntelliJ's quick fix in its
+//A finding's own fix, applied from the finding, as IntelliJ's quick fix in its
 //inspection results: Alt+Enter on a finding's line in the Build tab (or the tab's menu's Apply Fix) runs the
 //refactoring its message names, on the symbol Analyse found it for.  The unused checks' is Safe Delete, with its
 //dialog; UnusedParameter's and UnusedResult's are Change Signature's change made at once (the parameter taken out,

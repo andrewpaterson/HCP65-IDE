@@ -74,7 +74,7 @@ public:
 };
 
 
-//What the debugger knows where the emulator stopped (DebuggerPlan.txt E): the calls it is in, walked from its registers
+//What the debugger knows where the emulator stopped: the calls it is in, walked from its registers
 //through the programs running there (CIDEDebugger::AddStackRecords), each call's source line, the call chosen in the
 //Call Stack, and the values the windows show in that call: its Locals, Autos and watch expressions, in Hexadecimal
 //Display or not.  Update walks again at each stop, and again whenever memory it was waiting for has come; the windows

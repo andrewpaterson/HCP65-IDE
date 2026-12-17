@@ -98,9 +98,9 @@ struct SIDESignatureChange
 //
 //A documentation page's reference to the function ([`CShape::Init`]) names it, not its signature, and stands in
 //the way of nothing.  One that writes its parameters ([`CShape::Init(int)`]) is written again with the new ones'
-//types where they change (RefactoringGapsPlan.txt B6).
+//types where they change.
 //
-//To return nothing (RefactoringGapsPlan.txt B1), each definition's body's returns are written again: "return bDone;"
+//To return nothing, each definition's body's returns are written again: "return bDone;"
 //is "return;", or goes if it is the body's last statement; what is returned that does something stays as a statement
 //("return Flush();" is "Flush();" then "return;"), and "return a && F();" is "if (a) { F(); }" then "return;".
 //Afterwards it says which variables of a body are left only assigned, and which comments above it say what it

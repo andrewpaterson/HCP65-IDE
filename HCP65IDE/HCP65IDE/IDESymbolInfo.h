@@ -33,7 +33,7 @@ class CIDEContent;
 #define IDE_DOCUMENTED_MAXIMUM	8		//The most documentation pages listed for a symbol.
 
 
-//What a symbol is, in words (NavigationPlan.txt's S6): its declaration as it is written, on one line, where its name
+//What a symbol is, in words: its declaration as it is written, on one line, where its name
 //is in that, where it is declared ("CShape, Shape.h:15": its scope if it has one, its file and its line from 1), and
 //for a function each parameter as it is written.
 struct SIDESymbolInfo

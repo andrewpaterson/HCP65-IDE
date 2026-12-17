@@ -48,7 +48,7 @@ struct SIDEHiddenToolWindow
 typedef CArrayTemplate<SIDEHiddenToolWindow>	CArrayIDEHiddenToolWindows;
 
 
-//The tool windows' keys (NavigationPlan.txt's follow-up 3e), as IntelliJ IDEA's:
+//The tool windows' keys, as IntelliJ IDEA's:
 //
 //Alt and a digit shows a tool window and gives it the keys; pressed while that window has the keys, it hides it and
 //the editor has them again.  2 Bookmarks, 3 Find Usages, 4 Run, 5 Debug, 6 Build, 9 Find, 0 Claude, and Structure's 7

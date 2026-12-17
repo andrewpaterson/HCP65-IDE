@@ -49,11 +49,11 @@ typedef CArrayTemplate<SIDESolutionPageItem>	CArrayIDESolutionPageItems;
 
 
 //Settings' Solution page: a solution's settings, kept in its .hcp65solution beside its .sln and committed with it
-//(SSolutionSettings; IncludesPlan.txt B3, B4).  The drop-down chooses which of the open solutions, the startup one
+//(SSolutionSettings).  The drop-down chooses which of the open solutions, the startup one
 //first; the fields below are the chosen one's: its test data, which Optimise #includes and the #include hygiene
 //inspection leave as it is, and its exported headers, whose #includes are what they give their includers.  Each is
 //a list of files, ; between, relative to the solution's folder.  Below them, the #includes Optimise #includes found
-//needed (RefactoringGapsPlan.txt C3, question 10): "File>Include" entries, ; between, which the command writes and the
+//needed: "File>Include" entries, ; between, which the command writes and the
 //inspection leaves out, shown so that one can be taken out or put in by hand.  OK writes each solution's that changed.
 //Design page: Docs/ide/design/refactoring.md
 class CIDESolutionPage : public CSettingsPage

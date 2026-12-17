@@ -1259,7 +1259,7 @@ void CIDEChangeSignature::AppendCallValue(SIDESignature* psSignature, SIDESignat
 // value any more.  Arguments past the function's parameters (a variadic
 // function's) stay at the end.
 //
-// The call's layout is kept (RefactoringGapsPlan.txt B8): what was
+// The call's layout is kept: what was
 // before its first argument and after its last, and before each
 // argument it keeps what was before it (its comma, and a new line if it
 // started one); ", " before the others.  So a call none of whose

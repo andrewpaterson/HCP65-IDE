@@ -32,7 +32,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //"\\OS\\Drivers\\UART.DRV"), in its space and every process, waiting until it is loaded: its table's addresses are
 //moved to where it is (uiModuleAddress, while bModuleLoaded); or a coprocessor program's (szCoprocessor, its file on
 //the card, "\\squares.cop"), in the space of every coprocessor running it, waiting while none does (bModuleLoaded):
-//it runs where it was linked (HCP65's CoprocessorPlan.txt D5); or, with none, every space and process (a kernal loaded
+//it runs where it was linked; or, with none, every space and process (a kernal loaded
 //with the program).
 struct SIDELineTableTarget
 {

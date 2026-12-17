@@ -49,7 +49,7 @@ class CXMLWriter;
 #define IDE_FIND_NONE			MAX_SIZE
 
 
-//An editor's Find bar, as IntelliJ IDEA's (NextIDEWork.txt's item 2; NavigationPlan.txt's stage D): a strip over the
+//An editor's Find bar, as IntelliJ IDEA's (NextIDEWork.txt's item 2): a strip over the
 //code, not a dialog.  What is typed in its field is looked for in the file as it is typed: every match is
 //highlighted (a layer of the editor's, CTextArea::AddHighlightLayer) and marked on the scroll bar, the first from where
 //the caret was is selected and shown, and the bar says which it is of how many ("3 of 17").  Enter goes to the next

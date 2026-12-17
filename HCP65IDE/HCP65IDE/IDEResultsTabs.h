@@ -67,7 +67,7 @@ public:
 };
 
 
-//The tabs of a results tool window, as IntelliJ IDEA's Find tool window has them (NavigationPlan.txt's S12): a tab
+//The tabs of a results tool window, as IntelliJ IDEA's Find tool window has them: a tab
 //for each search, its page the search's results pane, closed by its cross.  A new search is shown in the chosen tab
 //(GetSearchForNew) unless that is pinned (Pin Tab, a button AddPinCommand puts on a pane's toolbar): then it is left
 //as it is and a new tab is made.  A pinned tab's name has IDE_RESULTS_PINNED_PREFIX before it.  The window always has

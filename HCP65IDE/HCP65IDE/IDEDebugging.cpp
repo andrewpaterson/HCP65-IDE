@@ -422,7 +422,7 @@ bool CIDEDebugging::ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChar
 		ResolveEmulatorPath(pcConfiguration->GetLoadFile(i), &szFile);
 		if (!cFileUtil.Exists(szFile.Text()))
 		{
-			//Most often Boot.rom, Boot's solution not built yet (NewProjectPlan.txt Q12).
+			//Most often Boot.rom, Boot's solution not built yet.
 			pszMessage->Set("Could not load ");
 			mpcContent->GetPaths()->AppendShown(pszMessage, szFile.Text());
 			pszMessage->Append(": it isn't there");
@@ -1151,7 +1151,7 @@ bool CIDEDebugging::BreakAll(void)
 //
 // The steps are greyed while the processor chosen in Processors is a
 // coprocessor running nothing, as IntelliJ IDEA greys them for a thread
-// that isn't suspended (CoprocessorPlan.txt Q22); otherwise as they were.
+// that isn't suspended; otherwise as they were.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugging::CanStep(void)

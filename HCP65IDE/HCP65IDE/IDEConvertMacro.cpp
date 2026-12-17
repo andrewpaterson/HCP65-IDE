@@ -489,7 +489,7 @@ void CIDEConvertMacro::ReadDefine(const char* szText, size uiLine, size uiName, 
 // makes counted (the name isn't written there), and every other place a
 // use, with a function-like macro's arguments as they are written.  The
 // use the active editor's caret is on is psDest's iCaretUse.  As Rename,
-// it doesn't see inactive code (NavigationGapsPlan.txt decision 5).
+// it doesn't see inactive code.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEConvertMacro::FindUses(const char* szName, SIDEMacro* psDest, size* puiDefines)
