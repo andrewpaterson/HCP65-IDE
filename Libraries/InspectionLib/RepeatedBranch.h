@@ -34,7 +34,8 @@ class CAnalysis;
 #define REPEATED_BRANCH_FEWEST_CASE			2	//The fewest a case's has, besides its break or its return of a constant.
 
 
-//A branch's body: its tokens in the statement's (CStatementTokens), first to last, and its statements.
+//A branch's body: its tokens, first to last in CRepeatedBranch::masBodyTokens (copied, as a run of ifs is gathered a
+//statement at a time), and its statements.
 struct SRepeatedBranchBody
 {
 	size	uiFirst;
@@ -44,7 +45,19 @@ struct SRepeatedBranchBody
 };
 
 
-typedef CArrayTemplate<SRepeatedBranchBody>	CArrayRepeatedBranchBodies;
+//A body's token: its shape (CRepeatedBranch::GetShape), the token, and whether a body may differ there and still do
+//only its own thing (a literal, or a name in what a call standing as a statement calls: DifferInActionsOnly).
+struct SRepeatedBranchToken
+{
+	int32	iShape;
+	int32	iToken;
+	bool	bLiteral;
+	bool	bCallee;
+};
+
+
+typedef CArrayTemplate<SRepeatedBranchBody>		CArrayRepeatedBranchBodies;
+typedef CArrayTemplate<SRepeatedBranchToken>	CArrayRepeatedBranchTokens;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
@@ -56,10 +69,11 @@ typedef CArrayTemplate<SRepeatedBranchBody>	CArrayRepeatedBranchBodies;
 class CRepeatedBranch : public CInspection
 {
 protected:
-	CAnalysis*			mpcAnalysis;
-	CCPPIndexBodies*	mpcBodies;
-	SCPPIndexBody*		mpsBody;
-	CStatementTokens	mcTokens;
+	CAnalysis*					mpcAnalysis;
+	CCPPIndexBodies*			mpcBodies;
+	SCPPIndexBody*				mpsBody;
+	CStatementTokens			mcTokens;
+	CArrayRepeatedBranchTokens	masBodyTokens;
 
 public:
 	const char*		GetName(void) override;
@@ -76,6 +90,9 @@ protected:
 	bool			IsJump(size uiFirst, size uiSemicolon);
 	void			ReportRuns(SCPPIndexStatement* psStatement, CArrayRepeatedBranchBodies* pasBodies, const char* szKind, size uiFewest);
 	bool			IsSameShape(SRepeatedBranchBody* psBody, SRepeatedBranchBody* psOther);
+	bool			DifferInActionsOnly(CArrayRepeatedBranchBodies* pasBodies, size uiStart, size uiEnd);
+	void			AddBodyTokens(size uiFirst, size uiEnd);
+	size			FindCalleeEnd(size uiFrom, size uiEnd);
 	int32			GetShape(size uiIndex);
 	size			FindBraceClose(size uiOpen);
 	size			FindStatementEnd(size uiFrom);

@@ -63,6 +63,7 @@ void CRepeatedBranch::Inspect(CAnalysis* pcAnalysis)
 	mpcAnalysis = pcAnalysis;
 	mpcBodies = pcAnalysis->GetIndex()->GetBodies();
 	mcTokens.Init(mpcBodies);
+	masBodyTokens.Init();
 	aiBlock.Init();
 	for (i = 0; i < mpcBodies->NumBodies(); i++)
 	{
@@ -71,6 +72,7 @@ void CRepeatedBranch::Inspect(CAnalysis* pcAnalysis)
 		{
 			continue;
 		}
+		masBodyTokens.ReInit();
 		iBlocks = 0;
 		for (j = 0; j < mpsBody->masStatements.NumElements(); j++)
 		{
@@ -98,6 +100,7 @@ void CRepeatedBranch::Inspect(CAnalysis* pcAnalysis)
 		}
 	}
 	aiBlock.Kill();
+	masBodyTokens.Kill();
 	mcTokens.Kill();
 }
 
@@ -240,7 +243,8 @@ size CRepeatedBranch::AddBranch(size uiFrom, CArrayRepeatedBranchBodies* pasBodi
 //
 // A body of the tokens uiFirst to uiEnd (not included), with its
 // statements counted (its ;s, but a jump's: IsJump) and whether it calls
-// something.  An empty one (a case falling through) isn't added.
+// something, its tokens copied to masBodyTokens.  An empty one (a case
+// falling through) isn't added.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRepeatedBranch::AddBody(size uiFirst, size uiEnd, CArrayRepeatedBranchBodies* pasBodies)
@@ -254,8 +258,9 @@ void CRepeatedBranch::AddBody(size uiFirst, size uiEnd, CArrayRepeatedBranchBodi
 		return;
 	}
 	psBody = pasBodies->Add();
-	psBody->uiFirst = uiFirst;
-	psBody->uiEnd = uiEnd;
+	psBody->uiFirst = masBodyTokens.NumElements();
+	AddBodyTokens(uiFirst, uiEnd);
+	psBody->uiEnd = masBodyTokens.NumElements();
 	psBody->uiStatements = 0;
 	psBody->bCalls = false;
 	for (i = uiFirst; i < uiEnd; i++)
@@ -409,7 +414,8 @@ bool CRepeatedBranch::IsLabel(size uiIndex, size* puiColon)
 // The longest run of REPEATED_BRANCH_FEWEST_BODIES bodies or more one
 // after another the same shape, each calling something and of uiFewest
 // statements or more, reported at the statement holding them: once, as
-// a switch may have two.
+// a switch may have two.  Not a run whose bodies each do their own thing
+// (DifferInActionsOnly).
 //
 //////////////////////////////////////////////////////////////////////////
 void CRepeatedBranch::ReportRuns(SCPPIndexStatement* psStatement, CArrayRepeatedBranchBodies* pasBodies, const char* szKind, size uiFewest)
@@ -432,7 +438,7 @@ void CRepeatedBranch::ReportRuns(SCPPIndexStatement* psStatement, CArrayRepeated
 		{
 			uiEnd++;
 		}
-		if ((uiEnd - uiStart > uiLongest) && (uiEnd - uiStart >= REPEATED_BRANCH_FEWEST_BODIES) && psFirst->bCalls && (psFirst->uiStatements >= uiFewest))
+		if ((uiEnd - uiStart > uiLongest) && (uiEnd - uiStart >= REPEATED_BRANCH_FEWEST_BODIES) && psFirst->bCalls && (psFirst->uiStatements >= uiFewest) && !DifferInActionsOnly(pasBodies, uiStart, uiEnd))
 		{
 			psLongest = psFirst;
 			uiLongest = uiEnd - uiStart;
@@ -471,12 +477,130 @@ bool CRepeatedBranch::IsSameShape(SRepeatedBranchBody* psBody, SRepeatedBranchBo
 	}
 	for (i = 0; i < psBody->uiEnd - psBody->uiFirst; i++)
 	{
-		if (GetShape(psBody->uiFirst + i) != GetShape(psOther->uiFirst + i))
+		if (masBodyTokens.Get(psBody->uiFirst + i)->iShape != masBodyTokens.Get(psOther->uiFirst + i)->iShape)
 		{
 			return false;
 		}
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the bodies uiStart to uiEnd (not included), the same shape,
+// differ only in literals and in what calls standing as statements call
+// (the function, or the object it is called on), a name differing: each
+// branch does its own thing, as fields printed one by one, a label and a
+// getter each, do.  A differing call whose value is used (assigned,
+// returned, tested or passed on) is one job given what differs, and the
+// run is reported.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRepeatedBranch::DifferInActionsOnly(CArrayRepeatedBranchBodies* pasBodies, size uiStart, size uiEnd)
+{
+	SRepeatedBranchBody*	psFirst;
+	SRepeatedBranchToken*	psToken;
+	size					i;
+	size					j;
+	bool					bName;
+	bool					bDiffers;
+
+	psFirst = pasBodies->Get(uiStart);
+	bName = false;
+	for (i = psFirst->uiFirst; i < psFirst->uiEnd; i++)
+	{
+		psToken = masBodyTokens.Get(i);
+		bDiffers = false;
+		for (j = uiStart + 1; j < uiEnd; j++)
+		{
+			if (psToken->iToken != masBodyTokens.Get(pasBodies->Get(j)->uiFirst + i - psFirst->uiFirst)->iToken)
+			{
+				bDiffers = true;
+			}
+		}
+		if (bDiffers && !psToken->bLiteral)
+		{
+			if (!psToken->bCallee)
+			{
+				return false;
+			}
+			bName = true;
+		}
+	}
+	return bName;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tokens uiFirst to uiEnd (not included) of mcTokens added to
+// masBodyTokens: each one's shape, and whether it is a literal or a name
+// in what a call standing as a statement calls.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRepeatedBranch::AddBodyTokens(size uiFirst, size uiEnd)
+{
+	SRepeatedBranchToken*	psToken;
+	size					i;
+	size					uiStatement;
+	size					uiCalleeEnd;
+
+	uiStatement = uiFirst;
+	uiCalleeEnd = uiFirst;
+	for (i = uiFirst; i < uiEnd; i++)
+	{
+		if ((i == uiFirst) || mcTokens.Is(i - 1, ";") || mcTokens.Is(i - 1, "{") || mcTokens.Is(i - 1, "}"))
+		{
+			uiStatement = i;
+			uiCalleeEnd = FindCalleeEnd(i, uiEnd);
+		}
+		psToken = masBodyTokens.Add();
+		psToken->iShape = GetShape(i);
+		psToken->iToken = mcTokens.GetToken(i);
+		psToken->bLiteral = IsCPPBodyLiteral(mcTokens.GetKind(i));
+		psToken->bCallee = (i >= uiStatement) && (i < uiCalleeEnd);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The ( of the call standing as the statement starting at uiFrom (its
+// callee a name, or names joined by ., -> or ::; its value unused), or
+// uiFrom if the statement isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+size CRepeatedBranch::FindCalleeEnd(size uiFrom, size uiEnd)
+{
+	const char*	szText;
+	size		i;
+	size		uiClose;
+
+	if (!mcTokens.IsName(uiFrom))
+	{
+		return uiFrom;
+	}
+	szText = mcTokens.GetText(uiFrom);
+	if (IsCPPKeyword(szText, StrLen(szText), false))
+	{
+		return uiFrom;
+	}
+	i = uiFrom + 1;
+	while ((mcTokens.Is(i, ".") || mcTokens.Is(i, "->") || mcTokens.Is(i, "::")) && mcTokens.IsName(i + 1))
+	{
+		i += 2;
+	}
+	if ((i >= uiEnd) || !mcTokens.Is(i, "("))
+	{
+		return uiFrom;
+	}
+	uiClose = mcTokens.FindClose(i);
+	if ((uiClose == ARRAY_ELEMENT_NOT_FOUND) || (uiClose + 1 >= uiEnd) || !mcTokens.Is(uiClose + 1, ";"))
+	{
+		return uiFrom;
+	}
+	return i;
 }
 
 

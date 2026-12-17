@@ -1314,6 +1314,13 @@ an if's (two are mostly a guard's) or [`REPEATED_BRANCH_FEWEST_CASE`] (2) for a 
 break, a continue, or a return of nothing or of a constant ([`CRepeatedBranch::IsJump`]), so a dispatch whose cases
 each call one function and return true is left alone. A statement is reported once, at its longest run.
 
+Nor is a run whose bodies differ only in literals and in what a call standing as a statement calls, its function or
+the object it is called on (ruled 2026-12-17, step 13f's f7; [`CRepeatedBranch::DifferInActionsOnly`]): each branch
+does its own thing, as fields printed one by one, a label and a getter each. A call whose value is used (assigned,
+returned, tested or passed on) still differs as a name, and the run is reported: one job given what differs. Each
+body's tokens are copied as it is added ([`CRepeatedBranch::AddBodyTokens`]): a run of ifs is gathered a statement at
+a time, and before f7 its bodies were read out of the last statement gathered.
+
 Measured 2026-12-17 (as BaseKnowsDerived): 15 at first, 7 of them dispatch switches (`#!text case X: Call(X);
 return true;`) that counted the return as a statement, and a switch with two runs reported twice; with the jumps left
 out and one finding a statement, 8. Read: 4 real ([`CHCP65Mainboard::CreateBoard`]; [`CHCP65Build`]'s four
@@ -1321,6 +1328,11 @@ configurations, each getting its size and writing; the disassembler's address mo
 [`CCalcOperator`]'s seven comparisons each setting one or zero) and 4 weak: [`CArrayBlock`]'s stride cases (constant
 sizes, for speed), the debug server's motion cases (two lines each), and [`CW65C816Meta`]'s two runs that differ only
 in the function each calls (as NearDuplicate's families). Review.
+
+With f7, 4 (measured 2026-12-17): [`CW65C816Meta`]'s two runs are left out, and with them [`CCalcOperator`]'s, which
+is its seven arithmetic cases (`#!text pcAnswer->Init(pcNumberLeft); pcAnswer->Add(pcNumberRight);`), not the
+comparisons as read above, and the debug server's motion cases, each calling its own function. Left: 3 real and
+[`CArrayBlock`]'s stride cases.
 
 ## OptionalCollaborator
 

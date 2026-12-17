@@ -189,6 +189,103 @@ Analysed 1 files: 0 warnings, 4 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Ifs whose bodies differ only in a label and the function (or object) a
+// call standing as a statement calls each do their own thing, as fields
+// printed one by one: not reported.  Ones whose differing call's value is
+// passed on are one job given what differs, and are.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRepeatedBranchActions(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "RepeatedBranch");
+	cText.Add("A.cpp", "\
+void Append(const char* sz);\n\
+void PrintA(int i);\n\
+void PrintX(int i);\n\
+void PrintY(int i);\n\
+void PrintS(int i);\n\
+int GetA(int i);\n\
+int GetX(int i);\n\
+int GetY(int i);\n\
+int GetS(int i);\n\
+void Add(int i);\n\
+class CLine\n\
+{\n\
+public:\n\
+	void Print(int i);\n\
+};\n\
+CLine gcRead;\n\
+CLine gcWrite;\n\
+CLine gcReset;\n\
+CLine gcReady;\n\
+void Registers(bool bA, bool bX, bool bY, bool bS, int i)\n\
+{\n\
+	if (bA) { Append(\"A.\"); PrintA(i); Append(\"  \"); }\n\
+	if (bX) { Append(\"X.\"); PrintX(i); Append(\"  \"); }\n\
+	if (bY) { Append(\"Y.\"); PrintY(i); Append(\"  \"); }\n\
+	if (bS) { Append(\"S.\"); PrintS(i); Append(\"  \"); }\n\
+}\n\
+void Lines(bool bRead, bool bWrite, bool bReset, bool bReady, int i)\n\
+{\n\
+	if (bRead) { Append(\"R\"); gcRead.Print(i); Append(\" \"); }\n\
+	if (bWrite) { Append(\"W\"); gcWrite.Print(i); Append(\" \"); }\n\
+	if (bReset) { Append(\"Z\"); gcReset.Print(i); Append(\" \"); }\n\
+	if (bReady) { Append(\"D\"); gcReady.Print(i); Append(\" \"); }\n\
+}\n\
+void Values(bool bA, bool bX, bool bY, bool bS, int i)\n\
+{\n\
+	if (bA) { Append(\"A.\"); Add(GetA(i)); Append(\"  \"); }\n\
+	if (bX) { Append(\"X.\"); Add(GetX(i)); Append(\"  \"); }\n\
+	if (bY) { Append(\"Y.\"); Add(GetY(i)); Append(\"  \"); }\n\
+	if (bS) { Append(\"S.\"); Add(GetS(i)); Append(\"  \"); }\n\
+}\n");
+
+	AssertString("\
+A.cpp:36:2: note: [RepeatedBranch] These 4 if bodies one after another are the same but for names and literals, 3 statements each.  Write the shared part once, a function taking what differs (or a table of what differs), and call it from each.\n\
+Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
+  RepeatedBranch (review): 1\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Ifs one after another, each a statement of its own, compared by their
+// own tokens: bodies the same length but an operator apart aren't a run
+// (each statement's tokens are gathered over the last one's, so a body
+// keeps its own).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRepeatedBranchOwnTokens(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "RepeatedBranch");
+	cText.Add("A.cpp", "\
+void Add(int i);\n\
+void Signs(int iKind, int i)\n\
+{\n\
+	if (iKind == 1) { Add(i + 1); Add(2); Add(3); }\n\
+	if (iKind == 2) { Add(i - 1); Add(2); Add(3); }\n\
+	if (iKind == 3) { Add(i + 1); Add(2); Add(3); }\n\
+	if (iKind == 4) { Add(i - 1); Add(2); Add(3); }\n\
+}\n");
+
+	AssertString("\
+Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
+  RepeatedBranch (review): 0\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRepeatedBranch(void)
@@ -196,6 +293,8 @@ void TestRepeatedBranch(void)
 	BeginTests();
 
 	TestRepeatedBranchFound();
+	TestRepeatedBranchActions();
+	TestRepeatedBranchOwnTokens();
 
 	TestStatistics();
 }
