@@ -1437,6 +1437,7 @@ void CIDEBuildConfigurationsDialog::ApplyEdits(const char* szEdits)
 			uiOption = (GetKind() < BOK_NumKinds) ? FindBuildOption(szOption.Text(), (EBuildOptionKind)GetKind()) : MAX_SIZE;
 			szOption.Kill();
 		}
+		//noinspection DuplicatedCode: the Run configurations dialog's edits too, its own list and name; the two dialogs share no base to put them in.
 		if (StringCompare(sz, "add") == 0)
 		{
 			AddConfiguration();

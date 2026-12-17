@@ -23,6 +23,10 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 #include "VcxItem.h"
 
 
+//Each EVcxItemType's element, in its order, up to VIT_Other.
+static const char* gaszVcxItemTypeElements[] = {"ClCompile", "ClInclude", "None", "Text", "Image", "ResourceCompile", "Natvis", "CustomBuild", NULL};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // An item of a project in szDirectory: its full path is found now, or
@@ -107,39 +111,10 @@ bool CVcxItem::GetExcludedFromBuild(const char* szConfiguration, bool* pbExclude
 //////////////////////////////////////////////////////////////////////////
 EVcxItemType CVcxItem::TypeOf(const char* szElement)
 {
-	if (StringCompare(szElement, "ClCompile") == 0)
-	{
-		return VIT_ClCompile;
-	}
-	else if (StringCompare(szElement, "ClInclude") == 0)
-	{
-		return VIT_ClInclude;
-	}
-	else if (StringCompare(szElement, "None") == 0)
-	{
-		return VIT_None;
-	}
-	else if (StringCompare(szElement, "Text") == 0)
-	{
-		return VIT_Text;
-	}
-	else if (StringCompare(szElement, "Image") == 0)
-	{
-		return VIT_Image;
-	}
-	else if (StringCompare(szElement, "ResourceCompile") == 0)
-	{
-		return VIT_ResourceCompile;
-	}
-	else if (StringCompare(szElement, "Natvis") == 0)
-	{
-		return VIT_Natvis;
-	}
-	else if (StringCompare(szElement, "CustomBuild") == 0)
-	{
-		return VIT_CustomBuild;
-	}
-	return VIT_Other;
+	size	uiIndex;
+
+	uiIndex = FindStringInList(szElement, gaszVcxItemTypeElements);
+	return (uiIndex == ARRAY_ELEMENT_NOT_FOUND) ? VIT_Other : (EVcxItemType)uiIndex;
 }
 
 

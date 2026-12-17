@@ -948,6 +948,7 @@ void CIDERunConfigurationsDialog::ApplyEdits(const char* szEdits)
 	for (i = 0; i < aszEdits.NumElements(); i++)
 	{
 		sz = aszEdits.GetText(i);
+		//noinspection DuplicatedCode: the Build configurations dialog's edits too, its own list and name; the two dialogs share no base to put them in.
 		if (StringCompare(sz, "add") == 0)
 		{
 			AddConfiguration();

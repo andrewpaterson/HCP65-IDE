@@ -865,7 +865,7 @@ void CIDEScript::RunCommand(const char* szCommand)
 //////////////////////////////////////////////////////////////////////////
 bool IsIDEScriptStepNamed(const char* szStep, const char* szName, bool bPrefix)
 {
-	return bPrefix ? (strncmp(szStep, szName, strlen(szName)) == 0) : (StringCompare(szStep, szName) == 0);
+	return bPrefix ? StringStartsWith(szStep, szName) : (StringCompare(szStep, szName) == 0);
 }
 
 
