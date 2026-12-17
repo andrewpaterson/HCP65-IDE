@@ -42,7 +42,7 @@ class CAnalysis;
 //of its calls or more, to LOOKUP_DOWNCAST_FEWEST_CLASSES derived classes or more, and taking a key: a list's node
 //cast to its one derived node, a container's object at a position and a pointer's object are the container's own
 //business, and aren't reported.  Read from the calls' lines: a cast written over two
-//lines isn't seen.  AnalysisPlan.txt's Step 0c, E6.  Review.
+//lines isn't seen.  Review.
 class CLookupDowncast : public CInspection
 {
 protected:

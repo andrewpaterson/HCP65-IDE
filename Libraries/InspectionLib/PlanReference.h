@@ -1,0 +1,53 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela InspectionLib
+
+Codaphela InspectionLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela InspectionLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __PLAN_REFERENCE_H__
+#define __PLAN_REFERENCE_H__
+#include "BaseLib/Chars.h"
+#include "CommentInspection.h"
+
+
+class CAnalysis;
+
+
+//Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
+//A comment citing a plan (<Name>Plan.txt B8): the plan is a record of how the code came to be, read by
+//whoever wrote it, and a reader of the code without it can't follow the comment, nor can one who comes after the
+//plan is finished and gone.  Any <Name>Plan.txt or <Name>Plan<digits>.txt, with a step or not (ruled 2026-12-17:
+//all of them).  One finding a comment's line, at the first.  Not a test's.  Review.
+class CPlanReference : public CCommentInspection
+{
+protected:
+	CAnalysis*	mpcAnalysis;
+
+public:
+	const char*		GetName(void) override;
+	EInspectionTier	GetTier(void) override;
+	void			Inspect(CAnalysis* pcAnalysis) override;
+
+	static bool		FindPlanName(const char* szText, size uiLength, size* puiStart, CChars* pszName);
+
+protected:
+	void			InspectComment(const char* szFileName, int32 iLine, int32 iColumn, const char* szComment, size uiLength) override;
+};
+
+
+#endif // __PLAN_REFERENCE_H__
+

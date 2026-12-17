@@ -57,6 +57,8 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CVirtualNearMiss`] | A member function a letter from a base's virtual it doesn't override. |
 | [`CBaseKnowsDerived`] | A base's virtual returning a class derived from it. |
 | [`CLookupDowncast`] | A lookup whose result its callers cast to the classes derived from what it returns. |
+| [`CPlanReference`] | A comment citing a plan. |
+| [`CCommentInspection`] | A file's comments, outside strings, for the checks that read them (StaleCommentName, PlanReference). |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CLayerViolation`] | Projects whose files #include each other's headers. |
@@ -1237,6 +1239,19 @@ Measured 2026-12-17 (as BaseKnowsDerived): 13, by reading each cast's line 4 rea
 an array's object at a position, a pointer's object, a tree's node of the tree's kind, a token after its kind is
 tested. So the function must take a key ([`CLookupDowncast::IsKeyedLookup`]): not nothing, and not one integer. That
 leaves 5, the 4 real and [`CMapUnknownUnknown`]'s Get (weak: a map of objects). Review.
+
+## PlanReference
+
+The plan's Step 0c, E8: comments citing a plan's step (`#!text MultiprocessingPlan.txt B8`). A plan is the record of
+how the code came to be, read by whoever was building it; a reader of the code later hasn't read it, and once the plan
+is finished it is deleted or kept only as a record. [`CPlanReference`] reads each analysed file's comments through
+[`CCommentInspection`] (StaleCommentName's walk, moved there for it: the `//` comments and each line of a block
+comment, not a string's text) and reports a comment line's first word ending `Plan`, then digits or none, then
+`.txt` ([`CPlanReference::FindPlanName`]). Every one is reported, with a step or not (ruled 2026-12-17). Not a test's.
+
+Measured 2026-12-17 (as BaseKnowsDerived): 445, HCP65-IDE 208, CommonLibraries 129, HCP65 108 (the plan's script,
+over every tracked file rather than the two solutions', counted 472); its first run found the new checks' own
+headers citing the plan, which were reworded. Review.
 
 ## On a change's lines
 

@@ -75,6 +75,9 @@
     <ClCompile Include="FacilityCopy.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="PlanReference.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="LookupDowncast.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -258,6 +261,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="FacilityCopy.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="PlanReference.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="LookupDowncast.h">

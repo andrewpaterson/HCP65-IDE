@@ -32,7 +32,7 @@ class CAnalysis;
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A virtual function of a class that returns a pointer or reference to a class derived from it: the base knows one of
 //its derived classes, and its callers ask it what an object is (CHCP65Device::AsCoprocessorBoard, NULL but in the
-//Coprocessor Board).  AnalysisPlan.txt's Step 0c, E4.  Review.
+//Coprocessor Board).  Review.
 class CBaseKnowsDerived : public CInspection
 {
 protected:
