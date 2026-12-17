@@ -1,5 +1,5 @@
-Status: in progress 2026-12-08 — steps 0, 0b and 1-7 built; step 9's ThreadRole, SharedPool and LockConsistency built, its CoChange and ClassShape not; step 13a (Step 0c's checks measured) done 2026-12-17; step 13b (Step 0c's index checks) done 2026-12-17
-Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12; step 13b's follow-ups (b1-b4, decided 2026-12-17), then 13c and d (Step 0c's checks, decided 2026-12-17); then 13e, the plan citations reworded
+Status: in progress 2026-12-08 — steps 0, 0b and 1-7 built; step 9's ThreadRole, SharedPool and LockConsistency built, its CoChange and ClassShape not; step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17
+Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12; step 13e, the plan citations reworded (begun 2026-12-17)
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -683,7 +683,7 @@ Order (step 13 of "Order of work"):
      clock's register bits and the WAV channel mask, FindButton and RegisterIndex, NumVIAs and NumSaved) and 1 real
      the "names" rule loses (EndsWithIDEPath and IsSameWorkspaceFile fold a path's characters alike).  A macro's
      constant is its number in a body, so numbers count as constants for the "switch" rule.
-  d. LongFunction (150 lines), LargeClass with its forwarding line, then ClassCohesion.
+  d. DONE 2026-12-17.  LongFunction (150 lines), LargeClass with its forwarding line, then ClassCohesion.
      LongFunction built 2026-12-17: 115 (CommonLibraries 57, HCP65-IDE 46, HCP65 12), not about 130: the two
      solutions' code, not every tracked file.  The longest CBC7Encoder::CompressCell, 368 lines.
      LargeClass and ClassCohesion built 2026-12-17.  LargeClass: 49; CHCP65 has 89, and its line names the 8 members
