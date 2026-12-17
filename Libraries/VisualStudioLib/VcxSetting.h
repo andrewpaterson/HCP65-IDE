@@ -25,7 +25,7 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 
 //A tool's setting written in a project (.vcxproj) or a property sheet (.props), in place: the file is its text with
 //only the setting changed, the rest byte for byte as it was (its line endings, its byte order mark, its indents), so
-//git shows the one change and Visual Studio reloads it as any edit made outside it (ConfigurationsPlan.txt C9-1).
+//git shows the one change and Visual Studio reloads it as any edit made outside it.
 //
 //SetVcxSetting sets <szTool><szName> in the ItemDefinitionGroup whose Condition is szCondition as the file writes it
 //("'$(Configuration)|$(Platform)'=='Release|HCP65C816'"; NULL or "" is the group with none):

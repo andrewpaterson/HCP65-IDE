@@ -24,7 +24,7 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 
 
 //A project's configurations edited in its .vcxproj, in place: the file is its text with only their lines added or
-//taken away, the rest byte for byte as it was (ConfigurationsPlan.txt C9-6, question 35).  A configuration is a name
+//taken away, the rest byte for byte as it was.  A configuration is a name
 //("Release") on each platform the project has it on; what is its own is every element whose Condition is on it,
 //"'$(Configuration)|$(Platform)'=='Release|x64'" or "'$(Configuration)'=='Release'": its entries among the
 //<ProjectConfigurations>, its groups, and single properties and settings (a file's ExcludedFromBuild).  The

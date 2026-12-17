@@ -24,7 +24,7 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 
 
 //A solution's configurations edited in its .sln, in place: the file is its text with only their lines added, taken
-//away or changed, the rest byte for byte as it was (ConfigurationsPlan.txt C9-6, question 35).  A solution
+//away or changed, the rest byte for byte as it was.  A solution
 //configuration is a line of GlobalSection(SolutionConfigurationPlatforms), "Release|x64 = Release|x64", and its rows
 //in GlobalSection(ProjectConfigurationPlatforms), one to three for each project:
 //

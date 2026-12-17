@@ -24,7 +24,7 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 
 
 //A property set in a project's or a property sheet's file in place, as SetVcxSetting sets a tool's setting: only the
-//lines of the property change (ConfigurationsPlan.txt C9, stage 3).
+//lines of the property change.
 //
 //A property is an element of a PropertyGroup.  The configurations it is for are said by its own Condition, as Visual
 //Studio writes a project's directories,
