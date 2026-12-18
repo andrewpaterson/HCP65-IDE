@@ -138,6 +138,7 @@
     <ClCompile Include="CallOutcomes.cpp" />
     <ClCompile Include="IgnoredResult.cpp" />
     <ClCompile Include="UnguardedParameter.cpp" />
+    <ClCompile Include="UnboundedIndex.cpp" />
     <ClCompile Include="NameVariantPair.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -260,6 +261,7 @@
     <ClInclude Include="CallOutcomes.h" />
     <ClInclude Include="IgnoredResult.h" />
     <ClInclude Include="UnguardedParameter.h" />
+    <ClInclude Include="UnboundedIndex.h" />
     <ClInclude Include="NameVariantPair.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

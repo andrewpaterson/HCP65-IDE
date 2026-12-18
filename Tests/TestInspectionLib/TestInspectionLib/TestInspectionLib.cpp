@@ -53,6 +53,7 @@ void TestDeadStore(void);
 void TestSwallowedError(void);
 void TestIgnoredResult(void);
 void TestUnguardedParameter(void);
+void TestUnboundedIndex(void);
 void TestNameVariantPair(void);
 void TestDeadOption(void);
 void TestUnusedField(void);
@@ -163,6 +164,7 @@ int __cdecl main(void)
 	TestSwallowedError();
 	TestIgnoredResult();
 	TestUnguardedParameter();
+	TestUnboundedIndex();
 	TestNameVariantPair();
 	TestDeadOption();
 	TestUnusedField();

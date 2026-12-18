@@ -61,6 +61,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SwallowedError.h"
 #include "IgnoredResult.h"
 #include "UnguardedParameter.h"
+#include "UnboundedIndex.h"
 #include "UnboundedFormat.h"
 #include "TerminatorRoom.h"
 #include "AllocationSizeArithmetic.h"
@@ -237,7 +238,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[98];
+	CInspection*	apcInspections[99];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -338,7 +339,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[95] = NewMalloc<CSwallowedError>();
 	apcInspections[96] = NewMalloc<CIgnoredResult>();
 	apcInspections[97] = NewMalloc<CUnguardedParameter>();
-	for (i = 0; i < 98; i++)
+	apcInspections[98] = NewMalloc<CUnboundedIndex>();
+	for (i = 0; i < 99; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

@@ -99,6 +99,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CFlowAnalysis`] | A data-flow analysis over a graph, forward or backward: a bit a fact, joined by union or intersection, solved to a fixed point. |
 | [`CLocalFlow`] | A flow over a function's locals, found by the symbols the parser resolved their names to, what each is read from its declaration. |
 | [`CUninitialisedLocal`], [`CKillPaths`], [`CDeadStore`] | A local read before it is set; a local Init and not Killed on a path, Killed twice, or used after its Kill; a value stored to a local that no path reads. |
+| [`CUnboundedIndex`] | An index past a for loop's bounds: `i + k` where the loop's condition counts the array, `i - k` from a start below k. |
 | [`CUnguardedParameterFlow`], [`CUnguardedParameter`] | A parameter used with no test first, kept in each unit with each call passing NULL or 0; matched across the units. |
 | [`CCallOutcomes`], [`CSwallowedError`], [`CIgnoredResult`] | What the index's bodies do with each call's result, by name and argument count; a failed call returning true where its others return false; a result ignored where its others are tested. |
 | [`CSharedPool`] | A thread object waited for from two threads. |
@@ -1824,6 +1825,18 @@ the right of `&&` and `||`, a `?:`'s arms) isn't kept. A name assigned from para
 condition: `if (mpcImage)` after `mpcImage = pcImage` tests `pcImage`. Measured 2026-12-18 (Release x64): 0. The
 code here was written against its callers; the check is for code that wasn't.
 
+UnboundedIndex (Review) needs no flow for the loop form, the one Nogueira's 60% counts first: a for loop's head is the
+bound ([`SUnboundedLoop`]: the counter, what bounds it, whether that takes something off, the start and the step).
+[`CUnboundedIndex`] reports `i - k` where the start is below k, which is before any array's start, and `i + k` only
+where the condition counts the array itself (`i < a.NumElements()` round `a[i + 1]` or `a.Get(i + 1)`, a member
+function whose name starts Get): an array one longer than its loop's bound is the house's way (`aiOffsets[i + 1]`, a
+sentinel's; `aszArguments[i + 1]`, a copy shifted by one; a string's terminator). Reported first for any array, it
+found 51 over the IDE's and the emulator's solutions, nearly all of those; once the condition had to count the array,
+27, most of them pairs and triples (`i += 2` reading `i + 1`, within the record); with the step, and only Get calls
+(`InsertAt(x, i + 1)` writes at the end, which is allowed), 2. Neither is a fault: `CModSong::GetSample` counts from
+1, and `IDESymbolInfo.cpp`'s `i - 1` is under a condition that implies `i > 0`. A condition naming the counter round
+the access, or before it in the body (`if (i == 0) return true;`), tests it, and `&a[i + 1]` reads nothing.
+
 ## On a change's lines
 
 CommonLibraries' `ExistingFacilitiesPlan.txt` step 5: the findings a change must answer, a handful, not the thousands
@@ -1867,8 +1880,9 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
   reported, as Optimise #includes doesn't add those #includes.  The 743 unused #includes it finds aren't removed.
 - The checks within a function don't follow paths: two conditions alike (`bFirst`, then `!bFirst`) are two paths
   each, so a local set under one and read under the other is reported.  A callee isn't summarised: what a call does
-  to a local passed to it is read from its parameter's declaration only.  B3's UnboundedIndex isn't built yet.
-  UnguardedParameter matches a call to an overload by its parameter count, so two overloads of one name with as many
+  to a local passed to it is read from its parameter's declaration only.  UnboundedIndex sees for loops counting up
+  only, not while loops or ones counting down, and not an index worked out before its use (`#!text j = i + 1;
+  a[j]`).  UnguardedParameter matches a call to an overload by its parameter count, so two overloads of one name with as many
   parameters share their callers; a use under an early return on another parameter (`#!text if (!bTextured) return;`)
   is still kept, as only branches and loop bodies are seen as controlled.  SwallowedError's and IgnoredResult's rules are by name and argument count,
   not by the function a call resolved to (the bodies don't keep it), so functions sharing both share a rule.

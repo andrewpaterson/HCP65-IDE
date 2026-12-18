@@ -29,6 +29,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "KillPaths.h"
 #include "DeadStore.h"
 #include "UnguardedParameter.h"
+#include "UnboundedIndex.h"
 #include "UnitInspections.h"
 
 
@@ -124,6 +125,7 @@ void CUnitInspections::CheckFunction(CCPPSyntaxFunctionDefinition* pcFunction, C
 	sUnit.pcPass = pcPass;
 	sUnit.pcDest = pcDest;
 	CUnguardedParameterFlow::FindPasses(pcFunction, &sUnit);
+	CUnboundedIndex::CheckFunction(pcFunction, pcTokeniser, pcDest);
 	if (!cGraph.Init(pcFunction, pcTokeniser) || cGraph.IsSkipped())
 	{
 		cGraph.Kill();

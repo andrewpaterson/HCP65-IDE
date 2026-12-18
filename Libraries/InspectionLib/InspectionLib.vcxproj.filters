@@ -363,6 +363,9 @@
     <ClCompile Include="UnguardedParameter.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="UnboundedIndex.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="NameVariantPair.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -723,6 +726,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="UnguardedParameter.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="UnboundedIndex.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="NameVariantPair.h">

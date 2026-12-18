@@ -85,6 +85,9 @@ public:
 	virtual	void		Walk(CCPPSyntax* pcNode, uint32* puiState, bool bReport);
 			void		WalkChildren(CCPPSyntax* pcNode, uint32* puiState, bool bReport);
 
+	static	void		AppendTokenText(CCPPTokeniser* pcTokeniser, int iToken, CChars* pszDest);
+	static	CCPPSymbol*	NameSymbol(CCPPSyntax* pcExpression);
+
 protected:
 	virtual	bool		Keeps(CCPPSyntaxInitDeclarator* pcDeclarator, ELocalFlowKind eKind, CCPPSymbol* pcClass) =0;
 	virtual	bool		KeepsParameter(CCPPSyntaxParameter* pcParameter, size uiIndex, ELocalFlowKind eKind);
@@ -98,8 +101,6 @@ protected:
 			void		FindParameters(CCPPSyntaxFunctionDefinition* pcFunction);
 			bool		ArgumentSets(CCPPSyntax* pcCall, size uiArgument);
 
-	static	CCPPSymbol*		NameSymbol(CCPPSyntax* pcExpression);
-	static	void			AppendTokenText(CCPPTokeniser* pcTokeniser, int iToken, CChars* pszDest);
 	static	SCPPResolvedName*	ResolveCall(CCPPSemanticPass* pcPass, CCPPSyntax* pcCall);
 	static	CCPPSymbol*		ComponentSymbol(CCPPSyntaxName* pcName, bool bQualified);
 	static	CCPPSymbol*		TypeSymbol(CCPPSyntax* pcType);
