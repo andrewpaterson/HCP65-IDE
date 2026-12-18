@@ -225,29 +225,46 @@ solution's.
 ### An example
 
 A program the HCP65 kernal runs needs UserLib's start up, `UserStart.asm`, and its kernal call
-stubs.  Libc65's units include BaseLib's headers, so `CommonLibraries/Libraries` must be an
-include directory.  From a directory beside `HCP65` and `CommonLibraries`:
+stubs, `UserCalls.asm`.  Libc65's units include BaseLib's headers, so `CommonLibraries/Libraries` must
+be an include directory.  From a directory beside `HCP65` and `CommonLibraries`, with `Three.cpp` a
+`main` that returns 3:
 
 ```text
+hcp65build -program Three -I+ CommonLibraries/Libraries -I+ HCP65/Libraries/UserLib
+           Three.cpp HCP65/Libraries/UserLib/UserStart.asm HCP65/Libraries/UserLib/UserCalls.asm
+           -exe three.exe -entry UserStart -limit 0x200000 -symbol UserHeapSize=0x20000
+```
+
+A program that prints needs more.  Libc65's heap is BaseLib's bank allocator, so BaseLib is linked
+as a library, and Libc65's floating point calls UserLib's maths routines, `UserMathTables.asm`.  A
+library's units are listed one a line in a file named with `@`, here every `.cpp` file of BaseLib's:
+
+```text
+(cd CommonLibraries/Libraries/BaseLib && ls *.cpp) > BaseLib.units
 hcp65build -program Hello -I+ CommonLibraries/Libraries -I+ HCP65/Libraries/UserLib
            Hello.cpp HCP65/Libraries/UserLib/UserStart.asm HCP65/Libraries/UserLib/UserCalls.asm
+           HCP65/Libraries/UserLib/UserMathTables.asm
+           -lib BaseLib -dir CommonLibraries/Libraries/BaseLib @BaseLib.units
            -exe hello.exe -entry UserStart -limit 0x200000 -symbol UserHeapSize=0x20000
 ```
 
 with `Hello.cpp` a `printf("Hello\n")` in `main`, writes
 
 ```text
-Process (Hello.cpp)
-Process (ctype.cpp)
+Hello: Plain|HCP65C816
+BaseLib: Plain|HCP65C816
+Hello.cpp (1/441)
+AbstractFile.cpp (2/441)
 ...
-Wrote 65788 bytes to Output/HCP65C816/Plain/hello.exe.
+Wrote 56958 bytes to Output/HCP65C816/Plain/hello.exe.
 Wrote its debug info to Output/HCP65C816/Plain/hello.exe.debug.
 Plain|HCP65C816 build succeeded.
 ```
 
-The `Process (...)` lines are each unit being preprocessed, Libc65's among them.  The easiest
-way to get a working command line for a real program is to let `-show-plain` write it from a
-solution.
+A line for each unit as it is compiled, Libc65's and BaseLib's among them; only the units something
+uses are linked.  Without BaseLib the link fails, naming what is missing (`_CBankMallocator__Malloc.ax
+is used by stdlib.cpp but no unit defines it`).  The easiest way to get a working command line for a
+real program is to let `-show-plain` write it from a solution, with a `.units` file for each project.
 
 Sources can be relative to the project's `-dir` or full paths.  An include directory given with
 `-I` finds headers in its sub directories by their path (`#include "BaseLib/Chars.h"`), as a C++
