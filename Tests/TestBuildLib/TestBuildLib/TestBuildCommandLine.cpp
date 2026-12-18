@@ -1500,7 +1500,7 @@ void TestBuildCommandLineCardMissing(void)
 	cCommandLine.Init();
 	AssertTrue(cCommandLine.Parse(8, aszCard));
 	AssertInt(BUILD_EXIT_USAGE, cCommandLine.Run(NULL));
-	AssertTrue(cCommandLine.HasLine("-card makes no card: the card file Other.hcp65card of the run configuration Plain has no Program for what the build makes: "));
+	AssertTrue(cCommandLine.HasLine("-card makes no card: the card file Other.hcp65card of the run configuration Plain has no Program for what the startup solution builds: "));
 	AssertTrue(cCommandLine.HasLine("Debug" _FS_ "p.exe."));
 	AssertFalse(cFileUtil.Exists("Output" _FS_ "CardMissing" _FS_ "Program" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Debug" _FS_ "p.exe"));
 	cCommandLine.Kill();
@@ -1516,6 +1516,57 @@ void TestBuildCommandLineCardMissing(void)
 	AssertTrue(cCommandLine.HasLine("The entry UserStart is not defined."));
 	cCommandLine.Kill();
 	cFileUtil.RemoveDir("Output" _FS_ "CardMissing");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// -card on a workspace makes the startup solution's card once, after the
+// whole build, as a run does: a solution built before it (Coproc, which
+// Host loads) is put on it after its base is copied.  -card made a card
+// after each solution's build, so Coproc's, built first, found no card to
+// open ("Could not read ...Host.img") and the build failed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildCommandLineCardWorkspace(void)
+{
+	CTestBuildCommandLine	cCommandLine;
+	CFileUtil				cFileUtil;
+	void*					pvRead;
+	size					uiRead;
+
+	//Beside Input's CardWorkspace, at the same depth, as its solutions reach HCP65's libraries by relative paths.
+	cFileUtil.RemoveDir("Output" _FS_ "CardWorkspace");
+	AssertTrue(cFileUtil.CopyDir("Input" _FS_ "CardWorkspace", "Output" _FS_ "CardWorkspace"));
+	AssertTrue(cFileUtil.Exists("Output" _FS_ "CardWorkspace" _FS_ "Host" _FS_ ".run" _FS_ "Host.hcp65run"));
+	AssertTrue(cFileUtil.TouchDir("Output" _FS_ "CardWorkspace" _FS_ "Cards"));
+	TestBuildCommandLineBlankCard("Output" _FS_ "CardWorkspace" _FS_ "Cards" _FS_ "Base.img");
+
+	const char* aszCard[] = { "hcp65build", "Output" _FS_ "CardWorkspace" _FS_ "CardWorkspace" BUILD_WORKSPACE_EXTENSION, "-card", "-quiet", "-libc65", TEST_COMMAND_LINE_LIBC65 };
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(6, aszCard));
+	AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
+	AssertFalse(cCommandLine.HasLine("Could not"));
+	cCommandLine.Kill();
+
+	pvRead = NULL;
+	uiRead = 0;
+	AssertTrue(FatGetFileFromImage("Output" _FS_ "CardWorkspace" _FS_ "Host" _FS_ "Output" _FS_ "Host.img", "\\h.exe", &pvRead, &uiRead));
+	AssertTrue(uiRead > 0);
+	if (pvRead)
+	{
+		free(pvRead);
+	}
+	pvRead = NULL;
+	uiRead = 0;
+	AssertTrue(FatGetFileFromImage("Output" _FS_ "CardWorkspace" _FS_ "Host" _FS_ "Output" _FS_ "Host.img", "\\c.cop", &pvRead, &uiRead));
+	AssertTrue(uiRead > 0);
+	if (pvRead)
+	{
+		free(pvRead);
+	}
+	TestBuildCommandLineCardHolds("Output" _FS_ "CardWorkspace" _FS_ "Host" _FS_ "Output" _FS_ "Host.img", "\\OS\\STARTUP.TXT", "\\h.exe\r\n");
+	cFileUtil.RemoveDir("Output" _FS_ "CardWorkspace");
 }
 
 
@@ -1595,6 +1646,7 @@ void TestBuildCommandLine(void)
 	TestBuildCommandLineCard();
 	TestBuildCommandLineCardWhole();
 	TestBuildCommandLineCardMissing();
+	TestBuildCommandLineCardWorkspace();
 	TestBuildCommandLineWorkspace();
 
 	TestStatistics();

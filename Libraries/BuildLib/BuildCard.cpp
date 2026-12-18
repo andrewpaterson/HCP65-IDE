@@ -498,10 +498,10 @@ void AppendMissingBuildFile(CChars* pszDest, const char* szFile)
 // szProgram put on it as its card path, if it is on the card (IsOnCard);
 // its folders and files put on it; and its \OS\STARTUP.TXT written, if it
 // has start up lines.  Debugging and Start Without Debugging do it before
-// they start the emulator, hcp65build's -card after each solution's
-// build.  Nothing is done without a card.  What was done goes in
-// paszLines, a line each; false, with why in pszMessage, if the base or
-// the card isn't a FAT image, or a file or folder couldn't be put on it.
+// they start the emulator, hcp65build's -card after the whole build.
+// Nothing is done without a card.  What was done goes in paszLines, a
+// line each; false, with why in pszMessage, if the base or the card isn't
+// a FAT image, or a file or folder couldn't be put on it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool PrepareBuildCard(CBuildConfiguration* pcConfiguration, const char* szProgram, CArrayChars* paszLines, CChars* pszMessage, const char* szCardImage)

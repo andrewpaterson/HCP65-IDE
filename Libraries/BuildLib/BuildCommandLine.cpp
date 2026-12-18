@@ -493,7 +493,7 @@ int CBuildCommandLine::Run(const char* szToolDirectory)
 		return iResult;
 	}
 
-	if (mbCard && !CheckCard(pcRun, &aiOrder))
+	if (mbCard && !CheckCard(pcRun))
 	{
 		aiOrder.Kill();
 		return BUILD_EXIT_USAGE;
@@ -512,7 +512,15 @@ int CBuildCommandLine::Run(const char* szToolDirectory)
 		WriteLines(&aszLines);
 	}
 	aszLines.Kill();
-	return (mcBuild.GetState() == BS_Succeeded) ? BUILD_EXIT_SUCCEEDED : BUILD_EXIT_FAILED;
+	if (mcBuild.GetState() != BS_Succeeded)
+	{
+		return BUILD_EXIT_FAILED;
+	}
+	if (mbCard && !PutOnCard(mcWorkspace.GetStartup(), mcWorkspace.FindConfiguration(mcWorkspace.GetStartup(), mszConfiguration.Text())))
+	{
+		return BUILD_EXIT_FAILED;
+	}
+	return BUILD_EXIT_SUCCEEDED;
 }
 
 
@@ -867,67 +875,54 @@ bool CBuildCommandLine::ChooseConfiguration(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A solution of the build has built (CWorkspaceBuild): with -card, its
-// program is put on its configuration's card.  False, which stops the
-// build, if it can't be.
+// A solution of the build has built (CWorkspaceBuild): its lines are
+// written.  -card's card is made once the whole build has (Run), as the
+// startup solution's: a solution built before it (a coprocessor program
+// its host loads) is put on the card with it, after the card's base is
+// copied, so the card doesn't need to be there before.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBuildCommandLine::SolutionBuilt(size uiSolution, CBuildConfiguration* pcConfiguration, CArrayChars* paszLines)
 {
 	WriteLines(paszLines);
-	if (mbCard && pcConfiguration->IsOnCard())
-	{
-		return PutOnCard(uiSolution, pcConfiguration);
-	}
 	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// With -card, whether anything the build makes (paiOrder's solutions in
-// the configuration) goes on a card, which it does when pcRun, the run
-// configuration applied, builds it and has a card file with a Program for
-// it (CBuildWorkspace::ApplyRunConfiguration).  False, saying why, if
-// nothing does: -card would make no card and the build wouldn't say so.
+// With -card, whether the startup solution's program goes on a card,
+// whose card -card makes (as a run does): it does when pcRun, the run
+// configuration applied, builds the configuration and has a card file
+// with a Program for it (CBuildWorkspace::ApplyRunConfiguration).  False,
+// saying why, if it doesn't: -card would make no card and not say so.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CBuildCommandLine::CheckCard(CRunConfiguration* pcRun, CArrayInt* paiOrder)
+bool CBuildCommandLine::CheckCard(CRunConfiguration* pcRun)
 {
 	CBuildConfiguration*		pcConfiguration;
 	CBuildWorkspaceSolution*	pcSolution;
 	CRunConfiguration*			pcOther;
 	CChars						szLine;
-	CChars						szPrograms;
 	CChars						szProgram;
 	size						i;
 
-	szPrograms.Init();
-	szProgram.Init();
-	for (i = 0; i < paiOrder->NumElements(); i++)
+	pcSolution = mcWorkspace.GetSolution(mcWorkspace.GetStartup());
+	pcConfiguration = mcWorkspace.FindConfiguration(mcWorkspace.GetStartup(), mszConfiguration.Text());
+	if ((pcConfiguration != NULL) && pcConfiguration->IsOnCard())
 	{
-		pcSolution = mcWorkspace.GetSolution((size)paiOrder->GetValue(i));
-		pcConfiguration = mcWorkspace.FindConfiguration((size)paiOrder->GetValue(i), mszConfiguration.Text());
-		if ((pcConfiguration != NULL) && pcConfiguration->IsOnCard())
-		{
-			szProgram.Kill();
-			szPrograms.Kill();
-			return true;
-		}
-		if ((pcConfiguration != NULL) && pcConfiguration->IsHCP65() && CBuild::GetProgramPath(pcSolution->mcSolution.GetDirectory(), pcConfiguration, &szProgram))
-		{
-			szPrograms.Append(szPrograms.Empty() ? "" : ", ");
-			szPrograms.Append(szProgram);
-		}
+		return true;
 	}
-	szProgram.Kill();
 
 	szLine.Init("-card makes no card: ");
-	if (szPrograms.Empty())
+	szProgram.Init();
+	if ((pcConfiguration == NULL) || !pcConfiguration->IsHCP65() || !CBuild::GetProgramPath(pcSolution->mcSolution.GetDirectory(), pcConfiguration, &szProgram))
 	{
-		szLine.Append("nothing the build makes in ");
+		szLine.Append("the startup solution, ");
+		szLine.Append(pcSolution->mcSolution.GetName());
+		szLine.Append(", builds nothing in ");
 		szLine.Append(mszConfiguration);
-		szLine.Append(" goes on a card (an executable, a module, a coprocessor program or an image).");
+		szLine.Append(" that goes on a card (an executable, a module, a coprocessor program or an image).");
 	}
 	else if (pcRun == NULL)
 	{
@@ -964,13 +959,13 @@ bool CBuildCommandLine::CheckCard(CRunConfiguration* pcRun, CArrayInt* paiOrder)
 		szLine.Append(pcRun->GetCard());
 		szLine.Append(" of the run configuration ");
 		szLine.Append(pcRun->GetName());
-		szLine.Append(" has no Program for what the build makes: ");
-		szLine.Append(szPrograms);
+		szLine.Append(" has no Program for what the startup solution builds: ");
+		szLine.Append(szProgram);
 		szLine.Append('.');
 	}
 	WriteLine(szLine.Text());
+	szProgram.Kill();
 	szLine.Kill();
-	szPrograms.Kill();
 	return false;
 }
 
@@ -1134,10 +1129,10 @@ void CBuildCommandLine::WriteUsage(void)
 	WriteLine("  -no-profile                A W65C816 build without the profile beside its startup project");
 	WriteLine("                             (<project>.<configuration>-<platform>.profile), which it is otherwise given");
 	WriteLine("                             when it is there and the project's UseProfile isn't false.");
-	WriteLine("  -card                      Also make each configuration's card (Card) as a run makes it: the run");
-	WriteLine("                             configuration's card base, files, folders and STARTUP.TXT, and each");
-	WriteLine("                             executable and module at its CardPath.");
-	WriteLine("                             With nothing built that goes on a card, it says why and builds nothing.");
+	WriteLine("  -card                      Once the build has succeeded, also make the startup solution's card as a run");
+	WriteLine("                             makes it: the run configuration's card base, files, folders and STARTUP.TXT,");
+	WriteLine("                             and each executable and module the workspace builds at its CardPath.");
+	WriteLine("                             If the startup solution's program isn't on a card, it says why and builds nothing.");
 	WriteLine("  -show-plain <file>         Write the build as a plain command line (and a .units file per project)");
 	WriteLine("                             instead of building: hcp65build @<file> builds the same.");
 	WriteLine("");

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RunConfiguration Name="Host" Configuration="Debug|HCP65C816" Card="Host.hcp65card">
+  <StartUp Line="\h.exe"/>
+</RunConfiguration>
