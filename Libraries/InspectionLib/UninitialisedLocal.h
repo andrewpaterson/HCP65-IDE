@@ -49,7 +49,6 @@ protected:
 	bool	Keeps(CCPPSyntaxInitDeclarator* pcDeclarator, ELocalFlowKind eKind, CCPPSymbol* pcClass) override;
 	void	Call(CCPPSyntax* pcNode, uint32* puiState, bool bReport);
 	void	Read(int iLocal, CCPPSyntax* pcName, uint32* puiState, bool bReport);
-	bool	ArgumentSets(CCPPSyntax* pcCall, size uiArgument);
 };
 
 

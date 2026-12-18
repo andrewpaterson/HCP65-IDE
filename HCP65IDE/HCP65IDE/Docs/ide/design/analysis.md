@@ -96,9 +96,9 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CUnitInspections`] | The checks made on each unit as the index gathers it, while its syntax tree and its semantic pass are there: their findings are kept in the index for their check to report. |
 | [`CIntegerWidth`] | The compiler's 16 bit warnings, as a 65 configuration's check gives them. |
 | [`CFlowGraph`] | A function body's control-flow graph, over its typed syntax tree: blocks of whole expressions, and which way a condition goes. |
-| [`CFlowAnalysis`] | A forward data-flow analysis over a graph: a bit a fact, joined by union or intersection, solved to a fixed point. |
+| [`CFlowAnalysis`] | A data-flow analysis over a graph, forward or backward: a bit a fact, joined by union or intersection, solved to a fixed point. |
 | [`CLocalFlow`] | A flow over a function's locals, found by the symbols the parser resolved their names to, what each is read from its declaration. |
-| [`CUninitialisedLocal`], [`CKillPaths`] | A local read before it is set; a local Init and not Killed on a path, Killed twice, or used after its Kill. |
+| [`CUninitialisedLocal`], [`CKillPaths`], [`CDeadStore`] | A local read before it is set; a local Init and not Killed on a path, Killed twice, or used after its Kill; a value stored to a local that no path reads. |
 | [`CSharedPool`] | A thread object waited for from two threads. |
 | [`CLockConsistency`] | A field used on two threads with no lock held at both. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
@@ -1743,7 +1743,9 @@ with a statement the parser skipped isn't checked.
 [`CFlowAnalysis`] is Møller and Schwartzbach's lattice of sets, a word of bits a block, since BaseLib's `CArrayBit` has
 no union or intersection: Solve runs a worklist to the fixed point, Report runs each reached block once more for the
 check to report from, and a block nothing reaches is never run.  A derived check gives the entry's state, what an
-element does, the end of the body, and what a condition's way out says (`Edge`).  [`CLocalFlow`] gives its bits to a
+element does, the end of the body, and what a condition's way out says (`Edge`).  A backward one (liveness) starts at
+the exit and goes against the edges, each block's elements last first, and reports only from blocks the entry
+reaches.  [`CLocalFlow`] gives its bits to a
 function's locals: the declarators of the body (not a lambda's) whose symbol is a variable, not static, extern or
 thread_local.  What a local is (a scalar, a class, an array, a reference) is read from its declaration, typedefs
 followed: the index's check isn't kept, so no expression's type is there by the time the unit is gathered.  It runs
@@ -1765,6 +1767,11 @@ its, and a Read or Load of one that isn't Init Inits it (`ReadString`).  An Init
 whose Kill is `{}` (a rectangle's) isn't followed: its Kill is found in the class, or outside it in the unit's tokens
 (a header's template's body isn't parsed), once a unit.
 
+DeadStore (Review): a value stored to a scalar local, by `=` or an initialiser, that no path from it reads: each sets
+the local again or leaves first (liveness, backward).  An assignment nested in an expression (`if ((e = F()) != 0)`)
+isn't reported, nor is a literal or an enumerator stored (a reset: 0, NULL, false), nor a local whose address is
+taken, that is passed to a reference a call may set, or that a lambda names.
+
 Measured 2026-12-18 over the IDE's and the emulator's solutions (4,767 files, Release x64): UninitialisedLocal 41,
 KillPaths 75 (64 leaving at a return, 4 at the end, 5 used after a Kill, 2 Killed twice), with no cost to be seen
 (840 s of processor time against 825 s without them, back to back).  KillPaths was 164 before a Kill in a name, a
@@ -1774,7 +1781,9 @@ a use after a Kill (`InputDevicesReader.cpp`'s log line reads the string it just
 nothing (its Kill zeroes a count).  The rest, and most of UninitialisedLocal's, are two conditions alike: a local set
 under `bFirst` and read under `!bFirst`, or Init under `uiUses == 0` and used under `uiUses > 0`; MeshUnwrap's 14 are
 these.  UninitialisedLocal's real ones are few: `TestLib/Assert.cpp`'s `bResult` is unset if neither text has a line.
-Both stay Review.
+Both stay Review.  DeadStore: 25, and each of a sample of 7 is so: a result never tested (`GuidClass.cpp`'s and
+`NamedIndexedData.cpp`'s `bResult`, `CalculatorParser.cpp`'s `tResult`), a pointer got twice, a value worked out and
+never used (`IDECodeModel.cpp`'s `uiLength`, which g++ warns of too).  It stays Review until the user rules.
 
 ## On a change's lines
 
@@ -1819,8 +1828,8 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
   reported, as Optimise #includes doesn't add those #includes.  The 743 unused #includes it finds aren't removed.
 - The checks within a function don't follow paths: two conditions alike (`bFirst`, then `!bFirst`) are two paths
   each, so a local set under one and read under the other is reported.  A callee isn't summarised: what a call does
-  to a local passed to it is read from its parameter's declaration only.  B3's other checks (DeadStore,
-  SwallowedError, IgnoredResult, UnguardedParameter, UnboundedIndex) aren't built yet.
+  to a local passed to it is read from its parameter's declaration only.  B3's other checks (SwallowedError,
+  IgnoredResult, UnguardedParameter, UnboundedIndex) aren't built yet.
 - NamingConvention's table is read from the code and waits on the user's word before it can be a Warning; HouseCalls
   waits on it to be one.
 - The thread checks: a lock held by a caller isn't seen in its callee (the locks are a function's own); order is taken

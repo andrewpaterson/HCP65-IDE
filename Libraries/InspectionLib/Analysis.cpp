@@ -57,6 +57,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "IntegerWidth.h"
 #include "UninitialisedLocal.h"
 #include "KillPaths.h"
+#include "DeadStore.h"
 #include "UnboundedFormat.h"
 #include "TerminatorRoom.h"
 #include "AllocationSizeArithmetic.h"
@@ -233,7 +234,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[94];
+	CInspection*	apcInspections[95];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -330,7 +331,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[91] = NewMalloc<CIntegerWidth>();
 	apcInspections[92] = NewMalloc<CUninitialisedLocal>();
 	apcInspections[93] = NewMalloc<CKillPaths>();
-	for (i = 0; i < 94; i++)
+	apcInspections[94] = NewMalloc<CDeadStore>();
+	for (i = 0; i < 95; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

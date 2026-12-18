@@ -69,7 +69,7 @@ public:
 // each; its findings named szCheck go to pcDest.
 //
 //////////////////////////////////////////////////////////////////////////
-void CLocalFlow::Init(CFlowGraph* pcGraph, CCPPTokeniser* pcTokeniser, CCPPSemanticPass* pcPass, CCPPIndexUnit* pcDest, const char* szCheck, size uiBitsALocal, bool bMay)
+void CLocalFlow::Init(CFlowGraph* pcGraph, CCPPTokeniser* pcTokeniser, CCPPSemanticPass* pcPass, CCPPIndexUnit* pcDest, const char* szCheck, size uiBitsALocal, bool bMay, bool bBackward)
 {
 	mpcTokeniser = pcTokeniser;
 	mpcPass = pcPass;
@@ -79,7 +79,7 @@ void CLocalFlow::Init(CFlowGraph* pcGraph, CCPPTokeniser* pcTokeniser, CCPPSeman
 	maiReported.Init();
 	mpcGraph = pcGraph;
 	FindLocals(pcGraph->GetFunction()->mpcBody);
-	CFlowAnalysis::Init(pcGraph, mapcLocals.NumElements() * uiBitsALocal, bMay);
+	CFlowAnalysis::Init(pcGraph, mapcLocals.NumElements() * uiBitsALocal, bMay, bBackward);
 }
 
 
@@ -471,4 +471,61 @@ void CLocalFlow::Found(int iToken, const char* szMessage)
 	}
 	maiReported.Add(iToken);
 	CUnitInspections::AddFindingAt(mpcTokeniser, iToken, mszCheck, szMessage, mpcDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The call's argument uiArgument is set by the function: its parameter
+// is a reference that isn't const, in the declaration the pass resolved
+// the call to.  A call it didn't resolve (through a pointer, in a
+// template) is taken to set it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLocalFlow::ArgumentSets(CCPPSyntax* pcCall, size uiArgument)
+{
+	CCPPSyntax*					pcCallee;
+	CCPPSyntaxName*				pcName;
+	SCPPResolvedName*			psResolved;
+	CCPPSyntaxFunctionSuffix*	pcSuffix;
+	CCPPSyntaxParameter*		pcParameter;
+	CCPPSymbol*					pcClass;
+
+	pcCallee = ((CCPPSyntaxCallExpression*)pcCall)->mpcCallee;
+	pcCallee = pcCallee ? pcCallee->WithoutParentheses() : NULL;
+	pcName = NULL;
+	if (pcCallee && (pcCallee->GetKind() == CPPS_IdExpression))
+	{
+		pcName = ((CCPPSyntaxIdExpression*)pcCallee)->mpcName;
+	}
+	else if (pcCallee && (pcCallee->GetKind() == CPPS_MemberExpression))
+	{
+		pcName = ((CCPPSyntaxMemberExpression*)pcCallee)->mpcName;
+	}
+	if (pcName == NULL)
+	{
+		return true;
+	}
+	psResolved = mpcPass->GetResolved(pcName->miLastToken);
+	if ((psResolved == NULL) || (psResolved->pcDeclarator == NULL))
+	{
+		return true;
+	}
+	pcSuffix = psResolved->pcDeclarator->GetFunctionSuffix();
+	if (pcSuffix == NULL)
+	{
+		return true;
+	}
+	if (uiArgument >= pcSuffix->macpParameters.NumElements())
+	{
+		//A variadic argument is passed by value.
+		return false;
+	}
+	pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(uiArgument);
+	pcClass = NULL;
+	if (DeclaredKind(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, &pcClass, 0) != LFK_Reference)
+	{
+		return false;
+	}
+	return (pcParameter->mpcSpecifiers == NULL) || !(pcParameter->mpcSpecifiers->muiFlags & CPPDS_CONST);
 }

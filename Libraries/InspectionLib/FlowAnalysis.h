@@ -31,7 +31,9 @@ typedef CArrayTemplate<uint32>	CArrayFlowWords;
 //A forward data-flow analysis over a CFlowGraph: a fact a bit (a lattice of sets, Møller and Schwartzbach's), its
 //state at each block's start the union of its predecessors' ends (may: on some path) or their intersection (must: on
 //every path).  Solve runs the blocks until no start changes; Report runs each block reached once more with bReport
-//true, for the check to report from its final states.  A block nothing reaches is never run.  A derived check gives
+//true, for the check to report from its final states.  A block nothing reaches is never run.  A backward analysis
+//(liveness) starts at the exit and goes against the edges, each block's elements last first; it reports only from the
+//blocks the entry reaches, and has no End or Edge.  A derived check gives
 //the start (Entry) and what each element does (Transfer), and End for the end of the body; Edge, what is known on the
 //way out of a block that ends in a condition when it was true or false.
 //BaseLib's CArrayBit holds bits but has no union or intersection, so the states are words of their own.
@@ -42,11 +44,13 @@ protected:
 	size				muiBits;
 	size				muiWords;
 	bool				mbMay;
+	bool				mbBackward;		//Each block's start is its end: the state its successors give it, its elements run last first.
 	CArrayFlowWords		mauiStarts;		//Each block's start, muiWords words a block.
-	CArrayInt			maiReached;		//Each block: 1 if a path reaches it.
+	CArrayInt			maiReached;		//Each block: 1 if a path reaches it (backward: from it to the exit).
+	CArrayInt			maiEntered;		//Backward: each block, 1 if a path from the entry reaches it.
 
 public:
-			void	Init(CFlowGraph* pcGraph, size uiBits, bool bMay);
+			void	Init(CFlowGraph* pcGraph, size uiBits, bool bMay, bool bBackward = false);
 	virtual	void	Kill(void);
 
 			void	Solve(void);
@@ -63,6 +67,7 @@ public:
 protected:
 			uint32*	GetStart(size uiBlock);
 			void	RunBlock(size uiBlock, uint32* puiState, bool bReport);
+			void	FindEntered(void);
 			bool	Meet(uint32* puiDest, uint32* puiSource);
 };
 

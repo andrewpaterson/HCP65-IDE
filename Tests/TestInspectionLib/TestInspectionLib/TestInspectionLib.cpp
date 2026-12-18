@@ -49,6 +49,7 @@ void TestIntegerWidth(void);
 void TestFlowGraph(void);
 void TestUninitialisedLocal(void);
 void TestKillPaths(void);
+void TestDeadStore(void);
 void TestNameVariantPair(void);
 void TestDeadOption(void);
 void TestUnusedField(void);
@@ -155,6 +156,7 @@ int __cdecl main(void)
 	TestFlowGraph();
 	TestUninitialisedLocal();
 	TestKillPaths();
+	TestDeadStore();
 	TestNameVariantPair();
 	TestDeadOption();
 	TestUnusedField();

@@ -63,7 +63,7 @@ protected:
 	CArrayInt				maiReported;	//The tokens a finding was kept at.
 
 public:
-			void		Init(CFlowGraph* pcGraph, CCPPTokeniser* pcTokeniser, CCPPSemanticPass* pcPass, CCPPIndexUnit* pcDest, const char* szCheck, size uiBitsALocal, bool bMay);
+			void		Init(CFlowGraph* pcGraph, CCPPTokeniser* pcTokeniser, CCPPSemanticPass* pcPass, CCPPIndexUnit* pcDest, const char* szCheck, size uiBitsALocal, bool bMay, bool bBackward = false);
 			void		Kill(void) override;
 			size		NumLocals(void);
 			void		Transfer(CCPPSyntax* pcElement, uint32* puiState, bool bReport) override;
@@ -79,6 +79,7 @@ protected:
 			void		TokenText(int iToken, CChars* pszDest);
 			void		Found(int iToken, const char* szMessage);
 			void		FindLocals(CCPPSyntax* pcBody);
+			bool		ArgumentSets(CCPPSyntax* pcCall, size uiArgument);
 
 	static	CCPPSymbol*		NameSymbol(CCPPSyntax* pcExpression);
 	static	CCPPSymbol*		TypeSymbol(CCPPSyntax* pcType);

@@ -27,6 +27,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "FlowGraph.h"
 #include "UninitialisedLocal.h"
 #include "KillPaths.h"
+#include "DeadStore.h"
 #include "UnitInspections.h"
 
 
@@ -114,6 +115,7 @@ void CUnitInspections::CheckFunction(CCPPSyntaxFunctionDefinition* pcFunction, C
 	CFlowGraph					cGraph;
 	CUninitialisedLocalFlow		cUninitialised;
 	CKillPathsFlow				cKillPaths;
+	CDeadStoreFlow				cDeadStore;
 
 	if (!cGraph.Init(pcFunction, pcTokeniser) || cGraph.IsSkipped())
 	{
@@ -137,6 +139,14 @@ void CUnitInspections::CheckFunction(CCPPSyntaxFunctionDefinition* pcFunction, C
 		cKillPaths.Report();
 	}
 	cKillPaths.Kill();
+
+	cDeadStore.Init(&cGraph, pcTokeniser, pcPass, pcDest);
+	if (cDeadStore.NumLocals() > 0)
+	{
+		cDeadStore.Solve();
+		cDeadStore.Report();
+	}
+	cDeadStore.Kill();
 	cGraph.Kill();
 }
 

@@ -113,6 +113,7 @@
     <ClCompile Include="TestFlowGraph.cpp" />
     <ClCompile Include="TestUninitialisedLocal.cpp" />
     <ClCompile Include="TestKillPaths.cpp" />
+    <ClCompile Include="TestDeadStore.cpp" />
     <ClCompile Include="TestNameVariantPair.cpp" />
     <ClCompile Include="TestDeadOption.cpp" />
     <ClCompile Include="TestUnusedField.cpp" />

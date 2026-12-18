@@ -27,7 +27,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 // intersection.
 //
 //////////////////////////////////////////////////////////////////////////
-void CFlowAnalysis::Init(CFlowGraph* pcGraph, size uiBits, bool bMay)
+void CFlowAnalysis::Init(CFlowGraph* pcGraph, size uiBits, bool bMay, bool bBackward)
 {
 	size	i;
 
@@ -39,14 +39,61 @@ void CFlowAnalysis::Init(CFlowGraph* pcGraph, size uiBits, bool bMay)
 		muiWords = 1;
 	}
 	mbMay = bMay;
+	mbBackward = bBackward;
 	mauiStarts.Init();
 	mauiStarts.Resize(muiWords * pcGraph->NumBlocks());
 	memset(mauiStarts.GetData(), 0, muiWords * pcGraph->NumBlocks() * sizeof(uint32));
 	maiReached.Init();
+	maiEntered.Init();
 	for (i = 0; i < pcGraph->NumBlocks(); i++)
 	{
 		maiReached.Add(0);
+		maiEntered.Add(mbBackward ? 0 : 1);
 	}
+	if (mbBackward)
+	{
+		FindEntered();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Backward: the blocks a path from the entry reaches, the only ones it
+// reports from.
+//
+//////////////////////////////////////////////////////////////////////////
+void CFlowAnalysis::FindEntered(void)
+{
+	CArrayInt		aiWork;
+	SFlowBlock*		psBlock;
+	size			uiBlock;
+	size			i;
+	int				iNext;
+
+	if (mpcGraph->NumBlocks() == 0)
+	{
+		return;
+	}
+	aiWork.Init();
+	aiWork.Add(0);
+	maiEntered.SetValue(0, 1);
+	while (aiWork.NumElements() > 0)
+	{
+		uiBlock = (size)aiWork.GetValue(aiWork.NumElements() - 1);
+		aiWork.RemoveTail();
+		psBlock = mpcGraph->GetBlock(uiBlock);
+		for (i = 0; i < psBlock->aiSuccessors.NumElements(); i++)
+		{
+			iNext = psBlock->aiSuccessors.GetValue(i);
+			if (maiEntered.GetValue((size)iNext) == 0)
+			{
+				maiEntered.SetValue((size)iNext, 1);
+				aiWork.Add(iNext);
+			}
+		}
+	}
+	aiWork.Kill();
 }
 
 
@@ -57,6 +104,7 @@ void CFlowAnalysis::Init(CFlowGraph* pcGraph, size uiBits, bool bMay)
 void CFlowAnalysis::Kill(void)
 {
 	maiReached.Kill();
+	maiEntered.Kill();
 	mauiStarts.Kill();
 }
 
@@ -136,7 +184,7 @@ void CFlowAnalysis::RunBlock(size uiBlock, uint32* puiState, bool bReport)
 	psBlock = mpcGraph->GetBlock(uiBlock);
 	for (i = 0; i < psBlock->apcElements.NumElements(); i++)
 	{
-		Transfer(psBlock->apcElements.GetPtr(i), puiState, bReport);
+		Transfer(psBlock->apcElements.GetPtr(mbBackward ? psBlock->apcElements.NumElements() - 1 - i : i), puiState, bReport);
 	}
 }
 
@@ -157,6 +205,7 @@ void CFlowAnalysis::Solve(void)
 	uint32*			puiStart;
 	uint32*			puiEdge;
 	SFlowBlock*		psBlock;
+	CArrayInt*		paiNext;
 	size			uiBlock;
 	size			i;
 	int				iNext;
@@ -170,10 +219,11 @@ void CFlowAnalysis::Solve(void)
 	puiState = auiState.Get(0);
 	puiEdge = auiState.Get(muiWords);
 
-	Entry(GetStart(0));
-	maiReached.SetValue(0, 1);
+	uiBlock = mbBackward ? 1 : 0;
+	Entry(GetStart(uiBlock));
+	maiReached.SetValue(uiBlock, 1);
 	aiWork.Init();
-	aiWork.Add(0);
+	aiWork.Add((int)uiBlock);
 	while (aiWork.NumElements() > 0)
 	{
 		uiBlock = (size)aiWork.GetValue(aiWork.NumElements() - 1);
@@ -182,12 +232,13 @@ void CFlowAnalysis::Solve(void)
 		RunBlock(uiBlock, puiState, false);
 
 		psBlock = mpcGraph->GetBlock(uiBlock);
-		for (i = 0; i < psBlock->aiSuccessors.NumElements(); i++)
+		paiNext = mbBackward ? &psBlock->aiPredecessors : &psBlock->aiSuccessors;
+		for (i = 0; i < paiNext->NumElements(); i++)
 		{
-			iNext = psBlock->aiSuccessors.GetValue(i);
+			iNext = paiNext->GetValue(i);
 			puiStart = GetStart((size)iNext);
 			memcpy(puiEdge, puiState, muiWords * sizeof(uint32));
-			if (psBlock->pcCondition && ((iNext == psBlock->iTrue) || (iNext == psBlock->iFalse)))
+			if (!mbBackward && psBlock->pcCondition && ((iNext == psBlock->iTrue) || (iNext == psBlock->iFalse)))
 			{
 				Edge(psBlock->pcCondition, iNext == psBlock->iTrue, puiEdge);
 			}
@@ -228,13 +279,13 @@ void CFlowAnalysis::Report(void)
 	puiState = auiState.Get(0);
 	for (i = 0; i < mpcGraph->NumBlocks(); i++)
 	{
-		if (maiReached.GetValue(i) == 0)
+		if ((maiReached.GetValue(i) == 0) || (maiEntered.GetValue(i) == 0))
 		{
 			continue;
 		}
 		memcpy(puiState, GetStart(i), muiWords * sizeof(uint32));
 		RunBlock(i, puiState, true);
-		if ((int)i == mpcGraph->GetFallsOff())
+		if (!mbBackward && ((int)i == mpcGraph->GetFallsOff()))
 		{
 			End(puiState);
 		}

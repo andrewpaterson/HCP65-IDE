@@ -133,6 +133,7 @@
     <ClCompile Include="LocalFlow.cpp" />
     <ClCompile Include="UninitialisedLocal.cpp" />
     <ClCompile Include="KillPaths.cpp" />
+    <ClCompile Include="DeadStore.cpp" />
     <ClCompile Include="NameVariantPair.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -250,6 +251,7 @@
     <ClInclude Include="LocalFlow.h" />
     <ClInclude Include="UninitialisedLocal.h" />
     <ClInclude Include="KillPaths.h" />
+    <ClInclude Include="DeadStore.h" />
     <ClInclude Include="NameVariantPair.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
