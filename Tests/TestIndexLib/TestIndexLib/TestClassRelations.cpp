@@ -78,6 +78,8 @@ void TestClassRelationsWorkspace(void)
 	AssertInt(0, cRelations.GetCount(iMap, iMap, CRK_Pointer));
 	AssertInt(-1, cRelations.FindClass("CMissing"));
 	AssertTrue(cRelations.GetClass(cRelations.FindClass("CTestMap"))->bTest);
+	AssertSize(13, cRelations.NumRelations());
+	AssertString("base", CClassRelations::GetKindName(cRelations.GetRelation(0)->uiKind));	//The bases are found first.
 
 	cRelations.Kill();
 	cIndex.Kill();

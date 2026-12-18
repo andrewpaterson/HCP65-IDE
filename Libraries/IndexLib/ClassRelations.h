@@ -70,8 +70,8 @@ class CCPPIndex;
 struct SCPPIndexLocation;
 
 
-//Every class-to-class link of the indexed solutions' own classes, with its kind (ClassExplorerPlan.txt 0a): what
-//the class explorer and the class pages' diagrams choose their neighbours from.  Read from the index's places: a
+//Every class-to-class link of the indexed solutions' own classes, with its kind: what a class diagram around a
+//class (the IDE's class explorer, the website's class pages) chooses the neighbours it draws from.  Read from the index's places: a
 //class named as a field's type, or in a template argument on a field's line, is held (by value, by pointer or in a
 //template); named by a member function's declaration in the class body, used; and a typedef naming classes passes
 //them on to the fields and declarations that name it (one typedef deep).  A template's specialisations, keyed

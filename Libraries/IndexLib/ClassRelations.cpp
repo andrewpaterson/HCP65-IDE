@@ -21,8 +21,10 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
+#include "BaseLib/FileUtil.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "BuildLib/BuildWorkspace.h"
+#include "SourceText.h"
 #include "WorkspaceIndex.h"
 #include "ClassRelations.h"
 
@@ -197,8 +199,9 @@ void CClassRelations::FindLines(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The classes each typedef names, and how: "typedef CArrayTemplate<SFoo>
-// CArrayFoos;" contains SFoo, "typedef SFoo* PFoo;" points at it.
+// The classes each typedef names, and how: CArrayIndexSymbols, a typedef
+// of CArrayTemplatePtr<CCPPIndexSymbol>, contains CCPPIndexSymbol; a
+// typedef of a class's pointer points at it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CClassRelations::FindTypedefTargets(void)
@@ -413,20 +416,12 @@ EClassRelationKind CClassRelations::FindHeldKind(SCPPIndexLocation* psLocation, 
 		{
 			return CRK_Contains;
 		}
-		uiAt = uiLine + (size)psLocation->iColumn;
-		while ((uiAt > uiLine) && ((szText[uiAt - 1] == ' ') || (szText[uiAt - 1] == '\t')))
-		{
-			uiAt--;
-		}
+		uiAt = SkipBlanksBack(szText, uiLine + (size)psLocation->iColumn, uiLine);
 		if ((uiAt == uiLine) || (szText[uiAt - 1] != '<'))
 		{
 			return CRK_Contains;
 		}
-		uiEnd = uiAt - 1;
-		while ((uiEnd > uiLine) && ((szText[uiEnd - 1] == ' ') || (szText[uiEnd - 1] == '\t')))
-		{
-			uiEnd--;
-		}
+		uiEnd = SkipBlanksBack(szText, uiAt - 1, uiLine);
 		uiAt = uiEnd;
 		while ((uiAt > uiLine) && IsAsciiNameCharacter(szText[uiAt - 1]))
 		{
@@ -439,18 +434,10 @@ EClassRelationKind CClassRelations::FindHeldKind(SCPPIndexLocation* psLocation, 
 	{
 		return CRK_Value;
 	}
-	uiAt = uiLine + (size)psLocation->iColumn + (size)psLocation->iLength;
-	while ((szText[uiAt] == ' ') || (szText[uiAt] == '\t'))
-	{
-		uiAt++;
-	}
+	uiAt = SkipSourceBlanks(szText, uiLine + (size)psLocation->iColumn + (size)psLocation->iLength);
 	if (StringStartsWith(&szText[uiAt], "const") && !IsAsciiNameCharacter(szText[uiAt + 5]))
 	{
-		uiAt += 5;
-		while ((szText[uiAt] == ' ') || (szText[uiAt] == '\t'))
-		{
-			uiAt++;
-		}
+		uiAt = SkipSourceBlanks(szText, uiAt + 5);
 	}
 	return ((szText[uiAt] == '*') || (szText[uiAt] == '&')) ? CRK_Pointer : CRK_Value;
 }
@@ -587,7 +574,7 @@ void CClassRelations::Print(CChars* pszDest, const char* szRoot)
 	size					i;
 
 	uiRoot = szRoot ? StrLen(szRoot) : 0;
-	while ((uiRoot > 0) && ((szRoot[uiRoot - 1] == '/') || (szRoot[uiRoot - 1] == '\\')))
+	while ((uiRoot > 0) && IsPathSeparator(szRoot[uiRoot - 1]))
 	{
 		uiRoot--;
 	}
@@ -596,7 +583,7 @@ void CClassRelations::Print(CChars* pszDest, const char* szRoot)
 	{
 		psClass = masClasses.Get(i);
 		szFile = mpcIndex->GetFileName(psClass->uiFile);
-		if ((uiRoot > 0) && (memcmp(szFile, szRoot, uiRoot) == 0) && ((szFile[uiRoot] == '/') || (szFile[uiRoot] == '\\')))
+		if ((uiRoot > 0) && (memcmp(szFile, szRoot, uiRoot) == 0) && IsPathSeparator(szFile[uiRoot]))
 		{
 			szFile += uiRoot + 1;
 		}
@@ -654,15 +641,15 @@ bool IsClassRelationTestFile(const char* szFileName, const char* szSolutionFile)
 	uiShared = 0;
 	for (i = 0; (szFileName[i] != '\0') && (szFileName[i] == szSolutionFile[i]); i++)
 	{
-		if ((szFileName[i] == '/') || (szFileName[i] == '\\'))
+		if (IsPathSeparator(szFileName[i]))
 		{
 			uiShared = i + 1;
 		}
 	}
 	for (i = uiShared; szFileName[i] != '\0'; i++)
 	{
-		if (((i == uiShared) || (szFileName[i - 1] == '/') || (szFileName[i - 1] == '\\')) &&
-			StringStartsWith(&szFileName[i], "Tests") && ((szFileName[i + 5] == '/') || (szFileName[i + 5] == '\\')))
+		if (((i == uiShared) || IsPathSeparator(szFileName[i - 1])) && StringStartsWith(&szFileName[i], "Tests") &&
+			IsPathSeparator(szFileName[i + 5]))
 		{
 			return true;
 		}
