@@ -22,17 +22,18 @@ cmake --build build/HCP65EmulatorRelease
 
 ## 2. Build what the HCP65 boots
 
-A program runs under the kernal, from an SD card, on a machine started by the boot loader.  Build the
-two once:
+A program runs under the kernal, from an SD card, on a machine started by the boot loader, and the
+console it prints to needs the UART and Video Boards' drivers.  Build them once:
 
 ```text
 build/HCP65IDERelease/hcp65build HCP65/Boot/HCP65Boot.sln -config "Release|HCP65C816"
 build/HCP65IDERelease/hcp65build HCP65/Kernal/HCP65Kernal.sln -config "Release|HCP65C816"
+build/HCP65IDERelease/hcp65build HCP65/Drivers/UARTBoard/HCP65UARTBoard.sln -config "Release|HCP65C816"
+build/HCP65IDERelease/hcp65build HCP65/Drivers/VideoBoard/HCP65VideoBoard.sln -config "Release|HCP65C816"
 ```
 
-The emulator loads the boot loader's ROM from TestHCP65Lib's `Output/Boot.rom`, and the system card,
-TestHCP65Lib's `Output/SDCard.img`, has the drivers and the font the console needs.  TestHCP65Lib makes
-both; its Shell group is enough:
+Started from the command line, the emulator loads the boot loader's ROM from TestHCP65Lib's
+`Output/Boot.rom` (the IDE loads Boot's own).  TestHCP65Lib makes it; its Shell group is enough:
 
 ```text
 cmake -S HCP65/HCP65-Emulator/TestHCP65Lib -B build/TestHCP65Lib64Release -DCMAKE_BUILD_TYPE=Release -DBASELIB_64=ON
@@ -77,12 +78,15 @@ Debug|HCP65C816 build succeeded.
 Copied .../HCP65-Emulator/HCP65Emulator/Input/SDCard.img to .../Hello/Output/Hello.img.
 Wrote .../Hello/Output/HCP65C816/Debug/hello.exe onto .../Hello/Output/Hello.img as \hello.exe.
 ...
-Wrote \OS\STARTUP.TXT onto .../Hello/Output/Hello.img: \hello.exe
+Copied .../Fonts/CONSOLE.SFT onto .../Hello/Output/Hello.img as \OS\Fonts\CONSOLE.SFT.
+Wrote \OS\STARTUP.TXT onto .../Hello/Output/Hello.img: \hello.exe, console uart
 ```
 
 The build compiles `Hello.cpp`, Libc65 (the C library) and BaseLib, which Libc65's heap uses, and
 links them into `hello.exe`.  `-card` then makes the card it runs from, `Hello/Output/Hello.img`: the
-kernal, `hello.exe`, and an `\OS\STARTUP.TXT` that runs it.  What goes on the card is in
+kernal, the drivers, the console's font, `hello.exe`, and an `\OS\STARTUP.TXT` that runs it and sends
+the console to the UART as well as the screen (`console uart`; [STARTUP.TXT](../hcp65/boot.md#startuptxt)).
+What goes on the card is in
 `Hello/Hello.hcp65card`, and what `STARTUP.TXT` says is in the run configuration,
 `Hello/.run/Hello.hcp65run` ([Run configurations](../ide/building.md#run-configurations)).
 
@@ -97,29 +101,17 @@ The emulator reads its machine descriptions from its own folder, so it is run fr
 ```text
 cd HCP65/HCP65-Emulator/HCP65Emulator
 ../../../build/HCP65EmulatorRelease/HCP65Emulator --card ../../Templates/MyHello/Hello/Output/Hello.img --fast --exit-when-done
-echo $?
 ```
 
-`--fast` runs the HCP65 as fast as this computer can, `--exit-when-done` closes the emulator once the
-program has ended, and the emulator exits with the program's exit code: `0`.  Change `main` to
-`return 7;`, build again, and the emulator exits with `7`.
-
-### Seeing what it prints
-
-The console writes to the Video Board, through the drivers on the system card, and to the UART Board as
-well when `STARTUP.TXT` says `console uart`; the emulator prints what the UART sends.  The template's
-card starts from the blank card, which has no drivers, so to see the line in the terminal:
-
-- In `Hello/Hello.hcp65card`, make the card from the system card:
-  `Base="..\..\..\HCP65-Emulator\TestHCP65Lib\TestHCP65Lib\Output\SDCard.img"`.
-- In `Hello/.run/Hello.hcp65run`, add `<StartUp Line="console uart"/>` **after** the `\hello.exe` line.
-  The first line of `STARTUP.TXT` is always the program ([STARTUP.TXT](../hcp65/boot.md#startuptxt)).
-
-Build with `-card` and run again:
+The line is on the emulator's screen, and the emulator prints what the UART sends:
 
 ```text
 Hello from hello.exe.
 ```
+
+`--fast` runs the HCP65 as fast as this computer can, `--exit-when-done` closes the emulator once the
+program has ended, and the emulator exits with the program's exit code: `echo $?` says `0`.  Change
+`main` to `return 7;`, build again, and the emulator exits with `7`.
 
 ### In the IDE
 
