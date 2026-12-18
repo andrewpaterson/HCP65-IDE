@@ -78,6 +78,8 @@ void CCallOutcomes::Init(CCPPIndex* pcIndex)
 	mcCounts.Init();
 	masSites.Init();
 	masPlaces.Init();
+	maiFamilies.Init();
+	maiFamilies.GrowToAtLeastNumElements(pcIndex->NumSymbols(), true, 0xFF);
 	AddPlaces();
 	for (i = 0; i < mpcBodies->NumBodies(); i++)
 	{
@@ -94,7 +96,7 @@ void CCallOutcomes::Init(CCPPIndex* pcIndex)
 			if (iName >= 0)
 			{
 				szName = mpcBodies->GetTokenText(psBody, iName);
-				AddSite(szName, iArguments, Resolve(psBody, psStatement, iName, szName), (uint32)i, (uint32)j, eOutcome);
+				AddSite(szName, iArguments, FindFamily(Resolve(psBody, psStatement, iName, szName)), (uint32)i, (uint32)j, eOutcome);
 			}
 		}
 	}
@@ -107,6 +109,7 @@ void CCallOutcomes::Init(CCPPIndex* pcIndex)
 //////////////////////////////////////////////////////////////////////////
 void CCallOutcomes::Kill(void)
 {
+	maiFamilies.Kill();
 	masPlaces.Kill();
 	masSites.Kill();
 	mcCounts.Kill();
@@ -209,6 +212,47 @@ size CCallOutcomes::FindFirstPlace(uint32 uiFile, int32 iLine, int32 iColumn)
 		}
 	}
 	return uiLow;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The symbol iSymbol's calls are counted as: a virtual function's
+// family's (CCPPIndex::FindOverrides) lowest symbol, the same whichever
+// of them it is, else iSymbol; found once for each.  One that isn't a
+// symbol (CALL_OUTCOME_UNRESOLVED, CALL_OUTCOME_AMBIGUOUS) is as it is.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CCallOutcomes::FindFamily(int32 iSymbol)
+{
+	CArrayInt	aiFamily;
+	int32		iFamily;
+	size		i;
+
+	if ((iSymbol < 0) || ((size)iSymbol >= maiFamilies.NumElements()))
+	{
+		return iSymbol;
+	}
+	iFamily = maiFamilies.GetValue((size)iSymbol);
+	if (iFamily >= 0)
+	{
+		return iFamily;
+	}
+	aiFamily.Init();
+	iFamily = iSymbol;
+	if (mpcIndex->FindOverrides(mpcIndex->GetSymbol((size)iSymbol), &aiFamily))
+	{
+		for (i = 0; i < aiFamily.NumElements(); i++)
+		{
+			if (aiFamily.GetValue(i) < iFamily)
+			{
+				iFamily = aiFamily.GetValue(i);
+			}
+		}
+	}
+	aiFamily.Kill();
+	maiFamilies.SetValue((size)iSymbol, iFamily);
+	return iFamily;
 }
 
 

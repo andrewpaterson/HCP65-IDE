@@ -205,6 +205,66 @@ Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An override's calls are counted with its base's: ten tests through the
+// base and one ignored through the derived class make a rule the one
+// breaks.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIgnoredResultOverride(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "IgnoredResult");
+	cText.AddWritten("Output/IgnoredResult/A.cpp", "\
+class CFile\n\
+{\n\
+public:\n\
+	virtual bool Read(int i);\n\
+};\n\
+\n\
+class CDiskFile : public CFile\n\
+{\n\
+public:\n\
+	bool Read(int i) override;\n\
+};\n\
+\n\
+bool A(CFile* pcFile, CDiskFile* pcDisk, int i)\n\
+{\n\
+	if (!pcFile->Read(i))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 1))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 2))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 3))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 4))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 5))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 6))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 7))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 8))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 9))\n\
+		return false;\n\
+	pcDisk->Read(i + 10);\n\
+	return true;\n\
+}\n");
+	AssertString("\
+Output/IgnoredResult/A.cpp:35:2: note: [IgnoredResult] Read's result is ignored here, where 10 of its 11 calls that are statements or an if's condition test it.  Test it, or say why this call can't fail.\n\
+Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
+  IgnoredResult (review): 1\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A keyword and its brackets aren't a call: return (i);, while (F(i));
 // and if (sizeof(i)) give no site, so the only one is if (!F(...))'s.
 //
@@ -255,6 +315,7 @@ void TestIgnoredResult(void)
 	TestIgnoredResultNotFound();
 	TestIgnoredResultSameName();
 	TestIgnoredResultKeywords();
+	TestIgnoredResultOverride();
 
 	TestStatistics();
 }

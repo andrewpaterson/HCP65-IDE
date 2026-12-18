@@ -1871,6 +1871,11 @@ none (most are field declarations' `M_Pointer` and the like, and the C library's
 orderer's `Get` and a visitor's `Accept(this)` gone, both names shared; `WinRefScreen`'s frame hash written unchecked
 found (12 of `CFileBasic::WriteData`'s 13 calls test it). SwallowedError 1. The join costs 3.8 MB (236,810 calls'
 places) and 161 million instructions over TestBaseLib.sln for the two checks (359 to 520 million, callgrind).
+A virtual function's calls are counted with its whole family's, the base's and every override's, under the family's
+lowest symbol ([`CCallOutcomes::FindFamily`], through [`CCPPIndex::FindOverrides`]): a caller through the base can't
+tell which body runs, so the rule is the family's (the user, 2026-12-18).  Over the IDE's and the emulator's solutions
+the findings are the same (IgnoredResult 3, SwallowedError 1); the two checks cost 4.7% more over TestBaseLib.sln
+(1,034 to 1,082 million instructions, callgrind, Release x64).
 
 UnguardedParameter (Review) is Infer Pulse's manifest rule: a use with no test first is latent, and reported only
 where a caller passes the value that breaks it. [`CUnguardedParameterFlow`] follows a function's pointer and number

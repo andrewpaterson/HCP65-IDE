@@ -21,6 +21,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __CALL_OUTCOMES_H__
 #define __CALL_OUTCOMES_H__
 #include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/ArrayInt.h"
 #include "BaseLib/HashMapString.h"
 #include "CppCompilerLib/CPPIndexBodies.h"
 #include "Inspection.h"
@@ -85,7 +86,9 @@ typedef CHashMapString<SCallOutcomeCounts>		CMapCallOutcomeCounts;
 //breaking.  Only whole statements are counted: a call that is a statement of its own, and an if whose condition is the
 //call or its !.  The bodies keep tokens, not what they resolved to, so a call is joined to the index's CPPUT_Call
 //usage in its statement (Resolve); one the index didn't resolve (a macro's body, a template's, the C library's) is
-//counted by its name and how many arguments it is given, with the others of its name.
+//counted by its name and how many arguments it is given, with the others of its name.  A virtual function's calls are
+//counted with its whole family's, the base's and every override's, under one of them (FindFamily): a caller can't
+//tell which body runs.
 class CCallOutcomes
 {
 protected:
@@ -94,6 +97,7 @@ protected:
 	CMapCallOutcomeCounts	mcCounts;
 	CArrayCallOutcomeSites	masSites;
 	CArrayCallOutcomePlaces	masPlaces;		//The index's CPPUT_Call usages, by file, line and column.
+	CArrayInt				maiFamilies;	//By symbol: the symbol its calls are counted as (FindFamily), -1 not found yet.
 
 public:
 	void					Init(CCPPIndex* pcIndex);
@@ -114,6 +118,7 @@ protected:
 	void					AddSite(const char* szName, int32 iArguments, int32 iSymbol, uint32 uiBody, uint32 uiStatement, ECallOutcome eOutcome);
 	void					AddPlaces(void);
 	int32					Resolve(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, int32 iName, const char* szName);
+	int32					FindFamily(int32 iSymbol);
 	size					FindFirstPlace(uint32 uiFile, int32 iLine, int32 iColumn);
 	static bool				IsNameOfKey(const char* szKey, const char* szName);
 	int32					FindTested(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, ECallOutcome* peOutcome, int32* piArguments);
