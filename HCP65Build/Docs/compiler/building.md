@@ -262,7 +262,19 @@ Plain|HCP65C816 build succeeded.
 ```
 
 A line for each unit as it is compiled, Libc65's and BaseLib's among them; only the units something
-uses are linked.  Without BaseLib the link fails, naming what is missing (`_CBankMallocator__Malloc.ax
+uses are linked.
+
+For the 65C64 the start up is Libc65's `Start65C64.asm`, there is no kernal (so no UserLib), and the program is an
+image loaded at `$10000`, which the [X65C64 Emulator](../ide/debugging.md#debugging-a-65c64-program) runs, printing
+what the program prints:
+
+```text
+hcp65build -target 65C64 -program Hello -I+ CommonLibraries/Libraries
+           HCP65/Libraries/Libc65/Start65C64.asm Hello.cpp
+           -lib BaseLib -dir CommonLibraries/Libraries/BaseLib @BaseLib.units
+           -image hello.bin -size 0x100000 -load 0x10000 -region 0x10000,0x110000,0x0
+X65C64Emulator Output/HCP65C64/Plain/hello.bin
+```  Without BaseLib the link fails, naming what is missing (`_CBankMallocator__Malloc.ax
 is used by stdlib.cpp but no unit defines it`).  The easiest way to get a working command line for a
 real program is to let `-show-plain` write it from a solution, with a `.units` file for each project.
 

@@ -1133,6 +1133,39 @@ void TestBuildCommandLinePlainMissing(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A 65C64 program links Libc65 as a W65C816 one does
+// (CCPPTarget65C64::GetLibc65Units): one that calls strlen builds.  The
+// 65C64 had no Libc65 units, so its programs couldn't call the C library
+// ("_strlen.a is used by Length.cpp but no unit defines it").
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildCommandLinePlainLibc65On65C64(void)
+{
+	CTestBuildCommandLine	cCommandLine;
+	CFileUtil				cFileUtil;
+	CTextFile				cFile;
+
+	cFileUtil.TouchDir(TEST_COMMAND_LINE_OUTPUT _FS_ "Length");
+	cFile.Init("#include <string.h>\n\n\nchar\tgacText[8] = \"abc\";\n\nint main(void)\n{\n\treturn (int)strlen(gacText);\n}\n");
+	AssertTrue(cFile.Write(TEST_COMMAND_LINE_OUTPUT _FS_ "Length" _FS_ "Length.cpp"));
+	cFile.Kill();
+
+	const char* aszLength[] = { "hcp65build", "-quiet", "-libc65", TEST_COMMAND_LINE_LIBC65, "-target", "65C64", "-I", TEST_COMMAND_LINE_LIBRARIES,
+								"-program", "Length", TEST_COMMAND_LINE_LIBC65 _FS_ "Start65C64.asm", TEST_COMMAND_LINE_OUTPUT _FS_ "Length" _FS_ "Length.cpp",
+								"-image", "length.bin", "-size", "0x100000", "-load", "0x10000", "-region", "0x10000,0x110000,0x0",
+								"-o", TEST_COMMAND_LINE_OUTPUT _FS_ "Length" _FS_ "Out", "-listings", TEST_COMMAND_LINE_OUTPUT _FS_ "Length" _FS_ "Listing" };
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse((int)(sizeof(aszLength) / sizeof(aszLength[0])), aszLength));
+	AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
+	AssertFalse(cCommandLine.HasLine("no unit defines it"));
+	AssertString("Plain|HCP65C64 build succeeded.", cCommandLine.GetLastLine());
+	AssertTrue(cFileUtil.Exists(TEST_COMMAND_LINE_OUTPUT _FS_ "Length" _FS_ "Out" _FS_ "length.bin"));
+	cCommandLine.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // -layouts <file>: each class the build lays out, a line each and in order,
 // as the build's target lays it out, from a plain command line and from a
 // solution.
@@ -1555,6 +1588,7 @@ void TestBuildCommandLine(void)
 	TestBuildCommandLineProfile();
 	TestBuildCommandLinePlainEntry();
 	TestBuildCommandLinePlainMissing();
+	TestBuildCommandLinePlainLibc65On65C64();
 	TestBuildCommandLinePlainCoprocessor();
 	TestBuildCommandLinePlainSeldom();
 	TestBuildCommandLineLayouts();
