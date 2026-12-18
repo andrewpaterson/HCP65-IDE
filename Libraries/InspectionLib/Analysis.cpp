@@ -54,6 +54,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SimplifyBooleanReturn.h"
 #include "NoEffectStatement.h"
 #include "SuspiciousMemset.h"
+#include "IntegerWidth.h"
 #include "UnboundedFormat.h"
 #include "TerminatorRoom.h"
 #include "AllocationSizeArithmetic.h"
@@ -230,7 +231,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[91];
+	CInspection*	apcInspections[92];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -324,7 +325,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[88] = NewMalloc<CSwappedArguments>();
 	apcInspections[89] = NewMalloc<CTautologicalAssert>();
 	apcInspections[90] = NewMalloc<CTestWithoutAssert>();
-	for (i = 0; i < 91; i++)
+	apcInspections[91] = NewMalloc<CIntegerWidth>();
+	for (i = 0; i < 92; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

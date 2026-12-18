@@ -1,5 +1,5 @@
-Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done; step 13f (its follow-ups f1-f7) done 2026-12-17; step 13g's g3 and g4 done 2026-12-17; step 10 done 2026-12-17 (21 checks); step 15 done 2026-12-17 (ParameterPrefix a Warning); step 13g's g1 done 2026-12-17; step 14 ended 2026-12-18 without a table; questions after them answered 2026-12-18 (t1-t6)
-Next: the rulings t1-t6 (2026-12-18), on the user's go: step 11 (t1), step 12 (t2), Words.cpp (t4), the plan citations (t5), char* pc (t6)
+Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done; step 13f (its follow-ups f1-f7) done 2026-12-17; step 13g's g3 and g4 done 2026-12-17; step 10 done 2026-12-17 (21 checks); step 15 done 2026-12-17 (ParameterPrefix a Warning); step 13g's g1 done 2026-12-17; step 14 ended 2026-12-18 without a table; questions after them answered 2026-12-18 (t1-t6); t6 and t4 done 2026-12-18; step 11 (t1) done 2026-12-18
+Next: step 12 (t2), then the plan citations (t5)
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -1443,6 +1443,11 @@ TestInspectionLib: code each check must flag and code like it that it must not),
       three times), TestWithoutAssert 1, CheckAfterUse, ShadowedName, IntegerDivisionToFloat, UnnecessaryCast,
       SwappedArguments and TautologicalAssert 0.  The four bugs fixed in CommonLibraries a33eebcb0.  Step 10 is done.
   11. B2's 16 bit findings in the command (CCL work; SemanticLayerPlan, once in the way, finished 2026-12-06).
+      Done 2026-12-18 (t1): ConversionOverflow, WideningArithmetic, ShiftCount and LoopCounterWidth are the type
+      checker's (and CCPPCheck::WarnInitialiser's), so the check gives what the build gives, for a target whose int is
+      narrower than the host's; the index keeps each unit's (CUnitInspections, its findings in the index) and
+      IntegerWidth (Review) reports them.  ModPlay as Release|HCP65C816: 53, the build's 54 places but a macro body's
+      (placed where it is used instead); the host solutions: none.
   12. B3, as question 2 is answered: a graph over the typed syntax tree (t2, 2026-12-18).
   13. Step 0c's checks (2026-12-17), in its order a to d: what a read of the HCP65 emulator found and the command
       didn't.  13a to 13g done 2026-12-17.
@@ -1473,11 +1478,13 @@ TestInspectionLib: code each check must flag and code like it that it must not),
       t3. Step 14: no mined table.  SupersededCall keeps its written entries; one is added by the commit that
           replaces a function.  Step 14 ends.
       t4. Words.cpp's word lists (238 DuplicatedCode findings, 13g's g1) become constant tables at file scope, each
-          added by a loop: the same words in the same order; TestLib's suites run after.
+          added by a loop: the same words in the same order; TestLib's suites run after.  Done 2026-12-18
+          (CommonLibraries c720e668), with PrintRandomWords' off-by-one (> for >=) fixed.
       t5. Every plan citation PlanReference finds (353 measured, 228 of them CleanupPlan3) is reworded to say why the
           code is as it is, by hand; PlanReference may then become a Warning.
       t6. ParameterPrefix allows pc as well as sz for a char*: pc for one char read or written through it, sz for a
-          string.  The one-char out-parameters step 15 renamed sz go back to pc.
+          string.  The one-char out-parameters step 15 renamed sz go back to pc.  Done 2026-12-18 (HCP65-IDE
+          59d93951, CommonLibraries 992c2c44, HCP65 de95a372).
 Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
 comes in as Review until it is precise enough to be a Warning.
 As plans of their own, not the command's (Step 0b S5's K6 and K7): differential testing of the compilers (Csmith,

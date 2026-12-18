@@ -45,6 +45,7 @@ void TestRedundantCondition(void);
 void TestSwappedArguments(void);
 void TestTautologicalAssert(void);
 void TestTestWithoutAssert(void);
+void TestIntegerWidth(void);
 void TestNameVariantPair(void);
 void TestDeadOption(void);
 void TestUnusedField(void);
@@ -147,6 +148,7 @@ int __cdecl main(void)
 	TestSwappedArguments();
 	TestTautologicalAssert();
 	TestTestWithoutAssert();
+	TestIntegerWidth();
 	TestNameVariantPair();
 	TestDeadOption();
 	TestUnusedField();

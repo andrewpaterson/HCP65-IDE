@@ -109,6 +109,7 @@
     <ClCompile Include="TestSwappedArguments.cpp" />
     <ClCompile Include="TestTautologicalAssert.cpp" />
     <ClCompile Include="TestTestWithoutAssert.cpp" />
+    <ClCompile Include="TestIntegerWidth.cpp" />
     <ClCompile Include="TestNameVariantPair.cpp" />
     <ClCompile Include="TestDeadOption.cpp" />
     <ClCompile Include="TestUnusedField.cpp" />

@@ -123,6 +123,9 @@
     <ClCompile Include="TestTestWithoutAssert.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestIntegerWidth.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestNameVariantPair.cpp">
       <Filter>Source</Filter>
     </ClCompile>

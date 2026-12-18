@@ -126,6 +126,8 @@
     <ClCompile Include="SwappedArguments.cpp" />
     <ClCompile Include="TautologicalAssert.cpp" />
     <ClCompile Include="TestWithoutAssert.cpp" />
+    <ClCompile Include="IntegerWidth.cpp" />
+    <ClCompile Include="UnitInspections.cpp" />
     <ClCompile Include="NameVariantPair.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -236,6 +238,8 @@
     <ClInclude Include="SwappedArguments.h" />
     <ClInclude Include="TautologicalAssert.h" />
     <ClInclude Include="TestWithoutAssert.h" />
+    <ClInclude Include="IntegerWidth.h" />
+    <ClInclude Include="UnitInspections.h" />
     <ClInclude Include="NameVariantPair.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

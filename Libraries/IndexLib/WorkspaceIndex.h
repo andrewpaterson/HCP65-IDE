@@ -206,6 +206,8 @@ protected:
 	CChars						mszDocsSite;			//The website's mkdocs.yml (SetDocsSite), empty if there is none.
 	CDocsSite					mcDocsSite;				//Its map of the pages (links between them, snippets), read by SetDocsSite.
 
+	CCPPIndexUnitChecks*		mpcUnitChecks;			//Checks of each unit as it is gathered (SetUnitChecks: the Analyse command's), NULL for none.
+
 	CWorkspaceProjectFiles		mcProjectFiles;			//Each project item's full path, in any case, to its project's index (FindProjectOfFile), in the projects' order.
 	bool						mbProjectFiles;			//They have been found since the workspace last changed (FindProjectFiles).
 
@@ -215,6 +217,7 @@ public:
 
 	void			SetConfiguration(const char* szConfiguration);
 	void			SetThreads(int iThreads);
+	void			SetUnitChecks(CCPPIndexUnitChecks* pcChecks);
 	virtual void	Reset(void);
 	char*			GetConfiguration(void);
 	const char*		GetSolutionConfiguration(size uiSolution);

@@ -327,6 +327,12 @@
     <ClCompile Include="TestWithoutAssert.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IntegerWidth.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="UnitInspections.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="NameVariantPair.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -651,6 +657,12 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="TestWithoutAssert.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IntegerWidth.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="UnitInspections.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="NameVariantPair.h">

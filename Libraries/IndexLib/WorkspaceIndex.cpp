@@ -407,6 +407,7 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 	mbGCCDirectoriesFound = false;
 	mbSystemDirectoriesMissing = false;
 	mszLibc65.Init();
+	mpcUnitChecks = NULL;
 
 	mapcProjects.Init();
 	mcHeaderCache.Init();
@@ -1584,7 +1585,8 @@ void CWorkspaceIndex::UnitIndexed(const char* szFileName, size uiIndexed, size u
 //
 // A parsed unit's expressions typed (so names like pc->Init are
 // resolved) and its names gathered into pcDest, but for those in the
-// files pcIndexed says are indexed already (NULL: all of them).
+// files pcIndexed says are indexed already (NULL: all of them), with
+// what the unit checks find (SetUnitChecks).
 //
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::GatherUnit(CParsedUnit* pcUnit, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed)
@@ -1594,7 +1596,7 @@ void CWorkspaceIndex::GatherUnit(CParsedUnit* pcUnit, CCPPIndexUnit* pcDest, CCP
 	cPass.Init();
 	cPass.SetTemplatesAsThemselves(true);
 	pcUnit->Check(&cPass, false);
-	CCPPIndex::Gather(&pcUnit->mcTokeniser, &pcUnit->mcTree, pcDest, &cPass, pcIndexed);
+	CCPPIndex::Gather(&pcUnit->mcTokeniser, &pcUnit->mcTree, pcDest, &cPass, pcIndexed, mpcUnitChecks);
 	cPass.Kill();
 }
 
@@ -2050,6 +2052,19 @@ void CWorkspaceIndex::AddGCCDefines(CConfig* pcConfig)
 void CWorkspaceIndex::SetThreads(int iThreads)
 {
 	miThreads = (iThreads > 0) ? iThreads : WORKSPACE_INDEX_THREADS;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Checks each unit is given as it is gathered, while its syntax tree and
+// its check are there (CCPPIndexUnitChecks: InspectionLib's, for the
+// Analyse command), NULL for none.  Set it before StartIndexing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::SetUnitChecks(CCPPIndexUnitChecks* pcChecks)
+{
+	mpcUnitChecks = pcChecks;
 }
 
 

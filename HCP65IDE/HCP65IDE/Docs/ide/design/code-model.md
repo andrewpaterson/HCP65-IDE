@@ -156,7 +156,7 @@ includes it and the index is the same on any number of threads, run after run, a
 
 <!-- tests TestCppIndexSuppressions TestCppIndexThreadMarks TestCppIndexThreadResumes TestCppIndexBodies -->
 
-The index also keeps three things for the checks ([Analysis](analysis.md)), merged with the rest of a unit and
+The index also keeps four things for the checks ([Analysis](analysis.md)), merged with the rest of a unit and
 forgotten with its file, so the edits thread keeps them current.  Each `//noinspection` comment
 ([`SCPPIndexSuppression`], [`CCPPIndex::GatherSuppressions`]) applies to the outermost declaration or statement whose
 first token is the next after it: the comments between and the blank lines don't matter, and one at the end of a line
@@ -172,6 +172,10 @@ mark, [`THREAD_RESUMES`], is kept as the others are `#!case TestCppIndexThreadRe
 Each function body ([`CCPPIndexBodies`]) is kept as its tokens, its locals (parameters and variables written alone)
 and literals marked, with its blocks' statements, those that only declare marked, for DuplicatedCode; a body is merged
 once `#!case TestCppIndexBodies`.
+What the checks that need a unit's syntax tree or its semantic pass found in it, made as the unit is gathered, while
+they are there ([`CCPPIndexUnitChecks`], InspectionLib's [`CUnitInspections`], given by
+[`CWorkspaceIndex::SetUnitChecks`]), is kept as findings, each named by its check ([`SCPPIndexFinding`],
+[`CCPPIndexUnit::AddFinding`]), once a place and check.
 
 ## The semantic pass
 

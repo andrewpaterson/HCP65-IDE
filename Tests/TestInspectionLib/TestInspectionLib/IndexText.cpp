@@ -7,6 +7,7 @@
 #include "CppCompilerLib/CPPSemanticPass.h"
 #include "CppCompilerLib/TranslationUnit.h"
 #include "TestLib/Assert.h"
+#include "InspectionLib/UnitInspections.h"
 #include "IndexText.h"
 
 
@@ -18,7 +19,7 @@
 // them.
 //
 //////////////////////////////////////////////////////////////////////////
-void IndexText(CCPPIndex* pcIndex, const char* szFileName, const char* szSource)
+void IndexText(CCPPIndex* pcIndex, const char* szFileName, const char* szSource, CCPPTarget* pcTarget)
 {
 	CCPPSemanticPass	cPass;
 	CTranslationUnit	cFile;
@@ -40,8 +41,8 @@ void IndexText(CCPPIndex* pcIndex, const char* szFileName, const char* szSource)
 	cParser.Kill();
 
 	cPass.Init();
-	cPass.Check(&cTree);
-	pcIndex->AddUnit(&cTokeniser, &cTree, &cPass);
+	cPass.Check(&cTree, pcTarget);
+	pcIndex->AddUnit(&cTokeniser, &cTree, &cPass, GetUnitInspections());
 	cPass.Kill();
 
 	cTree.Kill();
@@ -57,6 +58,7 @@ void IndexText(CCPPIndex* pcIndex, const char* szFileName, const char* szSource)
 void CIndexedText::Init(const char* szRoot, const char* szOnly)
 {
 	mcIndex.Init();
+	mpcTarget = NULL;
 	mcAnalysis.Init(&mcIndex, szRoot);
 	mcAnalysis.AddInspections(szOnly);
 }
@@ -84,7 +86,7 @@ void CIndexedText::Add(const char* szFileName, const char* szSource)
 
 	szName.Init(szFileName);
 	cFileUtil.FixSeparators(&szName);
-	IndexText(&mcIndex, szName.Text(), szSource);
+	IndexText(&mcIndex, szName.Text(), szSource, mpcTarget);
 	szName.Kill();
 }
 
@@ -107,7 +109,7 @@ void CIndexedText::AddWritten(const char* szFileName, const char* szSource)
 	cFile.Init(szSource);
 	AssertTrue(cFile.Write(szName.Text()));
 	cFile.Kill();
-	IndexText(&mcIndex, szName.Text(), szSource);
+	IndexText(&mcIndex, szName.Text(), szSource, mpcTarget);
 	szName.Kill();
 }
 

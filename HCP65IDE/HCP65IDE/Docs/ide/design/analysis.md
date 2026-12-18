@@ -93,6 +93,8 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CUnboundedFormat`], [`CTerminatorRoom`], [`CAllocationSizeArithmetic`], [`CSizeofPointer`] | Unsafe buffers: a write with no bound, no room for a terminator, a size that may wrap, a pointer's sizeof. |
 | [`CStubBody`], [`CShadowedName`], [`CCheckAfterUse`], [`CIntegerDivisionToFloat`], [`CUnnecessaryCast`], [`CRedundantCondition`], [`CSwappedArguments`] | A placeholder body, a name hiding another, a NULL test after a use, an integer division put in a float, a cast that does nothing, a condition already known, arguments swapped. |
 | [`CTautologicalAssert`], [`CTestWithoutAssert`] | A test's assert that can't fail; a test that asserts nothing. |
+| [`CUnitInspections`] | The checks made on each unit as the index gathers it, while its syntax tree and its semantic pass are there: their findings are kept in the index for their check to report. |
+| [`CIntegerWidth`] | The compiler's 16 bit warnings, as a 65 configuration's check gives them. |
 | [`CSharedPool`] | A thread object waited for from two threads. |
 | [`CLockConsistency`] | A field used on two threads with no lock held at both. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
@@ -1699,6 +1701,31 @@ statement, ShadowedName gave 168 (`#!text x * fInv;` read as `#!text T* p;`); be
 was read, CheckAfterUse gave 104; before arguments had to be one object's and house-named, SwappedArguments gave 17
 (MD5's rotated `#!text a, b, c, d`). Review.
 
+## IntegerWidth
+
+The compiler warns of what is right where an int is 32 bits and wrong with the W65C816's 16 bit one: a constant that
+doesn't fit, arithmetic widened after it may have wrapped, a shift by the width or more, a loop counter narrower than
+its bound, a comparison always true or false ([`CCPPWarnings`]).  A build gave them all; the IDE's check, as you type,
+and the Analyse command gave only the comparison, because the others were the front end's, which writes the IR, and the
+check never writes IR (AnalysisPlan.txt step 11).  They are the type checker's now ([`CCPP65TypeChecker`], and
+[`CCPPCheck::WarnInitialiser`] for an initialiser or a return), so the build and the check give the same, and only for
+a target whose int is narrower than the host's ([`CCPPWarnings::IsChecked`]): an HCP65 configuration, since the
+command checks the chosen configuration only (question 6; the compiler's
+[diagnostics](../../compiler/reference/diagnostics.md) page has the test).  A product made narrow
+and converted wide (NarrowMultiply) stays the build's: it needs the optimiser's value ranges (ruled 2026-12-18, t1).
+
+The index keeps no unit's check, so the warnings are taken as each unit is gathered ([`CIntegerWidth::CheckUnit`], one
+of [`CUnitInspections`]) and kept as its findings; [`CIntegerWidth`] reports them, with the compiler's wording, as
+Review.  One made in a macro's body is placed where the macro was used, as the compiler's "at" says, so a header's
+macro is reported in each unit that uses it, not skipped with the header the first unit indexed.
+
+Measured 2026-12-18, `hcp65index -analyse -config "Release|HCP65C816"` over HCP65ModPlay.sln (Release x64): 53, the
+same places as the 54 warnings `hcp65build` prints for that build but one, a macro's body in VirtualTexture.h the
+build names both there and where it was used.  43 are loop counters (an `int` counted up to a 32 bit `size`, as
+`#!text NumElements` returns), 10 products widened (MOD_NOTE_SIZE times a count).  Each is true of 16 bit
+code; whether a count ever passes 32,767 is the reader's to say, so it stays Review.  The IDE's and the emulator's
+solutions in their host configurations: none.
+
 ## On a change's lines
 
 CommonLibraries' `ExistingFacilitiesPlan.txt` step 5: the findings a change must answer, a handful, not the thousands
@@ -1740,7 +1767,7 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
 
 - IncludeHygiene's other half (a thing reached through another header's #include, IWYU's "include what you use") isn't
   reported, as Optimise #includes doesn't add those #includes.  The 743 unused #includes it finds aren't removed.
-- Steps 11 and 12 (the 16 bit warnings, the checks within a function): AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
+- Step 12 (the checks within a function): AnalysisPlan.txt's "Order of work".  DeadStore waits with them (B3).
 - NamingConvention's table is read from the code and waits on the user's word before it can be a Warning; HouseCalls
   waits on it to be one.
 - The thread checks: a lock held by a caller isn't seen in its callee (the locks are a function's own); order is taken

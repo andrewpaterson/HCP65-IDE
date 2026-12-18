@@ -39,6 +39,7 @@ along with Codaphela HCP65Index.  If not, see <http://www.gnu.org/licenses/>.
 #include "GitLib/GitRepositories.h"
 #include "InspectionLib/Analysis.h"
 #include "InspectionLib/ChangedLines.h"
+#include "InspectionLib/UnitInspections.h"
 
 
 #define HCP65_INDEX_EXIT_OK			0
@@ -661,6 +662,7 @@ static int AnalyseSolutions(SIndexingOptions* psOptions, const char* szChanged, 
 		cIndex.SetProgress(szFolder.Text(), psOptions->bProgress);
 		cIndex.SetDumps(NULL, NULL);
 		cIndex.SetThreads(psOptions->iThreads);
+		cIndex.SetUnitChecks(GetUnitInspections());
 		if (cIndex.IsMissingSystemDirectories())
 		{
 			fprintf(stderr, "hcp65index: warning: some of the compiler's own headers aren't on this machine.\n");

@@ -32,6 +32,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CppParser.h"
 #include "WindowLib/NameRow.h"
 #include "InspectionLib/Analysis.h"
+#include "InspectionLib/UnitInspections.h"
 #include "IDETemplateVariables.h"
 #include "IDECodeModel.h"
 #include "IDEText.h"
@@ -173,6 +174,7 @@ bool KeepIDERefusal(CChars* pszProblem, const char* szWhyNot, const char* szFile
 void CIDECodeModel::Init(CBuildWorkspace* pcWorkspace)
 {
 	CWorkspaceIndex::Init(pcWorkspace);
+	SetUnitChecks(GetUnitInspections());	//For the Analyse command, which reads the index.
 
 	mbEdits = false;
 	mapsEdited.Init();

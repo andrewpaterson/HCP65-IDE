@@ -4,7 +4,10 @@
 #include "InspectionLib/Analysis.h"
 
 
-void IndexText(CCPPIndex* pcIndex, const char* szFileName, const char* szSource);
+class CCPPTarget;
+
+
+void IndexText(CCPPIndex* pcIndex, const char* szFileName, const char* szSource, CCPPTarget* pcTarget = NULL);
 void PrintAnalysis(CAnalysis* pcAnalysis, CChars* pszDest);
 void PortableFindingFiles(CChars* psz);
 
@@ -17,6 +20,7 @@ class CIndexedText
 public:
 	CCPPIndex		mcIndex;
 	CAnalysis		mcAnalysis;
+	CCPPTarget*		mpcTarget;		//What the files are checked for: NULL for the host.
 
 	void	Init(const char* szRoot = NULL, const char* szOnly = "UnusedStaticFunction");
 	void	Kill(void);
