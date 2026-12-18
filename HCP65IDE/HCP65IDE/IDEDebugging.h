@@ -101,6 +101,9 @@ protected:
 	CArrayChars					maszImageCardPaths;	//OS3.SYS moved), and each one's file on the card, "" if not checked.
 	int64						miDebugScriptTime;	//When the debugger was last seen not running, for a scripted break.
 	int64						miDebugScriptWait;	//When a scripted wait started, 0 if none is.
+	int64						miDebugStepTime;	//When the script's step at its head became so, and how many steps
+	size						muiDebugStepsLeft;	//were left then; the step is said to be waiting once, when it has
+	bool						mbDebugStepSaid;	//waited IDE_DEBUG_STEP_TOO_LONG.
 	bool						mbLineTablesDue;	//The line tables are to be read when the session ends: they were
 	size						muiLineTableReads;	//asked for while it was live (ReadLineTables).  Reads, for checking.
 	bool						mbSessionSeen;		//Debugging when it was last polled (CheckSession).
@@ -154,6 +157,7 @@ public:
 protected:
 	void				CheckSession(void);
 	void				RunDebugScript(void);
+	void				SayDebugStepWaiting(void);
 	void				RunPostedCommand(void);
 	bool				ChooseEmulator(bool bLaunch);
 	void				ChooseRunDirectory(CRunConfiguration* pcRun, CChars* pszDirectory, CChars* pszArguments);

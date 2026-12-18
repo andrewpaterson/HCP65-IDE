@@ -151,6 +151,12 @@ emulator also held the lane's card open, so the debugging checks after it found 
 emulators, never attached to, never closed either.  The IDE now starts its emulator to end with it
 ([`CProcess::SetEndsWithThis`]), however it ends; `IDEImages.py` runs its IDEs with `RunLimited` too.
 
+A stopped IDE's output is only what it had flushed, and the scripted waits (`stopped`, `ended`, `built`) print
+nothing, so on 18 December 2026 debug-data-tip timed out among twelve lanes with no output at all and passed in
+the next three runs.  A step of `HCP65_IDE_DEBUG` that has waited two minutes says so, once, flushed:
+`Script: still waiting at <step> after 120 s.` ([`CIDEDebugging::SayDebugStepWaiting`]), so the next run that
+hangs shows where.
+
 On 6 December 2026 (712 checks, Release x64, with other sessions' runs on the machine), one after another took
 602–712 s and twelve at once about 170 s (sixteen no faster), with the same verdicts in the same order.  The IDEs
 index with threads of their own, so the checks' summed time grows as more run at once (465 s alone, about 1,800 s

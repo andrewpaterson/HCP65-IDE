@@ -38,6 +38,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 #define IDE_DEBUG_POLL				20		//Milliseconds between looks at the debugger while debugging.
 #define IDE_DEBUG_SCRIPT_BREAK		300		//Milliseconds a scripted break lets it run first.
+#define IDE_DEBUG_STEP_TOO_LONG		120000	//Milliseconds a script's step waits before it says so (the checks stop a run at 300 s).
 
 
 //The Debug menu's items, as Visual Studio has them.
@@ -85,6 +86,9 @@ void CIDEDebugging::Init(CIDEContent* pcContent)
 	maszImageCardPaths.Init();
 	miDebugScriptTime = 0;
 	miDebugScriptWait = 0;
+	miDebugStepTime = 0;
+	muiDebugStepsLeft = 0;
+	mbDebugStepSaid = false;
 	mbLineTablesDue = false;
 	muiLineTableReads = 0;
 	mbSessionSeen = false;
@@ -123,6 +127,9 @@ void CIDEDebugging::Class(void)
 	U_Unknown(CArrayChars, maszImageCardPaths);
 	U_Int64(miDebugScriptTime);
 	U_Int64(miDebugScriptWait);
+	U_Int64(miDebugStepTime);
+	U_Size(muiDebugStepsLeft);
+	U_Bool(mbDebugStepSaid);
 	U_Bool(mbLineTablesDue);
 	U_Size(muiLineTableReads);
 	U_Bool(mbSessionSeen);
@@ -1567,6 +1574,8 @@ void CIDEDebugging::RunDebugScript(void)
 	char*					szCommand;
 	bool					bDone;
 
+	SayDebugStepWaiting();
+
 	//The IDE's command posted is run first: the steps after it wait for it, as ticks go on while the posted calls
 	//wait (a frame being dragged); and for a poll after it, as when it was run from the poll, so what it started
 	//(indexing its edit, completion) has the poll's time before the next step.
@@ -1619,6 +1628,37 @@ void CIDEDebugging::RunDebugScript(void)
 	if (bDone)
 	{
 		maszDebugScript.Remove((size)0);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A step that has waited IDE_DEBUG_STEP_TOO_LONG says so, once, and at
+// once (a run stopped at the checks' time limit keeps only what was
+// flushed): a check that hangs then says which step it hung in.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugging::SayDebugStepWaiting(void)
+{
+	int64	iNow;
+
+	if (maszDebugScript.NumElements() == 0)
+	{
+		return;
+	}
+	iNow = GetDebugTickCount();
+	if ((maszDebugScript.NumElements() != muiDebugStepsLeft) || (miDebugStepTime == 0))
+	{
+		muiDebugStepsLeft = maszDebugScript.NumElements();
+		miDebugStepTime = iNow;
+		mbDebugStepSaid = false;
+	}
+	else if (!mbDebugStepSaid && (iNow - miDebugStepTime >= IDE_DEBUG_STEP_TOO_LONG))
+	{
+		printf("Script: still waiting at %s after %d s.\n", mszPostedCommand.Empty() ? maszDebugScript.GetText(0) : mszPostedCommand.Text(), (int)((iNow - miDebugStepTime) / 1000));
+		fflush(stdout);
+		mbDebugStepSaid = true;
 	}
 }
 
