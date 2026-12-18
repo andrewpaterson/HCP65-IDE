@@ -26,6 +26,10 @@ Rulings (the user, 2026-12-18)
   one is wanted, is what to build it from (the centre class's symbol key and the ring budgets), so it stays current.
   DiagramPlan.txt's design constraints hold here: the model made for this explorer from the start, one importance
   function, styles by meaning, tests by properties, 64 units an em, classes named by their symbol keys.
+  The site uses the explorer's choices too: every library class's page has the diagram around it
+  (HCP65/Website/DocsPlan.txt J3).  So the importance function (classes and methods) and the choice of what a
+  diagram shows (rings, budgets, folding) are IndexLib's, beside the index, not the IDE's: hcp65index builds the
+  class pages' diagrams with the same code.  Only the interaction (clicks, history, sliding) is the IDE's.
 
 
 0. Measurements
@@ -52,7 +56,8 @@ Rulings (the user, 2026-12-18)
 ----------------------------
   Ring 0: every member.  Ring 1: the name and the members linking it to the centre (CLabel's mpSpriteMap), or the
   name alone when space is short.  Ring 2: step 0's important classes as name boxes.  The rest folded into boxes
-  ("+12 more", "CObject: 400 derived"); hubs as one folded line ("uses CChars, CArrayTemplate ...").
+  ("+12 more", "CObject: 400 derived"); hubs as one folded line ("uses CChars, CArrayTemplate ...").  The choice
+  is IndexLib's (above), so the class pages' diagrams are built by it before the explorer is (DocsPlan.txt J3).
 
 3. The cross layout
 -------------------
@@ -73,4 +78,5 @@ Open questions
 --------------
   Where it lives (an editor tab, the preview beside the editor, a tool window) and whether it follows the caret.
   Which relations count: calls between classes, template arguments, friends.
-  Test classes in or out; the scope (the open solution, or every repository).
+  Test classes in or out (DocsPlan.txt J leaves them off the site); the scope (the open solution, or every
+  repository).
