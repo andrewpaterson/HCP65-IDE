@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""Measures the class explorer's rings and scores measures of importance (HCP65IDE/HCP65IDE/ClassExplorerPlan.txt
+steps 0b and 0c):
+
+    HCP65-IDE/build/HCP65IDERelease/hcp65index -relations -root . <the site's five solutions> > relations.txt
+    python3 "HCP65-IDE/reports/Class explorer measurements/rings.py" relations.txt <report.md> [<handcheck.md>]
+
+Run from the folder holding the checkouts.  relations.txt is hcp65index -relations' output: its classes (key, file,
+line, whether a test's) and the links between them (from, to, kind, places).  Tests' classes are left out.
+
+0b, the rings: a class's ring 1 is every class linked to it either way, by any kind; its ring 2 the classes linked
+to ring 1 that aren't in it (nor the centre).  Their sizes are given over every class (median, 90th percentile, the
+largest), by every kind of link and by the structural kinds only (all but "uses"), and the hubs: the classes most
+others link to.
+
+0c, the measures: each picks a centre's ring 2 classes, the best k of them, k in BUDGETS:
+  fan-in       how many classes link to it (the whole graph's: the same for every centre)
+  files        how many of the repositories' .h and .cpp files name it
+  pagerank     PageRank over the links, from user to used (how much else depends on it, through anything)
+  shared       how many of the centre's ring 1 classes link to it
+  specificity  shared, over how many classes it is linked to: linked to the centre's neighbours but few others
+  adamic-adar  each ring 1 class linking to it counts 1 / log(its links): a link through a hub says less
+  folder       a control: 1 if it is in the centre's folder, else 0 (do the others only find the centre's folder?)
+  random       the base: ring 2 in a random order (the mean of RANDOM_RUNS)
+and each pick is scored by co-change: whether a commit changed both the centre's files and the pick's (its header and
+the .cpp of the same name beside it), commits changing more than MOST_FILES files (sweeps, renames) left out.  A pick
+defined in the centre's own file is left out of ring 2: it would co-change always.  Only centres whose ring 2 is
+larger than k are scored at k, or every measure would pick the same classes.  The last table scores ring 2 without
+the centre's folder: what a measure finds beyond it.
+
+With <handcheck.md>, step 0d's sheet: for each of HANDCHECK's classes, its ring 1 and each measure's ring 2 picks at
+the budget HANDCHECK_BUDGET, for the user to mark the ones wanted.
+"""
+import collections
+import math
+import os
+import random
+import re
+import subprocess
+import sys
+
+REPOSITORIES = ['CommonLibraries', 'HCP65', 'HCP65-IDE', 'LogiCim', 'HCP65-Sculpt']
+BUDGETS = [3, 5, 8, 12]
+MOST_FILES = 20
+RANDOM_RUNS = 20
+SEED = 20261218
+STRUCTURAL = {'base', 'value', 'pointer', 'contains'}
+MEASURES = ['fan-in', 'files', 'pagerank', 'shared', 'specificity', 'adamic-adar', 'folder', 'random']
+HUB = 50                # a class this many link to is a hub (0b: ring 2 not reached through hubs)
+HANDCHECK = ['CSpriteMap', 'CImage', 'CTrueTypeFont', 'CGraphLayout', 'CRichFlowchart', 'CTextArea', 'CCPPIndex',
+             'CWorkspaceIndex', 'CIDECodeModel', 'CBuildWorkspace', 'CMarkdownDocument', 'CW65C816']
+HANDCHECK_BUDGET = 8
+NAME = re.compile(r'[A-Za-z_]\w*')
+
+
+class Graph:
+    """The classes and their links, tests' left out."""
+
+    def __init__(self):
+        self.files = {}                                  # class -> its file, relative to the checkouts' folder
+        self.out = collections.defaultdict(dict)         # class -> {class it links to: {kind: places}}
+        self.into = collections.defaultdict(dict)        # class -> {class linking to it: {kind: places}}
+
+    def neighbours(self, name, kinds=None):
+        """Every class linked to name either way, by one of kinds (any if None)."""
+        found = set()
+        for links in (self.out.get(name, {}), self.into.get(name, {})):
+            for other, by in links.items():
+                if kinds is None or kinds & set(by):
+                    found.add(other)
+        return found
+
+
+def read_relations(lines):
+    """The graph of hcp65index -relations' lines."""
+    graph = Graph()
+    tests = set()
+    links = []
+    for line in lines:
+        fields = line.rstrip('\n').split('\t')
+        if fields[0] == 'class' and len(fields) == 5:
+            if fields[4] == '1':
+                tests.add(fields[1])
+            else:
+                graph.files[fields[1]] = fields[2]
+        elif fields[0] == 'link' and len(fields) == 5:
+            links.append((fields[1], fields[2], fields[3], int(fields[4])))
+    for source, target, kind, places in links:
+        if source in graph.files and target in graph.files:
+            graph.out[source].setdefault(target, {})[kind] = places
+            graph.into[target].setdefault(source, {})[kind] = places
+    return graph
+
+
+def rings(graph, centre, kinds=None, hubs=frozenset()):
+    """The centre's ring 1 and ring 2, ring 2 not reached through hubs."""
+    first = graph.neighbours(centre, kinds)
+    second = set()
+    for name in first - hubs:
+        second |= graph.neighbours(name, kinds)
+    second -= first
+    second.discard(centre)
+    return first, second
+
+
+def percentile(values, fraction):
+    ordered = sorted(values)
+    return ordered[min(len(ordered) - 1, int(fraction * len(ordered)))] if ordered else 0
+
+
+def pagerank(graph, damping=0.85, rounds=50):
+    """PageRank from user to used, a class linking to none spreading its rank over all."""
+    names = list(graph.files)
+    rank = {name: 1.0 / len(names) for name in names}
+    for _ in range(rounds):
+        spread = sum(rank[name] for name in names if not graph.out.get(name)) / len(names)
+        new = {name: (1 - damping) / len(names) + damping * spread for name in names}
+        for name in names:
+            targets = graph.out.get(name)
+            if targets:
+                share = damping * rank[name] / len(targets)
+                for target in targets:
+                    new[target] += share
+        rank = new
+    return rank
+
+
+def files_naming(root, names):
+    """How many tracked .h and .cpp files of the repositories name each class."""
+    counts = collections.Counter()
+    for repository in REPOSITORIES:
+        listed = subprocess.run(['git', '-C', os.path.join(root, repository), 'ls-files', '*.h', '*.cpp'],
+                                capture_output=True, text=True, check=True).stdout.split('\n')
+        for path in filter(None, listed):
+            try:
+                with open(os.path.join(root, repository, path), encoding='latin-1') as file:
+                    found = set(NAME.findall(file.read())) & names
+            except OSError:
+                continue
+            counts.update(found)
+    return counts
+
+
+def class_files(root, graph):
+    """Each class's files: its own and the .cpp of the same name beside a header."""
+    files = {}
+    for name, path in graph.files.items():
+        own = [path]
+        stem, extension = os.path.splitext(path)
+        if extension == '.h' and os.path.exists(os.path.join(root, stem + '.cpp')):
+            own.append(stem + '.cpp')
+        files[name] = own
+    return files
+
+
+def read_commits(root):
+    """Each commit's files, relative to the checkouts' folder, commits of more than MOST_FILES left out."""
+    commits = []
+    for repository in REPOSITORIES:
+        log = subprocess.run(['git', '-C', os.path.join(root, repository), 'log', '--no-merges', '--name-only',
+                              '--format=format:@commit'], capture_output=True, text=True, check=True).stdout
+        for block in log.split('@commit')[1:]:
+            changed = [repository + '/' + line for line in block.split('\n') if line]
+            if 0 < len(changed) <= MOST_FILES:
+                commits.append(changed)
+    return commits
+
+
+def commits_of(commits, files):
+    """Each class's commits, as a set of commit numbers."""
+    by_file = collections.defaultdict(set)
+    for number, changed in enumerate(commits):
+        for path in changed:
+            by_file[path].add(number)
+    return {name: set().union(*(by_file.get(path, set()) for path in own)) for name, own in files.items()}
+
+
+def measure_scores(graph, centre, first, second, globals_):
+    """Each measure's score of each ring 2 class (higher is more important)."""
+    degree = {name: len(graph.neighbours(name)) for name in second | first}
+    shared = {name: len(graph.neighbours(name) & first) for name in second}
+    scores = {
+        'fan-in': {name: len(graph.into.get(name, {})) for name in second},
+        'files': {name: globals_['files'].get(name, 0) for name in second},
+        'pagerank': {name: globals_['pagerank'][name] for name in second},
+        'shared': shared,
+        'specificity': {name: shared[name] / max(1, degree[name]) for name in second},
+        'adamic-adar': {name: sum(1 / math.log(max(2, degree[via])) for via in graph.neighbours(name) & first)
+                        for name in second},
+        'folder': {name: int(os.path.dirname(graph.files[name]) == os.path.dirname(graph.files[centre]))
+                   for name in second},
+    }
+    return scores
+
+
+def pick(scores, k):
+    """The k best, ties broken by name so that runs agree."""
+    return [name for name, _ in sorted(scores.items(), key=lambda item: (-item[1], item[0]))[:k]]
+
+
+def score_measures(graph, commits_by_class, globals_, kinds=None, other_folders=False):
+    """For each budget, each measure's share of picks that co-changed with their centre, and how many centres; with
+    other_folders, ring 2 without the classes in the centre's folder."""
+    generator = random.Random(SEED)
+    hits = {k: collections.Counter() for k in BUDGETS}
+    picks = {k: collections.Counter() for k in BUDGETS}
+    centres = collections.Counter()
+    for centre in sorted(graph.files):
+        first, second = rings(graph, centre, kinds)
+        second = {name for name in second if graph.files[name] != graph.files[centre]}
+        if other_folders:
+            folder = os.path.dirname(graph.files[centre])
+            second = {name for name in second if os.path.dirname(graph.files[name]) != folder}
+        own = commits_by_class[centre]
+        if not own:
+            continue
+        scores = measure_scores(graph, centre, first, second, globals_)
+        together = {name: bool(own & commits_by_class[name]) for name in second}
+        for k in BUDGETS:
+            if len(second) <= k:
+                continue
+            centres[k] += 1
+            for measure, by in scores.items():
+                chosen = pick(by, k)
+                hits[k][measure] += sum(together[name] for name in chosen)
+                picks[k][measure] += len(chosen)
+            ordered = sorted(second)
+            for _ in range(RANDOM_RUNS):
+                chosen = generator.sample(ordered, k)
+                hits[k]['random'] += sum(together[name] for name in chosen) / RANDOM_RUNS
+            picks[k]['random'] += k
+    return {k: {measure: hits[k][measure] / picks[k][measure] if picks[k][measure] else 0 for measure in MEASURES}
+            for k in BUDGETS}, centres
+
+
+def ring_report(graph, kinds, title, hubs=frozenset()):
+    """0b's table for one set of kinds."""
+    firsts = []
+    seconds = []
+    for centre in graph.files:
+        first, second = rings(graph, centre, kinds, hubs)
+        firsts.append((len(first), centre))
+        seconds.append((len(second), centre))
+    lines = [f'### {title}', '', '| | median | 90th percentile | largest |', '|---|---|---|---|']
+    for name, values in (('ring 1', firsts), ('ring 2', seconds)):
+        sizes = [size for size, _ in values]
+        worst = ', '.join(f'{centre} {size}' for size, centre in sorted(values, reverse=True)[:5])
+        lines.append(f'| {name} | {percentile(sizes, 0.5)} | {percentile(sizes, 0.9)} | {worst} |')
+    lines.append('')
+    return lines
+
+
+def kind_report(graph):
+    """Ring 1's size by kind, both ways: the median and 90th percentile over the classes having any."""
+    lines = ['### Ring 1 by kind', '', '| kind | classes having one | median | 90th percentile | largest |',
+             '|---|---|---|---|---|']
+    for kind in ['base', 'value', 'pointer', 'contains', 'uses']:
+        sizes = []
+        for centre in graph.files:
+            size = len(graph.neighbours(centre, {kind}))
+            if size:
+                sizes.append((size, centre))
+        values = [size for size, _ in sizes]
+        worst = ', '.join(f'{centre} {size}' for size, centre in sorted(sizes, reverse=True)[:3])
+        lines.append(f'| {kind} | {len(values)} | {percentile(values, 0.5)} | {percentile(values, 0.9)} | {worst} |')
+    lines.append('')
+    return lines
+
+
+def hub_report(graph):
+    lines = ['### Hubs (the most classes linking to them)', '']
+    hubs = sorted(graph.files, key=lambda name: (-len(graph.into.get(name, {})), name))[:20]
+    lines.append(', '.join(f'{name} {len(graph.into.get(name, {}))}' for name in hubs))
+    lines.append('')
+    return lines
+
+
+def measure_report(results, centres, title):
+    lines = [f'### {title}', '', '| measure | ' + ' | '.join(f'k={k} ({centres[k]} centres)' for k in BUDGETS) + ' |',
+             '|---|' + '---|' * len(BUDGETS)]
+    for measure in MEASURES:
+        lines.append(f'| {measure} | ' + ' | '.join(f'{results[k][measure]:.1%}' for k in BUDGETS) + ' |')
+    lines.append('')
+    return lines
+
+
+def handcheck_sheet(graph, globals_):
+    lines = ['# Class explorer: the hand check (ClassExplorerPlan.txt 0d)', '',
+             f'For each class: its ring 1, then each measure\'s best {HANDCHECK_BUDGET} of its ring 2.  Mark the ring 2 '
+             'classes you would want to see around it.', '']
+    for centre in HANDCHECK:
+        if centre not in graph.files:
+            lines += [f'## {centre}', '', '(not one of the classes)', '']
+            continue
+        first, second = rings(graph, centre)
+        second = {name for name in second if graph.files[name] != graph.files[centre]}
+        scores = measure_scores(graph, centre, first, second, globals_)
+        lines += [f'## {centre}', '', f'`{graph.files[centre]}`; ring 1 ({len(first)}): ' + ', '.join(sorted(first)),
+                  '', f'Ring 2: {len(second)} classes.', '']
+        for measure in MEASURES[:-1]:
+            lines.append(f'- {measure}: ' + ', '.join(pick(scores[measure], HANDCHECK_BUDGET)))
+        lines.append('')
+    return lines
+
+
+def main(arguments):
+    if len(arguments) not in (2, 3):
+        print(__doc__)
+        return 2
+    root = os.getcwd()
+    with open(arguments[0], encoding='utf-8') as file:
+        graph = read_relations(file)
+    globals_ = {'files': files_naming(root, set(graph.files)), 'pagerank': pagerank(graph)}
+    commits = read_commits(root)
+    commits_by_class = commits_of(commits, class_files(root, graph))
+    links = sum(len(targets) for targets in graph.out.values())
+    lines = ['# Class explorer measurements (ClassExplorerPlan.txt 0b, 0c)', '',
+             f'{len(graph.files)} classes, {links} linked pairs (tests\' left out); {len(commits)} commits of at most '
+             f'{MOST_FILES} files.', '', '## 0b: the rings', '']
+    lines += ring_report(graph, None, 'Every kind of link')
+    lines += ring_report(graph, STRUCTURAL, 'Structural links only (no "uses")')
+    hubs = frozenset(name for name in graph.files if len(graph.into.get(name, {})) >= HUB)
+    lines += ring_report(graph, None, f'Every kind, ring 2 not reached through the {len(hubs)} hubs ({HUB} or more '
+                         'classes link to each)', hubs)
+    lines += ring_report(graph, STRUCTURAL, 'Structural only, not through hubs', hubs)
+    lines += kind_report(graph)
+    lines += hub_report(graph)
+    lines += ['## 0c: the measures, by the share of their picks that changed in a commit with the centre', '']
+    results, centres = score_measures(graph, commits_by_class, globals_)
+    lines += measure_report(results, centres, 'Rings by every kind of link')
+    results, centres = score_measures(graph, commits_by_class, globals_, STRUCTURAL)
+    lines += measure_report(results, centres, 'Rings by structural links only')
+    results, centres = score_measures(graph, commits_by_class, globals_, None, True)
+    lines += measure_report(results, centres, 'Every kind, ring 2 outside the centre\'s folder only (folder is '
+                            'then the order of the names)')
+    with open(arguments[1], 'w', encoding='utf-8') as file:
+        file.write('\n'.join(lines))
+    if len(arguments) == 3:
+        with open(arguments[2], 'w', encoding='utf-8') as file:
+            file.write('\n'.join(handcheck_sheet(graph, globals_)))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

@@ -1,5 +1,7 @@
-Status: in progress 2026-12-18 — step 0 being built (stage 2 of DiagramPlan.txt's order); 0a built
-Next: 0b and 0c, the measurements' script
+Status: in progress 2026-12-18 — step 0 being built (stage 2 of DiagramPlan.txt's order); 0a to 0c built
+Next: step 1 waits for 0d and 0e; DiagramPlan.txt's stages 3 to 5 go on meanwhile
+Waiting on the user: 0d, the hand check (reports/Class explorer measurements/handcheck.md), and 0e, the measure
+  and ring 2's budget (the numbers under 0c)
 
 The class explorer: a navigable local class diagram (plan, 2026-12-18)
 =======================================================================
@@ -51,7 +53,28 @@ Rulings (the user, 2026-12-18)
       the centre's neighbours but few others, centrality over the class graph) each pick ring 2 for every class;
       each is scored by how many of its picks changed in the same commits as the centre (git log; large
       mechanical commits, renames and sweeps, left out).
+      Built 2026-12-18: reports/Class explorer measurements (rings.py, test_rings.py; its report.md has every
+      table).  Over the 3,851 classes that aren't tests', 9,246 commits of at most 20 files:
+        Ring 1, every kind: median 4, 90th percentile 16; ring 2: median 192, 90th percentile 1,268.  Structural
+        links only (no uses): ring 1 median 3, 90% 9; ring 2 median 31, 90% 555.  Ring 2 explodes through the hubs:
+        not reached through the 48 classes 50 or more link to, ring 2 is median 30, 90% 109 (structural: 13, 53).
+        The hubs: CChars 1,053, CArrayTemplate 529, Ptr 517, CArrayTemplatePtr 258, CObjectReader 244, CArrayChars
+        242, CObjectWriter 242, CCPPSyntax 189, CObject 187, CArrayInt 174.
+        The measures, by the share of their best k of ring 2 that changed in a commit with the centre (every kind;
+        k = 3, 5, 8, 12): fan-in 2.5-5.3%, files naming it 3.2-5.4%, PageRank 2.5-4.5%; shared neighbours
+        25.7-20.1%, specificity 20.3-16.3%, Adamic-Adar 27.6-22.4%; random 9.6-7.7%.  The control "in the centre's
+        folder" scores as Adamic-Adar does (27.0-22.7%), so most co-change is within a folder; scoring only ring 2
+        outside the centre's folder: Adamic-Adar 4.2-2.8%, shared 3.7-2.3%, random 1.6-1.1%, fan-in, files and
+        PageRank 0.4-0.8%.
+      What it says: the user's ruling holds, being used a lot isn't being worth showing: every global measure picks
+      the hubs and does worse than random.  The local measures, which ask how a class is linked to the centre's own
+      neighbours, do about three times better than random, also outside the centre's folder.  Adamic-Adar (a shared
+      neighbour counts 1 / log of its links, so a link through a hub says little) is the best at every budget.
+      Recommended for 0e: Adamic-Adar, ring 2 not reached through hubs, a budget of 5 to 8 boxes (co-change falls
+      slowly from 3 to 8 and ring 2's median, not through hubs, is 30).  Co-change is only a stand-in for "useful
+      to see": 0d's hand check is what decides.
   0d: A hand check: for about 10 classes the user knows, the ring 2 classes the user wants, against each measure.
+      The sheet: reports/Class explorer measurements/handcheck.md, 12 classes, each measure's best 8.
   0e: The numbers written up here; the user chooses the measure and ring 2's budget.
 
 1. One step out
