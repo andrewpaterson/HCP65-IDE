@@ -91,8 +91,12 @@ What goes on the card is in
 `Hello/.run/Hello.hcp65run` ([Run configurations](../ide/building.md#run-configurations)).
 
 `-card` makes the card of the run configuration that builds the configuration, and the template's,
-`Hello`, builds `Debug|HCP65C816`.  With `-config "Release|HCP65C816"` the program is built but no
-card is made.
+`Hello`, builds `Debug|HCP65C816`.  With `-config "Release|HCP65C816"` there is no card to make, and
+`hcp65build` says so and builds nothing:
+
+```text
+-card makes no card: no run configuration builds Release|HCP65C816.  There are: Hello (Debug|HCP65C816).
+```
 
 ## 5. Run it
 

@@ -398,12 +398,13 @@ bool CBuildCommandLine::ResolveLibc65(const char* szToolDirectory, const char* s
 //////////////////////////////////////////////////////////////////////////
 int CBuildCommandLine::Run(const char* szToolDirectory)
 {
-	CFileUtil	cFileUtil;
-	CArrayInt	aiOrder;
-	CArrayChars	aszLines;
-	CChars		szLine;
-	bool		bRunning;
-	int			iResult;
+	CFileUtil			cFileUtil;
+	CArrayInt			aiOrder;
+	CArrayChars			aszLines;
+	CChars				szLine;
+	CRunConfiguration*	pcRun;
+	bool				bRunning;
+	int					iResult;
 
 	if (mbHelp)
 	{
@@ -460,8 +461,9 @@ int CBuildCommandLine::Run(const char* szToolDirectory)
 	}
 
 	//How the configuration is debugged, its card among it, is its run configuration's: -run's, or the first that builds it.
+	pcRun = mszRun.Empty() ? mcWorkspace.FindRunConfigurationBuilding(mszConfiguration.Text()) : mcWorkspace.FindRunConfiguration(mszRun.Text());
 	szLine.Init();
-	if (!mcWorkspace.ApplyRunConfiguration(mszRun.Empty() ? mcWorkspace.FindRunConfigurationBuilding(mszConfiguration.Text()) : mcWorkspace.FindRunConfiguration(mszRun.Text()), &szLine))
+	if (!mcWorkspace.ApplyRunConfiguration(pcRun, &szLine))
 	{
 		WriteLine(szLine.Text());
 		szLine.Kill();
@@ -491,6 +493,11 @@ int CBuildCommandLine::Run(const char* szToolDirectory)
 		return iResult;
 	}
 
+	if (mbCard && !CheckCard(pcRun, &aiOrder))
+	{
+		aiOrder.Kill();
+		return BUILD_EXIT_USAGE;
+	}
 	aiOrder.Kill();
 
 	aszLines.Init();
@@ -878,6 +885,98 @@ bool CBuildCommandLine::SolutionBuilt(size uiSolution, CBuildConfiguration* pcCo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// With -card, whether anything the build makes (paiOrder's solutions in
+// the configuration) goes on a card, which it does when pcRun, the run
+// configuration applied, builds it and has a card file with a Program for
+// it (CBuildWorkspace::ApplyRunConfiguration).  False, saying why, if
+// nothing does: -card would make no card and the build wouldn't say so.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildCommandLine::CheckCard(CRunConfiguration* pcRun, CArrayInt* paiOrder)
+{
+	CBuildConfiguration*		pcConfiguration;
+	CBuildWorkspaceSolution*	pcSolution;
+	CRunConfiguration*			pcOther;
+	CChars						szLine;
+	CChars						szPrograms;
+	CChars						szProgram;
+	size						i;
+
+	szPrograms.Init();
+	szProgram.Init();
+	for (i = 0; i < paiOrder->NumElements(); i++)
+	{
+		pcSolution = mcWorkspace.GetSolution((size)paiOrder->GetValue(i));
+		pcConfiguration = mcWorkspace.FindConfiguration((size)paiOrder->GetValue(i), mszConfiguration.Text());
+		if ((pcConfiguration != NULL) && pcConfiguration->IsOnCard())
+		{
+			szProgram.Kill();
+			szPrograms.Kill();
+			return true;
+		}
+		if ((pcConfiguration != NULL) && pcConfiguration->IsHCP65() && CBuild::GetProgramPath(pcSolution->mcSolution.GetDirectory(), pcConfiguration, &szProgram))
+		{
+			szPrograms.Append(szPrograms.Empty() ? "" : ", ");
+			szPrograms.Append(szProgram);
+		}
+	}
+	szProgram.Kill();
+
+	szLine.Init("-card makes no card: ");
+	if (szPrograms.Empty())
+	{
+		szLine.Append("nothing the build makes in ");
+		szLine.Append(mszConfiguration);
+		szLine.Append(" goes on a card (an executable, a module, a coprocessor program or an image).");
+	}
+	else if (pcRun == NULL)
+	{
+		szLine.Append("no run configuration builds ");
+		szLine.Append(mszConfiguration);
+		if (mcWorkspace.NumRunConfigurations() == 0)
+		{
+			szLine.Append(", and there are none.");
+		}
+		else
+		{
+			szLine.Append(".  There are:");
+			for (i = 0; i < mcWorkspace.NumRunConfigurations(); i++)
+			{
+				pcOther = mcWorkspace.GetRunConfiguration(i);
+				szLine.Append((i == 0) ? " " : ", ");
+				szLine.Append(pcOther->GetName());
+				szLine.Append(" (");
+				szLine.Append(pcOther->GetConfiguration());
+				szLine.Append(')');
+			}
+			szLine.Append('.');
+		}
+	}
+	else if (pcRun->GetCard()[0] == '\0')
+	{
+		szLine.Append("the run configuration ");
+		szLine.Append(pcRun->GetName());
+		szLine.Append(" has no card file.");
+	}
+	else
+	{
+		szLine.Append("the card file ");
+		szLine.Append(pcRun->GetCard());
+		szLine.Append(" of the run configuration ");
+		szLine.Append(pcRun->GetName());
+		szLine.Append(" has no Program for what the build makes: ");
+		szLine.Append(szPrograms);
+		szLine.Append('.');
+	}
+	WriteLine(szLine.Text());
+	szLine.Kill();
+	szPrograms.Kill();
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The configuration's card (an SD card image, relative to the solution's
 // folder) made ready as a run makes it (PrepareBuildCard): the built
 // executable or module on it as its CardPath, and the run
@@ -1038,6 +1137,7 @@ void CBuildCommandLine::WriteUsage(void)
 	WriteLine("  -card                      Also make each configuration's card (Card) as a run makes it: the run");
 	WriteLine("                             configuration's card base, files, folders and STARTUP.TXT, and each");
 	WriteLine("                             executable and module at its CardPath.");
+	WriteLine("                             With nothing built that goes on a card, it says why and builds nothing.");
 	WriteLine("  -show-plain <file>         Write the build as a plain command line (and a .units file per project)");
 	WriteLine("                             instead of building: hcp65build @<file> builds the same.");
 	WriteLine("");

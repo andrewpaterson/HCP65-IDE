@@ -1420,6 +1420,74 @@ void TestBuildCommandLineCardWhole(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// -card when nothing the build makes would go on a card says why and
+// builds nothing (it once made no card and said nothing): no run
+// configuration builds the configuration, the one that does has no card
+// file, or its card file has no Program for what is built.  With a
+// Program for it the build goes on.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildCommandLineCardMissing(void)
+{
+	CTestBuildCommandLine	cCommandLine;
+	CFileUtil				cFileUtil;
+
+	//Beside Input's Workspace, at the same depth, as Program.sln reaches Libc65 by a relative path.
+	cFileUtil.RemoveDir("Output" _FS_ "CardMissing");
+	AssertTrue(cFileUtil.CopyDir("Input" _FS_ "Workspace", "Output" _FS_ "CardMissing"));
+	AssertTrue(cFileUtil.TouchDir("Output" _FS_ "CardMissing" _FS_ "Program" _FS_ ".run"));
+	const char* aszCard[] = { "hcp65build", "Output" _FS_ "CardMissing" _FS_ "Program" _FS_ "Program.sln", "-config", "Debug|HCP65C816", "-card", "-quiet", "-libc65", TEST_COMMAND_LINE_LIBC65 };
+
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(8, aszCard));
+	AssertInt(BUILD_EXIT_USAGE, cCommandLine.Run(NULL));
+	AssertString("-card makes no card: no run configuration builds Debug|HCP65C816, and there are none.", cCommandLine.GetLastLine());
+	cCommandLine.Kill();
+
+	TestBuildCommandLineWriteText("Output" _FS_ "CardMissing" _FS_ "Program" _FS_ ".run" _FS_ "Release.hcp65run",
+		"<RunConfiguration Name=\"Release\" Configuration=\"Release|HCP65C816\" Card=\"..\\Card.hcp65card\"/>\n");
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(8, aszCard));
+	AssertInt(BUILD_EXIT_USAGE, cCommandLine.Run(NULL));
+	AssertString("-card makes no card: no run configuration builds Debug|HCP65C816.  There are: Release (Release|HCP65C816).", cCommandLine.GetLastLine());
+	cCommandLine.Kill();
+
+	TestBuildCommandLineWriteText("Output" _FS_ "CardMissing" _FS_ "Program" _FS_ ".run" _FS_ "Plain.hcp65run",
+		"<RunConfiguration Name=\"Plain\" Configuration=\"Debug|HCP65C816\">\n  <StartUp Line=\"\\p.exe\"/>\n</RunConfiguration>\n");
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(8, aszCard));
+	AssertInt(BUILD_EXIT_USAGE, cCommandLine.Run(NULL));
+	AssertString("-card makes no card: the run configuration Plain has no card file.", cCommandLine.GetLastLine());
+	cCommandLine.Kill();
+
+	TestBuildCommandLineWriteText("Output" _FS_ "CardMissing" _FS_ "Program" _FS_ "Other.hcp65card",
+		"<Card Image=\"Output\\Other.img\">\n  <Program File=\"Output\\$(Platform)\\$(Configuration)\\other.exe\" Path=\"\\p.exe\"/>\n</Card>\n");
+	TestBuildCommandLineWriteText("Output" _FS_ "CardMissing" _FS_ "Program" _FS_ ".run" _FS_ "Plain.hcp65run",
+		"<RunConfiguration Name=\"Plain\" Configuration=\"Debug|HCP65C816\" Card=\"Other.hcp65card\">\n  <StartUp Line=\"\\p.exe\"/>\n</RunConfiguration>\n");
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(8, aszCard));
+	AssertInt(BUILD_EXIT_USAGE, cCommandLine.Run(NULL));
+	AssertTrue(cCommandLine.HasLine("-card makes no card: the card file Other.hcp65card of the run configuration Plain has no Program for what the build makes: "));
+	AssertTrue(cCommandLine.HasLine("Debug" _FS_ "p.exe."));
+	AssertFalse(cFileUtil.Exists("Output" _FS_ "CardMissing" _FS_ "Program" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Debug" _FS_ "p.exe"));
+	cCommandLine.Kill();
+
+	//The workspace's card has a Program for p.exe: the build goes on.  Program has no start up to link
+	//(UserStart), so its link fails; TestBuildCommandLineCardWhole puts a program on a card.
+	TestBuildCommandLineWriteText("Output" _FS_ "CardMissing" _FS_ "Program" _FS_ ".run" _FS_ "Plain.hcp65run",
+		"<RunConfiguration Name=\"Plain\" Configuration=\"Debug|HCP65C816\" Card=\"..\\Card.hcp65card\">\n  <StartUp Line=\"\\p.exe\"/>\n</RunConfiguration>\n");
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(8, aszCard));
+	AssertInt(BUILD_EXIT_FAILED, cCommandLine.Run(NULL));
+	AssertFalse(cCommandLine.HasLine("-card makes no card"));
+	AssertTrue(cCommandLine.HasLine("The entry UserStart is not defined."));
+	cCommandLine.Kill();
+	cFileUtil.RemoveDir("Output" _FS_ "CardMissing");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A workspace of two solutions built: each solution in the workspace's
 // build order, a line naming it before its build (CleanupPlan3 G9: the
 // IDE and hcp65build each stepped through the order themselves; now
@@ -1492,6 +1560,7 @@ void TestBuildCommandLine(void)
 	TestBuildCommandLineLayouts();
 	TestBuildCommandLineCard();
 	TestBuildCommandLineCardWhole();
+	TestBuildCommandLineCardMissing();
 	TestBuildCommandLineWorkspace();
 
 	TestStatistics();

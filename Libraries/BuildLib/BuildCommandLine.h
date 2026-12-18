@@ -103,6 +103,7 @@ protected:
 			bool	ChooseConfiguration(void);
 			bool	ChooseRunConfiguration(void);
 			bool	ChooseStartupProject(void);
+			bool	CheckCard(CRunConfiguration* pcRun, CArrayInt* paiOrder);
 			bool	PutOnCard(size uiSolution, CBuildConfiguration* pcConfiguration);
 			bool	SolutionBuilt(size uiSolution, CBuildConfiguration* pcConfiguration, CArrayChars* paszLines) override;
 			int		RunPlain(const char* szToolDirectory);
