@@ -1,5 +1,5 @@
 Status: not started 2026-12-18 — planned with the user; nothing built
-Next: step 0, the measurements
+Next: step 0, the measurements (stage 2 of DiagramPlan.txt's order across the three plans)
 
 The class explorer: a navigable local class diagram (plan, 2026-12-18)
 =======================================================================
