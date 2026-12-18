@@ -1,6 +1,6 @@
-Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done; step 13f (its follow-ups f1-f7) done 2026-12-17; step 13g's g3 and g4 done 2026-12-17; step 10 done 2026-12-17 (21 checks); step 15 done 2026-12-17 (ParameterPrefix a Warning); step 13g's g1 done 2026-12-17; step 14 ended 2026-12-18 without a table; questions after them answered 2026-12-18 (t1-t6); t6 and t4 done 2026-12-18; step 11 (t1) done 2026-12-18; t5 done 2026-12-18 (353 citations reworded); u1-u3 done 2026-12-18; step 16 (u4) planned 2026-12-18, done 2026-12-18 (UninitialisedLocal 41 to 22, KillPaths 75 to 71); rulings w1-w2 2026-12-18, step 17 (w2) planned; step 12 (t2) done 2026-12-18: the graph and all of B3's checks (UninitialisedLocal, KillPaths, DeadStore, SwallowedError, IgnoredResult, UnguardedParameter, UnboundedIndex), each Review
-Next: step 17 (w2, calls counted by what they resolve to), planned, when the user says to build it
-Waiting on the user: a go to build step 17
+Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done; step 13f (its follow-ups f1-f7) done 2026-12-17; step 13g's g3 and g4 done 2026-12-17; step 10 done 2026-12-17 (21 checks); step 15 done 2026-12-17 (ParameterPrefix a Warning); step 13g's g1 done 2026-12-17; step 14 ended 2026-12-18 without a table; questions after them answered 2026-12-18 (t1-t6); t6 and t4 done 2026-12-18; step 11 (t1) done 2026-12-18; t5 done 2026-12-18 (353 citations reworded); u1-u3 done 2026-12-18; step 16 (u4) planned 2026-12-18, done 2026-12-18 (UninitialisedLocal 41 to 22, KillPaths 75 to 71); rulings w1-w2 2026-12-18, step 17 (w2) planned; step 18 (MemberPrefix's 51 renames) planned 2026-12-18; step 12 (t2) done 2026-12-18: the graph and all of B3's checks (UninitialisedLocal, KillPaths, DeadStore, SwallowedError, IgnoredResult, UnguardedParameter, UnboundedIndex), each Review
+Next: step 17 (w2, calls counted by what they resolve to), being built 2026-12-18; step 18 (MemberPrefix's 51 renames), planned
+Waiting on the user: a go to build step 18, and x1 (MemberPrefix's tier after it)
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -1613,6 +1613,49 @@ TestInspectionLib: code each check must flag and code like it that it must not),
          and SwallowedError's findings measured against today's (after u1-u3: IgnoredResult 9, SwallowedError 1), each gone
          read.  Tests: two functions of one name and count, one always tested and one never, no longer one rule.
       Built once the user says so, with a and b's numbers.
+  18. MemberPrefix's renames (planned 2026-12-18, not built): the 51 fields it finds over the IDE's and the
+      emulator's solutions (the full run of 2026-12-18; 48 the run before), renamed to the prefix it gives, as step
+      15 renamed ParameterPrefix's.  Each follows a rule already ruled (step 8's table, r5 and r8): renames only, no
+      type changes, so no layout changes (CSerialisedObject's and CPointerHeader's map file data; CObject's sizes,
+      TestClass's check, stay as they are).  Nothing persists a field's name: no string names one, and no
+      Class() declares one.  By kind:
+      a. Unsigned as i (21): CArrayTemplateEmbedded::miUsedElements, CCalculatorOperator::miPrecedence,
+         SChunkFileHeader::miMagic and CChunkHeader::miMagic, CFilePosIndex::miFile and CFileDataIndex::miFile,
+         CFileIterator::miPackFileIndex, CFileIteratorReturn::miFileRank and CPackFileOffset::miFileRank,
+         CGeneralMemory::miDefaultAlignment, CIndexTreeIterator::miType, CMemoryCacheAllocation::miCachedSize,
+         CDefine::miFlags, CDependentReadPointer's and CPointerHeader's miNumEmbedded and miEmbeddedIndex,
+         CSerialisedObject::miLength, CImageAccessor::miWidth, CImageCelMask::miMask and CImageFiller::miMask:
+         each mui.
+      b. Small integers as c or s (11): CDate's msYear, mcMonth and mcDay (mi); CNumberDetail's mcMaxWholeNumbers,
+         mcMaxDecimals, mcFirstDigit, mcLastDigit and mcFlags (mi); CLife::mcFlags, CLifeInit::mcFlags and
+         CIndexTreeNode::msFlags (mui).
+      c. Bytes (8, r5's byte pointers are pui): CArrayBlockSorted::mapiInsertionIndices (a size*, mpui),
+         CDiskFile::maFile, CGuidClass::maubData4, CStackMemory::macOnStack, CMFRet::manCorners,
+         CHCP65SDCard::muiWriteNybbles and CIRW65C816Code::mabKept (each a uint8[], maui),
+         CImageAccessorByte::mpucImageData (mpui).
+      d. A struct as a class (6): CTextPositionPrinter::mcTextPosition (ms), CTranslationUnit::mpcLogs,
+         CPrimitiveField::mpcIO and CResizableSharedMemory::mpcCoordinatorMappedFile (mps),
+         SResizableSharedMemoryFile::macMemoryFiles (mas), CRectangleLinePacker::miSize (an SInt32Vec2, ms).
+      e. The rest (5): CObjectIdentifier::meType and CSerialisedObject::meType (an int32 holding ObjectFileGeneral.h's
+         OBJECT_POINTER_ magic numbers, not an enum: mi); CCPPSyntaxImplicitArgument::mdValue (a double is mf, as the
+         house's other doubles); CHCP65Mainboard's mapcBoards and maszTypes (two dimensions are maa, as BC7.h's
+         maasMode1Endpoints and GraphLayout.h's maaiLayers).
+      How: the IDE's Rename, Fix All solution by solution: the IDE's, the emulator's (TestHCP65Lib's mapcBoards in
+      it), LogiCim's and HCP65-Sculpt's, then TestStandardLib's (miUsedElements, miNumEmbedded and miEmbeddedIndex
+      in its tests); a clash Rename refuses by hand.  Then a whole-word grep of each old name over the five
+      repositories finds what is left: a macro's body, a comment.  Not renamed: TestCppCompiler65Lib's
+      Input/CPP65/ArrayTemplateProject (its ArrayBlockStub.h's miUsedElements is its own class, test input kept
+      byte for byte), and the suites' Output copies.  Pages: refactoring.md's example (`miUsedElements`) and
+      analysis.md's MemberPrefix section (CDate's mcMonth as its example) follow the names, and the section records
+      the step.  A commit in each repository (CommonLibraries' 47, HCP65's 4), each hook run answered; the 65
+      suites aren't running while the headers change.  Tests: every native suite whose headers these are
+      (TestBaseLib, TestStandardLib, TestSupportLib, TestThreadLib, TestWindowLib, TestCppCompilerLib,
+      TestHCP65Lib, TestCppCompiler65Lib) Release x64, the 65 suites (TestBaseLib65, TestStandardLib65,
+      TestSupportLib65) on the 65C64 and the W65C816, the IDE's checks, and the apps built.  Then a full run:
+      MemberPrefix 0 over the IDE's and the emulator's solutions.
+      Its tier after (x1, the user's to rule): a Warning, as ParameterPrefix became after step 15, so a new field's
+      prefix is answered at its commit; or Review still.
+      Built once the user says so.
 Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
 comes in as Review until it is precise enough to be a Warning.
 As plans of their own, not the command's (Step 0b S5's K6 and K7): differential testing of the compilers (Csmith,
