@@ -1,6 +1,5 @@
-Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done; step 13f (its follow-ups f1-f7) done 2026-12-17; step 13g's g3 and g4 done 2026-12-17; step 10 done 2026-12-17 (21 checks); step 15 done 2026-12-17 (ParameterPrefix a Warning); step 13g's g1 done 2026-12-17; step 14 ended 2026-12-18 without a table; questions after them answered 2026-12-18 (t1-t6); t6 and t4 done 2026-12-18; step 11 (t1) done 2026-12-18; t5 done 2026-12-18 (353 citations reworded); u1-u3 done 2026-12-18; step 16 (u4) planned 2026-12-18, a-f built 2026-12-18 (UninitialisedLocal 41 to 22); step 12 (t2) done 2026-12-18: the graph and all of B3's checks (UninitialisedLocal, KillPaths, DeadStore, SwallowedError, IgnoredResult, UnguardedParameter, UnboundedIndex), each Review
-Next: step 16's g (KillPaths with the same worlds, v1)
-Waiting on the user: whether UninitialisedLocal becomes a Warning (step 16, once g is done)
+Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done; step 13f (its follow-ups f1-f7) done 2026-12-17; step 13g's g3 and g4 done 2026-12-17; step 10 done 2026-12-17 (21 checks); step 15 done 2026-12-17 (ParameterPrefix a Warning); step 13g's g1 done 2026-12-17; step 14 ended 2026-12-18 without a table; questions after them answered 2026-12-18 (t1-t6); t6 and t4 done 2026-12-18; step 11 (t1) done 2026-12-18; t5 done 2026-12-18 (353 citations reworded); u1-u3 done 2026-12-18; step 16 (u4) planned 2026-12-18, done 2026-12-18 (UninitialisedLocal 41 to 22, KillPaths 75 to 71); step 12 (t2) done 2026-12-18: the graph and all of B3's checks (UninitialisedLocal, KillPaths, DeadStore, SwallowedError, IgnoredResult, UnguardedParameter, UnboundedIndex), each Review
+Waiting on the user: whether UninitialisedLocal becomes a Warning (step 16 done)
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -1517,7 +1516,7 @@ TestInspectionLib: code each check must flag and code like it that it must not),
       u4. UninitialisedLocal is made path-sensitive: which conditions hold on each path, so a local set under
           if (bFirst) and read under a later if (bFirst) isn't reported.  A step of its own, planned before it is
           built.
-  16. UninitialisedLocal path-sensitive (u4, planned 2026-12-18, a-f built 2026-12-18): a local set under one condition and read
+  16. UninitialisedLocal path-sensitive (u4, planned 2026-12-18, done 2026-12-18): a local set under one condition and read
       under the same condition again is set where it is read.
       What the 41 are (Release x64, the IDE's and the emulator's solutions; 10 read 2026-12-18, the rest in 16a):
         - A condition repeated: set under if (bLeftRight), read under a later if (bLeftRight) (MeshBoxEditor's 2);
@@ -1583,8 +1582,17 @@ TestInspectionLib: code each check must flag and code like it that it must not),
       Cost (Release x64, callgrind, the instructions in CUnitInspections::CheckFunction over TestBaseLib.sln, one
       thread): 1.405 G before, 1.426 G with K 0 (+1.5%), 1.681 G with K 3 (+19.7%); the run takes 95 s, so about a
       tenth of a second.  The clock wasn't used: the machine's load (12-16 on 24 cores) moved the whole run's time
-      by twice either way between runs of one binary.  K 4 found the same 21 as K 3 on the emulator's solution, so K
-      is 3.  UninitialisedLocal stays Review (asked: below).
+      by twice either way between runs of one binary.  K 4 found the same 21 as K 3 on the emulator's solution (and 2 on
+      TestBaseLib.sln, as K 3), for 1.703 G instructions, so K is 3.  UninitialisedLocal stays Review (asked: below).
+      Done 2026-12-18 (g, v1): KillPaths asks for the same conditions (UnitInspections.cpp); nothing else in it
+      changed.  75 to 71 (Release x64, s12.sh), the 4 gone each read: SharedMemoryChannel's 2 (the bTimer flag),
+      PlanReference's 1 (bName tested before the return) and FatVolume's GetFileEntry 1, found before only through a
+      path that can't happen (eResult = FAT_INVALID_FILENAME, then if (eResult == FAT_SUCCESS)).  That one's leak is
+      real all the same: RETURN_ON_FAT_FAILURE at 3066 and 3096 returns with the query's sectors locked, but every
+      path that gets there passed &sQuery to QueryFirstEntry, which KillPaths takes as handing it on.  Reported to
+      the user, not fixed here.  Tests: TestKillPathsConditions (the condition repeated and a flag not found; the
+      local written between, and a result tested again on the way out, found); without the conditions all of the
+      first three are found.  TestInspectionLib 985 passed.  Step 16 done.
 Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
 comes in as Review until it is precise enough to be a Warning.
 As plans of their own, not the command's (Step 0b S5's K6 and K7): differential testing of the compilers (Csmith,

@@ -141,7 +141,7 @@ void CUnitInspections::CheckFunction(CCPPSyntaxFunctionDefinition* pcFunction, C
 	cUninitialised.Kill();
 
 	cKillPaths.SetKillName(pcTokeniser->GetIdentifierID("Kill"), pasBodies);
-	cKillPaths.Init(&cGraph, &sUnit, "KillPaths", 3, true);
+	cKillPaths.Init(&cGraph, &sUnit, "KillPaths", 3, true, false, LOCAL_FLOW_CONDITIONS);
 	if (cKillPaths.NumLocals() > 0)
 	{
 		cKillPaths.Solve();

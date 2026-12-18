@@ -300,6 +300,114 @@ Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A local Init under a condition and Killed under it again isn't left
+// Init: the condition repeated, a flag set with its Init.  It is if the
+// condition's local is written between, and where a result written
+// again is tested on the way out.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKillPathsConditions(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "KillPaths");
+	cText.AddWritten("Output/KillPaths/A.cpp", "\
+class CList\n\
+{\n\
+public:\n\
+	void	Init(void);\n\
+	void	Kill(void);\n\
+	void	Add(int i);\n\
+};\n\
+\n\
+void Work(void);\n\
+bool Get(void);\n\
+\n\
+void Uses(int iUses)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	if (iUses > 0)\n\
+	{\n\
+		cList.Init();\n\
+	}\n\
+	Work();\n\
+	if (iUses > 0)\n\
+	{\n\
+		cList.Add(1);\n\
+		cList.Kill();\n\
+	}\n\
+}\n\
+\n\
+void Flag(int* pi, int n)\n\
+{\n\
+	CList	cList;\n\
+	bool	bMade;\n\
+	int		i;\n\
+\n\
+	bMade = false;\n\
+	for (i = 0; i < n; i++)\n\
+	{\n\
+		if (!bMade)\n\
+		{\n\
+			cList.Init();\n\
+			bMade = true;\n\
+		}\n\
+		cList.Add(pi[i]);\n\
+	}\n\
+	if (bMade)\n\
+	{\n\
+		cList.Kill();\n\
+	}\n\
+}\n\
+\n\
+void Written(bool p)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	if (p)\n\
+	{\n\
+		cList.Init();\n\
+	}\n\
+	p = Get();\n\
+	if (p)\n\
+	{\n\
+		cList.Kill();\n\
+	}\n\
+}\n\
+\n\
+enum EResult { R_Success, R_Fail };\n\
+EResult Check(void);\n\
+\n\
+EResult Validated(void)\n\
+{\n\
+	CList	cList;\n\
+	EResult	eResult;\n\
+\n\
+	cList.Init();\n\
+	eResult = Check();\n\
+	if (eResult == R_Success)\n\
+	{\n\
+		eResult = Check();\n\
+		if (eResult != R_Success) { return eResult; }\n\
+	}\n\
+	cList.Kill();\n\
+	return eResult;\n\
+}\n\
+");
+	AssertString("\
+Output/KillPaths/A.cpp:63:1: note: [KillPaths] cList is Init on a path to the end of the function and isn't Killed: what it holds is lost.  Kill it first.\n\
+Output/KillPaths/A.cpp:78:31: note: [KillPaths] cList is Init on a path to this return and isn't Killed: what it holds is lost.  Kill it first.\n\
+Analysed 1 files: 0 warnings, 2 for review, 0 suppressed.\n\
+  KillPaths (review): 2\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKillPaths(void)
@@ -308,6 +416,7 @@ void TestKillPaths(void)
 
 	TestKillPathsFound();
 	TestKillPathsNotFound();
+	TestKillPathsConditions();
 
 	TestStatistics();
 }

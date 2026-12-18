@@ -1800,7 +1800,10 @@ Kill in its name (`CreateAndKill`, `DumpKill`) Kills it, a call through what its
 its, and a Read or Load of one that isn't Init Inits it (`ReadString`).  An Init whose result is tested (`if
 (!o.Init()) return false;`) leaves nothing to Kill on the way it failed, nor does a Read that was to Init it.  A class
 whose Kill is `{}` (a rectangle's) isn't followed: its Kill is found in the class, or outside it in the unit's tokens
-(a header's template's body isn't parsed), once a unit.
+(a header's template's body isn't parsed), once a unit.  It follows the same conditions as UninitialisedLocal (a
+local Init under `#!text if (iUses > 0)` and Killed under it again, or with a flag set beside its Init, isn't left
+Init): 75 to 71 over the IDE's and the emulator's solutions, the 4 gone two flags, a name tested before a return and
+a path that couldn't be taken.
 
 DeadStore (a Warning) a value stored to a scalar local, by `=` or an initialiser, that no path from it reads: each sets
 the local again or leaves first (liveness, backward).  An assignment nested in an expression (`if ((e = F()) != 0)`)
