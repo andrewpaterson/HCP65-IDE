@@ -434,7 +434,7 @@ size CBuildOptionEdits::Add(const char* szName, const char* szSource)
 // The configurations' edits not written yet, of lines the one at
 // uiConfiguration (just read from the disk) reads too, made its as well,
 // as an edit is made the others' (Changed): a copy shows what the one it
-// copies shows (CleanupPlan3 P3: it showed the disk's).
+// copies shows (before, it showed the disk's).
 //
 //////////////////////////////////////////////////////////////////////////
 void CBuildOptionEdits::ShareEdits(size uiConfiguration)
@@ -965,7 +965,7 @@ void CBuildOptionEdits::Changed(CBuildOptionEdit* pcOrigin, size uiOption, EBuil
 			{
 				if ((aePlaces[k] == BOP_Configuration) && IsCopiedLineEdited(i, j, uiOption))
 				{
-					//Its own line to be, edited for it: no longer the line it is a copy of (CleanupPlan3 P3).
+					//Its own line to be, edited for it: no longer the line it is a copy of.
 					continue;
 				}
 				if (pcEdit->maszFiles[aePlaces[k]].Equals(pcOrigin->maszFiles[ePlace]) && pcEdit->maszConditions[aePlaces[k]].Equals(pcOrigin->maszConditions[ePlace]) && !pcEdit->maszFiles[aePlaces[k]].Empty())
@@ -1668,7 +1668,7 @@ bool CBuildOptionEdits::Apply(const char* szSolutionFile, CChars* pszNote)
 	bResult = ApplyConfigurations(szSolutionFile);
 
 	//A project that is given a configuration of its own is given a copy of the one it was built as only once that one's
-	//edits are written, whichever comes first in the list (CleanupPlan3 P3: Fast, before Release, had its old lines).
+	//edits are written, whichever comes first in the list (before, Fast, listed ahead of Release, had its old lines).
 	for (iPass = 0; iPass < 2; iPass++)
 	{
 		for (i = 0; bResult && (i < mapcConfigurations.NumElements()); i++)

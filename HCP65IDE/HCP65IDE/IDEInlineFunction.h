@@ -92,7 +92,7 @@ struct SIDEInlineCall
 	CChars		szIndent;			//The statement's indentation.
 	CChars		szAssigned;			//IDE_CALL_ASSIGNED: what is assigned.
 	bool		bWrapped;			//The function's returned expression needs parentheses here.
-	bool		bComposed;			//While it is inlined: it is in another call's arguments, and is written there (CleanupPlan3 R4).
+	bool		bComposed;			//While it is inlined: it is in another call's arguments, and is written there.
 	size		uiDeclarations;		//Where the function's own variables' declarations go in the function the call is in,
 	bool		bDeclarations;		//which has declarations there already.
 	CArrayChars	aszNames;			//The names the function the call is in writes.

@@ -36,7 +36,7 @@ class CIDEDocumentAnchor : public CTextDocumentListener
 {
 public:
 	CIDEDocumentAnchors*	mpcAnchors;
-	CIDEEditorTab*	mpcTab;		//Its tab, not its name: a file renamed while it is open is still its tab's (CleanupPlan3 H3).
+	CIDEEditorTab*	mpcTab;		//Its tab, not its name: a file renamed while it is open is still its tab's.
 
 	void	Init(CIDEDocumentAnchors* pcAnchors, CIDEEditorTab* pcTab);
 	void	Kill(void);
@@ -47,7 +47,7 @@ public:
 typedef CArrayTemplatePtr<CIDEDocumentAnchor>	CArrayIDEDocumentAnchors;
 
 
-//The places kept in the open files that follow their edits (CleanupPlan3 G4: CIDEDocuments did this beside its tabs):
+//The places kept in the open files that follow their edits (before, CIDEDocuments did this beside its tabs):
 //an anchor for each open file's tab (Add, Remove) tells DocumentChanged its edits, which moves everything that keeps
 //places in it (AdjustPlaces: the navigation history and its edit locations, the results windows).  RestorePlaces puts
 //them back as the file was saved when its edits are thrown away, and ReloadTab keeps their lines while a tab's whole

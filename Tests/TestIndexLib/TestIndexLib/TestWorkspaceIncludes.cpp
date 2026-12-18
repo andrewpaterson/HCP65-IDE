@@ -38,7 +38,7 @@ static void TestIncludeDirectivesCheck(const char* szText, const char* szExpecte
 // Lines that start #include in a string continued with a \, in a raw
 // string and in a /* comment aren't #includes (TestPreprocessor.cpp's
 // strings had them, and Optimise #includes put its new #includes among
-// them: IncludesPlan.txt B2).
+// them).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIncludeDirectivesLiterals(void)
@@ -66,7 +66,7 @@ void TestIncludeDirectivesLiterals(void)
 // An #include inside braces is code included as text (a table, a
 // function's statements, an X-macro list); extern "C"'s braces and those
 // on a directive's lines don't count, and two branches of an #if that
-// each open a function's body open one (IncludesPlan.txt B1).
+// each open a function's body open one.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIncludeDirectivesBraces(void)
@@ -109,11 +109,11 @@ void TestIncludeDirectivesBraces(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A solution's files, as its settings name them (IncludesPlan.txt B3,
-// B4): a path with * and ?, relative to the solution's folder, climbing
-// out of it with ../; a folder and all in it; a name alone, a file of
-// that name in the solution's folder or one the solution has as an
-// item; in any case, with / or \; not a file of another folder.
+// A solution's files, as its settings name them: a path with * and ?,
+// relative to the solution's folder, climbing out of it with ../; a
+// folder and all in it; a name alone, a file of that name in the
+// solution's folder or one the solution has as an item; in any case, with
+// / or \; not a file of another folder.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSolutionSettingsFiles(void)

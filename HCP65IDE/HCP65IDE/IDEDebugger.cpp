@@ -2937,7 +2937,7 @@ CIDELineTables* CIDEDebugger::GetLineTables(void) { return &mcLineTables; }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The breakpoints it sends (CleanupPlan3 G5: they were its fields), and
+// The breakpoints it sends (before, they were its fields), and
 // their source breakpoints bound again after the line tables change.
 //
 //////////////////////////////////////////////////////////////////////////

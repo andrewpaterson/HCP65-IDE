@@ -61,7 +61,7 @@ struct SIDETypedef
 	CArrayInt	aiTypedefAt;		//Where the typedef's line goes if that place is the first replaced (for each place),
 	CChars		szIndent;			//and its indentation;
 	CChars		szBreak;			//in a body or class of one line, "\n" before it (the line broken after the {),
-	CChars		szBreakIndent;		//and the indentation after it, of the code that shared the line (CleanupPlan3 R14),
+	CChars		szBreakIndent;		//and the indentation after it, of the code that shared the line,
 	size		uiBreakBlanks;		//and the blanks after the { that go with the break.
 	CArrayChars	aszUsed;			//The names the file writes: the typedef's must not be one.
 	CArrayChars	aszTokens;			//The type, token by token.

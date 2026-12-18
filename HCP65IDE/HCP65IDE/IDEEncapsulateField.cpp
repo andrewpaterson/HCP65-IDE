@@ -468,8 +468,7 @@ bool CIDEEncapsulateField::FindEncapsulation(SIDEEncapsulation* psDest)
 			psDest->szType.StripWhitespace();
 			while (StartsWithWholeWord(psDest->szType.Text(), "static") || StartsWithWholeWord(psDest->szType.Text(), "mutable"))
 			{
-				//What the field is, not what its getter gives: a static field's getter and setter are static
-				//(CleanupPlan3 R6).
+				//What the field is, not what its getter gives: a static field's getter and setter are static.
 				psDest->bStatic |= StartsWithWholeWord(psDest->szType.Text(), "static");
 				psDest->szType.RemoveFromStart(StartsWithWholeWord(psDest->szType.Text(), "static") ? 6 : 7);
 				psDest->szType.StripWhitespace();
@@ -692,7 +691,7 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 			cFiles.GetEdits(psUse->szFileName.Text())->Insert(psUse->uiValueEnd, ")");
 			break;
 		case IDE_FIELD_COMPOUND:
-			//miLevel *= iA + iB is SetLevel(GetLevel() * (iA + iB)) (CleanupPlan3 R6).
+			//miLevel *= iA + iB is SetLevel(GetLevel() * (iA + iB)).
 			bCompound = IsIDECompoundText(psUse->szValue.Text());
 			szText.Append(psEncapsulation->szSetter)->Append('(')->Append(psUse->szObject)->Append(psEncapsulation->szGetter)->Append("() ")->Append(psUse->szOperator)->Append(bCompound ? " (" : " ");
 			cFiles.GetEdits(psUse->szFileName.Text())->Insert(psUse->uiValueEnd, bCompound ? "))" : ")");
@@ -806,8 +805,7 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 					uiAt = (szFile[uiAt] == '\n') ? uiAt + 1 : uiAt;
 				}
 
-				//The members after it keep the access they had: the class's own, unless they start with theirs
-				//(CleanupPlan3 R6).
+				//The members after it keep the access they had: the class's own, unless they start with theirs.
 				bLabelled = (pcUnit->IsToken(iFirst + 1, "public") || pcUnit->IsToken(iFirst + 1, "protected") || pcUnit->IsToken(iFirst + 1, "private")) && pcUnit->IsToken(iFirst + 2, ":");
 			}
 			pcMembers->KillUnits();

@@ -235,7 +235,7 @@ bool CIDEInlineVariable::IsWrapped(CCPPSyntax* pcValue, CCPPSyntax* pcUse)
 	}
 	if ((eValue == CPPS_UnaryExpression) && ((eParent == CPPS_UnaryExpression) || ((eParent == CPPS_BinaryExpression) && !IsAssignedWhole(pcParent, pcUse))))
 	{
-		//-iA under - or /: written bare, "--iA" and "iSum/*p" are other tokens (CleanupPlan3 R5).
+		//-iA under - or /: written bare, "--iA" and "iSum/*p" are other tokens.
 		return true;
 	}
 	if ((eValue == CPPS_UnaryExpression) || (eValue == CPPS_CastExpression) || (eValue == CPPS_NewExpression))
@@ -532,7 +532,7 @@ bool CIDEInlineVariable::FindInlining(SIDEInlining* psDest)
 		if (!pcStatement || (pcStatement->GetKind() != CPPS_ExpressionStatement) || !pcStatement->mpcParent || (pcStatement->mpcParent->GetKind() != CPPS_CompoundStatement))
 		{
 			//An if's, a loop's or a case's statement runs only sometimes, and taken out would leave the if its next
-			//statement (CleanupPlan3 R5).
+			//statement.
 			Refuse(psDest, "it is given its value in a statement that doesn't always run (an if's, a loop's or a case's)");
 		}
 	}
@@ -615,7 +615,7 @@ bool CIDEInlineVariable::FindInlining(SIDEInlining* psDest)
 		FindValueConflicts(&cUnit, &sValue, iLastUseLine, apcUses.NumElements(), cEffects.mbEffects, psDest);
 		if (cEffects.mbEffects && (iLoopLine >= 0))
 		{
-			//Used once, but each time a loop runs (CleanupPlan3 R5).
+			//Used once, but each time a loop runs.
 			szLoop.Init("Its value does something (a call, an assignment), which would be done each time the loop at line ");
 			szLoop.Append(iLoopLine + 1)->Append(" runs.");
 			psDest->aszConflicts.Add(szLoop.Text());

@@ -210,7 +210,7 @@ void CIDEOccurrences::Poll(void)
 	mszAutoscrollFile.Set(pTab->GetFileName());
 	miAutoscrollLine = iLine;
 
-	//Every results window (CleanupPlan3 G1: Problems wasn't asked, so its toggle did nothing).
+	//Every results window (before, Problems wasn't asked, so its toggle did nothing).
 	uiWindows = mpcContent->GetResultsWindows(apcWindows);
 	for (i = 0; i < uiWindows; i++)
 	{

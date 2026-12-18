@@ -882,7 +882,7 @@ CCPPSyntax* CIDEIntroduceVariable::FindAnchor(CArraySyntax* papcNodes, size uiFi
 	}
 
 	//Under a case's or a label's: the statement it labels, which runs when the case is jumped to; before the label
-	//it never would (CleanupPlan3 R8).
+	//it never would.
 	for (;;)
 	{
 		if (pcStatement->GetKind() == CPPS_CaseStatement)
@@ -1313,7 +1313,7 @@ const char* CIDEIntroduceVariable::GetNameProblem(SIDEIntroduction* psIntroducti
 	}
 	if (iKind == IDE_INTRODUCE_CONSTANT)
 	{
-		//The index knows no macros: a second #define would redefine the first (CleanupPlan3 R8).
+		//The index knows no macros: a second #define would redefine the first.
 		if (mpcContent->GetConvertMacro()->FindDefine(szName, &sDefine))
 		{
 			sDefine.szFileName.Kill();
@@ -1338,7 +1338,7 @@ const char* CIDEIntroduceVariable::GetKindProblem(SIDEIntroduction* psIntroducti
 	}
 	if ((iKind == IDE_INTRODUCE_VARIABLE) && psIntroduction->bOneLineBody)
 	{
-		//Its declaration and its assignment would go before the line, outside the function (CleanupPlan3 R14).
+		//Its declaration and its assignment would go before the line, outside the function.
 		return "the function's body is on its { line: give its statements lines of their own first";
 	}
 	if ((iKind == IDE_INTRODUCE_CONSTANT) && !psIntroduction->bConstant)
@@ -1562,7 +1562,7 @@ bool CIDEIntroduceVariable::FindDefinePlace(const char* szText, size* puiAt)
 	bFound = false;
 	bComment = false;
 
-	//After a byte order mark, not before it (CleanupPlan3 R8).
+	//After a byte order mark, not before it.
 	uiFirstCode = SkipIDEByteOrderMark(szText);
 	for (uiLine = 0; szText[uiLine] != '\0'; uiLine = uiNext)
 	{
@@ -1679,7 +1679,7 @@ static void WidenIDEToBrackets(const char* szText, size* puiStart, size* puiEnd)
 	}
 	else if ((uiBefore > 0) && (szText[uiBefore - 1] == '>') && IsIDETemplateClose(szText, uiBefore - 1))
 	{
-		//static_cast<int>(f * 2.0f): the cast's brackets (CleanupPlan3 R8).
+		//static_cast<int>(f * 2.0f): the cast's brackets.
 		return;
 	}
 	(*puiStart)--;
@@ -1689,9 +1689,9 @@ static void WidenIDEToBrackets(const char* szText, size* puiStart, size* puiEnd)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What IntroduceElsewhere's parts hand on (CleanupPlan2 L1): the
-// occurrences replaced, where a statement goes, how many were replaced,
-// and why it can't be, once something says so.
+// What IntroduceElsewhere's parts, a function for each phase, hand on:
+// the occurrences replaced, where a statement goes, how many were
+// replaced, and why it can't be, once something says so.
 //
 //////////////////////////////////////////////////////////////////////////
 struct SIDEElsewhere
@@ -1969,7 +1969,7 @@ void CIDEIntroduceVariable::MakeDefineEdit(SIDEElsewhere* psRun, CIDETextEdits* 
 	szLine.Append("#define ");
 	szLine.Append(psRun->szName);
 	szLine.Append('\t');
-	//On one line: a #define ends at its line's end (CleanupPlan3 R8).
+	//On one line: a #define ends at its line's end.
 	szOneLine.Init();
 	for (i = 0; i < psRun->psIntroduction->szExpression.Length(); i++)
 	{
@@ -1991,7 +1991,7 @@ void CIDEIntroduceVariable::MakeDefineEdit(SIDEElsewhere* psRun, CIDETextEdits* 
 	}
 	if (IsIDECompoundText(szOneLine.Text()))
 	{
-		//(A + B) * C is more than one thing though it starts with a bracket (CleanupPlan3 R8).
+		//(A + B) * C is more than one thing though it starts with a bracket.
 		szLine.Append('(')->Append(szOneLine)->Append(')');
 	}
 	else
@@ -2433,7 +2433,7 @@ bool CIDEIntroduceVariable::Introduce(SIDEIntroduction* psIntroduction, const ch
 		}
 	}
 	//In one of the declarations at the body's start (int iA = iB * 2;): declared with its value before that one,
-	//which uses it (CleanupPlan3 R8: it was declared after it).
+	//which uses it (before, it was declared after it).
 	bInDeclarations = psIntroduction->bDeclarations && (uiAnchor < psIntroduction->uiDeclaration);
 	szLine.Init(psIntroduction->szIndent);
 	szLine.Append(psIntroduction->szType);

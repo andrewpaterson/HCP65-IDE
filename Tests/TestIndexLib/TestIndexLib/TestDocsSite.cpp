@@ -67,7 +67,7 @@ void TestDocsSiteMap(void)
 	AssertString(szExpected.Text(), szResult.Text());
 	AssertFalse(cSite.ResolveSnippet(TEST_DOCS_SITE_HOME, "Missing.txt", &szResult));
 
-	//A snippet's :section or :lines isn't its file's (CleanupPlan3 W9).
+	//A snippet's :section or :lines isn't its file's.
 	AssertTrue(cSite.ResolveSnippet(TEST_DOCS_SITE_HOME, "Snippet.txt:example", &szResult));
 	AssertString(szExpected.Text(), szResult.Text());
 	AssertTrue(cSite.ResolveSnippet(TEST_DOCS_SITE_HOME, "Snippet.txt:3:9", &szResult));
@@ -133,7 +133,7 @@ void TestDocsSiteLinks(void)
 	cSpans.Kill();
 
 	//A line that starts with a code span of backticks isn't a fence, and a <!-- in a code span opens no comment
-	//(CleanupPlan3 W9: the lines after either were taken for code or a comment).
+	//(before, the lines after either were taken for code or a comment).
 	cSpans.Init();
 	cSpans.Scan("```` ```{.cpp} ```` is written.\n[g](h.md)\nA `<!--` is written.\n[i](j.md)\n");
 	AssertSize(2, cSpans.NumLinks());

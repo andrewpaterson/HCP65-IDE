@@ -253,7 +253,7 @@ bool CIDEExtractClass::FindProblem(SIDEMembersMove* psMove, int iKind, const cha
 	}
 	else if (HasIDEUnsafeFileChar(psMove->sClass.szFileName.Text()))
 	{
-		//Its files go in the projects beside the class's header, whose item can't be found (CleanupPlan3 P1).
+		//Its files go in the projects beside the class's header, whose item can't be found.
 		pszDest->Set(FindPathFileName(psMove->sClass.szFileName.Text()));
 		pszDest->Append(": ")->Append(IDE_UNSAFE_FILE_NAME);
 	}
@@ -1401,7 +1401,7 @@ void CIDEExtractClass::ShowExtractedStatus(SIDEClassExtraction* psExtraction, bo
 	else if (psExtraction->uiMoved > 0)
 	{
 		//The new files couldn't be made (one of their names is a file already) or opened: said, not silent, as Move
-		//Class says it (CleanupPlan2 question 29).
+		//Class says it (the user's ruling).
 		szMessage.Init(szCant);
 		szMessage.Append("its new files couldn't be made or opened.");
 	}

@@ -1931,7 +1931,7 @@ void CIDEIncludes::MakeEdits(SIDEIncludePlan* psPlan, const char* szText, CIDETe
 	if (aszDeclared.NumElements() > 0)
 	{
 		//The forward declarations the text has after its #includes, if any: these go before them.
-		//(A class or struct line with no ; after it, as when mid-edit, isn't one: CleanupPlan3 C1.)
+		//(A class or struct line with no ; after it, as when mid-edit, isn't one.)
 		uiAfter = SkipIDEWhiteSpace(szText, uiPlace);
 		szSemicolon = strchr(&szText[uiAfter], ';');
 		szLineEnd = strchr(&szText[uiAfter], '\n');
@@ -1962,7 +1962,7 @@ void CIDEIncludes::MakeEdits(SIDEIncludePlan* psPlan, const char* szText, CIDETe
 	{
 		if ((uiPlace > 0) && (szText[uiPlace - 1] != '\n'))
 		{
-			//After a last line with no line end: on a line of its own, not joined to it (CleanupPlan3 R18).
+			//After a last line with no line end: on a line of its own, not joined to it.
 			szAdded.Insert(0, '\n');
 		}
 		pcEdits->Insert(uiPlace, szAdded.Text());

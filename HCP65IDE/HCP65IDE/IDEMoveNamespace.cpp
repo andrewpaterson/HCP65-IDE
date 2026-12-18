@@ -692,7 +692,7 @@ bool CIDEMoveNamespace::FindSite(const char* szFileName, int32 iLine, int32 iCol
 	{
 		if ((pcDeclaration->mpcParent->GetKind() == CPPS_ClassSpecifier) && IsFriendDeclaration(pcUnit, pcDeclaration->miFirstToken, iName))
 		{
-			//A friend declaration: the class it is in isn't moved with it (CleanupPlan3 R10).
+			//A friend declaration: the class it is in isn't moved with it.
 			pszWhyNot->Set("a declaration of it is a friend's, in a class");
 			return false;
 		}
@@ -1104,7 +1104,7 @@ void CIDEMoveNamespace::MoveSite(SIDENamespaceSite* psSite, const char* szOld, c
 	}
 
 	//Its text, with the edits inside it, the last first so the others' offsets hold: the edits aren't in the order of
-	//where they are (CleanupPlan3 R10).
+	//where they are.
 	szMoved.Init();
 	szMoved.AppendSubString(szFile, psSite->uiStart, psSite->uiEnd);
 	for (;;)
@@ -1993,7 +1993,7 @@ size CIDEMoveNamespace::FindNeighbourBlock(const char* szText, size uiStart, siz
 			}
 			if ((iDepth == 0) && (uiAt > 0) && (FindSourceLineStart(szText, uiAt) > 0))
 			{
-				//The namespace's line, before its { line: none if the { is on the file's first line (CleanupPlan3 R10).
+				//The namespace's line, before its { line: none if the { is on the file's first line.
 				uiAt = FindSourceLineStart(szText, FindSourceLineStart(szText, uiAt) - 1);
 				uiAt += FindIndent(szText, uiAt);
 				if ((strncmp(&szText[uiAt], szOpen.Text(), szOpen.Length()) == 0) && !IsAsciiNameCharacter(szText[uiAt + szOpen.Length()]))

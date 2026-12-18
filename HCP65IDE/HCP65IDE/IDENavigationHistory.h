@@ -56,7 +56,7 @@ typedef CQueueTemplate<SIDENavigationPlace>	CQueueIDENavigationPlaces;
 
 
 struct SIDEPlaceChange;
-//Places kept with a most, the oldest dropped: Back's and Forward's, and the edit locations (CleanupPlan3 A15: three
+//Places kept with a most, the oldest dropped: Back's and Forward's, and the edit locations (there were three
 //copies of these lines).  Each keeper says for itself when a place is the same as its last.
 class CIDENavigationPlaces : public CQueueIDENavigationPlaces
 {

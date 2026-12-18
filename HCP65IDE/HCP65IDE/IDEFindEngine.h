@@ -48,7 +48,7 @@ typedef CArrayTemplate<SIDEFindPlace>	CArrayIDEFindPlaces;
 
 //What Find in Files looks for, and how: the text, whatever its case unless bMatchCase, as whole words with bWholeWords,
 //or as a regular expression with bRegex, in the files szFileMask lets through (IsIDEFileMaskMatch).  The last typed,
-//each Find tool window tab's, and a search's (CleanupPlan3 G7: these were spelt out field by field).
+//each Find tool window tab's, and a search's (before, these were spelt out field by field).
 struct SIDEFindQuery
 {
 	CChars	szText;
@@ -65,7 +65,7 @@ struct SIDEFindQuery
 };
 
 
-//Find in Files' search (CleanupPlan3 G7: it was CIDEFindInFiles'): what a query looks for in a scope's files (Start),
+//Find in Files' search (before, it was CIDEFindInFiles'): what a query looks for in a scope's files (Start),
 //a little at a time (SearchSome): a directory's files are listed, or a file is searched (an open one as its editor has
 //it), each place found kept and, for the dialog, added to its items with its line.
 class CIDEFindEngine

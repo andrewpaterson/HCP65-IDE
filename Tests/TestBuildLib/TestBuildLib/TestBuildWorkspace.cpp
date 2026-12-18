@@ -47,12 +47,11 @@ void TestBuildWorkspaceRelativePath(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The startup solution debugged in a build configuration as a run
-// configuration says (ConfigurationsPlan.txt C8): every solution's program
-// that is on the workspace's card (Input/Workspace/Card.hcp65card) is on
-// it, and with bLoad the startup solution loads the kernal's ROM first.
-// The run configuration is a private one, its paths from the startup
-// solution's folder; it is applied again when the startup solution or the
-// configuration changes.
+// configuration says: every solution's program that is on the workspace's
+// card (Input/Workspace/Card.hcp65card) is on it, and with bLoad the
+// startup solution loads the kernal's ROM first.  The run configuration
+// is a private one, its paths from the startup solution's folder; it is
+// applied again when the startup solution or the configuration changes.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestBuildWorkspaceDebug(CBuildWorkspace* pcWorkspace, const char* szConfiguration, bool bLoad)
@@ -761,9 +760,9 @@ void TestBuildWorkspaceStartupProject(void)
 //
 // A program with no configurations file: what it is linked into and the
 // whole program's compile options are its project's, read from the HCP65
-// groups of the configuration each build configuration builds it in
-// (ConfigurationsPlan.txt C4).  A group for the platform alone is every
-// configuration's of it; a setting no group has is as it was.
+// groups of the configuration each build configuration builds it in.  A
+// group for the platform alone is every configuration's of it; a setting
+// no group has is as it was.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildWorkspaceProjectLinked(void)
@@ -849,10 +848,10 @@ void TestBuildWorkspaceProjectLinked(void)
 // A shared run configuration is a file of its own in the .run folder of a
 // solution, read with the solution; a private one of its name is renamed.
 // It says how its build configuration is debugged: the card, a card file
-// listing the programs on it, and what is loaded first.  Applied, each
-// solution whose program the card lists is on the card at its path, and
-// the startup solution's reads the line table of the card's kernal, which
-// no solution here builds (ConfigurationsPlan.txt C8, question 27).
+// listing the programs on it (a file of its own, as the user ruled), and
+// what is loaded first.  Applied, each solution whose program the card
+// lists is on the card at its path, and the startup solution's reads the
+// line table of the card's kernal, which no solution here builds.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildWorkspaceSharedRunConfigurations(void)
@@ -1054,12 +1053,12 @@ static void TestBuildWorkspaceCardFile(const char* szImage, const char* szName, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A card a test suite runs on (TestBaseLibOnHCP65Plan.txt T6): its card
-// file has a base image, a host folder and a file, and its run configuration
-// STARTUP.TXT's lines and a file to keep the card in.  Applied, the
-// startup solution's configuration has them, as full paths; prepared, the
-// card is a copy of the base with the program, the folder, the file and STARTUP.TXT
-// on it, and the next run starts from the base again.
+// A card a test suite runs on: its card file has a base image, a host
+// folder and a file, and its run configuration STARTUP.TXT's lines and a
+// file to keep the card in.  Applied, the startup solution's
+// configuration has them, as full paths; prepared, the card is a copy of
+// the base with the program, the folder, the file and STARTUP.TXT on it,
+// and the next run starts from the base again.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildWorkspaceCardRun(void)
@@ -1250,10 +1249,10 @@ void TestBuildWorkspaceCardRun(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A host and the coprocessor program it loads, two solutions, on a card
-// made from a base (HCP65's Templates/Coprocessor, NewProjectPlan.txt step
-// 2): the coprocessor program's own build would write it onto a card the
-// host's run hasn't made yet, so the host's configuration has it as a file
-// to put on; prepared, the card has both programs.
+// made from a base (HCP65's Templates/Coprocessor): the coprocessor
+// program's own build would write it onto a card the host's run hasn't
+// made yet, so the host's configuration has it as a file to put on;
+// prepared, the card has both programs.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildWorkspaceCardCoprocessor(void)
@@ -1336,7 +1335,7 @@ void TestBuildWorkspaceCardCoprocessor(void)
 	TestBuildWorkspaceCardFile(pcHost->GetCard(), "\\OS\\STARTUP.TXT", &szText);
 	AssertString("\\host.exe\r\n", szText.Text());
 
-	//The coprocessor program not built: the run says so, and which solution builds it (NewProjectPlan.txt Q12).
+	//The coprocessor program not built: the run says so, and which solution builds it (the user's ruling).
 	AssertTrue(cFileUtil.Delete(szFull.Text()));
 	aszLines.ReInit();
 	AssertFalse(PrepareBuildCard(pcHost, szProgram.Text(), &aszLines, &szError));
@@ -1371,11 +1370,11 @@ void TestBuildWorkspaceCardCoprocessor(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A workspace written while its solution's platforms were Visual Studio's
-// own (Debug|x64, Release|x64), read after they were renamed MSVC-x64
-// (ConfigurationsPlan.txt C11-2, C11-3): the configuration it had chosen,
-// the run configurations named after the build configurations and the
-// one of the user's own that builds one all have the names the solution
-// has now, none is repeated, and it is written with them.
+// own (Debug|x64, Release|x64), read after they were renamed MSVC-x64:
+// the configuration it had chosen, the run configurations named after the
+// build configurations and the one of the user's own that builds one all
+// have the names the solution has now, none is repeated, and it is
+// written with them.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildWorkspaceRenamedPlatforms(void)
@@ -1434,12 +1433,12 @@ void TestBuildWorkspaceRenamedPlatforms(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // What a solution's build configurations' edits do to the run
-// configurations (CleanupPlan3 G9: the IDE's Build Configurations dialog
-// did this itself, where hcp65build and these tests couldn't reach it).
-// Program's two Release configurations swap names: each run configuration
-// is renamed once, and Kernel still has the old names.  An added one gets
-// a run configuration; a removed one no solution has takes its default
-// run configuration with it and keeps the user's, named.
+// configurations (before, the IDE's Build Configurations dialog did this
+// itself, where hcp65build and these tests couldn't reach it).  Program's
+// two Release configurations swap names: each run configuration is
+// renamed once, and Kernel still has the old names.  An added one gets a
+// run configuration; a removed one no solution has takes its default run
+// configuration with it and keeps the user's, named.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildWorkspaceConfigurationsEdited(void)

@@ -102,7 +102,7 @@ static bool IsNewerVersion(const char* szName, const char* szOther)
 //
 // The name of szDirectory's folder with the newest version name that has
 // szInside in it ("" for any), set in pszName.  False if it has none
-// (CleanupPlan3 A17: MinGW's, GCC's and Windows' were each found so).
+// (before, MinGW's, GCC's and Windows' were each found so).
 //
 //////////////////////////////////////////////////////////////////////////
 static bool FindNewestVersion(const char* szDirectory, const char* szInside, CChars* pszName)
@@ -148,8 +148,8 @@ static bool FindNewestVersion(const char* szDirectory, const char* szInside, CCh
 //
 // The folders paszDirectories names (to NULL), each after szPrefix and
 // with a % in it replaced by szVersion, added to paszDest if they are
-// there.  False if any isn't (it is logged) (CleanupPlan3 A17: MinGW's,
-// GCC's and the Windows SDK's were each added so).
+// there.  False if any isn't (it is logged).  Before, MinGW's, GCC's and
+// the Windows SDK's were each added so.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool AddSystemDirectories(const char* szPrefix, const char** paszDirectories, const char* szVersion, CArrayChars* paszDest)
@@ -410,8 +410,8 @@ static bool FindGCCHeaderDirectoriesIn(const char* szRoot, CArrayChars* paszDest
 	CChars		szNewest;  //The newest version's folder's name.
 	bool		bFound;
 
-	//The folder of the newest version, by its numbers (13 over 9, 4.10 over 4.9.2), named as it is (CleanupPlan3 W9:
-	//the folder was made from the first number, so 4.9.2's was 4).
+	//The folder of the newest version, by its numbers (13 over 9, 4.10 over 4.9.2), named as it is (before, the folder
+	//was made from the first number, so 4.9.2's was 4).
 	szPath.Init(szRoot);
 	szPath.Append(LINUX_GCC_DIRECTORY);
 	szNewest.Init();

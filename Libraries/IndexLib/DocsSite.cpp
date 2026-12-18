@@ -327,9 +327,9 @@ bool CDocsSite::ResolveLink(const char* szPage, const char* szTarget, CChars* ps
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file a snippet's path names (without its :section or :lines,
-// CleanupPlan3 W9): in the first of the snippets' folders that has it.
-// False if none has (or there is no map).
+// The file a snippet's path names (without its :section or :lines): in
+// the first of the snippets' folders that has it.  False if none has (or
+// there is no map).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDocsSite::ResolveSnippet(const char* szPage, const char* szPath, CChars* pszDest)

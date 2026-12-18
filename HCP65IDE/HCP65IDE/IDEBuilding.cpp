@@ -647,8 +647,8 @@ void CIDEBuilding::GetFirstSolution(CChars* pszDest)
 // Build or Rebuild All while debugging, from the tick after (a dialog is
 // shown from a tick): as Visual Studio, it asks whether to stop debugging;
 // stopped, the build starts.  A build while debugging would rebind the
-// breakpoints to the new program's addresses in the old program running
-// (CleanupPlan3 H2).
+// breakpoints to the new program's addresses in the old program running,
+// and leave its stopped frames pointing into the freed line tables.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::AskToStopDebugging(void)

@@ -296,7 +296,7 @@ bool CIDEFileRename::FindProblem(CArrayIDEFileRenames* pasRenames, CChars* pszDe
 		else if (HasIDEUnsafeFileChar(psRename->szNewName.Text()) || HasIDEUnsafeFileChar(szOldName.Text()))
 		{
 			//A name the projects can't name, new or old: its items wouldn't be found, and the project would be left
-			//naming a file that's gone (CleanupPlan3 P1).
+			//naming a file that's gone.
 			pszDest->Append(HasIDEUnsafeFileChar(szOldName.Text()) ? szOldName.Text() : psRename->szNewName.Text());
 			pszDest->Append(": ")->Append(IDE_UNSAFE_FILE_NAME);
 		}
@@ -383,7 +383,7 @@ bool CIDEFileRename::MoveFile(const char* szFrom, const char* szTo, CArrayInt* p
 	pcRepository = mpcContent->GetGitStatus()->GetGit()->FindRepository(szFrom);
 	if ((StringInsensitiveCompare(szFrom, szTo) == 0) && (StringCompare(szFrom, szTo) != 0))
 	{
-		//Only its case: Windows finds szTo is szFrom, so it goes by a name of its own first (CleanupPlan3 P6: it always
+		//Only its case: Windows finds szTo is szFrom, so it goes by a name of its own first (before, it always
 		//failed there).
 		szTemporary.Init(szTo);
 		szTemporary.Append(".renaming");
@@ -939,7 +939,7 @@ bool CIDEFileRename::RenameFiles(CArrayIDEFileRenames* pasRenames, bool bComment
 	}
 
 	//The files renamed first, each a step of the group; if one can't be, those renamed are renamed back and nothing is
-	//edited (CleanupPlan3 P6: the #includes were changed and saved first, naming files that weren't there).  Then the
+	//edited (before, the #includes were changed and saved first, naming files that weren't there).  Then the
 	//edits, each file's from its end back so the places before stay where they are.
 	auiKinds[IFRE_Include] = 0;
 	auiKinds[IFRE_Comment] = 0;
@@ -959,7 +959,7 @@ bool CIDEFileRename::RenameFiles(CArrayIDEFileRenames* pasRenames, bool bComment
 			pcRepository = mpcContent->GetGitStatus()->GetGit()->FindRepository(psRename->szOldPath.Text());
 			if (pcRepository && (pcRepository->GetErrors()[0] != '\0'))
 			{
-				//What git said (CleanupPlan3 P8: it was kept, but no caller read it).
+				//What git said (before, it was kept, but no caller read it).
 				szMessage.Append(": ")->Append(pcRepository->GetErrors());
 			}
 			szMessage.Append('.');

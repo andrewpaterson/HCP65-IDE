@@ -91,7 +91,7 @@ struct SIDEDuplicateGroup
 typedef CArrayTemplate<SIDEDuplicateGroup>	CArrayIDEDuplicateGroups;
 
 
-//Find Duplicates' search (CleanupPlan3 G6: it was CIDEDuplicates'): what is looked for, parsed from where the caret or
+//Find Duplicates' search (before, it was CIDEDuplicates'): what is looked for, parsed from where the caret or
 //selection is (Parse), then the scope's files searched a few at a time (Begin, SearchSome), each parsed only if it
 //has every name some statement looked for must be written with, and the places found put in order (Finish).  What
 //is found goes into CIDEDuplicates' lists, which show it and follow its files' edits.

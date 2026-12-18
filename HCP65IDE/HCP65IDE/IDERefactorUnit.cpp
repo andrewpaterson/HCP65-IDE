@@ -76,7 +76,7 @@ void CIDETextEdits::Kill(void)
 // (a range inside another's, or two that cross; edits that only touch, an
 // insert at another's start or end, don't) isn't kept, and the edits are
 // then made nowhere (Apply): written one after the other, both would be
-// garbled (CleanupPlan3 R1).
+// garbled.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDETextEdits::Replace(size uiStart, size uiEnd, const char* szText)
@@ -123,7 +123,7 @@ void CIDETextEdits::Replace(size uiStart, size uiEnd, const char* szText)
 	{
 		if ((uiStart == uiEnd) && (masEdits.Get(i)->uiStart == uiStart) && (masEdits.Get(i)->uiEnd > uiStart))
 		{
-			//An insert at a replaced range's start goes before what replaces it (CleanupPlan3 R4).
+			//An insert at a replaced range's start goes before what replaces it.
 			break;
 		}
 	}
@@ -418,7 +418,7 @@ void CIDEFileEdits::FindErrors(bool bEdited, CArrayChars* paszDest)
 	for (i = 0; i < maszFiles.NumElements(); i++)
 	{
 		//The headers' texts again each time: checking a header gives the code model that header's text.  Not one whose
-		//text couldn't be had: it would be "" and not be set back (CleanupPlan3 R18).
+		//text couldn't be had: it would be "" and not be set back.
 		for (j = 0; bEdited && (j < maszFiles.NumElements()); j++)
 		{
 			if ((FindSourceFileKind(maszFiles.GetText(j)) == SFK_Header) && GetText(maszFiles.GetText(j)))
@@ -1198,7 +1198,7 @@ bool CIDERefactorUnit::GetTokensRange(int32 iFirstToken, int32 iLastToken, SCPPS
 //
 // Where the tokens from iFirstToken to iLastToken start and end in
 // szText, the unit's file's text.  False if they aren't the unit's
-// (CleanupPlan3 A4: Convert Member and Convert Pointer each had it).
+// (Convert Member and Convert Pointer each had a copy of it).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDERefactorUnit::GetTokensOffsets(const char* szText, int32 iFirstToken, int32 iLastToken, size* puiStart, size* puiEnd)
@@ -1446,8 +1446,7 @@ bool CIDETrialTexts::GetFileText(const char* szFileName, CTextFile* pcFile, cons
 // uiToken: a statement, or a body's } (bIn: the line is a level further
 // in than the token's).  Where code shares the token's line (a one-line
 // body, { miA = 0; }), the line is broken before the token and the token
-// goes on to a line of its own; it isn't put before all of the line
-// (CleanupPlan3 R14).
+// goes on to a line of its own; it isn't put before all of the line.
 //
 //////////////////////////////////////////////////////////////////////////
 void InsertIDELineBefore(CIDETextEdits* pcEdits, const char* szText, size uiToken, const char* szCode, bool bIn)

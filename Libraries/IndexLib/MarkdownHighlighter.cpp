@@ -374,7 +374,7 @@ bool CMarkdownHighlighter::IsCppFence(const char* szInfo, int iLength)
 //////////////////////////////////////////////////////////////////////////
 bool CMarkdownHighlighter::IsCppKeyword(const char* szWord, int iLength)
 {
-	//The tokeniser's words, final and override too (CleanupPlan3 W4: the IDE's lists agree).
+	//The tokeniser's words, final and override too (so the IDE's lists agree).
 	return IsCPPKeyword(szWord, (size)iLength, true);
 }
 

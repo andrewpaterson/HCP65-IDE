@@ -58,7 +58,7 @@ char* AppendProjectPropertiesFile(const char* szProjectFile, CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 //
 // A project's properties, from its properties file read once
-// (CleanupPlan3 G3: it was read again for each attribute): the licence
+// (before, it was read again for each attribute): the licence
 // its files are written with (<HCP65Project Licence="None"/>, LGPL 3 if
 // it says none), the mkdocs.yml of the website its pages are part of
 // (DocsSite, relative to the project's folder, for a workspace without

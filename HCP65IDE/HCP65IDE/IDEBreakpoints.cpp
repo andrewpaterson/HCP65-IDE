@@ -960,10 +960,10 @@ void CIDEBreakpoints::ReadUser(CMarkupTag* pcRoot)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A source breakpoint's line (1 based) moved by an edit of its file
-// (CleanupPlan3 G16): lines put in above it, or at its line's start, move
-// it down; lines taken out above it move it up.  A line taken out whole
-// takes it with it: false.  Its line joined to the one before (the line
+// A source breakpoint's line (1 based) moved by an edit of its file:
+// lines put in above it, or at its line's start, move it down; lines
+// taken out above it move it up.  A line taken out whole takes it with
+// it: false.  Its line joined to the one before (the line
 // feed before it taken out) takes it to that line.  A change with no edit
 // (the file's edits thrown away) puts it where its line is in the file
 // as saved.

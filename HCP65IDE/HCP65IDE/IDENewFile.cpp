@@ -909,7 +909,7 @@ void CIDENewFile::MakeTemplateText(const char* szText, const char* szStem, CChar
 	char				c;
 
 	//A $ or # that starts what TemplateLib's lexer reads (a reference, a directive, a comment, or what it can't read)
-	//is escaped, as is one after a \ (CleanupPlan3 W5: a list of its own escaped #if defined(X), which is text).
+	//is escaped, as is one after a \ (before, a list of its own escaped #if defined(X), which is text).
 	cText.Init();
 	asSpans.Init();
 	cText.FindSpans(szText, &asSpans);

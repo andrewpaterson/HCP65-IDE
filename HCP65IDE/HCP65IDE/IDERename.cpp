@@ -179,7 +179,7 @@ void FindIDECppOccurrences(const char* szText, size uiLength, const char* szName
 		else if (((c == '"') || (c == '\'')) && FindIDELiteralEnd(szText, uiLength, i, &k))
 		{
 			//To its closing quote, or the end of its line (a raw string's to its delimiter, lines and quotes in it), as
-			//every scanner steps over it (CleanupPlan3 A16).
+			//every scanner steps over it.
 			if ((k - 1 > i) && (szText[k - 1] == c))
 			{
 				j = k - 1;
@@ -1132,7 +1132,7 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 			uiStart++;
 			uiLength--;
 		}
-		//Its column too must be in the text (CleanupPlan3 C1: a closed file that shrank on the disk was read past its end).
+		//Its column too must be in the text (before, a closed file that shrank on the disk was read past its end).
 		if ((uiLength != psTarget->szName.Length()) || (uiStart + uiLength > uiTextLength) || (strncmp(&szText[uiStart], psTarget->szName.Text(), uiLength) != 0))
 		{
 			szChanged.Set(psLocation->szFileName);
@@ -1552,7 +1552,7 @@ size CIDERename::RenameAssemblyOf(SIDERenameTarget* psTarget, const char* szNewN
 		}
 
 		//Looked in as it is first, so only files that have the name are opened.  The labels that fit an overload are
-		//counted once, by the scan the file is changed by, or this one if it isn't (CleanupPlan3 R18: both counted).
+		//counted once, by the scan the file is changed by, or this one if it isn't (before, both counted).
 		cFile.Init();
 		asEdits.Init();
 		sRename.uiUnsure = 0;
@@ -1667,7 +1667,7 @@ bool CIDERename::RenameClass(SIDERenameTarget* psTarget, const char* szNewName, 
 	if (bRenamed && !bResult)
 	{
 		//Its files couldn't be renamed (RenameFiles changed nothing): the symbol's edits are undone, nothing saved
-		//(CleanupPlan3 P6: they were saved under names the files didn't have, and the class's header was left unsaved).
+		//(before, they were saved under names the files didn't have, and the class's header was left unsaved).
 		mpcContent->GetEdit()->UndoLastLogGroup();
 	}
 

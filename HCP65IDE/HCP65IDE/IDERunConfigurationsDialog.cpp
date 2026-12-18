@@ -623,7 +623,7 @@ void CIDERunConfigurationsDialog::Store(CRunConfiguration* pcRun, const char* sz
 		pcRun->SetCard(szPath.Text());
 	}
 
-	//A shared one's tool and folder are its solution's too (CleanupPlan3 P4, question 6); an absolute one stays.
+	//A shared one's tool and folder are its solution's too (the user's ruling); an absolute one stays.
 	RebaseRunPath(szOld.Text(), szNew.Text(), cOld.GetTool(), &szFull);
 	RebaseRunPath(szOld.Text(), szNew.Text(), cOld.GetDirectory(), &szPath);
 	pcRun->SetTool(szFull.Text(), szPath.Text(), cOld.GetArguments());
@@ -698,7 +698,7 @@ void CIDERunConfigurationsDialog::Keep(void)
 	}
 	Store(pcRun, (mpStored->GetSelected() > 0) ? maszSolutions.GetText((size)mpStored->GetSelected() - 1) : NULL);
 
-	//The form says the paths as they are now kept, so keeping it again keeps the same (CleanupPlan3 P4: OK kept it
+	//The form says the paths as they are now kept, so keeping it again keeps the same (OK used to keep it
 	//twice, and the second time added the load as it was typed, for where it was kept before).
 	mbUpdating = true;
 	mpTool->SetText(pcRun->GetTool());
@@ -858,7 +858,7 @@ void CIDERunConfigurationsDialog::RemoveConfiguration(void)
 //
 // Whether the selected one's address, if it loads a file the form shows,
 // is a number; if not the form says so.  It is kept as a number, so one
-// that isn't would be 0 (CleanupPlan3 P4: another row chosen kept it so,
+// that isn't would be 0 (before, another row chosen kept it so,
 // silently).
 //
 //////////////////////////////////////////////////////////////////////////

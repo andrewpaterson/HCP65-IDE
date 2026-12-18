@@ -113,9 +113,9 @@ Not analysed, units that didn't parse: 1\n\
 //
 // A symbol an unused check would report is left out when a unit that
 // didn't parse has its name: what that unit does with it isn't in the
-// index (HCP65IDE's RefactoringGapsPlan.txt A1: CCPPTokeniser's Floating
-// was reported unused, and deleted, while CppTokeniser.cpp defined and
-// called it).  The summary counts them.
+// index (CCPPTokeniser's Floating was once reported unused, and deleted,
+// while CppTokeniser.cpp defined and called it).  The summary counts
+// them.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestAnalysisUnparsedNames(void)
@@ -182,13 +182,13 @@ int CTank::Drip(void) { return 2; }\n");
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A symbol an unused check would report is left out when conditional
-// code names it at a place the index has nothing for: code this
-// configuration leaves out (HCP65IDE's RefactoringGapsPlan.txt C1:
-// CCPPPreprocessor::AddNumberDefine's calls were all in a file that is
-// "#ifdef _WIN32" from its first line, read in a GCC configuration).  A
-// name in the comment or the string there doesn't count, nor one outside
-// an #if; the summary counts them.
+// A symbol an unused check would report is left out when conditional code
+// names it at a place the index has nothing for: code this configuration
+// leaves out (before, CCPPPreprocessor::AddNumberDefine was reported
+// unused: its calls were all in a file that is "#ifdef _WIN32" from its
+// first line, read in a GCC configuration).  A name in the comment or the
+// string there doesn't count, nor one outside an #if; the summary counts
+// them.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestAnalysisConditionalNames(void)
@@ -289,9 +289,9 @@ public:
 //////////////////////////////////////////////////////////////////////////
 //
 // A run counts its checks as it finishes each (NumInspected, the IDE's
-// progress), and a cancelled one stops before its next check
-// (IndexLockPlan.txt C4): cancelled by its second check, the third never
-// runs; cancelled before it starts, none does.
+// progress), and a cancelled one stops before its next check: cancelled
+// by its second check, the third never runs; cancelled before it starts,
+// none does.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestAnalysisCancel(void)

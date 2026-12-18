@@ -85,7 +85,7 @@ bool IsSourceCharacterStart(const char* szText, size uiAt)
 // a number's digit is a digit separator (1'000, 0xFF'FF), not a character;
 // a raw string (R"x(...)x") runs to its delimiter, lines and quotes in
 // it.  The one rule for every scanner of the IDE's that steps over what
-// isn't code (CleanupPlan3 A16).
+// isn't code.
 //
 //////////////////////////////////////////////////////////////////////////
 int SkipSourceNonCode(const char* szText, size uiLength, size* pui)
@@ -219,8 +219,8 @@ size FindSourceCommentStart(const char* szText, size uiAt)
 //
 // The directive a line of a text starts with ("if", "include", "endif"),
 // its length; 0 if the line isn't a directive's.  *puiAfter is where what
-// follows the directive's name starts (CleanupPlan3 A17: the code
-// model and Convert Macro each had this).
+// follows the directive's name starts (before, the code model and
+// Convert Macro each had this).
 //
 //////////////////////////////////////////////////////////////////////////
 size FindSourceDirective(const char* szText, size uiLineStart, size* puiName, size* puiAfter)

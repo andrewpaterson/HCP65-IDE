@@ -122,7 +122,7 @@ bool CIDEDocuments::OpenFile(const char* szFileName, size uiProject)
 //////////////////////////////////////////////////////////////////////////
 //
 // The editor of szFileName, opened in the project the code model has it
-// in if it isn't open (CleanupPlan3 A2: eight callers worked the project
+// in if it isn't open (before, eight callers worked the project
 // out, and seven asked FindTab first, which OpenFileTab does).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -143,8 +143,8 @@ Ptr<CIDEEditorTab> CIDEDocuments::OpenFileTab(const char* szFileName, bool bShow
 //
 // The index of szFileName in paszFiles, added with its editor opened
 // (not shown) if it isn't open.  MAX_SIZE if it can't be opened.  A
-// refactoring's files are kept so (CleanupPlan3 A17: Rename's and Rename
-// File's own copies).
+// refactoring's files are kept so (Rename and Rename
+// File had their own copies).
 //
 //////////////////////////////////////////////////////////////////////////
 size CIDEDocuments::FindEditedFile(CArrayChars* paszFiles, const char* szFileName)
@@ -496,7 +496,7 @@ bool CIDEDocuments::GetDiskFileText(const char* szFileName, CTextFile* pcFile, c
 // else as the disk has it, whatever its size; *puiChanges, if given, its
 // editor's change count, or MAX_SIZE from the disk.  False if it can't be
 // read.  A diff, a preview, the debugger's source and Undo's kept texts
-// read so (CleanupPlan3 A3: four copies of it, without GetFileText's
+// read so (there were four copies of it, without GetFileText's
 // limits, which are Find's).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1278,7 +1278,7 @@ void CIDEDocuments::AddWindowItems(Ptr<CMenuContainer> pWindowMenu)
 // A file renamed (Rename File, its undo and redo): everything that keeps
 // its name follows, as AdjustPlaces's places follow its edits: the
 // navigation history, recent files and edit locations, bookmarks, source
-// breakpoints and the results windows (CleanupPlan3 H3: they kept the old
+// breakpoints and the results windows (before, they kept the old
 // name, and lost the file).
 //
 //////////////////////////////////////////////////////////////////////////

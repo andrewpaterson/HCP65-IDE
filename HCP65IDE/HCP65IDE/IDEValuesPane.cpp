@@ -359,7 +359,7 @@ void CIDEValuesPane::MenuOpening(CMenuContainer* pcMenu)
 	pItem->SetEnabled(psValue != NULL);
 	if (bWatched)
 	{
-		//Kept but not stopped at, or stopped at again, as IntelliJ's Enabled on a breakpoint (CleanupPlan3 G15).
+		//Kept but not stopped at, or stopped at again, as IntelliJ's Enabled on a breakpoint.
 		pItem = mpMenu->AddItem(mpcStop->FindDataBreakpoint(psValue)->bEnabled ? "Disable Data Breakpoint" : "Enable Data Breakpoint");
 		pItem->SetTag(IDE_VALUES_DATA_BREAKPOINT_ENABLED);
 	}

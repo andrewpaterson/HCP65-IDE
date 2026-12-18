@@ -248,9 +248,9 @@ void TestVcxPath(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A solution's configurations are names of its own (ConfigurationsPlan.txt
-// C11-2, question 1): Release|MSVC-x64 builds a project as its Release|x64,
-// which the row says, and one platform's row may name another's.
+// A solution's configurations are names of its own (the user's ruling):
+// Release|MSVC-x64 builds a project as its Release|x64, which the row
+// says, and one platform's row may name another's.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestVcxSolutionOwnPlatforms(void)

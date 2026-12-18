@@ -37,8 +37,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_TEMPLATE_CODE_VARIABLES			"none."
 
 
-//The built-in templates: tab, name, extension, file name, parent, text, and what the text can use (CleanupPlan3 G3:
-//each carries its own; the page had a chain of names).
+//The built-in templates: tab, name, extension, file name, parent, text, and what the text can use (each
+//carries its own; before, the page had a chain of names).
 struct SIDEBuiltInTemplate
 {
 	EIDETemplateTab	eTab;
@@ -908,7 +908,7 @@ bool CIDEFileTemplates::GetInclude(const char* szName, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What the Templates page does to a scheme's templates (CleanupPlan3 G3:
+// What the Templates page does to a scheme's templates (before,
 // the page did it itself).  Whether the scheme has the template of its
 // own (changed or added), and whether a scheme under it has it (so
 // resetting gives that back, and it can't be removed or renamed).

@@ -271,8 +271,7 @@ bool CIDEIntroduceTypedef::IsPointerType(CArrayChars* paszTokens)
 //
 // Whether the tokens are in a declaration of more than one declarator
 // (int* q, n;): a pointer type made one name there would make the others
-// pointers too (CleanupPlan3 R7).  A parameter is a declaration of its
-// own.
+// pointers too.  A parameter is a declaration of its own.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIntroduceTypedef::IsInSeveralDeclarators(CIDERefactorUnit* pcUnit, int32 iFirst, int32 iLast)
@@ -327,12 +326,12 @@ bool CIDEIntroduceTypedef::IsTypeAt(CIDERefactorUnit* pcUnit, CArrayChars* paszT
 		((iSpan == 0) && pcUnit->IsToken(iToken + 1, "(")) || pcUnit->IsToken(iToken + iSpan + 1, "long") || pcUnit->IsToken(iToken + iSpan + 1, "int") ||
 		pcUnit->IsToken(iToken + iSpan + 1, "char") || pcUnit->IsToken(iToken + iSpan + 1, "short") || pcUnit->IsToken(iToken + iSpan + 1, "double"))
 	{
-		//unsigned of unsigned char, long of long double too (CleanupPlan3 R7).
+		//unsigned of unsigned char, long of long double too.
 		return false;
 	}
 	if (IsPointerType(paszTokens))
 	{
-		//const char* is a pointer to const: const PChar is a const pointer, and const int& is int& (CleanupPlan3 R7).
+		//const char* is a pointer to const: const PChar is a const pointer, and const int& is int&.
 		if ((iToken > 0) && (pcUnit->IsToken(iToken - 1, "const") || pcUnit->IsToken(iToken - 1, "volatile")))
 		{
 			return false;
@@ -436,7 +435,7 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 	}
 	else if (!bSelectedPlace)
 	{
-		//unsigned of unsigned char; char* after const (CleanupPlan3 R7: another place was replaced).
+		//unsigned of unsigned char; char* after const (before, another place was replaced).
 		Refuse(psDest, "the selection can't be named where it is: it is a part of a longer type, a pointer type after const or volatile, or a pointer type of a declaration of several names");
 	}
 	else if (psDest->iPlace != IDE_TYPEDEF_FILE)
@@ -656,7 +655,7 @@ bool CIDEIntroduceTypedef::FindTypedefPlaces(CIDERefactorUnit* pcUnit, const cha
 		}
 
 		//Its namespace, and the thing of the file's own it is in: where every place sees a typedef if the places
-		//are in different namespaces (CleanupPlan3 R7).
+		//are in different namespaces.
 		pcNamespace = pcUnit->FindAncestor(pcParent, CPPS_Namespace);
 		if (psDest->aiStarts.NumElements() == 0)
 		{
@@ -993,7 +992,7 @@ bool CIDEIntroduceTypedef::Introduce(SIDETypedef* psTypedef, const char* szName,
 			if ((size)psTypedef->aiStarts.GetValue(i) < uiTypedefAt)
 			{
 				//A place in the typedefs at a class's top that it goes after: it goes before that typedef, which is
-				//written with it now (CleanupPlan3 R7).
+				//written with it now.
 				uiTypedefAt = FindSourceLineStart(szText, (size)psTypedef->aiStarts.GetValue(i));
 			}
 		}

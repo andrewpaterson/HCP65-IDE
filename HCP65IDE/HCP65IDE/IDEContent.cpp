@@ -374,7 +374,7 @@ void CIDEContent::Free(void)
 		mpWindow->SetCommands(NULL);  //Their functions are the content's parts'.
 		mpWindow->SetToolTips(NULL);
 		//The parts' posted calls: those that post on the window (a refactoring's command is posted on itself, and takes
-		//its run back as it goes; a dialog posts on its own window) (CleanupPlan3 H4).
+		//its run back as it goes; a dialog posts on its own window).
 		mpWindow->CancelPosted(&mpCloseGuard);
 		mpWindow->CancelPosted(&mpRecent);
 		mpWindow->CancelPosted(&mpSwitcher);
@@ -409,7 +409,7 @@ void CIDEContent::Free(void)
 
 	//The results windows' and the choosers' previews let go of the documents before anything goes, as
 	//IDEResultsPane.h asks: nothing is given to them after this tick, but the rule holds where it does matter, a pane
-	//let go of while the IDE runs (CleanupPlan3 H5).
+	//let go of while the IDE runs.
 	if (mpDocuments.IsNotNull())
 	{
 		mpUsages->Detach();
@@ -958,7 +958,7 @@ void CIDEContent::ShowStatus(const char* szText)
 //
 // What a refactoring did, or why it didn't: into pszStatus if it is given
 // (the script's, which prints it), else on the status line.  Every
-// refactoring says it so (CleanupPlan3 A1: 31 copies of these lines).
+// refactoring says it so (there were 31 copies of these lines).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEContent::ShowStatus(const char* szText, CChars* pszStatus)
@@ -1159,7 +1159,7 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 	//The recent files are written with the user's file a while after they change.
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpRecent->Poll(iNow));
 
-	//The user's file is written once its parts' changes have stopped (CleanupPlan3 G2).
+	//The user's file is written once its parts' changes have stopped.
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpUserFile->Poll(iNow));
 
 	if (iSoonest >= 0)
@@ -1556,7 +1556,8 @@ Ptr<CIDEProfiler> CIDEContent::GetProfiler(void) const { return mpProfiler; }
 //////////////////////////////////////////////////////////////////////////
 //
 // The results tool windows, IDE_NUM_RESULTS_WINDOWS of them, in apcDest:
-// what is asked of them all is asked of each of these (CleanupPlan3 G1).
+// what is asked of them all is asked of each of these (before, each was
+// wired by hand into lists that disagreed).
 // How many.
 //
 //////////////////////////////////////////////////////////////////////////

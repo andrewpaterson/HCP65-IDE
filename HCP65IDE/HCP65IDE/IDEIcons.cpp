@@ -48,8 +48,8 @@ static uint8 gauiIDESymbolColours[IST_Count][3] =
 };
 
 
-//An icon's lines: each is x1, y1, x2, y2 in the 16 x 16 icon (CleanupPlan3 A17: the file and symbol icons' marks were
-//written as calls, the tool icons' as these).
+//An icon's lines: each is x1, y1, x2, y2 in the 16 x 16 icon (before, the file and symbol icons' marks were written
+//as calls, the tool icons' as these).
 struct SIDEIconLines
 {
 	const float64*	pafLines;
@@ -693,8 +693,8 @@ void CIDEIcons::AddCircle(CVectorPath* pcPath, float64 fX, float64 fY, float64 f
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A 16 x 16 icon's image, clear, to draw on (CleanupPlan3 A17: each icon
-// made its own).
+// A 16 x 16 icon's image, clear, to draw on (before, each icon made its
+// own).
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImage> CIDEIcons::BeginIcon(void)

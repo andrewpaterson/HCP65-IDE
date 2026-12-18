@@ -203,7 +203,7 @@ int64 CIDEEditedFiles::GiveEditedTabs(int64 iNow, bool bNow, bool bIndexNow)
 //
 // The open files' edits have all been worked out and taken back: none is
 // still to be given to the edits thread, it isn't working on any, and
-// nothing it made is waiting (CleanupPlan2 K7, the script's editsdone).
+// nothing it made is waiting (what the script's editsdone waits for).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEEditedFiles::IsCaughtUp(void)

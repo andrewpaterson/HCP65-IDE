@@ -290,7 +290,7 @@ bool CGitRepository::ReadRevisionText(const char* szFullPath, const char* szRevi
 //
 // git run in the repository's top folder, waited for: its output added
 // to pszOutput (NULL for none) if it succeeded, and what it said of why
-// it failed kept (GetErrors; CleanupPlan3 P8: no caller could say why).
+// it failed kept (GetErrors; before, no caller could say why).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CGitRepository::RunGit(CArrayChars* paszArguments, CChars* pszOutput)
@@ -397,7 +397,7 @@ bool CGitRepository::AddAll(void)
 //////////////////////////////////////////////////////////////////////////
 bool CGitRepository::IsTracked(const char* szFullPath)
 {
-	//(CleanupPlan2 V: it wrote RunOnPath out.)
+	//(Before, it wrote RunOnPath out.)
 	return RunOnPath(szFullPath, "ls-files", "--error-unmatch", NULL);
 }
 

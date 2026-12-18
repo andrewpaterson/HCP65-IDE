@@ -251,8 +251,7 @@ void CIDEResultsPane::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEResultsPane::Free(void)
 {
-	//An export posted (Export's ShowQueuedExport) isn't made on a pane that's gone: one goes when its tab closes
-	//(CleanupPlan3 H4).
+	//An export posted (Export's ShowQueuedExport) isn't made on a pane that's gone: one goes when its tab closes.
 	if (mpcContent && mpcContent->GetWindow().IsNotNull())
 	{
 		mpcContent->GetWindow()->CancelPosted(this);
@@ -439,7 +438,7 @@ void CIDEResultsPane::UpdateEmpty(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The tree's title, its first row, opened (CleanupPlan3 A14: Bookmarks,
+// The tree's title, its first row, opened (before, Bookmarks,
 // Duplicates, Find in Files and Find Usages each wrote it out).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -457,7 +456,7 @@ int32 CIDEResultsPane::AddTitle(const char* szTitle)
 //
 // A file's group under iParent: its name, szDetail after it and the icon
 // of its type (from szFileName); opened.  Each results window says its own
-// detail (CleanupPlan3 A14: five wrote this out).
+// detail (before, five wrote this out).
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CIDEResultsPane::AddFileGroup(int32 iParent, const char* szFileName, const char* szDetail)
@@ -616,7 +615,7 @@ size FindIDELineColours(const char* szLine, size uiLength, SIDELineColour* asDes
 		}
 		else if (iSkipped == SOURCE_SKIPPED_LITERAL)
 		{
-			//A comment, a string, a raw string or a character, as every scanner steps over them (CleanupPlan3 A16: a
+			//A comment, a string, a raw string or a character, as every scanner steps over them (before, a
 			//digit separator was taken for a character's quote, which ran to the line's end).
 			eKind = (szLine[i] == '\'') ? CPPH_Character : CPPH_String;
 		}

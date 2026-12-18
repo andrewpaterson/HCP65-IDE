@@ -402,8 +402,7 @@ void CIDEFileTemplatesPage::ShowErrorAndColours(void)
 	sz = pArea->GetText();
 	pArea->ClearSpans();
 
-	//What TemplateLib's lexer reads, so a #ifndef or a #include "x.h", which are text, aren't coloured as directives
-	//(CleanupPlan3 W5).
+	//What TemplateLib's lexer reads, so a #ifndef or a #include "x.h", which are text, aren't coloured as directives.
 	cText.Init();
 	masColoured.ReInit();
 	cText.FindSpans(sz, &masColoured);

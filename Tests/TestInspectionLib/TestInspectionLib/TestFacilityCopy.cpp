@@ -201,8 +201,8 @@ Analysed 3 files: 0 warnings, 0 for review, 0 suppressed.\n\
 //////////////////////////////////////////////////////////////////////////
 //
 // The same body with its class's fields and grow named otherwise: names
-// are compared as written (ExistingFacilitiesPlan.txt question 25), so it
-// is too far from the facility's to report.
+// are compared as written (the user's ruling), so it is too far from the
+// facility's to report.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFacilityCopyRenamedFields(void)

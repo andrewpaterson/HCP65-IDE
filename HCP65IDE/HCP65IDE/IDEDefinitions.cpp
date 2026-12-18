@@ -877,7 +877,7 @@ void CIDEDefinitions::AppendDefinition(SIDEFunction* psFunction, const char* szD
 	}
 	pszDest->Append(szPrefix ? szPrefix : "");
 	//A function of a namespace's, not a class's, defined outside the namespace's blocks (not bInNamespace): with the
-	//namespace's name, and so is what it returns if that is the namespace's (CleanupPlan3 R12: it was defined as a
+	//namespace's name, and so is what it returns if that is the namespace's (before, it was defined as a
 	//global function, a link error).
 	szNamespace.Init();
 	if (!psDeclared->bInClass && !bInNamespace)
@@ -1286,7 +1286,7 @@ const char* CIDEDefinitions::FindWhyNotDeclared(SIDEDeclarationPlace* psPlace)
 	}
 	else if (IsWrittenBeforeName(psDefinition, psPlace->cEdits.GetText(psDefinition->szFileName.Text()), "static"))
 	{
-		//Its own file's alone: a header's declaration of it would be a function no file defines (CleanupPlan3 R12).
+		//Its own file's alone: a header's declaration of it would be a function no file defines.
 		return "it is static: only its own file can call it";
 	}
 	return NULL;
@@ -1337,7 +1337,7 @@ const char* CIDEDefinitions::FindClassPlace(SIDEDeclarationPlace* psPlace, CArra
 	}
 
 	//Before the class's closing brace, unless a function is found to go after; where code shares the
-	//brace's line, the line is broken there (CleanupPlan3 R14).
+	//brace's line, the line is broken there.
 	for (psPlace->uiClose = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn); (psPlace->uiClose > 0) && (szText[psPlace->uiClose] != '}'); psPlace->uiClose--)
 	{
 	}
@@ -1473,7 +1473,7 @@ void CIDEDefinitions::WriteDeclaration(SIDEDeclarationPlace* psPlace)
 	MakeDeclarationLine(psPlace, &szLine);
 	if (!szNamespace.Empty() && !psPlace->bLast)
 	{
-		//In a block of its namespace of its own (CleanupPlan3 R12: it was declared outside it).
+		//In a block of its namespace of its own (before, it was declared outside it).
 		szBlock.Init();
 		mpcContent->GetMoveNamespace()->AppendBlockLines(szNamespace.Text(), 0, "\t", 0, true, &szBlock);
 		szBlock.Append('\t')->Append(szLine);
@@ -2210,7 +2210,7 @@ bool CIDEDefinitions::MoveDefinitionOut(void)
 		}
 		if (!szWhyNot && IsWrittenBeforeName(psDefinition, szText, "friend"))
 		{
-			//A hidden friend isn't the class's member: outside, CFoo::operator== would be (CleanupPlan3 R12).
+			//A hidden friend isn't the class's member: outside, CFoo::operator== would be.
 			szWhyNot = "it is a friend, not a member of the class";
 		}
 		if (!szWhyNot)
@@ -2353,7 +2353,7 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 		else if (psDeclaration->bPure)
 		{
 			//A pure virtual with a definition: defined in the class it would lose its = 0, and the class would stop
-			//being abstract (CleanupPlan3 R12).
+			//being abstract.
 			szWhyNot = "it is pure virtual: a definition in the class can't say so";
 		}
 		cEdits.Init(mpcContent);

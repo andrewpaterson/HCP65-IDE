@@ -223,7 +223,7 @@ bool CIDEDuplicates::ShowDialog(void)
 	int					iSelected;
 	bool				bResult;
 
-	//Where the last search looked, which Rerun looks at again unless this one is started (CleanupPlan3 W8: a
+	//Where the last search looked, which Rerun looks at again unless this one is started (before, a
 	//cancelled one's was kept).
 	szOldFile.Init(mszWhatFile);
 	iOldLine = miWhatLine;
@@ -788,7 +788,7 @@ void CIDEDuplicates::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange)
 	bool				bStart;
 	bool				bEnd;
 
-	//The places found so far, during a search too (CleanupPlan3 W8: only a finished search's moved); Start empties them.
+	//The places found so far, during a search too (before, only a finished search's moved); Start empties them.
 	uiFile = maszFiles.GetIndex(szFile);
 	if (uiFile == ARRAY_ELEMENT_NOT_FOUND)
 	{
@@ -965,8 +965,7 @@ void CIDEDuplicates::FileRenamed(const char* szFrom, const char* szTo)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The IDE is closing: its previews let go of the documents (CleanupPlan3
-// H5).
+// The IDE is closing: its previews let go of the documents.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDuplicates::Detach(void)

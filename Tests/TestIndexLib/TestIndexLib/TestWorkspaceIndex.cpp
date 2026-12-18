@@ -299,8 +299,8 @@ static void TestWorkspaceIndexTargetIndex(CWorkspaceIndex* pcIndex, const char* 
 // hcp65build compiles it: the target's defines and none of MSVC's, and
 // Libc65's headers for the system's.  Read with a GCC one it has GCC's
 // defines for Linux, those of the project's GCC-x64 configuration and
-// Linux's headers (ConfigurationsPlan.txt C5), here a made root's, on
-// Windows as on Linux.  Read with MSVC's it is as before.
+// Linux's headers, here a made root's, on Windows as on Linux.  Read with
+// MSVC's it is as before.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndexTarget(void)
@@ -448,8 +448,8 @@ static bool TestWorkspaceIndexWarnsStringToPointer(CWorkspaceIndex* pcIndex, con
 //
 // The project a file is an item of, by any path to it: its own, one with
 // ".." in it, or in another case (the projects' items are found in any
-// case).  None for a file no project has (CleanupPlan3 A18: the Solution
-// Explorer, the code model and the index each had an answer).
+// case).  None for a file no project has (before, the Solution Explorer,
+// the code model and the index each had an answer).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndexProjectOfFile(void)
@@ -487,12 +487,11 @@ void TestWorkspaceIndexProjectOfFile(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A solution read with an HCP65 configuration has the system headers its
-// build has (ConfigurationsPlan.txt C4-7, C5): those of the project
-// called Libc65 that the configuration's rows build, and that project's
-// include directories, with no directory handed to the index.  One whose
-// rows build no Libc65 has the directory handed, or none.  And a unit is
-// checked with its project's own compile options where it has any, not
-// only the program's.
+// build has: those of the project called Libc65 that the configuration's
+// rows build, and that project's include directories, with no directory
+// handed to the index.  One whose rows build no Libc65 has the directory
+// handed, or none.  And a unit is checked with its project's own compile
+// options where it has any, not only the program's.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndexRuntime(void)
@@ -862,7 +861,7 @@ void TestWorkspaceIndexSameEachRun(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // GCC's headers' folders are of its newest version, by its numbers, named
-// as its folder is (CleanupPlan3 W9: 4.9.2's were looked for in 4).
+// as its folder is (before, 4.9.2's were looked for in 4).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndexGCCVersions(void)
@@ -914,8 +913,7 @@ void TestWorkspaceIndexGCCVersions(void)
 // BaseLib's ThreadRole.h marks, in a header two units include and in each
 // unit, through the workspace's include folders: the header's are kept
 // once (its first unit gathers them), and each is of the symbol it marks,
-// but for one in a function's body, which marks nothing (CommonLibraries'
-// ThreadSafetyPlan.txt step 26).
+// but for one in a function's body, which marks nothing.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndexThreadMarks(void)
@@ -1021,9 +1019,9 @@ static void TestWorkspaceIndexAskProgress(void* pvData)
 //
 // The indexing's progress, problems and time are answered while another
 // thread holds the index's mutex: the IDE's UI thread asks them on every
-// tick, and an analysis holds the index for half a minute
-// (IndexLockPlan.txt A3).  Asked of a thread that waited, the answers
-// would come only once the mutex was let go, after the 10 s given.
+// tick, and an analysis holds the index for half a minute.  Asked of a
+// thread that waited, the answers would come only once the mutex was let
+// go, after the 10 s given.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndexProgressWhileHeld(void)
@@ -1071,12 +1069,11 @@ void TestWorkspaceIndexProgressWhileHeld(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A name a file declares with a typedef is never a need (HCP65-IDE
-// IncludesPlan.txt H12): Mine.cpp's typedef CGrid<int> CPairs and
-// Pairs.h's class CPairs have the same key, so the index makes them one
-// symbol, of the kind of whichever unit it read first.  The typedef's
-// place is marked CPPIF_TYPEDEF, and Mine.cpp needs Grid.h, not Pairs.h,
-// whichever that was.
+// A name a file declares with a typedef is never a need: Mine.cpp's
+// typedef CGrid<int> CPairs and Pairs.h's class CPairs have the same key,
+// so the index makes them one symbol, of the kind of whichever unit it
+// read first.  The typedef's place is marked CPPIF_TYPEDEF, and Mine.cpp
+// needs Grid.h, not Pairs.h, whichever that was.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndexTypedefNeeds(void)
@@ -1219,9 +1216,8 @@ void TestWorkspaceIndexUnitWorkspaces(void)
 // (CWorkspaceIndex::ParseUnit's paszHeaderFiles): each is preprocessed
 // from its text where the unit includes it, in that parse alone.  With
 // one header's text only, the other is read as it is on disk, which is
-// how Optimise #includes' trial of a change to several headers failed
-// (HCP65-IDE RefactoringGapsPlan.txt, question 9).  A file in the list
-// that isn't a header of the project is passed over.
+// how Optimise #includes' trial of a change to several headers failed.  A
+// file in the list that isn't a header of the project is passed over.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndexHeaderTexts(void)

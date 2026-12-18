@@ -159,8 +159,8 @@ bool CGitCommand::Succeeded(void)
 //
 // git run in szDirectory with paszArguments, waited for: what it wrote
 // added to pszOutput if it succeeded, what it said of why it failed to
-// pszErrors (NULL for neither).  True if it succeeded.  CleanupPlan3 P8:
-// each command that waits was these lines round its arguments.
+// pszErrors (NULL for neither).  True if it succeeded.  Before, each
+// command that waited was these lines round its arguments.
 //
 //////////////////////////////////////////////////////////////////////////
 bool RunGit(const char* szDirectory, CArrayChars* paszArguments, CChars* pszOutput, CChars* pszErrors)

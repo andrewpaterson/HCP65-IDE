@@ -319,8 +319,8 @@ static void ProjectPath(CVcxProject* pcProject, const char* szName, CChars* pszD
 // An item whose name has an & (written Q&amp;A.cpp in the .vcxproj, read
 // as Q&A.cpp) isn't found by the edits, which compare the written text:
 // renaming it is false and the project is as it was, where it was true
-// with nothing changed and Rename File said it had renamed the item
-// (CleanupPlan3 P1; the IDE refuses such names, so this is what is left).
+// with nothing changed and Rename File said it had renamed the item (the
+// IDE refuses such names, so this is what is left).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestVcxProjectRenameAmpersand(void)
@@ -913,7 +913,7 @@ void TestVcxProjectSheets(void)
 // setting (Input/Setting/Expected, byte for byte: the project's CRLF and
 // byte order mark, the sheet's LF), and what isn't there is added where
 // it belongs.  Removing what was added gives the file back.  The project
-// read afterwards has what was written (ConfigurationsPlan.txt C9-1).
+// read afterwards has what was written.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestVcxSetting(void)
@@ -1033,10 +1033,10 @@ void TestVcxSetting(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Where a configuration's settings were set (ConfigurationsPlan.txt C9-2):
-// each of a setting's sources in the order read, a sheet's before the
-// project's that replaces it, with the file and the condition of its
-// group.  A setting no group has for the configuration has none.
+// Where a configuration's settings were set: each of a setting's sources
+// in the order read, a sheet's before the project's that replaces it,
+// with the file and the condition of its group.  A setting no group has
+// for the configuration has none.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestVcxSettingSources(void)
@@ -1090,8 +1090,7 @@ void TestVcxSettingSources(void)
 // away in copies of their files (Input/Configurations/Before): each file
 // is as it was but for the lines (Input/Configurations/Expected, byte for
 // byte, each row where Visual Studio sorts it among its project's), and
-// taking away what was added gives the file back (ConfigurationsPlan.txt
-// C9-6).
+// taking away what was added gives the file back.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestVcxConfigurations(void)
@@ -1172,8 +1171,8 @@ void TestVcxConfigurations(void)
 	AssertTrue(RemoveVcxProjectConfiguration(TEST_CONFIGURATIONS_PROJECT, "Fast"));
 	AssertFile(TEST_CONFIGURATIONS_BEFORE "Program.vcxproj", TEST_CONFIGURATIONS_PROJECT);
 
-	//A name with XML's own characters is written escaped (CleanupPlan3 P2: it was written raw, a project MSBuild
-	//refuses): the project reads, with the configuration named as it is, and taking it away gives the file back.
+	//A name with XML's own characters is written escaped (before, it was written raw, a project MSBuild refuses): the
+	//project reads, with the configuration named as it is, and taking it away gives the file back.
 	AssertTrue(AddVcxProjectConfiguration(TEST_CONFIGURATIONS_PROJECT, "Q&A<1>", "Release"));
 	cText.Init();
 	AssertTrue(cText.Read(TEST_CONFIGURATIONS_PROJECT));
@@ -1201,14 +1200,14 @@ void TestVcxConfigurations(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A property set in place (ConfigurationsPlan.txt C9, stage 3): one said
-// by its own Condition or by its group's is changed where it is; one that
-// isn't said is added with a Condition of its own in the file's plain
-// group, or in the configuration's own group if it is one of those (its
-// type, its character set), which must be there; in a file with no plain
-// group one is made before the first ItemDefinitionGroup.  Removing what
-// was added gives each file back byte for byte.  The project read
-// afterwards has what was written, and where each property was said.
+// A property set in place: one said by its own Condition or by its
+// group's is changed where it is; one that isn't said is added with a
+// Condition of its own in the file's plain group, or in the
+// configuration's own group if it is one of those (its type, its
+// character set), which must be there; in a file with no plain group one
+// is made before the first ItemDefinitionGroup.  Removing what was added
+// gives each file back byte for byte.  The project read afterwards has
+// what was written, and where each property was said.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestVcxPropertySetting(void)

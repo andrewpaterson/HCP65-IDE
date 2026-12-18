@@ -36,7 +36,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //The debugger's arrows at a line, as Visual Studio's: yellow at the current one, green at the call chosen in Call Stack
-//(the editors' gutter and Call Stack's rows: CleanupPlan3 A17, each had its own).
+//(the editors' gutter and Call Stack's rows: each had its own before).
 #define IDE_STOPPED_LINE_COLOUR		Set32BitColour((uint8)0xFF, (uint8)0xD8, (uint8)0x00)
 #define IDE_CHOSEN_LINE_COLOUR		Set32BitColour((uint8)0x6A, (uint8)0xBF, (uint8)0x5A)
 

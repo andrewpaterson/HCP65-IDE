@@ -33,8 +33,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 class CIDEContent;
 
 
-//Going between the open tabs and the tool windows by the keyboard, as IntelliJ IDEA does (CleanupPlan3 G10: these
-//were CIDERecent's, beside the recent files they list in order).
+//Going between the open tabs and the tool windows by the keyboard, as IntelliJ IDEA does (before, these were
+//CIDERecent's, beside the recent files they list in order).
 //
 //  - The Switcher (Control+Tab, with Shift backwards): the open files, most recent first (CIDERecent's order), then
 //    the tool windows.  Held open while Control is down, each Tab (or Down, Up) moving on; letting go chooses.  A

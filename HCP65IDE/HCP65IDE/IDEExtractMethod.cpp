@@ -461,7 +461,7 @@ void CIDEExtractMethod::FindVariables(CIDERefactorUnit* pcUnit, CCPPSyntaxFuncti
 					pcUnit->GetTokensRange(pcSpecifiers->miFirstToken, pcSpecifiers->miLastToken, &sRange))
 				{
 					//Not the first of its declaration (int iX, iY;): the specifiers and its own * or &, not the
-					//declarators before it (CleanupPlan3 R13: iY's type was "int iX,").
+					//declarators before it (before, iY's type was "int iX,").
 					AppendIDERangeText(szText, &sRange, &sVariable.szBefore);
 					if ((pcDeclarator->miFirstToken < pcName->miFirstToken) && pcUnit->GetTokensRange(pcDeclarator->miFirstToken, pcName->miFirstToken - 1, &sRange))
 					{
@@ -737,7 +737,7 @@ bool CIDEExtractMethod::FindExtraction(SIDEExtraction* psDest)
 		}
 		else if (SkipSourceBlanks(szText, FindIDETextOffset(szText, sRange.iLine, 0)) < FindIDETextOffset(szText, sRange.iLine, sRange.iColumn))
 		{
-			//The line's code before it would be written again with the call (CleanupPlan3 R13).
+			//The line's code before it would be written again with the call.
 			Refuse(psDest, "the statements start after other code on their line");
 		}
 		else
@@ -972,8 +972,7 @@ bool CIDEExtractMethod::FindObjectUse(SIDEExtraction* psDest, const char* szText
 //////////////////////////////////////////////////////////////////////////
 //
 // A word of a text made another, where it stands alone and isn't a
-// member's name (after . or -> or ::), nor in a comment or a string
-// (CleanupPlan3 R13).
+// member's name (after . or -> or ::), nor in a comment or a string.
 //
 //////////////////////////////////////////////////////////////////////////
 static void RenameIDEWord(CChars* pszText, const char* szOld, const char* szNew)

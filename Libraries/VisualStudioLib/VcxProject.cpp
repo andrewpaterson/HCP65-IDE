@@ -165,8 +165,8 @@ bool ReadVcxXMLFile(CXMLFile* pcFile, const char* szFileName)
 //////////////////////////////////////////////////////////////////////////
 //
 // As ReadVcxXMLFile, for a file that may not be there: false, and nothing
-// logged, if it isn't (CleanupPlan3 A9: the IDE's and BuildLib's own XML
-// files were read so, the reading written out six times).  BaseLib's
+// logged, if it isn't (before, the IDE's and BuildLib's own XML files
+// were read so, the reading written out six times).  BaseLib's
 // CXMLFile would be its best place, but a change there must have every
 // program on BaseLib built and checked; VSL is under all that read them.
 //
@@ -1895,7 +1895,7 @@ bool CVcxProject::RenameIncludes(const char* szFileName, CArrayChars* paszInclud
 	}
 
 	//None of the items found where they must be (the .vcxproj; a .filters may leave an item out): nothing was renamed,
-	//and that isn't success (CleanupPlan3 P1: it was, and Rename File said it had renamed the project's item).
+	//and that isn't success (before, it was, and Rename File said it had renamed the project's item).
 	bResult = bChanged ? WriteVcxText(szFileName, &szText) : !bRequired;
 	szText.Kill();
 	return bResult;

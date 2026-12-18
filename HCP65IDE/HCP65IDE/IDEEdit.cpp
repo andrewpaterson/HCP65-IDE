@@ -305,7 +305,8 @@ void CIDEEdit::AppendUndoWhere(bool bRedo, CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 //
 // The newest group undone, unseen: a refactoring that failed after it
-// made files takes them away again (CleanupPlan3 R11).
+// made files takes them away again (before, they were left in the
+// projects, empty).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEEdit::UndoLastLogGroup(void)

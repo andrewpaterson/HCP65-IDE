@@ -465,8 +465,8 @@ bool CPageExamples::Check(CWorkspaceIndex* pcIndex, size uiProject, const char* 
 		}
 		else
 		{
-			//Checked for the page's project's target, as the index checks its other units (CleanupPlan3 W9: the host's, so an
-			//HCP65 page's int was 4 bytes).
+			//Checked for the page's project's target, as the index checks its other units (before, for the
+			//host's, so an HCP65 page's int was 4 bytes).
 			asProblems.Init();
 			cUnit.FindProblems(szErrors.Text(), szUnitFile.Text(), false, &asProblems);
 			for (j = 0; j < asProblems.NumElements(); j++)

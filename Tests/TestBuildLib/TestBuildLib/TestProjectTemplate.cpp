@@ -10,7 +10,7 @@
 
 
 //A copy of Input/ProjectTemplate: Shared (a project outside the template, which its projects and solutions name) and
-//Templates/Words, the template (NewProjectPlan.txt step 1).
+//Templates/Words, the template.
 #define TEST_PROJECT_TEMPLATE_INPUT		"Input" _FS_ "ProjectTemplate"
 #define TEST_PROJECT_TEMPLATE_ROOT		"Output" _FS_ "ProjectTemplate"
 #define TEST_PROJECT_TEMPLATE_WORDS		TEST_PROJECT_TEMPLATE_ROOT _FS_ "Templates" _FS_ "Words"

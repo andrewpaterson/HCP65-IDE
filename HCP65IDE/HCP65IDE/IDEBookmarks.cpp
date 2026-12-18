@@ -820,7 +820,7 @@ void CIDEBookmarks::ShowResultsAgain(CIDEResultsPane* pcPane) { ShowList(true); 
 //////////////////////////////////////////////////////////////////////////
 //
 // The list shows the bookmarks where they are: no edit has moved them
-// since Poll last showed it (CleanupPlan2 K7, placesshown).
+// since Poll last showed it (what the script's placesshown waits for).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEBookmarks::IsMovedShown(void)
@@ -887,7 +887,7 @@ void CIDEBookmarks::ShowList(bool bKeepSelected)
 	iSelectedData = mpPane->BeginShow(bKeepSelected);
 	if (masBookmarks.NumElements() == 0)
 	{
-		//Its toolbar and preview as for an empty tree (CleanupPlan3 W14: the show wasn't ended).
+		//Its toolbar and preview as for an empty tree (before, the show wasn't ended).
 		mpPane->EndShow(iSelectedData);
 		return;
 	}
@@ -1113,8 +1113,7 @@ void CIDEBookmarks::FileRenamed(const char* szFrom, const char* szTo)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The IDE is closing: its previews let go of the documents (CleanupPlan3
-// H5).
+// The IDE is closing: its previews let go of the documents.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBookmarks::Detach(void)
@@ -1133,7 +1132,7 @@ const char* CIDEBookmarks::GetResultsWindowName(void) { return "bookmarks"; }
 //
 // Its part of how the IDE was left, in the settings' file (see
 // CIDESettings): its pane's, <Bookmarks NavigateWithSingleClick="true"
-// .../> (CleanupPlan3 G1: it kept none).
+// .../> (before, it kept none).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBookmarks::ReadSettings(CMarkupTag* pcSettings)
@@ -1170,7 +1169,7 @@ void CIDEBookmarks::WriteSettings(CXMLWriter* pcWriter)
 //////////////////////////////////////////////////////////////////////////
 //
 // Next and Previous Occurrence step through the bookmarks as listed, as
-// through any results window's (CleanupPlan3 G1, question 10: Bookmarks
+// through any results window's, as the user ruled (before, Bookmarks
 // wasn't one that could be stepped).
 //
 //////////////////////////////////////////////////////////////////////////

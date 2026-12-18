@@ -52,7 +52,7 @@ struct SIDEPreviewRequest
 typedef CArrayTemplate<SIDEPreviewRequest>	CArrayIDEPreviewRequests;
 
 
-//The open files' traffic with the code model's edits thread (CleanupPlan3 G4: CIDEDocuments did this beside its tabs):
+//The open files' traffic with the code model's edits thread (before, CIDEDocuments did this beside its tabs):
 //each tick the tabs whose text has been left alone for a moment since an edit are given to it, to be highlighted and
 //indexed again (UpdateEditedTabs; UpdateEditedTabsNow before a refactoring reads the index), and what it made is taken
 //back to the tabs; the files previews show are highlighted by it too (HighlightPreview).  It reaches the tabs through

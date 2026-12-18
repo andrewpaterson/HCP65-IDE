@@ -139,14 +139,15 @@ void TestBuildHCP65(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Libc65 from the solution's rows (ConfigurationsPlan.txt C4-7, question
-// 23).  Runtime.sln lists Release|HCP65C816 and builds Libc65 in it: the
-// build is handed no directory, and the program has its system header and
-// is linked with the runtime, which isn't compiled as a project of the
-// program's.  NoRuntime.sln lists the configuration without it, which the
-// build says and fails for, whatever directory it is handed.  Beside the
-// program, its debug info and the linker's map (NextIDEWork.txt item 17,
-// step 4: the IDE's Profile command reads them).
+// Libc65 from the solution's rows, which build it in the solution's HCP65
+// configurations alone (the user's ruling).  Runtime.sln lists
+// Release|HCP65C816 and builds Libc65 in it: the build is handed no
+// directory, and the program has its system header and is linked with the
+// runtime, which isn't compiled as a project of the program's.
+// NoRuntime.sln lists the configuration without it, which the build says
+// and fails for, whatever directory it is handed.  Beside the program,
+// its debug info and the linker's map (NextIDEWork.txt item 17, step 4:
+// the IDE's Profile command reads them).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildHCP65Runtime(void)
@@ -371,11 +372,10 @@ static size TestBuildNumUnitLines(CArrayChars* paszLines)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A build cancelled as soon as it starts (IndexLockPlan.txt C9, Build >
-// Cancel): the compiler starts no more units, so fewer compile than in a
-// build never cancelled; it ends cancelled, its last line saying so, and
-// writes no program.  Built again, the program is the same bytes as one
-// never cancelled.
+// A build cancelled as soon as it starts (Build > Cancel): the compiler
+// starts no more units, so fewer compile than in a build never cancelled;
+// it ends cancelled, its last line saying so, and writes no program.
+// Built again, the program is the same bytes as one never cancelled.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildHCP65Cancel(void)
@@ -433,12 +433,11 @@ void TestBuildHCP65Cancel(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A GCC build leaves what is up to date (ConfigurationsPlan.txt question
-// 31).  A copy of Tiny built, then again: nothing is run.  Its header
-// written again, the file that includes it is compiled and its library
-// archived; Rebuild All builds it all whatever is there; and a compile
-// that fails leaves nothing that looks up to date, so the next build
-// compiles it.
+// A GCC build leaves what is up to date (the user's ruling).  A copy of
+// Tiny built, then again: nothing is run.  Its header written again, the
+// file that includes it is compiled and its library archived; Rebuild All
+// builds it all whatever is there; and a compile that fails leaves
+// nothing that looks up to date, so the next build compiles it.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildGCCUpToDate(void)
@@ -536,7 +535,7 @@ void TestBuildGCCUpToDate(void)
 //
 // Tools with GCC in Release: two applications linked, the library
 // archived.  Its projects have no GCC-x64 configuration, so no compile or
-// link has an option of the build's own (ConfigurationsPlan.txt C7-4).
+// link has an option of the build's own.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildGCCRelease(void)
@@ -762,11 +761,11 @@ void TestBuildExcludedFromBuild(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The HCP65 build compiles the sources the project's items name, as the
-// project is read (CleanupPlan3 G9: it read the file again as text and
-// paired what it found with the items by position).  Paired has an item
-// in a comment (Gone.cpp, which isn't there), Kept.cpp, Quoted.cpp (its
-// Include in single quotes) and Never.cpp (excluded from the build): only
-// Kept.cpp and Quoted.cpp are compiled.
+// project is read (before, it read the file again as text and paired what
+// it found with the items by position).  Paired has an item in a comment
+// (Gone.cpp, which isn't there), Kept.cpp, Quoted.cpp (its Include in
+// single quotes) and Never.cpp (excluded from the build): only Kept.cpp
+// and Quoted.cpp are compiled.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildHCP65Sources(void)
@@ -855,8 +854,8 @@ void TestBuildMakefile(void)
 	cBuild.Kill();
 	cSolution.Kill();
 
-	//Its MSBuild macros are expanded first, as Visual Studio does (CleanupPlan3 P5: the shell took $(ProjectName) for
-	//a command to run).
+	//Its MSBuild macros are expanded first, as Visual Studio does (before, the shell took $(ProjectName) for a command
+	//to run).
 	cSolution.Init();
 	AssertTrue(cSolution.ReadProject("Input" _FS_ "Makefile" _FS_ "Macros.vcxproj"));
 	cBuild.Init();
@@ -908,11 +907,11 @@ int TestBuildLateMain(int argc, char* argv[])
 //////////////////////////////////////////////////////////////////////////
 //
 // A build cancelled while its command runs stops what the command
-// started (IndexLockPlan.txt part D): a Makefile project whose command
-// runs this program to write a file three seconds on, cancelled once it
-// has started, is "build cancelled." and the file is never written (it is
-// with CCommandBuild's group taken out).  MSBuild builds it on Windows
-// (the command run by cmd.exe under it), the shell with GCC on Linux.
+// started: a Makefile project whose command runs this program to write a
+// file three seconds on, cancelled once it has started, is "build
+// cancelled." and the file is never written (it is with CCommandBuild's
+// group taken out).  MSBuild builds it on Windows (the command run by
+// cmd.exe under it), the shell with GCC on Linux.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildMakefileCancel(void)

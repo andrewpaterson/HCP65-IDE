@@ -127,8 +127,8 @@ void CIDEReformat::SetBanner(CCodeFormatter* pcFormatter)
 // uiTo) of its text (MAX_SIZE: to its end), and counted.  The file's
 // editor is opened, not shown, if it isn't open.  pcFormatted, if given,
 // has formatted szFormatted already: it is used if that is the text
-// (CleanupPlan3 W14: each changed file was formatted twice).  False if
-// nothing of it changes.
+// (before, each changed file was formatted twice).  False if nothing of
+// it changes.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEReformat::AddFileEdits(CIDEFileEdits* pcEdits, const char* szFileName, size uiFrom, size uiTo, CCodeFormatter* pcFormatted, const char* szFormatted)

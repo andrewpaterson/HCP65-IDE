@@ -34,7 +34,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 //
 // A tab's search as the CIDEFindSearch it is: the one cast of the tabs'
-// searches (CleanupPlan3 G1: each use cast it).
+// searches (before, each use cast it).
 //
 //////////////////////////////////////////////////////////////////////////
 static Ptr<CIDEFindSearch> AsIDEFindSearch(Ptr<CIDEResultsSearch> pSearch)
@@ -490,7 +490,7 @@ void CIDEFindWindow::ShowResults(bool bKeepSelected)
 	iSelectedData = mpSearch->mpPane->BeginShow(bKeepSelected);
 	if (!mpSearch->mbFound)
 	{
-		//Its toolbar and preview as for an empty tree (CleanupPlan3 W14: the show wasn't ended).
+		//Its toolbar and preview as for an empty tree (before, the show wasn't ended).
 		mpSearch->mpPane->EndShow(iSelectedData);
 		return;
 	}

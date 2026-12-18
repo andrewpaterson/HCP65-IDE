@@ -84,7 +84,7 @@ void CIDEUserFile::GetFileName(CChars* pszDest)
 {
 	CFileUtil	cFileUtil;
 
-	//(CleanupPlan3 G2: the debugger worked it out.)
+	//(Before, the debugger worked it out.)
 	if (!mpcContent->GetSolutions()->GetSettingsBaseFile(pszDest))
 	{
 		pszDest->Set("");

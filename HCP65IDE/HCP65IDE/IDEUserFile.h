@@ -58,7 +58,7 @@ typedef CArrayTemplate<CIDEUserPart*>	CArrayIDEUserParts;
 //part of it (AddPart): the breakpoints, the bookmarks, the recent files.  It is read when a solution opens (Read:
 //each part takes its own).  A part that changes says so (Changed); the file is then written whole, each part its own,
 //once the changes have stopped for IDE_USER_FILE_WRITE (Poll), or at once when the solution is let go of (LetGo),
-//and only when the IDE keeps its settings (a scripted run doesn't unless told to).  CleanupPlan3 P7 and G2: eight
+//and only when the IDE keeps its settings (a scripted run doesn't unless told to).  Before, eight
 //writes in five files each decided whether to write, so a bookmark rewrote the file without the recent files.
 //
 //	<UserSettings>

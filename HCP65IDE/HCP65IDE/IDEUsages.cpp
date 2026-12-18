@@ -107,7 +107,7 @@ typedef CArrayTemplate<SIDEUsageRow>	CArrayIDEUsageRows;
 //////////////////////////////////////////////////////////////////////////
 //
 // A tab's search as the CIDEUsagesSearch it is: the one cast of the tabs'
-// searches (CleanupPlan3 G1: each use cast it).
+// searches (before, each use cast it).
 //
 //////////////////////////////////////////////////////////////////////////
 static Ptr<CIDEUsagesSearch> AsIDEUsagesSearch(Ptr<CIDEResultsSearch> pSearch)
@@ -1668,7 +1668,7 @@ int64 CIDEUsages::Poll(int64 iNow)
 //////////////////////////////////////////////////////////////////////////
 //
 // The tree shows its usages where they are: no edit has moved them since
-// Poll last showed it (CleanupPlan2 K7, the script's placesshown).
+// Poll last showed it (the script's placesshown).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEUsages::IsMovedShown(void)
@@ -1792,8 +1792,7 @@ void CIDEUsages::FileRenamed(const char* szFrom, const char* szTo)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The IDE is closing: its previews let go of the documents (CleanupPlan3
-// H5).
+// The IDE is closing: its previews let go of the documents.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEUsages::Detach(void)

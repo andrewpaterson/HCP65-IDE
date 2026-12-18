@@ -146,7 +146,7 @@ uint32 CIDEEditorPage::ReadNumber(const char* szText, uint32 uiMinimum, uint32 u
 //////////////////////////////////////////////////////////////////////////
 //
 // OK: what is ticked, and the key repeat's numbers (one out of range
-// keeps what there was), written to the settings once (CleanupPlan3 G12:
+// keeps what there was), written to the settings once (before,
 // each part wrote them, three times).
 //
 //////////////////////////////////////////////////////////////////////////

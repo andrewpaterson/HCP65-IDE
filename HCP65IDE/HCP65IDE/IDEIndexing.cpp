@@ -159,7 +159,7 @@ bool CIDEIndexing::Update(void)
 //
 // Whether the tab shows the end of the code model's last indexing: what
 // its units couldn't include and how long it took (the script's
-// indexshown, CleanupPlan2 K3g).
+// indexshown).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIndexing::IsShown(void)

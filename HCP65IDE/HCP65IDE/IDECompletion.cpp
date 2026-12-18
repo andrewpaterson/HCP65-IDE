@@ -759,7 +759,7 @@ void CIDECompletion::FillKeywords(void)
 {
 	size	i;
 
-	//The tokeniser's words, so the IDE's lists agree (CleanupPlan3 W4).
+	//The tokeniser's words, so the IDE's lists agree (before, completion lacked seven of them).
 	for (i = 0; i < NumCPPKeywords(); i++)
 	{
 		AddEntry(GetCPPKeyword(i), "", -1, GetCPPKeyword(i), ICW_Name, "");

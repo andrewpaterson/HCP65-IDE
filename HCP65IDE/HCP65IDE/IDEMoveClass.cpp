@@ -584,7 +584,7 @@ void CIDEMoveClass::FindUsers(SIDEClassMove* psMove)
 			if (aszKeys.Get(i)->Equals(psMove->szKey.Text()) && (asLocations.Get(j)->uiRole == CPPIR_Declaration))
 			{
 				//class CFoo;: a file that declares it ahead doesn't need its header, and an #include of it there
-				//could make a cycle (CleanupPlan3 R11).
+				//could make a cycle.
 				continue;
 			}
 			if (StringInsensitiveCompare(asLocations.Get(j)->szFileName.Text(), psMove->szHeader.Text()) == 0)
@@ -670,7 +670,7 @@ bool CIDEMoveClass::FindProblem(SIDEClassMove* psMove, const char* szStem, CChar
 	}
 	if (HasIDEUnsafeFileChar(psMove->szHeader.Text()) || HasIDEUnsafeFileChar(psMove->szSource.Text()))
 	{
-		//The new files go in the projects beside the class's, whose items can't be found (CleanupPlan3 P1).
+		//The new files go in the projects beside the class's, whose items can't be found.
 		pszDest->Set(FindPathFileName(HasIDEUnsafeFileChar(psMove->szHeader.Text()) ? psMove->szHeader.Text() : psMove->szSource.Text()));
 		pszDest->Append(": ")->Append(IDE_UNSAFE_FILE_NAME);
 		return true;
@@ -811,7 +811,7 @@ void CIDEMoveClass::AppendIncludes(const char* szText, CChars* pszDest)
 	bool	bCode;
 
 	//Those the file always makes, before its code: not one in an #if (but its include guard's), nor one after the
-	//code (a .inl at its end) (CleanupPlan3 R11).
+	//code (a .inl at its end).
 	iGuard = FindSourceIncludeGuard(szText, SkipSourceOpening(szText), NULL) ? 1 : 0;
 	iDepth = 0;
 	bCode = false;
@@ -1027,8 +1027,8 @@ void CIDEMoveClass::EndCreating(bool bWritten)
 	mpcContent->GetEdit()->EndUndoGroup();
 	if (!bWritten && bCreated)
 	{
-		//Not written: the files made are taken away again, out of the projects too, not left empty in them
-		//(CleanupPlan3 R11), and the projects read again as they now are (P6: the model kept the files made).
+		//Not written: the files made are taken away again, out of the projects too, not left empty in them, and the
+		//projects read again as they now are (before, the model kept the files made).
 		mpcContent->GetEdit()->UndoLastLogGroup();
 		mpcContent->GetCodeModel()->Reset();
 		mpcContent->GetSolutions()->WorkspaceChanged(true);
@@ -1039,13 +1039,13 @@ void CIDEMoveClass::EndCreating(bool bWritten)
 //////////////////////////////////////////////////////////////////////////
 //
 // What BeginCreating began, ended: every path after BeginCreating ends
-// here, once (CleanupPlan2 L2).  If bWrite, each new file (paszPaths)
-// is given its text (paszTexts, in the same order) by an edit, so undo
-// empties it, and if no file's edits overlap they are all made and
-// every file saved.  Then EndCreating is told whether they were
-// written, and when they were the code model and the projects are read
-// again (EndCreating does that when they weren't).  False if not
-// written; *pbOverlap (if given) says whether the edits overlapped.
+// here, once.  If bWrite, each new file (paszPaths) is given its text
+// (paszTexts, in the same order) by an edit, so undo empties it, and if
+// no file's edits overlap they are all made and every file saved.  Then
+// EndCreating is told whether they were written, and when they were the
+// code model and the projects are read again (EndCreating does that when
+// they weren't).  False if not written; *pbOverlap (if given) says
+// whether the edits overlapped.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEMoveClass::FinishCreating(CIDEFileEdits* pcEdits, CArrayChars* paszPaths, CArrayChars* paszTexts, bool bWrite, bool* pbOverlap)
@@ -1354,8 +1354,8 @@ void CIDEMoveClass::AddToListFiles(const char* szBeside, const char* szNewName)
 			uiNext = FindIDENextLine(szText.Text(), uiAt);
 
 			//The name as the list writes it (with its folder, in its quotes), and whether the line has anything else: a
-			//line like add_executable(App Main.cpp Drum.cpp) is given the new file, or loses it, on itself (CleanupPlan3
-			//P6: the line was copied whole, a second add_executable, and taken out whole).
+			//line like add_executable(App Main.cpp Drum.cpp) is given the new file, or loses it, on itself (before,
+			//the line was copied whole, a second add_executable, and taken out whole).
 			for (uiTokenStart = uiAt; (uiTokenStart > uiLineStart) && !strchr(" \t()", szText.Text()[uiTokenStart - 1]); uiTokenStart--)
 			{
 			}
@@ -1422,8 +1422,8 @@ void CIDEMoveClass::AddToListFiles(const char* szBeside, const char* szNewName)
 //////////////////////////////////////////////////////////////////////////
 //
 // Ranges of the same file that touch or overlap made one: the first of
-// them takes the others' ends, and they are left empty (CleanupPlan3
-// A17: Move and MoveFunction each had this).
+// them takes the others' ends, and they are left empty (Move and
+// MoveFunction each had this before).
 //
 //////////////////////////////////////////////////////////////////////////
 static void MergeIDEFileRanges(CArrayIDEFileRanges* pasRanges)
@@ -1702,7 +1702,7 @@ void CIDEMoveClass::MakeNewBodies(SIDEClassMoving* psMoving, CChars* pszHeaderBo
 	}
 
 	//In the class's namespace's blocks, as in the old files: the class, and the definitions that were in a block
-	//(not those written with the namespace's name) (CleanupPlan3 R11).
+	//(not those written with the namespace's name).
 	szNamespace.Init();
 	GetIDESymbolScope(psMove->szKey.Text(), &szNamespace);
 	if (!szNamespace.Empty())
@@ -1895,8 +1895,7 @@ void CIDEMoveClass::ShowClassMovedStatus(SIDEClassMoving* psMoving, bool bResult
 	}
 	else
 	{
-		//The new files couldn't be made (one of their names is a file already) or opened: said, not silent
-		//(CleanupPlan3 R11).
+		//The new files couldn't be made (one of their names is a file already) or opened: said, not silent.
 		szMessage.Init(szCopyName ? "Can't copy " : "Can't move ");
 		szMessage.Append(psMove->szName)->Append(": its new files couldn't be made or opened.");
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
@@ -2337,7 +2336,7 @@ void CIDEMoveClass::AddInsert(const char* szFileName, size uiAt, const char* szT
 				if (strncmp(szText, "#include", 8) == 0)
 				{
 					//An #include goes with the #includes at the start, before the code given there (an empty file's
-					//only place) (CleanupPlan3 R11).
+					//only place).
 					for (uiInclude = 0; strncmp(&paszTexts->Get(i)->Text()[uiInclude], "#include", 8) == 0; uiInclude = FindIDENextLine(paszTexts->Get(i)->Text(), uiInclude))
 					{
 					}
@@ -2397,7 +2396,7 @@ void CIDEMoveClass::AddInclude(const char* szFileName, const char* szBeside, con
 	}
 	else
 	{
-		//In another folder than szBeside: the path from the file's folder, not szBeside's #include's (CleanupPlan3 R11).
+		//In another folder than szBeside: the path from the file's folder, not szBeside's #include's.
 		FindIncludePlace(szText, "", FindPathFileName(szIncluded), &uiAt, &szLine);
 		if (!szLine.Empty())
 		{
@@ -2547,7 +2546,7 @@ size CIDEMoveClass::FindEndPlace(const char* szText)
 	for (uiLine = uiAt; (uiLine > 0) && bGuard; uiLine--)
 	{
 		//Before the include guard's #endif: a file without one may end with another's (#ifdef _WIN32 ... #endif),
-		//which its code isn't in (CleanupPlan3 R11).
+		//which its code isn't in.
 		if (((uiLine == 1) || (szText[uiLine - 2] == '\n')) && (strncmp(&szText[uiLine - 1], "#endif", 6) == 0))
 		{
 			uiAt = uiLine - 1;
@@ -3279,7 +3278,7 @@ static void AddIDECommentPlaces(const char* szText, size uiStart, size uiEnd, co
 		uiSkipped = i;
 		if (((szText[i] == '"') || (szText[i] == '\'')) && (SkipSourceNonCode(szText, uiEnd, &uiSkipped) == SOURCE_SKIPPED_LITERAL))
 		{
-			//(As every scanner steps over them: CleanupPlan3 A16.)
+			//(As every scanner steps over them.)
 			i = uiSkipped - 1;
 		}
 		else if ((szText[i] == '/') && (szText[i + 1] == '/'))

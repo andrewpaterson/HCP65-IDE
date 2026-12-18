@@ -169,9 +169,8 @@ bool CWorkspaceIndex::FindDocsSite(CChars* pszMkdocsFile)
 // by any path to it (relative, with ".." or "\\" in it, in any case);
 // WORKSPACE_NO_PROJECT if none has.  The items' paths are worked out once
 // (FindProjectFiles): finding each on the disk, for its case, took Find
-// Usages 95ms a usage.  The Solution Explorer, the code model and the
-// index each had an answer that differed on case and paths (CleanupPlan3
-// A18).
+// Usages 95ms a usage.  Before, the Solution Explorer, the code model and
+// the index each had an answer that differed on case and paths.
 //
 //////////////////////////////////////////////////////////////////////////
 size CWorkspaceIndex::FindProjectOfFile(const char* szFileName)
@@ -291,7 +290,7 @@ void CWorkspaceIndex::FindProjectFiles(void)
 			szPath.Kill();
 		}
 	}
-	//Found only once they all are (CleanupPlan3 W13: it was said before they were).
+	//Found only once they all are (it used to be said before they were).
 	mbProjectFiles = true;
 }
 
@@ -449,8 +448,8 @@ void CWorkspaceIndex::GetResolvableFiles(CArrayChars* paszDest)
 //
 // Ready to resolve pages: the index as it is gathered into a table of its
 // own (the jobs go on changing it), with the files a page may name, and
-// the website's table if there is one (CleanupPlan3 A17: IndexPages and
-// IndexPage each did this).  StopResolving undoes it.
+// the website's table if there is one (before, IndexPages and IndexPage
+// each did this).  StopResolving undoes it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::StartResolving(SWorkspaceResolvers* psResolvers)

@@ -744,7 +744,7 @@ bool CIDEMoveMembers::FindInsertPlace(SIDEMoveClass* psClass, const char* szText
 	}
 
 	//Before the token, on a line of its own: where code shares the token's line (class C {};), the line is broken
-	//there, not the lines put before all of it (CleanupPlan3 R14).
+	//there, not the lines put before all of it.
 	szPrefix.Init();
 	szSuffix.Init();
 	uiAt = FindIDELineBefore(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn), &szPrefix, &szSuffix);
@@ -1889,7 +1889,7 @@ bool CIDEMoveMembers::IsDeclaredVirtual(SIDEMovedMember* psMember, const char* s
 // override;"), unless it is marked already (or final): it has come to
 // override one of a base class.  False if it isn't declared in a class of
 // the solution's, or was marked.  With bMark false its override is taken
-// away instead: what it overrode has gone (CleanupPlan3 R12).
+// away instead: what it overrode has gone.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEMoveMembers::MarkOverride(const char* szFunctionKey, CIDEFileEdits* pcEdits, bool bMark)
@@ -2317,7 +2317,7 @@ bool CIDEMoveMembers::MoveMember(SIDEMembersMoving* psMoving, SIDEMovedMember* p
 	}
 
 	//Down with its body: the classes under it whose own overrides nothing now (nothing between them and the class
-	//it leaves has it, and the class didn't override one above) aren't marked override (CleanupPlan3 R12).
+	//it leaves has it, and the class didn't override one above) aren't marked override.
 	if (bResult && !psMove->bUp && psMember->bFunction && !psMember->bAbstract)
 	{
 		UnmarkOrphanedOverriders(psMember, psMove, &psMoving->cEdits);
@@ -2415,7 +2415,7 @@ bool CIDEMoveMembers::InsertIntoTarget(SIDEMembersMoving* psMoving, SIDEMovedMem
 	if (psMove->bUp)
 	{
 		//A class it names that the base's file declares only below the base (one that derives from it) is
-		//declared ahead there too, as Add Member does (CleanupPlan3 R12).
+		//declared ahead there too, as Add Member does.
 		AddForwardDeclarations(psTo, szToText, szDeclaration.Text(), &psMoving->cEdits);
 	}
 	szDeclaration.Kill();

@@ -123,7 +123,7 @@ bool CIDEClassAccess::Read(CIDEContent* pcContent, const char* szClass)
 			iDepth = 1;
 			for (i = muiBodyStart; (i < uiLength) && (iDepth > 0); i++)
 			{
-				//(As every scanner steps over them: CleanupPlan3 A16, a digit separator was a character's quote.)
+				//(As every scanner steps over them: before, a digit separator was taken for a character's quote.)
 				uiSkipped = i;
 				if (SkipSourceNonCode(szText, uiLength, &uiSkipped) != SOURCE_SKIPPED_NOTHING)
 				{

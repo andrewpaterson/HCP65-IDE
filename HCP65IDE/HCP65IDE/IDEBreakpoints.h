@@ -42,7 +42,7 @@ class CTextArea;
 #define IDE_REMOVED_BREAKPOINTS	64	//The most breakpoints kept to put back when the edit that took their lines out is undone.
 
 
-//A source breakpoint taken out with its line (CleanupPlan3 G16, question 16): put back if the text goes back, by an
+//A source breakpoint taken out with its line (the user's ruling): put back if the text goes back, by an
 //undo, to the state it was in before that edit (uiState, once bStamped: its editor's undo id).
 struct SIDERemovedBreakpoint
 {
@@ -60,7 +60,7 @@ typedef CArrayTemplate<SIDERemovedBreakpoint>	CArrayIDERemovedBreakpoints;
 class CIDEEditorTab;
 
 
-//The breakpoints (CleanupPlan3 G5, the user's choice: a feature with their model and their UI): at an address, on
+//The breakpoints (the user's ruling: a feature with their model and their UI): at an address, on
 //data, on a source file's line.  They outlive a debugging session (the data breakpoints but for theirs); CIDEDebugger
 //sends them to the emulator whenever they change (BreakpointsChanged) and binds the source ones through its line
 //tables (BindSourceBreakpoint).  Their UI is here too: the editors' glyph columns (ShowGutter; the debugger's arrows

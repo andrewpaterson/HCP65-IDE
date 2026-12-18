@@ -340,7 +340,7 @@ void CTemplateText::Reset(const char* szText)
 // in a directive's brackets too, and in a string there), its directives'
 // words, its comments, and each '#' or '$' it stopped at with an error,
 // after which it reads on.  So the IDE colours and escapes what this
-// reads, and not a list of its own (CleanupPlan3 W5: it matched #ifndef,
+// reads, and not a list of its own (before, its own matched #ifndef,
 // #endif and #include "x.h" as directives, which are text).  False if
 // there was an error (GetError has the first).
 //
@@ -1937,8 +1937,8 @@ bool CTemplateText::Compare(STemplateExpression* psExpression, STemplateValue* p
 }
 
 
-//The methods a value can be called with, by EvaluateCall (CleanupPlan3 A17: it found one in a table, then again by its
-//name), and gasTemplateMethods in their order: each's name and how many arguments it takes.
+//The methods a value can be called with, by EvaluateCall (before, it found one in a table, then again by its name),
+//and gasTemplateMethods in their order: each's name and how many arguments it takes.
 enum ETemplateMethod
 {
 	TM_ToUpperCase,

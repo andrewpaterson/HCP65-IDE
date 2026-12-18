@@ -111,8 +111,8 @@ static size FindIDETextOffsetFrom(const char* szText, size uiFrom, int32 iFromLi
 //
 // Where a line and column (from 0) are in szText: the end of the line if
 // it is shorter than the column, the end of the text if it has fewer
-// lines (CleanupPlan3 A4: FindIDETextPosition, with the text's length,
-// answered the same).
+// lines (before, FindIDETextPosition, with the text's length, answered
+// the same).
 //
 //////////////////////////////////////////////////////////////////////////
 size FindIDETextOffset(const char* szText, int32 iLine, int32 iColumn)
@@ -123,7 +123,7 @@ size FindIDETextOffset(const char* szText, int32 iLine, int32 iColumn)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a line and column comes before another (CleanupPlan3 A4: 31
+// Whether a line and column comes before another (before, 31
 // comparisons wrote it out, with <, <=, > and >=).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -136,7 +136,7 @@ bool ComesBeforeIDEPlace(int32 iLine, int32 iColumn, int32 iOtherLine, int32 iOt
 //////////////////////////////////////////////////////////////////////////
 //
 // Where a range starts and ends in szText, the text scanned once
-// (CleanupPlan3 A4: each offset was found from the text's start).
+// (before, each offset was found from the text's start).
 //
 //////////////////////////////////////////////////////////////////////////
 void FindIDERangeOffsets(const char* szText, SCPPSyntaxRange* psRange, size* puiStart, size* puiEnd)
@@ -417,7 +417,7 @@ size SkipIDEByteOrderMark(const char* szText)
 // Whether szText names szName ("Geometry::CPoint") as the whole of a
 // name: not a part of a longer one (Geometry::CPointList), and not a
 // scope of one (Geometry::CPoint::SPart) or inside one (N::Geometry::
-// CPoint) (CleanupPlan3 R10).
+// CPoint).
 //
 //////////////////////////////////////////////////////////////////////////
 bool ContainsIDEScopedName(const char* szText, const char* szName)
@@ -448,7 +448,7 @@ bool ContainsIDEScopedName(const char* szText, const char* szName)
 // otherwise the token itself, the line broken there: *pszPrefix ("\n")
 // goes before the lines and *pszSuffix (the line's indentation) after
 // them, so class CDrum : public CVessel {}; is class CDrum : public
-// CVessel {, the lines, }; (CleanupPlan3 R14).
+// CVessel {, the lines, };.
 //
 //////////////////////////////////////////////////////////////////////////
 size FindIDELineBefore(const char* szText, size uiToken, CChars* pszPrefix, CChars* pszSuffix)
@@ -475,7 +475,7 @@ size FindIDELineBefore(const char* szText, size uiToken, CChars* pszPrefix, CCha
 // follow it there; otherwise just after it, the line broken there:
 // *pszPrefix ("\n") goes before the lines and *pszSuffix (the line's
 // indentation and one tab) after them, before the code that shared the
-// line (CleanupPlan3 R14).
+// line.
 //
 //////////////////////////////////////////////////////////////////////////
 size FindIDELineAfter(const char* szText, size uiToken, CChars* pszPrefix, CChars* pszSuffix)
@@ -503,7 +503,7 @@ size FindIDELineAfter(const char* szText, size uiToken, CChars* pszPrefix, CChar
 // Whether a member of szScope ("NS::CBox<M>") named szName is its
 // constructor or destructor: the scope's own name, without its template
 // arguments, is the name ("CBox", "~CBox"), not only its end ("Box" of
-// CBox) (CleanupPlan3 R15).
+// CBox).
 //
 //////////////////////////////////////////////////////////////////////////
 bool IsIDEConstructorName(const char* szScope, const char* szName)
@@ -539,7 +539,7 @@ bool IsIDEConstructorName(const char* szScope, const char* szName)
 // Whether szName is one of the words the tokeniser knows, which a name
 // can't be: C++'s keywords, its alternative tokens (and, or, not...) and
 // MSVC's and GCC's extension keywords; not final and override, which are
-// legal names (CleanupPlan3 R17, W4).
+// legal names.
 //
 //////////////////////////////////////////////////////////////////////////
 bool IsIDEKeyword(const char* szName)
@@ -549,8 +549,8 @@ bool IsIDEKeyword(const char* szName)
 
 
 //The words before a declaration's type that say how it is kept or what it is to a class, not what it is: left out of
-//a type shown or written again, and passed over to find where a function's return type starts (CleanupPlan3 A13,
-//W11: three lists of them disagreed, so Quick Info showed "__forceinline int").
+//a type shown or written again, and passed over to find where a function's return type starts (before, three
+//lists of them disagreed, so Quick Info showed "__forceinline int").
 static const char*	gaszIDENotTypeWords[] =
 {
 	"static", "extern", "typedef", "mutable", "inline", "virtual", "explicit", "friend", "constexpr", "register",
@@ -566,8 +566,8 @@ const char* GetIDENotTypeWord(size uiIndex) { return gaszIDENotTypeWords[uiIndex
 //
 // What follows szPrefix in a scripted step ("statements:4" with
 // "statements:" gives "4"), NULL if the step doesn't start with it
-// (CleanupPlan3 A10: the dialogs' ApplyEdits counted each prefix's length
-// by hand, and read on from it).
+// (before, the dialogs' ApplyEdits counted each prefix's length by
+// hand, and read on from it).
 //
 //////////////////////////////////////////////////////////////////////////
 const char* FindIDEStepArgument(const char* szStep, const char* szPrefix)
@@ -595,7 +595,7 @@ void PrintIDEDialogCheck(const char* szDialog, bool bApproved, const char* szErr
 //////////////////////////////////////////////////////////////////////////
 //
 // The sooner of two waits until a poll is wanted again, in milliseconds;
-// -1 is none (CleanupPlan3 A11: the content's tick and two of its parts
+// -1 is none (before, the content's tick and two of its parts
 // chose so 14 times).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -608,7 +608,7 @@ int64 ChooseIDESoonerWait(int64 iSoonest, int64 iWait)
 //////////////////////////////////////////////////////////////////////////
 //
 // A setting's tag's attribute that is "true" or "false", as the IDE
-// writes them; bDefault if the tag hasn't it (CleanupPlan3 A17: each
+// writes them; bDefault if the tag hasn't it (before, each
 // setting compared "true" itself).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -629,7 +629,7 @@ bool ReadIDEBoolAttribute(CMarkupTag* pcTag, const char* szName, bool bDefault)
 //
 // A count and what it counts, appended: "3 files", "1 file" (szOne and
 // szMany say it with their own space before it).  pszDest, to append on
-// to (CleanupPlan3 A12: the choice was written out at each).
+// to (before, the choice was written out at each).
 //
 //////////////////////////////////////////////////////////////////////////
 CChars* AppendIDECount(CChars* pszDest, size uiCount, const char* szOne, const char* szMany)
@@ -654,7 +654,7 @@ CChars* AppendIDECannot(CChars* pszDest, const char* szDoing, const char* szName
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether szName can be a new name: an identifier, and not a keyword
-// (CleanupPlan3 R17: only Rename refused one).
+// (before, only Rename refused one).
 //
 //////////////////////////////////////////////////////////////////////////
 bool IsIDEName(const char* szName)
@@ -669,7 +669,7 @@ bool IsIDEName(const char* szName)
 // items) has a character the IDE won't write in a project: & < > " break
 // a .vcxproj's XML, and ; % $ @ ' ? * are written %XX by MSBuild, which
 // VisualStudioLib doesn't read.  The IDE refuses such names rather than
-// escape them (CleanupPlan3 P1).
+// escape them.
 //
 //////////////////////////////////////////////////////////////////////////
 bool HasIDEUnsafeFileChar(const char* szFileName)
@@ -681,7 +681,7 @@ bool HasIDEUnsafeFileChar(const char* szFileName)
 //////////////////////////////////////////////////////////////////////////
 //
 // A file's name kept by a feature made szTo if it is szFrom: the file was
-// renamed (CleanupPlan3 H3).  True if it was.
+// renamed.  True if it was.
 //
 //////////////////////////////////////////////////////////////////////////
 bool RenameIDEFileName(CChars* pszFile, const char* szFrom, const char* szTo)

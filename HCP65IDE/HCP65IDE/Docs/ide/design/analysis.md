@@ -1331,7 +1331,10 @@ and only with a step, question or item after it ([`CPlanReference::IsItemAfter`]
 `#!text T4` or `#!text E1a`), so a plan's name used as a word isn't one. And a test's comments, which were left out.
 The comment walk then had to know a string whose line ends in `\` goes on (C++ translation phase 2): a test's input text,
 spliced onto lines of its own, had read as comments.  Measured 2026-12-17 over the two solutions: 1 to 353, 61 of
-them in tests, 255 without `.txt` (228 `#!text CleanupPlan3`); 20 sampled were all citations. Not reworded yet.
+them in tests, 255 without `.txt` (228 `#!text CleanupPlan3`); 20 sampled were all citations. All 353 were reworded
+by hand 2026-12-18 (ruled 2026-12-18): a label alone dropped where the comment said what and why, a reason kept as
+what was so before, a ruling as the user's; 31 more in the same comments or files with it (a plan's name ending a
+line, its label on the next; HCP65's own plans, which aren't items of these solutions). Then 0.
 
 Measured 2026-12-17 (as BaseKnowsDerived): 445, HCP65-IDE 208, CommonLibraries 129, HCP65 108 (the plan's script,
 over every tracked file rather than the two solutions', counted 472); its first run found the new checks' own

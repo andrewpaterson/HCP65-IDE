@@ -462,7 +462,7 @@ void TestGitRepositoryMove(void)
 	AssertFalse(cRepository.Move(TestGitPath(&szPath, szRoot.Text(), "CPPEngine.h"), TestGitPath(&szNew, szRoot.Text(), "Sub/Utility.h")));
 	AssertTrue(cFileUtil.Exists(TestGitPath(&szPath, szRoot.Text(), "CPPEngine.h")));
 
-	//What git said of why is kept until the next command (CleanupPlan3 P8), and a file outside the repository says so.
+	//What git said of why is kept until the next command, and a file outside the repository says so.
 	AssertTrue(strstr(cRepository.GetErrors(), "destination exists") != NULL);
 	AssertTrue(cRepository.IsTracked(TestGitPath(&szPath, szRoot.Text(), "CPPEngine.h")));
 	AssertString("", cRepository.GetErrors());
@@ -480,9 +480,9 @@ void TestGitRepositoryMove(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A repository made in a folder of files, as New Project's "Create Git
-// repository" makes one (NewProjectPlan.txt Q7): the folder is its root,
-// and staging it all stages every file but what .gitignore names.  A
-// folder that isn't there makes none.
+// repository" makes one (the user's ruling): the folder is its root, and
+// staging it all stages every file but what .gitignore names.  A folder
+// that isn't there makes none.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGitRepositoryInit(void)

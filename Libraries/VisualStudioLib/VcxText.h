@@ -24,8 +24,8 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 
 
 //A project's, a property sheet's or a solution's text, edited in place: read whole, its entities, its lines and their
-//indents, and the line ending it writes (CleanupPlan3 A8: VcxSetting.cpp and VcxPropertySetting.cpp each had these
-//under their own names, and the file was read into a string seven times).
+//indents, and the line ending it writes (before, VcxSetting.cpp and VcxPropertySetting.cpp each had these under
+//their own names, and the file was read into a string seven times).
 bool		ReadVcxText(const char* szFileName, CChars* pszDest);
 bool		WriteVcxText(const char* szFileName, CChars* pszText);
 const char*	FindVcxNewLine(const char* szText);
@@ -37,8 +37,8 @@ void		GetVcxIndent(const char* szText, size uiAt, CChars* pszDest);
 
 
 //A build configuration's name, "Configuration|Platform": its platform, after its first bar (NULL if it has none), and
-//its configuration, before it (all of it if it has none) (CleanupPlan3 A8: the name was split at its bar by hand 25
-//times).  A name with two bars is refused where configurations are named.
+//its configuration, before it (all of it if it has none).  Before, the name was split at its bar by hand 25 times.
+//A name with two bars is refused where configurations are named.
 const char*	FindVcxPlatform(const char* szName);
 void		AppendVcxConfiguration(const char* szName, CChars* pszDest);
 

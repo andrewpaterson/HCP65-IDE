@@ -73,7 +73,7 @@ public:
 };
 
 
-//The Find tool window (CleanupPlan3 G7: it was CIDEFindInFiles'), beside Find Usages.  Each Open in Find Window (Find in
+//The Find tool window (before, it was CIDEFindInFiles'), beside Find Usages.  Each Open in Find Window (Find in
 //Files' button, Open) shows what it finds in the tab that is chosen, named for the text, unless that tab is pinned (Pin
 //Tab, on the toolbar): then a new tab is made (CIDEResultsTabs, as Find Usages' window has).  Every result (up to
 //IDE_FIND_RESULTS_MAXIMUM) is listed: a tree of the files and under each its lines, which opens the place (a results

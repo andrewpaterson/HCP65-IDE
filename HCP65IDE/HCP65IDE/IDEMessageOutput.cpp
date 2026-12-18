@@ -507,8 +507,8 @@ bool CIDEMessageOutput::FindMessageFile(const char* szName, const char* szUnit, 
 // or "<file>:<line>: <kind>: ...", GCC's (its kind is error, fatal
 // error, warning or note).  The file, line, column (1 if there isn't one)
 // and kind of it, and (pszText, if given) what it says after them
-// (CleanupPlan3 W2: Problems looked for MSVC's "): " in GCC's lines
-// again, and showed them whole).
+// (before, Problems looked for MSVC's "): " in GCC's lines itself, and
+// showed them whole).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEMessageOutput::ParseMessageLine(const char* szLine, CChars* pszFile, int32* piLine, int32* piColumn, EIDEMessageKind* peKind, const char** pszText)

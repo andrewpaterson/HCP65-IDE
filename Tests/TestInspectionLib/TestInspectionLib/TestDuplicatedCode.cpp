@@ -143,11 +143,11 @@ Analysed 1 files: 3 warnings, 0 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A literal may be another of its kind (AnalysisPlan.txt question 2),
-// unless literals aren't free (SetLiteralsFree(false)), or a place is a
-// test's (question 3), when it must be the same.  A run's declarations that
-// initialise nothing and its locals' calls with no arguments (sz.Kill())
-// don't count to its six statements.
+// A literal may be another of its kind, unless literals aren't free
+// (SetLiteralsFree(false)), or a place is a test's, when it must be the
+// same (both the user's rulings).  A run's declarations that initialise
+// nothing and its locals' calls with no arguments (sz.Kill()) don't count
+// to its six statements.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDuplicatedCodeLiterals(void)

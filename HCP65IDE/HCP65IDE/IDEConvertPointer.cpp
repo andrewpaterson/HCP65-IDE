@@ -386,7 +386,7 @@ bool CIDEConvertPointer::ConvertUse(const char* szFileName, int32 iLine, int32 i
 	}
 	if (!bBrackets && (uiStart > 0) && (((szText[uiStart - 1] == '/') && !bToReference) || ((szText[uiStart - 1] == '&') && bToReference)))
 	{
-		//a/r is a/(*r): written a/*r, a comment would open; b&r's &&, an and (CleanupPlan3 R15).
+		//a/r is a/(*r): written a/*r, a comment would open; b&r's &&, an and.
 		bBrackets = true;
 	}
 	if (bBrackets)

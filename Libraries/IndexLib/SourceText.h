@@ -24,8 +24,8 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayChars.h"
 
 
-//What kind of file a name is, by its extension in any case (CleanupPlan3 A7, question 12: one list, the union of
-//the IDE's four).
+//What kind of file a name is, by its extension in any case (the user's ruling: one list, the union of the IDE's
+//four).
 enum ESourceFileKind
 {
 	SFK_CPP,		//.cpp .cc .cxx

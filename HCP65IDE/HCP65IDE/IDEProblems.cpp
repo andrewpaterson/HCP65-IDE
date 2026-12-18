@@ -594,8 +594,8 @@ const char* CIDEProblems::GetResultsWindowName(void) { return "problems"; }
 //
 // Its part of how the IDE was left, in the settings' file (see
 // CIDESettings): its panes', <Problems NavigateWithSingleClick="true"
-// .../>, read into both and written from the one shown (CleanupPlan3 G1:
-// it kept none).
+// .../>, read into both and written from the one shown (before, it
+// kept none).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEProblems::ReadSettings(CMarkupTag* pcSettings)
@@ -629,9 +629,9 @@ void CIDEProblems::WriteSettings(CXMLWriter* pcWriter)
 //////////////////////////////////////////////////////////////////////////
 //
 // An edit of the open file szFile: the last build's problems in it move
-// with their text (CleanupPlan3 G1: they stayed, so one opened went to
-// an old line), and the Project tab shows them where they are once the
-// edits stop (Poll).  The Current File tab follows the file's next check.
+// with their text (before, they stayed, so one opened went to an old
+// line), and the Project tab shows them where they are once the edits
+// stop (Poll).  The Current File tab follows the file's next check.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEProblems::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange)
@@ -681,7 +681,7 @@ int64 CIDEProblems::Poll(int64 iNow)
 //////////////////////////////////////////////////////////////////////////
 //
 // The Project tab shows its problems where they are: no edit has moved
-// them since Poll last showed it (CleanupPlan2 K7, placesshown).
+// them since Poll last showed it (the script's placesshown).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEProblems::IsMovedShown(void)

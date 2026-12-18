@@ -350,9 +350,9 @@ void TestBuildOptionEditsOwnConfiguration(void)
 // A configuration that is a copy of another's (Fast, built as the
 // program's Release) keeps what is edited of its own, and has what is
 // edited of the other's that it hasn't edited, in the dialog and on the
-// disk (CleanupPlan3 P3): a Release-only edit overwrote Fast's own of the
-// same option, and Fast was copied from Release before Release's edits
-// were written, as Fast comes first.
+// disk.  Before, a Release-only edit overwrote Fast's own of the same
+// option, and Fast was copied from Release before Release's edits were
+// written, as Fast comes first.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildOptionEditsCopyKeepsItsEdits(void)
@@ -408,7 +408,7 @@ void TestBuildOptionEditsCopyKeepsItsEdits(void)
 //
 // A configuration added as a copy of another (Build Configurations' Copy)
 // has the other's edits that aren't written yet, in the lines it reads
-// too, as the other shows them (CleanupPlan3 P3: it showed the disk's).
+// too, as the other shows them (before, it showed the disk's).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildOptionEditsCopyHasEdits(void)
@@ -498,13 +498,13 @@ static void AssertEffective(const char* szExpected, CBuildOptionEdits* pcEdits, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A GCC configuration has g++'s options (ConfigurationsPlan.txt C9, stage
-// 1), whose lines add up: each place has its own, a sheet may have more
-// than one, and the option comes to all of them.  The line shown is one
-// place's; choosing another place shows that one's and moves nothing.  A
-// line of the project's own is written naming the setting itself, so it
-// adds; an empty one is taken away; a sheet's changes for every project
-// that has it.  An MSVC configuration has no options here.
+// A GCC configuration has g++'s options, whose lines add up: each place
+// has its own, a sheet may have more than one, and the option comes to
+// all of them.  The line shown is one place's; choosing another place
+// shows that one's and moves nothing.  A line of the project's own is
+// written naming the setting itself, so it adds; an empty one is taken
+// away; a sheet's changes for every project that has it.  An MSVC
+// configuration has no options here.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildOptionEditsGCC(void)
@@ -663,12 +663,12 @@ void TestBuildOptionEditsGCC(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An MSVC configuration has the settings the projects and sheets set
-// (ConfigurationsPlan.txt C9, stage 2).  One with values to choose from
-// has one value, the most particular place's, as the HCP65 options have:
-// changed it is written where it is from, made the project's own it is
-// the project's, and given no value its line is taken away.  Its lists add
-// up as g++'s do.  Nothing of g++'s is among them.
+// An MSVC configuration has the settings the projects and sheets set.
+// One with values to choose from has one value, the most particular
+// place's, as the HCP65 options have: changed it is written where it is
+// from, made the project's own it is the project's, and given no value
+// its line is taken away.  Its lists add up as g++'s do.  Nothing of
+// g++'s is among them.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildOptionEditsMSVC(void)
@@ -811,8 +811,8 @@ void TestBuildOptionEditsMSVC(void)
 	AssertNull(cProject.FindConfiguration("Release|x64")->GetProperty("ClCompile.RuntimeLibrary"));
 	cProject.Kill();
 
-	//The solution's platform renamed, a name of its own (ConfigurationsPlan.txt C11-2): the project's lines are still
-	//its x64's, in what the places are called and in what is written.
+	//The solution's platform renamed, a name of its own: the project's lines are still its x64's, in what the places
+	//are called and in what is written.
 	AssertTrue(RenameVcxSolutionConfiguration(TEST_OPTIONS_SOLUTION, "Release|x64", "Release|MSVC-x64"));
 	cSolution.Init();
 	AssertTrue(cSolution.Read(TEST_OPTIONS_SOLUTION));

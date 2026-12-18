@@ -232,8 +232,8 @@ void CIDEDebugging::ResolveEmulatorPath(const char* szPath, CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 //
 // A run configuration's path, full: relative to its solution's folder if
-// it is shared, else to the workspace's file (GetRunConfigurationDirectory;
-// CleanupPlan3 P4, question 6: a shared one's were the workspace's), with
+// it is shared, else to the workspace's file (GetRunConfigurationDirectory,
+// as the user ruled: before, a shared one's were the workspace's), with
 // Windows' separators as the committed ones have them.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -372,8 +372,8 @@ bool CIDEDebugging::ChooseRunCard(CArrayChars* paszArguments, CArrayChars* paszL
 //////////////////////////////////////////////////////////////////////////
 //
 // The run configuration's folder, if it has one, for the default already
-// in pszDirectory, and its arguments (CleanupPlan3 A17: ChooseTool's
-// three tools each did this).
+// in pszDirectory, and its arguments (ChooseTool's
+// three tools each did this before).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::ChooseRunDirectory(CRunConfiguration* pcRun, CChars* pszDirectory, CChars* pszArguments)
@@ -1083,7 +1083,7 @@ Ptr<CButton> CIDEDebugging::GetProfileButton(void) const { return mpProfileButto
 //
 // Before the emulator is started (bLaunch) or attached to: the Build tab
 // cleared for its messages and the emulator chosen.  False if there is
-// none (CleanupPlan3 A17: F5, F11 and Attach each did this).
+// none (F5, F11 and Attach each did this before).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugging::PrepareDebugging(bool bLaunch)
@@ -1451,20 +1451,20 @@ bool CIDEDebugging::IsDebugScriptRunning(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 // The debugger's script's step szCommand's row, NULL if it is none
-// (CleanupPlan3 A10, question 13: its 28 names were an if chain, and the
+// (as the user ruled; before, its 28 names were an if chain, and the
 // windows' a second).  The rows are in the order they are looked for;
 // the IDE's own steps (CIDEScript::IsCommand) are asked before these.
 // Those that wait for what they name: stopped, built (no build
 // running), analysed (no Analyse Solution waiting for the index), fixed (no finding's fix still being
 // applied, and the index has its edits), ran (no run configuration's tool running), searched (no Find
 // Duplicates search under way), settled (stopped, with everything the
-// windows read of the stop come: CleanupPlan2 K3), indexshown (the
+// windows read of the stop come), indexshown (the
 // Indexing tab shows the last indexing's end), checked (the active
-// file's problems found), gitread (git's statuses shown: K3g), and K7's
+// file's problems found), gitread (git's statuses shown), and
 // editsdone, placesshown, completed, claudedone, ended and diskfile:
 // (Docs/ide/checks.md); profiling (the profiled program counted: a
 // driver's once the kernal has loaded it, or the session gone).  stopped
-// and settled say so and end when there is no session (K6).  wait:<ms> waits a time;
+// and settled say so and end when there is no session.  wait:<ms> waits a time;
 // waitdelay:<name> waits out one of the IDE's own delays (ScriptWaitdelay).
 // The windows' steps, done at once: printcallstack; printprocessors;
 // processor:<n> (chosen in Processors, 0 the main one); printthreads;
@@ -1557,7 +1557,7 @@ const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 // taken off once it is done, else asked again at the next poll.  A step
 // that waits for the debugger to be stopped waits, or with no session
 // says so and is taken off; one that is no row says so and is taken off
-// (CleanupPlan2 question 17: it waited for a stop, and outside debugging
+// (the user's ruling; before, it waited for a stop, and outside debugging
 // for ever).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1609,7 +1609,7 @@ void CIDEDebugging::RunDebugScript(void)
 	else if (psStep->eWhen == IDSW_Stopped)
 	{
 		//A step that waits for a stop (stop, over, continue...) with no session to stop says so and is taken off, as
-		//stopped and settled are (CleanupPlan2 K6): it waited until the checks' time limit.
+		//stopped and settled are: before, it waited until the checks' time limit.
 		bDone = SayNoSession(psStep->szName);
 	}
 	else
@@ -1662,7 +1662,7 @@ bool CIDEDebugging::ScriptWait(const char* szArgument)
 //////////////////////////////////////////////////////////////////////////
 //
 // waitdelay:<name>: one of the IDE's own delays waited out, its constant
-// and a margin (CleanupPlan2 K3, question 19), for a check of what the
+// and a margin (the user's ruling), for a check of what the
 // delay does: tip (a name's tool tip, IDE_TIP_DELAY), caretusages,
 // userfile, recent, navigation, bookmarks, doubleclick (a press after it
 // is a click of its own, DOUBLE_CLICK_MILLISECONDS), recolour (an edited
@@ -1763,7 +1763,7 @@ bool CIDEDebugging::ScriptProfiling(const char*) { return !mbProfileAfterBuild &
 //
 // diskfile:<name>: the file, named from the first solution's directory
 // as printdiskfile names it, is on the disk: a program the IDE started
-// has written it (CleanupPlan2 K7).
+// has written it, so a check waits for that rather than for a time.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugging::ScriptDiskfile(const char* szArgument)
@@ -1928,8 +1928,8 @@ bool CIDEDebugging::ScriptPrintprofile(const char* szArgument)
 //
 // checked: the active file's problems have been found for its text as it
 // is now (the code model's check of it, or a page's), so the Problems
-// tab, its marks and a page's colours show them (CleanupPlan2 K3g; K7:
-// after an edit, its check again).
+// tab, its marks and a page's colours show them (after an edit, its check
+// again).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugging::ScriptChecked(const char*)
@@ -1945,7 +1945,7 @@ bool CIDEDebugging::ScriptChecked(const char*)
 //
 // A step that waits for a stop, with no session to stop (it ended, or
 // was never started): said, and the step taken off, rather than waiting
-// until the checks' time limit (CleanupPlan2 K6, question 23).  Start
+// until the checks' time limit (the user's ruling).  Start
 // makes a session at once, so there is no gap after it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2464,8 +2464,7 @@ void CIDEDebugging::CheckCardImages(const char* szCard, CArrayChars* paszLines)
 // and the coprocessor programs in each coprocessor running them.  While a session is live they are only marked due, and are read
 // once it ends (CheckSession): the stopped frames and the inline-call
 // state point into the tables read, and the emulator runs the program
-// they were read for, as Visual Studio keeps them until debugging stops
-// (CleanupPlan3 H2).
+// they were read for, as Visual Studio keeps them until debugging stops.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::ReadLineTables(void)
@@ -2528,8 +2527,7 @@ void CIDEDebugging::ReadLineTables(void)
 // The line tables of the workspace's other solutions on the card that
 // link eProgram: an executable's in its own process, a module's where it
 // is loaded, a coprocessor program's in each coprocessor running it, an
-// image's where it is linked (CleanupPlan3 A17:
-// ReadLineTables wrote this three times).
+// image's where it is linked (ReadLineTables wrote this three times).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::ReadCardLineTables(EBuildProgram eProgram)

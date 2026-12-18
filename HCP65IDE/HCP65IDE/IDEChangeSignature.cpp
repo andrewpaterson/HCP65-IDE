@@ -1115,7 +1115,8 @@ static void SortIDECallsBySize(CArrayInt* paiStarts, CArrayInt* paiEnds, CArrayI
 // The text of psRange of szText, with the edits of pasInner that are in
 // it made (NULL for none): the outermost of them, an edit inside one
 // taken being already in its text.  A call's arguments as they are once
-// a rename in them, or a call in them, is made (CleanupPlan3 R2).
+// a rename in them, or a call in them, is made (before, the two edits
+// overlapped: Fact(n - 1) with n renamed iN became Fact(iNn - 1)).
 //
 //////////////////////////////////////////////////////////////////////////
 static void AppendIDEEditedRangeText(const char* szText, SCPPSyntaxRange* psRange, CArrayIDETextEdits* pasInner, CChars* pszDest)
@@ -2005,7 +2006,7 @@ void CIDEChangeSignature::EditPageReferences(SIDESignatureEditing* psEditing, SI
 //
 // Where this file's calls' arguments are: an edit inside them is made in
 // the call's new arguments, not as one of its own, as the two would
-// overlap (CleanupPlan3 R2).
+// overlap.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEChangeSignature::FindCallArguments(SIDESignature* psSignature, SIDESignatureFile* psFile)
@@ -2794,7 +2795,7 @@ void CIDEChangeSignature::RenameChanged(SIDESignatureEditing* psEditing)
 	}
 	if (psEditing->bNameFound && pNameTab.IsNotNull())
 	{
-		//(Its file was opened for the edits above; asked anyway, as it isn't found through them: CleanupPlan3 C1.)
+		//(Its file was opened for the edits above; asked anyway, as it isn't found through them.)
 		pEditor = pNameTab->GetEditor();
 		uiLine = pEditor->FindLine(psEditing->uiName);
 		sTarget.Init();

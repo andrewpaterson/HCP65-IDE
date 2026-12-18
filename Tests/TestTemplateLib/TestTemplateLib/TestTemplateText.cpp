@@ -302,10 +302,10 @@ static void AssertTemplateSpans(const char* szExpected, bool bExpected, const ch
 
 //////////////////////////////////////////////////////////////////////////
 //
-// FindSpans: what the lexer reads, which the IDE colours and escapes
-// (CleanupPlan3 W5).  C++'s #ifndef, #endif, #if defined(X) and #include
-// "x.h" are text; a reference in a directive's brackets, or in a string
-// there, is one; after an error it reads on.
+// FindSpans: what the lexer reads, which the IDE colours and escapes.
+// C++'s #ifndef, #endif, #if defined(X) and #include "x.h" are text; a
+// reference in a directive's brackets, or in a string there, is one;
+// after an error it reads on.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTemplateTextFindSpans(void)

@@ -118,11 +118,11 @@ Analysed 11 files: 0 warnings, 4 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The IDE checks' IncludeFaults (IncludesPlan.txt A1), IncludeHygiene's
-// share: Rack.h's Slots.h and Text.cpp's Spare.h go; not the #includes
-// of code included as text (Table.cpp), the test data (SampleUnit.cpp),
-// those named only in a macro, a template or an #ifdef (Scale.h, Box.h,
-// Port.cpp), nor Text.cpp's strings' #include lines.
+// The IDE checks' IncludeFaults, IncludeHygiene's share: Rack.h's Slots.h
+// and Text.cpp's Spare.h go; not the #includes of code included as text
+// (Table.cpp), the test data (SampleUnit.cpp), those named only in a
+// macro, a template or an #ifdef (Scale.h, Box.h, Port.cpp), nor
+// Text.cpp's strings' #include lines.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIncludeHygieneFaults(void)
@@ -141,9 +141,8 @@ Analysed 32 files: 0 warnings, 2 for review, 0 suppressed.\n\
 //////////////////////////////////////////////////////////////////////////
 //
 // IncludeFaults with Rack.h an exported header (its solution's settings
-// say: IncludesPlan.txt B4): its #include of Slots.h, which it names
-// nothing of, is what it gives its includers, so only Text.cpp's Spare.h
-// goes.
+// say so): its #include of Slots.h, which it names nothing of, is what it
+// gives its includers, so only Text.cpp's Spare.h goes.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIncludeHygieneExported(void)
@@ -207,9 +206,8 @@ static void AddIncludeFaultsFile(const char* szFolder, const char* szName, const
 //////////////////////////////////////////////////////////////////////////
 //
 // IncludeFaults with Chunk.h, whose CHUNK_SIZE uses Units.h's MB without
-// #including it, and Pad.cpp, which expands CHUNK_SIZE: Pad.cpp's #include
-// of Units.h stays, its macro used in a macro it uses (IncludesPlan.txt
-// H2).
+// #including it, and Pad.cpp, which expands CHUNK_SIZE: Pad.cpp's
+// #include of Units.h stays, its macro used in a macro it uses.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIncludeHygieneMacroBody(void)

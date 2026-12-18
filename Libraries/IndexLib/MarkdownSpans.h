@@ -63,8 +63,7 @@ typedef CArrayTemplate<SMarkdownLink>	CArrayMarkdownLinks;
 
 
 //Where a page's line walk is as to fenced code blocks: the open fence's character and length, 0 outside one.  Each line
-//is stepped by CMarkdownSpans::StepFence (CleanupPlan3 A17: the spans, the highlighter and the page examples each
-//walked them).
+//is stepped by CMarkdownSpans::StepFence (before, the spans, the highlighter and the page examples each walked them).
 struct SMarkdownFence
 {
 	char	cFence;

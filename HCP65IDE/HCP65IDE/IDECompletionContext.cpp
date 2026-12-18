@@ -38,7 +38,7 @@ static char FindIDELineState(const char* szText, size uiLineStart, size uiCaret)
 	size	uiSkipped;
 	int		iSkipped;
 
-	//What is stepped over as every scanner steps over it (SkipSourceNonCode: CleanupPlan3 A16): a raw string too, and a
+	//What is stepped over as every scanner steps over it (SkipSourceNonCode): a raw string too, and a
 	//block comment closed before the caret is code after it.
 	for (i = uiLineStart; i < uiCaret; i++)
 	{
@@ -141,7 +141,7 @@ static bool FindIDEBracketOpen(const char* szText, size uiClose, size* puiOpen)
 		}
 		else if ((szText[i - 1] == '\'') && (i > 1) && IsAsciiNameCharacter(szText[i - 2]) && IsAsciiNameCharacter(szText[i]))
 		{
-			//A digit separator (1'000): a character's quotes have no name's character on both sides (CleanupPlan3 W3).
+			//A digit separator (1'000): a character's quotes have no name's character on both sides.
 		}
 		else if ((szText[i - 1] == '"') || (szText[i - 1] == '\''))
 		{
@@ -343,7 +343,7 @@ bool ParseIDEChain(const char* szText, size uiStart, size uiEnd, CArrayIDEChainL
 				uiSkipped = i;
 				if (SkipSourceNonCode(szText, uiEnd, &uiSkipped) != SOURCE_SKIPPED_NOTHING)
 				{
-					//A string's or a character's brackets aren't the call's (CleanupPlan3 W3).
+					//A string's or a character's brackets aren't the call's.
 					i = uiSkipped - 1;
 				}
 				else if ((szText[i] == '(') || (szText[i] == '['))

@@ -73,7 +73,7 @@ class CIDEEditorTab;
 //A step of the script, a row of its tables (CIDEScript::FindCommandStep and FindEditStep): the name a step is, or
 //with bPrefix starts with (an argument follows); whether it needs a file open (without one a later row may take the
 //step); and the function that runs it, given the step's argument (what follows a prefix, "" after a whole name) and
-//the active tab.  A name has a function of its own; functions that share work call a worker (CleanupPlan2 S2).
+//the active tab.  A name has a function of its own; functions that share work call a worker.
 typedef void (CIDEScript::*FIDEScriptStep)(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 bool		IsIDEScriptStepNamed(const char* szStep, const char* szName, bool bPrefix);
 const char*	GetIDEScriptStepArgument(const char* szStep, const char* szName, bool bPrefix);

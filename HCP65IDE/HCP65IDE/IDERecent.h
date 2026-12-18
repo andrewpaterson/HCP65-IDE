@@ -76,7 +76,7 @@ enum EIDESelectInTarget
 //Getting about between files by where the user has been, as IntelliJ IDEA's.  It
 //keeps the files shown in editors, the most recently shown first, the closed ones too (heard from the content as a
 //tab is chosen or closed).  The places the text was edited are CIDENavigationHistory's, and the Switcher and Select
-//Next and Previous Tab CIDESwitcher's (CleanupPlan3 G10).
+//Next and Previous Tab CIDESwitcher's.
 //
 //  - Recent Files (Control+E): a chooser of them, the open ones first, the file shown before this one selected so
 //    Control+E then Enter goes back to it; typing filters.  A closed one opens where its caret was.  Its button

@@ -105,7 +105,7 @@ struct SIDEDataBreakpoint
 	uint32				uiSpace;
 	uint32				uiProcess;
 	bool				bReads;
-	bool				bEnabled;  //Sent to the emulator only while it is (CleanupPlan3 G15).
+	bool				bEnabled;  //Sent to the emulator only while it is.
 	bool				bKnown;
 	uint8				auiLast[DEBUG_MAX_WATCH_BYTES];
 	CAsmDebugRecords*	pcRecords;
@@ -228,7 +228,7 @@ protected:
 	size					muiSeenDisassemblies;
 	size					muiSeenErrors;
 	size					muiSeenDataReplies;		//The memory replies when the data breakpoints' values were last looked for.
-	CIDELineTables			mcLineTables;			//The programs' line tables (CleanupPlan3 G5).
+	CIDELineTables			mcLineTables;			//The programs' line tables.
 	CIDEBreakpoints*		mpcBreakpoints;			//The breakpoints it sends (CIDEBreakpoints, the content's).
 	CIDEPaths*				mpcPaths;				//How its messages show paths (the content's).
 	CChars					mszStatus;

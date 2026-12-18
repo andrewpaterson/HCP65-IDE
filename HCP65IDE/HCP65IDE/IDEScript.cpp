@@ -2440,7 +2440,7 @@ void CIDEScript::PrintStepTime(const char* szStep, int64 iStarted)
 //////////////////////////////////////////////////////////////////////////
 //
 // A step that can't be done as written: "Script step <step>: <what is
-// wrong>" (CleanupPlan2 question 17).  IDEChecks.py fails a check that
+// wrong>" (the user's ruling).  IDEChecks.py fails a check that
 // prints it.  ReadScriptPlace says it for the step being run.
 //
 //////////////////////////////////////////////////////////////////////////

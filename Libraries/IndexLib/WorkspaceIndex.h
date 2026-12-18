@@ -122,7 +122,7 @@ typedef CArrayTemplatePtr<SWorkspacePage>		CArrayWorkspacePages;
 
 
 //A file that is no project's item: what CWorkspaceIndex::FindProjectOfFile says, and what a workspace project index
-//holds for one (CleanupPlan3 A18: it was SOLUTION_EXPLORER_NO_PROJECT, or MAX_SIZE written bare).
+//holds for one (before, it was SOLUTION_EXPLORER_NO_PROJECT, or MAX_SIZE written bare).
 #define WORKSPACE_NO_PROJECT	MAX_SIZE
 
 

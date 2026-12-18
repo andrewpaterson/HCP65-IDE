@@ -63,13 +63,13 @@ void TestBuildConfigurationsDefaults(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A solution whose platforms are names of its own, MSVC-x86 and MSVC-x64
-// (ConfigurationsPlan.txt C11-2), its rows naming the projects' Win32 and
-// x64: each of its configurations is MSVC's, and a toolchain's starts
-// from the one that builds what it is read beside, Win32 for the HCP65's
-// and x64 for GCC's, whatever order they are listed in.  A name written
-// before the rename (Debug|Win32, in a workspace) finds the one it became;
-// in a solution named the old way it finds itself, as before.
+// A solution whose platforms are names of its own, MSVC-x86 and MSVC-x64,
+// its rows naming the projects' Win32 and x64: each of its configurations
+// is MSVC's, and a toolchain's starts from the one that builds what it is
+// read beside, Win32 for the HCP65's and x64 for GCC's, whatever order
+// they are listed in.  A name written before the rename (Debug|Win32, in
+// a workspace) finds the one it became; in a solution named the old way
+// it finds itself, as before.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildConfigurationsOwnPlatforms(void)

@@ -79,8 +79,8 @@ public:
 	//False if they are of nothing that is declared, as text found is.
 	virtual bool	GetDeclarationLocation(CIDEResultsPane* pcPane, SIDELocation* psDest);
 
-	//Whether it ever looks again (the pane has a Rerun button: CleanupPlan3 G1, question 10, it was dim always where
-	//it never could); whether what was looked for can be looked for again now, and doing so.
+	//Whether it ever looks again (the pane has a Rerun button; the user ruled it hidden where it never could, not dim
+	//always); whether what was looked for can be looked for again now, and doing so.
 	virtual bool	RerunsResults(void);
 	virtual bool	CanRerunResults(CIDEResultsPane* pcPane);
 	virtual void	RerunResults(CIDEResultsPane* pcPane);
@@ -100,7 +100,7 @@ public:
 
 //A results tool window (Find Usages', Find in Files', Find Duplicates', the Hierarchy's, Bookmarks', Problems'): what
 //every one of them does, which the content asks of them all through one list (CIDEContent::GetResultsWindows), so none
-//is left out of one (CleanupPlan3 G1: they were wired by hand into lists that disagreed).  The defaults do nothing.
+//is left out of one (before, they were wired by hand into lists that disagreed).  The defaults do nothing.
 class CIDEResultsWindow
 {
 public:

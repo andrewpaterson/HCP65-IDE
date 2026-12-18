@@ -98,8 +98,8 @@ SBuildCommand* CCommandBuild::AddCommand(const char* szExecutable, const char* s
 // NMakeBuildCommandLine) with its MSBuild macros expanded, run by the
 // shell in the project's directory as Visual Studio runs it; its output
 // is the build's like a compiler's.  NULL, adding nothing, if the project
-// has no build command.  (CleanupPlan3 P5: the macros went to the shell,
-// which ran $(SolutionDir) as a command.)
+// has no build command.  (Before, the macros went to the shell, which
+// ran $(SolutionDir) as a command.)
 //
 //////////////////////////////////////////////////////////////////////////
 SBuildCommand* CCommandBuild::AddMakefileCommand(SBuildProject* psProject)

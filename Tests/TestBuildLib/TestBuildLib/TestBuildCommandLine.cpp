@@ -295,8 +295,8 @@ void TestBuildCommandLineRun(void)
 	AssertString("Could not find Nothing.sln.", cCommandLine.GetLastLine());
 	cCommandLine.Kill();
 
-	//A solution's build configurations were once a file beside it, which isn't read any more (ConfigurationsPlan.txt
-	//question 36): given one, it says so; and a build of a solution that still has one says so and goes on.
+	//A solution's build configurations were once a file beside it, which isn't read any more (the user's ruling): given
+	//one, it says so; and a build of a solution that still has one says so and goes on.
 	cFile.Init("<BuildConfigurations>\n</BuildConfigurations>\n");
 	AssertTrue(cFile.Write(TEST_COMMAND_LINE_OUTPUT _FS_ "Tiny" _FS_ "Tiny.hcp65build"));
 	cFile.Kill();
@@ -860,7 +860,7 @@ void TestBuildCommandLineOwnOptions(void)
 	AssertTrue(strstr(cCommandLine.GetLastLine(), " -exe l.exe -entry UserStart -limit 0x8000 -symbol UserHeapSize=0x100 -symbol UserStack=0x40") != NULL);
 	cCommandLine.Kill();
 
-	//An image's late and seldom code, as its settings say (HCP65's HCP65CleanupPlan1 L11).
+	//An image's late and seldom code, as its settings say.
 	const char* aszShowImage[] = { "hcp65build", "Input" _FS_ "Workspace" _FS_ "Linked" _FS_ "Linked.sln", "-config", "Release|HCP65C64", "-libc65", TEST_COMMAND_LINE_LIBC65, "-show-plain", TEST_COMMAND_LINE_OUTPUT _FS_ "Image.plain" };
 	cCommandLine.Init();
 	AssertTrue(cCommandLine.Parse(8, aszShowImage));
@@ -1043,7 +1043,7 @@ void TestBuildCommandLinePlainCoprocessor(void)
 //
 // An image with a hex file and seldom code (as the kernal's OS3.SYS): the
 // build writes both beside the image, says how big the seldom code is, and
-// writes its debug info beside it (HCP65's HCP65CleanupPlan1 L11).
+// writes its debug info beside it.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildCommandLinePlainSeldom(void)
@@ -1334,9 +1334,9 @@ static void TestBuildCommandLineCardProject(const char* szName, CBuildConfigurat
 //
 // -card writes the built program onto the configuration's card, whose
 // path is relative to the solution's folder and written as Windows writes
-// it ("Cards\Test.img"), as the IDE does before debugging (CleanupPlan3
-// G9: the two did it each their own way, and hcp65build left the
-// backslashes in).
+// it ("Cards\Test.img"), as the IDE does before debugging (before,
+// the two did it each their own way, and hcp65build left the backslashes
+// in).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildCommandLineCard(void)
@@ -1371,12 +1371,12 @@ void TestBuildCommandLineCard(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// -card makes the whole card a run makes (PrepareBuildCard), not only
-// the program on it: a copy of the run configuration's card base (what
-// was on the card before is gone), its files and folders put on it, its
-// start up lines written as \OS\STARTUP.TXT, and the program as its
-// CardPath (ThreadsPlan.txt E1a: test cards were made through the IDE
-// because hcp65build wrote only the program).
+// -card makes the whole card a run makes (PrepareBuildCard), not only the
+// program on it: a copy of the run configuration's card base (what was on
+// the card before is gone), its files and folders put on it, its start up
+// lines written as \OS\STARTUP.TXT, and the program as its CardPath
+// (before, test cards were made through the IDE because hcp65build wrote
+// only the program).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildCommandLineCardWhole(void)
@@ -1573,8 +1573,8 @@ void TestBuildCommandLineCardWorkspace(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A workspace of two solutions built: each solution in the workspace's
-// build order, a line naming it before its build (CleanupPlan3 G9: the
-// IDE and hcp65build each stepped through the order themselves; now
+// build order, a line naming it before its build (before, the IDE and
+// hcp65build each stepped through the order themselves; now
 // CWorkspaceBuild does it for both).
 //
 //////////////////////////////////////////////////////////////////////////

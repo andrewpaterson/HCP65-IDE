@@ -1621,8 +1621,8 @@ void CIDESafeDelete::AppendUsages(SIDESafeDeletion* psDeletion, CChars* pszDest)
 //
 // The ranges psDeletion takes out of szFileName, whose text is szText, in
 // order, each with what it takes around it (ExtendIDEDeletion), one
-// inside or against another joined to it, added to pasDest (CleanupPlan3
-// A17: Delete and FindEmptiedFiles each had this).
+// inside or against another joined to it, added to pasDest (Delete and
+// FindEmptiedFiles each had this before).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDESafeDelete::FindFileRanges(SIDESafeDeletion* psDeletion, const char* szFileName, const char* szText, CArrayTextRange* pasDest)
@@ -1952,7 +1952,7 @@ void CIDESafeDelete::FindEmptiedFiles(SIDESafeDeletion* psDeletion)
 			FindFileRanges(psDeletion, aszFiles.GetText(uiFile), szText, &asTextRanges);
 			if (IsIDEFileEmptied(szText, &asTextRanges) && !HasIDEUnsafeFileChar(aszFiles.GetText(uiFile)))
 			{
-				//A file the projects can't name stays, emptied: its items couldn't be taken out (CleanupPlan3 P1).
+				//A file the projects can't name stays, emptied: its items couldn't be taken out.
 				psDeletion->aszFiles.Add(aszFiles.GetText(uiFile));
 			}
 			asTextRanges.Kill();
@@ -2089,8 +2089,8 @@ size CIDESafeDelete::DeleteFiles(SIDESafeDeletion* psDeletion, CArrayChars* pasz
 		}
 		pTab = NULL;
 
-		//The file: its text kept for an undo, then it taken away; only then its tab closed without asking (CleanupPlan3
-		//P6: the tab was closed and the #includes taken out first, so a file that couldn't be deleted lost its edits).
+		//The file: its text kept for an undo, then it taken away; only then its tab closed without asking (before,
+		//the tab was closed and the #includes taken out first, so a file that couldn't be deleted lost its edits).
 		szContent.Init();
 		pTab = mpcContent->GetDocuments()->FindTab(szFileName);
 		if (pTab.IsNotNull())

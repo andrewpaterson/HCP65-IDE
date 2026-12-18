@@ -208,8 +208,8 @@ bool CBuildPlain::NeedValue(CArrayChars* paszArguments, size* puiIndex, const ch
 }
 
 
-//The plain options, by kind (CleanupPlan2 V3).  Each table is in the member function that reads it, as its entries
-//name CBuildPlain's members.
+//The plain options, by kind.  Each table is in the member function that reads it, as its entries name CBuildPlain's
+//members.
 //
 //An option with no value: it sets one of the flags.
 struct SBuildPlainFlag

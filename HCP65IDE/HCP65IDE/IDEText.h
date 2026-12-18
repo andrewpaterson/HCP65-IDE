@@ -49,7 +49,7 @@ bool	HasIDEUnsafeFileChar(const char* szFileName);
 bool	RenameIDEFileName(CChars* pszFile, const char* szFrom, const char* szTo);
 
 
-//Why a file name is refused: the projects' files can't name it (CleanupPlan3 P1).
+//Why a file name is refused: the projects' files can't name it.
 #define IDE_UNSAFE_FILE_NAME	"a project can't name a file with & < > \" ; % $ @ ' ? or * in its name"
 size	FindIDETextOffset(const char* szText, int32 iLine, int32 iColumn);
 void	FindIDERangeOffsets(const char* szText, SCPPSyntaxRange* psRange, size* puiStart, size* puiEnd);

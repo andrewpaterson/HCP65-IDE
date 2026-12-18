@@ -65,8 +65,8 @@ void CParsedUnit::Init(CCPP65UnitWorkspace* pcWorkspace)
 // The parsed unit checked by pcPass (Init'd), with the options its
 // project compiles it with, for its target or pcTarget (NULL for its
 // own); bKeep keeps what the check made, for a refactoring to
-// look at.  Whether it checked (CleanupPlan3 G14: four writers each did
-// this themselves).
+// look at.  Whether it checked (before, four writers each did this
+// themselves).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CParsedUnit::Check(CCPPSemanticPass* pcPass, bool bKeep, CCPPTarget* pcTarget)

@@ -1464,7 +1464,7 @@ bool CIDENavigator::GoToTypeDeclaration(void)
 	}
 	else if (!bTyped)
 	{
-		//Its type's file isn't parsed again to say so (CleanupPlan3 W14).
+		//Its type's file isn't parsed again to say so.
 		szText.Init("The type of ");
 		GetIDEScopedName(szKey.Text(), &szText);
 		szText.Append(" has no declaration to go to.");

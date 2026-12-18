@@ -645,7 +645,7 @@ void CIDEConvertEnum::FindFileCasts(const char* szFileName, SIDEEnumConversion* 
 			bCompound = pcBinary && IsCompoundAssignment(pcBinary->meOperator, aeCompound, sizeof(aeCompound) / sizeof(ECppTokens));
 			if (bCompound && pcPass->IsRecordedEnum(pcPass->GetType(pcBinary->mpcLeft)))
 			{
-				//Written out, the left side is written twice: what it does would be done twice (CleanupPlan3 R9).
+				//Written out, the left side is written twice: what it does would be done twice.
 				cEffects.mbEffects = false;
 				cEffects.Look(pcBinary->mpcLeft);
 				if (cEffects.mbEffects)
@@ -1013,7 +1013,7 @@ bool CIDEConvertEnum::ShowConvert(void)
 	bResult = mpDialog->Show(480);
 	if (bResult)
 	{
-		//Cancel leaves the tick as it was (CleanupPlan3 R18).
+		//Cancel leaves the tick as it was (before, the dialog's tick was kept on Cancel).
 		mbWriteCasts = pCasts->IsTicked();
 	}
 	pCasts = NULL;

@@ -1060,7 +1060,7 @@ bool CIDEConvertMember::Convert(bool bToMember, CChars* pszStatus)
 	}
 	if (bResult && cFiles.HasOverlap())
 	{
-		//Before the trial compile, which would be of edits left out and say it doesn't compile (CleanupPlan3 R15).
+		//Before the trial compile, which would be of edits left out and say it doesn't compile.
 		mszProblem.Set(IDE_EDITS_OVERLAP);
 		bResult = false;
 	}

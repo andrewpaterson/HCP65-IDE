@@ -534,7 +534,7 @@ void CIDEFindBar::Update(void)
 //
 // An edit of its file: what In Selection searches moves with its text,
 // grows with what is put in inside it and shrinks with what is taken out
-// of it (CleanupPlan3 W7: only its end moved, by the change in the text's
+// of it (before, only its end moved, by the change in the text's
 // length, so an edit before it shifted the text under its start).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -836,7 +836,7 @@ bool CIDEFindBar::GetReplacement(size uiMatch, CChars* pszDest)
 	psMatch = masMatches.Get(uiMatch);
 
 	//Found again where it is, so the search has this match's groups: in what was searched, as \B or a lookahead at
-	//its end must see what follows it (CleanupPlan3 W7: the match's end was taken for the text's, so fo\B replaced
+	//its end must see what follows it (before, the match's end was taken for the text's, so fo\B replaced
 	//nothing).
 	if ((mcSearch.Find(szText, muiSearchedTo, psMatch->uiStart) != psMatch->uiStart) || (mcSearch.GetFoundLength() != psMatch->uiEnd - psMatch->uiStart))
 	{
@@ -941,7 +941,7 @@ size CIDEFindBar::ReplaceAll(void)
 		AppendIDECount(&szStatus, uiReplaced, " occurrence.", " occurrences.");
 		if (bMore)
 		{
-			//The search kept the most it keeps; there may be more (CleanupPlan3 W7: it said that was all).
+			//The search kept the most it keeps; there may be more (before, it said that was all).
 			szStatus.Append("  That is the most Replace All does at once: Replace All again for the rest.");
 		}
 		mpcContent->ShowStatus(szStatus.Text());

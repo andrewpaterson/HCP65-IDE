@@ -43,7 +43,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 //
 // A place in szFileName at its start: nothing else known of it, in no
-// class or function (CleanupPlan3 A4: memset, then the name, then
+// class or function (it was memset, then the name, then
 // iContainer = -1, written out 20 times).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -147,8 +147,7 @@ void MoveIDELocation(SIDELocation* psDest, SIDELocation* psSource)
 //
 // Why a refactoring can't be done, kept in *pszProblem unless it has one
 // already (the first found is said), with where if a file is given.
-// Always false (CleanupPlan3 A17: Convert Member's and Convert Pointer's
-// Refuse were this).
+// Always false (Convert Member's and Convert Pointer's Refuse were this).
 //
 //////////////////////////////////////////////////////////////////////////
 bool KeepIDERefusal(CChars* pszProblem, const char* szWhyNot, const char* szFileName, int32 iLine)
@@ -683,7 +682,7 @@ size CIDECodeModel::FindFilesNamed(const char* szName, CArrayChars* paszDest)
 // The projects' items are found again the next time they are wanted: the
 // workspace's solutions, or a project's items, have changed.  The edits
 // thread, which reads them (a completion job's parse), finishes what it
-// has first, so they aren't found again under it (CleanupPlan3 W13: Set
+// has first, so they aren't found again under it (before, Set
 // as Startup Project forgot them without waiting).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1046,8 +1045,8 @@ void SIDERenameTarget::Kill(void)
 //
 // A symbol's name as written, appended to pszDest as GetIDEScopedName
 // and GetIDESymbolScope append: a local's is after its key's last colon
-// ("@A.cpp:6:12:iCount"), anything else's is after its scope (CleanupPlan3
-// W1: it Init'ed pszDest, losing what its caller had written).
+// ("@A.cpp:6:12:iCount"), anything else's is after its scope (before,
+// it Init'ed pszDest, losing what its caller had written).
 //
 //////////////////////////////////////////////////////////////////////////
 void GetIDESymbolName(const char* szKey, CChars* pszDest)
@@ -1685,7 +1684,7 @@ size CIDECodeModel::FindClassDerived(const char* szKey, bool bAll, CArrayChars* 
 //
 // A class's bases (bBases) or the classes derived from it, all of them or
 // only the nearest, their keys added to paszKeys (unless it has them)
-// nearest first; the number (CleanupPlan3 A6: FindClassBases and
+// nearest first; the number (FindClassBases and
 // FindClassDerived were this with a word changed).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1751,7 +1750,7 @@ int32 CIDECodeModel::FindSymbolIndex(const char* szKey)
 {
 	int32				iSymbol;
 
-	//By the index's hash of its keys (CleanupPlan3 A6: each symbol was looked at in turn).
+	//By the index's hash of its keys (before, each symbol was looked at in turn).
 	mcIndexMutex.LockShared();
 	iSymbol = mcIndex.FindSymbolIndex(szKey);
 	mcIndexMutex.UnlockShared();
@@ -2350,7 +2349,7 @@ void CIDECodeModel::FindClassClosure(CCPPIndexSymbol* pcClass, bool bBases, CArr
 //
 // The functions of paiOverrides (pcFunction's family) in each class of
 // paiClasses, in its order, added to pasDest (not pcFunction).  Call it
-// with the index's mutex held (CleanupPlan3 A6: Go to Implementation and
+// with the index's mutex held (Go to Implementation and
 // Super Method each had this and the walk above).
 //
 //////////////////////////////////////////////////////////////////////////

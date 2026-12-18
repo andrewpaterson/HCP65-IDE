@@ -37,7 +37,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 //
 // A tab's search as the CIDEHierarchySearch it is: the one cast of the tabs'
-// searches (CleanupPlan3 G1: each use cast it).
+// searches (before, each use cast it).
 //
 //////////////////////////////////////////////////////////////////////////
 static Ptr<CIDEHierarchySearch> AsIDEHierarchySearch(Ptr<CIDEResultsSearch> pSearch)
@@ -1672,7 +1672,7 @@ const char* CIDEHierarchy::GetResultsWindowName(void) { return "hierarchy"; }
 //
 // Its part of how the IDE was left, in the settings' file (see
 // CIDESettings): its pane's, <Hierarchy NavigateWithSingleClick="true"
-// .../> (CleanupPlan3 G1: it kept none).
+// .../> (before, it kept none).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEHierarchy::ReadSettings(CMarkupTag* pcSettings)
@@ -1716,7 +1716,7 @@ void CIDEHierarchy::WriteSettings(CXMLWriter* pcWriter)
 //
 // An edit of the open file szFile: each row's place in it moves with its
 // text, so enter on a row goes where its class or call is now
-// (CleanupPlan3 G1: they stayed where they were found).
+// (before, they stayed where they were found).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEHierarchy::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange)

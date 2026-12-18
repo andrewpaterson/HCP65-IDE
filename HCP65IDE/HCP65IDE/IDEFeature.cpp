@@ -62,7 +62,7 @@ bool CIDEFeature::IsSymbolAtCaret(void)
 // FindSymbolPlace), once the index has what was typed: its key, its kind
 // and, for those given, what the name is there (puiRole) and where it is
 // (piLine, piColumn).  False if none is.
-// Every refactoring finds what it works on so (CleanupPlan3 A2: 11 of them
+// Every refactoring finds what it works on so (before, 11 of them
 // wrote it out again).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -207,7 +207,7 @@ bool CIDEFeature::HasActiveTab(void)
 //
 // Whether a tip of the pointer resting on a name (a name's tool tip, the
 // debugger's data tip) may show: not while any other popup is open
-// (CleanupPlan3 W12: the data tip asked none, and opened over Quick
+// (before, the data tip asked none, and opened over Quick
 // Documentation).  bOwnShown is whether the asker's own tip is
 // one of the popups open.
 //

@@ -361,12 +361,12 @@ TestBoard(): none\n", sz.Text());
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Order (ThreadSafetyPlan.txt step 27): a wait makes its thread quiet and
-// a start, a THREAD_RUNS or a THREAD_RESUMES call running; a call does
-// what its function does last.  A function called only where a thread is
-// quiet has it quiet at its entry (Write, after the wait; Set, in a
-// pause); one also called where it runs (Show, from a menu) hasn't, nor
-// has a job.  At the program's entry nothing is started (Setup).
+// Order: a wait makes its thread quiet and a start, a THREAD_RUNS or a
+// THREAD_RESUMES call running; a call does what its function does last.
+// A function called only where a thread is quiet has it quiet at its
+// entry (Write, after the wait; Set, in a pause); one also called where
+// it runs (Show, from a menu) hasn't, nor has a job.  At the program's
+// entry nothing is started (Setup).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestThreadModelOrder(void)
@@ -774,9 +774,8 @@ Analysed 1 files: 0 warnings, 1 for review, 1 suppressed.\n\
 //////////////////////////////////////////////////////////////////////////
 //
 // A CSharedMutex is a lock: a field written under its Lock on the
-// window's thread and read under its LockShared on a job's isn't
-// reported (miShared), one written with no lock is (miUnlocked)
-// (IndexLockPlan.txt B1).
+// window's thread and read under its LockShared on a job's isn't reported
+// (miShared), one written with no lock is (miUnlocked).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLockConsistencySharedMutex(void)

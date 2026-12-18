@@ -30,7 +30,7 @@ class CIDEContent;
 
 
 //What Settings' Editor page says of the editors, kept as <Editor Breadcrumbs="true" StickyLines="true"/> in the
-//settings (CleanupPlan3 G12: three features each kept an attribute of it): whether an editor shows breadcrumbs (what
+//settings (before, three features each kept an attribute of it): whether an editor shows breadcrumbs (what
 //its caret is in) and sticky lines (the first lines of what the top of its view is in), which CIDEStructure shows,
 //whether a name has a tool tip, which CIDEQuickDocumentation shows, and whether a page's preview and its editor scroll
 //together (CIDEMarkdownPreview).  Without the tag editors show both, names have tool tips and previews scroll with

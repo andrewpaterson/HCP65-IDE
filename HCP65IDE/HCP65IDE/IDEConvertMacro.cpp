@@ -320,7 +320,7 @@ static size SkipIDELiteral(const char* szText, size uiAt)
 
 	if ((szText[uiAt] == '\'') && !IsSourceCharacterStart(szText, uiAt))
 	{
-		//A digit separator (1'000), part of its number (CleanupPlan3 R3).
+		//A digit separator (1'000), part of its number (before, it was read as a character's quote).
 		return uiAt + 1;
 	}
 	cQuote = szText[uiAt];
@@ -635,7 +635,7 @@ void CIDEConvertMacro::FindUses(const char* szName, SIDEMacro* psDest, size* pui
 				{
 					if (SkipIDEComment(szText, p) > p)
 					{
-						//A comment's ) or , isn't the use's (CleanupPlan3 R3).
+						//A comment's ) or , isn't the use's.
 						p = SkipIDEComment(szText, p) - 1;
 					}
 					else if ((szText[p] == '"') || (szText[p] == '\''))
@@ -2025,7 +2025,7 @@ bool CIDEConvertMacro::ConvertToEnum(SIDEMacro* psMacro, const char* szEnumName,
 	uiStart = psMacro->asRun.Get(0)->uiStart;
 	uiEnd = psMacro->asRun.Get(psMacro->asRun.NumElements() - 1)->uiEnd;
 
-	//The files that use any #define of the run are checked, not only the caret's (CleanupPlan3 R3).
+	//The files that use any #define of the run are checked, not only the caret's.
 	aszRunFiles.Init();
 	for (i = 0; i < psMacro->asRun.NumElements(); i++)
 	{
