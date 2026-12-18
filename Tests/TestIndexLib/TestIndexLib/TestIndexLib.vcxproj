@@ -77,6 +77,7 @@
     <ClCompile Include="TestReferences.cpp" />
     <ClCompile Include="TestClassQuery.cpp" />
     <ClCompile Include="TestClassRelations.cpp" />
+    <ClCompile Include="TestPageDiagrams.cpp" />
     <ClCompile Include="TestSourceText.cpp" />
     <ClCompile Include="TestWorkspacePages.cpp" />
     <ClCompile Include="TestDocsSite.cpp" />
@@ -96,6 +97,9 @@
     </ProjectReference>
     <ProjectReference Include="..\..\..\..\CommonLibraries\Libraries\StandardLib\StandardLib.vcxproj">
       <Project>{2cfa23fa-6565-4744-8b75-9790b21cc0e5}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\..\CommonLibraries\Libraries\SupportLib\SupportLib.vcxproj">
+      <Project>{221022f1-b103-456a-8f55-721f33f2e26d}</Project>
     </ProjectReference>
     <ProjectReference Include="..\..\..\..\CommonLibraries\Libraries\ThreadLib\ThreadLib.vcxproj">
       <Project>{7269d64f-994a-4233-9add-bad415a07b64}</Project>

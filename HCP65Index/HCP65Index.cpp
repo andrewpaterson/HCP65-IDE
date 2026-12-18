@@ -30,6 +30,7 @@ along with Codaphela HCP65Index.  If not, see <http://www.gnu.org/licenses/>.
 #include "IndexLib/SymbolTable.h"
 #include "IndexLib/ReferenceResolver.h"
 #include "IndexLib/PageExamples.h"
+#include "IndexLib/PageDiagrams.h"
 #include "IndexLib/ClassQuery.h"
 #include "IndexLib/ClassRelations.h"
 #include "BaseLib/FileUtil.h"
@@ -227,6 +228,12 @@ static void PrintUsage(void)
 	printf("  Compiles each page's ```cpp blocks as a unit of the project the page is an item of, after the lines of its\n");
 	printf("  hidden <!-- cpp ... --> comment, and prints each error as <page>:<line>:<column>: error: <message>\n");
 	printf("  (CPageExamples).\n");
+	printf("hcp65index -diagrams <folder> -fonts <folder> -pages <page.md>...\n");
+	printf("  Draws each page's mermaid flowcharts for the website (CPageDiagrams): each laid out to the site's column and\n");
+	printf("  written to the -diagrams folder as diagram-<hash>.svg, the hash of its text, only when it changes; the\n");
+	printf("  folder's other diagram-*.svg files are deleted.  The text is measured with the fonts in the -fonts folder\n");
+	printf("  (Inter and JetBrains Mono NL, the IDE's Resources).  A mermaid block it can't draw is printed as\n");
+	printf("  <page>:<line>:1: error: <message>, and the exit code is 1.\n");
 }
 
 
@@ -913,9 +920,60 @@ static int CheckExamples(SIndexingOptions* psOptions, CArrayChars* paszPages)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// hcp65index -diagrams: the pages' mermaid flowcharts drawn into
+// szFolder, errors printed; the folder's other diagrams deleted.
+//
+//////////////////////////////////////////////////////////////////////////
+static int DrawDiagrams(const char* szFolder, const char* szFonts, CArrayChars* paszPages)
+{
+	CPageDiagrams	cDiagrams;
+	CTextFile		cPage;
+	CChars			szErrors;
+	size			i;
+	size			uiRemoved;
+	int				iResult;
+
+	if (!cDiagrams.Init(szFolder, szFonts))
+	{
+		fprintf(stderr, "hcp65index: the diagrams' fonts aren't in %s.\n", szFonts);
+		cDiagrams.Kill();
+		return HCP65_INDEX_EXIT_FAILED;
+	}
+	iResult = HCP65_INDEX_EXIT_OK;
+	szErrors.Init();
+	for (i = 0; i < paszPages->NumElements(); i++)
+	{
+		cPage.Init();
+		if (!cPage.Read(paszPages->GetText(i)))
+		{
+			fprintf(stderr, "%s:1:1: error: hcp65index can't read the page.\n", paszPages->GetText(i));
+			iResult = HCP65_INDEX_EXIT_FAILED;
+		}
+		else
+		{
+			cDiagrams.DrawPage(paszPages->GetText(i), cPage.Text(), &szErrors);
+		}
+		cPage.Kill();
+	}
+	fputs(szErrors.Text(), stdout);
+	szErrors.Kill();
+	uiRemoved = (iResult == HCP65_INDEX_EXIT_OK) ? cDiagrams.RemoveOthers() : 0;
+	printf("hcp65index: %d diagrams, %d written, %d removed, %d errors.\n", (int)cDiagrams.NumDiagrams(), (int)cDiagrams.NumWritten(), (int)uiRemoved, (int)cDiagrams.NumErrors());
+	if (cDiagrams.NumErrors() > 0)
+	{
+		iResult = HCP65_INDEX_EXIT_FAILED;
+	}
+	cDiagrams.Kill();
+	return iResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // hcp65index -root <folder> -out <file> [-problems] [-config <name>] [-libc65 <directory>] <solution.sln>...
 // hcp65index -resolve <table> -files <list> <page.md>...
 // hcp65index -examples [-libc65 <directory>] <solution.sln>... -pages <page.md>...
+// hcp65index -diagrams <folder> -fonts <folder> -pages <page.md>...
 //
 //////////////////////////////////////////////////////////////////////////
 int __cdecl main(int argc, char* argv[])
@@ -933,6 +991,8 @@ int __cdecl main(int argc, char* argv[])
 	const char*			szDumps;
 	const char*			szDumpsFull;
 	const char*			szClasses;
+	const char*			szDiagrams;
+	const char*			szFonts;
 	const char*			szHolds;
 	const char*			szChanged;
 	const char*			szRepository;
@@ -954,6 +1014,8 @@ int __cdecl main(int argc, char* argv[])
 	szDumps = NULL;
 	szDumpsFull = NULL;
 	szClasses = NULL;
+	szDiagrams = NULL;
+	szFonts = NULL;
 	szHolds = NULL;
 	szChanged = NULL;
 	szRepository = NULL;
@@ -1034,6 +1096,14 @@ int __cdecl main(int argc, char* argv[])
 		{
 			szClasses = argv[++i];
 		}
+		else if ((StringCompare(argv[i], "-diagrams") == 0) && (i + 1 < argc))
+		{
+			szDiagrams = argv[++i];
+		}
+		else if ((StringCompare(argv[i], "-fonts") == 0) && (i + 1 < argc))
+		{
+			szFonts = argv[++i];
+		}
 		else if ((StringCompare(argv[i], "-holds") == 0) && (i + 1 < argc))
 		{
 			szHolds = argv[++i];
@@ -1060,7 +1130,19 @@ int __cdecl main(int argc, char* argv[])
 		}
 	}
 
-	if (!bUsage && bRelations && (szClasses == NULL) && (szHolds == NULL) && (szChanged == NULL) && (szRepository == NULL) && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
+	if ((szDiagrams != NULL) || (szFonts != NULL))
+	{
+		if (!bUsage && (szDiagrams != NULL) && (szFonts != NULL) && bPages && !bRelations && !bAnalyse && !bExamples && (szClasses == NULL) && (szHolds == NULL) && (szChanged == NULL) && (szRepository == NULL) && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (sOptions.szRoot == NULL) && (aszArguments.NumElements() == 0))
+		{
+			iResult = DrawDiagrams(szDiagrams, szFonts, &aszPages);
+		}
+		else
+		{
+			PrintUsage();
+			iResult = HCP65_INDEX_EXIT_USAGE;
+		}
+	}
+	else if (!bUsage && bRelations && (szClasses == NULL) && (szHolds == NULL) && (szChanged == NULL) && (szRepository == NULL) && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
 	{
 		iResult = RelateClasses(&sOptions);
 	}

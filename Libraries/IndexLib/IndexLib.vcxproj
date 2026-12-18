@@ -33,6 +33,7 @@
     <ClCompile Include="ClassRelations.cpp" />
     <ClCompile Include="DocsSite.cpp" />
     <ClCompile Include="MarkdownHighlighter.cpp" />
+    <ClCompile Include="PageDiagrams.cpp" />
     <ClCompile Include="PageExamples.cpp" />
     <ClCompile Include="MarkdownDocument.cpp" />
     <ClCompile Include="MarkdownParser.cpp" />
@@ -53,6 +54,7 @@
     <ClInclude Include="ClassRelations.h" />
     <ClInclude Include="DocsSite.h" />
     <ClInclude Include="MarkdownHighlighter.h" />
+    <ClInclude Include="PageDiagrams.h" />
     <ClInclude Include="PageExamples.h" />
     <ClInclude Include="MarkdownDocument.h" />
     <ClInclude Include="MarkdownParser.h" />

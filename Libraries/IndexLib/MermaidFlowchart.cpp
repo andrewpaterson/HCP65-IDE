@@ -32,6 +32,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 void CMermaidFlowchart::Init(void)
 {
 	meDirection = MD_TopToBottom;
+	mszTitle.Init();
 	masNodes.Init();
 	masEdges.Init();
 }
@@ -47,6 +48,7 @@ void CMermaidFlowchart::Kill(void)
 	Clear();
 	masEdges.Kill();
 	masNodes.Kill();
+	mszTitle.Kill();
 }
 
 
@@ -66,11 +68,13 @@ void CMermaidFlowchart::Clear(void)
 	}
 	masNodes.ReInit();
 	masEdges.ReInit();
+	mszTitle.Clear();
 	meDirection = MD_TopToBottom;
 }
 
 
 EMermaidDirection CMermaidFlowchart::GetDirection(void) { return meDirection; }
+const char* CMermaidFlowchart::GetTitle(void) { return mszTitle.Text(); }
 size CMermaidFlowchart::NumNodes(void) { return masNodes.NumElements(); }
 SMermaidNode* CMermaidFlowchart::GetNode(size uiIndex) { return masNodes.Get(uiIndex); }
 size CMermaidFlowchart::NumEdges(void) { return masEdges.NumElements(); }
@@ -97,6 +101,13 @@ bool CMermaidFlowchart::Read(CArrayChars* paszLines)
 		szLine.StripWhitespace();
 		if (szLine.Empty() || szLine.StartsWith("%%"))
 		{
+			szLine.Kill();
+			continue;
+		}
+		if (bHeader && szLine.StartsWith("accTitle:"))
+		{
+			mszTitle.Set(szLine.Text() + 9);
+			mszTitle.StripWhitespace();
 			szLine.Kill();
 			continue;
 		}
@@ -398,6 +409,12 @@ void CMermaidFlowchart::Print(CChars* pszDest)
 	pszDest->Append("flowchart ");
 	pszDest->Append(aszDirections[meDirection]);
 	pszDest->AppendNewLine();
+	if (!mszTitle.Empty())
+	{
+		pszDest->Append("  accTitle: ");
+		pszDest->Append(&mszTitle);
+		pszDest->AppendNewLine();
+	}
 	for (i = 0; i < masNodes.NumElements(); i++)
 	{
 		szLabel.Init(&masNodes.Get(i)->szLabel);

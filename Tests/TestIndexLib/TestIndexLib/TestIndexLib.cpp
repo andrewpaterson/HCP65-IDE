@@ -18,6 +18,7 @@ void TestWorkspaceIncludes(void);
 void TestSourceText(void);
 void TestClassQuery(void);
 void TestClassRelations(void);
+void TestPageDiagrams(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -46,6 +47,7 @@ int __cdecl main(void)
 	TestSourceText();
 	TestClassQuery();
 	TestClassRelations();
+	TestPageDiagrams();
 
 	MemoryKill();
 	TypeConverterKill();

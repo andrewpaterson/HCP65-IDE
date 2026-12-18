@@ -55,13 +55,14 @@ typedef CArrayTemplate<SMermaidEdge>	CArrayMermaidEdges;
 
 //A mermaid flowchart as the site's pages write one: "flowchart" or "graph" and a direction (LR, RL, TB, TD, BT), then
 //statements of nodes (id, id["label"], id[label], id(label), id{label}) joined by --> edges, chained, a ; ending one
-//if it likes; %% starts a comment.  Anything else (subgraphs, styles, other arrows, other diagrams) isn't read: the
+//if it likes; %% starts a comment; accTitle: names what it shows (Mermaid's accessible title).  Anything else (subgraphs, styles, other arrows, other diagrams) isn't read: the
 //block stays its source.
 //Design page: Docs/ide/design/code-model.md
 class CMermaidFlowchart
 {
 protected:
 	EMermaidDirection	meDirection;
+	CChars				mszTitle;		//Its accTitle: line's text; empty if it has none.
 	CArrayMermaidNodes	masNodes;
 	CArrayMermaidEdges	masEdges;
 
@@ -73,6 +74,7 @@ public:
 	bool				Read(const char* szText);
 
 	EMermaidDirection	GetDirection(void);
+	const char*			GetTitle(void);
 	size				NumNodes(void);
 	SMermaidNode*		GetNode(size uiIndex);
 	size				NumEdges(void);

@@ -451,6 +451,13 @@ read too ([`CMermaidFlowchart`]): its nodes, labels and edges.  The parser is In
 beside the site's other Markdown code ([`CDocsSite`], [`CReferenceResolver`]), and TestIndexLib parses every page of
 the website's sources with it.
 
+The website's diagrams are drawn from the same parse: [`CPageDiagrams`] (`hcp65index -diagrams`) makes each mermaid
+flowchart a SupportLib [`CDiagram`], lays it out to the site's column and writes it as an SVG named by a hash of the
+block's text with its blanks made single spaces ([`CPageDiagrams::GetName`]), which the site's `tools/diagrams.py`
+computes from the fence alone.  Its title is the block's `accTitle:` line (Mermaid's accessible title, which
+[`CMermaidFlowchart`] reads), else the heading it is under.  A mermaid block it can't read fails the site's build at
+its fence's line.  SupportLib's [Diagrams](../../libraries/supportlib/diagrams.md) page is the layout's design.
+
 ## Speed
 
 Measured 2026-11-06 on the 782 units of HCP65Kernal with 8 threads, a Linux Release build with frame pointers, by
