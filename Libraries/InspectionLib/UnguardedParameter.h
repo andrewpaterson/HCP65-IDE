@@ -80,9 +80,9 @@ protected:
 public:
 	void	Init(CFlowGraph* pcGraph, SLocalFlowUnit* psUnit);
 	void	Kill(void) override;
-	void	Entry(uint32* puiState) override;
+	void	EntryWorld(uint32* puiState) override;
 	void	Walk(CCPPSyntax* pcNode, uint32* puiState, bool bReport) override;
-	void	Edge(CCPPSyntax* pcCondition, bool bTrue, uint32* puiState) override;
+	void	EdgeWorld(CCPPSyntax* pcCondition, bool bTrue, uint32* puiState) override;
 
 	static void		FindPasses(CCPPSyntaxFunctionDefinition* pcFunction, SLocalFlowUnit* psUnit);
 	static bool		FunctionKey(CCPPTokeniser* pcTokeniser, CCPPSymbol* pcFunction, CCPPSyntaxDeclarator* pcDeclarator, CChars* pszDest);

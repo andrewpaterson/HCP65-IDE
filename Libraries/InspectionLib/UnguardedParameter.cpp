@@ -154,11 +154,10 @@ bool CUnguardedParameterFlow::KeepsParameter(CCPPSyntaxParameter* pcParameter, s
 // Each parameter kept is untested at the entry.
 //
 //////////////////////////////////////////////////////////////////////////
-void CUnguardedParameterFlow::Entry(uint32* puiState)
+void CUnguardedParameterFlow::EntryWorld(uint32* puiState)
 {
 	size	i;
 
-	CLocalFlow::Entry(puiState);
 	for (i = 0; i < mapcLocals.NumElements(); i++)
 	{
 		Set(puiState, i, true);
@@ -263,7 +262,7 @@ void CUnguardedParameterFlow::Walk(CCPPSyntax* pcNode, uint32* puiState, bool bR
 // A branch's condition tests each parameter it names, either way.
 //
 //////////////////////////////////////////////////////////////////////////
-void CUnguardedParameterFlow::Edge(CCPPSyntax* pcCondition, bool bTrue, uint32* puiState)
+void CUnguardedParameterFlow::EdgeWorld(CCPPSyntax* pcCondition, bool bTrue, uint32* puiState)
 {
 	Tested(pcCondition, puiState);
 }

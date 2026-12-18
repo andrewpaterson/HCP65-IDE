@@ -130,6 +130,7 @@
     <ClCompile Include="UnitInspections.cpp" />
     <ClCompile Include="FlowGraph.cpp" />
     <ClCompile Include="FlowAnalysis.cpp" />
+    <ClCompile Include="FlowConditions.cpp" />
     <ClCompile Include="LocalFlow.cpp" />
     <ClCompile Include="UninitialisedLocal.cpp" />
     <ClCompile Include="KillPaths.cpp" />
@@ -253,6 +254,7 @@
     <ClInclude Include="UnitInspections.h" />
     <ClInclude Include="FlowGraph.h" />
     <ClInclude Include="FlowAnalysis.h" />
+    <ClInclude Include="FlowConditions.h" />
     <ClInclude Include="LocalFlow.h" />
     <ClInclude Include="UninitialisedLocal.h" />
     <ClInclude Include="KillPaths.h" />

@@ -471,7 +471,7 @@ int CKillPathsFlow::StartCalled(CCPPSyntax* pcExpression, bool* pbRead)
 // that fails holds nothing to Kill, nor does a Read that was to Init it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CKillPathsFlow::Edge(CCPPSyntax* pcCondition, bool bTrue, uint32* puiState)
+void CKillPathsFlow::EdgeWorld(CCPPSyntax* pcCondition, bool bTrue, uint32* puiState)
 {
 	CCPPSyntaxUnaryExpression*	pcNot;
 	int							iLocal;
@@ -530,7 +530,7 @@ void CKillPathsFlow::Leaves(int iToken, const char* szWhere, uint32* puiState)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CKillPathsFlow::End(uint32* puiState)
+void CKillPathsFlow::EndWorld(uint32* puiState)
 {
 	CCPPSyntax*	pcBody;
 

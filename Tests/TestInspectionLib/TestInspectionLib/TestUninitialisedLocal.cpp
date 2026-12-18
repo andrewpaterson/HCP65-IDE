@@ -172,6 +172,217 @@ Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A local set under a condition and read under it again isn't: the
+// condition repeated, a flag set with the value, == then !=, an
+// enumerator, &&, !, a first pass.  It is if the condition's local is
+// written between, if there are more conditions than the flow keeps, or
+// if its address is taken.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUninitialisedLocalConditions(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "UninitialisedLocal");
+	cText.AddWritten("Output/UninitialisedLocal/A.cpp", "\
+void Work(void);\n\
+bool Get(void);\n\
+enum ETri { T_True, T_False };\n\
+\n\
+int Repeated(bool bLeft)\n\
+{\n\
+	int	b;\n\
+\n\
+	if (bLeft)\n\
+	{\n\
+		b = 1;\n\
+	}\n\
+	Work();\n\
+	if (bLeft)\n\
+	{\n\
+		return b;\n\
+	}\n\
+	return 0;\n\
+}\n\
+\n\
+int Flag(int* pi, int n)\n\
+{\n\
+	int		b;\n\
+	bool	bFound;\n\
+	int		i;\n\
+\n\
+	bFound = false;\n\
+	for (i = 0; i < n; i++)\n\
+	{\n\
+		if (pi[i] > 0)\n\
+		{\n\
+			b = pi[i];\n\
+			bFound = true;\n\
+		}\n\
+	}\n\
+	if (bFound)\n\
+	{\n\
+		return b;\n\
+	}\n\
+	return 0;\n\
+}\n\
+\n\
+int Equal(int x)\n\
+{\n\
+	int	b;\n\
+\n\
+	if (x == 0)\n\
+	{\n\
+		b = 1;\n\
+	}\n\
+	if (x != 0)\n\
+	{\n\
+		return 0;\n\
+	}\n\
+	return b;\n\
+}\n\
+\n\
+int Enumerator(ETri e)\n\
+{\n\
+	int	b;\n\
+\n\
+	if (e == T_True)\n\
+	{\n\
+		b = 1;\n\
+	}\n\
+	if (e != T_True)\n\
+	{\n\
+		return 0;\n\
+	}\n\
+	return b;\n\
+}\n\
+\n\
+int And(bool p, bool q)\n\
+{\n\
+	int	b;\n\
+\n\
+	if (p && q)\n\
+	{\n\
+		b = 1;\n\
+	}\n\
+	if (p && q)\n\
+	{\n\
+		return b;\n\
+	}\n\
+	return 0;\n\
+}\n\
+\n\
+int Not(bool p, float f)\n\
+{\n\
+	int	b;\n\
+	int	c;\n\
+\n\
+	if (!p)\n\
+	{\n\
+		b = 1;\n\
+	}\n\
+	if (f > 64)\n\
+	{\n\
+		c = 2;\n\
+	}\n\
+	if (p)\n\
+	{\n\
+		return 0;\n\
+	}\n\
+	if (f > 64)\n\
+	{\n\
+		return b + c;\n\
+	}\n\
+	return b;\n\
+}\n\
+\n\
+int First(int* pi, int n)\n\
+{\n\
+	int		iPrevious;\n\
+	bool	bFirst;\n\
+	int		iSum;\n\
+	int		i;\n\
+\n\
+	bFirst = true;\n\
+	iSum = 0;\n\
+	for (i = 0; i < n; i++)\n\
+	{\n\
+		if (bFirst)\n\
+		{\n\
+			bFirst = false;\n\
+		}\n\
+		else\n\
+		{\n\
+			iSum += pi[i] - iPrevious;\n\
+		}\n\
+		iPrevious = pi[i];\n\
+	}\n\
+	return iSum;\n\
+}\n\
+\n\
+int Written(bool p)\n\
+{\n\
+	int	b;\n\
+\n\
+	if (p)\n\
+	{\n\
+		b = 1;\n\
+	}\n\
+	p = Get();\n\
+	if (p)\n\
+	{\n\
+		return b;\n\
+	}\n\
+	return 0;\n\
+}\n\
+\n\
+int Many(bool p, bool q, bool r, bool s)\n\
+{\n\
+	int	b;\n\
+\n\
+	if (p) Work();\n\
+	if (q) Work();\n\
+	if (r) Work();\n\
+	if (s) b = 1;\n\
+	if (p) Work();\n\
+	if (q) Work();\n\
+	if (r) Work();\n\
+	if (s) return b;\n\
+	return 0;\n\
+}\n\
+\n\
+int Address(bool p)\n\
+{\n\
+	int		b;\n\
+	bool*	pb;\n\
+\n\
+	pb = &p;\n\
+	if (p)\n\
+	{\n\
+		b = 1;\n\
+	}\n\
+	*pb = false;\n\
+	if (p)\n\
+	{\n\
+		return b;\n\
+	}\n\
+	return 0;\n\
+}\n\
+");
+	AssertString("\
+Output/UninitialisedLocal/A.cpp:147:10: note: [UninitialisedLocal] b may be read before it is set: a path from its declaration reaches here with nothing assigning it.  Initialise it where it is declared, or set it on every path.\n\
+Output/UninitialisedLocal/A.cpp:163:16: note: [UninitialisedLocal] b may be read before it is set: a path from its declaration reaches here with nothing assigning it.  Initialise it where it is declared, or set it on every path.\n\
+Output/UninitialisedLocal/A.cpp:180:10: note: [UninitialisedLocal] b may be read before it is set: a path from its declaration reaches here with nothing assigning it.  Initialise it where it is declared, or set it on every path.\n\
+Analysed 1 files: 0 warnings, 3 for review, 0 suppressed.\n\
+  UninitialisedLocal (review): 3\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUninitialisedLocal(void)
@@ -180,6 +391,7 @@ void TestUninitialisedLocal(void)
 
 	TestUninitialisedLocalPaths();
 	TestUninitialisedLocalKinds();
+	TestUninitialisedLocalConditions();
 
 	TestStatistics();
 }

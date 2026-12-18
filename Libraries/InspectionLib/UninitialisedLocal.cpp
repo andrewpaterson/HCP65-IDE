@@ -168,7 +168,7 @@ void CUninitialisedLocalFlow::Walk(CCPPSyntax* pcNode, uint32* puiState, bool bR
 			Set(puiState, (size)iLocal, false);
 			return;
 		}
-			if ((pcBinary->meOperator == CT_LogicalAnd) || (pcBinary->meOperator == CT_LogicalOr))
+		if ((pcBinary->meOperator == CT_LogicalAnd) || (pcBinary->meOperator == CT_LogicalOr))
 		{
 			//The right runs only on some paths, as the left says: often one that sets the local first (i == 0 ||
 			//x < fMin).  The graph doesn't split it, so a read there isn't reported.

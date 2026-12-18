@@ -69,8 +69,8 @@ protected:
 
 public:
 	void	Walk(CCPPSyntax* pcNode, uint32* puiState, bool bReport) override;
-	void	End(uint32* puiState) override;
-	void	Edge(CCPPSyntax* pcCondition, bool bTrue, uint32* puiState) override;
+	void	EndWorld(uint32* puiState) override;
+	void	EdgeWorld(CCPPSyntax* pcCondition, bool bTrue, uint32* puiState) override;
 	void	SetKillName(int64 lliKill, CArrayKillBodies* pasBodies);
 
 	static	void	FindKillBodies(CCPPTokeniser* pcTokeniser, CArrayKillBodies* pasDest);

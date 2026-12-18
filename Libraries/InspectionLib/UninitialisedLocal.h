@@ -29,7 +29,9 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 //the first such read of each local.  Only a scalar (an integer, an enum, a float, a pointer) declared with no
 //initialiser; assigning it, taking its address or passing it to a reference that isn't const sets it (as is passing
 //it to a function the pass didn't resolve).  A read in the right of && or ||, or in an arm of ?:, isn't reported: the
-//graph doesn't split them, and what decides whether it runs often sets the local (i == 0 || x < fMin).  Review.
+//graph doesn't split them, and what decides whether it runs often sets the local (i == 0 || x < fMin).  A local set
+//under a condition and read under it again isn't reported: the flow keeps its facts apart for each value of up to
+//LOCAL_FLOW_CONDITIONS conditions (CFlowConditions), a flag set with a literal among them.  Review.
 class CUninitialisedLocal : public CInspection
 {
 public:

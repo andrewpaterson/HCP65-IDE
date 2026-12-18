@@ -339,6 +339,9 @@
     <ClCompile Include="FlowAnalysis.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="FlowConditions.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="LocalFlow.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -702,6 +705,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="FlowAnalysis.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="FlowConditions.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="LocalFlow.h">

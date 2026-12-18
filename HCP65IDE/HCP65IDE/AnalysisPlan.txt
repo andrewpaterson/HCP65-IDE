@@ -1,6 +1,6 @@
-Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done; step 13f (its follow-ups f1-f7) done 2026-12-17; step 13g's g3 and g4 done 2026-12-17; step 10 done 2026-12-17 (21 checks); step 15 done 2026-12-17 (ParameterPrefix a Warning); step 13g's g1 done 2026-12-17; step 14 ended 2026-12-18 without a table; questions after them answered 2026-12-18 (t1-t6); t6 and t4 done 2026-12-18; step 11 (t1) done 2026-12-18; t5 done 2026-12-18 (353 citations reworded); u1-u3 done 2026-12-18; step 16 (u4) planned 2026-12-18; step 12 (t2) done 2026-12-18: the graph and all of B3's checks (UninitialisedLocal, KillPaths, DeadStore, SwallowedError, IgnoredResult, UnguardedParameter, UnboundedIndex), each Review
-Next: step 16 (u4, UninitialisedLocal path-sensitive), planned, when the user says to build it
-Waiting on the user: a go to build step 16 (its questions answered, v1-v2)
+Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done; step 13f (its follow-ups f1-f7) done 2026-12-17; step 13g's g3 and g4 done 2026-12-17; step 10 done 2026-12-17 (21 checks); step 15 done 2026-12-17 (ParameterPrefix a Warning); step 13g's g1 done 2026-12-17; step 14 ended 2026-12-18 without a table; questions after them answered 2026-12-18 (t1-t6); t6 and t4 done 2026-12-18; step 11 (t1) done 2026-12-18; t5 done 2026-12-18 (353 citations reworded); u1-u3 done 2026-12-18; step 16 (u4) planned 2026-12-18, a-f built 2026-12-18 (UninitialisedLocal 41 to 22); step 12 (t2) done 2026-12-18: the graph and all of B3's checks (UninitialisedLocal, KillPaths, DeadStore, SwallowedError, IgnoredResult, UnguardedParameter, UnboundedIndex), each Review
+Next: step 16's g (KillPaths with the same worlds, v1)
+Waiting on the user: whether UninitialisedLocal becomes a Warning (step 16, once g is done)
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -1517,7 +1517,7 @@ TestInspectionLib: code each check must flag and code like it that it must not),
       u4. UninitialisedLocal is made path-sensitive: which conditions hold on each path, so a local set under
           if (bFirst) and read under a later if (bFirst) isn't reported.  A step of its own, planned before it is
           built.
-  16. UninitialisedLocal path-sensitive (u4, planned 2026-12-18, not built): a local set under one condition and read
+  16. UninitialisedLocal path-sensitive (u4, planned 2026-12-18, a-f built 2026-12-18): a local set under one condition and read
       under the same condition again is set where it is read.
       What the 41 are (Release x64, the IDE's and the emulator's solutions; 10 read 2026-12-18, the rest in 16a):
         - A condition repeated: set under if (bLeftRight), read under a later if (bLeftRight) (MeshBoxEditor's 2);
@@ -1564,6 +1564,27 @@ TestInspectionLib: code each check must flag and code like it that it must not),
             measurement.
         v2. The loop that must run once and the sentinel (h) are left, until the numbers after f say how many are
             left; written in What isn't done.
+      Done 2026-12-18 (a-f): CFlowConditions (FlowConditions.cpp) finds the atoms and keeps the worlds; CLocalFlow
+      gives each world a path is in to the check (Walk, EntryWorld, EdgeWorld, EndWorld), so KillPaths' and
+      UnguardedParameter's hooks were renamed and nothing else in them changed (d: CLocalFlow's own, uiConditions 0
+      for the checks that don't ask).  Only a may flow forward has worlds.  No class over conditions or atoms
+      existed (hcp65index -classes condition,atom,predicate,world -holds count: 41 classes, none over syntax).
+      a's classification of the 41 (all read): 19 went, 22 are left (Release x64, s12.sh, K 3).  Gone: the
+      conditions repeated (SNESControllerDraw 4, HCP65KernalBuilder 2, IDETemplateInterface 3, FontReader 1), the
+      flag (FatDebug 1), and a flag set with a literal before a call that may set it (DebugServer's psBreakpoint =
+      NULL, TextParser's tReturn = TRIERROR (2), CppParserLazy's psRecord = NULL, TestHCP65Kernal's 4 (iKind = -1
+      before the loop, iEntry and the registers set beside iKind's index, read under iKind >= 0), TextParser 1570):
+      more than a counted, as a literal assigned makes a flag.
+      Left: MeshUnwrap 14 (h), ModPlayer 2 and MeshBoxEditor 2 (one condition implied by another, through values:
+      bLeft = (iLeft != 0) || !bRight; bLeftRight and bFrontBack both from miZSegments > 1), TextParser 1569,
+      CPPGlobals 331, ChangeHistory 166 (a field's, a call's, a loop's value), and Assert.cpp 251, real.
+      Tests: TestUninitialisedLocalConditions, six not found and three found (written between, more than K, the
+      address taken); without the conditions (K 0) the same file gives nine more.  TestInspectionLib 981 passed.
+      Cost (Release x64, callgrind, the instructions in CUnitInspections::CheckFunction over TestBaseLib.sln, one
+      thread): 1.405 G before, 1.426 G with K 0 (+1.5%), 1.681 G with K 3 (+19.7%); the run takes 95 s, so about a
+      tenth of a second.  The clock wasn't used: the machine's load (12-16 on 24 cores) moved the whole run's time
+      by twice either way between runs of one binary.  K 4 found the same 21 as K 3 on the emulator's solution, so K
+      is 3.  UninitialisedLocal stays Review (asked: below).
 Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
 comes in as Review until it is precise enough to be a Warning.
 As plans of their own, not the command's (Step 0b S5's K6 and K7): differential testing of the compilers (Csmith,

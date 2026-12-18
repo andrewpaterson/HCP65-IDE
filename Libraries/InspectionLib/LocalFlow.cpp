@@ -42,6 +42,49 @@ public:
 };
 
 
+//pcSymbol taken out of papcLocals if it is there.
+static void RemoveConditionLocal(CArrayCPPSymbols* papcLocals, CCPPSymbol* pcSymbol)
+{
+	size	uiIndex;
+
+	uiIndex = papcLocals->Find(pcSymbol);
+	if (uiIndex != ARRAY_ELEMENT_NOT_FOUND)
+	{
+		papcLocals->RemoveAt(uiIndex);
+	}
+}
+
+
+//Every node a body has, at any depth, and those in a lambda's body apart.
+class CLocalFlowNodes : public CCPPSyntaxChildVisitor
+{
+public:
+	CArraySyntax	apcNodes;
+	CArraySyntax	apcInLambdas;
+	int				iLambdas;
+
+	void	Visit(CCPPSyntax* pcChild) override
+	{
+		if (pcChild->GetKind() == CPPS_LambdaExpression)
+		{
+			iLambdas++;
+			pcChild->VisitFields(this);
+			iLambdas--;
+			return;
+		}
+		if (iLambdas > 0)
+		{
+			apcInLambdas.Add(pcChild);
+		}
+		else
+		{
+			apcNodes.Add(pcChild);
+		}
+		pcChild->VisitFields(this);
+	}
+};
+
+
 //Every declarator a body declares, at any depth (but in a lambda's body).
 class CLocalFlowFinder : public CCPPSyntaxChildVisitor
 {
@@ -69,7 +112,7 @@ public:
 // each; its findings named szCheck go to pcDest.
 //
 //////////////////////////////////////////////////////////////////////////
-void CLocalFlow::Init(CFlowGraph* pcGraph, SLocalFlowUnit* psUnit, const char* szCheck, size uiBitsALocal, bool bMay, bool bBackward)
+void CLocalFlow::Init(CFlowGraph* pcGraph, SLocalFlowUnit* psUnit, const char* szCheck, size uiBitsALocal, bool bMay, bool bBackward, size uiConditions)
 {
 	mpcTokeniser = psUnit->pcTokeniser;
 	mpcPass = psUnit->pcPass;
@@ -77,10 +120,24 @@ void CLocalFlow::Init(CFlowGraph* pcGraph, SLocalFlowUnit* psUnit, const char* s
 	mszCheck = szCheck;
 	mapcLocals.Init();
 	maiReported.Init();
+	mapcConditionLocals.Init();
 	mpcGraph = pcGraph;
 	FindParameters(pcGraph->GetFunction());
 	FindLocals(pcGraph->GetFunction()->mpcBody);
-	CFlowAnalysis::Init(pcGraph, mapcLocals.NumElements() * uiBitsALocal, bMay, bBackward);
+	muiReachBit = mapcLocals.NumElements() * uiBitsALocal;
+	muiWorldWords = (muiReachBit + 1 + 31) / 32;
+
+	//Worlds only for a may flow forward: an empty world, all 0, is then nothing on every path, as union wants.
+	if (!bMay || bBackward || (mapcLocals.NumElements() == 0))
+	{
+		uiConditions = 0;
+	}
+	if (uiConditions > 0)
+	{
+		FindConditionLocals(pcGraph->GetFunction()->mpcBody);
+	}
+	mcConditions.Init(pcGraph, mpcTokeniser, &mapcConditionLocals, uiConditions, muiWorldWords);
+	CFlowAnalysis::Init(pcGraph, mcConditions.NumWorlds() * muiWorldWords * 32, bMay, bBackward);
 }
 
 
@@ -90,6 +147,8 @@ void CLocalFlow::Init(CFlowGraph* pcGraph, SLocalFlowUnit* psUnit, const char* s
 //////////////////////////////////////////////////////////////////////////
 void CLocalFlow::Kill(void)
 {
+	mcConditions.Kill();
+	mapcConditionLocals.Kill();
 	maiReported.Kill();
 	mapcLocals.Kill();
 	CFlowAnalysis::Kill();
@@ -143,6 +202,10 @@ void CLocalFlow::FindLocals(CCPPSyntax* pcBody)
 		}
 		pcClass = NULL;
 		eKind = DeclaredKind(pcDeclaration->mpcSpecifiers, pcDeclarator->mpcDeclarator, &pcClass, 0);
+		if ((eKind == LFK_Scalar) && !(pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_VOLATILE))
+		{
+			mapcConditionLocals.Add(pcSymbol);
+		}
 		if (Keeps(pcDeclarator, eKind, pcClass))
 		{
 			mapcLocals.Add(pcSymbol);
@@ -179,11 +242,75 @@ void CLocalFlow::FindParameters(CCPPSyntaxFunctionDefinition* pcFunction)
 		}
 		pcClass = NULL;
 		eKind = DeclaredKind(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, &pcClass, 0);
+		if ((eKind == LFK_Scalar) && !(pcParameter->mpcSpecifiers->muiFlags & CPPDS_VOLATILE))
+		{
+			mapcConditionLocals.Add(pcParameter->mpcSymbol);
+		}
 		if (KeepsParameter(pcParameter, i, eKind))
 		{
 			mapcLocals.Add(pcParameter->mpcSymbol);
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Of the scalars, those a condition's atom may test: none whose address
+// is taken, that is passed to a reference a call may set, or that a
+// lambda names (what is done through those isn't followed).
+//
+//////////////////////////////////////////////////////////////////////////
+void CLocalFlow::FindConditionLocals(CCPPSyntax* pcBody)
+{
+	CLocalFlowNodes				cNodes;
+	CCPPSyntax*					pcNode;
+	CCPPSyntaxUnaryExpression*	pcUnary;
+	CCPPSyntaxCallExpression*	pcCall;
+	CCPPSymbol*					pcSymbol;
+	size						i;
+	size						j;
+
+	if (pcBody == NULL)
+	{
+		mapcConditionLocals.Kill();
+		mapcConditionLocals.Init();
+		return;
+	}
+	cNodes.apcNodes.Init();
+	cNodes.apcInLambdas.Init();
+	cNodes.iLambdas = 0;
+	cNodes.Visit(pcBody);
+	for (i = 0; i < cNodes.apcInLambdas.NumElements(); i++)
+	{
+		RemoveConditionLocal(&mapcConditionLocals, NameSymbol(cNodes.apcInLambdas.GetPtr(i)));
+	}
+	for (i = 0; i < cNodes.apcNodes.NumElements(); i++)
+	{
+		pcNode = cNodes.apcNodes.GetPtr(i);
+		if (pcNode->GetKind() == CPPS_UnaryExpression)
+		{
+			pcUnary = (CCPPSyntaxUnaryExpression*)pcNode;
+			if (pcUnary->meOperator == CT_BitwiseAnd)
+			{
+				RemoveConditionLocal(&mapcConditionLocals, NameSymbol(pcUnary->mpcOperand));
+			}
+		}
+		else if (pcNode->GetKind() == CPPS_CallExpression)
+		{
+			pcCall = (CCPPSyntaxCallExpression*)pcNode;
+			for (j = 0; j < pcCall->macpArguments.NumElements(); j++)
+			{
+				pcSymbol = NameSymbol(pcCall->macpArguments.GetPtr(j));
+				if (pcSymbol && (mapcConditionLocals.Find(pcSymbol) != ARRAY_ELEMENT_NOT_FOUND) && ArgumentSets(pcNode, j))
+				{
+					RemoveConditionLocal(&mapcConditionLocals, pcSymbol);
+				}
+			}
+		}
+	}
+	cNodes.apcInLambdas.Kill();
+	cNodes.apcNodes.Kill();
 }
 
 
@@ -410,7 +537,116 @@ int CLocalFlow::DeclaredLocal(CCPPSyntaxInitDeclarator* pcDeclarator)
 //////////////////////////////////////////////////////////////////////////
 void CLocalFlow::Entry(uint32* puiState)
 {
+	uint32*	puiWorld;
+	size	uiWorld;
+
 	memset(puiState, 0, muiWords * sizeof(uint32));
+	for (uiWorld = 0; uiWorld < mcConditions.NumWorlds(); uiWorld++)
+	{
+		puiWorld = GetWorld(puiState, uiWorld);
+		EntryWorld(puiWorld);
+		Set(puiWorld, muiReachBit, true);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The way out of a condition: each world a path is in given it, then
+// the worlds it can't be dropped.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLocalFlow::Edge(CCPPSyntax* pcCondition, bool bTrue, uint32* puiState)
+{
+	RunWorlds(LFWS_Edge, pcCondition, bTrue, puiState);
+	mcConditions.Edge(pcCondition, bTrue, puiState);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLocalFlow::End(uint32* puiState)
+{
+	RunWorlds(LFWS_End, NULL, false, puiState);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// eStep given each world a path is in: pcNode is the element walked or
+// the condition, bFlag whether to report or the condition's way.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLocalFlow::RunWorlds(ELocalFlowWorldStep eStep, CCPPSyntax* pcNode, bool bFlag, uint32* puiState)
+{
+	uint32*	puiWorld;
+	size	uiWorld;
+
+	for (uiWorld = 0; uiWorld < mcConditions.NumWorlds(); uiWorld++)
+	{
+		puiWorld = GetWorld(puiState, uiWorld);
+		if (!Get(puiWorld, muiReachBit))
+		{
+			continue;
+		}
+		switch (eStep)
+		{
+		case LFWS_Walk:
+			Walk(pcNode, puiWorld, bFlag);
+			break;
+		case LFWS_Edge:
+			EdgeWorld(pcNode, bFlag, puiWorld);
+			break;
+		case LFWS_End:
+			EndWorld(puiWorld);
+			break;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A world's state at the entry, every bit 0 before it: none set here.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLocalFlow::EntryWorld(uint32* puiState)
+{
+	(void)puiState;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLocalFlow::EdgeWorld(CCPPSyntax* pcCondition, bool bTrue, uint32* puiState)
+{
+	(void)pcCondition;
+	(void)bTrue;
+	(void)puiState;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLocalFlow::EndWorld(uint32* puiState)
+{
+	(void)puiState;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint32* CLocalFlow::GetWorld(uint32* puiState, size uiWorld)
+{
+	return &puiState[uiWorld * muiWorldWords];
 }
 
 
@@ -420,7 +656,8 @@ void CLocalFlow::Entry(uint32* puiState)
 //////////////////////////////////////////////////////////////////////////
 void CLocalFlow::Transfer(CCPPSyntax* pcElement, uint32* puiState, bool bReport)
 {
-	Walk(pcElement, puiState, bReport);
+	RunWorlds(LFWS_Walk, pcElement, bReport, puiState);
+	mcConditions.Written(pcElement, puiState);
 }
 
 

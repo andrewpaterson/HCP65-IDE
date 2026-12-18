@@ -98,6 +98,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CFlowGraph`] | A function body's control-flow graph, over its typed syntax tree: blocks of whole expressions, and which way a condition goes. |
 | [`CFlowAnalysis`] | A data-flow analysis over a graph, forward or backward: a bit a fact, joined by union or intersection, solved to a fixed point. |
 | [`CLocalFlow`] | A flow over a function's locals, found by the symbols the parser resolved their names to, what each is read from its declaration. |
+| [`CFlowConditions`] | A few of a function's conditions, for a flow that keeps its facts apart for each value of them: worlds of the state, a condition's way dropping those it contradicts. |
 | [`CUninitialisedLocal`], [`CKillPaths`], [`CDeadStore`] | A local read before it is set; a local Init and not Killed on a path, Killed twice, or used after its Kill; a value stored to a local that no path reads. |
 | [`CUnboundedIndex`] | An index past a for loop's bounds: `i + k` where the loop's condition counts the array, `i - k` from a start below k. |
 | [`CUnguardedParameterFlow`], [`CUnguardedParameter`] | A parameter used with no test first, kept in each unit with each call passing NULL or 0; matched across the units. |
@@ -1764,6 +1765,34 @@ the declaration the call resolved to; one not resolved is taken to set it) sets 
 `||`, or in an arm of `?:`, isn't reported: what decides whether it runs often sets the local first (`i == 0 || f <
 fMin`).
 
+A local set under a condition and read under it again is set where it is read (step 16, 2026-12-18).  GCC's
+`-Wmaybe-uninitialized` weighs a use's guard against its definitions' guards; this is the simpler form of that, ESP's
+property simulation (Das, Lerner and Seigle, PLDI 2002): the facts kept apart for each value of a few conditions.
+[`CFlowConditions`] splits a function's conditions at `!`, `&&` and `||` into atoms ([`SFlowAtom`]): a local tested
+for not 0 (`if (b)`, `p != NULL`), or compared with a literal or an enumerator (`x == 0`, `e != T_True`, `f > 64`);
+`!=`, `>=` and `<=` are `==`, `<` and `>` negated, so `if (x == 0)` and `if (x != 0)` are one atom.  Only a scalar no
+address, reference or lambda reaches is one ([`CLocalFlow::FindConditionLocals`]), and not a counter (stepped with
+`++` or `+=`).  It keeps at most [`LOCAL_FLOW_CONDITIONS`] atoms (3), those two conditions or more make or whose
+local a literal is assigned to (a flag: `bFound = false; ... bFound = true;`), first in the body first.  The state is
+then 2^K worlds, each the check's bits and a bit for whether a path is in it, so [`CFlowAnalysis`]'s union and Solve
+are unchanged: a condition's way out drops the worlds it contradicts, a write to an atom's local forgets it (each
+pair of worlds differing only in it joined), and a literal written works it out (`b = true`, `x = 0` for `x == 0`),
+moving every world to the atom's value.  [`CLocalFlow`] gives the check each world a path is in as though it were the
+state (`Walk`, `EntryWorld`, `EdgeWorld`, `EndWorld`), so a check doesn't change for it.  Only a may flow forward has
+worlds: an empty one, all 0, is nothing on every path, which union wants and intersection doesn't.
+
+Measured 2026-12-18 over the IDE's and the emulator's solutions (Release x64): 41 to 22.  The 19 gone are a condition
+repeated (SNESControllerDraw's `fUnit > 64`, HCP65KernalBuilder's and IDETemplateInterface's `bResult`,
+FontReader's `tResult == TRITRUE`) or a flag (FatDebug's `bFirst`), many a flag the code sets with a literal
+before a call that may set it (`psBreakpoint = NULL`, `tReturn = TRIERROR`, `psRecord = NULL`, then `if (... !=
+NULL)`); each one read was so.  The 22 left: MeshUnwrap's 14 (a loop that must run once, inside one whose test
+already said so, and a first pass a sentinel marks: `fBestArea < 0`), which need values (v2: left), two
+conditions one implies, worked out from values: ModPlayer's 2 (`bLeft = (iLeft != 0) || !bRight`, so one of the two
+holds) and MeshBoxEditor's 2 (set under `bLeftRight`, read under `bFrontBack`, both from `miZSegments > 1`);
+TextParser's, CPPGlobals' and ChangeHistory's (a field's, a call's and a loop's value); and `TestLib/Assert.cpp`'s,
+which is so.  It costs a fifth more in the checks within a function (callgrind, over TestBaseLib.sln: 1.405 G
+instructions to 1.681 G), a tenth of a second of that solution's 95 s run; four conditions found no more than three.
+
 KillPaths (Review): a local object the house's way (a class with a member Kill, its own or a base's) Init on a path to
 a return or the end of the function and not Killed; Killed twice on a path; used after its Kill.  A local passed,
 bound, assigned, returned or whose address is taken is handed on, and isn't followed further.  A member function with
@@ -1889,8 +1918,9 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
 
 - IncludeHygiene's other half (a thing reached through another header's #include, IWYU's "include what you use") isn't
   reported, as Optimise #includes doesn't add those #includes.  The 743 unused #includes it finds aren't removed.
-- The checks within a function don't follow paths: two conditions alike (`bFirst`, then `!bFirst`) are two paths
-  each, so a local set under one and read under the other is reported.  A callee isn't summarised: what a call does
+- UninitialisedLocal follows a few conditions over locals (step 16), not a field's, a call's or a value worked out
+  (a loop that must run once, a sentinel's first pass: `fBestArea < 0`), nor more than [`LOCAL_FLOW_CONDITIONS`] of
+  them in a function.  A callee isn't summarised: what a call does
   to a local passed to it is read from its parameter's declaration only.  UnboundedIndex sees for loops counting up
   only, not while loops or ones counting down, and not an index worked out before its use (`#!text j = i + 1;
   a[j]`).  UnguardedParameter matches a call to an overload by its parameter count, so two overloads of one name with as many

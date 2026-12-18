@@ -132,7 +132,7 @@ void CUnitInspections::CheckFunction(CCPPSyntaxFunctionDefinition* pcFunction, C
 		return;
 	}
 
-	cUninitialised.Init(&cGraph, &sUnit, "UninitialisedLocal", 1, true);
+	cUninitialised.Init(&cGraph, &sUnit, "UninitialisedLocal", 1, true, false, LOCAL_FLOW_CONDITIONS);
 	if (cUninitialised.NumLocals() > 0)
 	{
 		cUninitialised.Solve();

@@ -23,6 +23,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "CppCompilerLib/CPPSymbol.h"
 #include "FlowAnalysis.h"
+#include "FlowConditions.h"
 
 
 class CCPPSemanticPass;
@@ -35,6 +36,19 @@ class CCPPSyntaxParameter;
 class CCPPSyntaxFunctionDefinition;
 class CCPPSyntaxDeclSpecifiers;
 class CCPPSyntaxDeclarator;
+
+
+//What CLocalFlow::RunWorlds gives each world a path is in.
+enum ELocalFlowWorldStep
+{
+	LFWS_Walk,
+	LFWS_Edge,
+	LFWS_End
+};
+
+
+//The conditions a flow that asks for them keeps its facts apart for (CFlowConditions): 2^3 worlds.
+#define LOCAL_FLOW_CONDITIONS	3
 
 
 //What a local is, read from its declaration (CLocalFlow::DeclaredKind).
@@ -65,7 +79,9 @@ struct SLocalFlowUnit
 //is gathered (CCPPSemanticPass::Check's bKeep, which would type every expression).  Each element's expression walked in
 //the order it runs (Walk, whose default walks the node's children), but for the operands that aren't run (sizeof,
 //decltype, typeid, noexcept, a lambda's body).  A finding is kept in the index (CCPPIndexUnit::AddFinding), once a
-//token.
+//token.  A may flow can keep its facts apart for each value of a few conditions (Init's uiConditions, CFlowConditions):
+//its state is then worlds of muiWorldWords words, each the check's bits and a bit for whether a path is in it, and the
+//check's Walk, EntryWorld, EdgeWorld and EndWorld are given each world a path is in, as though it were the state.
 class CLocalFlow : public CFlowAnalysis
 {
 protected:
@@ -75,13 +91,22 @@ protected:
 	const char*				mszCheck;
 	CArrayCPPSymbols		mapcLocals;		//The locals kept, a bit or more each.
 	CArrayInt				maiReported;	//The tokens a finding was kept at.
+	CFlowConditions			mcConditions;
+	CArrayCPPSymbols		mapcConditionLocals;	//The scalars a condition may test: nothing else reaches them.
+	size					muiWorldWords;
+	size					muiReachBit;	//In each world, after the check's bits: a path is in it.
 
 public:
-			void		Init(CFlowGraph* pcGraph, SLocalFlowUnit* psUnit, const char* szCheck, size uiBitsALocal, bool bMay, bool bBackward = false);
+			void		Init(CFlowGraph* pcGraph, SLocalFlowUnit* psUnit, const char* szCheck, size uiBitsALocal, bool bMay, bool bBackward = false, size uiConditions = 0);
 			void		Kill(void) override;
 			size		NumLocals(void);
 			void		Transfer(CCPPSyntax* pcElement, uint32* puiState, bool bReport) override;
 			void		Entry(uint32* puiState) override;
+			void		Edge(CCPPSyntax* pcCondition, bool bTrue, uint32* puiState) override;
+			void		End(uint32* puiState) override;
+	virtual	void		EntryWorld(uint32* puiState);
+	virtual	void		EdgeWorld(CCPPSyntax* pcCondition, bool bTrue, uint32* puiState);
+	virtual	void		EndWorld(uint32* puiState);
 	virtual	void		Walk(CCPPSyntax* pcNode, uint32* puiState, bool bReport);
 			void		WalkChildren(CCPPSyntax* pcNode, uint32* puiState, bool bReport);
 
@@ -99,6 +124,9 @@ protected:
 			void		FoundLocal(size uiLocal, int iToken, const char* szBefore, const char* szAfter);
 			void		FindLocals(CCPPSyntax* pcBody);
 			void		FindParameters(CCPPSyntaxFunctionDefinition* pcFunction);
+			void		FindConditionLocals(CCPPSyntax* pcBody);
+			uint32*		GetWorld(uint32* puiState, size uiWorld);
+			void		RunWorlds(ELocalFlowWorldStep eStep, CCPPSyntax* pcNode, bool bFlag, uint32* puiState);
 			bool		ArgumentSets(CCPPSyntax* pcCall, size uiArgument);
 
 	static	SCPPResolvedName*	ResolveCall(CCPPSemanticPass* pcPass, CCPPSyntax* pcCall);
