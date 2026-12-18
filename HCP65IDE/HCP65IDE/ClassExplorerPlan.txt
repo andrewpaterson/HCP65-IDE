@@ -22,6 +22,8 @@ Rulings (the user, 2026-12-18)
   Importance is still a concept to refine.  Being used a lot isn't the same as being worth showing: CObject, CChars
   and CArrayTemplate are near everything, so showing them at ring 2 says little.
   Web pages are tall and monitors wide: the layout takes a space budget (DiagramPlan.txt C3).
+  Keys (as recommended): a click selects, double-click or Enter re-centres, F4, Control+B and Jump to Source open
+  the declaration (step 1).
   The explorer has no text form: it builds DiagramPlan.txt's model straight from the code model.  A saved view, if
   one is wanted, is what to build it from (the centre class's symbol key and the ring budgets), so it stays current.
   DiagramPlan.txt's design constraints hold here: the model made for this explorer from the start, one importance
@@ -48,9 +50,10 @@ Rulings (the user, 2026-12-18)
 
 1. One step out
 ---------------
-  Ring 1 only, no levels of detail.  A click on a box makes it the centre; Control+click goes to its declaration
-  (as Control+B does); back and forward are the navigation history's.  Each box and line of the model knows its
-  symbol (hit testing, new in DiagramPlan.txt's model).
+  Ring 1 only, no levels of detail.  As IntelliJ's diagrams: a click selects a box, and F4, Control+B and the
+  context menu's Jump to Source open its declaration.  New (IntelliJ's diagrams don't re-centre): a double-click or
+  Enter makes the selected box the centre.  Back and forward are the navigation history's.  Each box and line of
+  the model knows its symbol (hit testing, new in DiagramPlan.txt's model).
 
 2. Rings, budgets and detail
 ----------------------------
