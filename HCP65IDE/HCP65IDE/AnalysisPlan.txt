@@ -1,6 +1,5 @@
-Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done; step 13f (its follow-ups f1-f7) done 2026-12-17; step 13g's g3 and g4 done 2026-12-17; step 10 done 2026-12-17 (21 checks); step 15 done 2026-12-17 (ParameterPrefix a Warning); step 13g's g1 done 2026-12-17; step 14 ended 2026-12-18 without a table; questions after them answered 2026-12-18 (t1-t6); t6 and t4 done 2026-12-18; step 11 (t1) done 2026-12-18; t5 done 2026-12-18 (353 citations reworded); u1-u3 done 2026-12-18; step 16 (u4) planned 2026-12-18, done 2026-12-18 (UninitialisedLocal 41 to 22, KillPaths 75 to 71); rulings w1-w2 2026-12-18, step 17 (w2) planned; step 18 (MemberPrefix's 51 renames) planned 2026-12-18; step 12 (t2) done 2026-12-18: the graph and all of B3's checks (UninitialisedLocal, KillPaths, DeadStore, SwallowedError, IgnoredResult, UnguardedParameter, UnboundedIndex), each Review
-Next: step 17 (w2, calls counted by what they resolve to), being built 2026-12-18; step 18 (MemberPrefix's 51 renames), planned
-Waiting on the user: a go to build step 18, and x1 (MemberPrefix's tier after it)
+Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done; step 13f (its follow-ups f1-f7) done 2026-12-17; step 13g's g3 and g4 done 2026-12-17; step 10 done 2026-12-17 (21 checks); step 15 done 2026-12-17 (ParameterPrefix a Warning); step 13g's g1 done 2026-12-17; step 14 ended 2026-12-18 without a table; questions after them answered 2026-12-18 (t1-t6); t6 and t4 done 2026-12-18; step 11 (t1) done 2026-12-18; t5 done 2026-12-18 (353 citations reworded); u1-u3 done 2026-12-18; step 16 (u4) planned 2026-12-18, done 2026-12-18 (UninitialisedLocal 41 to 22, KillPaths 75 to 71); rulings w1-w2 2026-12-18, step 17 (w2) planned; step 17 (w2) done 2026-12-18 (calls counted by the function they resolve to); step 18 (MemberPrefix's 51 renames) planned 2026-12-18, x1 ruled (a Warning after); step 12 (t2) done 2026-12-18: the graph and all of B3's checks (UninitialisedLocal, KillPaths, DeadStore, SwallowedError, IgnoredResult, UnguardedParameter, UnboundedIndex), each Review
+Next: step 18 (MemberPrefix's 51 renames, then MemberPrefix a Warning), being built 2026-12-18
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -1599,7 +1598,7 @@ TestInspectionLib: code each check must flag and code like it that it must not),
             need values, fields or calls.
         w2. The call a body makes resolved, for IgnoredResult's and SwallowedError's rules: planned as step 17,
             its cost measured before it is built.
-  17. Calls counted by the function they resolve to (w2, planned 2026-12-18, not built): CCallOutcomes counts a
+  17. Calls counted by the function they resolve to (w2, planned 2026-12-18, built 2026-12-18): CCallOutcomes counts a
       call by its name and argument count, as the index's bodies keep tokens, not what a call resolved to, so
       functions sharing a name and a count share a rule (IndexTree.cpp:238's HasKey, the data orderer's, counted
       with the trees'; Accept(token) with Accept(this)).
@@ -1612,7 +1611,16 @@ TestInspectionLib: code each check must flag and code like it that it must not),
       c. Then CCallOutcomes keyed by the symbol, falling back to the name for a call not resolved; IgnoredResult's
          and SwallowedError's findings measured against today's (after u1-u3: IgnoredResult 9, SwallowedError 1), each gone
          read.  Tests: two functions of one name and count, one always tested and one never, no longer one rule.
-      Built once the user says so, with a and b's numbers.
+      Built 2026-12-18 (the user said to build it).  a: the join serves: of the analysed code's 92,166 sites
+      (Release x64, the IDE's and the emulator's solutions), 86,964 resolve to one function, 84 to more than one, and
+      5,118 to none (field declarations' M_Pointer and the Unmanaged family, about 3,400, are calls in a macro's body,
+      indexed at the #define; then the C library's, templates no instance resolved, Windows' code and return (x)
+      read as a call); its places 236,810, 3.8 MB.  A statement calling two functions of a name (if (a.Read())
+      b.Read();) takes the call's in its order (97 ambiguous to 84).  b isn't needed.  c: counted by the function,
+      else its name/argument count; IgnoredResult 5 to 4 (IndexTree's data orderer Get and CPP65TypeChecker's
+      Accept(this) gone, shared names; WinRefScreen.cpp:323's WriteData found, real, a diagnostic hash written
+      unchecked), SwallowedError 1 to 1.  The two checks 359 to 520 million instructions over TestBaseLib.sln
+      (callgrind).  TestIgnoredResultSameName.  Step 17 done.
   18. MemberPrefix's renames (planned 2026-12-18, not built): the 51 fields it finds over the IDE's and the
       emulator's solutions (the full run of 2026-12-18; 48 the run before), renamed to the prefix it gives, as step
       15 renamed ParameterPrefix's.  Each follows a rule already ruled (step 8's table, r5 and r8): renames only, no
@@ -1653,9 +1661,9 @@ TestInspectionLib: code each check must flag and code like it that it must not),
       TestHCP65Lib, TestCppCompiler65Lib) Release x64, the 65 suites (TestBaseLib65, TestStandardLib65,
       TestSupportLib65) on the 65C64 and the W65C816, the IDE's checks, and the apps built.  Then a full run:
       MemberPrefix 0 over the IDE's and the emulator's solutions.
-      Its tier after (x1, the user's to rule): a Warning, as ParameterPrefix became after step 15, so a new field's
-      prefix is answered at its commit; or Review still.
-      Built once the user says so.
+      Its tier after (x1): ruled 2026-12-18, a Warning, as ParameterPrefix became after step 15, so a new field's
+      prefix is answered at its commit.
+      The user said to build it 2026-12-18.
 Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
 comes in as Review until it is precise enough to be a Warning.
 As plans of their own, not the command's (Step 0b S5's K6 and K7): differential testing of the compilers (Csmith,

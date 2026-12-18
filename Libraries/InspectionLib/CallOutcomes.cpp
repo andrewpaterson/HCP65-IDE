@@ -22,8 +22,37 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextNavigation.h"
 #include "BaseLib/Chars.h"
+#include "CppCompilerLib/CPPIndex.h"
 #include "Analysis.h"
 #include "CallOutcomes.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// By file, then line, then column.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareCallOutcomePlace(const void* pvLeft, const void* pvRight)
+{
+	SCallOutcomePlace*	psLeft;
+	SCallOutcomePlace*	psRight;
+
+	psLeft = (SCallOutcomePlace*)pvLeft;
+	psRight = (SCallOutcomePlace*)pvRight;
+	if (psLeft->uiFile != psRight->uiFile)
+	{
+		return (psLeft->uiFile < psRight->uiFile) ? -1 : 1;
+	}
+	if (psLeft->iLine != psRight->iLine)
+	{
+		return (psLeft->iLine < psRight->iLine) ? -1 : 1;
+	}
+	if (psLeft->iColumn != psRight->iColumn)
+	{
+		return (psLeft->iColumn < psRight->iColumn) ? -1 : 1;
+	}
+	return 0;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -32,7 +61,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 // called name.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCallOutcomes::Init(CCPPIndexBodies* pcBodies)
+void CCallOutcomes::Init(CCPPIndex* pcIndex)
 {
 	SCPPIndexBody*		psBody;
 	SCPPIndexStatement*	psStatement;
@@ -41,10 +70,14 @@ void CCallOutcomes::Init(CCPPIndexBodies* pcBodies)
 	int32				iName;
 	int32				iArguments;
 	ECallOutcome		eOutcome;
+	const char*			szName;
 
-	mpcBodies = pcBodies;
+	mpcIndex = pcIndex;
+	mpcBodies = pcIndex->GetBodies();
 	mcCounts.Init();
 	masSites.Init();
+	masPlaces.Init();
+	AddPlaces();
 	for (i = 0; i < mpcBodies->NumBodies(); i++)
 	{
 		psBody = mpcBodies->GetBody(i);
@@ -59,7 +92,8 @@ void CCallOutcomes::Init(CCPPIndexBodies* pcBodies)
 			}
 			if (iName >= 0)
 			{
-				AddSite(mpcBodies->GetTokenText(psBody, iName), iArguments, (uint32)i, (uint32)j, eOutcome);
+				szName = mpcBodies->GetTokenText(psBody, iName);
+				AddSite(szName, iArguments, Resolve(psBody, psStatement, iName, szName), (uint32)i, (uint32)j, eOutcome);
 			}
 		}
 	}
@@ -72,6 +106,7 @@ void CCallOutcomes::Init(CCPPIndexBodies* pcBodies)
 //////////////////////////////////////////////////////////////////////////
 void CCallOutcomes::Kill(void)
 {
+	masPlaces.Kill();
 	masSites.Kill();
 	mcCounts.Kill();
 }
@@ -81,14 +116,22 @@ void CCallOutcomes::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCallOutcomes::AddSite(const char* szName, int32 iArguments, uint32 uiBody, uint32 uiStatement, ECallOutcome eOutcome)
+void CCallOutcomes::AddSite(const char* szName, int32 iArguments, int32 iSymbol, uint32 uiBody, uint32 uiStatement, ECallOutcome eOutcome)
 {
 	SCallOutcomeCounts*	psCounts;
 	SCallOutcomeSite*	psSite;
 	CChars				szKey;
 
+	psSite = masSites.Add();
+	psSite->szName = szName;
+	psSite->iArguments = iArguments;
+	psSite->iSymbol = iSymbol;
+	psSite->uiBody = uiBody;
+	psSite->uiStatement = uiStatement;
+	psSite->eOutcome = eOutcome;
+
 	szKey.Init();
-	AppendKey(szName, iArguments, &szKey);
+	AppendSiteKey(psSite, &szKey);
 	psCounts = mcCounts.Get(szKey.Text());
 	if (psCounts == NULL)
 	{
@@ -97,13 +140,202 @@ void CCallOutcomes::AddSite(const char* szName, int32 iArguments, uint32 uiBody,
 	}
 	szKey.Kill();
 	psCounts->aiCounts[eOutcome]++;
+}
 
-	psSite = masSites.Add();
-	psSite->szName = szName;
-	psSite->iArguments = iArguments;
-	psSite->uiBody = uiBody;
-	psSite->uiStatement = uiStatement;
-	psSite->eOutcome = eOutcome;
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every call's name the index has (a CPPUT_Call usage), sorted by where
+// it is, so a statement's are found by its span.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCallOutcomes::AddPlaces(void)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psLocation;
+	SCallOutcomePlace*	psPlace;
+	size				i;
+	size				j;
+
+	for (i = 0; i < mpcIndex->NumSymbols(); i++)
+	{
+		pcSymbol = mpcIndex->GetSymbol(i);
+		for (j = 0; j < pcSymbol->NumLocations(); j++)
+		{
+			psLocation = pcSymbol->GetLocation(j);
+			if (psLocation->uiUsage == CPPUT_Call)
+			{
+				psPlace = masPlaces.Add();
+				psPlace->uiFile = psLocation->uiFile;
+				psPlace->iLine = psLocation->iLine;
+				psPlace->iColumn = psLocation->iColumn;
+				psPlace->iSymbol = (int32)i;
+			}
+		}
+	}
+	masPlaces.QuickSort(CompareCallOutcomePlace);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first place at or after the file, line and column given.
+//
+//////////////////////////////////////////////////////////////////////////
+size CCallOutcomes::FindFirstPlace(uint32 uiFile, int32 iLine, int32 iColumn)
+{
+	SCallOutcomePlace	sFind;
+	size				uiLow;
+	size				uiHigh;
+	size				uiMiddle;
+
+	sFind.uiFile = uiFile;
+	sFind.iLine = iLine;
+	sFind.iColumn = iColumn;
+	sFind.iSymbol = CALL_OUTCOME_UNRESOLVED;
+	uiLow = 0;
+	uiHigh = masPlaces.NumElements();
+	while (uiLow < uiHigh)
+	{
+		uiMiddle = uiLow + (uiHigh - uiLow) / 2;
+		if (CompareCallOutcomePlace(masPlaces.Get(uiMiddle), &sFind) < 0)
+		{
+			uiLow = uiMiddle + 1;
+		}
+		else
+		{
+			uiHigh = uiMiddle;
+		}
+	}
+	return uiLow;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function the statement's call at token iName (named szName)
+// resolved to: the index's calls in the statement's span whose function
+// has that name.  When there is one for each of the statement's calls of
+// the name, the call's is the one in its order (if (a.Read()) b.Read();
+// calls two).  Else one function called is the call's, more is
+// CALL_OUTCOME_AMBIGUOUS and none CALL_OUTCOME_UNRESOLVED.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CCallOutcomes::Resolve(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, int32 iName, const char* szName)
+{
+	SCallOutcomePlace*	psPlace;
+	SCallOutcomePlace*	psOther;
+	SCallOutcomePlace	sLast;
+	size				i;
+	size				uiFirst;
+	int32				j;
+	int32				iCalls;
+	int32				iBefore;
+	int32				iMatched;
+	int32				iSymbol;
+	int32				iNth;
+
+	iCalls = 0;
+	iBefore = 0;
+	for (j = psStatement->iFirst; j < psStatement->iLast; j++)
+	{
+		if ((StringCompare(mpcBodies->GetTokenText(psBody, j), szName) == 0) && IsText(psBody, j + 1, "("))
+		{
+			if (j < iName)
+			{
+				iBefore++;
+			}
+			iCalls++;
+		}
+	}
+
+	sLast.uiFile = psBody->uiFile;
+	sLast.iLine = psStatement->iLastLine;
+	sLast.iColumn = psStatement->iLastColumn;
+	uiFirst = FindFirstPlace(psBody->uiFile, psStatement->iLine, psStatement->iColumn);
+	iSymbol = CALL_OUTCOME_UNRESOLVED;
+	iMatched = 0;
+	iNth = -1;
+	for (i = uiFirst; i < masPlaces.NumElements(); i++)
+	{
+		psPlace = masPlaces.Get(i);
+		if (CompareCallOutcomePlace(psPlace, &sLast) > 0)
+		{
+			break;
+		}
+		if (IsNameOfKey(mpcIndex->GetSymbol(psPlace->iSymbol)->mszKey.Text(), szName))
+		{
+			if (iMatched == iBefore)
+			{
+				iNth = (int32)i;
+			}
+			iMatched++;
+			if (iSymbol == CALL_OUTCOME_UNRESOLVED)
+			{
+				iSymbol = psPlace->iSymbol;
+			}
+			else if (iSymbol != psPlace->iSymbol)
+			{
+				iSymbol = CALL_OUTCOME_AMBIGUOUS;
+			}
+		}
+	}
+
+	if ((iSymbol != CALL_OUTCOME_AMBIGUOUS) || (iMatched != iCalls) || (iNth < 0))
+	{
+		return iSymbol;
+	}
+
+	//The call's own, unless another of the name's is at its place (a macro's calls are all at its use) to another function.
+	psPlace = masPlaces.Get(iNth);
+	for (i = uiFirst; i < masPlaces.NumElements(); i++)
+	{
+		psOther = masPlaces.Get(i);
+		if (CompareCallOutcomePlace(psOther, &sLast) > 0)
+		{
+			break;
+		}
+		if ((CompareCallOutcomePlace(psOther, psPlace) == 0) && (psOther->iSymbol != psPlace->iSymbol) && IsNameOfKey(mpcIndex->GetSymbol(psOther->iSymbol)->mszKey.Text(), szName))
+		{
+			return CALL_OUTCOME_AMBIGUOUS;
+		}
+	}
+	return psPlace->iSymbol;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a function's key, C::F(int) or C<T>::F<U>(T), names szName:
+// what is between its last :: before the ( and the ( or <.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCallOutcomes::IsNameOfKey(const char* szKey, const char* szName)
+{
+	const char*	szOpen;
+	const char*	szStart;
+	const char*	sz;
+	size		uiLength;
+
+	szOpen = strchr(szKey, '(');
+	if (szOpen == NULL)
+	{
+		return false;
+	}
+	szStart = szKey;
+	for (sz = szKey; sz + 1 < szOpen; sz++)
+	{
+		if ((sz[0] == ':') && (sz[1] == ':'))
+		{
+			szStart = sz + 2;
+		}
+	}
+	uiLength = strlen(szName);
+	if (strncmp(szStart, szName, uiLength) != 0)
+	{
+		return false;
+	}
+	return (szStart[uiLength] == '(') || (szStart[uiLength] == '<');
 }
 
 
@@ -117,10 +349,32 @@ SCallOutcomeCounts* CCallOutcomes::GetCounts(SCallOutcomeSite* psSite)
 	CChars				szKey;
 
 	szKey.Init();
-	AppendKey(psSite->szName, psSite->iArguments, &szKey);
+	AppendSiteKey(psSite, &szKey);
 	psCounts = mcCounts.Get(szKey.Text());
 	szKey.Kill();
 	return psCounts;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a site's call is counted by: the function it resolved to (its
+// key, C::F(int)), else its name and argument count (F/1), so a call the
+// index didn't resolve (a macro's body, a template's, the C library's)
+// still counts with the others of its name.  The two never meet: a
+// function's key has its parameters' (.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCallOutcomes::AppendSiteKey(SCallOutcomeSite* psSite, CChars* pszDest)
+{
+	if (psSite->iSymbol >= 0)
+	{
+		pszDest->Append(mpcIndex->GetSymbol(psSite->iSymbol)->mszKey.Text());
+	}
+	else
+	{
+		AppendKey(psSite->szName, psSite->iArguments, pszDest);
+	}
 }
 
 
@@ -388,7 +642,7 @@ void CCallOutcomeInspection::Inspect(CAnalysis* pcAnalysis)
 	ECallOutcome		eBreaking;
 
 	pcBodies = pcAnalysis->GetIndex()->GetBodies();
-	cOutcomes.Init(pcBodies);
+	cOutcomes.Init(pcAnalysis->GetIndex());
 	eBreaking = GetBreaking();
 	for (i = 0; i < cOutcomes.NumSites(); i++)
 	{

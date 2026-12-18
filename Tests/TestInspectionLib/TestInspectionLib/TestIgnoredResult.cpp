@@ -140,6 +140,69 @@ Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Two functions of one name and argument count are two rules: a call is
+// counted by the function it resolves to.
+// CFile::Read is tested ten times and ignored once, which is found;
+// CLog::Read is never tested, so its two ignored calls aren't.  Counted
+// by name, Read's three ignored calls in thirteen were no rule.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIgnoredResultSameName(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "IgnoredResult");
+	cText.AddWritten("Output/IgnoredResult/A.cpp", "\
+class CFile\n\
+{\n\
+public:\n\
+	bool Read(int i);\n\
+};\n\
+\n\
+class CLog\n\
+{\n\
+public:\n\
+	bool Read(int i);\n\
+};\n\
+\n\
+bool A(CFile* pcFile, CLog* pcLog, int i)\n\
+{\n\
+	if (!pcFile->Read(i))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 1))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 2))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 3))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 4))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 5))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 6))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 7))\n\
+		return false;\n\
+	if (!pcFile->Read(i + 8))\n\
+		return false;\n\
+	if (pcFile->Read(i + 9))\n\
+		pcLog->Read(i);\n\
+	pcLog->Read(i + 1);\n\
+	pcFile->Read(i + 10);\n\
+	return true;\n\
+}\n");
+	AssertString("\
+Output/IgnoredResult/A.cpp:36:2: note: [IgnoredResult] Read's result is ignored here, where 10 of its 11 calls that are statements or an if's condition test it.  Test it, or say why this call can't fail.\n\
+Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
+  IgnoredResult (review): 1\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIgnoredResult(void)
@@ -148,6 +211,7 @@ void TestIgnoredResult(void)
 
 	TestIgnoredResultFound();
 	TestIgnoredResultNotFound();
+	TestIgnoredResultSameName();
 
 	TestStatistics();
 }

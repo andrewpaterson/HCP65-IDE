@@ -102,7 +102,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CUninitialisedLocal`], [`CKillPaths`], [`CDeadStore`] | A local read before it is set; a local Init and not Killed on a path, Killed twice, or used after its Kill; a value stored to a local that no path reads. |
 | [`CUnboundedIndex`] | An index past a for loop's bounds: `i + k` where the loop's condition counts the array, `i - k` from a start below k. |
 | [`CUnguardedParameterFlow`], [`CUnguardedParameter`] | A parameter used with no test first, kept in each unit with each call passing NULL or 0; matched across the units. |
-| [`CCallOutcomes`], [`CSwallowedError`], [`CIgnoredResult`] | What the index's bodies do with each call's result, by name and argument count; a failed call returning true where its others return false; a result ignored where its others are tested. |
+| [`CCallOutcomes`], [`CSwallowedError`], [`CIgnoredResult`] | What the index's bodies do with each call's result, by the function each call resolved to; a failed call returning true where its others return false; a result ignored where its others are tested. |
 | [`CSharedPool`] | A thread object waited for from two threads. |
 | [`CLockConsistency`] | A field used on two threads with no lock held at both. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
@@ -1831,10 +1831,16 @@ SwallowedError and IgnoredResult (Review) are rules mined from the callers (Engl
 in N of M places, the few breaking it reported), not flows. [`CCallOutcomes`] reads every body of the index once, as
 [`CUnusedResult`] does, and sorts each call statement and each if whose condition is a call or its `!`: ignored,
 failed and returning false (`if (!F(...)) return false;`, or a block ending so), failed and returning true, failed and
-doing something else, or tested that it worked. They are counted by the called name and its argument count, since the
-bodies keep tokens, not what a name resolved to: `Empty(bool)` and `Empty()` are two rules, but the parser's
-`Accept(token)` and a visitor's `Accept(this)` are one. [`CCallOutcomeInspection`] reports each site breaking its
-name's rule in the code analysed. SwallowedError's rule needs three failures returning false at least, at most one
+doing something else, or tested that it worked. They are counted by the function each call resolved to (the plan's
+step 17): the bodies keep tokens, not what a name resolved to, but the index keeps each call's name as a `CPPUT_Call`
+usage, so [`CCallOutcomes::Resolve`] joins a call to the usages of its name inside its statement's span (the index's
+calls sorted by place, [`CCallOutcomes::AddPlaces`]), the one in its order when the statement calls two functions of
+the name (`#!text if (a.Read()) b.Read();`). The parser's `Accept(token)` and a visitor's `Accept(this)` are two
+rules now. A call the index didn't resolve is counted by its name and argument count (`#!text F/1`), with the others
+of its name: a call in a macro's body (indexed at the `#define`, not the use: `M_Pointer`'s, `SafeFree`'s), in a
+template no instance resolved, of the C library, in code the configuration doesn't compile (Windows'), and the
+statements calling two functions of the name that can't be told apart. [`CCallOutcomeInspection`] reports each site
+breaking its function's rule in the code analysed. SwallowedError's rule needs three failures returning false at least, at most one
 in four returning true, and as few ifs testing that the call worked: a question (`Contains`, `Exists`, `ClipToCanvas`)
 is tested both ways or its failures return true, and its false isn't an error. Done first within a function alone (a
 bool function whose failed calls return false but one), it found 24, nearly all questions; mined, 1. IgnoredResult's
@@ -1849,6 +1855,12 @@ rule is shown to the user before it is enforced, since the majority it is mined 
 confirmed both 2026-12-18.  Ten tests, not five: 9, the four real ones kept and the data orderer's `HasKey` gone.  The names shared stay, as a shared name
 has many callers (the parser's `Accept`, 63 tests of 65): only what a call resolved to tells them apart, which the
 bodies don't keep.
+Counted by the function each call resolved to (step 17, 2026-12-18, Release x64, the IDE's and the emulator's
+solutions): of the analysed code's 92,166 call sites, 86,964 resolve to one function, 84 to more than one and 5,118 to
+none (most are field declarations' `M_Pointer` and the like, and the C library's). IgnoredResult 5 to 4: the data
+orderer's `Get` and a visitor's `Accept(this)` gone, both names shared; `WinRefScreen`'s frame hash written unchecked
+found (12 of `CFileBasic::WriteData`'s 13 calls test it). SwallowedError 1. The join costs 3.8 MB (236,810 calls'
+places) and 161 million instructions over TestBaseLib.sln for the two checks (359 to 520 million, callgrind).
 
 UnguardedParameter (Review) is Infer Pulse's manifest rule: a use with no test first is latent, and reported only
 where a caller passes the value that breaks it. [`CUnguardedParameterFlow`] follows a function's pointer and number
@@ -1928,8 +1940,9 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
   only, not while loops or ones counting down, and not an index worked out before its use (`#!text j = i + 1;
   a[j]`).  UnguardedParameter matches a call to an overload by its parameter count, so two overloads of one name with as many
   parameters share their callers; a use under an early return on another parameter (`#!text if (!bTextured) return;`)
-  is still kept, as only branches and loop bodies are seen as controlled.  SwallowedError's and IgnoredResult's rules are by name and argument count,
-  not by the function a call resolved to (the bodies don't keep it), so functions sharing both share a rule.
+  is still kept, as only branches and loop bodies are seen as controlled.  SwallowedError's and IgnoredResult's rules are by the function a
+  call resolved to, so an override and the function it overrides are two rules (their keys differ), and a call the
+  index didn't resolve (about 6 in 100) is counted by its name.
 - NamingConvention's table is read from the code and waits on the user's word before it can be a Warning; HouseCalls
   waits on it to be one.
 - The thread checks: a lock held by a caller isn't seen in its callee (the locks are a function's own); order is taken
