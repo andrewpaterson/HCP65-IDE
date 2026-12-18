@@ -72,7 +72,7 @@ const char* CMemberPrefix::GetName(void)
 //////////////////////////////////////////////////////////////////////////
 EInspectionTier CMemberPrefix::GetTier(void)
 {
-	return IT_Review;
+	return IT_Warning;
 }
 
 

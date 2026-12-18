@@ -174,7 +174,7 @@ out as the New commands make them.
 ## Templates
 
 Templates are a large part of this code (2026-11-14), and a name in a template's body is one of three
-kinds: one that doesn't depend on the arguments (`miUsedElements`), one that depends only on the template's own
+kinds: one that doesn't depend on the arguments (`muiUsedElements`), one that depends only on the template's own
 shape (`mcArray.Add(x)` where `mcArray` is a `CArrayTemplate<M>`), and one only an instance decides (`pv->Init()`).
 
 - **Every instance is evidence.**  A name only an instance decides is a reference of what it resolves to in each

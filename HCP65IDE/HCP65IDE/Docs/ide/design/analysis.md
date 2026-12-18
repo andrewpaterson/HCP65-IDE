@@ -1480,8 +1480,18 @@ The first run (2026-12-17) found 238: 138 in `#!text ThirdParty` (Vulkan's `#!te
 taken in: text classes, unions, an `#!text a` for each dimension, `#!text pa`, UTF-8's and UTF-16's text as
 `#!text sz`, and the old `#!text CPointer` as `#!text p`. Measured then over the IDE's and the emulator's solutions:
 71, each a prefix the table doesn't allow: `#!text uint32` and `#!text uint16` as `#!text i` (19), small integers as
-`#!text c` (a char's letter; 7, as [`CDate`]'s `#!text mcMonth`), a size as `#!text t` (6), the constant classes'
-`#!text mcValue` (7, [`CCTInt`] and its like), a struct pointer as `#!text pc` (3). Review.
+`#!text c` (a char's letter; 7, as [`CDate`]'s month was), a size as `#!text t` (6), the constant classes'
+`#!text mcValue` (7, [`CCTInt`] and its like), a struct pointer as `#!text pc` (3).
+
+The plan's step 18 (2026-12-18) renamed the 51 fields the full run then found, each to the prefix the finding gives
+(renames only, so no layout changes): CommonLibraries' 47 and HCP65's 4, with the IDE's Fix All, solution by
+solution, then a whole-word search for what a solution doesn't compile (the Windows and 65C64 [`CDiskFile`]s).
+One [`CImageCelMask`]'s `Class()` declares (its mask), whose name only [`CClass::GetField`] looks up; nothing writes
+a field's name. Fix All renamed the old names in every comment and string of the workspace at first: a finding's
+fix searched comments whatever Rename's settings said, meant for a parameter, whose search is its own function's.
+Only a parameter's fix does now ([`CIDERename::RenameSymbol`]). The user ruled (x1, 2026-12-18) MemberPrefix a
+Warning after the renames, as ParameterPrefix became, so a new field's prefix is answered at its commit. A
+Warning.
 
 ## HouseCalls and SupersededCall
 

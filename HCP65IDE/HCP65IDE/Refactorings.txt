@@ -30,7 +30,7 @@ Templates
 
 A template's body isn't code until it has arguments, and a refactoring has to know what each name in it means and
 what type each expression has in the template's own words (M*, not CFoo*).  There are three kinds of name in one:
-  a. Names that don't depend on the arguments: size i, miUsedElements, memcpy.  The same in every instance.
+  a. Names that don't depend on the arguments: size i, muiUsedElements, memcpy.  The same in every instance.
   b. Names that depend on the template's own shape: M* pv = Get(i), mcArray.Add(x) where mcArray is a
      CArrayTemplate<M>.  The type can be said in the template's words and the member found in the template.
   c. Names only an instance decides: pv->Init(), Compare(a, b) with arguments of M.  They can be different things
