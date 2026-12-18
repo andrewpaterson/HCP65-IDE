@@ -234,11 +234,17 @@ def DebuggingChecks(P):
 #libraries, HCP65's and the base card hold) with its own copy of TestBaseLib's main, which runs TestDate only, the
 #smallest test; the other files are TestBaseLib's, where they are.  Its build, its card (TestHCP65Lib's SDCard.img, so
 #TestHCP65Lib must have been run, with TESTBASE.EXE and the kernal put on it) and its shared run configuration,
-#TestBaseLib HCP65 (INIT runs TESTBASE.EXE in place of the shell), are TestBaseLibHCP65's.  Made just before a check
-#that uses it, as it is a folder in HCP65, and gone when the run ends.
+#TestBaseLib HCP65 (INIT runs TESTBASE.EXE in place of the shell), are TestBaseLibHCP65's, but for the boot loader the
+#run configuration loads: TestHCP65Lib's, as the kernal on its card is.  A debugged run loads it over the emulator's own
+#(a run without the debugger boots that, which is TestHCP65Lib's too); Boot's solution's, which nothing here builds,
+#once left behind by a change to the kernal, booted the card's newer kernal under the debugger to a crash, and no
+#program ever started.  Made just before a check that uses it, as it is a folder in HCP65, and gone when the run ends.
 TESTBASELIB = os.path.join(ROOT, 'HCP65', 'Tests', 'TestBaseLibHCP65')
 TESTBASELIB_MAIN = os.path.join(ROOT, 'CommonLibraries', 'Tests', 'TestBaseLib', 'TestBaseLib', 'TestBaseLib.cpp')
 TESTBASELIB_COPY = os.path.join(os.path.dirname(TESTBASELIB), 'IDEChecks-%d' % os.getpid())
+TESTBASELIB_RUN = os.path.join('.run', 'TestBaseLib HCP65.hcp65run')
+TESTBASELIB_BOOT = '<Load File="..\\..\\Boot\\Output\\HCP65C816\\Release\\Boot.rom"'
+TESTBASELIB_TEST_BOOT = '<Load File="..\\..\\HCP65-Emulator\\TestHCP65Lib\\TestHCP65Lib\\Output\\Boot.rom"'
 
 
 def PrepareTestBaseLib():
@@ -256,6 +262,11 @@ def PrepareTestBaseLib():
 	if szItem not in szText:
 		raise Exception(szVcxproj + ' has no ' + szItem)
 	open(szVcxproj, 'w', newline='', encoding='utf-8-sig').write(szText.replace(szItem, '<ClCompile Include="TestBaseLib.cpp" />'))
+	szRun = os.path.join(TESTBASELIB_COPY, TESTBASELIB_RUN)
+	szText = open(szRun, newline='', encoding='utf-8').read()
+	if TESTBASELIB_BOOT not in szText:
+		raise Exception(szRun + ' has no ' + TESTBASELIB_BOOT)
+	open(szRun, 'w', newline='', encoding='utf-8').write(szText.replace(TESTBASELIB_BOOT, TESTBASELIB_TEST_BOOT))
 
 
 def MakeTestBaseLib(szDebug):
