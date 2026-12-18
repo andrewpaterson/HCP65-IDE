@@ -99,6 +99,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CFlowAnalysis`] | A data-flow analysis over a graph, forward or backward: a bit a fact, joined by union or intersection, solved to a fixed point. |
 | [`CLocalFlow`] | A flow over a function's locals, found by the symbols the parser resolved their names to, what each is read from its declaration. |
 | [`CUninitialisedLocal`], [`CKillPaths`], [`CDeadStore`] | A local read before it is set; a local Init and not Killed on a path, Killed twice, or used after its Kill; a value stored to a local that no path reads. |
+| [`CCallOutcomes`], [`CSwallowedError`], [`CIgnoredResult`] | What the index's bodies do with each call's result, by name and argument count; a failed call returning true where its others return false; a result ignored where its others are tested. |
 | [`CSharedPool`] | A thread object waited for from two threads. |
 | [`CLockConsistency`] | A field used on two threads with no lock held at both. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
@@ -1785,6 +1786,25 @@ Both stay Review.  DeadStore: 25, and each of a sample of 7 is so: a result neve
 `NamedIndexedData.cpp`'s `bResult`, `CalculatorParser.cpp`'s `tResult`), a pointer got twice, a value worked out and
 never used (`IDECodeModel.cpp`'s `uiLength`, which g++ warns of too).  It stays Review until the user rules.
 
+SwallowedError and IgnoredResult (Review) are rules mined from the callers (Engler's deviant behaviour: a belief held
+in N of M places, the few breaking it reported), not flows. [`CCallOutcomes`] reads every body of the index once, as
+[`CUnusedResult`] does, and sorts each call statement and each if whose condition is a call or its `!`: ignored,
+failed and returning false (`if (!F(...)) return false;`, or a block ending so), failed and returning true, failed and
+doing something else, or tested that it worked. They are counted by the called name and its argument count, since the
+bodies keep tokens, not what a name resolved to: `Empty(bool)` and `Empty()` are two rules, but the parser's
+`Accept(token)` and a visitor's `Accept(this)` are one. [`CCallOutcomeInspection`] reports each site breaking its
+name's rule in the code analysed. SwallowedError's rule needs three failures returning false at least, at most one
+in four returning true, and as few ifs testing that the call worked: a question (`Contains`, `Exists`, `ClipToCanvas`)
+is tested both ways or its failures return true, and its false isn't an error. Done first within a function alone (a
+bool function whose failed calls return false but one), it found 24, nearly all questions; mined, 1. IgnoredResult's
+needs five tests at least and at most one ignored in nine (Amann: mined rules need high support).
+
+Measured 2026-12-18 over the IDE's and the emulator's solutions (Release x64): SwallowedError 1 (`RLEBitmapDecoder`'s
+pad byte, whose failed read returns true); IgnoredResult 10, about four of them real (`FileWriter::WriteString`
+ignores `WriteSize` and returns true, two `ReadData` calls unchecked, `CWinRefCanvas::CopyCanvas` calls `IsLent()` for
+nothing), the rest names shared (the data orderer's `Get` and `HasKey`, a visitor's `Accept`).  Both Review: a mined
+rule is shown to the user before it is enforced, since the majority it is mined from is the agents' habit.
+
 ## On a change's lines
 
 CommonLibraries' `ExistingFacilitiesPlan.txt` step 5: the findings a change must answer, a handful, not the thousands
@@ -1828,8 +1848,9 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
   reported, as Optimise #includes doesn't add those #includes.  The 743 unused #includes it finds aren't removed.
 - The checks within a function don't follow paths: two conditions alike (`bFirst`, then `!bFirst`) are two paths
   each, so a local set under one and read under the other is reported.  A callee isn't summarised: what a call does
-  to a local passed to it is read from its parameter's declaration only.  B3's other checks (SwallowedError,
-  IgnoredResult, UnguardedParameter, UnboundedIndex) aren't built yet.
+  to a local passed to it is read from its parameter's declaration only.  B3's other checks (UnguardedParameter,
+  UnboundedIndex) aren't built yet.  SwallowedError's and IgnoredResult's rules are by name and argument count,
+  not by the function a call resolved to (the bodies don't keep it), so functions sharing both share a rule.
 - NamingConvention's table is read from the code and waits on the user's word before it can be a Warning; HouseCalls
   waits on it to be one.
 - The thread checks: a lock held by a caller isn't seen in its callee (the locks are a function's own); order is taken

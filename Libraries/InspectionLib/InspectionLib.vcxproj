@@ -134,6 +134,9 @@
     <ClCompile Include="UninitialisedLocal.cpp" />
     <ClCompile Include="KillPaths.cpp" />
     <ClCompile Include="DeadStore.cpp" />
+    <ClCompile Include="SwallowedError.cpp" />
+    <ClCompile Include="CallOutcomes.cpp" />
+    <ClCompile Include="IgnoredResult.cpp" />
     <ClCompile Include="NameVariantPair.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -252,6 +255,9 @@
     <ClInclude Include="UninitialisedLocal.h" />
     <ClInclude Include="KillPaths.h" />
     <ClInclude Include="DeadStore.h" />
+    <ClInclude Include="SwallowedError.h" />
+    <ClInclude Include="CallOutcomes.h" />
+    <ClInclude Include="IgnoredResult.h" />
     <ClInclude Include="NameVariantPair.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

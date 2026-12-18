@@ -24,6 +24,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/TextNavigation.h"
 #include "CppCompilerLib/CPPSymbol.h"
 #include "Analysis.h"
+#include "CallOutcomes.h"
 #include "UnusedResult.h"
 
 
@@ -282,62 +283,13 @@ bool CUnusedResult::IsAddressTaken(CCPPIndexSymbol* pcFunction)
 //////////////////////////////////////////////////////////////////////////
 void CUnusedResult::FindDiscarded(SCPPIndexBody* psBody, CArrayInt* paiDest)
 {
-	SCPPIndexStatement*	psStatement;
-	size				i;
-	int32				j;
-	int32				iDepth;
-	const char*			szText;
-	bool				bName;
-	int32				iName;
+	size	i;
+	int32	iName;
 
 	for (i = 0; i < psBody->masStatements.NumElements(); i++)
 	{
-		psStatement = psBody->masStatements.Get(i);
-		if ((psStatement->iLast - psStatement->iFirst < 3) || (StringCompare(mpcBodies->GetTokenText(psBody, psStatement->iLast), ";") != 0) || (StringCompare(mpcBodies->GetTokenText(psBody, psStatement->iLast - 1), ")") != 0))
-		{
-			continue;
-		}
-		bName = false;
-		iName = -1;
-		for (j = psStatement->iFirst; j < psStatement->iLast; j++)
-		{
-			szText = mpcBodies->GetTokenText(psBody, j);
-			if (!bName && CTextNavigation::IsWordChar(szText[0]) && !((szText[0] >= '0') && (szText[0] <= '9')))
-			{
-				bName = true;
-				iName = j;
-			}
-			else if (bName && ((StringCompare(szText, ".") == 0) || (StringCompare(szText, "->") == 0) || (StringCompare(szText, "::") == 0)))
-			{
-				bName = false;
-			}
-			else
-			{
-				break;
-			}
-		}
-		if (!bName || (StringCompare(mpcBodies->GetTokenText(psBody, j), "(") != 0))
-		{
-			continue;
-		}
-		iDepth = 0;
-		for (; j < psStatement->iLast; j++)
-		{
-			szText = mpcBodies->GetTokenText(psBody, j);
-			if (StringCompare(szText, "(") == 0)
-			{
-				iDepth++;
-			}
-			else if (StringCompare(szText, ")") == 0)
-			{
-				iDepth--;
-				if (iDepth == 0)
-				{
-					break;
-				}
-			}
-		}
-		if (j == psStatement->iLast - 1)
+		iName = CCallOutcomes::FindDiscarded(mpcBodies, psBody, psBody->masStatements.Get(i));
+		if (iName >= 0)
 		{
 			paiDest->Add(iName);
 		}

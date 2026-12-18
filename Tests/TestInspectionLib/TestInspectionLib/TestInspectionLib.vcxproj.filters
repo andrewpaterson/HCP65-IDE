@@ -138,6 +138,12 @@
     <ClCompile Include="TestDeadStore.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestSwallowedError.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestIgnoredResult.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestNameVariantPair.cpp">
       <Filter>Source</Filter>
     </ClCompile>

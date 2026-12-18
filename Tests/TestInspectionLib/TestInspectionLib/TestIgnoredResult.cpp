@@ -1,0 +1,151 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela TestInspectionLib
+
+Codaphela TestInspectionLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela TestInspectionLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela TestInspectionLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/Chars.h"
+#include "TestLib/Assert.h"
+#include "IndexText.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A result ignored where the call's other calls test it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIgnoredResultFound(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "IgnoredResult");
+	cText.AddWritten("Output/IgnoredResult/A.cpp", "\
+bool Open(int i);\n\
+bool Read(int i);\n\
+bool Clip(int i);\n\
+void Log(int i);\n\
+\n\
+bool A(int i)\n\
+{\n\
+	if (!Read(i))\n\
+	{\n\
+		return false;\n\
+	}\n\
+	if (Read(i + 1))\n\
+	{\n\
+		Log(i);\n\
+	}\n\
+	if (!Read(i + 2))\n\
+		return false;\n\
+	if (!Read(i + 3))\n\
+	{\n\
+		Log(i);\n\
+	}\n\
+	if (Read(i + 4))\n\
+	{\n\
+		return true;\n\
+	}\n\
+	Read(i + 5);\n\
+	return true;\n\
+}\n\
+\n\
+bool B(int i)\n\
+{\n\
+	if (!Read(i))\n\
+		return false;\n\
+	if (!Read(i + 1))\n\
+		return false;\n\
+	if (Read(i + 2))\n\
+		Log(i);\n\
+	if (!Read(i + 3))\n\
+		Log(i);\n\
+	return true;\n\
+}\n");
+	AssertString("\
+Output/IgnoredResult/A.cpp:26:2: note: [IgnoredResult] Read's result is ignored here, where 9 of its 10 calls that are statements or an if's condition test it.  Test it, or say why this call can't fail.\n\
+Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
+  IgnoredResult (review): 1\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A result ignored too often for a rule (Open: 5 tested, 2 ignored); a
+// function never tested (Log).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIgnoredResultNotFound(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "IgnoredResult");
+	cText.AddWritten("Output/IgnoredResult/A.cpp", "\
+bool Open(int i);\n\
+bool Read(int i);\n\
+bool Clip(int i);\n\
+void Log(int i);\n\
+\n\
+bool A(int i)\n\
+{\n\
+	if (!Open(i))\n\
+	{\n\
+		return false;\n\
+	}\n\
+	if (Open(i + 1))\n\
+	{\n\
+		Log(i);\n\
+	}\n\
+	if (!Open(i + 2))\n\
+		return false;\n\
+	if (!Open(i + 3))\n\
+	{\n\
+		Log(i);\n\
+	}\n\
+	if (Open(i + 4))\n\
+	{\n\
+		return true;\n\
+	}\n\
+	Open(i + 5);\n\
+	Open(i + 6);\n\
+	Log(i);\n\
+	return true;\n\
+}\n");
+	AssertString("\
+Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
+  IgnoredResult (review): 0\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIgnoredResult(void)
+{
+	BeginTests();
+
+	TestIgnoredResultFound();
+	TestIgnoredResultNotFound();
+
+	TestStatistics();
+}

@@ -1,5 +1,5 @@
 Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done; step 13f (its follow-ups f1-f7) done 2026-12-17; step 13g's g3 and g4 done 2026-12-17; step 10 done 2026-12-17 (21 checks); step 15 done 2026-12-17 (ParameterPrefix a Warning); step 13g's g1 done 2026-12-17; step 14 ended 2026-12-18 without a table; questions after them answered 2026-12-18 (t1-t6); t6 and t4 done 2026-12-18; step 11 (t1) done 2026-12-18; step 12 (t2) begun 2026-12-18: the graph, UninitialisedLocal, KillPaths and DeadStore
-Next: step 12's other checks (SwallowedError, IgnoredResult, UnguardedParameter, UnboundedIndex), then the plan citations (t5)
+Next: step 12's other checks (UnguardedParameter, UnboundedIndex), then the plan citations (t5)
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -1454,7 +1454,10 @@ TestInspectionLib: code each check must flag and code like it that it must not),
       41, KillPaths 75 (164 before a Kill in a name, a tested Init, a Read and an empty Kill were followed), at no
       cost to be seen; both Review, as two conditions alike read as two paths.  DeadStore done 2026-12-18 (liveness,
       the framework's backward mode): 25, a sample of 7 all real (results never tested among them); Review until the
-      user rules.  SwallowedError, IgnoredResult, UnguardedParameter and UnboundedIndex next.
+      user rules.  SwallowedError and IgnoredResult done 2026-12-18 (CCallOutcomes: rules mined from the callers by
+      name and argument count, as Engler's N of M; SwallowedError within one function found 24, nearly all
+      questions, and was redone mined): 1 and 10 (about four real); Review until the user confirms the rules.
+      UnguardedParameter and UnboundedIndex next.
   13. Step 0c's checks (2026-12-17), in its order a to d: what a read of the HCP65 emulator found and the command
       didn't.  13a to 13g done 2026-12-17.
   14. SupersededCall's table mined from git history (step 8's r4): functions whose callers a commit moved to another,
