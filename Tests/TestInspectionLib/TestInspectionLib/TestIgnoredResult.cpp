@@ -20,6 +20,8 @@ along with Codaphela TestInspectionLib.  If not, see <http://www.gnu.org/license
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Chars.h"
 #include "TestLib/Assert.h"
+#include "CppCompilerLib/CPPIndex.h"
+#include "InspectionLib/CallOutcomes.h"
 #include "IndexText.h"
 
 
@@ -203,6 +205,46 @@ Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A keyword and its brackets aren't a call: return (i);, while (F(i));
+// and if (sizeof(i)) give no site, so the only one is if (!F(...))'s.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIgnoredResultKeywords(void)
+{
+	CCPPIndex		cIndex;
+	CCallOutcomes	cOutcomes;
+	CChars			sz;
+	size			i;
+
+	cIndex.Init();
+	IndexText(&cIndex, "A.cpp", "\
+bool F(int i);\n\
+\n\
+int A(int i)\n\
+{\n\
+	while (F(i));\n\
+	if (sizeof(i))\n\
+		F(i + 1);\n\
+	if (!F(i + 2))\n\
+		return 0;\n\
+	return (i);\n\
+}\n");
+	cOutcomes.Init(&cIndex);
+	sz.Init();
+	for (i = 0; i < cOutcomes.NumSites(); i++)
+	{
+		cOutcomes.AppendSiteKey(cOutcomes.GetSite(i), &sz);
+		sz.Append(" ");
+	}
+	AssertString("F(int) ", sz.Text());
+	sz.Kill();
+	cOutcomes.Kill();
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIgnoredResult(void)
@@ -212,6 +254,7 @@ void TestIgnoredResult(void)
 	TestIgnoredResultFound();
 	TestIgnoredResultNotFound();
 	TestIgnoredResultSameName();
+	TestIgnoredResultKeywords();
 
 	TestStatistics();
 }

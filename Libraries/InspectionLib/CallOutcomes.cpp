@@ -23,6 +23,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/TextNavigation.h"
 #include "BaseLib/Chars.h"
 #include "CppCompilerLib/CPPIndex.h"
+#include "CppCompilerLib/CppTokeniser.h"
 #include "Analysis.h"
 #include "CallOutcomes.h"
 
@@ -456,6 +457,13 @@ int32 CCallOutcomes::ParseCall(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody,
 	}
 	if (!bName || (j >= iEnd) || (StringCompare(pcBodies->GetTokenText(psBody, j), "(") != 0))
 	{
+		return -1;
+	}
+	szText = pcBodies->GetTokenText(psBody, *piName);
+	if (IsCPPKeyword(szText, strlen(szText), false))
+	{
+		//return (x), sizeof(x), while (F(x));: a keyword and its brackets, not a call.
+		*piName = -1;
 		return -1;
 	}
 	iDepth = 0;
