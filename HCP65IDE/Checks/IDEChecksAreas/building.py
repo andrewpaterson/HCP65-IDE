@@ -67,6 +67,28 @@ int Pair(int pSide, int iSide) { return pSide + iSide; }
 '''
 
 
+#A field whose prefix doesn't follow its type (MemberPrefix's Rename fix), a comment naming it, and another class's
+#field of the same name, named in a comment and a string, which are left.
+ANALYSIS_MEMBERS = '''
+
+//CCounter keeps how many: miTotal is unsigned.
+class CCounter
+{
+public:
+	unsigned int	miTotal;  //miTotal counts up.
+	void	Add(void) { miTotal++; }
+};
+
+//CTally's miTotal is its own, and so is this "miTotal".
+class CTally
+{
+public:
+	int			miTotal;
+	const char*	Name(void) { return "miTotal"; }
+};
+'''
+
+
 ANALYSIS_FIXES = '''
 
 enum EShade
@@ -100,7 +122,7 @@ int Run(void)
 '''
 
 
-def MakeAnalysisCopy(szCounts=None, bUnlistedHeader=False, bFixes=False, bPrefixes=False):
+def MakeAnalysisCopy(szCounts=None, bUnlistedHeader=False, bFixes=False, bPrefixes=False, bMembers=False):
 	#A copy of Input/Analysis, so the counts a run keeps beside its solution (Analysis.analysis) are its own; szCounts
 	#is a last run's, written there first.  With bUnlistedHeader Analysed.cpp #includes, at its end, a header that isn't
 	#an item of the project (Unlisted.h, which #includes another, Deeper.h).
@@ -116,6 +138,8 @@ def MakeAnalysisCopy(szCounts=None, bUnlistedHeader=False, bFixes=False, bPrefix
 		open(os.path.join(szFolder, 'Analysed.cpp'), 'a', newline='\n').write('#include "Unlisted.h"\n')
 	if bPrefixes:
 		open(os.path.join(szFolder, 'Analysed.cpp'), 'a', newline='\n').write(ANALYSIS_PREFIXES)
+	if bMembers:
+		open(os.path.join(szFolder, 'Analysed.cpp'), 'a', newline='\n').write(ANALYSIS_MEMBERS)
 	if bFixes:
 		#Code whose findings have fixes (RefactoringGapsPlan.txt D3): two unused enumerators, two unused parameters of one
 		#function and its declaration's other names, and a result no call reads.
@@ -880,6 +904,19 @@ CHECKS = [
 		 r'^\d+\|\tint\t\t\t\tiTotal;  //piValue\'s sum\.$', r'^\d+\|\tfor \(i = 0; i < uiCount; i\+\+\)$', r'^\d+\|\t\tiTotal \+= piValue\[i\];$', r'^\d+\|\tiTotal = piValue\[uiCount - 1\];$',
 		 r'^\d+\|//iCount here is another\'s\.$', r'^\d+\|int Pair\(int pSide, int iSide\) \{ return pSide \+ iSide; \}$'],
 		[r'^\d+\|.*\bpValue\b', r'^\d+\|(?!//iCount here).*\biCount\b', r'Status line: .*weren\'t']),
+	('analyse-fix-all-members', dict(MakeAnalysisCopy(bMembers=True), **{
+		#Fix All of MemberPrefix: CCounter's unsigned miTotal renamed muiTotal, its declaration and its use.  A field's
+		#fix searches comments and strings only as Rename's settings say (none here), as the whole workspace may name
+		#another's field so: CTally's miTotal, its comment and its string are left.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:fixall:MemberPrefix,fixed,printstatus,'
+		         'edit:printnotfixed,printdisklines:Analysed.cpp'}),
+		[r'^Status line: Fixed 1 findings? of MemberPrefix\.$', r'^Not fixed: 0$',
+		 r'^\d+\|//CCounter keeps how many: miTotal is unsigned\.$',
+		 r'^\d+\|\tunsigned int\tmuiTotal;  //miTotal counts up\.$', r'^\d+\|\tvoid\tAdd\(void\) \{ muiTotal\+\+; \}$',
+		 r'^\d+\|//CTally\'s miTotal is its own, and so is this "miTotal"\.$', r'^\d+\|\tint\t\t\tmiTotal;$',
+		 r'^\d+\|\tconst char\*\tName\(void\) \{ return "miTotal"; \}$'],
+		[r'^\d+\|.*CTally.*muiTotal', r'^\d+\|.*"muiTotal"', r'^\d+\|\tint\t\t\tmuiTotal;$']),
 	('analyse-fix-menu', dict(MakeAnalysisCopy(bFixes=True), **{
 		#The Build tab's Apply Fix on a finding's line, and Alt+Enter there (Show Context Actions' key, which is the fix
 		#while the tab has the keys and its caret is on a finding with one): Safe Delete's dialog for the finding's

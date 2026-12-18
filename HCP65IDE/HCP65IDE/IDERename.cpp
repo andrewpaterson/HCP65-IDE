@@ -1062,7 +1062,8 @@ bool CIDERename::SearchRenameFiles(const char* szName, bool bComments, bool bTex
 // one undo across them all (Control+Z).  With the searches remembered for its kind (see
 // SetSearches) the name is changed in comments and strings, and as text
 // the index doesn't have, too; bScopeComments (a finding's fix) searches
-// a parameter's own function's comments whatever they say.  Nothing is changed if any place no longer
+// a parameter's own function's comments whatever they say (and is
+// nothing to any other symbol's).  Nothing is changed if any place no longer
 // has the old name: the file was edited since it was indexed.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1146,9 +1147,11 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 	}
 
 	//IntelliJ's searches in comments and strings, and for text occurrences.  A parameter's are its function's own, as
-	//IntelliJ searches a local's use scope: its comments and strings, and no text occurrences.
+	//IntelliJ searches a local's use scope: its comments and strings, and no text occurrences.  A finding's fix
+	//searches a parameter's function's comments whatever the settings say, and only a parameter's: a field's are the
+	//whole workspace's, where the name may be another's.
 	//A parameter can't take a name its function's code already has.
-	bComments = bScopeComments || mabComments[psTarget->bType];
+	bComments = (bScopeComments && IsParameterTarget(psTarget)) || mabComments[psTarget->bType];
 	bText = mabText[psTarget->bType];
 	aiScopes.Init();
 	szClash.Init();
