@@ -1,0 +1,313 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela TestInspectionLib
+
+Codaphela TestInspectionLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela TestInspectionLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela TestInspectionLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/Chars.h"
+#include "TestLib/Assert.h"
+#include "IndexText.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A local Init and returned from before its Kill; one Killed twice; one
+// used after its Kill; one that runs to the end of the function Init; a
+// Read that fails of one already Init.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKillPathsFound(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "KillPaths");
+	cText.AddWritten("Output/KillPaths/A.cpp", "\
+class CList\n\
+{\n\
+public:\n\
+	int		miCount;\n\
+\n\
+	void	Init(void);\n\
+	void	Kill(void);\n\
+	int		Count(void);\n\
+};\n\
+\n\
+bool Leaks(int a)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	cList.Init();\n\
+	if (a > 0)\n\
+	{\n\
+		return false;\n\
+	}\n\
+	cList.Kill();\n\
+	return true;\n\
+}\n\
+\n\
+void Twice(int a)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	cList.Init();\n\
+	if (a > 0)\n\
+	{\n\
+		cList.Kill();\n\
+	}\n\
+	cList.Kill();\n\
+}\n\
+\n\
+int After(void)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	cList.Init();\n\
+	cList.Kill();\n\
+	return cList.Count();\n\
+}\n\
+\n\
+void FallsOff(void)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	cList.Init();\n\
+	cList.Count();\n\
+}\n\
+\n\
+class CText\n\
+{\n\
+public:\n\
+	CText*	Init(void);\n\
+	CText*	Append(int i);\n\
+	void	DumpKill(void);\n\
+	void	Kill(void);\n\
+	bool	ReadString(int i);\n\
+};\n\
+\n\
+bool Reads(int i)\n\
+{\n\
+	CText	cText;\n\
+\n\
+	cText.Init();\n\
+	if (!cText.ReadString(i))\n\
+	{\n\
+		return false;\n\
+	}\n\
+	cText.Kill();\n\
+	return true;\n\
+}");
+	AssertString("\
+Output/KillPaths/A.cpp:18:3: note: [KillPaths] cList is Init on a path to this return and isn't Killed: what it holds is lost.  Kill it first.\n\
+Output/KillPaths/A.cpp:33:2: note: [KillPaths] cList may be Killed twice: a path reaches this Kill after another with no Init between.  Kill it once.\n\
+Output/KillPaths/A.cpp:42:9: note: [KillPaths] cList is used after its Kill on a path to here.  Use it before the Kill, or Init it again first.\n\
+Output/KillPaths/A.cpp:51:1: note: [KillPaths] cList is Init on a path to the end of the function and isn't Killed: what it holds is lost.  Kill it first.\n\
+Output/KillPaths/A.cpp:70:3: note: [KillPaths] cText is Init on a path to this return and isn't Killed: what it holds is lost.  Kill it first.\n\
+Analysed 1 files: 0 warnings, 5 for review, 0 suppressed.\n\
+  KillPaths (review): 5\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Killed on every path; handed on to a function by its address; returned
+// as a whole; a class with no Kill; an Init that failed; Killed by
+// CreateAndKill; Init again by a Read after its Kill; a class whose Kill
+// is {}, in the class or outside it; Killed through what its Init
+// returns; a Read that was to Init it failing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKillPathsNotFound(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "KillPaths");
+	cText.AddWritten("Output/KillPaths/A.cpp", "\
+class CList\n\
+{\n\
+public:\n\
+	int		miCount;\n\
+\n\
+	void	Init(void);\n\
+	void	Kill(void);\n\
+	int		Count(void);\n\
+};\n\
+\n\
+class CView\n\
+{\n\
+public:\n\
+	void	Init(void);\n\
+};\n\
+\n\
+int Fine(int a)\n\
+{\n\
+	CList	cList;\n\
+	int		iCount;\n\
+\n\
+	cList.Init();\n\
+	if (a > 0)\n\
+	{\n\
+		cList.Kill();\n\
+		return 0;\n\
+	}\n\
+	iCount = cList.Count();\n\
+	cList.Kill();\n\
+	return iCount;\n\
+}\n\
+\n\
+void KillList(CList* pcList);\n\
+void HandedOn(void)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	cList.Init();\n\
+	KillList(&cList);\n\
+}\n\
+\n\
+CList Made(void)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	cList.Init();\n\
+	return cList;\n\
+}\n\
+\n\
+void Viewed(void)\n\
+{\n\
+	CView	cView;\n\
+\n\
+	cView.Init();\n\
+}\n\
+class CMaker\n\
+{\n\
+public:\n\
+	bool	Init(int i);\n\
+	int		CreateAndKill(void);\n\
+	void	Kill(void);\n\
+	bool	ReadString(int i);\n\
+};\n\
+\n\
+int Made(int i)\n\
+{\n\
+	CMaker	cMaker;\n\
+\n\
+	if (!cMaker.Init(i))\n\
+	{\n\
+		return 0;\n\
+	}\n\
+	return cMaker.CreateAndKill();\n\
+}\n\
+\n\
+class CRect\n\
+{\n\
+public:\n\
+	int		miLeft;\n\
+\n\
+	void	Init(int iLeft);\n\
+	void	Kill(void) {}\n\
+};\n\
+\n\
+template<class V>\n\
+class CSpan\n\
+{\n\
+public:\n\
+	V		mLeft;\n\
+\n\
+	void	Init(V left);\n\
+	void	Kill(void);\n\
+};\n\
+\n\
+template<class V>\n\
+void CSpan<V>::Kill(void)\n\
+{\n\
+}\n\
+\n\
+int Bounds(int i)\n\
+{\n\
+	CRect		cRect;\n\
+	CSpan<int>	cSpan;\n\
+\n\
+	cRect.Init(i);\n\
+	cSpan.Init(i);\n\
+	return cRect.miLeft + cSpan.mLeft;\n\
+}\n\
+\n\
+bool Reread(int n)\n\
+{\n\
+	CMaker	cMaker;\n\
+	int		i;\n\
+\n\
+	for (i = 0; i < n; i++)\n\
+	{\n\
+		cMaker.ReadString(i);\n\
+		cMaker.Kill();\n\
+	}\n\
+	return true;\n\
+}\n\
+\n\
+class CText\n\
+{\n\
+public:\n\
+	CText*	Init(void);\n\
+	CText*	Append(int i);\n\
+	void	DumpKill(void);\n\
+	void	Kill(void);\n\
+	bool	ReadString(int i);\n\
+};\n\
+\n\
+void Dumped(int i)\n\
+{\n\
+	CText	cText;\n\
+\n\
+	cText.Init()->Append(i)->DumpKill();\n\
+}\n\
+\n\
+bool Fresh(int i)\n\
+{\n\
+	CText	cText;\n\
+\n\
+	if (!cText.ReadString(i))\n\
+	{\n\
+		return false;\n\
+	}\n\
+	cText.Kill();\n\
+	return true;\n\
+}");
+	AssertString("\
+Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
+  KillPaths (review): 0\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKillPaths(void)
+{
+	BeginTests();
+
+	TestKillPathsFound();
+	TestKillPathsNotFound();
+
+	TestStatistics();
+}

@@ -24,6 +24,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPWarnings.h"
 #include "Analysis.h"
 #include "IntegerWidth.h"
+#include "UnitInspections.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -54,25 +55,7 @@ EInspectionTier CIntegerWidth::GetTier(void)
 //////////////////////////////////////////////////////////////////////////
 void CIntegerWidth::Inspect(CAnalysis* pcAnalysis)
 {
-	CCPPIndex*			pcIndex;
-	SCPPIndexFinding*	psFinding;
-	const char*			szFileName;
-	size				i;
-
-	pcIndex = pcAnalysis->GetIndex();
-	for (i = 0; i < pcIndex->NumFindings(); i++)
-	{
-		psFinding = pcIndex->GetFinding(i);
-		if (!psFinding->szCheck.Equals(GetName()))
-		{
-			continue;
-		}
-		szFileName = pcIndex->GetFileName(psFinding->uiFile);
-		if ((szFileName != NULL) && pcAnalysis->IsAnalysed(szFileName))
-		{
-			pcAnalysis->AddFinding(this, szFileName, psFinding->iLine, psFinding->iColumn, psFinding->szMessage.Text());
-		}
-	}
+	CUnitInspections::ReportFindings(this, pcAnalysis);
 }
 
 
@@ -92,7 +75,6 @@ void CIntegerWidth::CheckUnit(CCPPTokeniser* pcTokeniser, CCPPSemanticPass* pcPa
 {
 	CCPPErrors*			pcWarnings;
 	SPreprocessedToken*	psSource;
-	SMacroExpansion*	psExpansion;
 	CSourceFile*		pcFile;
 	int32				iLine;
 	int32				iColumn;
@@ -118,23 +100,9 @@ void CIntegerWidth::CheckUnit(CCPPTokeniser* pcTokeniser, CCPPSemanticPass* pcPa
 			continue;
 		}
 		psSource = pcTokeniser->GetSource(pcTokeniser->Get((size)iToken));
-		if (psSource == NULL)
+		if ((psSource == NULL) || !CUnitInspections::FindPlace(pcTokeniser, iToken, &pcFile, &iLine, &iColumn))
 		{
 			continue;
-		}
-		pcFile = psSource->pcFile;
-		iLine = psSource->iLine;
-		iColumn = psSource->iColumn;
-		if (psSource->iExpansion >= 0)
-		{
-			psExpansion = pcTokeniser->mpcSource->GetExpansion((size)psSource->iExpansion);
-			while (psExpansion->iParent >= 0)
-			{
-				psExpansion = pcTokeniser->mpcSource->GetExpansion((size)psExpansion->iParent);
-			}
-			pcFile = psExpansion->pcFile;
-			iLine = psExpansion->iLine;
-			iColumn = psExpansion->iColumn;
 		}
 		if ((pcFile == NULL) || (pcIndexed && pcIndexed->IsIndexed(pcFile)))
 		{

@@ -206,6 +206,7 @@ protected:
 	CChars						mszDocsSite;			//The website's mkdocs.yml (SetDocsSite), empty if there is none.
 	CDocsSite					mcDocsSite;				//Its map of the pages (links between them, snippets), read by SetDocsSite.
 
+	//noinspection LockConsistency: set once, in Init (the code model's, hcp65index's), before the indexing thread is started.
 	CCPPIndexUnitChecks*		mpcUnitChecks;			//Checks of each unit as it is gathered (SetUnitChecks: the Analyse command's), NULL for none.
 
 	CWorkspaceProjectFiles		mcProjectFiles;			//Each project item's full path, in any case, to its project's index (FindProjectOfFile), in the projects' order.

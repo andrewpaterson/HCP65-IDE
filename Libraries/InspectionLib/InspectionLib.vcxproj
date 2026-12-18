@@ -128,6 +128,11 @@
     <ClCompile Include="TestWithoutAssert.cpp" />
     <ClCompile Include="IntegerWidth.cpp" />
     <ClCompile Include="UnitInspections.cpp" />
+    <ClCompile Include="FlowGraph.cpp" />
+    <ClCompile Include="FlowAnalysis.cpp" />
+    <ClCompile Include="LocalFlow.cpp" />
+    <ClCompile Include="UninitialisedLocal.cpp" />
+    <ClCompile Include="KillPaths.cpp" />
     <ClCompile Include="NameVariantPair.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -240,6 +245,11 @@
     <ClInclude Include="TestWithoutAssert.h" />
     <ClInclude Include="IntegerWidth.h" />
     <ClInclude Include="UnitInspections.h" />
+    <ClInclude Include="FlowGraph.h" />
+    <ClInclude Include="FlowAnalysis.h" />
+    <ClInclude Include="LocalFlow.h" />
+    <ClInclude Include="UninitialisedLocal.h" />
+    <ClInclude Include="KillPaths.h" />
     <ClInclude Include="NameVariantPair.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
