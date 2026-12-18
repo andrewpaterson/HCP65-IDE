@@ -8,7 +8,7 @@ A clickable, navigable class diagram around the current class, showing less of e
 it: a way of moving through the code.  The user: "This is not going to be a simple thing", and "it must be a useful
 way of traversing the code base", so what it shows is decided by measuring (step 0), not assumed.
 
-It is drawn with CommonLibraries' DiagramPlan.txt (Libraries/SupportLib): its diagram model and SVG-free drawing
+It is drawn with CommonLibraries' DiagramPlan.txt (Libraries/SupportLib): its diagram model and its drawing
 (C, with C3's space budget), its class diagrams (F) and CRichFlowchart as the model's viewer (F3).  What the IDE has
 already: CIDECodeModel's FindCallers, FindCallees and FindImplementations, CIDEHierarchy's Type Hierarchy
 (FindBasePaths), Find Usages, CIDEScope, the navigation history, and IndexLib's CClassQuery, which reads each
@@ -22,6 +22,10 @@ Rulings (the user, 2026-12-18)
   Importance is still a concept to refine.  Being used a lot isn't the same as being worth showing: CObject, CChars
   and CArrayTemplate are near everything, so showing them at ring 2 says little.
   Web pages are tall and monitors wide: the layout takes a space budget (DiagramPlan.txt C3).
+  The explorer has no text form: it builds DiagramPlan.txt's model straight from the code model.  A saved view, if
+  one is wanted, is what to build it from (the centre class's symbol key and the ring budgets), so it stays current.
+  DiagramPlan.txt's design constraints hold here: the model made for this explorer from the start, one importance
+  function, styles by meaning, tests by properties, 64 units an em, classes named by their symbol keys.
 
 
 0. Measurements
