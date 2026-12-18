@@ -2798,7 +2798,6 @@ size CIDECodeModel::FindClassFiles(const char* szClass, CArrayChars* paszDest)
 	SCPPIndexLocation*	psLocation;
 	CArrayInt			aiFiles;
 	CChars				szInside;
-	size				uiLength;
 	size				uiFirst;
 	size				i;
 	size				j;
@@ -2806,7 +2805,6 @@ size CIDECodeModel::FindClassFiles(const char* szClass, CArrayChars* paszDest)
 	uiFirst = paszDest->NumElements();
 	szInside.Init(szClass);
 	szInside.Append("::");
-	uiLength = szInside.Length();
 	aiFiles.Init();
 	mcIndexMutex.LockShared();
 	for (i = 0; i < mcIndex.NumSymbols(); i++)

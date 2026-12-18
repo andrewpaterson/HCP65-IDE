@@ -23,7 +23,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //A call's rule is to be tested when at least this many of its calls are tested...
-#define IGNORED_RESULT_SUPPORT		5
+#define IGNORED_RESULT_SUPPORT		10
 //...and those ignoring it are at most one in this many of them.
 #define IGNORED_RESULT_RATIO		9
 

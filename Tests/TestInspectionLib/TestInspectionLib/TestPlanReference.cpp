@@ -68,13 +68,13 @@ int Tests(void);\n");
 - [`Boards`] kept (2026-12-11, // `DesignPlan.txt` Q1).\n", "Boards", CPPSK_Function);
 
 	AssertString("\
-Output/PlanReference/A.cpp:1:27: note: [PlanReference] The comment cites MultiprocessingPlan.txt, a plan: a reader without it can't follow the comment, nor one who comes after it is finished.  Say what it means in the comment's own words, or name the design page.\n\
-Output/PlanReference/A.cpp:4:5: note: [PlanReference] The comment cites CardsPlan2.txt, a plan: a reader without it can't follow the comment, nor one who comes after it is finished.  Say what it means in the comment's own words, or name the design page.\n\
-Output/PlanReference/A.cpp:8:22: note: [PlanReference] The comment cites ThreadsPlan, a plan: a reader without it can't follow the comment, nor one who comes after it is finished.  Say what it means in the comment's own words, or name the design page.\n\
-Output/PlanReference/A.cpp:15:24: note: [PlanReference] The comment cites AfterPlan.txt, a plan: a reader without it can't follow the comment, nor one who comes after it is finished.  Say what it means in the comment's own words, or name the design page.\n\
-Output/PlanReference/Tests/B.cpp:1:6: note: [PlanReference] The comment cites TestsPlan.txt, a plan: a reader without it can't follow the comment, nor one who comes after it is finished.  Say what it means in the comment's own words, or name the design page.\n\
-Analysed 3 files: 0 warnings, 5 for review, 0 suppressed.\n\
-  PlanReference (review): 5\n", cText.Run(&sz));
+Output/PlanReference/A.cpp:1:27: warning: [PlanReference] The comment cites MultiprocessingPlan.txt, a plan: a reader without it can't follow the comment, nor one who comes after it is finished.  Say what it means in the comment's own words, or name the design page.\n\
+Output/PlanReference/A.cpp:4:5: warning: [PlanReference] The comment cites CardsPlan2.txt, a plan: a reader without it can't follow the comment, nor one who comes after it is finished.  Say what it means in the comment's own words, or name the design page.\n\
+Output/PlanReference/A.cpp:8:22: warning: [PlanReference] The comment cites ThreadsPlan, a plan: a reader without it can't follow the comment, nor one who comes after it is finished.  Say what it means in the comment's own words, or name the design page.\n\
+Output/PlanReference/A.cpp:15:24: warning: [PlanReference] The comment cites AfterPlan.txt, a plan: a reader without it can't follow the comment, nor one who comes after it is finished.  Say what it means in the comment's own words, or name the design page.\n\
+Output/PlanReference/Tests/B.cpp:1:6: warning: [PlanReference] The comment cites TestsPlan.txt, a plan: a reader without it can't follow the comment, nor one who comes after it is finished.  Say what it means in the comment's own words, or name the design page.\n\
+Analysed 3 files: 5 warnings, 0 for review, 0 suppressed.\n\
+  PlanReference (warning): 5\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 }

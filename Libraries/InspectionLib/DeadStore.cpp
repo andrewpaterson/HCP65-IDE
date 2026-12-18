@@ -76,7 +76,7 @@ const char* CDeadStore::GetName(void)
 //////////////////////////////////////////////////////////////////////////
 EInspectionTier CDeadStore::GetTier(void)
 {
-	return IT_Review;
+	return IT_Warning;
 }
 
 

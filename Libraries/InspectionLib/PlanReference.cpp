@@ -45,7 +45,7 @@ const char* CPlanReference::GetName(void)
 //////////////////////////////////////////////////////////////////////////
 EInspectionTier CPlanReference::GetTier(void)
 {
-	return IT_Review;
+	return IT_Warning;
 }
 
 

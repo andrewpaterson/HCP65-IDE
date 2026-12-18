@@ -34,7 +34,7 @@ class CAnalysis;
 //plan is finished and gone.  Any <Name>Plan.txt or <Name>Plan<digits>.txt, with a step or not (ruled 2026-12-17:
 //all of them), and a plan of the projects' named without ".txt" and followed by a step, question or item (13g's g3:
 //ThreadsPlan T4).  One finding a comment's line, at the first.  A test's too (g3), not a page's (a design page's
-//decisions cite their plans as their record).  Review.
+//decisions cite their plans as their record).  A Warning (ruled 2026-12-18): the code cites none now.
 class CPlanReference : public CCommentInspection
 {
 protected:

@@ -74,10 +74,12 @@ bool B(int i)\n\
 		Log(i);\n\
 	if (!Read(i + 3))\n\
 		Log(i);\n\
+	if (!Read(i + 4))\n\
+		Log(i);\n\
 	return true;\n\
 }\n");
 	AssertString("\
-Output/IgnoredResult/A.cpp:26:2: note: [IgnoredResult] Read's result is ignored here, where 9 of its 10 calls that are statements or an if's condition test it.  Test it, or say why this call can't fail.\n\
+Output/IgnoredResult/A.cpp:26:2: note: [IgnoredResult] Read's result is ignored here, where 10 of its 11 calls that are statements or an if's condition test it.  Test it, or say why this call can't fail.\n\
 Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
   IgnoredResult (review): 1\n", cText.Run(&sz));
 	sz.Kill();

@@ -1517,7 +1517,6 @@ void CIDEMoveNamespace::FindTakers(SIDENamespaceMove* psMove, CIDEFileEdits* pcF
 //////////////////////////////////////////////////////////////////////////
 bool CIDEMoveNamespace::Move(SIDENamespaceMove* psMove, const char* szNamespace, bool bUsings, CChars* pszStatus)
 {
-	CIDECodeModel*			pcModel;
 	CIDEFileEdits			cFiles;
 	CArrayIDENamespaceEdits	asEdits;
 	CArrayChars				aszConflicts;
@@ -1541,7 +1540,6 @@ bool CIDEMoveNamespace::Move(SIDENamespaceMove* psMove, const char* szNamespace,
 	bool					bResult;
 	bool					bApplied;
 
-	pcModel = mpcContent->GetCodeModel();
 	szNew.Init(szNamespace);
 	while (szNew.StartsWith("::"))
 	{

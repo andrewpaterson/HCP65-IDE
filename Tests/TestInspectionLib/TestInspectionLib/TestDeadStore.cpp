@@ -72,11 +72,11 @@ int Initialised(int a)\n\
 	return e;\n\
 }\n");
 	AssertString("\
-Output/DeadStore/A.cpp:7:2: note: [DeadStore] The value stored to b here is never read: every path from here sets it again or leaves the function first.  Remove the store, or use what it holds.\n\
-Output/DeadStore/A.cpp:18:2: note: [DeadStore] The value stored to d here is never read: every path from here sets it again or leaves the function first.  Remove the store, or use what it holds.\n\
-Output/DeadStore/A.cpp:24:6: note: [DeadStore] The value stored to e here is never read: every path from here sets it again or leaves the function first.  Remove the store, or use what it holds.\n\
-Analysed 1 files: 0 warnings, 3 for review, 0 suppressed.\n\
-  DeadStore (review): 3\n", cText.Run(&sz));
+Output/DeadStore/A.cpp:7:2: warning: [DeadStore] The value stored to b here is never read: every path from here sets it again or leaves the function first.  Remove the store, or use what it holds.\n\
+Output/DeadStore/A.cpp:18:2: warning: [DeadStore] The value stored to d here is never read: every path from here sets it again or leaves the function first.  Remove the store, or use what it holds.\n\
+Output/DeadStore/A.cpp:24:6: warning: [DeadStore] The value stored to e here is never read: every path from here sets it again or leaves the function first.  Remove the store, or use what it holds.\n\
+Analysed 1 files: 3 warnings, 0 for review, 0 suppressed.\n\
+  DeadStore (warning): 3\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 }
@@ -165,7 +165,7 @@ int Lambda(int a)\n\
 }\n");
 	AssertString("\
 Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
-  DeadStore (review): 0\n", cText.Run(&sz));
+  DeadStore (warning): 0\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 }

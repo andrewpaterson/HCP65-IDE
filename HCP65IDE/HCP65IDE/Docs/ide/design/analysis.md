@@ -1339,7 +1339,7 @@ line, its label on the next; HCP65's own plans, which aren't items of these solu
 Measured 2026-12-17 (as BaseKnowsDerived): 445, HCP65-IDE 208, CommonLibraries 129, HCP65 108 (the plan's script,
 over every tracked file rather than the two solutions', counted 472); its first run found the new checks' own
 headers citing the plan, which were reworded. Step 13e reworded 385 of the 390 left by then, a repository at a time.
-Review.
+A Warning since 2026-12-18 (ruled then, once the code cited none).
 
 ## ClassFieldsMissing
 
@@ -1773,7 +1773,7 @@ its, and a Read or Load of one that isn't Init Inits it (`ReadString`).  An Init
 whose Kill is `{}` (a rectangle's) isn't followed: its Kill is found in the class, or outside it in the unit's tokens
 (a header's template's body isn't parsed), once a unit.
 
-DeadStore (Review): a value stored to a scalar local, by `=` or an initialiser, that no path from it reads: each sets
+DeadStore (a Warning) a value stored to a scalar local, by `=` or an initialiser, that no path from it reads: each sets
 the local again or leaves first (liveness, backward).  An assignment nested in an expression (`if ((e = F()) != 0)`)
 isn't reported, nor is a literal or an enumerator stored (a reset: 0, NULL, false), nor a local whose address is
 taken, that is passed to a reference a call may set, or that a lambda names.
@@ -1789,7 +1789,11 @@ under `bFirst` and read under `!bFirst`, or Init under `uiUses == 0` and used un
 these.  UninitialisedLocal's real ones are few: `TestLib/Assert.cpp`'s `bResult` is unset if neither text has a line.
 Both stay Review.  DeadStore: 25, and each of a sample of 7 is so: a result never tested (`GuidClass.cpp`'s and
 `NamedIndexedData.cpp`'s `bResult`, `CalculatorParser.cpp`'s `tResult`), a pointer got twice, a value worked out and
-never used (`IDECodeModel.cpp`'s `uiLength`, which g++ warns of too).  It stays Review until the user rules.
+never used (`IDECodeModel.cpp`'s `uiLength`, which g++ warns of too).  A Warning since 2026-12-18 (ruled then), the
+25 answered first: 4 results now tested ([`CGuidClass::Init(char8*)`]'s, [`CIndexTreeFile::InitRoot`]'s `Write`, and
+[`CNamedIndexedData`]'s two second `Get`s), 18 stores taken out, and 3 kept with a reason (`BC7.cpp`'s best error so
+far, as each mode before it keeps it; `IROptimiserCounters.cpp`'s phi got again after `AddPhi`, so it never points
+at freed memory).  Then 0.
 
 SwallowedError and IgnoredResult (Review) are rules mined from the callers (Engler's deviant behaviour: a belief held
 in N of M places, the few breaking it reported), not flows. [`CCallOutcomes`] reads every body of the index once, as
@@ -1802,13 +1806,17 @@ name's rule in the code analysed. SwallowedError's rule needs three failures ret
 in four returning true, and as few ifs testing that the call worked: a question (`Contains`, `Exists`, `ClipToCanvas`)
 is tested both ways or its failures return true, and its false isn't an error. Done first within a function alone (a
 bool function whose failed calls return false but one), it found 24, nearly all questions; mined, 1. IgnoredResult's
-needs five tests at least and at most one ignored in nine (Amann: mined rules need high support).
+needs ten tests at least (five until the user ruled it raised, 2026-12-18) and at most one ignored in nine (Amann:
+mined rules need high support).
 
 Measured 2026-12-18 over the IDE's and the emulator's solutions (Release x64): SwallowedError 1 (`RLEBitmapDecoder`'s
 pad byte, whose failed read returns true); IgnoredResult 10, about four of them real (`FileWriter::WriteString`
 ignores `WriteSize` and returns true, two `ReadData` calls unchecked, `CWinRefCanvas::CopyCanvas` calls `IsLent()` for
 nothing), the rest names shared (the data orderer's `Get` and `HasKey`, a visitor's `Accept`).  Both Review: a mined
-rule is shown to the user before it is enforced, since the majority it is mined from is the agents' habit.
+rule is shown to the user before it is enforced, since the majority it is mined from is the agents' habit; the user
+confirmed both 2026-12-18.  Ten tests, not five: 9, the four real ones kept and the data orderer's `HasKey` gone.  The names shared stay, as a shared name
+has many callers (the parser's `Accept`, 63 tests of 65): only what a call resolved to tells them apart, which the
+bodies don't keep.
 
 UnguardedParameter (Review) is Infer Pulse's manifest rule: a use with no test first is latent, and reported only
 where a caller passes the value that breaks it. [`CUnguardedParameterFlow`] follows a function's pointer and number
