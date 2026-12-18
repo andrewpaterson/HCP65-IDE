@@ -1,5 +1,6 @@
-Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done; step 13f (its follow-ups f1-f7) done 2026-12-17; step 13g's g3 and g4 done 2026-12-17; step 10 done 2026-12-17 (21 checks); step 15 done 2026-12-17 (ParameterPrefix a Warning); step 13g's g1 done 2026-12-17; step 14 ended 2026-12-18 without a table; questions after them answered 2026-12-18 (t1-t6); t6 and t4 done 2026-12-18; step 11 (t1) done 2026-12-18; t5 done 2026-12-18 (353 citations reworded); u1-u3 done 2026-12-18; step 12 (t2) done 2026-12-18: the graph and all of B3's checks (UninitialisedLocal, KillPaths, DeadStore, SwallowedError, IgnoredResult, UnguardedParameter, UnboundedIndex), each Review
-Next: u4's plan (UninitialisedLocal path-sensitive)
+Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done; step 13f (its follow-ups f1-f7) done 2026-12-17; step 13g's g3 and g4 done 2026-12-17; step 10 done 2026-12-17 (21 checks); step 15 done 2026-12-17 (ParameterPrefix a Warning); step 13g's g1 done 2026-12-17; step 14 ended 2026-12-18 without a table; questions after them answered 2026-12-18 (t1-t6); t6 and t4 done 2026-12-18; step 11 (t1) done 2026-12-18; t5 done 2026-12-18 (353 citations reworded); u1-u3 done 2026-12-18; step 16 (u4) planned 2026-12-18; step 12 (t2) done 2026-12-18: the graph and all of B3's checks (UninitialisedLocal, KillPaths, DeadStore, SwallowedError, IgnoredResult, UnguardedParameter, UnboundedIndex), each Review
+Next: step 16 (u4, UninitialisedLocal path-sensitive), planned, when the user says to build it
+Waiting on the user: step 16's two questions, and a go to build it
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -1511,11 +1512,57 @@ TestInspectionLib: code each check must flag and code like it that it must not),
       u3. SwallowedError's and IgnoredResult's mined rules are confirmed, both still Review; IgnoredResult's bar is
           raised (10 callers testing, say, not 5) to cut the findings two functions sharing a name and argument
           count make, measured for what it then misses.  Done 2026-12-18: 10 to 9, the four real ones kept, the one
-          lost a shared name (the data orderer's HasKey); the other names shared stay (the parser's Accept has 63 tests of
-          65), since only what a call resolved to tells them apart, and the index's bodies don't keep it.
+          lost a shared name (the data orderer's HasKey); the other names shared stay (the parser's Accept has 63
+          tests of 65), since only what a call resolved to tells them apart, and the index's bodies don't keep it.
       u4. UninitialisedLocal is made path-sensitive: which conditions hold on each path, so a local set under
           if (bFirst) and read under a later if (bFirst) isn't reported.  A step of its own, planned before it is
           built.
+  16. UninitialisedLocal path-sensitive (u4, planned 2026-12-18, not built): a local set under one condition and read
+      under the same condition again is set where it is read.
+      What the 41 are (Release x64, the IDE's and the emulator's solutions; 10 read 2026-12-18, the rest in 16a):
+        - A condition repeated: set under if (bLeftRight), read under a later if (bLeftRight) (MeshBoxEditor's 2);
+          set under if (bResult), read under if (bResult) (HCP65KernalBuilder's 2, IDETemplateInterface's 3, if
+          nothing sets bResult between); set under if (fUnit > 64), read under it (SNESControllerDraw's 4).
+        - A flag set with the value: bFound = false; ... { x = ...; bFound = true; } ... if (bFound) ... x.  Not in
+          the ten read; the usual form of the same thing.
+        - A loop that must run once, or a first pass a sentinel marks: MeshUnwrap's 14, whose inner loop runs to
+          iNumSides inside the outer loop's iSide < iNumSides, and fBestArea < 0 on the first pass.  Values, not
+          conditions: not this step's (16h).
+        - A condition on a field, a call or another local's value (TextParser's mbOutsideText and mszParserPos[0],
+          TestHCP65Kernal's iKind set beside iEntry, DebugServer's psHit and psBreakpoint): not this step's.
+        - Real: TestLib/Assert.cpp's bResult, unset if neither text has a line.
+      How (GCC's -Wmaybe-uninitialized does the same, a use's guard against its definitions' guards; this is the
+      simpler form of it, ESP's property simulation, Das, Lerner and Seigle, PLDI 2002: the facts kept apart for each
+      value of a few conditions, and joined where those are alike):
+      a. The 41 classified by these kinds, and KillPaths' two-conditions-alike ones with them: the target, counted
+         before anything is built.
+      b. A function's conditions split into atoms at &&, || and !: an atom is a condition over locals and
+         parameters, literals and enumerators alone (no call, no field, no * or [], nothing volatile), keyed by its
+         tokens with each name's symbol.  Kept: at most K atoms (K = 3 to start, 8 worlds; measured in f), those in
+         two conditions or more, or testing a local a literal is assigned to (a flag); first in the body first.
+      c. Worlds in the state's bits, so CFlowAnalysis's union and its Solve are unchanged: 2^K worlds, each a reach
+         bit and the check's bits.  Edge drops the worlds a condition's way contradicts (a && b true: both true;
+         a || b false: both false; one atom: either way).  A write to an atom's local forgets it (each pair of
+         worlds differing only in it joined), unless a literal is assigned and the atom can be worked out from it
+         (b = true, x = 0 for x == 0, x != 0, x > 3): then every world moves to the atom's value.  The address
+         taken, a non-const reference or pointer passed, or a lambda naming it, forgets it too.  A function with no
+         atom kept runs as now (one world).
+      d. Where: a class between CLocalFlow and CUninitialisedLocalFlow, or CLocalFlow's own with a K of 0 for the
+         checks that don't ask for it; looked for first (hcp65index -classes), and CppCompilerLib's ranges
+         (IRRanges, IRMost) are over IR values, which host code never has.
+      e. UninitialisedLocal reports a read where any world reached has the local unset; its message is unchanged.
+      f. Tests (TestUninitialisedLocal): the repeated if; the local written between (found); a flag set with true
+         beside the local; x == 0 then x != 0; && and || in the conditions; ?:'s arms; more atoms than K (as now);
+         a loop's flag.  Then measured: the 41, and the time beside step 12's (Release x64), K 3 against 4.
+      g. KillPaths the same way, if the user says so (question 1 below): its two-conditions-alike findings are
+         the same shape (a Kill under uiUses == 0, a use under uiUses > 0).
+      h. Not in this step: a loop that must run once and a first pass a sentinel marks need values (a range for
+         each local), which this doesn't keep.  Written in What isn't done.
+      UninitialisedLocal stays Review; whether it becomes a Warning is asked once f's numbers are in.
+      Questions for the user before it is built:
+        1. KillPaths too (g), once UninitialisedLocal's numbers are in?  Recommended: yes, the same code.
+        2. The loop that must run once and the sentinel (h): a step of their own later, or left?  Recommended:
+           left, until the numbers after f say how many are left.
 Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
 comes in as Review until it is precise enough to be a Warning.
 As plans of their own, not the command's (Step 0b S5's K6 and K7): differential testing of the compilers (Csmith,
