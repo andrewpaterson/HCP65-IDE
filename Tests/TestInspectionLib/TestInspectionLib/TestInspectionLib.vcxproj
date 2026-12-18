@@ -116,6 +116,7 @@
     <ClCompile Include="TestDeadStore.cpp" />
     <ClCompile Include="TestSwallowedError.cpp" />
     <ClCompile Include="TestIgnoredResult.cpp" />
+    <ClCompile Include="TestUnguardedParameter.cpp" />
     <ClCompile Include="TestNameVariantPair.cpp" />
     <ClCompile Include="TestDeadOption.cpp" />
     <ClCompile Include="TestUnusedField.cpp" />

@@ -72,6 +72,7 @@ void KillInspectionFindings(CArrayInspectionFindings* pasFindings);
 
 
 class CAnalysis;
+struct SCPPIndexFinding;
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A check: its name, its tier, and what it finds in an analysis's index.
 class CInspection
@@ -83,6 +84,7 @@ public:
 	virtual const char*		GetName(void) = 0;
 	virtual EInspectionTier	GetTier(void) = 0;
 	virtual void			Inspect(CAnalysis* pcAnalysis) = 0;
+	virtual void			AddUnitFinding(CAnalysis* pcAnalysis, SCPPIndexFinding* psFinding, const char* szFileName);
 };
 
 

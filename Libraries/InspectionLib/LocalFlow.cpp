@@ -78,6 +78,7 @@ void CLocalFlow::Init(CFlowGraph* pcGraph, SLocalFlowUnit* psUnit, const char* s
 	mapcLocals.Init();
 	maiReported.Init();
 	mpcGraph = pcGraph;
+	FindParameters(pcGraph->GetFunction());
 	FindLocals(pcGraph->GetFunction()->mpcBody);
 	CFlowAnalysis::Init(pcGraph, mapcLocals.NumElements() * uiBitsALocal, bMay, bBackward);
 }
@@ -148,6 +149,52 @@ void CLocalFlow::FindLocals(CCPPSyntax* pcBody)
 		}
 	}
 	cFinder.apcDeclarators.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function's parameters a flow keeps (KeepsParameter), as locals.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLocalFlow::FindParameters(CCPPSyntaxFunctionDefinition* pcFunction)
+{
+	CCPPSyntaxFunctionSuffix*	pcSuffix;
+	CCPPSyntaxParameter*		pcParameter;
+	CCPPSymbol*					pcClass;
+	ELocalFlowKind				eKind;
+	size						i;
+
+	pcSuffix = pcFunction->mpcDeclarator ? pcFunction->mpcDeclarator->GetFunctionSuffix() : NULL;
+	if (pcSuffix == NULL)
+	{
+		return;
+	}
+	for (i = 0; i < pcSuffix->macpParameters.NumElements(); i++)
+	{
+		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
+		if ((pcParameter->mpcSymbol == NULL) || (pcParameter->mpcSpecifiers == NULL))
+		{
+			continue;
+		}
+		pcClass = NULL;
+		eKind = DeclaredKind(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, &pcClass, 0);
+		if (KeepsParameter(pcParameter, i, eKind))
+		{
+			mapcLocals.Add(pcParameter->mpcSymbol);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a parameter is followed: none, unless a flow says so.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLocalFlow::KeepsParameter(CCPPSyntaxParameter* pcParameter, size uiIndex, ELocalFlowKind eKind)
+{
+	return false;
 }
 
 
@@ -422,13 +469,24 @@ void CLocalFlow::Walk(CCPPSyntax* pcNode, uint32* puiState, bool bReport)
 //////////////////////////////////////////////////////////////////////////
 void CLocalFlow::TokenText(int iToken, CChars* pszDest)
 {
+	AppendTokenText(mpcTokeniser, iToken, pszDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A token's text as written.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLocalFlow::AppendTokenText(CCPPTokeniser* pcTokeniser, int iToken, CChars* pszDest)
+{
 	SPreprocessedToken*	psToken;
 
 	if (iToken < 0)
 	{
 		return;
 	}
-	psToken = mpcTokeniser->GetSource(mpcTokeniser->Get((size)iToken));
+	psToken = pcTokeniser->GetSource(pcTokeniser->Get((size)iToken));
 	if (psToken)
 	{
 		pszDest->Append(psToken->szText, (size)psToken->uiLength);
@@ -443,19 +501,24 @@ void CLocalFlow::TokenText(int iToken, CChars* pszDest)
 void CLocalFlow::LocalName(size uiLocal, CChars* pszDest)
 {
 	CCPPSymbol*					pcSymbol;
-	CCPPSyntaxInitDeclarator*	pcDeclarator;
+	CCPPSyntax*					pcDeclaration;
 	CCPPSyntaxDeclarator*		pcInner;
 
 	pcSymbol = mapcLocals.GetPtr(uiLocal);
-	pcDeclarator = (CCPPSyntaxInitDeclarator*)pcSymbol->mpcDeclaration;
-	if (pcDeclarator && (pcDeclarator->GetKind() == CPPS_InitDeclarator))
+	pcDeclaration = pcSymbol->mpcDeclaration;
+	pcInner = NULL;
+	if (pcDeclaration && (pcDeclaration->GetKind() == CPPS_InitDeclarator))
 	{
-		pcInner = pcDeclarator->mpcDeclarator;
-		if (pcInner && pcInner->mpcName)
-		{
-			TokenText(pcInner->mpcName->miLastToken, pszDest);
-			return;
-		}
+		pcInner = ((CCPPSyntaxInitDeclarator*)pcDeclaration)->mpcDeclarator;
+	}
+	else if (pcDeclaration && (pcDeclaration->GetKind() == CPPS_Parameter))
+	{
+		pcInner = ((CCPPSyntaxParameter*)pcDeclaration)->mpcDeclarator;
+	}
+	if (pcInner && pcInner->mpcName)
+	{
+		TokenText(pcInner->mpcName->miLastToken, pszDest);
+		return;
 	}
 	pszDest->Append("the local");
 }
@@ -496,20 +559,15 @@ void CLocalFlow::FoundLocal(size uiLocal, int iToken, const char* szBefore, cons
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The call's argument uiArgument is set by the function: its parameter
-// is a reference that isn't const, in the declaration the pass resolved
-// the call to.  A call it didn't resolve (through a pointer, in a
-// template) is taken to set it.
+// What a call's callee resolved to, a function's overload; NULL if it
+// isn't one.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLocalFlow::ArgumentSets(CCPPSyntax* pcCall, size uiArgument)
+SCPPResolvedName* CLocalFlow::ResolveCall(CCPPSemanticPass* pcPass, CCPPSyntax* pcCall)
 {
-	CCPPSyntax*					pcCallee;
-	CCPPSyntaxName*				pcName;
-	SCPPResolvedName*			psResolved;
-	CCPPSyntaxFunctionSuffix*	pcSuffix;
-	CCPPSyntaxParameter*		pcParameter;
-	CCPPSymbol*					pcClass;
+	CCPPSyntax*			pcCallee;
+	CCPPSyntaxName*		pcName;
+	SCPPResolvedName*	psResolved;
 
 	pcCallee = CPPSkipParentheses(((CCPPSyntaxCallExpression*)pcCall)->mpcCallee);
 	pcName = NULL;
@@ -523,10 +581,32 @@ bool CLocalFlow::ArgumentSets(CCPPSyntax* pcCall, size uiArgument)
 	}
 	if (pcName == NULL)
 	{
-		return true;
+		return NULL;
 	}
-	psResolved = mpcPass->GetResolved(pcName->miLastToken);
+	psResolved = pcPass->GetResolved(pcName->miLastToken);
 	if ((psResolved == NULL) || (psResolved->pcDeclarator == NULL))
+	{
+		return NULL;
+	}
+	return psResolved;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a call may set what it is passed as argument uiArgument: true
+// for a reference that isn't const, or a callee not resolved.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLocalFlow::ArgumentSets(CCPPSyntax* pcCall, size uiArgument)
+{
+	SCPPResolvedName*			psResolved;
+	CCPPSyntaxFunctionSuffix*	pcSuffix;
+	CCPPSyntaxParameter*		pcParameter;
+	CCPPSymbol*					pcClass;
+
+	psResolved = ResolveCall(mpcPass, pcCall);
+	if (psResolved == NULL)
 	{
 		return true;
 	}

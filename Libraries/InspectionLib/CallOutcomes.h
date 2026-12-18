@@ -84,13 +84,13 @@ public:
 	SCallOutcomeSite*		GetSite(size uiIndex);
 
 	static int32			CountTested(SCallOutcomeCounts* psCounts);
+	static void				AppendKey(const char* szName, int32 iArguments, CChars* pszDest);
 	static int32			ParseCall(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, int32 iFirst, int32 iEnd, int32* piName, int32* piArguments = NULL);
 	//noinspection DataClump: a statement is its body's tokens, whose texts the bodies keep: the three are where it is, as CCPPIndexBodies::GetTokenText takes them.
 	static int32			FindDiscarded(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, int32* piArguments = NULL);
 
 protected:
 	void					AddSite(const char* szName, int32 iArguments, uint32 uiBody, uint32 uiStatement, ECallOutcome eOutcome);
-	static void				AppendKey(const char* szName, int32 iArguments, CChars* pszDest);
 	int32					FindTested(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, ECallOutcome* peOutcome, int32* piArguments);
 	ECallOutcome			FailedOutcome(SCPPIndexBody* psBody, int32 iThen, int32 iEnd);
 	bool					IsText(SCPPIndexBody* psBody, int32 iToken, const char* szText);

@@ -52,6 +52,7 @@ void TestKillPaths(void);
 void TestDeadStore(void);
 void TestSwallowedError(void);
 void TestIgnoredResult(void);
+void TestUnguardedParameter(void);
 void TestNameVariantPair(void);
 void TestDeadOption(void);
 void TestUnusedField(void);
@@ -161,6 +162,7 @@ int __cdecl main(void)
 	TestDeadStore();
 	TestSwallowedError();
 	TestIgnoredResult();
+	TestUnguardedParameter();
 	TestNameVariantPair();
 	TestDeadOption();
 	TestUnusedField();

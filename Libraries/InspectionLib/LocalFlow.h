@@ -30,6 +30,9 @@ class CCPPIndexUnit;
 class CCPPIndexedFiles;
 class CCPPSyntaxInitDeclarator;
 class CCPPSyntaxName;
+struct SCPPResolvedName;
+class CCPPSyntaxParameter;
+class CCPPSyntaxFunctionDefinition;
 class CCPPSyntaxDeclSpecifiers;
 class CCPPSyntaxDeclarator;
 
@@ -84,6 +87,7 @@ public:
 
 protected:
 	virtual	bool		Keeps(CCPPSyntaxInitDeclarator* pcDeclarator, ELocalFlowKind eKind, CCPPSymbol* pcClass) =0;
+	virtual	bool		KeepsParameter(CCPPSyntaxParameter* pcParameter, size uiIndex, ELocalFlowKind eKind);
 			int			FindLocal(CCPPSyntax* pcExpression);
 			int			DeclaredLocal(CCPPSyntaxInitDeclarator* pcDeclarator);
 			void		LocalName(size uiLocal, CChars* pszDest);
@@ -91,9 +95,12 @@ protected:
 			void		Found(int iToken, const char* szMessage);
 			void		FoundLocal(size uiLocal, int iToken, const char* szBefore, const char* szAfter);
 			void		FindLocals(CCPPSyntax* pcBody);
+			void		FindParameters(CCPPSyntaxFunctionDefinition* pcFunction);
 			bool		ArgumentSets(CCPPSyntax* pcCall, size uiArgument);
 
 	static	CCPPSymbol*		NameSymbol(CCPPSyntax* pcExpression);
+	static	void			AppendTokenText(CCPPTokeniser* pcTokeniser, int iToken, CChars* pszDest);
+	static	SCPPResolvedName*	ResolveCall(CCPPSemanticPass* pcPass, CCPPSyntax* pcCall);
 	static	CCPPSymbol*		ComponentSymbol(CCPPSyntaxName* pcName, bool bQualified);
 	static	CCPPSymbol*		TypeSymbol(CCPPSyntax* pcType);
 	static	ELocalFlowKind	DeclaredKind(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPSymbol** ppcClass, int iDepth);

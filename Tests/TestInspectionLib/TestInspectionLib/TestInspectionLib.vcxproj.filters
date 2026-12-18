@@ -144,6 +144,9 @@
     <ClCompile Include="TestIgnoredResult.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestUnguardedParameter.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestNameVariantPair.cpp">
       <Filter>Source</Filter>
     </ClCompile>

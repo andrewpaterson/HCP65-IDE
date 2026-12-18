@@ -18,6 +18,8 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "CppCompilerLib/CPPIndex.h"
+#include "Analysis.h"
 #include "Inspection.h"
 
 
@@ -57,3 +59,14 @@ void CInspection::Kill(void)
 {
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A finding a unit kept under this inspection's name, in a file analysed
+// (CUnitInspections::ReportFindings): added as it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CInspection::AddUnitFinding(CAnalysis* pcAnalysis, SCPPIndexFinding* psFinding, const char* szFileName)
+{
+	pcAnalysis->AddFinding(this, szFileName, psFinding->iLine, psFinding->iColumn, psFinding->szMessage.Text());
+}

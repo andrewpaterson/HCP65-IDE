@@ -28,6 +28,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "UninitialisedLocal.h"
 #include "KillPaths.h"
 #include "DeadStore.h"
+#include "UnguardedParameter.h"
 #include "UnitInspections.h"
 
 
@@ -116,17 +117,19 @@ void CUnitInspections::CheckFunction(CCPPSyntaxFunctionDefinition* pcFunction, C
 	CUninitialisedLocalFlow		cUninitialised;
 	CKillPathsFlow				cKillPaths;
 	CDeadStoreFlow				cDeadStore;
+	CUnguardedParameterFlow		cUnguarded;
 	SLocalFlowUnit				sUnit;
 
+	sUnit.pcTokeniser = pcTokeniser;
+	sUnit.pcPass = pcPass;
+	sUnit.pcDest = pcDest;
+	CUnguardedParameterFlow::FindPasses(pcFunction, &sUnit);
 	if (!cGraph.Init(pcFunction, pcTokeniser) || cGraph.IsSkipped())
 	{
 		cGraph.Kill();
 		return;
 	}
 
-	sUnit.pcTokeniser = pcTokeniser;
-	sUnit.pcPass = pcPass;
-	sUnit.pcDest = pcDest;
 	cUninitialised.Init(&cGraph, &sUnit, "UninitialisedLocal", 1, true);
 	if (cUninitialised.NumLocals() > 0)
 	{
@@ -151,6 +154,14 @@ void CUnitInspections::CheckFunction(CCPPSyntaxFunctionDefinition* pcFunction, C
 		cDeadStore.Report();
 	}
 	cDeadStore.Kill();
+
+	cUnguarded.Init(&cGraph, &sUnit);
+	if (cUnguarded.NumLocals() > 0)
+	{
+		cUnguarded.Solve();
+		cUnguarded.Report();
+	}
+	cUnguarded.Kill();
 	cGraph.Kill();
 }
 
@@ -230,7 +241,7 @@ void CUnitInspections::ReportFindings(CInspection* pcInspection, CAnalysis* pcAn
 		szFileName = pcIndex->GetFileName(psFinding->uiFile);
 		if ((szFileName != NULL) && pcAnalysis->IsAnalysed(szFileName))
 		{
-			pcAnalysis->AddFinding(pcInspection, szFileName, psFinding->iLine, psFinding->iColumn, psFinding->szMessage.Text());
+			pcInspection->AddUnitFinding(pcAnalysis, psFinding, szFileName);
 		}
 	}
 }

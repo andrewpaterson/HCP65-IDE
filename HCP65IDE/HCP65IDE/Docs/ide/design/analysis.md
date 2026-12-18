@@ -99,6 +99,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CFlowAnalysis`] | A data-flow analysis over a graph, forward or backward: a bit a fact, joined by union or intersection, solved to a fixed point. |
 | [`CLocalFlow`] | A flow over a function's locals, found by the symbols the parser resolved their names to, what each is read from its declaration. |
 | [`CUninitialisedLocal`], [`CKillPaths`], [`CDeadStore`] | A local read before it is set; a local Init and not Killed on a path, Killed twice, or used after its Kill; a value stored to a local that no path reads. |
+| [`CUnguardedParameterFlow`], [`CUnguardedParameter`] | A parameter used with no test first, kept in each unit with each call passing NULL or 0; matched across the units. |
 | [`CCallOutcomes`], [`CSwallowedError`], [`CIgnoredResult`] | What the index's bodies do with each call's result, by name and argument count; a failed call returning true where its others return false; a result ignored where its others are tested. |
 | [`CSharedPool`] | A thread object waited for from two threads. |
 | [`CLockConsistency`] | A field used on two threads with no lock held at both. |
@@ -1805,6 +1806,24 @@ ignores `WriteSize` and returns true, two `ReadData` calls unchecked, `CWinRefCa
 nothing), the rest names shared (the data orderer's `Get` and `HasKey`, a visitor's `Accept`).  Both Review: a mined
 rule is shown to the user before it is enforced, since the majority it is mined from is the agents' habit.
 
+UnguardedParameter (Review) is Infer Pulse's manifest rule: a use with no test first is latent, and reported only
+where a caller passes the value that breaks it. [`CUnguardedParameterFlow`] follows a function's pointer and number
+parameters (a may flow: untested at the entry; a condition naming one, an assignment or `&` ends it) and keeps each
+one's first dereference or division as a latent finding of the unit; [`CUnguardedParameterFlow::FindPasses`] keeps
+each call passing NULL or 0 to a function the pass resolved it to. Both are keyed by the function's first
+declaration's place and its parameter count ([`CUnguardedParameterFlow::FunctionKey`]), which every unit sees alike,
+and kept as findings whose text is the key and what was found; [`CUnguardedParameter`] matches them in the index
+(its [`CInspection::AddUnitFinding`], which [`CUnitInspections::ReportFindings`] gives each unit finding to, reports
+a use some call passes NULL).
+Keyed by the called name and argument count, as [`CCallOutcomes`] keys calls, it found 465 over the IDE's and the
+emulator's solutions, nearly all an `Init(NULL)` of one class matched to another's `Init`; by declaration, 17. Of
+those, most were used inside a condition on another parameter (`if (bTextured)` round `psUVs[i]`, `if (ppcBegin)`
+round `*ppcEnd`, a loop to `uiLength` round `puiBytes[i]`), which the calls passing NULL pass false or 0: a flow that
+merges paths can't tell them apart, so a use another parameter's condition controls (an if's branches, a loop's body,
+the right of `&&` and `||`, a `?:`'s arms) isn't kept. A name assigned from parameters stands for them in a
+condition: `if (mpcImage)` after `mpcImage = pcImage` tests `pcImage`. Measured 2026-12-18 (Release x64): 0. The
+code here was written against its callers; the check is for code that wasn't.
+
 ## On a change's lines
 
 CommonLibraries' `ExistingFacilitiesPlan.txt` step 5: the findings a change must answer, a handful, not the thousands
@@ -1848,8 +1867,10 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
   reported, as Optimise #includes doesn't add those #includes.  The 743 unused #includes it finds aren't removed.
 - The checks within a function don't follow paths: two conditions alike (`bFirst`, then `!bFirst`) are two paths
   each, so a local set under one and read under the other is reported.  A callee isn't summarised: what a call does
-  to a local passed to it is read from its parameter's declaration only.  B3's other checks (UnguardedParameter,
-  UnboundedIndex) aren't built yet.  SwallowedError's and IgnoredResult's rules are by name and argument count,
+  to a local passed to it is read from its parameter's declaration only.  B3's UnboundedIndex isn't built yet.
+  UnguardedParameter matches a call to an overload by its parameter count, so two overloads of one name with as many
+  parameters share their callers; a use under an early return on another parameter (`#!text if (!bTextured) return;`)
+  is still kept, as only branches and loop bodies are seen as controlled.  SwallowedError's and IgnoredResult's rules are by name and argument count,
   not by the function a call resolved to (the bodies don't keep it), so functions sharing both share a rule.
 - NamingConvention's table is read from the code and waits on the user's word before it can be a Warning; HouseCalls
   waits on it to be one.
