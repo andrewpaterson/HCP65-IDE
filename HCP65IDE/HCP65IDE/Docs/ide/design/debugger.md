@@ -368,7 +368,10 @@ the interrupts (which enter kernel mode) and the other processes aren't in its c
 mode in every process.  A coprocessor whose space is counted runs an instruction at a time, each described as the
 CPU's are ([`StepW65C816Profiled`], which the flat W65C816 shares), its cycles its own clock's; the others, and the
 CPU while only coprocessors are counted, run as fast as before ([`CHCP65DebugTarget::SetProfilers`]).  The IDE sends the program when its process starts ([`CIDEDebugger::SendProfile`], at the
-process's stop), or from the reset for a kernal or a bare processor's program.  On the flat W65C816 an interrupt's
+process's stop), or from the reset for a kernal or a bare processor's program: a program the IDE loads is reset
+stopped and sent at the reset's stop, then run.  Sent after a reset that ran, it came after the program had started,
+and under load after its first calls: the `profile-65C64` check, whose `main` runs in 549 cycles, once counted the
+second run's `main` 0 times (2026-12-18).  On the flat W65C816 an interrupt's
 entry isn't counted but its handler is; the 65C64 enters an interrupt in the step of the instruction before it.
 
 A driver (a module) is counted as a kernal is, in kernel mode in every process, but only once the kernal has loaded

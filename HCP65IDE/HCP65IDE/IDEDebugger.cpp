@@ -2338,6 +2338,20 @@ bool CIDEDebugger::Poll(CArrayChars* paszOutput)
 				}
 				Continue();
 			}
+			else if ((mcClient.GetStopReason() == DS_Reset) && IsProfiledFromStart() && !mbProfileSent)
+			{
+				//A loaded program's reset (Welcomed): counted from here.
+				muiSeenStops = mcClient.NumStops();
+				SendProfile(DEBUG_PROCESS_ANY);
+				if (mbBreakAtStart)
+				{
+					Stopped();
+				}
+				else
+				{
+					Continue();
+				}
+			}
 			else
 			{
 				Stopped();
@@ -2606,15 +2620,12 @@ void CIDEDebugger::Welcomed(void)
 			}
 		}
 		ReadDataValues(true);
-		if (mcClient.Reset(!mbBreakAtStart) == 0)
+		//Profiled, it stops at the reset, where Poll sends the profile and goes on: sent before, the reset would end
+		//it, and after a reset that runs, the program could be past its first calls before the profile came.
+		if (mcClient.Reset(!mbBreakAtStart && !IsProfiledFromStart()) == 0)
 		{
 			Stop();
 			return;
-		}
-		if (IsProfiledFromStart())
-		{
-			//After the reset, which would end it.
-			SendProfile(DEBUG_PROCESS_ANY);
 		}
 		mszStatus.Set("Loading.");
 		return;
