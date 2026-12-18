@@ -1,0 +1,72 @@
+Status: not started 2026-12-18 — planned with the user; nothing built
+Next: step 0, the measurements
+
+The class explorer: a navigable local class diagram (plan, 2026-12-18)
+=======================================================================
+
+A clickable, navigable class diagram around the current class, showing less of each class the further it is from
+it: a way of moving through the code.  The user: "This is not going to be a simple thing", and "it must be a useful
+way of traversing the code base", so what it shows is decided by measuring (step 0), not assumed.
+
+It is drawn with CommonLibraries' DiagramPlan.txt (Libraries/SupportLib): its diagram model and SVG-free drawing
+(C, with C3's space budget), its class diagrams (F) and CRichFlowchart as the model's viewer (F3).  What the IDE has
+already: CIDECodeModel's FindCallers, FindCallees and FindImplementations, CIDEHierarchy's Type Hierarchy
+(FindBasePaths), Find Usages, CIDEScope, the navigation history, and IndexLib's CClassQuery, which reads each
+class's fields' names and types.
+
+
+Rulings (the user, 2026-12-18)
+------------------------------
+  Ring 1, the current class's immediate neighbours, is all drawn; less important ones in less detail as space needs.
+  Ring 2 draws only highly important classes as boxes; which ones is measured (step 0).
+  Importance is still a concept to refine.  Being used a lot isn't the same as being worth showing: CObject, CChars
+  and CArrayTemplate are near everything, so showing them at ring 2 says little.
+  Web pages are tall and monitors wide: the layout takes a space budget (DiagramPlan.txt C3).
+
+
+0. Measurements
+---------------
+  0a: hcp65index -relations writes every class-to-class edge with its kind: base, holds by value, holds a pointer or
+      Ptr, takes or returns it, and whether either end is a test's class.  From IndexLib, over the five
+      repositories' solutions, as the site's symbol table is made.
+  0b: A Python script reads it and gives, for every class: ring 1's size by kind and ring 2's candidates (median,
+      90th percentile, the worst classes), and the hubs (the largest fan-in).
+  0c: Candidate measures of importance (files naming it, distinct classes referring to it, specificity: linked to
+      the centre's neighbours but few others, centrality over the class graph) each pick ring 2 for every class;
+      each is scored by how many of its picks changed in the same commits as the centre (git log; large
+      mechanical commits, renames and sweeps, left out).
+  0d: A hand check: for about 10 classes the user knows, the ring 2 classes the user wants, against each measure.
+  0e: The numbers written up here; the user chooses the measure and ring 2's budget.
+
+1. One step out
+---------------
+  Ring 1 only, no levels of detail.  A click on a box makes it the centre; Control+click goes to its declaration
+  (as Control+B does); back and forward are the navigation history's.  Each box and line of the model knows its
+  symbol (hit testing, new in DiagramPlan.txt's model).
+
+2. Rings, budgets and detail
+----------------------------
+  Ring 0: every member.  Ring 1: the name and the members linking it to the centre (CLabel's mpSpriteMap), or the
+  name alone when space is short.  Ring 2: step 0's important classes as name boxes.  The rest folded into boxes
+  ("+12 more", "CObject: 400 derived"); hubs as one folded line ("uses CChars, CArrayTemplate ...").
+
+3. The cross layout
+-------------------
+  In a wide place: bases above, derived classes below, owners to the left, what it holds to the right, ring 2
+  further out on each arm.  In a tall place the arms fold in (C3's budget).
+
+4. Staying oriented
+-------------------
+  Re-centring or resizing keeps the boxes still shown near where they were (CGraphLayout started from the last
+  order and positions), and they slide to their new places.
+
+5. Importance again
+-------------------
+  Step 0's measure looked at again after using the explorer.
+
+
+Open questions
+--------------
+  Where it lives (an editor tab, the preview beside the editor, a tool window) and whether it follows the caret.
+  Which relations count: calls between classes, template arguments, friends.
+  Test classes in or out; the scope (the open solution, or every repository).

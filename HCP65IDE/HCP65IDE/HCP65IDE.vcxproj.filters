@@ -1275,6 +1275,9 @@
     <None Include="IndexLockPlan.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="ClassExplorerPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="MarkdownPreviewPlan.txt">
       <Filter>Plans</Filter>
     </None>

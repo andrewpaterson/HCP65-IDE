@@ -637,6 +637,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="AnalysisPlan.txt" />
+    <None Include="ClassExplorerPlan.txt" />
     <None Include="CodeTemplates.txt" />
     <None Include="CleanupPlan.txt" />
     <None Include="CleanupPlan2.txt" />
