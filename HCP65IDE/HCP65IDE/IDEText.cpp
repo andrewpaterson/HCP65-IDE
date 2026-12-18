@@ -416,8 +416,8 @@ size SkipIDEByteOrderMark(const char* szText)
 //
 // Whether szText names szName ("Geometry::CPoint") as the whole of a
 // name: not a part of a longer one (Geometry::CPointList), and not a
-// scope of one (Geometry::CPoint::SPart) or inside one (N::Geometry::
-// CPoint).
+// scope of one (Geometry::CPoint::SPart) or inside one
+// (N::Geometry::CPoint).
 //
 //////////////////////////////////////////////////////////////////////////
 bool ContainsIDEScopedName(const char* szText, const char* szName)

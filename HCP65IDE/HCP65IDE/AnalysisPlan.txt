@@ -1,5 +1,6 @@
 Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11 but r8's renames, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done; step 13f (its follow-ups f1-f7) done 2026-12-17; step 13g's g3 and g4 done 2026-12-17; step 10 done 2026-12-17 (21 checks); step 15 done 2026-12-17 (ParameterPrefix a Warning); step 13g's g1 done 2026-12-17; step 14 ended 2026-12-18 without a table; questions after them answered 2026-12-18 (t1-t6); t6 and t4 done 2026-12-18; step 11 (t1) done 2026-12-18; t5 done 2026-12-18 (353 citations reworded); step 12 (t2) done 2026-12-18: the graph and all of B3's checks (UninitialisedLocal, KillPaths, DeadStore, SwallowedError, IgnoredResult, UnguardedParameter, UnboundedIndex), each Review
-Waiting on the user: whether PlanReference and DeadStore become Warnings; SwallowedError's and IgnoredResult's mined rules confirmed; whether UninitialisedLocal stays
+Next: the rulings u1-u3 (PlanReference and DeadStore Warnings, IgnoredResult's bar), then u4's plan (UninitialisedLocal path-sensitive)
+Waiting on the user: a go to build u1-u3 and to plan u4
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -1501,6 +1502,16 @@ TestInspectionLib: code each check must flag and code like it that it must not),
       t6. ParameterPrefix allows pc as well as sz for a char*: pc for one char read or written through it, sz for a
           string.  The one-char out-parameters step 15 renamed sz go back to pc.  Done 2026-12-18 (HCP65-IDE
           59d93951, CommonLibraries 992c2c44, HCP65 de95a372).
+    The user's rulings 2026-12-18, after t1-t6 were built (questions asked one at a time):
+      u1. PlanReference becomes a Warning: the code cites no plan now (t5), so a new citation shows at once.
+      u2. DeadStore becomes a Warning (7 of 7 sampled were real), its 25 findings fixed or kept out with a reason
+          first, so the code starts clean.
+      u3. SwallowedError's and IgnoredResult's mined rules are confirmed, both still Review; IgnoredResult's bar is
+          raised (10 callers testing, say, not 5) to cut the findings two functions sharing a name and argument
+          count make, measured for what it then misses.
+      u4. UninitialisedLocal is made path-sensitive: which conditions hold on each path, so a local set under
+          if (bFirst) and read under a later if (bFirst) isn't reported.  A step of its own, planned before it is
+          built.
 Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
 comes in as Review until it is precise enough to be a Warning.
 As plans of their own, not the command's (Step 0b S5's K6 and K7): differential testing of the compilers (Csmith,
