@@ -26,8 +26,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A parameter whose prefix doesn't follow its type as a member's does (MemberPrefix's forms, without the m): pc a
 //pointer to a class, ps to a struct or a value class, psz to a CChars, sz text, i an int, ui an unsigned one, pv a
-//void*.  A parameter whose name has no prefix (x, i, index) isn't looked at.  The table is NamingConvention's, confirmed
-//by the user (2026-12-17); Review until its findings are renamed, then a Warning.
+//void*, and a char* sz or pc (one char read or written through it).  A parameter whose name has no prefix (x, i, index) isn't looked at.  The table is NamingConvention's, confirmed
+//by the user (2026-12-17); a Warning since its findings were renamed.
 class CParameterPrefix : public CMemberPrefix
 {
 public:
@@ -35,6 +35,7 @@ public:
 	EInspectionTier	GetTier(void) override;
 
 	static int32	FindParameterStart(const char* szLine, int32 iColumn);
+	static void		AddOneCharForm(SMemberDeclaration* psDeclaration, CArrayChars* paszForms);
 
 protected:
 	bool			IsInspectedKind(ECPPSymbolKind eKind) override;

@@ -477,7 +477,7 @@ static void TrimIDEKeyPart(const char* szText, size uiStart, size uiEnd, CChars*
 // it has no parameter list.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool SplitIDEKeyParameters(const char* szKey, CArrayChars* paszDest, bool* pbVariadic, bool* pbConst, bool* pbVolatile, char* szReference)
+static bool SplitIDEKeyParameters(const char* szKey, CArrayChars* paszDest, bool* pbVariadic, bool* pbConst, bool* pbVolatile, char* pcReference)
 {
 	const char*	szQualifiers;
 	const char*	szOpen;
@@ -536,7 +536,7 @@ static bool SplitIDEKeyParameters(const char* szKey, CArrayChars* paszDest, bool
 	szQualifiers = (szKey[i] == ')') ? &szKey[i + 1] : "";
 	*pbConst = (strstr(szQualifiers, "const") != NULL);
 	*pbVolatile = (strstr(szQualifiers, "volatile") != NULL);
-	*szReference = (strstr(szQualifiers, "&&") != NULL) ? 'O' : ((strchr(szQualifiers, '&') != NULL) ? 'R' : 0);
+	*pcReference = (strstr(szQualifiers, "&&") != NULL) ? 'O' : ((strchr(szQualifiers, '&') != NULL) ? 'R' : 0);
 	return true;
 }
 

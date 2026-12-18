@@ -1576,7 +1576,10 @@ xStart` an int's `#!text iXStart`, as the house writes `#!text iX1` and `#!text 
 `#!text x1` and `#!text y1` would both be `#!text f1`. So does any letter with only digits after it, a label
 ([`CMemberPrefix::IsDigits`]): Fix All made BaseLib's `#!text det3x3`'s third row `#!text c1`..`#!text c3` into
 `#!text f1`..`#!text f3` and refused its first two, which would have clashed with it; they are `#!text fA1`..`#!text fC3`
-now. A Warning since 2026-12-17, once its findings were renamed.
+now. A `#!text char*` may be `#!text pc` as well as `#!text sz` ([`CParameterPrefix::AddOneCharForm`], the user
+2026-12-18): one char read or written through it (TextParser's opening quote, a Markdown fence's char, the assembler's
+index register), which step 15's renames had made `#!text sz`, five of them, now `#!text pc` again; a finding still
+names `#!text sz`. A Warning since 2026-12-17, once its findings were renamed.
 
 Measured 2026-12-17 over the IDE's and the emulator's solutions. Types: 71 of 2,133 classes, 9 of 1,087 structs and 7
 of 420 enums differed; after digits were allowed, 41 findings. 33 were BaseLib's value types (ruled allowed); then

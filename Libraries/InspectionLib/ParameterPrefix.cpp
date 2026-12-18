@@ -104,6 +104,7 @@ void CParameterPrefix::InspectParameter(CCPPIndexSymbol* pcParameter, SCPPIndexL
 		{
 			aszForms.Init();
 			MakeForms(&sDeclaration, &aszLetters, &aszForms);
+			AddOneCharForm(&sDeclaration, &aszForms);
 			if ((aszForms.NumElements() > 0) && !aszForms.Contains(szPrefix.Text()))
 			{
 				szSubject.Init("Parameter ");
@@ -118,6 +119,22 @@ void CParameterPrefix::InspectParameter(CCPPIndexSymbol* pcParameter, SCPPIndexL
 	}
 	szText.Kill();
 	szPrefix.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A parameter's char* may be one char read or written through it, pc, as
+// well as text, sz (the user, 2026-12-18): pc added after the others, so
+// a finding still names sz.  Only a char* itself, not char** or char[].
+//
+//////////////////////////////////////////////////////////////////////////
+void CParameterPrefix::AddOneCharForm(SMemberDeclaration* psDeclaration, CArrayChars* paszForms)
+{
+	if (psDeclaration->szType.Equals("char") && !psDeclaration->bUnsigned && (psDeclaration->iPointers == 1) && (psDeclaration->iArrays == 0) && !paszForms->Contains("pc"))
+	{
+		paszForms->Add("pc");
+	}
 }
 
 
