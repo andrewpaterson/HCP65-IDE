@@ -144,7 +144,8 @@ void CIDEOutline::TakeFrom(CIDEOutline* pcSource)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A new entry in entry iParent (-1 for none), its texts empty.
+// A new entry in entry iParent (-1 for none), its texts empty; NULL if
+// it can't be added.
 //
 //////////////////////////////////////////////////////////////////////////
 SIDEOutlineEntry* CIDEOutline::Add(EIDEOutlineKind eKind, int32 iParent)
@@ -154,6 +155,10 @@ SIDEOutlineEntry* CIDEOutline::Add(EIDEOutlineKind eKind, int32 iParent)
 
 	iDepth = (iParent >= 0) ? masEntries.Get((size)iParent)->iDepth + 1 : 0;
 	psEntry = masEntries.Add();
+	if (psEntry == NULL)
+	{
+		return NULL;
+	}
 	memset(psEntry, 0, sizeof(SIDEOutlineEntry));
 	psEntry->eKind = eKind;
 	psEntry->szName.Init();
@@ -212,6 +217,10 @@ int32 CIDEOutlineVisitor::AddEntry(EIDEOutlineKind eKind, CCPPSyntax* pcNode, in
 		return -1;
 	}
 	psEntry = mpcOutline->Add(eKind, miParent);
+	if (psEntry == NULL)
+	{
+		return -1;
+	}
 	psEntry->bDefinition = bDefinition;
 	psEntry->sRange = sRange;
 	psEntry->sName = sName;
