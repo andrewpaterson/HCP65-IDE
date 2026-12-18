@@ -24,6 +24,9 @@
     <ClCompile Include="TestClassQuery.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestClassRelations.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestSourceText.cpp">
       <Filter>Source</Filter>
     </ClCompile>

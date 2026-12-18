@@ -1,5 +1,5 @@
-Status: not started 2026-12-18 — planned with the user; nothing built
-Next: step 0, the measurements (stage 2 of DiagramPlan.txt's order across the three plans)
+Status: in progress 2026-12-18 — step 0 being built (stage 2 of DiagramPlan.txt's order); 0a built
+Next: 0b and 0c, the measurements' script
 
 The class explorer: a navigable local class diagram (plan, 2026-12-18)
 =======================================================================
@@ -39,6 +39,12 @@ Rulings (the user, 2026-12-18)
   0a: hcp65index -relations writes every class-to-class edge with its kind: base, holds by value, holds a pointer or
       Ptr, takes or returns it, and whether either end is a test's class.  From IndexLib, over the five
       repositories' solutions, as the site's symbol table is made.
+      Built 2026-12-18: IndexLib's CClassRelations (TestIndexLib's TestClassRelations), hcp65index -relations.
+      Kinds: base, value, pointer (X*, X&, Ptr<X>), contains (another template's argument: CArrayTemplate<X>, also
+      through a typedef, one deep) and uses (a member function's declaration in the class body takes or returns it).
+      Over the five solutions (-root the repositories' folder, Release x64, 2 minutes on 12 threads): 3,858 classes
+      and 20,599 links (10,864 uses, 3,700 value, 3,027 pointer, 1,768 base, 1,240 contains).  Only 7 classes are
+      tests': the five solutions don't hold CommonLibraries' test suites.
   0b: A Python script reads it and gives, for every class: ring 1's size by kind and ring 2's candidates (median,
       90th percentile, the worst classes), and the hubs (the largest fan-in).
   0c: Candidate measures of importance (files naming it, distinct classes referring to it, specificity: linked to

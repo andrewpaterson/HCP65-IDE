@@ -31,6 +31,7 @@ along with Codaphela HCP65Index.  If not, see <http://www.gnu.org/licenses/>.
 #include "IndexLib/ReferenceResolver.h"
 #include "IndexLib/PageExamples.h"
 #include "IndexLib/ClassQuery.h"
+#include "IndexLib/ClassRelations.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CPPProofDump.h"
@@ -213,6 +214,11 @@ static void PrintUsage(void)
 	printf("  letters' case aside; - for any), and whose fields have each of -holds' shapes: pointer, count (an integer),\n");
 	printf("  self (a pointer to its own class).  Each class a line, <file>:<line>: <key> (what matched), the file relative\n");
 	printf("  to -root (as -analyse's), then its header comment, or \"(no comment)\".\n");
+	printf("hcp65index -relations [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] <solution.sln>...\n");
+	printf("  Indexes the solutions as above and writes every link from one of their classes to another (CClassRelations,\n");
+	printf("  for the class explorer's measurements, HCP65IDE's ClassExplorerPlan.txt 0a): each class a line, class TAB\n");
+	printf("  <key> TAB <file> TAB <line> TAB <1 if a test's, else 0>, the file relative to -root (as -analyse's), then each\n");
+	printf("  link a line, link TAB <from> TAB <to> TAB <kind> TAB <places>, the kind base, value, pointer, contains or uses.\n");
 	printf("hcp65index -resolve <table> -files <list> <page.md>...\n");
 	printf("  Resolves the pages' references to code ([`Name`]) against a written table and a list of files (one a line,\n");
 	printf("  relative to the table's root), and prints each reference's link or error and each plain span's warning\n");
@@ -485,6 +491,51 @@ static int FindClasses(const char* szWords, const char* szShapes, SIndexingOptio
 	cWorkspace.Kill();
 	szFolder.Kill();
 	cQuery.Kill();
+	return iResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The solutions indexed and every link of their classes written
+// (CClassRelations::Print).
+//
+//////////////////////////////////////////////////////////////////////////
+static int RelateClasses(SIndexingOptions* psOptions)
+{
+	CBuildWorkspace		cWorkspace;
+	CHCP65Index			cIndex;
+	CClassRelations		cRelations;
+	CArrayChars			aszProblems;
+	CChars				szFolder;
+	CChars				szOutput;
+	int					iResult;
+
+	FindRootFolder(psOptions, &szFolder);
+	iResult = OpenSolutions(&cWorkspace, psOptions->paszSolutions);
+	if (iResult == HCP65_INDEX_EXIT_OK)
+	{
+		InitIndex(&cIndex, &cWorkspace, psOptions);
+		cIndex.SetProgress(szFolder.Text(), psOptions->bProgress);
+		cIndex.SetDumps(NULL, NULL);
+		cIndex.SetThreads(psOptions->iThreads);
+		cIndex.StartIndexing();
+		cIndex.WaitForIndexing();
+		aszProblems.Init();
+		cIndex.TakeIndexingProblems(&aszProblems);
+		aszProblems.Kill();
+
+		cRelations.Init();
+		cRelations.Run(&cIndex);
+		szOutput.Init();
+		cRelations.Print(&szOutput, szFolder.Text());
+		fwrite(szOutput.Text(), 1, szOutput.Length(), stdout);
+		szOutput.Kill();
+		cRelations.Kill();
+		cIndex.Kill();
+	}
+	cWorkspace.Kill();
+	szFolder.Kill();
 	return iResult;
 }
 
@@ -875,6 +926,7 @@ int __cdecl main(int argc, char* argv[])
 	bool				bExamples;
 	bool				bPages;
 	bool				bAnalyse;
+	bool				bRelations;
 	const char*			szOut;
 	const char*			szTable;
 	const char*			szFiles;
@@ -912,6 +964,7 @@ int __cdecl main(int argc, char* argv[])
 	bExamples = false;
 	bPages = false;
 	bAnalyse = false;
+	bRelations = false;
 	aszArguments.Init();
 	sOptions.paszSolutions = &aszArguments;
 	aszPages.Init();
@@ -973,6 +1026,10 @@ int __cdecl main(int argc, char* argv[])
 		{
 			bAnalyse = true;
 		}
+		else if (StringCompare(argv[i], "-relations") == 0)
+		{
+			bRelations = true;
+		}
 		else if ((StringCompare(argv[i], "-classes") == 0) && (i + 1 < argc))
 		{
 			szClasses = argv[++i];
@@ -1003,23 +1060,27 @@ int __cdecl main(int argc, char* argv[])
 		}
 	}
 
-	if (!bUsage && (szClasses != NULL) && (szChanged == NULL) && (szRepository == NULL) && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
+	if (!bUsage && bRelations && (szClasses == NULL) && (szHolds == NULL) && (szChanged == NULL) && (szRepository == NULL) && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
+	{
+		iResult = RelateClasses(&sOptions);
+	}
+	else if (!bUsage && !bRelations && (szClasses != NULL) && (szChanged == NULL) && (szRepository == NULL) && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
 	{
 		iResult = FindClasses(szClasses, szHolds, &sOptions);
 	}
-	else if (!bUsage && (szClasses == NULL) && (szHolds == NULL) && bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0) && ((szRepository == NULL) || (szChanged != NULL)))
+	else if (!bUsage && !bRelations && (szClasses == NULL) && (szHolds == NULL) && bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0) && ((szRepository == NULL) || (szChanged != NULL)))
 	{
 		iResult = AnalyseSolutions(&sOptions, szChanged, szRepository);
 	}
-	else if (!bUsage && !bAnalyse && bExamples && bPages && (szTable == NULL) && (szFiles == NULL) && (sOptions.szRoot == NULL) && (szOut == NULL) && (aszArguments.NumElements() > 0))
+	else if (!bUsage && !bRelations && !bAnalyse && bExamples && bPages && (szTable == NULL) && (szFiles == NULL) && (sOptions.szRoot == NULL) && (szOut == NULL) && (aszArguments.NumElements() > 0))
 	{
 		iResult = CheckExamples(&sOptions, &aszPages);
 	}
-	else if (!bUsage && !bAnalyse && !bExamples && !bPages && (szTable != NULL) && (szFiles != NULL) && (sOptions.szRoot == NULL) && (szOut == NULL))
+	else if (!bUsage && !bRelations && !bAnalyse && !bExamples && !bPages && (szTable != NULL) && (szFiles != NULL) && (sOptions.szRoot == NULL) && (szOut == NULL))
 	{
 		iResult = ResolvePages(szTable, szFiles, &aszArguments);
 	}
-	else if (!bUsage && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (sOptions.szRoot != NULL) && (szOut != NULL) && (aszArguments.NumElements() > 0))
+	else if (!bUsage && !bRelations && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (sOptions.szRoot != NULL) && (szOut != NULL) && (aszArguments.NumElements() > 0))
 	{
 		iResult = IndexSolutions(&sOptions, szOut, bProblems, szDumps, szDumpsFull);
 	}
