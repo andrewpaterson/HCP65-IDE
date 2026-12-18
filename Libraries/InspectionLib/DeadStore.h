@@ -26,7 +26,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A value stored to a local that no path reads: every path from the store sets the local again or leaves the function
-//first (B3's DeadStore, AnalysisPlan.txt step 12; Liu's dead code).  A scalar local's = and initialiser only; a
+//first (one of the checks within a function; Liu's dead code).  A scalar local's = and initialiser only; a
 //literal stored (a reset to 0, NULL or false) isn't reported, nor is a local whose address is taken, that is passed to
 //a reference that may set it, or that a lambda names.  Review until measured.
 class CDeadStore : public CInspection
@@ -59,9 +59,10 @@ protected:
 	CArrayInt				maiEscaped;		//Each local: 1 if it is aliased (its address, a reference, a lambda).
 
 public:
-	void	Init(CFlowGraph* pcGraph, CCPPTokeniser* pcTokeniser, CCPPSemanticPass* pcPass, CCPPIndexUnit* pcDest);
+	void	Init(CFlowGraph* pcGraph, SLocalFlowUnit* psUnit);
 	void	Kill(void) override;
 	void	Transfer(CCPPSyntax* pcElement, uint32* puiState, bool bReport) override;
+	//noinspection DataClump: a node, the state it changes and whether to report are the flows' transfer, as CFlowAnalysis::Transfer gives them to each check.
 	void	Walk(CCPPSyntax* pcNode, uint32* puiState, bool bReport) override;
 
 protected:

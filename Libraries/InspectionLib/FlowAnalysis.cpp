@@ -32,7 +32,6 @@ void CFlowAnalysis::Init(CFlowGraph* pcGraph, size uiBits, bool bMay, bool bBack
 	size	i;
 
 	mpcGraph = pcGraph;
-	muiBits = uiBits;
 	muiWords = (uiBits + 31) / 32;
 	if (muiWords == 0)
 	{

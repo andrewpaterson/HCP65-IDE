@@ -25,7 +25,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//A local read where a path from its declaration reaches without anything setting it (B3, AnalysisPlan.txt step 12):
+//A local read where a path from its declaration reaches without anything setting it (one of the checks within a function):
 //the first such read of each local.  Only a scalar (an integer, an enum, a float, a pointer) declared with no
 //initialiser; assigning it, taking its address or passing it to a reference that isn't const sets it (as is passing
 //it to a function the pass didn't resolve).  A read in the right of && or ||, or in an arm of ?:, isn't reported: the

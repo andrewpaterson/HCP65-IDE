@@ -41,7 +41,6 @@ class CFlowAnalysis
 {
 protected:
 	CFlowGraph*			mpcGraph;
-	size				muiBits;
 	size				muiWords;
 	bool				mbMay;
 	bool				mbBackward;		//Each block's start is its end: the state its successors give it, its elements run last first.

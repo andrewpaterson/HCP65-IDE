@@ -432,20 +432,11 @@ void CFlowGraph::While(CCPPSyntax* pcStatement)
 	int							iExit;
 
 	pcWhile = (CCPPSyntaxWhileStatement*)pcStatement;
-	iHead = NewBlock();
-	AddEdge(miCurrent, iHead);
-	miCurrent = iHead;
-	Condition(pcWhile->mpcCondition);
-	iHead = miCurrent;
+	iHead = LoopHead(pcWhile->mpcCondition);
 	iExit = NewBlock();
 	AddEdge(iHead, iExit);
 
-	miCurrent = NewBlock();
-	AddEdge(iHead, miCurrent);
-	Branches(iHead, pcWhile->mpcCondition, miCurrent, iExit);
-	Loop(iExit, iHead);
-	Statement(pcWhile->mpcBody);
-	EndLoop();
+	LoopBody(iHead, pcWhile->mpcCondition, iExit, iHead, pcWhile->mpcBody);
 	AddEdge(miCurrent, iHead);
 	miCurrent = iExit;
 }
@@ -485,6 +476,42 @@ void CFlowGraph::Do(CCPPSyntax* pcStatement)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A while's or a for's test, a block of its own that the loop comes back
+// to, ending in pcCondition: the block it ends in.
+//
+//////////////////////////////////////////////////////////////////////////
+int CFlowGraph::LoopHead(CCPPSyntax* pcCondition)
+{
+	int	iHead;
+
+	iHead = NewBlock();
+	AddEdge(miCurrent, iHead);
+	miCurrent = iHead;
+	Condition(pcCondition);
+	return miCurrent;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A while's or a for's body, in a block of its own that the test iHead
+// goes to when pcCondition is true: break goes to iExit, continue to
+// iContinue.  miCurrent is where the body ends.
+//
+//////////////////////////////////////////////////////////////////////////
+void CFlowGraph::LoopBody(int iHead, CCPPSyntax* pcCondition, int iExit, int iContinue, CCPPSyntax* pcBody)
+{
+	miCurrent = NewBlock();
+	AddEdge(iHead, miCurrent);
+	Branches(iHead, pcCondition, miCurrent, iExit);
+	Loop(iExit, iContinue);
+	Statement(pcBody);
+	EndLoop();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A for with no condition leaves only by a break, a return or a goto.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -497,11 +524,7 @@ void CFlowGraph::For(CCPPSyntax* pcStatement)
 
 	pcFor = (CCPPSyntaxForStatement*)pcStatement;
 	Statement(pcFor->mpcInitialiser);
-	iHead = NewBlock();
-	AddEdge(miCurrent, iHead);
-	miCurrent = iHead;
-	Condition(pcFor->mpcCondition);
-	iHead = miCurrent;
+	iHead = LoopHead(pcFor->mpcCondition);
 	iIncrement = NewBlock();
 	iExit = NewBlock();
 	if (pcFor->mpcCondition)
@@ -509,12 +532,7 @@ void CFlowGraph::For(CCPPSyntax* pcStatement)
 		AddEdge(iHead, iExit);
 	}
 
-	miCurrent = NewBlock();
-	AddEdge(iHead, miCurrent);
-	Branches(iHead, pcFor->mpcCondition, miCurrent, iExit);
-	Loop(iExit, iIncrement);
-	Statement(pcFor->mpcBody);
-	EndLoop();
+	LoopBody(iHead, pcFor->mpcCondition, iExit, iIncrement, pcFor->mpcBody);
 	AddEdge(miCurrent, iIncrement);
 
 	miCurrent = iIncrement;

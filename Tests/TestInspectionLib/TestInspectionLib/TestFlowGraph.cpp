@@ -23,7 +23,6 @@ along with Codaphela TestInspectionLib.  If not, see <http://www.gnu.org/license
 #include "CppCompilerLib/CppTokeniser.h"
 #include "CppCompilerLib/CppParser.h"
 #include "CppCompilerLib/CPPSemanticPass.h"
-#include "CppCompilerLib/CPPSyntaxes.h"
 #include "CppCompilerLib/TranslationUnit.h"
 #include "InspectionLib/FlowGraph.h"
 #include "TestLib/Assert.h"

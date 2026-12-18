@@ -116,6 +116,7 @@ void CUnitInspections::CheckFunction(CCPPSyntaxFunctionDefinition* pcFunction, C
 	CUninitialisedLocalFlow		cUninitialised;
 	CKillPathsFlow				cKillPaths;
 	CDeadStoreFlow				cDeadStore;
+	SLocalFlowUnit				sUnit;
 
 	if (!cGraph.Init(pcFunction, pcTokeniser) || cGraph.IsSkipped())
 	{
@@ -123,7 +124,10 @@ void CUnitInspections::CheckFunction(CCPPSyntaxFunctionDefinition* pcFunction, C
 		return;
 	}
 
-	cUninitialised.Init(&cGraph, pcTokeniser, pcPass, pcDest, "UninitialisedLocal", 1, true);
+	sUnit.pcTokeniser = pcTokeniser;
+	sUnit.pcPass = pcPass;
+	sUnit.pcDest = pcDest;
+	cUninitialised.Init(&cGraph, &sUnit, "UninitialisedLocal", 1, true);
 	if (cUninitialised.NumLocals() > 0)
 	{
 		cUninitialised.Solve();
@@ -132,7 +136,7 @@ void CUnitInspections::CheckFunction(CCPPSyntaxFunctionDefinition* pcFunction, C
 	cUninitialised.Kill();
 
 	cKillPaths.SetKillName(pcTokeniser->GetIdentifierID("Kill"), pasBodies);
-	cKillPaths.Init(&cGraph, pcTokeniser, pcPass, pcDest, "KillPaths", 3, true);
+	cKillPaths.Init(&cGraph, &sUnit, "KillPaths", 3, true);
 	if (cKillPaths.NumLocals() > 0)
 	{
 		cKillPaths.Solve();
@@ -140,7 +144,7 @@ void CUnitInspections::CheckFunction(CCPPSyntaxFunctionDefinition* pcFunction, C
 	}
 	cKillPaths.Kill();
 
-	cDeadStore.Init(&cGraph, pcTokeniser, pcPass, pcDest);
+	cDeadStore.Init(&cGraph, &sUnit);
 	if (cDeadStore.NumLocals() > 0)
 	{
 		cDeadStore.Solve();
@@ -162,7 +166,7 @@ void CUnitInspections::CheckFunction(CCPPSyntaxFunctionDefinition* pcFunction, C
 bool CUnitInspections::FindPlace(CCPPTokeniser* pcTokeniser, int iToken, CSourceFile** ppcFile, int32* piLine, int32* piColumn)
 {
 	SPreprocessedToken*	psSource;
-	SMacroExpansion*	psExpansion;
+	SPreprocessedToken	sUse;
 
 	if ((iToken < 0) || ((size)iToken >= pcTokeniser->NumTokens()))
 	{
@@ -173,20 +177,13 @@ bool CUnitInspections::FindPlace(CCPPTokeniser* pcTokeniser, int iToken, CSource
 	{
 		return false;
 	}
+	if ((psSource->iExpansion >= 0) && CCPPIndex::GetMacroUse(pcTokeniser, psSource, &sUse))
+	{
+		psSource = &sUse;
+	}
 	*ppcFile = psSource->pcFile;
 	*piLine = psSource->iLine;
 	*piColumn = psSource->iColumn;
-	if (psSource->iExpansion >= 0)
-	{
-		psExpansion = pcTokeniser->mpcSource->GetExpansion((size)psSource->iExpansion);
-		while (psExpansion->iParent >= 0)
-		{
-			psExpansion = pcTokeniser->mpcSource->GetExpansion((size)psExpansion->iParent);
-		}
-		*ppcFile = psExpansion->pcFile;
-		*piLine = psExpansion->iLine;
-		*piColumn = psExpansion->iColumn;
-	}
 	return *ppcFile != NULL;
 }
 

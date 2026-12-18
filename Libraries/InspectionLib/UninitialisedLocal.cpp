@@ -20,7 +20,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "CppCompilerLib/CppTokeniser.h"
 #include "CppCompilerLib/CPPSyntaxes.h"
-#include "CppCompilerLib/CPPSemanticPass.h"
 #include "UnitInspections.h"
 #include "UninitialisedLocal.h"
 
@@ -76,19 +75,13 @@ bool CUninitialisedLocalFlow::Keeps(CCPPSyntaxInitDeclarator* pcDeclarator, ELoc
 //////////////////////////////////////////////////////////////////////////
 void CUninitialisedLocalFlow::Read(int iLocal, CCPPSyntax* pcName, uint32* puiState, bool bReport)
 {
-	CChars	szMessage;
-
 	if (!Get(puiState, (size)iLocal))
 	{
 		return;
 	}
 	if (bReport)
 	{
-		szMessage.Init();
-		LocalName((size)iLocal, &szMessage);
-		szMessage.Append(" may be read before it is set: a path from its declaration reaches here with nothing assigning it.  Initialise it where it is declared, or set it on every path.");
-		Found(pcName->miFirstToken, szMessage.Text());
-		szMessage.Kill();
+		FoundLocal((size)iLocal, pcName->miFirstToken, "", " may be read before it is set: a path from its declaration reaches here with nothing assigning it.  Initialise it where it is declared, or set it on every path.");
 	}
 	Set(puiState, (size)iLocal, false);
 }

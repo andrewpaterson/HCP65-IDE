@@ -24,6 +24,10 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "LocalFlow.h"
 
 
+class CCPPSyntaxCallExpression;
+class CCPPSyntaxMemberExpression;
+
+
 //A Kill defined outside its class in a unit's tokens (Class<...>::Kill(...) {...}, a header's template's, whose body
 //isn't parsed), by its class's name, and whether its body is {} (CKillPathsFlow::FindKillBodies, once a unit).
 struct SKillBody
@@ -39,8 +43,8 @@ typedef CArrayTemplate<SKillBody>	CArrayKillBodies;
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A local object the house's way (a class with a member function Kill, its own or a base's that isn't a template's
 //parameter, its Init called) that a path leaves Init and not Killed at a
-//return or the end of the function; one Killed twice on a path; one used after its Kill (B3, AnalysisPlan.txt step
-//12).  A class whose Kill does nothing ({}: a rectangle's) isn't followed: leaving one Init loses nothing.  A member
+//return or the end of the function; one Killed twice on a path; one used after its Kill (one of the checks within a
+//function).  A class whose Kill does nothing ({}: a rectangle's) isn't followed: leaving one Init loses nothing.  A member
 //function whose name has Kill in it (CreateAndKill) Kills it; Read and Load (ReadString) Init one that
 //isn't Init, as they do in the house's classes.  An Init whose result is tested (if (!o.Init()) return false;) leaves
 //nothing to Kill on the way it failed, nor does such a Read.  A call through what o.Init() returns (sz.Init()->
@@ -77,6 +81,10 @@ protected:
 	int		StartCalled(CCPPSyntax* pcExpression, bool* pbRead);
 	int		ChainLocal(CCPPSyntax* pcExpression);
 	void	Killed(int iLocal, CCPPSyntax* pcNode, uint32* puiState, bool bReport);
+	void	SetBits(uint32* puiState, int iLocal, bool bLive, bool bKilled, bool bRead);
+	int		MemberLocal(CCPPSyntaxMemberExpression* pcMember);
+
+	static	CCPPSyntaxMemberExpression*	CalledMember(CCPPSyntaxCallExpression* pcCall);
 	bool	KillDoesNothing(CCPPSymbol* pcKill);
 
 	static	bool	EmptyBraces(CCPPTokeniser* pcTokeniser, int iToken, int iLast);

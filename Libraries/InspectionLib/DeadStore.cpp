@@ -20,7 +20,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "CppCompilerLib/CppTokeniser.h"
 #include "CppCompilerLib/CPPSyntaxes.h"
-#include "CppCompilerLib/CPPSemanticPass.h"
 #include "UnitInspections.h"
 #include "DeadStore.h"
 
@@ -97,14 +96,14 @@ void CDeadStore::Inspect(CAnalysis* pcAnalysis)
 // The function's scalar locals, backward, and which of them are aliased.
 //
 //////////////////////////////////////////////////////////////////////////
-void CDeadStoreFlow::Init(CFlowGraph* pcGraph, CCPPTokeniser* pcTokeniser, CCPPSemanticPass* pcPass, CCPPIndexUnit* pcDest)
+void CDeadStoreFlow::Init(CFlowGraph* pcGraph, SLocalFlowUnit* psUnit)
 {
 	size	i;
 
 	masSets.Init();
 	maiReads.Init();
 	maiEscaped.Init();
-	CLocalFlow::Init(pcGraph, pcTokeniser, pcPass, pcDest, "DeadStore", 1, true, true);
+	CLocalFlow::Init(pcGraph, psUnit, "DeadStore", 1, true, true);
 	for (i = 0; i < NumLocals(); i++)
 	{
 		maiEscaped.Add(0);
@@ -206,7 +205,6 @@ void CDeadStoreFlow::FindEscaped(CCPPSyntax* pcNode)
 void CDeadStoreFlow::Transfer(CCPPSyntax* pcElement, uint32* puiState, bool bReport)
 {
 	SDeadStoreSet*	psSet;
-	CChars			szMessage;
 	size			i;
 
 	masSets.ReInit();
@@ -218,12 +216,7 @@ void CDeadStoreFlow::Transfer(CCPPSyntax* pcElement, uint32* puiState, bool bRep
 		psSet = masSets.Get(i - 1);
 		if (bReport && psSet->pcValue && (psSet->pcNode == pcElement) && !Get(puiState, (size)psSet->iLocal) && (maiEscaped.GetValue((size)psSet->iLocal) == 0) && !IsLiteral(psSet->pcValue) && !ReadOutside(psSet->iLocal, psSet->pcValue))
 		{
-			szMessage.Init();
-			szMessage.Append("The value stored to ");
-			LocalName((size)psSet->iLocal, &szMessage);
-			szMessage.Append(" here is never read: every path from here sets it again or leaves the function first.  Remove the store, or use what it holds.");
-			Found(psSet->pcNode->miFirstToken, szMessage.Text());
-			szMessage.Kill();
+			FoundLocal((size)psSet->iLocal, psSet->pcNode->miFirstToken, "The value stored to ", " here is never read: every path from here sets it again or leaves the function first.  Remove the store, or use what it holds.");
 		}
 		Set(puiState, (size)psSet->iLocal, false);
 	}

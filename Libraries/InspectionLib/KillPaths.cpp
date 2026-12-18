@@ -21,8 +21,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CppTokeniser.h"
 #include "CppCompilerLib/CTIdentifier.h"
 #include "CppCompilerLib/CPPSyntaxes.h"
-#include "CppCompilerLib/CPPSemanticPass.h"
-#include "CppCompilerLib/CPP65Type.h"
 #include "CppCompilerLib/CPPScope.h"
 #include "UnitInspections.h"
 #include "KillPaths.h"
@@ -253,9 +251,7 @@ bool CKillPathsFlow::EmptyBraces(CCPPTokeniser* pcTokeniser, int iToken, int iLa
 //////////////////////////////////////////////////////////////////////////
 void CKillPathsFlow::HandedOn(int iLocal, uint32* puiState)
 {
-	Set(puiState, KILL_PATHS_LIVE(iLocal), false);
-	Set(puiState, KILL_PATHS_KILLED(iLocal), false);
-	Set(puiState, KILL_PATHS_READ(iLocal), false);
+	SetBits(puiState, iLocal, false, false, false);
 }
 
 
@@ -266,16 +262,52 @@ void CKillPathsFlow::HandedOn(int iLocal, uint32* puiState)
 //////////////////////////////////////////////////////////////////////////
 void CKillPathsFlow::Used(int iLocal, CCPPSyntax* pcNode, uint32* puiState, bool bReport)
 {
-	CChars	szMessage;
-
 	if (bReport && Get(puiState, KILL_PATHS_KILLED(iLocal)))
 	{
-		szMessage.Init();
-		LocalName((size)iLocal, &szMessage);
-		szMessage.Append(" is used after its Kill on a path to here.  Use it before the Kill, or Init it again first.");
-		Found(pcNode->miFirstToken, szMessage.Text());
-		szMessage.Kill();
+		FoundLocal((size)iLocal, pcNode->miFirstToken, "", " is used after its Kill on a path to here.  Use it before the Kill, or Init it again first.");
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A local's three bits: Init and not Killed, Killed, Init by a Read.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKillPathsFlow::SetBits(uint32* puiState, int iLocal, bool bLive, bool bKilled, bool bRead)
+{
+	Set(puiState, KILL_PATHS_LIVE(iLocal), bLive);
+	Set(puiState, KILL_PATHS_KILLED(iLocal), bKilled);
+	Set(puiState, KILL_PATHS_READ(iLocal), bRead);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The local o of o.member, -1 for another object (p->member among them).
+//
+//////////////////////////////////////////////////////////////////////////
+int CKillPathsFlow::MemberLocal(CCPPSyntaxMemberExpression* pcMember)
+{
+	return pcMember->mbArrow ? -1 : FindLocal(pcMember->mpcObject);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The member a call calls (o.F() or p->F()), NULL for another callee.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxMemberExpression* CKillPathsFlow::CalledMember(CCPPSyntaxCallExpression* pcCall)
+{
+	CCPPSyntax*	pcCallee;
+
+	pcCallee = CPPSkipParentheses(pcCall->mpcCallee);
+	if ((pcCallee == NULL) || (pcCallee->GetKind() != CPPS_MemberExpression))
+	{
+		return NULL;
+	}
+	return (CCPPSyntaxMemberExpression*)pcCallee;
 }
 
 
@@ -286,19 +318,11 @@ void CKillPathsFlow::Used(int iLocal, CCPPSyntax* pcNode, uint32* puiState, bool
 //////////////////////////////////////////////////////////////////////////
 void CKillPathsFlow::Killed(int iLocal, CCPPSyntax* pcNode, uint32* puiState, bool bReport)
 {
-	CChars	szMessage;
-
 	if (bReport && Get(puiState, KILL_PATHS_KILLED(iLocal)))
 	{
-		szMessage.Init();
-		LocalName((size)iLocal, &szMessage);
-		szMessage.Append(" may be Killed twice: a path reaches this Kill after another with no Init between.  Kill it once.");
-		Found(pcNode->miFirstToken, szMessage.Text());
-		szMessage.Kill();
+		FoundLocal((size)iLocal, pcNode->miFirstToken, "", " may be Killed twice: a path reaches this Kill after another with no Init between.  Kill it once.");
 	}
-	Set(puiState, KILL_PATHS_LIVE(iLocal), false);
-	Set(puiState, KILL_PATHS_KILLED(iLocal), true);
-	Set(puiState, KILL_PATHS_READ(iLocal), false);
+	SetBits(puiState, iLocal, false, true, false);
 }
 
 
@@ -319,11 +343,11 @@ bool CKillPathsFlow::MemberCall(CCPPSyntax* pcNode, uint32* puiState, bool bRepo
 	bool						bChain;
 
 	pcCall = (CCPPSyntaxCallExpression*)pcNode;
-	if ((pcCall->mpcCallee == NULL) || (pcCall->mpcCallee->WithoutParentheses()->GetKind() != CPPS_MemberExpression))
+	pcMember = CalledMember(pcCall);
+	if (pcMember == NULL)
 	{
 		return false;
 	}
-	pcMember = (CCPPSyntaxMemberExpression*)pcCall->mpcCallee->WithoutParentheses();
 	pcObject = CPPSkipParentheses(pcMember->mpcObject);
 	bChain = pcMember->mbArrow && pcObject && (pcObject->GetKind() == CPPS_CallExpression);
 	if (bChain)
@@ -332,7 +356,7 @@ bool CKillPathsFlow::MemberCall(CCPPSyntax* pcNode, uint32* puiState, bool bRepo
 	}
 	else
 	{
-		iLocal = pcMember->mbArrow ? -1 : FindLocal(pcMember->mpcObject);
+		iLocal = MemberLocal(pcMember);
 	}
 	if ((iLocal < 0) || (pcMember->mpcName == NULL))
 	{
@@ -351,15 +375,11 @@ bool CKillPathsFlow::MemberCall(CCPPSyntax* pcNode, uint32* puiState, bool bRepo
 	TokenText(pcMember->mpcName->miLastToken, &szName);
 	if (!bChain && szName.StartsWith("Init"))
 	{
-		Set(puiState, KILL_PATHS_LIVE(iLocal), true);
-		Set(puiState, KILL_PATHS_KILLED(iLocal), false);
-		Set(puiState, KILL_PATHS_READ(iLocal), false);
+		SetBits(puiState, iLocal, true, false, false);
 	}
 	else if (!bChain && (szName.StartsWith("Read") || szName.StartsWith("Load")) && !Get(puiState, KILL_PATHS_LIVE(iLocal)))
 	{
-		Set(puiState, KILL_PATHS_LIVE(iLocal), true);
-		Set(puiState, KILL_PATHS_KILLED(iLocal), false);
-		Set(puiState, KILL_PATHS_READ(iLocal), true);
+		SetBits(puiState, iLocal, true, false, true);
 	}
 	else if (szName.Contains("Kill"))
 	{
@@ -414,7 +434,6 @@ int CKillPathsFlow::ChainLocal(CCPPSyntax* pcExpression)
 //////////////////////////////////////////////////////////////////////////
 int CKillPathsFlow::StartCalled(CCPPSyntax* pcExpression, bool* pbRead)
 {
-	CCPPSyntaxCallExpression*	pcCall;
 	CCPPSyntaxMemberExpression*	pcMember;
 	CChars						szName;
 	int							iLocal;
@@ -424,13 +443,12 @@ int CKillPathsFlow::StartCalled(CCPPSyntax* pcExpression, bool* pbRead)
 	{
 		return -1;
 	}
-	pcCall = (CCPPSyntaxCallExpression*)pcExpression;
-	if ((pcCall->mpcCallee == NULL) || (pcCall->mpcCallee->WithoutParentheses()->GetKind() != CPPS_MemberExpression))
+	pcMember = CalledMember((CCPPSyntaxCallExpression*)pcExpression);
+	if (pcMember == NULL)
 	{
 		return -1;
 	}
-	pcMember = (CCPPSyntaxMemberExpression*)pcCall->mpcCallee->WithoutParentheses();
-	iLocal = pcMember->mbArrow ? -1 : FindLocal(pcMember->mpcObject);
+	iLocal = MemberLocal(pcMember);
 	if ((iLocal < 0) || (pcMember->mpcName == NULL))
 	{
 		return -1;
@@ -499,10 +517,9 @@ void CKillPathsFlow::Leaves(int iToken, const char* szWhere, uint32* puiState)
 	{
 		if (Get(puiState, KILL_PATHS_LIVE(i)))
 		{
-			szMessage.Init();
-			LocalName(i, &szMessage);
-			szMessage.Append(" is Init on a path to ")->Append(szWhere)->Append(" and isn't Killed: what it holds is lost.  Kill it first.");
-			Found(iToken, szMessage.Text());
+			szMessage.Init(" is Init on a path to ");
+			szMessage.Append(szWhere)->Append(" and isn't Killed: what it holds is lost.  Kill it first.");
+			FoundLocal(i, iToken, "", szMessage.Text());
 			szMessage.Kill();
 		}
 	}
@@ -558,7 +575,7 @@ void CKillPathsFlow::Walk(CCPPSyntax* pcNode, uint32* puiState, bool bReport)
 
 	case CPPS_MemberExpression:
 		pcMember = (CCPPSyntaxMemberExpression*)pcNode;
-		iLocal = pcMember->mbArrow ? -1 : FindLocal(pcMember->mpcObject);
+		iLocal = MemberLocal(pcMember);
 		if (iLocal >= 0)
 		{
 			Used(iLocal, pcNode, puiState, bReport);

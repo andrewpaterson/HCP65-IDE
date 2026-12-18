@@ -69,11 +69,11 @@ public:
 // each; its findings named szCheck go to pcDest.
 //
 //////////////////////////////////////////////////////////////////////////
-void CLocalFlow::Init(CFlowGraph* pcGraph, CCPPTokeniser* pcTokeniser, CCPPSemanticPass* pcPass, CCPPIndexUnit* pcDest, const char* szCheck, size uiBitsALocal, bool bMay, bool bBackward)
+void CLocalFlow::Init(CFlowGraph* pcGraph, SLocalFlowUnit* psUnit, const char* szCheck, size uiBitsALocal, bool bMay, bool bBackward)
 {
-	mpcTokeniser = pcTokeniser;
-	mpcPass = pcPass;
-	mpcDest = pcDest;
+	mpcTokeniser = psUnit->pcTokeniser;
+	mpcPass = psUnit->pcPass;
+	mpcDest = psUnit->pcDest;
 	mszCheck = szCheck;
 	mapcLocals.Init();
 	maiReported.Init();
@@ -261,19 +261,7 @@ CCPPSymbol* CLocalFlow::TypeSymbol(CCPPSyntax* pcType)
 	{
 		return NULL;
 	}
-	if (pcName == NULL)
-	{
-		return NULL;
-	}
-	if (pcName->mpcSymbol)
-	{
-		return pcName->mpcSymbol;
-	}
-	if (pcName->macpComponents.NumElements() > 0)
-	{
-		return ((CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(pcName->macpComponents.NumElements() - 1))->mpcSymbol;
-	}
-	return NULL;
+	return ComponentSymbol(pcName, true);
 }
 
 
@@ -297,6 +285,20 @@ CCPPSymbol* CLocalFlow::NameSymbol(CCPPSyntax* pcExpression)
 		return NULL;
 	}
 	pcName = ((CCPPSyntaxIdExpression*)pcExpression)->mpcName;
+	return ComponentSymbol(pcName, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The symbol the parser resolved a name to: its own, or its component's
+// (the last one's if bQualified, else only a name of one component's).
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CLocalFlow::ComponentSymbol(CCPPSyntaxName* pcName, bool bQualified)
+{
+	size	uiComponents;
+
 	if (pcName == NULL)
 	{
 		return NULL;
@@ -305,9 +307,10 @@ CCPPSymbol* CLocalFlow::NameSymbol(CCPPSyntax* pcExpression)
 	{
 		return pcName->mpcSymbol;
 	}
-	if (pcName->macpComponents.NumElements() == 1)
+	uiComponents = pcName->macpComponents.NumElements();
+	if ((uiComponents == 1) || (bQualified && (uiComponents > 0)))
 	{
-		return ((CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(0))->mpcSymbol;
+		return ((CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(uiComponents - 1))->mpcSymbol;
 	}
 	return NULL;
 }
@@ -476,6 +479,23 @@ void CLocalFlow::Found(int iToken, const char* szMessage)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A finding at iToken naming a local: szBefore, its name, szAfter.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLocalFlow::FoundLocal(size uiLocal, int iToken, const char* szBefore, const char* szAfter)
+{
+	CChars	szMessage;
+
+	szMessage.Init(szBefore);
+	LocalName(uiLocal, &szMessage);
+	szMessage.Append(szAfter);
+	Found(iToken, szMessage.Text());
+	szMessage.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The call's argument uiArgument is set by the function: its parameter
 // is a reference that isn't const, in the declaration the pass resolved
 // the call to.  A call it didn't resolve (through a pointer, in a
@@ -491,8 +511,7 @@ bool CLocalFlow::ArgumentSets(CCPPSyntax* pcCall, size uiArgument)
 	CCPPSyntaxParameter*		pcParameter;
 	CCPPSymbol*					pcClass;
 
-	pcCallee = ((CCPPSyntaxCallExpression*)pcCall)->mpcCallee;
-	pcCallee = pcCallee ? pcCallee->WithoutParentheses() : NULL;
+	pcCallee = CPPSkipParentheses(((CCPPSyntaxCallExpression*)pcCall)->mpcCallee);
 	pcName = NULL;
 	if (pcCallee && (pcCallee->GetKind() == CPPS_IdExpression))
 	{

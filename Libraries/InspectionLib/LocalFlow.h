@@ -29,6 +29,7 @@ class CCPPSemanticPass;
 class CCPPIndexUnit;
 class CCPPIndexedFiles;
 class CCPPSyntaxInitDeclarator;
+class CCPPSyntaxName;
 class CCPPSyntaxDeclSpecifiers;
 class CCPPSyntaxDeclarator;
 
@@ -41,6 +42,16 @@ enum ELocalFlowKind
 	LFK_Class,
 	LFK_Array,
 	LFK_Reference,
+};
+
+
+//The unit a function's flows are of: its tokens, its semantic pass (what its names resolved to) and the index's record
+//of it, which their findings go in (CUnitInspections::CheckFunction).
+struct SLocalFlowUnit
+{
+	CCPPTokeniser*		pcTokeniser;
+	CCPPSemanticPass*	pcPass;
+	CCPPIndexUnit*		pcDest;
 };
 
 
@@ -63,7 +74,7 @@ protected:
 	CArrayInt				maiReported;	//The tokens a finding was kept at.
 
 public:
-			void		Init(CFlowGraph* pcGraph, CCPPTokeniser* pcTokeniser, CCPPSemanticPass* pcPass, CCPPIndexUnit* pcDest, const char* szCheck, size uiBitsALocal, bool bMay, bool bBackward = false);
+			void		Init(CFlowGraph* pcGraph, SLocalFlowUnit* psUnit, const char* szCheck, size uiBitsALocal, bool bMay, bool bBackward = false);
 			void		Kill(void) override;
 			size		NumLocals(void);
 			void		Transfer(CCPPSyntax* pcElement, uint32* puiState, bool bReport) override;
@@ -78,10 +89,12 @@ protected:
 			void		LocalName(size uiLocal, CChars* pszDest);
 			void		TokenText(int iToken, CChars* pszDest);
 			void		Found(int iToken, const char* szMessage);
+			void		FoundLocal(size uiLocal, int iToken, const char* szBefore, const char* szAfter);
 			void		FindLocals(CCPPSyntax* pcBody);
 			bool		ArgumentSets(CCPPSyntax* pcCall, size uiArgument);
 
 	static	CCPPSymbol*		NameSymbol(CCPPSyntax* pcExpression);
+	static	CCPPSymbol*		ComponentSymbol(CCPPSyntaxName* pcName, bool bQualified);
 	static	CCPPSymbol*		TypeSymbol(CCPPSyntax* pcType);
 	static	ELocalFlowKind	DeclaredKind(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPSymbol** ppcClass, int iDepth);
 };
