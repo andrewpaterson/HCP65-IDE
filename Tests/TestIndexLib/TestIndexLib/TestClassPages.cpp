@@ -165,10 +165,11 @@ void TestClassPagesCallers(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What a class page's members inherit (DocsPlan.txt J8): each override's
+// What a class page's members inherit: each override's
 // functions above it, nearest first (CSquare::Area is virtual without
-// saying so, as CShape's is), the classes it derives from, and each of
-// those no description describes printed once, with its members.
+// saying so, as CShape's is), the classes it derives from, each of those
+// no description describes printed once, with its members, and each
+// everyday one (SInt32Vec2) named once with its group.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestClassPagesInherited(void)
@@ -212,12 +213,16 @@ void TestClassPagesInherited(void)
 	cFileUtil.AppendToPath(&szPage, "Circle.md");
 	aszPages.Add(szPage.Text());
 	szPage.Kill();
+	szPage.Init(&szRoot);
+	cFileUtil.AppendToPath(&szPage, "Corner.md");
+	aszPages.Add(szPage.Text());
+	szPage.Kill();
 	cPages.Init(&cRelations, NULL);
 	szErrors.Init();
-	AssertSize(1, cPages.Find(&aszPages, &szErrors));
+	AssertSize(2, cPages.Find(&aszPages, &szErrors));
 	AssertString("", szErrors.Text());
 	szPrinted.Init();
-	AssertSize(1, cPages.Print(szRoot.Text(), &szPrinted));
+	AssertSize(2, cPages.Print(szRoot.Text(), &szPrinted));
 	AssertString(
 		"page\tCircle.md\tcallers\tCCircle\tCircle.h\t7\n"
 		"comment\tCCircle\tA square that grows round.\n"
@@ -227,6 +232,10 @@ void TestClassPagesInherited(void)
 		"override\tCCircle\t13\tCShape\t9\n"
 		"member\tCCircle\tpublic\tfunction\tCircle.h\t14\tvoid Grow(void)\t0\n"
 		"ancestors\tCCircle\tCSquare\tCShape\n"
+		"page\tCorner.md\tcallers\tCCorner\tCorner.h\t7\n"
+		"comment\tCCorner\tA corner of a square, where two of its sides meet.\n"
+		"member\tCCorner\tpublic\tfield\tCorner.h\t10\tint miAngle\t-\n"
+		"ancestors\tCCorner\tSInt32Vec2\n"
 		"base\tCSquare\tCallers.h\t15\n"
 		"member\tCSquare\tpublic\tfunction\tCallers.h\t18\tint Area(void) override\t-\n"
 		"member\tCSquare\tpublic\tfunction\tCallers.h\t19\tint Twice(void)\t-\n"
@@ -234,7 +243,11 @@ void TestClassPagesInherited(void)
 		"member\tCShape\tpublic\tfunction\tCallers.h\t8\tvoid Init(void)\t-\n"
 		"member\tCShape\tpublic\tfunction\tCallers.h\t9\tvirtual int Area(void)\t-\n"
 		"member\tCShape\tpublic\tfunction\tCallers.h\t10\tint Sides(void)\t-\n"
-		"member\tCShape\tpublic\tfunction\tCallers.h\t11\tint Unused(void)\t-\n", szPrinted.Text());
+		"member\tCShape\tpublic\tfunction\tCallers.h\t11\tint Unused(void)\t-\n"
+		"base\tSInt32Vec2\tPoint.h\t5\n"
+		"member\tSInt32Vec2\tpublic\tfield\tPoint.h\t7\tint x\t-\n"
+		"member\tSInt32Vec2\tpublic\tfield\tPoint.h\t8\tint y\t-\n"
+		"everyday\tSInt32Vec2\tgeometric\n", szPrinted.Text());
 	szPrinted.Kill();
 	szErrors.Kill();
 	cPages.Kill();

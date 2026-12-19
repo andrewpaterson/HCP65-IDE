@@ -90,8 +90,8 @@ int32 FindMethodClass(CCPPIndex* pcIndex, int32 iFunction)
 // parameters it overrides, by their symbols' indices, added to paiDest,
 // nearest first.  An ancestor's function is overridden if it is virtual,
 // or if a class above it declares one of them virtual (so it is virtual
-// without saying so: CSquare::Area, between CShape's virtual Area and
-// CCircle's).
+// without saying so, as a function overriding a virtual one is when a
+// class below overrides it in turn).
 //
 //////////////////////////////////////////////////////////////////////////
 void GatherOverridden(CCPPIndex* pcIndex, int32 iFunction, CArrayInt* paiDest)

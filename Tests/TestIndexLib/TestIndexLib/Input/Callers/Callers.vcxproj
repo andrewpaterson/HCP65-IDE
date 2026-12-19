@@ -28,10 +28,13 @@
   <ItemGroup>
     <ClCompile Include="Callers.cpp" />
     <ClCompile Include="Circle.cpp" />
+    <ClCompile Include="Corner.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Callers.h" />
     <ClInclude Include="Circle.h" />
+    <ClInclude Include="Corner.h" />
+    <ClInclude Include="Point.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

@@ -147,7 +147,7 @@ void CUnusedEnumerator::Report(CAnalysis* pcAnalysis, SUnusedEnum* psEnum)
 	CChars				szKeys;
 
 	pcFirst = mpcIndex->GetSymbol((size)psEnum->aiUnused.GetValue(0));
-	psDeclaration = pcFirst->GetDeclaration() ? pcFirst->GetDeclaration() : pcFirst->GetDefinition();
+	psDeclaration = pcFirst->GetDeclarationOrDefinition();
 	szFileName = mpcIndex->GetFileName(psDeclaration->uiFile);
 	if (!pcAnalysis->IsAnalysedCode(szFileName))
 	{

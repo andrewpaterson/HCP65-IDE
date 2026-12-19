@@ -812,7 +812,7 @@ int32 CClassRelations::FindDeclaringFunction(SCPPIndexLocation* psLocation, int3
 	for (i = 0; i < paiFunctions->NumElements(); i++)
 	{
 		pcFunction = mpcIndex->GetSymbol(paiFunctions->GetValue(i));
-		psDeclaration = pcFunction->GetDeclaration() ? pcFunction->GetDeclaration() : pcFunction->GetDefinition();
+		psDeclaration = pcFunction->GetDeclarationOrDefinition();
 		if ((psDeclaration == NULL) || (psDeclaration->uiFile != psLocation->uiFile) || (psDeclaration->iLine > psLocation->iLine) ||
 			(psDeclaration->iLine <= iBestLine))
 		{

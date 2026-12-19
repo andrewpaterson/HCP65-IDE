@@ -540,7 +540,10 @@ ancestor's function of the same name and parameters that is virtual, or below on
 between `CShape`'s virtual `Area` and `CCircle`'s), so a member without a description of its own shows the one it
 overrides; each class has the classes it derives from, nearest first ([`CClassPages::PrintAncestors`]); and each of
 those no description describes is printed once, with its members, so a page lists what it inherits
-([`CClassPages::PrintBases`], its header read with [`CClassRelations::GetFileText`]).
+([`CClassPages::PrintBases`], its header read with [`CClassRelations::GetFileText`]).  Each of them that is an everyday
+class, by the class diagrams' rule ([`CClassRings::FindGroup`]: the object system, text, numbers, geometric types and
+collections), is named once with its group ([`CClassPages::PrintEveryday`]), and a page folds what it inherits from
+those into one line, below its members' details: a page is about what its own class does.
 
 ## Speed
 

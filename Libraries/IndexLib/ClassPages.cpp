@@ -234,6 +234,10 @@ void CClassPages::FindHelpers(size uiFirst)
 // described, once, and its members, for the members a page inherits (PrintBases):
 //   base <class> <header> <line>
 //   member ... as above, its callers -
+// Then each class they derive from that is an everyday class, once, by its
+// group (CClassRings::FindGroup), so a page can fold what it inherits from
+// it (PrintEveryday):
+//   everyday <class> <group>
 // Returns how many classes.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -243,12 +247,14 @@ size CClassPages::Print(const char* szRoot, CChars* pszDest)
 	SClassRelationClass*	psClass;
 	CArrayChars				aszComment;
 	CArrayInt				aiBases;
+	CArrayInt				aiEveryday;
 	CChars					szComment;
 	const char*				szLine;
 	size					i;
 	size					j;
 
 	aiBases.Init();
+	aiEveryday.Init();
 	for (i = 0; i < masClasses.NumElements(); i++)
 	{
 		psPage = masClasses.Get(i);
@@ -299,9 +305,11 @@ size CClassPages::Print(const char* szRoot, CChars* pszDest)
 		aszComment.Kill();
 		szComment.Kill();
 		PrintMembers(psPage->iClass, maszHeaders.GetText(psPage->uiPage), maszTexts.GetText(psPage->uiPage), true, szRoot, pszDest);
-		PrintAncestors(i, &aiBases, pszDest);
+		PrintAncestors(i, &aiBases, &aiEveryday, pszDest);
 	}
 	PrintBases(&aiBases, szRoot, pszDest);
+	PrintEveryday(&aiEveryday, pszDest);
+	aiEveryday.Kill();
 	aiBases.Kill();
 	return masClasses.NumElements();
 }
@@ -420,7 +428,7 @@ void CClassPages::PrintOverridden(const char* szKey, int32 iFunction, int32 iLin
 	for (i = 1; i < aiOverridden.NumElements(); i++)
 	{
 		pcOverridden = pcIndex->GetSymbol(aiOverridden.GetValue(i));
-		psLocation = pcOverridden->GetDeclaration() ? pcOverridden->GetDeclaration() : pcOverridden->GetDefinition();
+		psLocation = pcOverridden->GetDeclarationOrDefinition();
 		iClass = FindMethodClass(pcIndex, aiOverridden.GetValue(i));
 		if ((psLocation == NULL) || (iClass < 0))
 		{
@@ -443,10 +451,10 @@ void CClassPages::PrintOverridden(const char* szKey, int32 iFunction, int32 iLin
 // The "ancestors" line of the class (by its place in masClasses): every
 // class it derives from, nearest first.  Those no description describes
 // are added to paiBases (by their place in CClassRelations' classes), for
-// PrintBases.
+// PrintBases, and the everyday ones to paiEveryday, for PrintEveryday.
 //
 //////////////////////////////////////////////////////////////////////////
-void CClassPages::PrintAncestors(size uiClass, CArrayInt* paiBases, CChars* pszDest)
+void CClassPages::PrintAncestors(size uiClass, CArrayInt* paiBases, CArrayInt* paiEveryday, CChars* pszDest)
 {
 	CCPPIndex*			pcIndex;
 	CArrayInt			aiAncestors;
@@ -480,6 +488,10 @@ void CClassPages::PrintAncestors(size uiClass, CArrayInt* paiBases, CChars* pszD
 			if ((iBase >= 0) && (FindClass(szAncestor) < 0))
 			{
 				paiBases->AddIfUnique(iBase);
+			}
+			if ((iBase >= 0) && (GetGroup(iBase) != CRG_None))
+			{
+				paiEveryday->AddIfUnique(iBase);
 			}
 		}
 		pszDest->AppendNewLine();
@@ -519,6 +531,40 @@ void CClassPages::PrintBases(CArrayInt* paiBases, const char* szRoot, CChars* ps
 			PrintMembers(iBase, szHeader, szText, false, szRoot, pszDest);
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An "everyday" line for each class in paiEveryday (by its place in
+// CClassRelations' classes): its key and its everyday group.
+//
+//////////////////////////////////////////////////////////////////////////
+void CClassPages::PrintEveryday(CArrayInt* paiEveryday, CChars* pszDest)
+{
+	size	i;
+	int32	iClass;
+
+	for (i = 0; i < paiEveryday->NumElements(); i++)
+	{
+		iClass = paiEveryday->GetValue(i);
+		pszDest->Append("everyday\t");
+		AppendField(pszDest, mpcRelations->GetClassKey(iClass));
+		pszDest->Append(CClassRings::GetGroupName(GetGroup(iClass)));
+		pszDest->AppendNewLine();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A class's everyday group (CClassRings::FindGroup), by its place in
+// CClassRelations' classes.
+//
+//////////////////////////////////////////////////////////////////////////
+EClassRingGroup CClassPages::GetGroup(int32 iClass)
+{
+	return CClassRings::FindGroup(mpcRelations->GetClassKey(iClass), mpcRelations->GetClassFileName((size)iClass));
 }
 
 

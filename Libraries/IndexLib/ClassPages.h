@@ -77,8 +77,10 @@ protected:
 	void			FindHelpers(size uiFirst);
 	void			PrintMembers(int32 iClass, const char* szHeader, const char* szText, bool bDescribed, const char* szRoot, CChars* pszDest);
 	void			PrintOverridden(const char* szKey, int32 iFunction, int32 iLine, CChars* pszDest);
-	void			PrintAncestors(size uiClass, CArrayInt* paiBases, CChars* pszDest);
+	void			PrintAncestors(size uiClass, CArrayInt* paiBases, CArrayInt* paiEveryday, CChars* pszDest);
 	void			PrintBases(CArrayInt* paiBases, const char* szRoot, CChars* pszDest);
+	void			PrintEveryday(CArrayInt* paiEveryday, CChars* pszDest);
+	EClassRingGroup	GetGroup(int32 iClass);
 	void			ReadDeclaration(const char* szText, int32 iLine, CChars* pszDest);
 	void			LinkBoxes(CDiagram* pcDiagram, size uiCentre);
 	void			AppendLink(size uiClass, CChars* pszDest);

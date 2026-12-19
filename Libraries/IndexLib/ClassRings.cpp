@@ -1207,7 +1207,7 @@ void CClassRings::AddFunctionLabels(int32 iFrom, int32 iTo, EClassRelationKind e
 		pcFunction = mpcRelations->GetIndex()->GetSymbol(asMembers.Get(i)->iMember);
 		szName.Init();
 		AppendClassRelationMemberName(pcFunction->mszKey.Text(), &szName);
-		psDeclaration = pcFunction->GetDeclaration() ? pcFunction->GetDeclaration() : pcFunction->GetDefinition();
+		psDeclaration = pcFunction->GetDeclarationOrDefinition();
 		fPlace = psDeclaration ? (float64)(((int64)psDeclaration->uiFile << 32) | (uint32)psDeclaration->iLine) : 0;
 		uiName = aszNames.GetIndex(szName.Text());
 		if (uiName == ARRAY_ELEMENT_NOT_FOUND)
