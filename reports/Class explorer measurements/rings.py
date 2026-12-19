@@ -22,8 +22,9 @@ most others link to.
   shared       how many of the centre's ring 1 classes link to it
   specificity  shared, over how many classes it is linked to: linked to the centre's neighbours but few others
   adamic-adar  each ring 1 class linking to it counts 1 / log(its links): a link through a hub says less
-  importance   adamic-adar, each path weighted by its links' strengths, hubs and the everyday types counting less
-               (the everyday types only from a centre outside their group and folder)
+  importance   adamic-adar, each path weighted by its links' strengths and by how much of its ring 1 class's links
+               stay among the centre and its ring 1, hubs and the everyday types counting less (the everyday types
+               only from a centre outside their group and folder)
   folder       a control: 1 if it is in the centre's folder, else 0 (do the others only find the centre's folder?)
   random       the base: ring 2 in a random order (the mean of RANDOM_RUNS)
 and each pick is scored by co-change: whether a commit changed both the centre's files and the pick's (its header and
@@ -59,7 +60,8 @@ HANDCHECK = ['CSpriteMap', 'CImage', 'CTrueTypeFont', 'CGraphLayout', 'CRichFlow
              'CWorkspaceIndex', 'CIDECodeModel', 'CBuildWorkspace', 'CMarkdownDocument', 'CW65C816']
 HANDCHECK_BUDGET = 12
 NAME = re.compile(r'[A-Za-z_]\w*')
-# importance (the user, 2026-12-19): Adamic-Adar, each path weighted by its two links' strengths, a hub counting
+# importance (the user, 2026-12-19): Adamic-Adar, each path weighted by its two links' strengths and by its ring 1
+# class's share of links among the centre and its ring 1 (one living in the centre's world says more), a hub counting
 # HUB / its fan-in, and the everyday types (geometric, collections, text, the object system) counting DOWN, as a pick
 # and as a neighbour on the way to one, but only from a centre outside their group and their folder: browsing the
 # object system or the collections doesn't crush them.
@@ -88,9 +90,17 @@ class Graph:
         self.files = {}                                  # class -> its file, relative to the checkouts' folder
         self.out = collections.defaultdict(dict)         # class -> {class it links to: {kind: places}}
         self.into = collections.defaultdict(dict)        # class -> {class linking to it: {kind: places}}
+        self.found = {}                                  # (class, kinds) -> its neighbours
 
     def neighbours(self, name, kinds=None):
-        """Every class linked to name either way, by one of kinds (any if None)."""
+        """Every class linked to name either way, by one of kinds (any if None).  Kept: the graph doesn't change once
+        read."""
+        key = (name, None if kinds is None else frozenset(kinds))
+        if key not in self.found:
+            self.found[key] = frozenset(self.find_neighbours(name, kinds))
+        return self.found[key]
+
+    def find_neighbours(self, name, kinds):
         found = set()
         for links in (self.out.get(name, {}), self.into.get(name, {})):
             for other, by in links.items():
@@ -166,15 +176,19 @@ def counts_down(graph, centre, name, groups):
 
 def importance_paths(graph, centre, first, name, globals_):
     """Each ring 1 class by which name is reached from centre, with what it adds to name's importance (before name's
-    own scaling): 1 / log(its links), times its two links' strengths, HUB / its fan-in if a hub, DOWN if everyday."""
+    own scaling): 1 / log(its links), times its two links' strengths, its share of links among the centre and its
+    ring 1, HUB / its fan-in if a hub, DOWN if everyday."""
     groups = globals_.get('everyday', {})
+    world = first | {centre}
     paths = {}
     for via in graph.neighbours(name) & first:
+        links = graph.neighbours(via)
         fan_in = len(graph.into.get(via, {}))
         weight = STRENGTH_WEIGHTS[strength(graph, centre, via)] * STRENGTH_WEIGHTS[strength(graph, via, name)]
         weight *= min(1.0, HUB / fan_in) if fan_in else 1.0
+        weight *= len(links & world) / len(links)
         weight *= DOWN if counts_down(graph, centre, via, groups) else 1.0
-        paths[via] = weight / math.log(max(2, len(graph.neighbours(via))))
+        paths[via] = weight / math.log(max(2, len(links)))
     return paths
 
 
@@ -382,7 +396,8 @@ def handcheck_sheet(graph, globals_):
              'For each class: its ring 1 by its strongest link (strong: base, overrides, value, pointer, contains; '
              'uses: its member functions\' declarations; body: its member functions\' bodies only), then the best '
              f'{HANDCHECK_BUDGET} of its ring 2 by importance: Adamic-Adar, each path weighted by its two links\' '
-             f'strengths ({", ".join(f"{k} {v}" for k, v in STRENGTH_WEIGHTS.items())}), a hub ({HUB} or more classes '
+             f'strengths ({", ".join(f"{k} {v}" for k, v in STRENGTH_WEIGHTS.items())}) and by its ring 1 class\'s '
+             'share of links among the centre and its ring 1, a hub ({HUB} or more classes '
              f'link to it) counting {HUB} / its fan-in, and the everyday types (the object system, CChars, geometric types, '
              f'collections) counting {DOWN}, as a pick and on the way to one, unless the class is in their group or '
              'their folder.  Mark the ring 2 classes you would want to see '

@@ -45,6 +45,13 @@ Rulings (the user, 2026-12-18)
   object system too (CConstructable, CBaseObject, CKillable, CEmbeddedObject, CObject, CUnknown, CObjectReader,
   CObjectWriter, CPointer, Ptr), but browsing or documenting it mustn't crush it: an everyday class counts down only
   from a centre outside its group (objects, text, geometric, collections) and its folder.
+  The user, 2026-12-19, at CImage's hand check: rectangles are important to images, so CInt32Rect isn't counted down
+  from CImage (its folder, SupportLib, already sees to that): it pushed only CTextAreaLayout off the 12.  And each
+  path is also weighted by its ring 1 class's share of links among the centre and its ring 1, so one living in the
+  centre's world (CPixelOpacityMask, for CImage) says more than one mostly elsewhere (CSceneFileSave): CImage's image
+  classes came into its 12 (CPixelOpacityBase 15th to 3rd, CImageSourceWithCelSources 16th to 5th) and CMeshEditor,
+  CMaterial and CWindowTheme left; co-change scored it level (below, 0d).  The links to a class say less than the
+  links out from it, so importance stays a best estimate.
 
 
 0. Measurements
@@ -103,7 +110,8 @@ Rulings (the user, 2026-12-18)
       what made each.  By co-change it beats every measure, the folder control too (every kind of link, k = 3 to 12:
       35.3-26.7% against Adamic-Adar's 26.4-22.1% and the folder's 27.8-23.5%; outside the centre's folder 5.7-3.7%
       against 4.0-2.9%).  Counting the everyday types down only from outside their group and folder raised it from
-      31.8-25.1%.
+      31.8-25.1%.  Weighting each path by its ring 1 class's share of links among the centre and its ring 1 (Rulings,
+      CImage) scored level: 35.7-26.9% (every kind), 5.7-3.8% outside the centre's folder.
   0e: The numbers written up here; the user chooses the measure and ring 2's budget.
 
 1. One step out

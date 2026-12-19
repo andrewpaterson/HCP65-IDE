@@ -110,16 +110,17 @@ class TestRings(unittest.TestCase):
         first, second = rings.rings(self.graph, 'CCel')
         globals_ = {'everyday': rings.everyday(self.graph)}
         paths = rings.importance_paths(self.graph, 'CCel', first, 'CFont', globals_)
-        self.assertAlmostEqual(1 / math.log(5), paths['CMap'])            # strong both ways: CMap holds the cel,
-        self.assertAlmostEqual(0.5 / math.log(3), paths['CImage'])        # and the font overrides it; it uses CImage
+        # Each times its ring 1 class's share of links among the centre and its ring 1 (CCel's: CMap, CImage).
+        self.assertAlmostEqual(2 / 5 / math.log(5), paths['CMap'])        # strong both ways: CMap holds the cel,
+        self.assertAlmostEqual(2 / 3 * 0.5 / math.log(3), paths['CImage'])    # and the font overrides it; it uses
         self.assertAlmostEqual(sum(paths.values()), rings.importance(self.graph, 'CCel', first, 'CFont', globals_))
         first, second = rings.rings(self.graph, 'CImage')
-        self.assertAlmostEqual(0.1 * (1 / math.log(5) + 0.5 / math.log(4)),
+        self.assertAlmostEqual(0.1 * (3 / 5 / math.log(5) + 2 / 4 * 0.5 / math.log(4)),
                                rings.importance(self.graph, 'CImage', first, 'CChars', globals_))   # everyday, x0.1
         paths = rings.importance_paths(self.graph, 'CImage', first, 'CChars', {'everyday': {'CFont': 'collections',
                                                                                          'CMap': 'collections'}})
-        self.assertAlmostEqual(0.1 * 0.5 / math.log(4), paths['CFont'])   # an everyday class on the way, x0.1,
-        self.assertAlmostEqual(1 / math.log(5), paths['CMap'])            # but not one in the centre's folder
+        self.assertAlmostEqual(0.1 * 2 / 4 * 0.5 / math.log(4), paths['CFont'])   # an everyday class on the way,
+        self.assertAlmostEqual(3 / 5 / math.log(5), paths['CMap'])        # x0.1, but not one in the centre's folder
 
     def test_importance_hubs(self):
         first, second = rings.rings(self.graph, 'CCel')
@@ -129,8 +130,21 @@ class TestRings(unittest.TestCase):
             paths = rings.importance_paths(self.graph, 'CCel', first, 'CFont', {})
         finally:
             rings.HUB = hub
-        self.assertAlmostEqual(2 / 3 * 0.5 / math.log(3), paths['CImage'])
-        self.assertAlmostEqual(1 / math.log(5), paths['CMap'])            # CMap, linked to by 1, isn't
+        self.assertAlmostEqual(2 / 3 * 2 / 3 * 0.5 / math.log(3), paths['CImage'])
+        self.assertAlmostEqual(2 / 5 / math.log(5), paths['CMap'])        # CMap, linked to by 1, isn't
+
+    def test_importance_world(self):
+        # A ring 1 class linked mostly outside the centre's world counts less: five more classes beside CMap take its
+        # share among CCel and its ring 1 from 2 / 5 to 2 / 10.
+        relations = RELATIONS + ['link\tCMap\tCOther{}\tvalue\t1\n'.format(i) for i in range(5)] + \
+            ['class\tCOther{}\tElse/Other.h\t5\t0\n'.format(i) for i in range(5)]
+        graph = rings.read_relations(relations)
+        first, second = rings.rings(graph, 'CCel')
+        self.assertAlmostEqual(2 / 10 / math.log(10), rings.importance_paths(graph, 'CCel', first, 'CFont', {})['CMap'])
+
+    def test_neighbours_kept(self):
+        self.assertIs(self.graph.neighbours('CMap'), self.graph.neighbours('CMap'))
+        self.assertEqual({'CImage', 'CChars'}, self.graph.neighbours('CMap', {'value'}))
 
     def test_pick_ties_by_name(self):
         self.assertEqual(['A', 'B'], rings.pick({'C': 1, 'B': 2, 'A': 2}, 2))
