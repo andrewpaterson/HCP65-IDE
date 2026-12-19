@@ -136,7 +136,6 @@ public:
 	static const char*		GetGroupName(EClassRingGroup eGroup);
 
 protected:
-	void			AddUnique(CArrayInt* paiDest, int32 iClass);
 	int32			Mark(CArrayInt* paiClasses);
 	size			CountMarked(CArrayInt* paiClasses);
 	CArrayInt*		GetLinks(int32 iCentre, EClassRingSide eSide);

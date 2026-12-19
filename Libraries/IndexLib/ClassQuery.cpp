@@ -19,6 +19,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/TextNavigation.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CPPIndex.h"
@@ -665,11 +666,7 @@ void ReadClassQueryFieldType(const char* szText, size uiLine, int32 iColumn, CCh
 		if ((szText[i] == ',') || (szText[i] == '\n') || (szText[i] == '\0'))
 		{
 			//The first declarator's name goes, and what is after it.
-			uiEnd = i;
-			while ((uiEnd > uiAt) && ((szText[uiEnd - 1] == ' ') || (szText[uiEnd - 1] == '\t')))
-			{
-				uiEnd--;
-			}
+			uiEnd = SkipBlanksBack(szText, i, uiAt);
 			while ((uiEnd > uiAt) && IsAsciiNameCharacter(szText[uiEnd - 1]))
 			{
 				uiEnd--;
@@ -680,7 +677,7 @@ void ReadClassQueryFieldType(const char* szText, size uiLine, int32 iColumn, CCh
 	bBlank = false;
 	for (i = uiAt; i < uiEnd; i++)
 	{
-		if ((szText[i] == ' ') || (szText[i] == '\t'))
+		if (CTextNavigation::IsSpaceOrTab(szText[i]))
 		{
 			bBlank = true;
 		}

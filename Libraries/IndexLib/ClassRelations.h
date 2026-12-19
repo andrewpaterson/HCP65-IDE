@@ -130,7 +130,7 @@ public:
 	SClassRelation*	GetRelation(size uiIndex);
 	int32			FindRelation(int32 iFrom, int32 iTo, EClassRelationKind eKind);
 	int32			GetCount(int32 iFrom, int32 iTo, EClassRelationKind eKind);
-	size			GetMembers(int32 iRelation, CArrayClassRelationMembers* pasDest);
+	void			GetMembers(int32 iRelation, CArrayClassRelationMembers* pasDest);
 	size			GetFields(int32 iClass, CArrayInt* paiDest);
 	bool			ReadFieldType(int32 iField, CChars* pszDest);
 	CCPPIndex*		GetIndex(void);

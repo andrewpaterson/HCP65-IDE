@@ -138,6 +138,7 @@ void TestClassRingsGroups(void)
 // everyday ancestor in a folder of its own, gets its own box; CChars and
 // SInt32Vec2 are listed; CPalette is held by value; CCel by two
 // pointers; CDrawer named only in Paint's body.  Ring 2 is CFrame and
+//noinspection StaleCommentName: the test's input declares it, which the analysed solutions don't build.
 // CPixels (in a file of their own, linked to two ring 1 classes each, a
 // tie broken by key), each by the ring 1 class adding most.  In: the
 // classes holding and using it (CSpriteMap's fields by value first, a

@@ -973,6 +973,7 @@ int64 CClassRelations::GetRelationKey(int32 iFrom, int32 iTo, int iKind)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the others kill arrays of other types (each its elements, then itself); one for all would be a BaseLib template.
 void CClassRelations::KillLines(CArrayClassRelationLines* paaiLines)
 {
 	size	i;
@@ -1048,24 +1049,23 @@ int32 CClassRelations::GetCount(int32 iFrom, int32 iTo, EClassRelationKind eKind
 //
 // The members making a link (Run finished), added to pasDest by their
 // symbols: the fields holding the other class, the member functions
-// naming it or overriding its virtual functions.  How many were added.
+// naming it or overriding its virtual functions.
 //
 //////////////////////////////////////////////////////////////////////////
-size CClassRelations::GetMembers(int32 iRelation, CArrayClassRelationMembers* pasDest)
+void CClassRelations::GetMembers(int32 iRelation, CArrayClassRelationMembers* pasDest)
 {
 	size	i;
 	size	uiEnd;
 
 	if ((iRelation < 0) || ((size)iRelation + 1 >= maiMemberStarts.NumElements()))
 	{
-		return 0;
+		return;
 	}
 	uiEnd = (size)maiMemberStarts.GetValue(iRelation + 1);
 	for (i = (size)maiMemberStarts.GetValue(iRelation); i < uiEnd; i++)
 	{
 		*pasDest->Add() = *masMembers.Get(i);
 	}
-	return uiEnd - (size)maiMemberStarts.GetValue(iRelation);
 }
 
 

@@ -40,7 +40,7 @@ static const char*	gaszClassRingObjects[] = { "CConstructable", "CBaseObject", "
 static const char*	gaszClassRingText[] = { "CChars", NULL };
 static const char*	gaszClassRingNumbers[] = { "SFixed", NULL };
 
-//The geometric types: S, an optional number type, then a shape (SInt32Vec2, SFloat3x3, SBounds), and these.
+//The geometric types: S, an optional number type, then a shape (SInt32Vec2 is S, Int32 and Vec2), and these.
 static const char*	gaszClassRingGeometricNumbers[] = { "", "Int16", "Int32", "Int64", "Int", "UInt32", "Size", "Float32", "Float64", "Double", "Float", NULL };
 static const char*	gaszClassRingGeometricShapes[] = { "Vec2", "Vec3", "Vec4", "3x3", "3x4", "4x3", "4x4", "Symmetric3x3", "Bounds", "Box", "Plane", "Ray", "RayHit",
 													   "Sphere", "Triangle", NULL };
@@ -100,21 +100,12 @@ static int CompareClassRingRanks(const void* pvLeft, const void* pvRight)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a name is one of a table's.
+// A line of a box's notes: small text.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsClassRingNameIn(const char* szName, const char** paszNames)
+static void AddClassRingNote(CDiagram* pcDest, size uiBox, const char* szText)
 {
-	size	i;
-
-	for (i = 0; paszNames[i] != NULL; i++)
-	{
-		if (StringCompare(szName, paszNames[i]) == 0)
-		{
-			return true;
-		}
-	}
-	return false;
+	pcDest->AddText(uiBox, szText, DF_TextSmall, DTK_Note);
 }
 
 
@@ -259,6 +250,7 @@ int32 CClassRings::Mark(CArrayInt* paiClasses)
 // How many of the classes have the last mark.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: FeatureEnvy counts another array's members against its own marks; one for both would be a BaseLib template.
 size CClassRings::CountMarked(CArrayInt* paiClasses)
 {
 	size	i;
@@ -273,19 +265,6 @@ size CClassRings::CountMarked(CArrayInt* paiClasses)
 		}
 	}
 	return uiCount;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CClassRings::AddUnique(CArrayInt* paiDest, int32 iClass)
-{
-	if (paiDest->Find(iClass) == ARRAY_ELEMENT_NOT_FOUND)
-	{
-		paiDest->Add(iClass);
-	}
 }
 
 
@@ -317,6 +296,7 @@ EClassRingStrength CClassRings::GetStrength(int32 iFrom, int32 iTo)
 {
 	uint32	uiKinds;
 
+	//noinspection SwappedArguments: either way round, the links back too.
 	uiKinds = GetLinkKinds(iFrom, iTo) | GetLinkKinds(iTo, iFrom);
 	if (uiKinds & CLASS_RING_STRONG_KINDS)
 	{
@@ -650,7 +630,7 @@ void CClassRings::ChooseOuter(int32 iCentre, EClassRingSide eSide, size uiBudget
 	for (i = 0; i < aiFirst.NumElements(); i++)
 	{
 		iVia = aiFirst.GetValue(i);
-		paiOnward = (eSide == CRS_Out) ? maaiOut.Get(iVia) : maaiIn.Get(iVia);
+		paiOnward = GetLinks(iVia, eSide);
 		for (j = 0; j < paiOnward->NumElements(); j++)
 		{
 			iClass = paiOnward->GetValue(j);
@@ -980,7 +960,7 @@ void CClassRings::AddFoldedFields(CDiagram* pcDest, size uiBox, CArrayChars* pas
 	{
 		szText.Append(", ...");
 	}
-	pcDest->AddText(uiBox, szText.Text(), DF_TextSmall, DTK_Note);
+	AddClassRingNote(pcDest, uiBox, szText.Text());
 	szText.Kill();
 	asRanks.Kill();
 	aiCounts.Kill();
@@ -1007,7 +987,7 @@ void CClassRings::AddSideNotes(CDiagram* pcDest, CDiagramFonts* pcFonts, size ui
 
 	if (paiCommon->NumElements() > 0)
 	{
-		pcDest->AddText(uiBox, (eSide == CRS_Out) ? "also uses:" : "also used by:", DF_TextSmall, DTK_Note);
+		AddClassRingNote(pcDest, uiBox, (eSide == CRS_Out) ? "also uses:" : "also used by:");
 		szRow.Init();
 		for (i = 0; i < paiCommon->NumElements(); i++)
 		{
@@ -1019,7 +999,7 @@ void CClassRings::AddSideNotes(CDiagram* pcDest, CDiagramFonts* pcFonts, size ui
 			if (!szRow.Empty() && bWider)
 			{
 				szRow.Append(',');
-				pcDest->AddText(uiBox, szRow.Text(), DF_TextSmall, DTK_Note);
+				AddClassRingNote(pcDest, uiBox, szRow.Text());
 				szRow.ReInit();
 			}
 			else if (!szRow.Empty())
@@ -1028,7 +1008,7 @@ void CClassRings::AddSideNotes(CDiagram* pcDest, CDiagramFonts* pcFonts, size ui
 			}
 			szRow.Append(szKey);
 		}
-		pcDest->AddText(uiBox, szRow.Text(), DF_TextSmall, DTK_Note);
+		AddClassRingNote(pcDest, uiBox, szRow.Text());
 		szRow.Kill();
 	}
 	if (paiHidden->NumElements() > 0)
@@ -1046,7 +1026,7 @@ void CClassRings::AddSideNotes(CDiagram* pcDest, CDiagramFonts* pcFonts, size ui
 		szRow.Append((eSide == CRS_Out) ? " more used: " : " more users: ");
 		szRow.Append(auiCounts[CRST_Strong])->Append(" strong, ")->Append(auiCounts[CRST_Uses])->Append(" uses, ");
 		szRow.Append(auiCounts[CRST_Body])->Append(" body");
-		pcDest->AddText(uiBox, szRow.Text(), DF_TextSmall, DTK_Note);
+		AddClassRingNote(pcDest, uiBox, szRow.Text());
 		szRow.Kill();
 	}
 }
@@ -1299,15 +1279,15 @@ void CClassRings::AddKey(CDiagram* pcDest)
 //////////////////////////////////////////////////////////////////////////
 EClassRingGroup CClassRings::FindGroup(const char* szName, const char* szFile)
 {
-	if (IsClassRingNameIn(szName, gaszClassRingObjects))
+	if (IsStringInList(szName, gaszClassRingObjects))
 	{
 		return CRG_Objects;
 	}
-	if (IsClassRingNameIn(szName, gaszClassRingText))
+	if (IsStringInList(szName, gaszClassRingText))
 	{
 		return CRG_Text;
 	}
-	if (IsClassRingNameIn(szName, gaszClassRingNumbers))
+	if (IsStringInList(szName, gaszClassRingNumbers))
 	{
 		return CRG_Numbers;
 	}
@@ -1331,7 +1311,7 @@ bool CClassRings::IsGeometricName(const char* szName)
 	size	i;
 	size	uiLength;
 
-	if (IsClassRingNameIn(szName, gaszClassRingGeometric))
+	if (IsStringInList(szName, gaszClassRingGeometric))
 	{
 		return true;
 	}
@@ -1342,7 +1322,7 @@ bool CClassRings::IsGeometricName(const char* szName)
 	for (i = 0; gaszClassRingGeometricNumbers[i] != NULL; i++)
 	{
 		uiLength = StrLen(gaszClassRingGeometricNumbers[i]);
-		if ((memcmp(&szName[1], gaszClassRingGeometricNumbers[i], uiLength) == 0) && IsClassRingNameIn(&szName[1 + uiLength], gaszClassRingGeometricShapes))
+		if ((memcmp(&szName[1], gaszClassRingGeometricNumbers[i], uiLength) == 0) && IsStringInList(&szName[1 + uiLength], gaszClassRingGeometricShapes))
 		{
 			return true;
 		}
