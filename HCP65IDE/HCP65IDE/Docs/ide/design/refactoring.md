@@ -118,8 +118,9 @@ the workspace), and nothing changes if one check fails.  The files edited are sa
 A type's files are found by one rule ([`CIDEFileRename::FindClassFiles`]): its name without the one letter prefix
 is the stem (`CPreprocessor`: `Preprocessor`), and its files are `Stem.h`, `.hpp`, `.inl`, `.cpp` and `.c`, and the
 house style's platform parts `Stem_Anything.cpp`, in the directory of the file that declares it, in the workspace's
-projects, the index having it declared in one of them.  A file that only shares the name is never taken.  Rename
-File offers the same files as a file's related files.  The new stem is the new name without the same prefix
+projects, the index having it declared in one of them.  A file that only shares the name is never taken.  A header's
+description, `Stem.md` beside `Stem.h` (the website makes its classes' pages from it), is one of them too, so it
+keeps its header's name.  Rename File offers the same files as a file's related files.  The new stem is the new name without the same prefix
 ([`CCPPPreprocessor`]: `CPPPreprocessor_Linux.cpp`).
 
 **Macros.**  Rename refuses a macro with no `#define` (the configuration's or the compiler's: to

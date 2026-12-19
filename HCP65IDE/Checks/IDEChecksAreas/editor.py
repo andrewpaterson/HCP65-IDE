@@ -42,6 +42,23 @@ def MakeDocsParametersCopy():
 	return asCopy
 
 
+def MakeDocsDescriptionCopy():
+	#A copy of Input/Docs (MakeDocsCopy) with Shapes.md beside Shapes.h, CShape's description (HCP65/Website/DocsPlan.txt
+	#J1), an item of the project.
+	asCopy = MakeDocsCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	with open(os.path.join(szFolder, 'Shapes.md'), 'w', newline='') as cFile:
+		cFile.write('## [`CShape`]\n\nA shape.\n')
+	szProject = os.path.join(szFolder, 'Docs.vcxproj')
+	with open(szProject, 'rb') as cFile:
+		abProject = cFile.read()
+	abItem = b'    <None Include="Docs\\index.md" />\r\n'
+	assert abProject.count(abItem) == 1
+	with open(szProject, 'wb') as cFile:
+		cFile.write(abProject.replace(abItem, b'    <None Include="Shapes.md" />\r\n' + abItem))
+	return asCopy
+
+
 def MakeDocsPreviewCopy(szUser):
 	#A copy of Input/Docs (MakeDocsCopy) whose workspace's per-user file begins with szUser, between its root's tags,
 	#with {folder} for the copy's folder.
@@ -334,6 +351,13 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Docs/shapes.md', 'DEBUG': 'edit:renamefile:figures.md,printdiskfile:Docs/index.md'}),
 		[r'^Status: Renamed shapes\.md to figures\.md: 0 #includes, 1 link in 1 file, 1 project\.$', r'^See \[the shapes\]\(figures\.md#making\)\.$'],
 		[r'shapes\.md#making']),
+	('docs-rename-file-description', dict(MakeDocsDescriptionCopy(), **{
+		#Rename File on a header with its related files takes its description with it (Shapes.md beside Shapes.h:
+		#HCP65/Website/DocsPlan.txt J5): on the disk and in the project.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'DEBUG': 'edit:renamefilerelated:Figures.h,printprojectfiles,printdiskfile:Figures.md'}),
+		[r'^Status: Renamed Shapes\.h to Figures\.h and 2 more files: ', r'^Project files: .*Figures\.cpp .*Figures\.h .*Figures\.md',
+		 r'^## \[`CShape`\]$'],
+		[r'Project files:.* Shapes\.(h|md|cpp)', r'Rename stopped', r"Can't rename"]),
 	('docs-problems', dict(MakeDocsCopy(), **{
 		#A page's problems are what the website's build would say: a reference that names nothing is an error, a plain
 		#code span naming a class a warning.

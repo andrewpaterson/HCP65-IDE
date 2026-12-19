@@ -92,6 +92,31 @@ static bool ContainsIDEProject(CArrayInt* paiProjects, size uiProject);
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether szFileName is a header's description: Name.md beside a Name.h,
+// which the website makes its classes' pages from.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsIDEHeaderDescription(const char* szFileName)
+{
+	CFileUtil	cFileUtil;
+	CChars		szHeader;
+	bool		bDescription;
+
+	if (!cFileUtil.IsExtension(szFileName, "md"))
+	{
+		return false;
+	}
+	szHeader.Init(szFileName);
+	cFileUtil.RemoveExtension(&szHeader);
+	szHeader.Append(".h");
+	bDescription = cFileUtil.Exists(szHeader.Text());
+	szHeader.Kill();
+	return bDescription;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The length of a file name's stem: up to its first '.'.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -156,7 +181,8 @@ void CIDEFileRename::Free(void)
 // directory, whose stem is its stem, or its stem and an _ part: the
 // files renamed with it (Preprocessor.h's are Preprocessor.cpp,
 // Preprocessor_Linux.cpp and Preprocessor_Windows.cpp, not
-// PreprocessorHeaderCache.cpp).  Not szFileName.
+// PreprocessorHeaderCache.cpp).  The header's description (Name.md
+// beside Name.h) is one too.  Not szFileName.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFileRename::FindRelatedFiles(const char* szFileName, CArrayChars* paszDest)
@@ -183,7 +209,7 @@ void CIDEFileRename::FindRelatedFiles(const char* szFileName, CArrayChars* paszD
 	{
 		szOther = pcModel->GetProjectFile(i);
 		eType = FindSourceFileKind(szOther);
-		if ((eType == SFK_Other) || (StringInsensitiveCompare(szOther, szFileName) == 0))
+		if (((eType == SFK_Other) && !IsIDEHeaderDescription(szOther)) || (StringInsensitiveCompare(szOther, szFileName) == 0))
 		{
 			continue;
 		}
