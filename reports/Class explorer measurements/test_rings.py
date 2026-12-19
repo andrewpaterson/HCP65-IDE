@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests rings.py's rules on a small graph: python3 test_rings.py"""
+import math
 import os
 import sys
 import unittest
@@ -80,6 +81,38 @@ class TestRings(unittest.TestCase):
         self.assertEqual(['CFont'], rings.pick(scores['files'], 1))
         self.assertGreater(scores['adamic-adar']['CFont'], scores['adamic-adar']['CChars'])
         self.assertAlmostEqual(1.0, sum(rings.pagerank(self.graph).values()))
+
+    def test_everyday(self):
+        self.assertEqual({'CChars'}, rings.everyday(self.graph))
+        graph = rings.read_relations(['class\tSInt32Vec2\tCommonLibraries/Libraries/BaseLib/Int32Vec2.h\t5\t0\n',
+                                      'class\tCArrayInt\tCommonLibraries/Libraries/BaseLib/ArrayInt.h\t5\t0\n',
+                                      'class\tCLineSegment\tCommonLibraries/Libraries/SupportLib/LineSegment.h\t5\t0\n',
+                                      'class\tCArrayInt\tLogiCim/ArrayInt.h\t5\t0\n'])
+        self.assertEqual({'SInt32Vec2'}, rings.everyday(graph))    # the last CArrayInt isn't BaseLib's
+
+    def test_importance(self):
+        first, second = rings.rings(self.graph, 'CCel')
+        globals_ = {'everyday': rings.everyday(self.graph)}
+        paths = rings.importance_paths(self.graph, 'CCel', first, 'CFont', globals_)
+        self.assertAlmostEqual(1 / math.log(5), paths['CMap'])            # strong both ways: CMap holds the cel,
+        self.assertAlmostEqual(0.5 / math.log(3), paths['CImage'])        # and the font overrides it; it uses CImage
+        self.assertAlmostEqual(sum(paths.values()), rings.importance(self.graph, 'CCel', first, 'CFont', globals_))
+        first, second = rings.rings(self.graph, 'CImage')
+        self.assertAlmostEqual(0.1 * (1 / math.log(5) + 0.5 / math.log(4)),
+                               rings.importance(self.graph, 'CImage', first, 'CChars', globals_))   # everyday, x0.1
+        paths = rings.importance_paths(self.graph, 'CImage', first, 'CChars', {'everyday': {'CMap'}})
+        self.assertAlmostEqual(0.1 / math.log(5), paths['CMap'])          # an everyday class on the way, x0.1
+
+    def test_importance_hubs(self):
+        first, second = rings.rings(self.graph, 'CCel')
+        hub = rings.HUB
+        rings.HUB = 2                                                     # CImage, linked to by 3, is a hub
+        try:
+            paths = rings.importance_paths(self.graph, 'CCel', first, 'CFont', {})
+        finally:
+            rings.HUB = hub
+        self.assertAlmostEqual(2 / 3 * 0.5 / math.log(3), paths['CImage'])
+        self.assertAlmostEqual(1 / math.log(5), paths['CMap'])            # CMap, linked to by 1, isn't
 
     def test_pick_ties_by_name(self):
         self.assertEqual(['A', 'B'], rings.pick({'C': 1, 'B': 2, 'A': 2}, 2))

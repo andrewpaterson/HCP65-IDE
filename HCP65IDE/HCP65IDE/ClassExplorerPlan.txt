@@ -37,6 +37,11 @@ Rulings (the user, 2026-12-18)
   The user, 2026-12-19: a link's kind is its strength (strong: what a class is and holds; uses; body, the
   weakest), and a weak link counts less, not nothing.  Method calls stay out of ring 1: a class is linked to what it
   names itself, so a call through a field (psSprite->sPosition.Init) leaves the field's class in ring 2.
+  The user, 2026-12-19, at the hand check: importance is Adamic-Adar with each path weighted by its two links'
+  strengths (strong 1, uses 0.5, body 0.25 for now); hubs aren't filtered out but count 50 / their fan-in; and the
+  everyday types count 0.1, as a pick and on the way to one: geometric types (vectors, rectangles, bounds, matrices,
+  quaternions, rays, planes; not CLineSegment and CLineInfinite, which go with the CShape objects, and CShape isn't
+  special yet), collections (BaseLib's and StandardLib's arrays, maps, sets, lists, trees), CChars and Ptr.
 
 
 0. Measurements
@@ -91,6 +96,10 @@ Rulings (the user, 2026-12-18)
       26.4-21.4%, with uses 27.9-22.7%, with body 26.4-22.1%; random 10.4-7.1%), so the recommendation stands.
   0d: A hand check: for about 10 classes the user knows, the ring 2 classes the user wants, against each measure.
       The sheet: reports/Class explorer measurements/handcheck.md, 12 classes, each measure's best 8.
+      2026-12-19: the user's importance (Rulings) replaced the measures on the sheet: each class's best 12 by it, with
+      what made each.  By co-change it beats every measure, the folder control too (every kind of link, k = 3 to 12:
+      31.8-25.1% against Adamic-Adar's 26.4-22.1% and the folder's 27.8-23.5%; outside the centre's folder 4.7-3.4%
+      against 4.0-2.9%).
   0e: The numbers written up here; the user chooses the measure and ring 2's budget.
 
 1. One step out

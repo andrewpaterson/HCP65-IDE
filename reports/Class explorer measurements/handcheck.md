@@ -1,6 +1,6 @@
 # Class explorer: the hand check (ClassExplorerPlan.txt 0d)
 
-For each class: its ring 1 by every kind of link, by its strongest link (strong: base, overrides, value, pointer, contains; uses: its member functions' declarations; body: its member functions' bodies only), then each measure's best 8 of its ring 2.  Mark the ring 2 classes you would want to see around it.
+For each class: its ring 1 by its strongest link (strong: base, overrides, value, pointer, contains; uses: its member functions' declarations; body: its member functions' bodies only), then the best 12 of its ring 2 by importance: Adamic-Adar, each path weighted by its two links' strengths (strong 1, uses 0.5, body 0.25), a hub (50 or more classes link to it) counting 50 / its fan-in, and the everyday types (geometric, collections, CChars, Ptr) counting 0.1, as a pick and on the way to one.  Mark the ring 2 classes you would want to see around it.
 
 ## CSpriteMap
 
@@ -12,13 +12,20 @@ For each class: its ring 1 by every kind of link, by its strongest link (strong:
 
 Ring 2: 1408 classes.
 
-- fan-in: CChars, CArrayChars, CArrayTemplatePtr, CKillable, CArrayInt, SInt32Vec2, CObject, CWindow
-- files: CChars, CArrayChars, SInt32Vec2, CWindow, CArrayInt, SFloat32Vec3, CObject, CIDEContent
-- pagerank: CChars, CMallocator, CArrayTemplatePrimitive, CArrayBlock, CArrayTemplatePtr, CKillable, CFileReader, CFileWriter
-- shared: CGeometryMap, CTileLayerCel, CGlyph, CCircuitGrid, CComponentSpriteCache, CLogicimWindowContent, CMaps, CTileMap
-- specificity: CImageBlitterFormat, SComponentViewType, SImageChangingDesc, _CForceVirtualSuper1, _CForceVirtualSuper2, CImageCelGroup, CImageChannelRename, CImageHeightToBumpUVs
-- adamic-adar: SInt32Vec2, CGeometryMap, CTileLayerCel, CGlyph, CTileMap, CMaps, CComponentSpriteCache, CCircuitGrid
-- folder: CAnimationPlayer, CBaseFontDraw, CBaseImageRowBlitter, CBaseImageRowSizingBlitter, CBone, CBox, CCamera, CCapsule
+| Class | Importance | What contributed |
+|---|---|---|
+| CGeometryMap | 1.85 | CBaseMap 0.38; CMapFontDraw 0.38; CCircuitCanvasDraw 0.30; 14 more 0.79 |
+| CObject | 1.50 | CBaseMap 0.38; CImageCelBlitterCache 0.33; CImageBlitter 0.28; 7 more 0.50 |
+| CTileMap | 1.24 | CBlockMap 0.42; CBaseMap 0.38; CImageCelBlitterCache 0.17; 10 more 0.28 |
+| CMaps | 1.19 | CBaseMap 0.38; CImageCelBlitterCache 0.33; CLabel 0.19; 10 more 0.29 |
+| CTileLayerCel | 0.92 | CImageCelBlitterCache 0.33; CImageBlitter 0.28; CImage 0.10; 12 more 0.21 |
+| CComponentSpriteCache | 0.78 | CCircuitCanvasDraw 0.30; CCircuitPainter 0.27; CImage 0.10; 10 more 0.12 |
+| CCircuitGrid | 0.68 | CCircuitCanvasDraw 0.30; CCircuitPainter 0.13; CImage 0.10; 10 more 0.15 |
+| CImageBlitterDestination | 0.62 | CImageCelBlitterCache 0.33; CImageBlitter 0.28 |
+| CLogicimComponentChooser | 0.61 | CCircuitCanvasDraw 0.30; CLabel 0.19; CComponentView 0.05; 7 more 0.08 |
+| CGlyph | 0.61 | CMapFontDraw 0.19; CTextAreaLayout 0.07; CCircuitPainter 0.07; 11 more 0.28 |
+| CCircuitViewport | 0.59 | CCircuitCanvasDraw 0.30; CCircuitPainter 0.27; CComponentView 0.03 |
+| CTextAreaTiles | 0.55 | CTextAreaLayout 0.28; CMapFontDraw 0.19; CEmbeddedObject 0.03; 6 more 0.04 |
 
 ## CImage
 
@@ -30,13 +37,20 @@ Ring 2: 1408 classes.
 
 Ring 2: 2182 classes.
 
-- fan-in: CArrayChars, CObjectWriter, SInt32Vec2, CCPPSyntax, CFileUtil, CComponent, CIDEContent, CInt32Rect
-- files: CArrayChars, CObjectWriter, SInt32Vec2, CFileUtil, CCPPSyntax, SFloat32Vec3, CInt32Rect, CIDEContent
-- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CArrayBlock, CFileReader, CArrayTemplateBase, CCPPSyntax
-- shared: CObjectWriter, CInt32Rect, CArray, SInt32Vec2, SImageColour, CWindowTheme, CCanvasDraw, CIDEContent
-- specificity: CArrayInt2D, CChannelDebugDescriptor, CChannelRGB, CChannelRGBA, CChannelRGBX, CCopyPaste, CFontCreationParameters, CImageBlitterFormat
-- adamic-adar: CObjectWriter, CInt32Rect, CArray, SInt32Vec2, SImageColour, CNativeWindow, CWindowTheme, CNativeWindowFactory
-- folder: CAnimationPlayer, CBaseFontDraw, CBaseImageRowBlitter, CBaseImageRowSizingBlitter, CBlockMap, CBone, CBox, CCamera
+| Class | Importance | What contributed |
+|---|---|---|
+| CObjectWriter | 4.94 | CImageModifierStack 0.21; CComponentSpritePage 0.20; CImageSource 0.19; 44 more 4.34 |
+| SImageColour | 2.64 | CImageDivider 0.30; CImageDraw 0.30; CPixelOpacityTransparentColour 0.23; 16 more 1.81 |
+| CCanvasDraw | 1.77 | CEmulatorScreenDraw 0.36; CCircuitCanvasDraw 0.30; CBoardSceneDraw 0.27; 13 more 0.84 |
+| CImageCanvasDraw | 1.43 | CEmulatorScreenDraw 0.36; CBoardSceneDraw 0.27; CSceneCanvasDraw 0.26; 12 more 0.54 |
+| CLabel | 1.40 | CMaps 0.32; CSpriteMap 0.31; CSceneCanvasDraw 0.26; 11 more 0.51 |
+| CNativeWindowFactory | 1.34 | CWinHCP65WindowFactory 0.31; CWinRefCanvas 0.18; CWinRefWindowFactory 0.16; 12 more 0.69 |
+| CWindowTheme | 1.28 | CFont 0.21; CScrollBarImages 0.18; CButtonImages 0.17; 14 more 0.72 |
+| CImageBlitterDestination | 1.19 | CImageCelBlitterCache 0.33; CWinHCP65WindowFactory 0.31; CImageBlitter 0.28; 2 more 0.26 |
+| CMaterial | 1.18 | CMaterialImage 0.39; CSceneFileSave 0.31; CSceneFileLoad 0.30; 6 more 0.18 |
+| CUnknown | 1.18 | CImageCopier 0.31; CImageAccessor 0.28; CImageChannelsSource 0.24; 7 more 0.35 |
+| CMeshEditor | 1.13 | CSceneFileSave 0.31; CSceneFileLoad 0.30; CBoardSceneDraw 0.27; 9 more 0.25 |
+| CNativeWindow | 1.10 | CVulkanRefWindow 0.24; CWinRefWindow 0.18; CWinHCP65WindowFactory 0.15; 11 more 0.53 |
 
 ## CTrueTypeFont
 
@@ -48,13 +62,20 @@ Ring 2: 2182 classes.
 
 Ring 2: 1585 classes.
 
-- fan-in: CConstructable, CBaseObject, Ptr, CArrayChars, CArrayTemplatePtr, CKillable, CEmbeddedObject, CObjectReader
-- files: Ptr, CArrayChars, CObjectReader, CObjectWriter, SInt32Vec2, CFileUtil, CWindow, CArrayInt
-- pagerank: CArrayChar, CCharsBase, CArrayTemplatePrimitive, CConstructable, CArrayBlock, CArrayTemplatePtr, CKillable, CArrayTemplateBase
-- shared: CImage, CBaseObject, CEmbeddedObject, CFontFamily, CUTF8, CCircuitEditor, CCircuitInstanceView, CCircuitView
-- specificity: CCopyPaste, CFileCompare, CUserError, SLogicimActionDesc, STrueTypeFontCharacter, STrueTypeItemVariationStore, STrueTypeNamedInstance, STrueTypePixelBounds
-- adamic-adar: CUTF8, CImage, CFontFamily, CBaseObject, CEmbeddedObject, Ptr, CArrayInt, SInt32Vec2
-- folder: CBone, CCamera, CColourFormatHelper, CConnection, CConnectionAnimation, CConvexHull, CCopyPaste, CCoverageRasteriser
+| Class | Importance | What contributed |
+|---|---|---|
+| CCoverageRasteriser | 0.56 | CTrueTypeRasteriser 0.37; SFixed 0.19 |
+| CTrueTypeGlyphRasteriser | 0.53 | CTrueTypeFace 0.43; CTrueTypeRasteriser 0.09 |
+| CFontFamily | 0.52 | CTrueTypeFace 0.43; CTrueTypeFontFactory 0.09; CArrayTemplate (everyday) 0.00; 1 more 0.00 |
+| CEmbeddedObject | 0.49 | CTrueTypeFace 0.43; CLogicimWindowContent 0.05; CArrayTemplate (everyday) 0.00; 1 more 0.00 |
+| CObject | 0.49 | CTrueTypeFace 0.43; CLogicimWindowContent 0.05; CArrayTemplate (everyday) 0.00 |
+| CBaseObject | 0.49 | CTrueTypeFace 0.43; CLogicimWindowContent 0.05; CArrayTemplate (everyday) 0.00; 1 more 0.00 |
+| CConstructable | 0.49 | CTrueTypeFace 0.43; CLogicimWindowContent 0.05 |
+| CDiagramLayout | 0.46 | CDiagramFonts 0.46; CArrayTemplate (everyday) 0.00 |
+| STrueTypeItemVariationStore | 0.46 | CTrueTypeVariations 0.46; CArrayTemplate (everyday) 0.00 |
+| CPageDiagrams | 0.46 | CDiagramFonts 0.46; CChars (everyday) 0.00 |
+| STrueTypeNamedInstance | 0.46 | CTrueTypeVariations 0.46 |
+| CImage | 0.37 | CTrueTypeRasteriser 0.18; CTrueTypeFontFactory 0.17; CLogicimWindowContent 0.01; 2 more 0.00 |
 
 ## CGraphLayout
 
@@ -66,13 +87,20 @@ Ring 2: 1585 classes.
 
 Ring 2: 841 classes.
 
-- fan-in: CChars, CConstructable, CBaseObject, Ptr, CArrayTemplatePtr, CEmbeddedObject, CObjectReader, CObjectWriter
-- files: CChars, Ptr, CObjectReader, CObjectWriter, CWindow, CImage, CInt32Rect, CImageCel
-- pagerank: CChars, CCharsBase, CArrayTemplatePrimitive, CConstructable, CArrayBlock, CArrayTemplatePtr, CArrayTemplateBase, CBaseObject
-- shared: CBaseObject, CGridContainer, CRichFlowchartDraw, CRichView, CWindow, CChars, CComponent, CContainer
-- specificity: CArrayInt2D, SDiagramRow, SKicadSchemSplitterEndOrder, SDiagramLine, SKicadSchemKnotSums, CDefineArguments, CLineBucket, CPositionColumn
-- adamic-adar: CBaseObject, CWindow, CGridContainer, CRichFlowchartDraw, CRichView, CChars, CContainer, CDiagram
-- folder: CConnectionAnimation, CConvexHull, CDiagram, CDiagramFonts, CFontColours, CFontFamily, CFontImportParameters, CGeometryMap
+| Class | Importance | What contributed |
+|---|---|---|
+| CBaseObject | 0.40 | CRichFlowchart 0.32; CSculptNodes 0.07; SInt32Vec2 (everyday) 0.00; 1 more 0.00 |
+| CConstructable | 0.39 | CRichFlowchart 0.32; CSculptNodes 0.07 |
+| CContainer | 0.35 | CRichFlowchart 0.32; CSculptNodes 0.02; SInt32Vec2 (everyday) 0.00 |
+| CWindowTheme | 0.34 | CRichFlowchart 0.32; CSculptNodes 0.02 |
+| CRichFlowchartDraw | 0.33 | CRichFlowchart 0.32; SInt32Vec2 (everyday) 0.00; CArrayInt (everyday) 0.00; 1 more 0.00 |
+| CComponent | 0.33 | CRichFlowchart 0.32; SInt32Vec2 (everyday) 0.00; CArrayTemplate (everyday) 0.00 |
+| CCanvas | 0.33 | CRichFlowchart 0.32; SInt32Vec2 (everyday) 0.00 |
+| CFontFamily | 0.32 | CRichFlowchart 0.32; CArrayTemplate (everyday) 0.00 |
+| CEmbeddedObject | 0.32 | CRichFlowchart 0.32; CArrayTemplate (everyday) 0.00 |
+| CWindow | 0.18 | CRichFlowchart 0.16; CSculptNodes 0.02; SInt32Vec2 (everyday) 0.00; 1 more 0.00 |
+| CGridContainer | 0.17 | CRichFlowchart 0.16; CArrayInt (everyday) 0.00; SInt32Vec2 (everyday) 0.00; 1 more 0.00 |
+| CObjectReader | 0.16 | CRichFlowchart 0.16 |
 
 ## CRichFlowchart
 
@@ -84,13 +112,20 @@ Ring 2: 841 classes.
 
 Ring 2: 2131 classes.
 
-- fan-in: CArrayChars, CArrayTemplatePtr, CKillable, CCPPSyntax, CObject, CImageCel, CFileUtil, CIDEContent
-- files: CArrayChars, CFileUtil, CCPPSyntax, CImage, SFloat32Vec3, CInt32Rect, CImageCel, CObject
-- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CArrayBlock, CArrayTemplatePtr, CKillable, CFileReader
-- shared: CCodeEditor, CDiffView, CIDEEditorTab, CLogicimWindowContent, CTreeContainer, CIDEBuildPane, CIDEClaudePane, CIDEDebugView
-- specificity: CArrayInt2D, CCopyPaste, CUserError, SFontFamilySize, SGraphLayoutEdge, SGraphLayoutNode, SGraphLayoutSegment, SKicadSchemSplitterEndOrder
-- adamic-adar: CCodeEditor, CDiffView, CIDEEditorTab, CTreeContainer, CLogicimWindowContent, CIDEClaudePane, CIDEFindBar, CIDEBuildPane
-- folder: CAutoHideFlyout, CAutoHideStrip, CAutoHideTab, CBandsCanvasDraw, CBarContainer, CBorderLayoutHelper, CButton, CButtonBar
+| Class | Importance | What contributed |
+|---|---|---|
+| CCodeEditor | 0.83 | CContainer 0.28; CFontFamily 0.13; CCanvas 0.13; 13 more 0.29 |
+| CTreeTable | 0.72 | CContainer 0.28; CWindowTheme 0.14; CCanvas 0.13; 11 more 0.18 |
+| CTable | 0.72 | CContainer 0.28; CWindowTheme 0.14; CCanvas 0.13; 10 more 0.18 |
+| CNodeEditor | 0.67 | CContainer 0.28; CWindowTheme 0.14; CCanvas 0.13; 7 more 0.12 |
+| CTreeContainer | 0.62 | CContainer 0.28; CWindowTheme 0.14; CComponent 0.08; 12 more 0.12 |
+| CDiffView | 0.61 | CFontFamily 0.13; CCanvas 0.13; CGridContainer 0.09; 13 more 0.25 |
+| CScrollPane | 0.59 | CContainer 0.28; CComponent 0.08; CWindowTheme 0.07; 9 more 0.16 |
+| CTreeRow | 0.59 | CContainer 0.28; CCanvas 0.13; CComponent 0.08; 9 more 0.09 |
+| CAutoHideFlyout | 0.58 | CContainer 0.28; CCanvas 0.13; CComponent 0.08; 8 more 0.09 |
+| CAutoHideStrip | 0.58 | CContainer 0.28; CCanvas 0.13; CComponent 0.08; 8 more 0.09 |
+| CAutoHideTab | 0.58 | CContainer 0.28; CCanvas 0.13; CComponent 0.08; 8 more 0.09 |
+| CDockArea | 0.58 | CContainer 0.28; CCanvas 0.13; CComponent 0.08; 8 more 0.09 |
 
 ## CTextArea
 
@@ -102,13 +137,20 @@ Ring 2: 2131 classes.
 
 Ring 2: 2117 classes.
 
-- fan-in: CArrayTemplatePtr, CKillable, CArrayInt, CCPPSyntax, CObject, CImageCel, CFileUtil, CIDEContent
-- files: CFileUtil, CArrayInt, CCPPSyntax, CImage, SFloat32Vec3, CImageCel, CObject, CIDEContent
-- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CArrayBlock, CArrayTemplatePtr, CKillable, CFileReader
-- shared: CIDEContent, CIDEFeature, CImageCel, CCommandSet, CMenuContainer, CTextField, CLabel, CScrollPane
-- specificity: CCopyPaste, CUserError, SCodeEditorChangeBar, SCodeEditorGlyph, SDiffViewColours, SDiffViewScrolls, SFontFamilySize, SIDEAssemblyEdit
-- adamic-adar: CIDEContent, CIDEFeature, CImageCel, CCommandSet, CMenuContainer, CTextField, SIDELocation, CLabel
-- folder: CAutoHideFlyout, CAutoHideStrip, CAutoHideTab, CBandsCanvasDraw, CBarContainer, CBorderLayoutHelper, CButton, CButtonBar
+| Class | Importance | What contributed |
+|---|---|---|
+| CIDEContent | 4.90 | CIDEMarkdownPreview 0.27; CIDECaretUsages 0.22; CIDEOutputMenu 0.19; 53 more 4.22 |
+| CIDEFeature | 4.36 | CIDEOutputMenu 0.38; CIDEStickyLines 0.34; CIDECaretUsages 0.22; 46 more 3.42 |
+| CTextField | 3.56 | CTextEditingView 0.56; CTextDocument 0.36; CTextEditing 0.35; 31 more 2.29 |
+| CObject | 3.50 | CIDEDebugView 0.33; CInfoPopup 0.32; CIDEClaudePane 0.32; 16 more 2.53 |
+| CScrollPane | 3.27 | CComponentValueEvent 0.43; CIDEDebugView 0.33; CIDEClaudePane 0.32; 25 more 2.19 |
+| CGridContainer | 2.99 | CIDEStickyLines 0.34; CLineZone 0.33; CIDEDebugView 0.33; 24 more 1.98 |
+| CLabel | 2.87 | CLineZone 0.33; CIDEClaudePane 0.32; CMaps 0.32; 27 more 1.90 |
+| CMenuContainer | 2.24 | CIDEOutputMenu 0.38; CComponentEvent 0.27; CIDEEdit 0.17; 35 more 1.41 |
+| CLogicimWindowContent | 2.08 | CRevealingUndo 0.62; CRevealingUndoHost 0.62; CPasteHistoryDialog 0.30; 16 more 0.53 |
+| CCommandSet | 1.98 | CIDEOutputMenu 0.38; CIDEMarkdownPreview 0.27; CIDEEdit 0.09; 35 more 1.24 |
+| CDialog | 1.85 | CPasteHistoryDialog 0.30; CIDENewProjectDialog 0.29; CIDEBreakpoints 0.15; 23 more 1.12 |
+| CButton | 1.83 | CLineZone 0.33; CIDEClaudePane 0.32; CIDENewProjectDialog 0.29; 18 more 0.89 |
 
 ## CCPPIndex
 
@@ -120,13 +162,20 @@ Ring 2: 2117 classes.
 
 Ring 2: 1700 classes.
 
-- fan-in: CBaseObject, CArrayChars, CKillable, CEmbeddedObject, CObjectReader, SInt32Vec2, CObject, CWindow
-- files: CArrayChars, CObjectReader, SInt32Vec2, CWindow, CImage, SFloat32Vec3, CImageCel, CObject
-- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CArrayBlock, CKillable, CArrayTemplateBase, CBaseObject
-- shared: CInspection, CCPPParser, CMapStringInt, SCPPIndexBody, CCPP65IRFrontEnd, CCPPInstantiator, CArrayChars, CIDERefactorUnit
-- specificity: CArrayInt2D, CCopyPaste, CUserError, SCPPScopeUsedFunction, SCallOutcomePlace, SClassQueryField, SClassQueryMatch, SClassRelation
-- adamic-adar: CInspection, CMapStringInt, SCPPIndexBody, CCPPParser, CArrayChars, CCPP65IRFrontEnd, CTextNavigation, CCPPInstantiator
-- folder: CASCIIIndex, CCPP65Assembly, CCPP65DebugWriter, CCPP65IRCleanups, CCPP65IRFrontEnd, CCPP65TypeChecker, CCPP65Types, CCPP65UnitWorkspace
+| Class | Importance | What contributed |
+|---|---|---|
+| CInspection | 12.53 | CNameVariantPair 0.51; CStaleCommentName 0.51; CVirtualNearMiss 0.51; 49 more 10.99 |
+| SCPPIndexBody | 3.32 | CBodyInspection 0.46; COptionalCollaborator 0.38; CCPPIndexBodies 0.26; 25 more 2.23 |
+| CCPPParser | 1.08 | CCPPTokeniser 0.12; CCPPSymbol 0.07; CSourceFile 0.06; 30 more 0.83 |
+| SCPPIndexStatement | 1.07 | CNearDuplicates 0.18; CCallOutcomes 0.18; CHiddenArgumentMember 0.10; 10 more 0.61 |
+| CCPPSyntaxChildVisitor | 0.97 | CCPPIndexSuppressedChildren 0.23; CCPPIndexContainerChildren 0.18; CCPPIndexNameChildren 0.16; 4 more 0.40 |
+| SClassBodies | 0.96 | CLifecycleInspection 0.38; CCPPIndexBodies 0.26; CCPPIndexSymbol 0.18; 4 more 0.14 |
+| CLocalFlow | 0.93 | CCPPIndexUnit 0.16; CCPPSemanticPass 0.14; SCPPResolvedName 0.13; 17 more 0.50 |
+| CTextNavigation | 0.92 | CLookupDowncast 0.11; CUnusedField 0.11; CDeadOption 0.10; 13 more 0.61 |
+| CByValueParameter | 0.88 | CBodyInspection 0.46; CClassFields 0.24; CSymbolInspection 0.09; 4 more 0.10 |
+| CIDERefactorUnit | 0.81 | CCPPSemanticPass 0.14; CSourceFile 0.13; SCPPResolvedName 0.06; 17 more 0.48 |
+| CMemberNotInitialised | 0.77 | CLifecycleInspection 0.38; CClassFields 0.24; CCPPIndexSymbol 0.09; 4 more 0.06 |
+| CCPPSyntaxFields | 0.76 | CCPPSyntaxLinkageSpecification 0.10; CCPPSyntaxDeclarator 0.06; CCPPSyntaxParenthesisedExpression 0.06; 15 more 0.54 |
 
 ## CWorkspaceIndex
 
@@ -138,13 +187,20 @@ Ring 2: 1700 classes.
 
 Ring 2: 1750 classes.
 
-- fan-in: CConstructable, CBaseObject, Ptr, CKillable, CEmbeddedObject, CObjectReader, SInt32Vec2, CCPPSyntax
-- files: Ptr, CObjectReader, SInt32Vec2, CWindow, CCPPSyntax, CImage, SFloat32Vec3, CInt32Rect
-- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CConstructable, CArrayBlock, CKillable, CArrayTemplateBase
-- shared: CBuild, CHCP65Build, CIDEBuilding, CCPP65Builder, CCPPBuild, CIDEFileRename, CIDEIncludes, CIDEScript
-- specificity: CArrayInt2D, CBuildConfigurations, CCopyPaste, CUserError, CVcxProjectReference, CVcxSolutionLines, SCPPEnumFirst, SCPPIndexBaseLink
-- adamic-adar: CHCP65Build, CBuild, CIDEIncludes, CIDEBuilding, CCPP65Builder, CMarkdownParser, CBuildOptionEdits, CCPPBuild
-- folder: CDiskFileTexts, CMarkdownBlock, CMarkdownDocument, CMarkdownHighlighter, CMarkdownParser, CMarkdownSpans, CMermaidFlowchart, CPageDiagrams
+| Class | Importance | What contributed |
+|---|---|---|
+| CHeaderFileMap | 1.40 | CSharedMutex 0.91; CProject 0.33; CHeaderFile 0.11; 1 more 0.04 |
+| CIRImports | 1.22 | CSharedMutex 0.91; CMutex 0.31; CArrayChars (everyday) 0.00; 2 more 0.00 |
+| CCPPUnitSchedule | 1.17 | CCPP65UnitWorkspace 0.43; CProject 0.33; CMutex 0.31; 5 more 0.10 |
+| CInspection | 1.14 | CLayerViolation 0.43; CIncludeHygiene 0.37; CPlanReference 0.12; 2 more 0.21 |
+| CCPP65Builder | 0.91 | CPPHeaderCache 0.39; CProject 0.33; CCPPCompileOptions 0.09; 7 more 0.09 |
+| CCPPUnitCompiler | 0.84 | CCPP65UnitWorkspace 0.43; CProject 0.33; CCPPParser 0.05; 1 more 0.02 |
+| CUnitInspections | 0.84 | CCPPIndexUnitChecks 0.48; CCPPIndexedFiles 0.11; CCPPIndexUnit 0.08; 5 more 0.16 |
+| CConditionVariable | 0.83 | CWorkerThreadJobs 0.46; CIDECodeModel 0.22; CMutex 0.15 |
+| CCPPPreprocessor | 0.79 | CPPHeaderCache 0.39; CConfig 0.10; CTranslationUnit 0.09; 5 more 0.20 |
+| CWorkerThreadPool | 0.76 | CWorkerThreadJobs 0.46; CMutex 0.31; CArrayTemplate (everyday) 0.00 |
+| CMarkdownParser | 0.75 | CDocsSite 0.42; CReferenceResolver 0.19; SPageReference 0.06; 7 more 0.09 |
+| CIDEContent | 0.74 | CBuildWorkspace 0.27; CIDECodeModel 0.22; CIDEEditedFiles 0.09; 4 more 0.15 |
 
 ## CIDECodeModel
 
@@ -156,13 +212,20 @@ Ring 2: 1750 classes.
 
 Ring 2: 1738 classes.
 
-- fan-in: CConstructable, CBaseObject, Ptr, CKillable, CEmbeddedObject, CObjectReader, CObjectWriter, SInt32Vec2
-- files: Ptr, CObjectReader, CObjectWriter, SInt32Vec2, CWindow, CCPPSyntax, CImage, SFloat32Vec3
-- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CConstructable, CArrayBlock, CKillable, CArrayTemplateBase
-- shared: CBaseObject, Ptr, CConstructable, CCommandSet, CCPPSyntax, CImageCel, CIDEEditorTab, CMenuContainer
-- specificity: CArrayInt2D, CCopyPaste, CDiskFileTexts, CIDERefactorUnits, CUserError, CVcxProjectReference, CVcxSolutionLines, SBuildWorkspaceProject
-- adamic-adar: Ptr, CBaseObject, CConstructable, CCommandSet, CCPPSyntax, CImageCel, CMenuContainer, CIDEEditorTab
-- folder: CIDEAnalysisTexts, CIDEApp, CIDEAskClaude, CIDEBlockFinder, CIDEBookmarks, CIDEBreadcrumbs, CIDEBreakpoints, CIDEBuildConfigurationsDialog
+| Class | Importance | What contributed |
+|---|---|---|
+| CConstructable | 2.19 | CIDEIndexing 0.09; CIDERenameAssembly 0.09; CIDEContent 0.08; 28 more 1.92 |
+| CBaseObject | 2.10 | CIDEIndexing 0.09; CIDEContent 0.08; CIDEContextActions 0.08; 30 more 1.84 |
+| CWorkerThreadPool | 1.18 | CWorkerThreadJobs 0.46; CConditionVariable 0.42; CMutex 0.31; 1 more 0.00 |
+| CDialog | 1.17 | CIDEConvertMacro 0.07; CIDEConvertEnum 0.07; CIDEIntroduceTypedef 0.07; 15 more 0.95 |
+| CIDEExpressionTyper | 1.09 | SIDETypeQuestion 0.91; CIDEContent 0.08; CIDERefactorUnit 0.06; 2 more 0.03 |
+| CMenuContainer | 1.07 | CIDEContent 0.08; CIDEContextActions 0.08; CIDENavigator 0.07; 24 more 0.84 |
+| CCommandSet | 0.97 | CIDEContent 0.08; CIDEContextActions 0.04; CIDEMemberQualifier 0.04; 26 more 0.81 |
+| CCPPUnitSchedule | 0.95 | CConditionVariable 0.42; CMutex 0.31; CCPP65UnitWorkspace 0.22; 4 more 0.01 |
+| CIDERefactorUnits | 0.84 | CIDERefactorUnit 0.23; CIDEContent 0.08; CIDEDefinitions 0.08; 9 more 0.44 |
+| CCPPSyntax | 0.82 | CIDERefactorUnit 0.12; CIDEContextActions 0.04; CCPPHighlighter 0.04; 25 more 0.63 |
+| SIDECaretContext | 0.78 | CIDEContextActions 0.04; CIDEMemberQualifier 0.04; CIDEDefinitions 0.04; 21 more 0.66 |
+| CIDEEditorTab | 0.73 | SCPPHighlight 0.21; CIDEMarks 0.08; SCPPSyntaxRange 0.07; 24 more 0.38 |
 
 ## CBuildWorkspace
 
@@ -174,13 +237,20 @@ Ring 2: 1738 classes.
 
 Ring 2: 1684 classes.
 
-- fan-in: CConstructable, CBaseObject, Ptr, CArrayTemplatePtr, CKillable, CEmbeddedObject, CObjectReader, CObjectWriter
-- files: Ptr, CObjectReader, CObjectWriter, SInt32Vec2, CWindow, CCPPSyntax, CImage, SFloat32Vec3
-- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CConstructable, CArrayBlock, CArrayTemplatePtr, CKillable
-- shared: CBaseObject, CCommandSet, CIDEFeature, CConstructable, Ptr, CIDEDebugging, CIDEEditorTab, CIDEFileTemplates
-- specificity: CArrayInt2D, CCopyPaste, CUserError, CVcxFilter, CVcxProjectReference, CVcxSolutionLines, CWorkspaceBuildListener, SIDEFileEdit
-- adamic-adar: CBaseObject, CIDEFeature, CConstructable, CCommandSet, Ptr, CIDEDebugging, CIDEEditorTab, CIDEFileTemplates
-- folder: CBuildConfigurationOptionEdits, CBuildOptionEdit, CBuildOptionEdits, CBuildPlain, CBuildProjectOptionEdits, CCommandBuild, CGCCBuild, CHCP65Build
+| Class | Importance | What contributed |
+|---|---|---|
+| CBaseObject | 1.27 | CSolutionExplorer 0.28; CIDERunConfigurationsDialog 0.15; CIDEPaths 0.11; 12 more 0.73 |
+| CConstructable | 1.27 | CSolutionExplorer 0.28; CIDERunConfigurationsDialog 0.15; CIDEPaths 0.11; 10 more 0.73 |
+| CWorkspaceBuildListener | 0.96 | CWorkspaceBuild 0.46; CBuildCommandLine 0.37; CBuildConfiguration 0.07; 2 more 0.07 |
+| CIDEFeature | 0.80 | CIDEPaths 0.11; CIDEConfigurations 0.09; CIDEContent 0.08; 12 more 0.51 |
+| CSolutionBuild | 0.70 | CWorkspaceBuild 0.46; CBuild 0.09; CVcxSolution 0.08; 4 more 0.08 |
+| CIDEDebugging | 0.60 | CRunConfiguration 0.18; CBuildWorkspaceSolution 0.18; CIDEContent 0.08; 9 more 0.15 |
+| CEmbeddedObject | 0.59 | CSolutionExplorer 0.28; CIDERunConfigurationsDialog 0.15; CIDEContent 0.08; 3 more 0.08 |
+| CDialog | 0.52 | CIDERunConfigurationsDialog 0.15; CIDESolutionPage 0.08; CIDEFileRename 0.07; 6 more 0.22 |
+| CObject | 0.51 | CSolutionExplorer 0.28; CIDERunConfigurationsDialog 0.15; CIDEContent 0.08; 1 more 0.00 |
+| CImageCel | 0.50 | CSolutionExplorer 0.28; CIDEContent 0.08; CIDEConfigurations 0.02; 8 more 0.11 |
+| CBuildPlain | 0.48 | CBuildCommandLine 0.37; CBuildConfiguration 0.07; CAsm65Image 0.02; 4 more 0.02 |
+| CScrollPane | 0.44 | CSolutionExplorer 0.28; CIDERunConfigurationsDialog 0.15; CIDEScript 0.01 |
 
 ## CMarkdownDocument
 
@@ -192,13 +262,20 @@ Ring 2: 1684 classes.
 
 Ring 2: 1573 classes.
 
-- fan-in: CConstructable, CBaseObject, Ptr, CArrayChars, CArrayTemplatePtr, CKillable, CEmbeddedObject, CObjectReader
-- files: Ptr, CArrayChars, CObjectReader, SInt32Vec2, CFileUtil, CWindow, CArrayInt, CCPPSyntax
-- pagerank: CArrayChar, CCharsBase, CArrayTemplatePrimitive, CConstructable, CArrayBlock, CArrayTemplatePtr, CKillable, CArrayTemplateBase
-- shared: CArrayChars, CMermaidFlowchart, CTextFile, CBaseObject, CFileUtil, CIDEContent, CIDEEditorTab, CIDEFeature
-- specificity: CCopyPaste, CUserError, SIDEScriptVariables, SMarkdownDelimiter, SMarkdownLine, SVcxSolutionRow, SMermaidNode, CMermaidFlowchart
-- adamic-adar: CArrayChars, CMermaidFlowchart, CTextFile, CFileUtil, CIDEContent, CBaseObject, CIDEEditorTab, CIDEFeature
-- folder: CClassQuery, CClassRelations, CDocsSite, CIncludeGraph, CMarkdownHighlighter, CMarkdownSpans, CMermaidFlowchart, CPageExamples
+| Class | Importance | What contributed |
+|---|---|---|
+| CMermaidFlowchart | 0.62 | CMarkdownBlock 0.42; CMarkdownParser 0.08; CIDEMarkdownPreview 0.07; 3 more 0.05 |
+| SCPPHighlight | 0.54 | SIDEEditedFile 0.42; CIDEMarkdownPreview 0.07; CIDECodeModel 0.06 |
+| SIDEEditsWork | 0.53 | SIDEEditedFile 0.42; CIDECodeModel 0.11 |
+| CIDEContent | 0.52 | CIDEMarkdownPreview 0.27; CIDECodeModel 0.11; CIDEMarkdownPreviews 0.08; 2 more 0.05 |
+| SSymbolTableEntry | 0.48 | SMarkdownLinkTarget 0.48; CChars (everyday) 0.00 |
+| SCPPSyntaxRange | 0.47 | SIDEEditedFile 0.42; CIDECodeModel 0.06 |
+| CIDEOutline | 0.43 | SIDEEditedFile 0.42; CIDEScript 0.01; CArrayTemplate (everyday) 0.00; 1 more 0.00 |
+| CIDEProblemList | 0.43 | SIDEEditedFile 0.42; CIDEScript 0.01; CArrayTemplate (everyday) 0.00 |
+| CBaseObject | 0.40 | CIDEMarkdownPreview 0.27; CIDEMarkdownPreviews 0.08; CIDEScript 0.05; 2 more 0.00 |
+| CConstructable | 0.40 | CIDEMarkdownPreview 0.27; CIDEMarkdownPreviews 0.08; CIDEScript 0.05 |
+| CReferenceResolver | 0.36 | CMarkdownParser 0.33; CIDECodeModel 0.03; CArrayTemplate (everyday) 0.00; 1 more 0.00 |
+| CIDEEditorTab | 0.34 | CIDEMarkdownPreview 0.27; CIDEMarkdownPreviews 0.04; CIDEScript 0.03; 2 more 0.00 |
 
 ## CW65C816
 
@@ -210,10 +287,17 @@ Ring 2: 1573 classes.
 
 Ring 2: 189 classes.
 
-- fan-in: CChars, CConstructable, CBaseObject, Ptr, CArrayTemplatePtr, CKillable, CMarkupTag, CXMLWriter
-- files: CChars, Ptr, CMarkupTag, CXMLWriter, CArrayTemplatePtr, CBaseObject, CUnknown, CLogicPort
-- pagerank: CChars, CConstructable, CArrayTemplatePtr, CKillable, CBaseObject, Ptr, CUnknown, CMarkupTag
-- shared: CChars, CW65C02, CW65CMeta, CAsm65Memory, CCircuitComponent, CConstructable, CIntegratedCircuit, CSubcircuitSimulation
-- specificity: CW65BCDResult, STimelineData, CW65COPVector, CW65C02, CW65InstructionCycles, CW65CMeta, CW65AbortVector, CW65BRKVector
-- adamic-adar: CChars, CW65CMeta, CW65C02, CAsm65Memory, CW65InstructionCycles, STraceValue, CConstructable, CW65CPins
-- folder: C65C64, C65C64Chip, C65C64Meta, C65C64Pins, CAdder, CAnalogComparator, CAnalogComparatorInPort, CAnalogInPort
+| Class | Importance | What contributed |
+|---|---|---|
+| STraceValue | 0.74 | CW65C816Meta 0.43; CW65C816Pins 0.24; CW65CCore 0.07 |
+| CW65CMeta | 0.73 | CW65C816Meta 0.43; CW65Instruction 0.10; CTimeline 0.08; 2 more 0.10 |
+| CW65CPins | 0.66 | CW65C816Pins 0.48; CW65CCore 0.13; CTimeline 0.04 |
+| CConstructable | 0.57 | CW65C816Chip 0.34; CW65DataOperation 0.15; CW65C816View 0.09 |
+| CLogicSignal | 0.52 | CW65C816Pins 0.48; CTimeline 0.04 |
+| CMetaTrace | 0.48 | CW65C816Meta 0.43; CTimeline 0.04 |
+| CAsm65Memory | 0.45 | CW65C816Meta 0.22; CAsmW65C816Lockstep 0.14; CFastW65C816 0.09 |
+| CW65C02 | 0.45 | CW65CCore 0.13; CW65Instruction 0.10; CW65BusCycle 0.09; 2 more 0.12 |
+| CW65InstructionCycles | 0.44 | CW65Instruction 0.21; CW65BusCycle 0.18; CW65C816InstructionFactory 0.05 |
+| CIntegratedCircuit | 0.43 | CW65C816Chip 0.34; CW65C816View 0.04; CTimeline 0.04 |
+| CCircuitComponent | 0.40 | CW65C816Chip 0.34; CTimeline 0.04; CW65C816View 0.02 |
+| CW65Operation | 0.40 | CW65BusCycle 0.18; CW65DataOperation 0.15; CW65CCore 0.07 |
