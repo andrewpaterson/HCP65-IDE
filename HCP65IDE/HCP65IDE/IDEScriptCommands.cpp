@@ -1183,6 +1183,24 @@ void CIDEScript::CommandWaitexternal(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// waitcompare
+// Waits (a few seconds at most) for the compare asked for (File | Reload
+// All from Disk) to be done, then does what the tick does with it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandWaitcompare(const char*, Ptr<CIDEEditorTab>)
+{
+	if (!mpcContent->GetExternalChanges()->WaitForCompare(IDE_SCRIPT_EXTERNAL_WAIT))
+	{
+		printf("External: the compare wasn't made\n");
+		fflush(stdout);
+	}
+	mpcContent->GetExternalChanges()->PollExternalChanges();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // compareexternal
 // Every file held is compared again, as activating the window does, and
 // what the compare found taken.

@@ -1013,6 +1013,7 @@ const SIDEScriptStep* CIDEScript::FindCommandStep(const char* szCommand)
 		{ "diskreplace:", true, false, &CIDEScript::CommandDiskreplace },
 		{ "waitexternal", false, false, &CIDEScript::CommandWaitexternal },
 		{ "compareexternal", false, false, &CIDEScript::CommandCompareexternal },
+		{ "waitcompare", false, false, &CIDEScript::CommandWaitcompare },
 		{ "printexternal", false, false, &CIDEScript::CommandPrintexternal },
 		{ "printgit", false, false, &CIDEScript::CommandPrintgit },
 		{ "printedits", false, false, &CIDEScript::CommandPrintedits },

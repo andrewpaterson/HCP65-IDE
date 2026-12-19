@@ -724,6 +724,7 @@ Ptr<CMenuBar> CIDEContent::CreateMenuBar(void)
 	pFile = mpMenuBar->CreateMenu("File");
 	mpSolutions->AddFileItems(pFile);
 	mpDocuments->AddFileItems(pFile);
+	mpExternalChanges->AddFileItems(pFile);
 	mpDiffs->AddFileItems(pFile);
 	pFile->AddSeparator();
 	pFile->AddItem(mpCommands->Find("File.Settings"));
@@ -838,6 +839,7 @@ void CIDEContent::AddCommands(void)
 	//File's in its menu's order, as the Keymap lists them in the order they're added.
 	mpSolutions->AddCommands(mpCommands);
 	mpDocuments->AddCommands(mpCommands);
+	mpExternalChanges->AddCommands(mpCommands);
 	mpDiffs->AddCommands(mpCommands);
 	mpSettings->AddCommands(mpCommands);
 	mpCommands->Add("File.Exit", "Exit", "", Ptr<CImageCel>(), this, &CIDEContent::Exit);

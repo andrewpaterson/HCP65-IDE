@@ -45,7 +45,9 @@ emptied, then written) is one change.
 
 The tick ([`CIDEExternalChanges::PollExternalChanges`], every 250 ms while watching) takes the paths: WindowLib
 has no way for another thread to wake a window.  Activating the window asks the watcher to compare everything
-([`CIDEExternalChanges::WindowActivated`]), as IntelliJ IDEA synchronises on frame activation.
+([`CIDEExternalChanges::WindowActivated`]), as IntelliJ IDEA synchronises on frame activation, and so does File |
+Reload All from Disk ([`CIDEExternalChanges::ReloadAllFromDisk`]), which says on the status line if nothing had
+changed once the watcher's compare is done and taken.
 
 ## Open files
 

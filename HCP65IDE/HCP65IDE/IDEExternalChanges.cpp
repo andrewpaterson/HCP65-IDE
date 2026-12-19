@@ -60,6 +60,8 @@ void CIDEExternalChanges::Init(CIDEContent* pcContent)
 	mbAskPosted = false;
 	muiUnits = 0;
 	mbWaitShown = false;
+	mbReloadAsked = false;
+	muiReloadNoticed = 0;
 	PostInit();
 }
 
@@ -87,6 +89,8 @@ void CIDEExternalChanges::Class(void)
 	M_Pointer(mpConflictDialog);
 	U_Size(muiUnits);
 	U_Bool(mbWaitShown);
+	U_Bool(mbReloadAsked);
+	U_Size(muiReloadNoticed);
 }
 
 
@@ -205,7 +209,58 @@ int64 CIDEExternalChanges::PollExternalChanges(void)
 		Gather();
 	}
 	TakeChanges();
+	if (mbReloadAsked && (mcWatcher.NumCompares() > muiCompares))
+	{
+		//The compare Reload All from Disk asked for is done, and what it found taken.
+		mbReloadAsked = false;
+		if (muiNoticed == muiReloadNoticed)
+		{
+			mpcContent->ShowStatus("Reload All from Disk: no file had changed outside the IDE.");
+		}
+	}
 	return (mcHeld.NumElements() > 0) ? IDE_EXTERNAL_POLL : -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// File | Reload All from Disk: every file held compared again now
+// (CompareAll), as activating the window does.  What changed is followed
+// as anything noticed is; if nothing had, the status line says so.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExternalChanges::ReloadAllFromDisk(void)
+{
+	if (!mcWatcher.IsRunning())
+	{
+		mpcContent->ShowStatus("Reload All from Disk: no solution is open.");
+		return;
+	}
+	muiReloadNoticed = muiNoticed;
+	CompareAll();
+	mbReloadAsked = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// File | Reload All from Disk (Ctrl+Alt+Y, IntelliJ IDEA's).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExternalChanges::AddCommands(Ptr<CCommandSet> pCommands)
+{
+	pCommands->Add("File.ReloadAllFromDisk", "Reload All from Disk", "Control+Alt+Y", Ptr<CImageCel>(), this, &CIDEExternalChanges::ReloadAllFromDisk);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// After Save All, as IntelliJ IDEA's File menu has it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExternalChanges::AddFileItems(Ptr<CMenuContainer> pFile)
+{
+	pFile->AddItem(mpcContent->GetCommands()->Find("File.ReloadAllFromDisk"));
 }
 
 
@@ -961,6 +1016,7 @@ void CIDEExternalChanges::ReloadSolutions(CArrayChars* paszProjectFiles)
 	CArrayChars					aszFiles;
 	CChars						szStatus;
 	bool						bReopen;
+	bool						bRead;
 	bool						bFull;
 	size						i;
 	size						j;
@@ -1009,12 +1065,17 @@ void CIDEExternalChanges::ReloadSolutions(CArrayChars* paszProjectFiles)
 	szStatus.Init("Read again from disk: ");
 	for (i = 0; i < aiReopen.NumElements(); i++)
 	{
-		pcWorkspace->ReopenSolution((size)aiReopen.GetValue(i));
+		bRead = pcWorkspace->ReopenSolution((size)aiReopen.GetValue(i));
 		if (i > 0)
 		{
 			szStatus.Append(", ");
 		}
 		szStatus.Append(FindPathFileName(pcWorkspace->GetSolution((size)aiReopen.GetValue(i))->mszFile.Text()));
+		if (!bRead)
+		{
+			//Shown "(load failed)" in Solution Explorer, as at opening; it is read again when it changes again.
+			szStatus.Append(" (couldn't be read)");
+		}
 	}
 	aiReopen.Kill();
 

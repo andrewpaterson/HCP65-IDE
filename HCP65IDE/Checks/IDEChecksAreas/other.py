@@ -148,7 +148,7 @@ CHECKS = [
 		 r'^Status line: '], []),
 	('menus', {
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '38:4', 'DEBUG': 'printmenus,clickmenu:View/Nope'},
-		[r'^Menu File: New>, Save File as Template\.\.\., Open Project/Solution\.\.\., Add Solution\.\.\., Close Solution, Recent Solutions>, Clear Recent Solutions, Save \[Ctrl\+S\], Save All \[Ctrl\+Shift\+S\], Compare with File\.\.\., Settings\.\.\. \[Ctrl\+Alt\+S\], Exit$',
+		[r'^Menu File: New>, Save File as Template\.\.\., Open Project/Solution\.\.\., Add Solution\.\.\., Close Solution, Recent Solutions>, Clear Recent Solutions, Save \[Ctrl\+S\], Save All \[Ctrl\+Shift\+S\], Reload All from Disk \[Ctrl\+Alt\+Y\], Compare with File\.\.\., Settings\.\.\. \[Ctrl\+Alt\+S\], Exit$',
 		 r'^Menu File/New: Project\.\.\., C\+\+ Class\.\.\., C\+\+ Header\.\.\., C\+\+ Source\.\.\.$',
 		 r'^Menu File/Recent Solutions: 1 ',
 		 r'^Menu Edit: Undo \[Ctrl\+Z\](\(disabled\))?, Redo \[Ctrl\+Shift\+Z\](\(disabled\))?, Cut \[Ctrl\+X\], Copy \[Ctrl\+C\], Paste \[Ctrl\+V\], Paste from History\.\.\. \[Ctrl\+Shift\+V\], Select All \[Ctrl\+A\], Extend Selection \[Ctrl\+W\], Shrink Selection \[Ctrl\+Shift\+W\], Comment Selection \[Ctrl\+K, C\], Uncomment Selection \[Ctrl\+K, U\], Comment with Block Comment \[Ctrl\+Shift\+/\], Move Line Up \[Ctrl\+Shift\+Up\], Move Line Down \[Ctrl\+Shift\+Down\], Reformat Code \[Ctrl\+Alt\+L\], Find\.\.\. \[Ctrl\+F\], Replace\.\.\. \[Ctrl\+R\], Find Next \[F3\], Find Previous \[Shift\+F3\], Find Word at Caret \[Ctrl\+F3\], Find in Files\.\.\. \[Ctrl\+Shift\+F\], Replace in Files\.\.\. \[Ctrl\+Shift\+R\], Find Duplicates\.\.\. \[Ctrl\+Alt\+Shift\+D\], Complete Code \[Ctrl\+Space\], Complete Code by Type \[Ctrl\+Shift\+Space\]$',
@@ -337,6 +337,13 @@ CHECKS = [
 		 r'^Line 1: \[int Library\(void\) \{ return 5; \}\]$', r'^Tabs: >Library\.cpp$',
 		 r'^Line 2: \[int Library\(void\) \{ return 0; \}\]$', r'^Tabs: >Library\.cpp\*$'],
 		[r'nothing noticed', r'not watching', r'^disk(write|delete): ']),
+	('external-reload', dict(MakeExternalCopy(), **{
+		#File | Reload All from Disk (Ctrl+Alt+Y) compares every file held again at once, as activating the window does,
+		#and says so when nothing had changed (ExternalChangesPlan.txt step 7).  It is on the File menu after Save All.
+		'OPEN': 'Program.cpp',
+		'DEBUG': 'diskwrite:Notes.txt|Not held,edit:keys:Control+Alt+Y,waitcompare,printmenus'}),
+		[r'^Status: Reload All from Disk: no file had changed outside the IDE\.$', r'^Menu File: .*Save All \[Ctrl\+Shift\+S\], Reload All from Disk \[Ctrl\+Alt\+Y\], '],
+		[r"wasn't made", r'Changed outside the IDE', r'not watching', r'^disk(write|delete|replace): ']),
 	('external-projects', dict(MakeExternalCopy(), **{
 		#A project changed outside the IDE is read again with its solution (ExternalChangesPlan.txt step 5): a file put
 		#in it is indexed, without indexing the workspace again, and Solution Explorer keeps what was selected and

@@ -1,6 +1,4 @@
-Status: in progress 2026-12-19 — Q1-Q4 answered (all (a)); steps 0-6 built (CommonLibraries 43d08ce19, a81520a56, dfe8f8083)
-Next: step 7
-Waiting on the user: Q5
+Status: finished 2026-12-19 — steps 0-7 built (CommonLibraries 43d08ce19, a81520a56, dfe8f8083; HCP65-IDE 1c6a24ad8, 7a420566f and the step 7 commit); Q1-Q4 answered (all (a)); Q5, about the analysis hook rather than this design, left for the user
 
 Files changed outside the IDE: noticed, and the IDE follows them (plan, 2026-12-19)
 =====================================================================================
@@ -212,6 +210,14 @@ The steps
    function, not the old).
 7. File | Reload All from Disk; the website's IDE pages (HCP65/Website/docs/ide) say how the IDE follows changes from
    outside; CLAUDE.md's list of plans.
+   Built 2026-12-19: File.ReloadAllFromDisk, "Reload All from Disk" (Ctrl+Alt+Y, IntelliJ's) on the File menu after
+   Save All: CompareAll, then the tick, once the compare is done and taken, says "Reload All from Disk: no file had
+   changed outside the IDE." if nothing was noticed.  Script step waitcompare; check external-reload, and menus has
+   the item.  The pages: the user's section "Files changed outside the IDE" in Docs/ide/solutions.md and the design
+   page Docs/ide/design/external-changes.md (in the site's nav, HCP65 83643eb07; the IDE's pages live in
+   HCP65IDE/HCP65IDE/Docs/ide, which the site gathers).  A solution that can't be read again is named "(couldn't be
+   read)" on the status line.  Run on Linux too (WSL, Release HCP65IDERef): the external checks and the five Claude
+   checks pass, so ReloadClaudeFile's move onto ReloadFromDisk is checked.
 
 
 Questions for the user
@@ -250,3 +256,12 @@ Q5. (Found while building, not a question of the design.)  The analysis hook's r
     For now each commit's run is made by hand (analysis_hook.py run, kept running by the session).  Should
     (a) the hook be left as it is and runs made by hand from sessions like this one,
     (b) the hook start its run some other way (a scheduled task, start /b) that a session's ending can't reach?
+    Seen later the same day: every run the hook started for this session's commits from a81520a56 on finished
+    (a81520a56, 1c6a24ad8, dfe8f8083, 7a420566f, HCP65 83643eb07), none by hand.  The failures were all of commits
+    made before the session's context was summarised, so what ended them may have been that restart.  Recommended:
+    (a), leaving the hook as it is unless it happens again.
+
+
+This plan is finished.  How it is built is on the design page Docs/ide/design/external-changes.md, and what the user
+sees in Docs/ide/solutions.md ("Files changed outside the IDE"); this file is kept only as the record the code and
+tests cite.  Don't add to it: change the pages.

@@ -41,17 +41,17 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
   declarations its examples use without declaring, then `-->`, goes before each block; a block of statements is
   compiled in a function.  ```` ```{.cpp .no-check} ```` is for one that shows an edit, not an API.
 - Design pages (how it is built and why, its decisions and what isn't done): `HCP65IDE/HCP65IDE/Docs/ide/design`
-  (architecture, the code model, refactoring, navigation, editing, the debugger, git, the checks).  Read the page
+  (architecture, the code model, refactoring, navigation, editing, the debugger, git, files changed outside the IDE,
+  the checks).  Read the page
   before changing what it covers.
 - A design page's main classes name it in their headers, one line above the class, `//Design page: Docs/...`
   (`DocsPlan.txt` G1); a new design page adds it to its own.
 - Plans beside the code in `HCP65IDE/HCP65IDE`, still being built from: `NextIDEWork.txt` (what's missing),
   `IDEDocsPlan.txt` (the compiler's parts only the IDE uses, written up in the IDE's pages, and the pages' pictures),
   `Navigation.txt` (the IntelliJ navigation gap list), `Refactorings.txt`, `GettersNotConst.txt` (questions for the
-  user), `ClassExplorerPlan.txt` (a navigable class diagram around the current class),
-  `ExternalChangesPlan.txt` (files changed outside the IDE noticed and followed).  Finished and kept only as
+  user), `ClassExplorerPlan.txt` (a navigable class diagram around the current class).  Finished and kept only as
   the record the code cites (a note at the end names the page; don't add to them):
-  `IncludesPlan.txt`, `IndexLockPlan.txt`, `NavigationPlan.txt`, `CodeTemplates.txt`, `RenameFile.txt`, `RefactoringQuestions.txt`,
+  `ExternalChangesPlan.txt`, `IncludesPlan.txt`, `IndexLockPlan.txt`, `NavigationPlan.txt`, `CodeTemplates.txt`, `RenameFile.txt`, `RefactoringQuestions.txt`,
   `EndOfPlanTasks.txt`, `DebuggerPlan.txt`, `Debugger65C64Plan.txt`, `DebuggerFPlan.txt`, `DebuggerFixesPlan.txt`,
   `DebuggerGapsPlan.txt`, `NewProjectPlan.txt`.
 

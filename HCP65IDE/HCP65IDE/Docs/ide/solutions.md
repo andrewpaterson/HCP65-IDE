@@ -139,5 +139,6 @@ notices, as IntelliJ IDEA does, and the status line says what changed and what w
   text.  After a checkout or pull that changes many files the whole workspace is indexed again instead.
 
 Changes are noticed in the folders of the files the solutions hold.  When the IDE's window is activated it also
-looks at every file again, in the background, in case something was missed.  Files the IDE writes itself (Save, a
+looks at every file again, in the background, in case something was missed; **File | Reload All from Disk**
+(Ctrl+Alt+Y) does the same at once, and the status line says if nothing had changed.  Files the IDE writes itself (Save, a
 refactoring, a file added from Solution Explorer) aren't reported.

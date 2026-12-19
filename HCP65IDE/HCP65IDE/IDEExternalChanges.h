@@ -24,6 +24,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Object.h"
 #include "IDEFeature.h"
 #include "WindowLib/MessageDialog.h"
+#include "WindowLib/CommandSet.h"
+#include "WindowLib/MenuContainer.h"
 #include "IDEEditorTab.h"
 
 
@@ -54,6 +56,9 @@ class CBuildWorkspaceSolution;
 //changed; otherwise the items taken out are forgotten and those put in indexed.  A project item that isn't open is
 //indexed again from the disk (CIDEEditedFiles::ReindexFromDisk); past IDE_EXTERNAL_MAX_FILES at once, or a quarter of
 //the units, the workspace is indexed again instead.  The status line says what was noticed and what was done.
+//
+//File | Reload All from Disk (Ctrl+Alt+Y, IntelliJ IDEA's) compares every file held now, as activating the window
+//does, and says so if nothing had changed.
 //Design page: Docs/ide/design/external-changes.md
 class CIDEExternalChanges : public CIDEFeature
 {
@@ -68,6 +73,8 @@ protected:
 	CDirectoryWatcherPaths	mcNoticed;		//Changed outside and not an open file, each once, until followed (FollowNoticed).
 	size					muiUnits;		//How many of the items are compiled (.cpp and .c).
 	bool					mbWaitShown;	//The status line said the projects are read again once they are let go.
+	bool					mbReloadAsked;	//Reload All from Disk is comparing: the status line says if nothing changed.
+	size					muiReloadNoticed;	//muiNoticed when it was asked.
 	size					muiNoticed;		//How many times a path not waiting to be taken was noticed, in all (for the checks).
 	bool					mbGather;		//The files held are to be gathered again at the next tick.
 	bool					mbRestamp;		//And those of the model stamped again: the IDE has just read them (WorkspaceChanged).
@@ -86,6 +93,9 @@ public:
 	void					FileWritten(const char* szFileName);
 	void					WindowActivated(void);
 	void					CompareAll(void);
+	void					ReloadAllFromDisk(void);
+	void					AddCommands(Ptr<CCommandSet> pCommands);
+	void					AddFileItems(Ptr<CMenuContainer> pFile);
 	int64					PollExternalChanges(void);
 
 	void					ExpectChange(void);

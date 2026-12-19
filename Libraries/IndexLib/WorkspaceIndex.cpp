@@ -2231,7 +2231,7 @@ void CWorkspaceIndex::Reset(void)
 // with, its include directories, its defines and its compile options.  A
 // project read again (changed outside the IDE) whose settings are the
 // same as before needs only its added and removed items indexed, not the
-// workspace (the IDE's ExternalChangesPlan.txt design 6).
+// workspace (the IDE's design page ide/design/external-changes.md).
 //
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::DescribeProjectSettings(size uiProject, CChars* pszDest)
