@@ -1,7 +1,7 @@
-Status: in progress 2026-12-19 — step 0 being built (stage 2 of DiagramPlan.txt's order); 0a to 0c built, then measured again with the overrides and body links
-Next: step 1 waits for 0d and 0e
-Waiting on the user: 0d, the hand check (reports/Class explorer measurements/handcheck.md), and 0e, the measure
-  and ring 2's budget (the numbers under 0c)
+Status: in progress 2026-12-19 — step 0 done (stage 2 of DiagramPlan.txt's order): the user chose importance and the two-diagram ring layout (step 3) at the hand check
+Next: step 1
+Waiting on the user: whether SFixed (the fixed-point number) counts down as an everyday type (CRasterCamera came into
+  CTrueTypeFont's 12 through it alone)
 
 The class explorer: a navigable local class diagram (plan, 2026-12-18)
 =======================================================================
@@ -112,7 +112,12 @@ Rulings (the user, 2026-12-18)
       against 4.0-2.9%).  Counting the everyday types down only from outside their group and folder raised it from
       31.8-25.1%.  Weighting each path by its ring 1 class's share of links among the centre and its ring 1 (Rulings,
       CImage) scored level: 35.7-26.9% (every kind), 5.7-3.8% outside the centre's folder.
+      The user, 2026-12-19, after CSpriteMap and CImage: the algorithm is good in general (not CImage's 12 as
+      such).  Spot-checked then on CTrueTypeFont, CCPPIndex (many fields) and CW65C816: their picks looked right; the
+      busy classes' trouble was the drawing (step 3).
   0e: The numbers written up here; the user chooses the measure and ring 2's budget.
+      The user, 2026-12-19: importance (Rulings); ring 2 12 ("Can we fit the top 12 in comfortably?  They're all
+      pretty good"), ring 1 at most 16 a side "for now" (step 3).
 
 1. One step out
 ---------------
@@ -125,7 +130,8 @@ Rulings (the user, 2026-12-18)
 ----------------------------
   Ring 0: every member.  Ring 1: the name and the members linking it to the centre (CLabel's mpSpriteMap), or the
   name alone when space is short.  Ring 2: step 0's important classes as name boxes.  The rest folded into boxes
-  ("+12 more", "CObject: 400 derived"); the everyday classes listed in the centre's box (step 3).  The choice
+  ("+12 more", "CObject: 400 derived"); the everyday classes listed in the centre's box, ring 1 at most 16 a side
+  (step 3).  The choice
   is IndexLib's (above), so the class pages' diagrams are built by it before the explorer is (DocsPlan.txt J3).
 
 3. The ring layout
@@ -133,16 +139,22 @@ Rulings (the user, 2026-12-18)
   The user, 2026-12-19, at the hand check, over the cross layout first planned here (bases above, derived below,
   owners left, held right) and the site's layered flowchart, tried first: ring 1 wrapped into rows there, its lines
   tangled and the direction was lost.
-  Ring 0 in the middle, the everyday classes it links to (importance's relative rule) listed small in its box.
-  Ring 1 on an ellipse round it (wider than tall, as names are), as large as its boxes need: the classes using the
-  centre on the top half, those it uses on the bottom, strong links first; body-only links dashed.  Ring 2 just
-  outside the ring 1 class adding most to its importance (a tie to the stronger link), nudged apart round the ring
-  and outwards where they meet.
-  Prototype: reports/Class explorer measurements/radial.py.  CSpriteMap with its 12 of ring 2: 90 x 41 em folded;
-  unfolded its 18 used classes crowd the bottom half and the ring is 143 em wide, so the folding is what makes it
-  fit.
+  Two diagrams for a class (the user, 2026-12-19, after CImage and CCPPIndex drawn as one ring were too busy): out,
+  what it derives from, holds and uses (what it is), and in, what derives from, holds and uses it.  Each shows at most
+  16 of that side's ring 1, ranked by their link's kind on that side (base, value, contains, pointer, overrides, uses,
+  body: in, a class owning the centre by value before the 24 inspections pointing to it, so CCPPIndex's users keep
+  CWorkspaceIndex), then by their share of links among the centre and its ring 1; the rest counted in the centre's
+  box ("+51 more users: 9 strong, 15 uses, 27 body").
+  Ring 0 in the middle, that side's everyday classes (importance's relative rule) listed small in its box.  Ring 1 on
+  an ellipse round it (wider than tall, as names are), as large as its boxes need; body-only links dashed.  Ring 2,
+  importance's best 12 reached from the ring 1 shown, just outside the ring 1 class adding most to its importance (a
+  tie to the stronger link), nudged apart round the ring and outwards where they meet.
+  Prototype: reports/Class explorer measurements/radial.py (rings.py's side() chooses ring 1).  CImage out 85 x 36
+  em, in 121 x 60; CCPPIndex out 110 x 62, in 120 x 61.  Drawn as one ring CImage was 473 em wide, and one direction
+  in full 568 em (its 105 users).
   Not yet: ring 2's arrows in their real direction (the prototype points them all out), lines kept off other
-  boxes, and a tall budget (the site's 42 em column: an upright ellipse, users above, used below).
+  boxes, a class reached through many of ring 1 drawn as such (CInspection, the base of CCPPIndex's users, hangs off
+  one of them), and a tall budget (the site's 42 em column).
 
 4. Staying oriented
 -------------------

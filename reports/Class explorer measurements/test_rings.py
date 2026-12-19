@@ -146,6 +146,21 @@ class TestRings(unittest.TestCase):
         self.assertIs(self.graph.neighbours('CMap'), self.graph.neighbours('CMap'))
         self.assertEqual({'CImage', 'CChars'}, self.graph.neighbours('CMap', {'value'}))
 
+    def test_side(self):
+        groups = rings.everyday(self.graph)
+        self.assertEqual((['CMap', 'CCel'], set(), ['CFont']), rings.side(self.graph, 'CImage', 'in', groups, 2))
+        shown, common, hidden = rings.side(self.graph, 'CMap', 'out', groups)
+        self.assertEqual(['CImage', 'CCel', 'CGlyph'], shown)         # value, contains, body
+        self.assertEqual({'CChars'}, common)                          # everyday, from outside its folder
+        self.assertEqual([], hidden)
+        self.assertEqual(['CGlyph', 'CMap', 'CImage'], rings.side(self.graph, 'CFont', 'out', groups)[0])
+        # Of two pointers to CImage, the one with more of its links among CImage and its ring 1 first.
+        relations = RELATIONS + ['class\tCTile\tLib/Tile.h\t5\t0\n', 'link\tCTile\tCImage\tpointer\t1\n'] + \
+            ['class\tCOther{}\tElse/Other.h\t5\t0\n'.format(i) for i in range(3)] + \
+            ['link\tCTile\tCOther{}\tvalue\t1\n'.format(i) for i in range(3)]
+        graph = rings.read_relations(relations)
+        self.assertEqual(['CMap', 'CCel', 'CTile', 'CFont'], rings.side(graph, 'CImage', 'in', {})[0])
+
     def test_pick_ties_by_name(self):
         self.assertEqual(['A', 'B'], rings.pick({'C': 1, 'B': 2, 'A': 2}, 2))
 

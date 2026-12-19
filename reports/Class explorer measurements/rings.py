@@ -59,6 +59,11 @@ HUB = 50                # a class this many link to is a hub (0b: ring 2 not rea
 HANDCHECK = ['CSpriteMap', 'CImage', 'CTrueTypeFont', 'CGraphLayout', 'CRichFlowchart', 'CTextArea', 'CCPPIndex',
              'CWorkspaceIndex', 'CIDECodeModel', 'CBuildWorkspace', 'CMarkdownDocument', 'CW65C816']
 HANDCHECK_BUDGET = 12
+# The explorer's two diagrams (the user, 2026-12-19): one side each, what a class derives from, holds and uses ('out')
+# and what derives from, holds and uses it ('in'), at most SIDE_BUDGET of its ring 1 on each, ranked by their link's
+# best kind in SIDE_KINDS' order, then by their share of links among the centre and its ring 1.
+SIDE_BUDGET = 16
+SIDE_KINDS = ['base', 'value', 'contains', 'pointer', 'overrides', 'uses', 'body']
 NAME = re.compile(r'[A-Za-z_]\w*')
 # importance (the user, 2026-12-19): Adamic-Adar, each path weighted by its two links' strengths and by its ring 1
 # class's share of links among the centre and its ring 1 (one living in the centre's world says more), a hub counting
@@ -172,6 +177,20 @@ def counts_down(graph, centre, name, groups):
     if group is None or groups.get(centre) == group:
         return False
     return os.path.dirname(graph.files[centre]) != os.path.dirname(graph.files[name])
+
+
+def side(graph, centre, direction, groups, budget=SIDE_BUDGET):
+    """One side of centre's ring 1, 'out' or 'in' (SIDE_BUDGET): (shown, common, hidden).  common is its everyday
+    classes (those counting down to centre), set apart; the rest are ranked, the first budget shown."""
+    links = graph.out.get(centre, {}) if direction == 'out' else graph.into.get(centre, {})
+    world = graph.neighbours(centre) | {centre}
+    common = {name for name in links if counts_down(graph, centre, name, groups)}
+
+    def rank(name):
+        theirs = graph.neighbours(name)
+        return min(SIDE_KINDS.index(kind) for kind in links[name]), -len(theirs & world) / len(theirs), name
+    ranked = sorted(set(links) - common, key=rank)
+    return ranked[:budget], common, ranked[budget:]
 
 
 def importance_paths(graph, centre, first, name, globals_):

@@ -1,12 +1,13 @@
 """Prototype of the class explorer's ring layout (ClassExplorerPlan.txt step 3):
 
     FONTCONFIG_FILE=<a fonts.conf adding HCP65IDE/HCP65IDE/Resources> \
-        python3 radial.py <relations.txt> <centre> <out.svg> [fold]
+        python3 radial.py <relations.txt> <centre> <out.svg> out|in
 
-Ring 0 in the middle, ring 1 on an ellipse around it (the classes using the centre on the top half, those it uses on
-the bottom), ring 2 (importance's best HANDCHECK_BUDGET) beside the ring 1 class adding most to its importance.  With
-fold, ring 1's everyday classes are listed in the centre box instead of on the ring.  Text is measured with cairo in
-Inter; the SVG names the font, so render it with the same fonts.conf."""
+One side of the class: out, what it derives from, holds and uses; in, what derives from, holds and uses it.  Ring 0
+in the middle, its everyday classes on that side listed small in its box and a count of the ring 1 classes not shown;
+ring 1 (rings.side: at most SIDE_BUDGET) on an ellipse around it; ring 2 (importance's best HANDCHECK_BUDGET, reached
+from the ring 1 shown) beside the ring 1 class adding most to its importance.  Text is measured with cairo in Inter;
+the SVG names the font, so render it with the same fonts.conf."""
 import math
 import os
 import sys
@@ -62,27 +63,29 @@ class Box:
 
 
 def main():
-    if len(sys.argv) not in (4, 5):
+    if len(sys.argv) != 5 or sys.argv[4] not in ('out', 'in'):
         print(__doc__)
         return
-    relations, centre, target = sys.argv[1:4]
-    fold = len(sys.argv) > 4 and sys.argv[4] == 'fold'
+    relations, centre, target, direction = sys.argv[1:5]
     with open(relations, encoding='utf-8') as file:
         graph = rings.read_relations(file)
     globals_ = {'everyday': rings.everyday(graph)}
     groups = globals_['everyday']
-    first, second = rings.rings(graph, centre)
-    second = {name for name in second if graph.files[name] != graph.files[centre]}
+    shown, common, hidden = rings.side(graph, centre, direction, groups)
+    first = frozenset(shown) | common
+    second = set()
+    for name in first:
+        second |= graph.neighbours(name)
+    whole = graph.neighbours(centre)
+    second = {name for name in second - whole - {centre} if graph.files[name] != graph.files[centre]}
     scores = {name: rings.importance(graph, centre, first, name, globals_) for name in second}
     picks = rings.pick(scores, rings.HANDCHECK_BUDGET)
 
-    everyday = sorted(name for name in first if rings.counts_down(graph, centre, name, groups))
-    shown = sorted(first - set(everyday)) if fold else sorted(first)
     lines = []
-    if fold and everyday:
-        lines = ['also uses:']
+    if common:
+        lines = ['also uses:' if direction == 'out' else 'also used by:']
         row = ''
-        for name in everyday:
+        for name in sorted(common):
             add = (', ' if row else '') + name
             if text_width(row + add, SMALL) > 260 and row:
                 lines.append(row + ',')
@@ -90,21 +93,17 @@ def main():
             else:
                 row += add
         lines.append(row)
+    if hidden:
+        counts = {level: sum(1 for name in hidden if rings.strength(graph, centre, name) == level)
+                  for level in ('strong', 'uses', 'body')}
+        lines.append(f'+{len(hidden)} more ' + ('used' if direction == 'out' else 'users') +
+                     f': {counts["strong"]} strong, {counts["uses"]} uses, {counts["body"]} body')
     middle = Box(centre, 0, lines=lines)
 
-    # Ring 1: the classes using the centre on the top half, those it uses on the bottom, strong nearest the sides'
-    # middles.  A class both ways counts as used.
+    # Ring 1: round the whole ellipse from the top, by strength then name.
     order = {'strong': 0, 'uses': 1, 'body': 2}
-    users = [n for n in shown if n not in graph.out.get(centre, {})]
-    used = [n for n in shown if n in graph.out.get(centre, {})]
-    users.sort(key=lambda n: (order[rings.strength(graph, centre, n)], n))
-    used.sort(key=lambda n: (order[rings.strength(graph, centre, n)], n))
-    ring1 = []
-    for side, names, start, end in (('users', users, math.pi, 2 * math.pi), ('used', used, 0, math.pi)):
-        for i, name in enumerate(names):
-            box = Box(name, 1, rings.strength(graph, centre, name), outgoing=(side == 'used'))
-            box.angle = start + (end - start) * (i + 0.5) / len(names)
-            ring1.append(box)
+    ring1 = [Box(name, 1, rings.strength(graph, centre, name), outgoing=(direction == 'out'))
+             for name in sorted(shown, key=lambda n: (order[rings.strength(graph, centre, n)], n))]
     by_name = {box.name: box for box in ring1}
 
     # Ring 2: beside the ring 1 class adding the most to its importance (one shown).
@@ -127,16 +126,13 @@ def main():
         box.y = math.sin(angle) * radius * ratio
 
     def ring_one(radius):
-        users = [b for b in ring1 if not b.outgoing]
-        used = [b for b in ring1 if b.outgoing]
-        for half, start, end in ((users, math.pi, 2 * math.pi), (used, 0.0, math.pi)):
-            if not half:
-                continue
-            # Find the least step that packs the half, then spread it evenly over the half.
+        start, end = -math.pi / 2, 1.5 * math.pi
+        if ring1:
+            # Find the least step that packs the ring, then spread it evenly round it.
             angles = []
             angle = start
             prev = None
-            for box in half:
+            for box in ring1:
                 while True:
                     at(box, angle, radius)
                     if prev is None or not box.overlaps(prev):
@@ -149,9 +145,9 @@ def main():
             spare = (end - start) - (angles[-1] - angles[0])
             if spare < 0:
                 return False
-            # Even spacing over the half: centred in it, the packed gaps widened by the spare share.
-            step = spare / len(half)
-            for i, box in enumerate(half):
+            # Even spacing: the packed gaps widened by the spare share.
+            step = spare / len(ring1)
+            for i, box in enumerate(ring1):
                 at(box, angles[i] + step * (i + 0.5), radius)
         if any(a.overlaps(b) for i, a in enumerate(ring1) for b in ring1[i + 1:]):
             return False
