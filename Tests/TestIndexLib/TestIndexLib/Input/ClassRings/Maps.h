@@ -2,6 +2,9 @@
 #define __MAPS_H__
 
 
+#define TILE_GRID_COUNTED	int	Counted(void);
+
+
 //A tile's place in a grid.
 struct STile
 {
@@ -26,6 +29,7 @@ public:
 
 private:
 	void	Clear(void);
+	TILE_GRID_COUNTED
 };
 
 

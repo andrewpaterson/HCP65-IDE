@@ -71,19 +71,19 @@ void TestClassPagesWorkspace(void)
 	szPrinted.Init();
 	AssertSize(2, cPages.Print(szRoot.Text(), &szPrinted));
 	AssertString(
-		"helper\tSTile\tCTileGrid\tMaps.h\t6\n"
+		"helper\tSTile\tCTileGrid\tMaps.h\t9\n"
 		"comment\tSTile\tA tile's place in a grid.\n"
-		"member\tSTile\tpublic\tfield\tMaps.h\t8\tint x\n"
-		"member\tSTile\tpublic\tfield\tMaps.h\t9\tint y\n"
-		"page\tMaps.md\tclassrings\tCTileGrid\tMaps.h\t15\n"
+		"member\tSTile\tpublic\tfield\tMaps.h\t11\tint x\n"
+		"member\tSTile\tpublic\tfield\tMaps.h\t12\tint y\n"
+		"page\tMaps.md\tclassrings\tCTileGrid\tMaps.h\t18\n"
 		"design\tCTileGrid\tDocs/maps.md\n"
 		"comment\tCTileGrid\tA grid of tiles.\n"
-		"member\tCTileGrid\tprotected\tfield\tMaps.h\t18\tSTile* mpsTiles\n"
-		"member\tCTileGrid\tprotected\tfield\tMaps.h\t19\tint miCount\n"
-		"member\tCTileGrid\tpublic\tfunction\tMaps.h\t22\tvoid Init(int iCount)\n"
-		"member\tCTileGrid\tpublic\tfunction\tMaps.h\t23\tint Count(void) const\n"
-		"member\tCTileGrid\tpublic\tfunction\tMaps.h\t24\tbool Place(int x, int y)\n"
-		"member\tCTileGrid\tprivate\tfunction\tMaps.h\t28\tvoid Clear(void)\n", szPrinted.Text());
+		"member\tCTileGrid\tprotected\tfield\tMaps.h\t21\tSTile* mpsTiles\n"
+		"member\tCTileGrid\tprotected\tfield\tMaps.h\t22\tint miCount\n"
+		"member\tCTileGrid\tpublic\tfunction\tMaps.h\t25\tvoid Init(int iCount)\n"
+		"member\tCTileGrid\tpublic\tfunction\tMaps.h\t26\tint Count(void) const\n"
+		"member\tCTileGrid\tpublic\tfunction\tMaps.h\t27\tbool Place(int x, int y)\n"
+		"member\tCTileGrid\tprivate\tfunction\tMaps.h\t31\tvoid Clear(void)\n", szPrinted.Text());
 	AssertTrue(StringStartsWith(szErrors.Text(), aszPages.GetText(1)));
 	AssertNotNull(strstr(szErrors.Text(), "Missing.h, declares no class the solutions index.\n"));
 	AssertInt(0, cPages.FindClass("STile"));

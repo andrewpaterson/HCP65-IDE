@@ -1013,7 +1013,8 @@ static int MakeClassPages(const char* szFolder, const char* szFonts, CArrayChars
 		cFonts.Kill();
 		return HCP65_INDEX_EXIT_FAILED;
 	}
-	if (!cFileUtil.MakeDirs(false, szFolder, NULL))
+	cFileUtil.TouchDir(szFolder);
+	if (!cFileUtil.IsDirectory(szFolder))
 	{
 		fprintf(stderr, "hcp65index: can't make %s.\n", szFolder);
 		cFonts.Kill();

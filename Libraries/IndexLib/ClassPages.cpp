@@ -307,7 +307,8 @@ size CClassPages::Print(const char* szRoot, CChars* pszDest)
 //
 // The class's fields and member functions its header declares, in the
 // order it declares them, one "member" line each (Print); a line
-// declaring more than one is printed once.
+// declaring more than one is printed once, and those a macro declares
+// (CONSTRUCTABLE's) aren't.
 //
 //////////////////////////////////////////////////////////////////////////
 void CClassPages::PrintMembers(size uiClass, const char* szRoot, CChars* pszDest)
@@ -343,7 +344,7 @@ void CClassPages::PrintMembers(size uiClass, const char* szRoot, CChars* pszDest
 		{
 			psLocation = pcMember->GetDefinition();		//Defined in its class, it has no declaration of its own.
 		}
-		if ((psLocation == NULL) || (StringCompare(pcIndex->GetFileName(psLocation->uiFile), maszHeaders.GetText(psPage->uiPage)) != 0) || (aiLines.Find(psLocation->iLine) != ARRAY_ELEMENT_NOT_FOUND))
+		if ((psLocation == NULL) || ((psLocation->uiFlags & CPPIF_MACRO) != 0) || (StringCompare(pcIndex->GetFileName(psLocation->uiFile), maszHeaders.GetText(psPage->uiPage)) != 0) || (aiLines.Find(psLocation->iLine) != ARRAY_ELEMENT_NOT_FOUND))
 		{
 			continue;
 		}
