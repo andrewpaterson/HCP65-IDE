@@ -719,9 +719,7 @@ void CWorkspaceIndex::FindWrittenNamesHeld(CWrittenNames* pcDest)
 			//A function's own: a local.
 			continue;
 		}
-		for (uiEnd = 0; (szKey[uiEnd] != '\0') && (szKey[uiEnd] != '(') && (szKey[uiEnd] != '<'); uiEnd++)
-		{
-		}
+		uiEnd = FindCPPKeyNameEnd(szKey, 0);
 		uiStart = 0;
 		for (j = 0; j + 1 < uiEnd; j++)
 		{

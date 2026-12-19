@@ -21,6 +21,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "BaseLib/StringHelper.h"
 #include "CppCompilerLib/CPPSymbol.h"
+#include "IndexLib/MethodCallers.h"
 #include "Analysis.h"
 #include "VirtualNearMiss.h"
 
@@ -196,31 +197,15 @@ void CVirtualNearMiss::GroupMembers(void)
 //////////////////////////////////////////////////////////////////////////
 int32 CVirtualNearMiss::FindClass(CCPPIndexSymbol* pcFunction)
 {
-	CChars				szClass;
-	size				uiName;
-	size				uiOpen;
-	int					iClass;
-	CCPPIndexSymbol*	pcClass;
+	size	uiName;
+	size	uiOpen;
 
 	uiName = CAnalysis::FindFunctionName(pcFunction->mszKey.Text(), &uiOpen);
-	if ((uiName < 2) || (pcFunction->mszKey.Text()[uiOpen] != '('))
+	if (pcFunction->mszKey.Text()[uiOpen] != '(')
 	{
 		return -1;
 	}
-	szClass.Init();
-	szClass.AppendSubString(pcFunction->mszKey.Text(), 0, uiName - 2);
-	iClass = mpcIndex->FindSymbolIndex(szClass.Text());
-	szClass.Kill();
-	if (iClass < 0)
-	{
-		return -1;
-	}
-	pcClass = mpcIndex->GetSymbol((size)iClass);
-	if (!IsCPPClassKind(pcClass->meKind))
-	{
-		return -1;
-	}
-	return (int32)iClass;
+	return FindScopeClass(mpcIndex, pcFunction->mszKey.Text(), uiName);
 }
 
 

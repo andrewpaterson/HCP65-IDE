@@ -123,8 +123,8 @@ void TestClassPagesWorkspace(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// How many other classes call a member function (DocsPlan.txt J,
-// question 12): its own class's calls and a free function's don't count,
+// How many other classes call a member function, the website's measure
+// of a method's importance: its own class's calls and a free function's don't count,
 // a class's calls count once, and an override counts the calls of what
 // it overrides.  The house's methods are told apart.
 //

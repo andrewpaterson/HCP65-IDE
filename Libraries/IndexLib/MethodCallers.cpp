@@ -35,6 +35,34 @@ static const char* gaszHouseMethods[] = { "Init", "Kill", "Free", "Class", "Save
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The class a key names before the member name at uiName and its ::
+// (CMap in CMap::Add(int), uiName 6), by its symbol's index; -1 if it
+// names no class.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 FindScopeClass(CCPPIndex* pcIndex, const char* szKey, size uiName)
+{
+	CChars	szScope;
+	int32	iScope;
+
+	if (uiName < 2)
+	{
+		return -1;
+	}
+	szScope.Init();
+	szScope.AppendSubString(szKey, 0, uiName - 2);
+	iScope = (int32)pcIndex->FindSymbolIndex(szScope.Text());
+	szScope.Kill();
+	if ((iScope < 0) || !IsCPPClassKind(pcIndex->GetSymbol(iScope)->meKind))
+	{
+		return -1;
+	}
+	return iScope;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A member function's class: its key's scope (CMap::Add(int) is CMap's),
 // by its symbol's index, if that is a class; else -1 (and for -1).
 //
@@ -42,9 +70,6 @@ static const char* gaszHouseMethods[] = { "Init", "Kill", "Free", "Class", "Save
 int32 FindMethodClass(CCPPIndex* pcIndex, int32 iFunction)
 {
 	CCPPIndexSymbol*	pcSymbol;
-	CChars				szScope;
-	size				uiName;
-	int32				iScope;
 
 	if (iFunction < 0)
 	{
@@ -55,20 +80,7 @@ int32 FindMethodClass(CCPPIndex* pcIndex, int32 iFunction)
 	{
 		return -1;
 	}
-	uiName = FindCPPMemberNameStart(pcSymbol->mszKey.Text());
-	if (uiName < 2)
-	{
-		return -1;
-	}
-	szScope.Init();
-	szScope.AppendSubString(pcSymbol->mszKey.Text(), 0, uiName - 2);
-	iScope = (int32)pcIndex->FindSymbolIndex(szScope.Text());
-	szScope.Kill();
-	if ((iScope < 0) || !IsCPPClassKind(pcIndex->GetSymbol(iScope)->meKind))
-	{
-		return -1;
-	}
-	return iScope;
+	return FindScopeClass(pcIndex, pcSymbol->mszKey.Text(), FindCPPMemberNameStart(pcSymbol->mszKey.Text()));
 }
 
 
@@ -106,10 +118,7 @@ void GatherOverridden(CCPPIndex* pcIndex, int32 iFunction, CArrayInt* paiDest)
 		pcClass = pcIndex->GetSymbol(aiAncestors.GetValue(i));
 		for (j = 0; j < pcClass->maiBases.NumElements(); j++)
 		{
-			if (aiAncestors.Find(pcClass->maiBases.GetValue(j)) == ARRAY_ELEMENT_NOT_FOUND)
-			{
-				aiAncestors.Add(pcClass->maiBases.GetValue(j));
-			}
+			aiAncestors.AddIfUnique(pcClass->maiBases.GetValue(j));
 		}
 		if (i == 0)
 		{
@@ -221,11 +230,7 @@ bool IsHouseMethod(const char* szKey)
 	{
 		return true;
 	}
-	uiLength = 0;
-	while ((szKey[uiName + uiLength] != '\0') && (szKey[uiName + uiLength] != '(') && (szKey[uiName + uiLength] != '<'))
-	{
-		uiLength++;
-	}
+	uiLength = FindCPPKeyNameEnd(szKey, uiName) - uiName;
 	uiScope = uiName - 2;
 	while ((uiScope > 0) && (szKey[uiScope - 1] != ':'))
 	{
