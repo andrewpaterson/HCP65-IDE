@@ -38,6 +38,12 @@ MONO_LINE = MONO * 1.4
 # The centre's plain fields shown, in their order; the rest are summed up in one line (the user, 2026-12-19: "The user
 # can navigate to the source code if they want to see more").
 FIELD_BUDGET = 8
+LINE_CLEAR = 4.0     # least space between a ring 2 line and a box it passes
+RING2_STEP = 12.0    # px a ring 2 box may move away from its ring 1 class at a time, RING2_STEPS times
+RING2_STEPS = 50
+RING2_TURN = 0.04    # radians it may turn at a time from facing away from the centre, up to RING2_MOST_TURN: ring 2
+RING2_MOST_TURN = math.radians(100)      # stays on the outer side of its ring 1 class
+RING2_TRIES = 8
 LABEL_GAP = 8.0      # least space round a line's label
 # Where a line's label may sit along it, from the centre's edge (0) to its box's (1): six tenths first, then nearer
 # and further in turn (the user, 2026-12-19: kept close to its line, the drawing made bigger only if none is free).
@@ -88,6 +94,36 @@ class Box:
             return self.x, self.y
         scale = min((self.w / 2) / abs(dx) if dx else math.inf, (self.h / 2) / abs(dy) if dy else math.inf)
         return self.x + dx * scale, self.y + dy * scale
+
+
+def crosses(x1, y1, x2, y2, box, margin=LINE_CLEAR):
+    """Whether the line from (x1, y1) to (x2, y2) passes within margin of box (Liang-Barsky clipping)."""
+    low, high = 0.0, 1.0
+    dx, dy = x2 - x1, y2 - y1
+    half_w, half_h = box.w / 2 + margin, box.h / 2 + margin
+    for p, q in ((-dx, x1 - (box.x - half_w)), (dx, box.x + half_w - x1),
+                 (-dy, y1 - (box.y - half_h)), (dy, box.y + half_h - y1)):
+        if p == 0:
+            if q < 0:
+                return False
+        else:
+            r = q / p
+            if p < 0:
+                low = max(low, r)
+            else:
+                high = min(high, r)
+            if low > high:
+                return False
+    return True
+
+
+def lines_cross(a, b):
+    """Whether two lines, (x1, y1, x2, y2) each, cross (touching at an end isn't crossing)."""
+    def side(x1, y1, x2, y2, x, y):
+        return (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)
+    d1, d2 = side(*a, *b[:2]), side(*a, *b[2:])
+    d3, d4 = side(*b, *a[:2]), side(*b, *a[2:])
+    return d1 * d2 < 0 and d3 * d4 < 0
 
 
 def more_fields(folded):
@@ -328,28 +364,63 @@ def main():
     while not ring_one(radius1) or not place_labels():
         radius1 += 4
 
-    # Ring 2: each starts at the angle of the ring 1 class leading to it, just outside ring 1; overlapping ones are
-    # nudged apart round the ring, and one overlapping ring 1 moves outwards, a step at a time.
-    radius2 = {}
-    for box in ring2:
-        radius2[box.name] = radius1 + RING_GAP
-        at(box, box.via.angle, radius2[box.name])
-    for _ in range(5000):
-        moved = False
-        for i, a in enumerate(ring2):
-            for b in ring2[i + 1:]:
-                if a.overlaps(b):
-                    turn = (b.angle - a.angle + math.pi) % (2 * math.pi) - math.pi
-                    side = 1 if turn > 0 or (turn == 0 and a.name < b.name) else -1
-                    at(a, a.angle - side * 0.004, radius2[a.name])
-                    at(b, b.angle + side * 0.004, radius2[b.name])
-                    moved = True
-            if any(a.overlaps(o, RING_GAP / 3) for o in ring1 + [middle]):
-                radius2[a.name] += 3
-                at(a, a.angle, radius2[a.name])
-                moved = True
-        if not moved:
+    # Ring 2: each round the ring 1 class leading to it, facing away from the centre first, then turning (on its
+    # outer side) and moving further out, at the first spot where it overlaps no box or label, covers no line drawn,
+    # and its own line crosses no box, label or line (the user, 2026-12-19); if none is clear, the one crossing least.
+    # Placed most important first; then again with those left crossing first (the boxes near a busy ring 1 class
+    # block the lines to those placed after them), RING2_TRIES times, keeping the order crossing least.
+    labels_at = [label_rect(box, box.spot) for box in ring1 if box.label]
+    ring1_lines = [(*middle.edge(box.x, box.y), *box.edge(middle.x, middle.y)) for box in ring1]
+    # (how far from the ring 1 class, how far turned from facing away from the centre), the nearest first: a turn
+    # of a radian costs as much as moving its own distance out again.
+    spots = sorted(((RING_GAP + step * RING2_STEP, turn * RING2_TURN * sign) for step in range(RING2_STEPS)
+                    for turn in range(int(RING2_MOST_TURN / RING2_TURN) + 1) for sign in ((1, -1) if turn else (1,))),
+                   key=lambda spot: spot[0] * (1 + abs(spot[1])))
+
+    def place_ring2(order):
+        """Places order's boxes in turn: ({box: crossings}, their total)."""
+        placed = []
+        drawn = list(ring1_lines)
+        crossings = {}
+        for box in order:
+            best = None
+            away = math.atan2(box.via.y, box.via.x)
+            for distance, turn in spots:
+                box.x = box.via.x + math.cos(away + turn) * distance
+                box.y = box.via.y + math.sin(away + turn) * distance * ratio
+                if any(box.overlaps(o, RING_GAP / 3) for o in ring1 + [middle]) or \
+                        any(box.overlaps(o) for o in placed + labels_at):
+                    continue
+                edge = (*box.via.edge(box.x, box.y), *box.edge(box.via.x, box.via.y))
+                # Boxes and labels its line crosses or it covers count most, then lines crossed.
+                crossed = 10 * (sum(crosses(*edge, o) for o in [middle] + ring1 + placed + labels_at
+                                    if o is not box.via) + sum(crosses(*line, box) for line in drawn)) + \
+                    sum(lines_cross(edge, line) for line in drawn)
+                if best is None or crossed < best[0]:
+                    best = (crossed, box.x, box.y)
+                    if not crossed:
+                        break
+            crossed, box.x, box.y = best
+            crossings[box.name] = crossed
+            placed.append(box)
+            drawn.append((*box.via.edge(box.x, box.y), *box.edge(box.via.x, box.via.y)))
+        return crossings, sum(crossings.values())
+
+    order = list(ring2)
+    best = None
+    for _ in range(RING2_TRIES):
+        crossings, total = place_ring2(order)
+        if best is None or total < best[0]:
+            best = (total, {box.name: (box.x, box.y) for box in ring2}, crossings)
+        if not total:
             break
+        order = [box for box in order if crossings[box.name]] + [box for box in order if not crossings[box.name]]
+    total, where, crossings = best
+    for box in ring2:
+        box.x, box.y = where[box.name]
+    crossing = sum(1 for value in crossings.values() if value)
+    if crossing:
+        print(f'{crossing} ring 2 lines cross a box or line: no spot was clear', file=sys.stderr)
 
     boxes = [middle] + ring1 + ring2
     left = min(b.x - b.w / 2 for b in boxes) - MARGIN

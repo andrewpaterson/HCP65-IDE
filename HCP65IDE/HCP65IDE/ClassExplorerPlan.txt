@@ -153,8 +153,12 @@ Rulings (the user, 2026-12-18)
   (importance's relative rule) listed small ("also uses:"); an in diagram adds its own ("also used by:") and count.
   Ring 1 on an ellipse round it (wider than tall, as names are), as large as its boxes and labels need.  Ring 2,
   importance's best 12 reached on the diagram's side (out, what ring 1 holds and uses; in, what holds and uses
-  ring 1; its arrows that way), everyday classes left out, just outside the ring 1 class adding most to its
-  importance (a tie to the stronger link), nudged apart round the ring and outwards where they meet.
+  ring 1; its arrows that way), everyday classes left out, beside the ring 1 class adding most to its importance (a
+  tie to the stronger link).  Placed with the lines in mind (the user, 2026-12-19): each at the spot nearest its
+  ring 1 class, on its outer side, where it overlaps no box or label, covers no line and its own line crosses
+  none; the least crossing spot if none is clear, and the order retried with those crossing first.  Over the ten
+  diagrams drawn, 17 ring 2 lines still cross (20 before), all in a fan of 10 or more ring 2 classes off one
+  ring 1 class (CImageBlitter, CFastW65C816, CWorkspaceIndex); the user accepts a few crossings.
   The lines and their labels (the user, 2026-12-19, over CImage, CCPPIndex, CSpriteMap and CW65C816):
     A field holding a ring 1 class keeps its box and leaves the centre's: its name is on the line, solid, heavy if
     held by value, as a pointer's if a pointer, a Ptr or a collection of either (StandardLib's CArray, CSet and
@@ -173,14 +177,12 @@ Rulings (the user, 2026-12-18)
     doesn't.
   Prototype: reports/Class explorer measurements/radial.py (rings.py's side() chooses ring 1; headers.py reads the
   labels as text, standing in for the index: CClassQuery's fields, the code model's callers).  With the key:
-  CImage out 103 x 61 em, in 125 x 69; CCPPIndex out 110 x 66, in 103 x 68; CSpriteMap out 86 x 46, in 72 x 38;
-  CW65C816 out 77 x 44, in 86 x 40; CTrueTypeFont out 65 x 44 (105 x 70 with its 35 fields all shown), in 74 x 42.  Drawn as one ring CImage was 473 em wide, and one direction in full 568 em
+  CImage out 92 x 67 em, in 124 x 69; CCPPIndex out 108 x 66, in 101 x 74; CSpriteMap out 71 x 50, in 74 x 37;
+  CW65C816 out 68 x 44, in 72 x 45; CTrueTypeFont out 65 x 44 (105 x 70 with its 35 fields all shown), in 67 x 43.  Drawn as one ring CImage was 473 em wide, and one direction in full 568 em
   (its 105 users).
-  Not yet: lines kept off other boxes (ring 2 crowded away from its ring 1 class crosses others: CImage's
-  channel accessors behind CBaseObject, CSpriteMap's CImageBlitter), a class reached through many of ring 1 drawn as
-  such (CInspection, the base of CCPPIndex's users, hangs off one of them), functions a macro declares
-  (CONSTRUCTABLE's, so CConstructable's line has none: the index sees them), and a tall budget (the site's 42 em
-  column).
+  Not yet: a class reached through many of ring 1 drawn as such (CInspection, the base of CCPPIndex's users, hangs
+  off one of them), functions a macro declares (CONSTRUCTABLE's, so CConstructable's line has none: the index sees
+  them), and a tall budget (the site's 42 em column).
 
 4. Staying oriented
 -------------------
