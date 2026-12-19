@@ -369,7 +369,7 @@ CHECKS = [
 	('docs-preview', dict(MakeDocsCopy(), **{
 		#A page's tab shows its preview beside its editor (MarkdownPreviewPlan.txt P4): its blocks with their source
 		#lines, its runs' styles and links; a reference to code in the colour of what it names, one that names nothing
-		#in the error colour; a ```cpp block coloured; a mermaid flowchart a diagram.
+		#in the error colour; a ```cpp block coloured; a mermaid flowchart a diagram, drawn as the website draws it.
 		'WAIT_INDEX': '1', 'OPEN': 'Docs/preview.md', 'DEBUG': 'checked,wait:200,edit:printpreview'}),
 		[r'^Preview: EditorAndPreview, top line 1, editor top line 1, caret line 1$', r'^Heading 0-0 level 1 "Preview"$',
 		 r'^Paragraph 2-3 "A paragraph with " "bold"b ", " "italic"i " and " "code"c "\. It names " "Shapes\.h"c@0 " and " "CMissing"c@1 "\."$',
@@ -379,7 +379,7 @@ CHECKS = [
 		 r'^Paragraph 153-153 "Paragraph 60 of the tail, so the page scrolls\."$',
 		 r'^Link 0: reference Shapes\.h -> Shapes\.h:0$', r'^Link 1: reference CMissing error: \[`CMissing`\] names nothing',
 		 r'^Link 2: page index\.md#docs -> index\.md #docs$', r'^Link 3: anchor #code #code$', r'^Link 4: external https://example\.com/$',
-		 r'^Preview coloured: 2 runs, 3 code colours$'], [r'not parsed', r'^Preview: none']),
+		 r'^Preview coloured: 2 runs, 3 code colours$', r'^Diagram drawn: 2 boxes, 1 lines, left to right, fits$'], [r'not parsed', r'^Preview: none']),
 	('docs-preview-layouts', dict(MakeDocsCopy(), **{
 		#The View menu's layouts change the active page's tab, as its bar's buttons do, and the page keeps the layout
 		#it was left in, in the workspace's per-user file; Editor and Preview, the default, isn't written.

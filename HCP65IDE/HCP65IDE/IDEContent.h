@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_CONTENT_H__
 #include "SupportLib/FontColours.h"
 #include "SupportLib/FontFamily.h"
+#include "SupportLib/DiagramFonts.h"
 #include "WindowLib/Window.h"
 #include "WindowLib/WindowTheme.h"
 #include "WindowLib/TextArea.h"
@@ -308,6 +309,8 @@ protected:
 	CBuildWorkspace				mcWorkspace;		//The solutions open, one the startup solution.
 	CIDECodeModel				mcCodeModel;		//Uses mcWorkspace; initialised when a solution is opened.
 	CIDEFileTemplates			mcFileTemplates;	//The file and code templates new files and generated code are written from.
+	CDiagramFonts				mcDiagramFonts;		//The website's fonts, a page's preview's diagrams measured and drawn with.
+	bool						mbDiagramFonts;		//They loaded: else a preview shows a diagram's source.
 
 	Ptr<CStatusBar>				mpStatusBar;		//Along the bottom: what last went wrong, or was done, for a while,
 	Ptr<CLabel>					mpProgressLabel;	//and on its right what is being done in the background (indexing).
@@ -365,6 +368,7 @@ public:
 	Ptr<CFontColours>	GetBoldColours(void) const;
 	Ptr<CFontFamily>	GetCodeFamily(void) const;
 	Ptr<CFontFamily>	GetPreviewFamily(void) const;
+	CDiagramFonts*		GetDiagramFonts(void);
 	Ptr<CFont>			GetDimFont(void) const;
 	Ptr<CFont>			GetMatchFont(void) const;
 	Ptr<CImageCel>		GetFolderIcon(void) const;
@@ -463,6 +467,7 @@ protected:
 	void				ResetLayout(void);
 	void				ViewMenuOpening(CMenuContainer* pcMenu);
 	void				ViewItemClicked(CMenuItem* pcItem);
+	void				LoadDiagramFonts(const char* szUIFont);
 };
 
 

@@ -224,22 +224,12 @@ void CPageDiagrams::MakeDiagram(CMermaidFlowchart* pcFlowchart, CDiagram* pcDest
 {
 	SMermaidNode*	psNode;
 	SMermaidEdge*	psEdge;
-	CArrayChars		aszLines;
-	size			uiBox;
 	size			i;
-	size			j;
 
 	for (i = 0; i < pcFlowchart->NumNodes(); i++)
 	{
 		psNode = pcFlowchart->GetNode(i);
-		uiBox = pcDest->AddBox(psNode->szId.Text(), DBS_Box);
-		aszLines.Init();
-		psNode->szLabel.Split(&aszLines, '\n');
-		for (j = 0; j < aszLines.NumElements(); j++)
-		{
-			pcDest->AddText(uiBox, aszLines.GetText(j), DF_Text, DTK_Label);
-		}
-		aszLines.Kill();
+		pcDest->AddLabelBox(psNode->szId.Text(), psNode->szLabel.Text());
 	}
 	for (i = 0; i < pcFlowchart->NumEdges(); i++)
 	{
@@ -267,10 +257,7 @@ bool CPageDiagrams::DrawFlowchart(CMermaidFlowchart* pcFlowchart, CDiagramFonts*
 
 	cDiagram.Init();
 	MakeDiagram(pcFlowchart, &cDiagram);
-	sBudget.iWidth = DIAGRAM_SITE_WIDTH;
-	sBudget.iHeight = 0;
-	sBudget.eDirection = aeDirections[pcFlowchart->GetDirection()];
-	sBudget.bTurn = true;
+	sBudget.InitSite(aeDirections[pcFlowchart->GetDirection()], true);
 	cLayout.Init();
 	bFits = cLayout.Layout(&cDiagram, pcFonts, &sBudget);
 	cWriter.Init(DIAGRAM_UNITS_PER_EM);

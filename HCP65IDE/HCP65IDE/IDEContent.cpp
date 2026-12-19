@@ -209,6 +209,8 @@ void CIDEContent::Init(void)
 	mcWorkspace.Init();
 	mcCodeModel.Init(&mcWorkspace);
 	mcFileTemplates.Init();
+	mcDiagramFonts.Init();
+	mbDiagramFonts = false;
 	memset(&msDialogLook, 0, sizeof(msDialogLook));
 	maFileIcons.Init();
 	maSymbolIcons.Init();
@@ -333,6 +335,8 @@ void CIDEContent::Class(void)
 	U_Unknown(CBuildWorkspace, mcWorkspace);
 	U_Unknown(CIDECodeModel, mcCodeModel);
 	U_Unknown(CIDEFileTemplates, mcFileTemplates);
+	U_Unknown(CDiagramFonts, mcDiagramFonts);
+	U_Bool(mbDiagramFonts);
 	M_Pointer(mpStatusBar);
 	M_Pointer(mpProgressLabel);
 	U_Bool(mbKeepSettings);
@@ -424,6 +428,7 @@ void CIDEContent::Free(void)
 		mpSwitcher->Detach();
 	}
 	mcFileTemplates.Kill();
+	mcDiagramFonts.Kill();
 	mcCodeModel.Kill();
 	mcWorkspace.Kill();
 }
@@ -503,6 +508,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	{
 		return gcLogger.Error2(__METHOD__, " Could not load the preview's font [", szUIFont, "] or [", szUIItalicFont, "].", NULL);
 	}
+	LoadDiagramFonts(szUIFont);
 
 	//The docking: the open files in the document well, the tool windows around it, see CDockManager.
 	mpTurnedWhite = GenerateIDEFont(szUIFont, "Inter 13px Turned", 13.0f, pWindow->GetColourOrder(), FT_Clockwise);
@@ -1491,6 +1497,37 @@ Ptr<CFontColours> CIDEContent::GetFontColours(void) const { return mpFontColours
 Ptr<CFontColours> CIDEContent::GetBoldColours(void) const { return mpBoldColours; }
 Ptr<CFontFamily> CIDEContent::GetCodeFamily(void) const { return mpCodeFamily; }
 Ptr<CFontFamily> CIDEContent::GetPreviewFamily(void) const { return mpPreviewFamily; }
+CDiagramFonts* CIDEContent::GetDiagramFonts(void) { return mbDiagramFonts ? &mcDiagramFonts : NULL; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The website's diagram fonts (Inter and JetBrains Mono NL), from the
+// folder the interface's font is in.  Without them a page's preview shows
+// its diagrams' source: a warning, not a failure.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEContent::LoadDiagramFonts(const char* szUIFont)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFolder;
+	CChars		szFile;
+
+	szFolder.Init();
+	szFile.Init();
+	cFileUtil.SplitPath(szUIFont, &szFile, &szFolder);
+	if (szFolder.Empty())
+	{
+		szFolder.Append(".");
+	}
+	mbDiagramFonts = mcDiagramFonts.LoadFolder(szFolder.Text());
+	if (!mbDiagramFonts)
+	{
+		gcLogger.Warning2(__METHOD__, " Could not load the diagrams' fonts from [", szFolder.Text(), "]: a page's preview shows its diagrams' source.", NULL);
+	}
+	szFile.Kill();
+	szFolder.Kill();
+}
 Ptr<CFont> CIDEContent::GetDimFont(void) const { return mpDimFont; }
 Ptr<CFont> CIDEContent::GetMatchFont(void) const { return mpMatchFont; }
 Ptr<CImageCel> CIDEContent::GetFolderIcon(void) const { return mpFolderIcon; }

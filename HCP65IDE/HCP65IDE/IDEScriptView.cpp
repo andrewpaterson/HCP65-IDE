@@ -28,6 +28,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/PNGWriter.h"
 #include "WindowLib/CompletionField.h"
 #include "WindowLib/TreeContainer.h"
+#include "WindowLib/RichFlowchart.h"
 #include "IDEContent.h"
 #include "WindowLib/ComponentInput.h"
 #include "InputLib/ProgramDeviceDetail.h"
@@ -37,6 +38,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 static void CountPreviewColours(CRichBlock* pcBlock, size* puiRuns, size* puiColours);
+static void PrintPreviewDiagrams(Ptr<CComponent> pComponent);
 static int32 FindPreviewLink(CRichBlock* pcBlock, const char* szText);
 
 
@@ -939,8 +941,9 @@ void CIDEScript::ViewScroll(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 // The active tab's preview: "Preview: <layout>, top line <n>, editor top line <n>, caret line <n>" (from 1), its
 // document's blocks (CRichDocument::Print: kind, source lines from 0, level, title, runs with their style and link),
 // the page's links ("Link <n>: <kind> <target> -> <file>:<line>", a reference's error, a page link's anchor) and how
-// many runs and code colours are coloured; "Preview: none" for a tab without one, "Preview: not parsed" before the
-// edits thread has parsed it.
+// many runs and code colours are coloured, then each diagram drawn ("Diagram drawn: <boxes> boxes, <lines> lines,
+// <direction>, fits|too wide"); "Preview: none" for a tab without one, "Preview: not parsed" before the edits thread
+// has parsed it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::ViewPrintpreview(const char*, Ptr<CIDEEditorTab> pTab)
@@ -1009,7 +1012,35 @@ void CIDEScript::ViewPrintpreview(const char*, Ptr<CIDEEditorTab> pTab)
 	uiColours = 0;
 	CountPreviewColours(pcDocument->GetRoot(), &uiRuns, &uiColours);
 	printf("Preview coloured: %d runs, %d code colours\n", (int)uiRuns, (int)uiColours);
+	PrintPreviewDiagrams(pPreview->GetView());
 	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each flowchart drawn in the component and its children, in order.
+//
+//////////////////////////////////////////////////////////////////////////
+static void PrintPreviewDiagrams(Ptr<CComponent> pComponent)
+{
+	Ptr<CRichFlowchart>		pChart;
+	CDiagram*				pcDiagram;
+	size					i;
+	static const char*		aszDirections[] = { "left to right", "right to left", "top to bottom", "bottom to top" };
+
+	if (StringCompare(pComponent.ClassName(), "CRichFlowchart") == 0)
+	{
+		pChart = pComponent;
+		pcDiagram = pChart->GetDiagram();
+		printf("Diagram drawn: %d boxes, %d lines, %s, %s\n", (int)pcDiagram->NumBoxes(), (int)pcDiagram->NumLines(),
+			   aszDirections[pChart->GetLaidOutDirection()], pChart->Fits() ? "fits" : "too wide");
+		return;
+	}
+	for (i = 0; i < pComponent->NumComponents(); i++)
+	{
+		PrintPreviewDiagrams(pComponent->GetComponent(i));
+	}
 }
 
 

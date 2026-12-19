@@ -71,6 +71,7 @@ void CIDEMarkdownPreview::Init(CIDEContent* pcContent, Ptr<CTextArea> pEditor, P
 	pTheme = pcContent->GetTheme();
 	OMallocHeld<CRichView>(mpView, pWindow, pTheme, pcContent->GetPreviewFamily(), pcContent->GetCodeFamily());
 	mpView->SetAlignment(CSH_Stretch, CSV_Stretch);
+	mpView->SetDiagramFonts(pcContent->GetDiagramFonts());
 	OMallocHeld<CSplitContainer>(mpSplit, pWindow, pTheme, true);
 	mpSplit->SetAlignment(CSH_Stretch, CSV_Stretch);
 
