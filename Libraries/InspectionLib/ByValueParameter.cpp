@@ -193,7 +193,7 @@ void CByValueParameter::InspectParameter(CChars* pszParameter, int32 iLine, int3
 	int			iDefault;
 
 	szText.Init(*pszParameter);
-	iDefault = szText.Find('=');
+	iDefault = (int)szText.Find('=');
 	if (iDefault >= 0)
 	{
 		szText.SetLength((size)iDefault);

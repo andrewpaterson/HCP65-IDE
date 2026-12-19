@@ -134,7 +134,7 @@ CCPPIndexSymbol* CSymbolInspection::FindDeclaredClass(CCPPIndex* pcIndex, CSourc
 	pcType = NULL;
 	for (iFollowed = 0; iFollowed < SYMBOL_INSPECTION_MOST_TYPEDEFS; iFollowed++)
 	{
-		iOpen = szName.Find('<');
+		iOpen = (int)szName.Find('<');
 		if (iOpen >= 0)
 		{
 			szName.SetLength((size)iOpen);

@@ -327,7 +327,7 @@ void CInitKillMembers::Start(void)
 			continue;
 		}
 		szClass.Init(psBody->szName.Text(), 0, (size)iScope);
-		iOpen = szClass.Find('<');
+		iOpen = (int)szClass.Find('<');
 		if (iOpen >= 0)
 		{
 			szClass.SetLength((size)iOpen);

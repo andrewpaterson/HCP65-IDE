@@ -390,7 +390,7 @@ bool CMemberPrefix::GetLetters(CCPPIndexSymbol* pcField, SMemberDeclaration* psD
 		return true;
 	}
 	szName.Init(psDeclaration->szType);
-	iOpen = szName.Find('<');
+	iOpen = (int)szName.Find('<');
 	if (iOpen >= 0)
 	{
 		szName.SetLength((size)iOpen);
