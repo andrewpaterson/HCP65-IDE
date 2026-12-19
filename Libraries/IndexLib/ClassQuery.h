@@ -110,6 +110,7 @@ protected:
 
 bool IsClassQueryIntegerType(const char* szType);
 bool IsClassQueryPointerType(const char* szType);
+void ReadClassQueryFieldType(const char* szText, size uiLine, int32 iColumn, CChars* pszDest);
 
 
 #endif // __CLASS_QUERY_H__

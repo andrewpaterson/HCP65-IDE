@@ -529,56 +529,12 @@ void CClassQuery::ReadComment(const char* szText, int32 iLine, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A field's type: what its declaration has before its first name, from
-// the start of the name's line ("CChars", "SNode*", "static int"), its
-// blanks made single spaces.  For the second of "int x, y;" it is "int".
+// A field's type (ReadClassQueryFieldType).
 //
 //////////////////////////////////////////////////////////////////////////
 void CClassQuery::ReadFieldType(const char* szText, SCPPIndexLocation* psLocation, CChars* pszDest)
 {
-	size	uiLine;
-	size	uiAt;
-	size	uiEnd;
-	size	i;
-	bool	bBlank;
-
-	uiLine = FindClassQueryLine(szText, psLocation->iLine);
-	uiAt = SkipSourceBlanks(szText, uiLine);
-	uiEnd = uiLine + (size)psLocation->iColumn;
-	for (i = uiAt; i < uiEnd; i++)
-	{
-		if ((szText[i] == ',') || (szText[i] == '\n') || (szText[i] == '\0'))
-		{
-			//The first declarator's name goes, and what is after it.
-			uiEnd = i;
-			while ((uiEnd > uiAt) && ((szText[uiEnd - 1] == ' ') || (szText[uiEnd - 1] == '\t')))
-			{
-				uiEnd--;
-			}
-			while ((uiEnd > uiAt) && IsAsciiNameCharacter(szText[uiEnd - 1]))
-			{
-				uiEnd--;
-			}
-			break;
-		}
-	}
-	bBlank = false;
-	for (i = uiAt; i < uiEnd; i++)
-	{
-		if ((szText[i] == ' ') || (szText[i] == '\t'))
-		{
-			bBlank = true;
-		}
-		else
-		{
-			if (bBlank && !pszDest->Empty())
-			{
-				pszDest->Append(' ');
-			}
-			bBlank = false;
-			pszDest->Append(szText[i]);
-		}
-	}
+	ReadClassQueryFieldType(szText, FindClassQueryLine(szText, psLocation->iLine), psLocation->iColumn, pszDest);
 }
 
 
@@ -686,3 +642,56 @@ bool CClassQuery::MatchShapes(const char* szName, CArrayClassQueryFields* pasFie
 	return bAll;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A field's type: what its declaration has before its first name (at
+// iColumn of the line starting at uiLine), from the start of its line
+// ("CChars", "SNode*", "static int"), its blanks made single spaces.  For
+// the second of "int x, y;" it is "int".
+//
+//////////////////////////////////////////////////////////////////////////
+void ReadClassQueryFieldType(const char* szText, size uiLine, int32 iColumn, CChars* pszDest)
+{
+	size	uiAt;
+	size	uiEnd;
+	size	i;
+	bool	bBlank;
+
+	uiAt = SkipSourceBlanks(szText, uiLine);
+	uiEnd = uiLine + (size)iColumn;
+	for (i = uiAt; i < uiEnd; i++)
+	{
+		if ((szText[i] == ',') || (szText[i] == '\n') || (szText[i] == '\0'))
+		{
+			//The first declarator's name goes, and what is after it.
+			uiEnd = i;
+			while ((uiEnd > uiAt) && ((szText[uiEnd - 1] == ' ') || (szText[uiEnd - 1] == '\t')))
+			{
+				uiEnd--;
+			}
+			while ((uiEnd > uiAt) && IsAsciiNameCharacter(szText[uiEnd - 1]))
+			{
+				uiEnd--;
+			}
+			break;
+		}
+	}
+	bBlank = false;
+	for (i = uiAt; i < uiEnd; i++)
+	{
+		if ((szText[i] == ' ') || (szText[i] == '\t'))
+		{
+			bBlank = true;
+		}
+		else
+		{
+			if (bBlank && !pszDest->Empty())
+			{
+				pszDest->Append(' ');
+			}
+			bBlank = false;
+			pszDest->Append(szText[i]);
+		}
+	}
+}

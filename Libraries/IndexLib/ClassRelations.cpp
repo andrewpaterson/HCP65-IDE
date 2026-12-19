@@ -26,6 +26,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BuildLib/BuildWorkspace.h"
 #include "SourceText.h"
 #include "WorkspaceIndex.h"
+#include "ClassQuery.h"
 #include "ClassRelations.h"
 
 
@@ -42,11 +43,17 @@ void CClassRelations::Init(void)
 	mpcIndex = NULL;
 	masClasses.Init();
 	masRelations.Init();
+	masMembers.Init();
+	mcMemberOf.Init();
+	maiMemberStarts.Init();
+	maaiClassFunctions.Init();
+	maaiClassFields.Init();
 	maiClassOf.Init();
 	maiClassOfFunction.Init();
 	maiSignatureEnds.Init();
 	mcRelationOf.Init();
 	mcFieldLines.Init();
+	mcFieldSymbolLines.Init();
 	mcTypedefLines.Init();
 	maaiTypedefTargets.Init();
 	mcTypedefTargetsOf.Init();
@@ -62,27 +69,23 @@ void CClassRelations::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CClassRelations::Kill(void)
 {
-	size	i;
-
 	maiTextOf.Kill();
-	for (i = 0; i < maaiLines.NumElements(); i++)
-	{
-		maaiLines.Get(i)->Kill();
-	}
-	maaiLines.Kill();
+	KillLines(&maaiLines);
 	maszTexts.Kill();
 	mcTypedefTargetsOf.Kill();
-	for (i = 0; i < maaiTypedefTargets.NumElements(); i++)
-	{
-		maaiTypedefTargets.Get(i)->Kill();
-	}
-	maaiTypedefTargets.Kill();
+	KillLines(&maaiTypedefTargets);
 	mcTypedefLines.Kill();
+	mcFieldSymbolLines.Kill();
 	mcFieldLines.Kill();
 	mcRelationOf.Kill();
 	maiSignatureEnds.Kill();
 	maiClassOfFunction.Kill();
 	maiClassOf.Kill();
+	KillLines(&maaiClassFields);
+	KillLines(&maaiClassFunctions);
+	maiMemberStarts.Kill();
+	mcMemberOf.Kill();
+	masMembers.Kill();
 	masRelations.Kill();
 	masClasses.Kill();
 	mpcIndex = NULL;
@@ -106,6 +109,7 @@ size CClassRelations::Run(CWorkspaceIndex* pcWorkspace)
 	FindFunctionClasses();
 	FindLinks();
 	FindOverrides();
+	SortMembers();
 	return masRelations.NumElements();
 }
 
@@ -178,6 +182,10 @@ void CClassRelations::FindLines(void)
 	int32				iClass;
 	int32				iSymbol;
 
+	for (i = 0; i < masClasses.NumElements(); i++)
+	{
+		maaiClassFields.Add()->Init();
+	}
 	for (i = 0; i < mpcIndex->NumSymbols(); i++)
 	{
 		pcSymbol = mpcIndex->GetSymbol(i);
@@ -191,7 +199,10 @@ void CClassRelations::FindLines(void)
 			iClass = maiClassOf.GetValue(psLocation->iContainer);
 			if (iClass >= 0)
 			{
+				iSymbol = (int32)i;
 				mcFieldLines.Put(GetLineKey(psLocation->uiFile, psLocation->iLine), &iClass);
+				mcFieldSymbolLines.Put(GetLineKey(psLocation->uiFile, psLocation->iLine), &iSymbol);
+				maaiClassFields.Get(iClass)->Add(iSymbol);
 			}
 		}
 		else if (pcSymbol->meKind == CPPSK_Typedef)
@@ -221,6 +232,7 @@ void CClassRelations::FindTypedefTargets(void)
 	size				i;
 	size				j;
 	EClassRelationKind	eKind;
+	bool				bPointers;
 
 	for (i = 0; i < masClasses.NumElements(); i++)
 	{
@@ -237,7 +249,7 @@ void CClassRelations::FindTypedefTargets(void)
 			{
 				continue;
 			}
-			eKind = FindHeldKind(psLocation, psLocation->uiUsage);
+			eKind = FindHeldKind(psLocation, psLocation->uiUsage, &bPointers);
 			piTargets = mcTypedefTargetsOf.Get(*piTypedef);
 			if (piTargets == NULL)
 			{
@@ -247,7 +259,7 @@ void CClassRelations::FindTypedefTargets(void)
 				piTargets = &iTargets;
 			}
 			paiTargets = maaiTypedefTargets.Get(*piTargets);
-			paiTargets->AddIfUnique((int)((i << 3) | eKind));
+			paiTargets->AddIfUnique((int)((i << 4) | (bPointers ? 8 : 0) | eKind));
 		}
 	}
 }
@@ -269,7 +281,9 @@ void CClassRelations::FindLinks(void)
 	int32				iTo;
 	int32				iFrom;
 	int32				iBase;
+	int32				iMember;
 	bool				bTypedef;
+	bool				bPointers;
 	EClassRelationKind	eKind;
 
 	for (i = 0; i < masClasses.NumElements(); i++)
@@ -280,7 +294,7 @@ void CClassRelations::FindLinks(void)
 			iBase = maiClassOf.GetValue(pcSymbol->maiBases.GetValue(j));
 			if (iBase >= 0)
 			{
-				AddLink((int32)i, iBase, CRK_Base);
+				AddLink((int32)i, iBase, CRK_Base, -1, false);
 			}
 		}
 	}
@@ -302,14 +316,17 @@ void CClassRelations::FindLinks(void)
 				continue;
 			}
 			iFrom = maiClassOf.GetValue(psLocation->iContainer);
+			bPointers = false;
 			if (iFrom >= 0)
 			{
-				eKind = FindMemberKind(psLocation, iFrom);
+				eKind = FindMemberKind(psLocation, iFrom, &bPointers);
+				iMember = FindMember(psLocation, iFrom, eKind);
 			}
 			else
 			{
 				iFrom = maiClassOfFunction.GetValue(psLocation->iContainer);
 				eKind = (iFrom >= 0) ? FindBodyKind(psLocation) : CRK_NumKinds;
+				iMember = psLocation->iContainer;
 			}
 			if (eKind == CRK_NumKinds)
 			{
@@ -318,11 +335,11 @@ void CClassRelations::FindLinks(void)
 
 			if (bTypedef)
 			{
-				AddTypedefLinks(iFrom, (int32)i, eKind);
+				AddTypedefLinks(iFrom, (int32)i, eKind, iMember);
 			}
 			else
 			{
-				AddLink(iFrom, iTo, eKind);
+				AddLink(iFrom, iTo, eKind, iMember, bPointers);
 			}
 		}
 	}
@@ -337,13 +354,13 @@ void CClassRelations::FindLinks(void)
 // CRK_NumKinds if it doesn't link them.
 //
 //////////////////////////////////////////////////////////////////////////
-EClassRelationKind CClassRelations::FindMemberKind(SCPPIndexLocation* psLocation, int32 iFrom)
+EClassRelationKind CClassRelations::FindMemberKind(SCPPIndexLocation* psLocation, int32 iFrom, bool* pbPointers)
 {
 	int32*	piClass;
 
 	if (psLocation->uiUsage == CPPUT_Field)
 	{
-		return FindHeldKind(psLocation, CPPUT_Field);
+		return FindHeldKind(psLocation, CPPUT_Field, pbPointers);
 	}
 	if (psLocation->uiUsage == CPPUT_TemplateArgument)
 	{
@@ -352,7 +369,7 @@ EClassRelationKind CClassRelations::FindMemberKind(SCPPIndexLocation* psLocation
 			return CRK_NumKinds;
 		}
 		piClass = mcFieldLines.Get(GetLineKey(psLocation->uiFile, psLocation->iLine));
-		return (piClass && (*piClass == iFrom)) ? FindHeldKind(psLocation, CPPUT_TemplateArgument) : CRK_Uses;
+		return (piClass && (*piClass == iFrom)) ? FindHeldKind(psLocation, CPPUT_TemplateArgument, pbPointers) : CRK_Uses;
 	}
 	if ((psLocation->uiUsage == CPPUT_Parameter) || (psLocation->uiUsage == CPPUT_Function))
 	{
@@ -474,9 +491,14 @@ void CClassRelations::FindFunctionClasses(void)
 	size				i;
 	size				uiName;
 	int					iScope;
+	int					iClass;
 
 	maiClassOfFunction.Resize(mpcIndex->NumSymbols());
 	maiClassOfFunction.SetArrayValues(-1);
+	for (i = 0; i < masClasses.NumElements(); i++)
+	{
+		maaiClassFunctions.Add()->Init();
+	}
 	maiSignatureEnds.Resize(mpcIndex->NumSymbols());
 	maiSignatureEnds.SetArrayValues(-2);
 	for (i = 0; i < mpcIndex->NumSymbols(); i++)
@@ -495,9 +517,11 @@ void CClassRelations::FindFunctionClasses(void)
 		szScope.AppendSubString(pcSymbol->mszKey.Text(), 0, uiName - 2);
 		iScope = mpcIndex->FindSymbolIndex(szScope.Text());
 		szScope.Kill();
-		if (iScope >= 0)
+		iClass = (iScope >= 0) ? maiClassOf.GetValue(iScope) : -1;
+		if (iClass >= 0)
 		{
-			maiClassOfFunction.SetValue(i, maiClassOf.GetValue(iScope));
+			maiClassOfFunction.SetValue(i, iClass);
+			maaiClassFunctions.Get(iClass)->Add((int)i);
 		}
 	}
 }
@@ -584,7 +608,7 @@ void CClassRelations::AddOverrideLinks(int32 iFunction, int32 iClass, CArrayInt*
 		iTo = maiClassOf.GetValue(aiFound.GetValue(i));
 		if (bTopmost && (iTo >= 0))
 		{
-			AddLink(iClass, iTo, CRK_Overrides);
+			AddLink(iClass, iTo, CRK_Overrides, iFunction, false);
 		}
 	}
 	aiAbove.Kill();
@@ -619,14 +643,19 @@ void CClassRelations::AddAncestors(int32 iSymbol, CArrayInt* paiDest)
 //////////////////////////////////////////////////////////////////////////
 //
 // A link from one class to another by a kind, counted again if found
-// before.  A class's links to itself are left out.
+// before, and the member making it (iMember, -1 if none: a base), counted
+// as its own.  A class's links to itself are left out.
 //
 //////////////////////////////////////////////////////////////////////////
-void CClassRelations::AddLink(int32 iFrom, int32 iTo, EClassRelationKind eKind)
+void CClassRelations::AddLink(int32 iFrom, int32 iTo, EClassRelationKind eKind, int32 iMember, bool bPointers)
 {
-	SClassRelation*	psRelation;
-	int32*			piRelation;
-	int32			iRelation;
+	SClassRelation*			psRelation;
+	SClassRelationMember*	psMember;
+	int32*					piRelation;
+	int32*					piMember;
+	int32					iRelation;
+	int32					iPlace;
+	int64					lliKey;
 
 	if (iFrom == iTo)
 	{
@@ -635,16 +664,154 @@ void CClassRelations::AddLink(int32 iFrom, int32 iTo, EClassRelationKind eKind)
 	piRelation = mcRelationOf.Get(GetRelationKey(iFrom, iTo, eKind));
 	if (piRelation)
 	{
-		masRelations.Get(*piRelation)->iCount++;
+		iRelation = *piRelation;
+		masRelations.Get(iRelation)->iCount++;
+	}
+	else
+	{
+		iRelation = (int32)masRelations.NumElements();
+		mcRelationOf.Put(GetRelationKey(iFrom, iTo, eKind), &iRelation);
+		psRelation = masRelations.Add();
+		psRelation->iFrom = iFrom;
+		psRelation->iTo = iTo;
+		psRelation->iCount = 1;
+		psRelation->uiKind = (uint8)eKind;
+	}
+	if (iMember < 0)
+	{
 		return;
 	}
-	iRelation = (int32)masRelations.NumElements();
-	mcRelationOf.Put(GetRelationKey(iFrom, iTo, eKind), &iRelation);
-	psRelation = masRelations.Add();
-	psRelation->iFrom = iFrom;
-	psRelation->iTo = iTo;
-	psRelation->iCount = 1;
-	psRelation->uiKind = (uint8)eKind;
+
+	lliKey = ((int64)iRelation << 32) | (uint32)iMember;
+	piMember = mcMemberOf.Get(lliKey);
+	if (piMember)
+	{
+		psMember = masMembers.Get(*piMember);
+		psMember->iCount++;
+		psMember->bPointers = psMember->bPointers || bPointers;
+		return;
+	}
+	iPlace = (int32)masMembers.NumElements();
+	mcMemberOf.Put(lliKey, &iPlace);
+	psMember = masMembers.Add();
+	psMember->iRelation = iRelation;
+	psMember->iMember = iMember;
+	psMember->iCount = 1;
+	psMember->bPointers = bPointers;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two members by their links, then by their symbols.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareClassRelationMembers(const void* pvLeft, const void* pvRight)
+{
+	const SClassRelationMember*	psLeft;
+	const SClassRelationMember*	psRight;
+
+	psLeft = (const SClassRelationMember*)pvLeft;
+	psRight = (const SClassRelationMember*)pvRight;
+	if (psLeft->iRelation != psRight->iRelation)
+	{
+		return (psLeft->iRelation < psRight->iRelation) ? -1 : 1;
+	}
+	if (psLeft->iMember != psRight->iMember)
+	{
+		return (psLeft->iMember < psRight->iMember) ? -1 : 1;
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The members sorted by their links, and where each link's start: the
+// lookup that found them while linking isn't needed again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CClassRelations::SortMembers(void)
+{
+	size	i;
+	int32	iRelation;
+
+	masMembers.QuickSort(&CompareClassRelationMembers);
+	mcMemberOf.Kill();
+	mcMemberOf.Init();
+	maiMemberStarts.ReInit();
+	maiMemberStarts.Resize(masRelations.NumElements() + 1);
+	iRelation = 0;
+	for (i = 0; i < masMembers.NumElements(); i++)
+	{
+		while (iRelation <= masMembers.Get(i)->iRelation)
+		{
+			maiMemberStarts.SetValue(iRelation++, (int)i);
+		}
+	}
+	while ((size)iRelation <= masRelations.NumElements())
+	{
+		maiMemberStarts.SetValue(iRelation++, (int)masMembers.NumElements());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The member of iFrom making a link of a place in its body: the field
+// declared on the place's line if it holds the class, else the member
+// function whose declaration the place is in.  -1 if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CClassRelations::FindMember(SCPPIndexLocation* psLocation, int32 iFrom, EClassRelationKind eKind)
+{
+	int32*	piField;
+
+	if ((eKind == CRK_Value) || (eKind == CRK_Pointer) || (eKind == CRK_Contains))
+	{
+		piField = mcFieldSymbolLines.Get(GetLineKey(psLocation->uiFile, psLocation->iLine));
+		return piField ? *piField : -1;
+	}
+	if (eKind == CRK_Uses)
+	{
+		return FindDeclaringFunction(psLocation, iFrom);
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The member function of iFrom whose declaration a place in its class
+// body is in: the one declared last at or before the place, in its file
+// (a declaration's parameters may run on over lines).  -1 if none is.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CClassRelations::FindDeclaringFunction(SCPPIndexLocation* psLocation, int32 iFrom)
+{
+	CArrayInt*			paiFunctions;
+	CCPPIndexSymbol*	pcFunction;
+	SCPPIndexLocation*	psDeclaration;
+	size				i;
+	int32				iBest;
+	int32				iBestLine;
+
+	paiFunctions = maaiClassFunctions.Get(iFrom);
+	iBest = -1;
+	iBestLine = -1;
+	for (i = 0; i < paiFunctions->NumElements(); i++)
+	{
+		pcFunction = mpcIndex->GetSymbol(paiFunctions->GetValue(i));
+		psDeclaration = pcFunction->GetDeclaration() ? pcFunction->GetDeclaration() : pcFunction->GetDefinition();
+		if ((psDeclaration == NULL) || (psDeclaration->uiFile != psLocation->uiFile) || (psDeclaration->iLine > psLocation->iLine) ||
+			(psDeclaration->iLine <= iBestLine))
+		{
+			continue;
+		}
+		iBest = paiFunctions->GetValue(i);
+		iBestLine = psDeclaration->iLine;
+	}
+	return iBest;
 }
 
 
@@ -655,7 +822,7 @@ void CClassRelations::AddLink(int32 iFrom, int32 iTo, EClassRelationKind eKind)
 // typedef is used; a typedef only used (a parameter's) is used.
 //
 //////////////////////////////////////////////////////////////////////////
-void CClassRelations::AddTypedefLinks(int32 iFrom, int32 iTypedef, EClassRelationKind eUsed)
+void CClassRelations::AddTypedefLinks(int32 iFrom, int32 iTypedef, EClassRelationKind eUsed, int32 iMember)
 {
 	CArrayInt*			paiTargets;
 	size				i;
@@ -671,7 +838,7 @@ void CClassRelations::AddTypedefLinks(int32 iFrom, int32 iTypedef, EClassRelatio
 		{
 			eKind = eUsed;
 		}
-		AddLink(iFrom, (int32)(iTarget >> 3), eKind);
+		AddLink(iFrom, (int32)(iTarget >> 4), eKind, iMember, (eKind == CRK_Contains) && ((iTarget & 8) != 0));
 	}
 }
 
@@ -680,16 +847,18 @@ void CClassRelations::AddTypedefLinks(int32 iFrom, int32 iTypedef, EClassRelatio
 //
 // How a field's type holds the class a place names: a pointer if a * or
 // & follows it, or if it is Ptr<>'s argument; in a template if it is
-// another template's argument; else by value.
+// another template's argument (*pbPointers if that template holds
+// pointers, IsClassRelationPointerTemplate); else by value.
 //
 //////////////////////////////////////////////////////////////////////////
-EClassRelationKind CClassRelations::FindHeldKind(SCPPIndexLocation* psLocation, uint8 uiUsage)
+EClassRelationKind CClassRelations::FindHeldKind(SCPPIndexLocation* psLocation, uint8 uiUsage, bool* pbPointers)
 {
 	const char*	szText;
 	size		uiLine;
 	size		uiAt;
 	size		uiEnd;
 
+	*pbPointers = false;
 	szText = GetText(psLocation->uiFile, psLocation->iLine, &uiLine);
 	if (uiUsage == CPPUT_TemplateArgument)
 	{
@@ -708,7 +877,12 @@ EClassRelationKind CClassRelations::FindHeldKind(SCPPIndexLocation* psLocation, 
 		{
 			uiAt--;
 		}
-		return ((uiEnd - uiAt == 3) && (memcmp(&szText[uiAt], "Ptr", 3) == 0)) ? CRK_Pointer : CRK_Contains;
+		if ((uiEnd - uiAt == 3) && (memcmp(&szText[uiAt], "Ptr", 3) == 0))
+		{
+			return CRK_Pointer;
+		}
+		*pbPointers = IsClassRelationPointerTemplate(&szText[uiAt], uiEnd - uiAt);
+		return CRK_Contains;
 	}
 
 	if (szText == NULL)
@@ -792,6 +966,22 @@ int64 CClassRelations::GetRelationKey(int32 iFrom, int32 iTo, int iKind)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CClassRelations::KillLines(CArrayClassRelationLines* paaiLines)
+{
+	size	i;
+
+	for (i = 0; i < paaiLines->NumElements(); i++)
+	{
+		paaiLines->Get(i)->Kill();
+	}
+	paaiLines->Kill();
+}
+
+
 size CClassRelations::NumClasses(void) const { return masClasses.NumElements(); }
 SClassRelationClass* CClassRelations::GetClass(size uiIndex) { return masClasses.SafeGet(uiIndex); }
 size CClassRelations::NumRelations(void) const { return masRelations.NumElements(); }
@@ -824,16 +1014,134 @@ int32 CClassRelations::FindClass(const char* szKey)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The link's place from one class to another by the kind, -1 if there is
+// none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CClassRelations::FindRelation(int32 iFrom, int32 iTo, EClassRelationKind eKind)
+{
+	int32*	piRelation;
+
+	piRelation = mcRelationOf.Get(GetRelationKey(iFrom, iTo, eKind));
+	return piRelation ? *piRelation : -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How many places link the two classes by the kind, 0 if none do.
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CClassRelations::GetCount(int32 iFrom, int32 iTo, EClassRelationKind eKind)
 {
-	int32*	piRelation;
+	int32	iRelation;
 
-	piRelation = mcRelationOf.Get(GetRelationKey(iFrom, iTo, eKind));
-	return piRelation ? masRelations.Get(*piRelation)->iCount : 0;
+	iRelation = FindRelation(iFrom, iTo, eKind);
+	return (iRelation >= 0) ? masRelations.Get(iRelation)->iCount : 0;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The members making a link (Run finished), added to pasDest by their
+// symbols: the fields holding the other class, the member functions
+// naming it or overriding its virtual functions.  How many were added.
+//
+//////////////////////////////////////////////////////////////////////////
+size CClassRelations::GetMembers(int32 iRelation, CArrayClassRelationMembers* pasDest)
+{
+	size	i;
+	size	uiEnd;
+
+	if ((iRelation < 0) || ((size)iRelation + 1 >= maiMemberStarts.NumElements()))
+	{
+		return 0;
+	}
+	uiEnd = (size)maiMemberStarts.GetValue(iRelation + 1);
+	for (i = (size)maiMemberStarts.GetValue(iRelation); i < uiEnd; i++)
+	{
+		*pasDest->Add() = *masMembers.Get(i);
+	}
+	return uiEnd - (size)maiMemberStarts.GetValue(iRelation);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a field is declared, as one number to order a class's fields by.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CClassRelations::GetFieldPlace(int32 iField)
+{
+	CCPPIndexSymbol*	pcField;
+	SCPPIndexLocation*	psLocation;
+
+	pcField = mpcIndex->GetSymbol(iField);
+	psLocation = pcField->GetDefinition() ? pcField->GetDefinition() : pcField->GetDeclaration();
+	return psLocation ? ((GetLineKey(psLocation->uiFile, psLocation->iLine) << 12) | (psLocation->iColumn & 0xfff)) : 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A class's fields' symbols, added to paiDest as they are declared.  How
+// many were added.
+//
+//////////////////////////////////////////////////////////////////////////
+size CClassRelations::GetFields(int32 iClass, CArrayInt* paiDest)
+{
+	CArrayInt*	paiFields;
+	size		uiFirst;
+	size		i;
+	size		j;
+	int64		lliPlace;
+	int			iField;
+
+	if ((iClass < 0) || ((size)iClass >= maaiClassFields.NumElements()))
+	{
+		return 0;
+	}
+	paiFields = maaiClassFields.Get(iClass);
+	uiFirst = paiDest->NumElements();
+	for (i = 0; i < paiFields->NumElements(); i++)
+	{
+		iField = paiFields->GetValue(i);
+		lliPlace = GetFieldPlace(iField);
+		for (j = uiFirst; (j < paiDest->NumElements()) && (GetFieldPlace(paiDest->GetValue(j)) <= lliPlace); j++)
+		{
+		}
+		paiDest->InsertAt(iField, (int)j);
+	}
+	return paiFields->NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type written before a field's name (ReadClassQueryFieldType), false
+// if its file can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CClassRelations::ReadFieldType(int32 iField, CChars* pszDest)
+{
+	CCPPIndexSymbol*	pcField;
+	SCPPIndexLocation*	psLocation;
+	const char*			szText;
+	size				uiLine;
+
+	pcField = mpcIndex->GetSymbol(iField);
+	psLocation = pcField->GetDefinition() ? pcField->GetDefinition() : pcField->GetDeclaration();
+	szText = psLocation ? GetText(psLocation->uiFile, psLocation->iLine, &uiLine) : NULL;
+	if (szText == NULL)
+	{
+		return false;
+	}
+	ReadClassQueryFieldType(szText, uiLine, psLocation->iColumn, pszDest);
+	return true;
+}
+
+
+CCPPIndex* CClassRelations::GetIndex(void) { return mpcIndex; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -909,6 +1217,25 @@ const char* CClassRelations::GetKindName(int iKind)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a template, by its name, holds pointers to its argument:
+// BaseLib's pointer collections (CArrayTemplatePtr, any name ending Ptr)
+// and StandardLib's object collections, which hold Ptrs (CArray, CSet,
+// CIndex).
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsClassRelationPointerTemplate(const char* szName, size uiLength)
+{
+	if ((uiLength >= 3) && (memcmp(&szName[uiLength - 3], "Ptr", 3) == 0))
+	{
+		return true;
+	}
+	return ((uiLength == 6) && (memcmp(szName, "CArray", 6) == 0)) || ((uiLength == 4) && (memcmp(szName, "CSet", 4) == 0)) ||
+		   ((uiLength == 6) && (memcmp(szName, "CIndex", 6) == 0));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether a file is a test's: a folder named Tests is in its path below
 // the folder it shares with its solution (a solution's own test input,
 // under a Tests folder, isn't all tests).
@@ -936,4 +1263,31 @@ bool IsClassRelationTestFile(const char* szFileName, const char* szSolutionFile)
 		}
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A member's name from its key, without its class or parameters:
+// CMap::Draw(CImage*) is Draw, CMap::mcBack mcBack.
+//
+//////////////////////////////////////////////////////////////////////////
+void AppendClassRelationMemberName(const char* szKey, CChars* pszDest)
+{
+	size	uiEnd;
+	size	uiStart;
+	size	i;
+
+	for (uiEnd = 0; (szKey[uiEnd] != '\0') && (szKey[uiEnd] != '('); uiEnd++)
+	{
+	}
+	uiStart = 0;
+	for (i = 0; i + 1 < uiEnd; i++)
+	{
+		if ((szKey[i] == ':') && (szKey[i + 1] == ':'))
+		{
+			uiStart = i + 2;
+		}
+	}
+	pszDest->AppendSubString(szKey, uiStart, uiEnd);
 }

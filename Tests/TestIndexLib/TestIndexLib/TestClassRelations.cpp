@@ -1,12 +1,115 @@
 #include "BaseLib/FileUtil.h"
 #include "BuildLib/BuildWorkspace.h"
 #include "IndexLib/WorkspaceIndex.h"
+#include "CppCompilerLib/CPPIndex.h"
 #include "IndexLib/ClassRelations.h"
 #include "TestLib/Assert.h"
 
 
 #define TEST_CLASS_RELATIONS_FOLDER		"Input" _FS_ "ClassRelations"
 #define TEST_CLASS_RELATIONS_SOLUTION	TEST_CLASS_RELATIONS_FOLDER _FS_ "ClassRelations.sln"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The members making a link, each "<name> <places>", by name.
+//
+//////////////////////////////////////////////////////////////////////////
+static void PrintClassRelationMembers(CClassRelations* pcRelations, const char* szFrom, const char* szTo, EClassRelationKind eKind, CChars* pszDest)
+{
+	CArrayClassRelationMembers	asMembers;
+	CArrayChars					aszNames;
+	CChars						szName;
+	SClassRelationMember*		psMember;
+	size						i;
+
+	asMembers.Init();
+	pcRelations->GetMembers(pcRelations->FindRelation(pcRelations->FindClass(szFrom), pcRelations->FindClass(szTo), eKind), &asMembers);
+	aszNames.Init();
+	for (i = 0; i < asMembers.NumElements(); i++)
+	{
+		psMember = asMembers.Get(i);
+		szName.Init();
+		AppendClassRelationMemberName(pcRelations->GetIndex()->GetSymbol(psMember->iMember)->mszKey.Text(), &szName);
+		szName.Append(' ')->Append(psMember->iCount);
+		if (psMember->bPointers)
+		{
+			szName.Append(" pointers");
+		}
+		aszNames.InsertIntoSorted(&szName);
+		szName.Kill();
+	}
+	for (i = 0; i < aszNames.NumElements(); i++)
+	{
+		if (i > 0)
+		{
+			pszDest->Append(", ");
+		}
+		pszDest->Append(aszNames.Get(i));
+	}
+	aszNames.Kill();
+	asMembers.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The members making Input/ClassRelations' links (the class diagrams'
+// labels): the fields holding a class, the member functions whose
+// declarations or bodies name it, those overriding its virtual
+// functions; a base has none.  And a class's fields as declared, with
+// their types.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertClassRelationMembers(CClassRelations* pcRelations)
+{
+	CChars		szFound;
+	CArrayInt	aiFields;
+	size		i;
+
+	szFound.Init();
+	PrintClassRelationMembers(pcRelations, "CMap", "CImage", CRK_Pointer, &szFound);
+	szFound.Append(" | ");
+	PrintClassRelationMembers(pcRelations, "CMap", "CImage", CRK_Value, &szFound);
+	szFound.Append(" | ");
+	PrintClassRelationMembers(pcRelations, "CMap", "CImage", CRK_Contains, &szFound);
+	szFound.Append(" | ");
+	PrintClassRelationMembers(pcRelations, "CMap", "CCel", CRK_Contains, &szFound);
+	szFound.Append(" | ");
+	PrintClassRelationMembers(pcRelations, "CMap", "CImage", CRK_Uses, &szFound);
+	szFound.Append(" | ");
+	PrintClassRelationMembers(pcRelations, "CMap", "CCel", CRK_Uses, &szFound);
+	szFound.Append(" | ");
+	PrintClassRelationMembers(pcRelations, "CLeaf", "CImage", CRK_Body, &szFound);
+	szFound.Append(" | ");
+	PrintClassRelationMembers(pcRelations, "CLeaf", "CBase", CRK_Body, &szFound);
+	szFound.Append(" | ");
+	PrintClassRelationMembers(pcRelations, "CLeaf", "CRoot", CRK_Overrides, &szFound);
+	szFound.Append(" | ");
+	PrintClassRelationMembers(pcRelations, "CLeaf", "CMiddle", CRK_Overrides, &szFound);
+	szFound.Append(" | ");
+	PrintClassRelationMembers(pcRelations, "CMap", "CBase", CRK_Base, &szFound);
+	AssertString("mpcConst 1, mpcFront 1 | mcBack 1 | macImages 1 | macCels 1 | Add 1, Draw 1 | FirstCel 1 | Count 2 | Count 1, Inline 1 | Free 1 | Show 1 | ", szFound.Text());
+
+	szFound.ReInit();
+	aiFields.Init();
+	AssertSize(7, pcRelations->GetFields(pcRelations->FindClass("CMap"), &aiFields));
+	for (i = 0; i < aiFields.NumElements(); i++)
+	{
+		AssertTrue(pcRelations->ReadFieldType(aiFields.GetValue(i), &szFound));
+		szFound.Append(';');
+	}
+	AssertString("CImage;CImage*;const CImage*;Ptr<CCel>;CArrayCels;CArrayTemplate<CImage>;CMap*;", szFound.Text());
+	AssertSize(0, pcRelations->GetFields(-1, &aiFields));
+	aiFields.Kill();
+	szFound.Kill();
+
+	AssertTrue(IsClassRelationPointerTemplate("CArrayTemplatePtr", 17));
+	AssertTrue(IsClassRelationPointerTemplate("CArray", 6));
+	AssertTrue(IsClassRelationPointerTemplate("CSet", 4));
+	AssertFalse(IsClassRelationPointerTemplate("CArrayTemplate", 14));
+	AssertFalse(IsClassRelationPointerTemplate("CSetString", 10));
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -98,6 +201,7 @@ void TestClassRelationsWorkspace(void)
 	AssertInt(0, cRelations.GetCount(cRelations.FindClass("CLeaf"), cRelations.FindClass("CRoot"), CRK_Body));
 	AssertInt(0, cRelations.GetCount(iMap, iImage, CRK_Body));	//CMap::Add's Ptr<CImage> is its parameters', not its body's.
 	AssertString("base", CClassRelations::GetKindName(cRelations.GetRelation(0)->uiKind));	//The bases are found first.
+	AssertClassRelationMembers(&cRelations);
 
 	cRelations.Kill();
 	cIndex.Kill();

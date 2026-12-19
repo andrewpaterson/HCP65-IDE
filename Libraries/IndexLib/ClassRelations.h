@@ -62,8 +62,20 @@ struct SClassRelation
 };
 
 
+//A member of a link's class that makes the link: the field holding the other class, the member function whose
+//declaration or body names it, or the one overriding its virtual function; and how many places of it do.
+struct SClassRelationMember
+{
+	int32	iRelation;	//The link's place in CClassRelations' links.
+	int32	iMember;	//The field's or the function's symbol.
+	int32	iCount;
+	bool	bPointers;	//A field: it holds the other class in a collection of pointers (CArrayTemplatePtr<X>, CArray<X>).
+};
+
+
 typedef CArrayTemplate<SClassRelationClass>	CArrayClassRelationClasses;
 typedef CArrayTemplate<SClassRelation>		CArrayClassRelations;
+typedef CArrayTemplate<SClassRelationMember>	CArrayClassRelationMembers;
 typedef CArrayTemplate<CArrayInt>			CArrayClassRelationLines;
 
 
@@ -87,13 +99,19 @@ protected:
 	CCPPIndex*					mpcIndex;
 	CArrayClassRelationClasses	masClasses;
 	CArrayClassRelations		masRelations;
+	CArrayClassRelationMembers	masMembers;
+	CHashMapLongTemplate<int32>	mcMemberOf;		//A link's place << 32 | a member's symbol to the member's place in masMembers, while linking.
+	CArrayInt					maiMemberStarts;	//Each link's first member's place in masMembers (sorted by link), and one past the last.
+	CArrayClassRelationLines	maaiClassFunctions;	//Each class's member functions' symbols.
+	CArrayClassRelationLines	maaiClassFields;	//Each class's fields' symbols, as declared.
 	CArrayInt					maiClassOf;		//A symbol of the index to its place in masClasses, -1 if it isn't one.
 	CArrayInt					maiClassOfFunction;	//A member function's symbol to its class's place in masClasses, else -1.
 	CArrayInt					maiSignatureEnds;	//A function's symbol to where its definition's parameters end in its file's text; -2 not looked for, -1 not found.
 	CHashMapLongTemplate<int32>	mcRelationOf;	//GetRelationKey to the relation's place in masRelations.
 	CHashMapLongTemplate<int32>	mcFieldLines;	//A field's line (file << 32 | line) to its class's place in masClasses.
+	CHashMapLongTemplate<int32>	mcFieldSymbolLines;	//A field's line to the field's symbol.
 	CHashMapLongTemplate<int32>	mcTypedefLines;	//A typedef's line to its symbol.
-	CArrayClassRelationLines	maaiTypedefTargets;	//Each typedef's targets, each its class's place << 3 | its EClassRelationKind.
+	CArrayClassRelationLines	maaiTypedefTargets;	//Each typedef's targets, each its class's place << 4 | 8 if it holds pointers to it | its EClassRelationKind.
 	CHashMapIntTemplate<int32>	mcTypedefTargetsOf;	//A typedef's symbol to its targets' place in maaiTypedefTargets.
 	CArrayChars					maszTexts;		//The files read, each by its place in maiTextOf.
 	CArrayClassRelationLines	maaiLines;		//Each text's lines' starts.
@@ -110,7 +128,12 @@ public:
 	int32			FindClass(const char* szKey);
 	size			NumRelations(void) const;
 	SClassRelation*	GetRelation(size uiIndex);
+	int32			FindRelation(int32 iFrom, int32 iTo, EClassRelationKind eKind);
 	int32			GetCount(int32 iFrom, int32 iTo, EClassRelationKind eKind);
+	size			GetMembers(int32 iRelation, CArrayClassRelationMembers* pasDest);
+	size			GetFields(int32 iClass, CArrayInt* paiDest);
+	bool			ReadFieldType(int32 iField, CChars* pszDest);
+	CCPPIndex*		GetIndex(void);
 	void			Print(CChars* pszDest, const char* szRoot);
 
 	static const char*	GetKindName(int iKind);
@@ -121,23 +144,30 @@ protected:
 	void			FindTypedefTargets(void);
 	void			FindFunctionClasses(void);
 	void			FindOverrides(void);
+	void			SortMembers(void);
 	void			AddOverrideLinks(int32 iFunction, int32 iClass, CArrayInt* paiAncestors);
 	void			AddAncestors(int32 iSymbol, CArrayInt* paiDest);
 	void			FindLinks(void);
-	EClassRelationKind	FindMemberKind(SCPPIndexLocation* psLocation, int32 iFrom);
+	int32			FindMember(SCPPIndexLocation* psLocation, int32 iFrom, EClassRelationKind eKind);
+	int32			FindDeclaringFunction(SCPPIndexLocation* psLocation, int32 iFrom);
+	EClassRelationKind	FindMemberKind(SCPPIndexLocation* psLocation, int32 iFrom, bool* pbPointers);
 	EClassRelationKind	FindBodyKind(SCPPIndexLocation* psLocation);
 	bool			IsInSignature(SCPPIndexLocation* psLocation);
 	int32			FindSignatureEnd(int32 iFunction);
-	void			AddLink(int32 iFrom, int32 iTo, EClassRelationKind eKind);
-	void			AddTypedefLinks(int32 iFrom, int32 iTypedef, EClassRelationKind eUsed);
-	EClassRelationKind	FindHeldKind(SCPPIndexLocation* psLocation, uint8 uiUsage);
+	void			AddLink(int32 iFrom, int32 iTo, EClassRelationKind eKind, int32 iMember, bool bPointers);
+	void			AddTypedefLinks(int32 iFrom, int32 iTypedef, EClassRelationKind eUsed, int32 iMember);
+	EClassRelationKind	FindHeldKind(SCPPIndexLocation* psLocation, uint8 uiUsage, bool* pbPointers);
 	const char*		GetText(uint32 uiFile, int32 iLine, size* puiLineStart);
 	static int64	GetLineKey(uint32 uiFile, int32 iLine);
+	static void		KillLines(CArrayClassRelationLines* paaiLines);
+	int64			GetFieldPlace(int32 iField);
 	static int64	GetRelationKey(int32 iFrom, int32 iTo, int iKind);
 };
 
 
 bool IsClassRelationTestFile(const char* szFileName, const char* szSolutionFile);
+bool IsClassRelationPointerTemplate(const char* szName, size uiLength);
+void AppendClassRelationMemberName(const char* szKey, CChars* pszDest);
 
 
 #endif // __CLASS_RELATIONS_H__
