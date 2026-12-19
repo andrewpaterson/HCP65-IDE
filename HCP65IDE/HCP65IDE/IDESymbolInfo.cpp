@@ -100,7 +100,7 @@ void SIDESymbolDocumentation::Kill(void)
 
 void KillIDESymbolInfos(CArrayIDESymbolInfos* pasInfos)
 {
-	KillIDERecords(pasInfos);
+	KillRecords(pasInfos);
 }
 
 

@@ -76,7 +76,7 @@ void SIDELocation::Kill(void) { szFileName.Kill(); }
 //////////////////////////////////////////////////////////////////////////
 void KillIDELocations(CArrayIDELocations* pasLocations)
 {
-	KillIDERecords(pasLocations);
+	KillRecords(pasLocations);
 }
 
 
@@ -1510,7 +1510,7 @@ bool SIDEFileRange::Has(const char* szFile, int32 iAtLine, int32 iAtColumn)
 //////////////////////////////////////////////////////////////////////////
 void KillIDEFileRanges(CArrayIDEFileRanges* pasRanges)
 {
-	KillIDERecords(pasRanges);
+	KillRecords(pasRanges);
 }
 
 

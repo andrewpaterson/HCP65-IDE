@@ -31,6 +31,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPSyntaxTree.h"
 #include "CppCompilerLib/CPPHighlighter.h"
 #include "IndexLib/WorkspaceIndex.h"
+#include "IndexLib/KillRecords.h"
 #include "IDEProblemList.h"
 #include "IDEOutline.h"
 
@@ -71,19 +72,6 @@ struct SIDELocation
 
 typedef CArrayTemplate<SIDELocation>	CArrayIDELocations;
 
-
-//An array of records, each with its own Kill, killed with them: the IDE's KillIDE<Records> call it.
-template<class M>
-void KillIDERecords(CArrayTemplate<M>* pasRecords)
-{
-	size	i;
-
-	for (i = 0; i < pasRecords->NumElements(); i++)
-	{
-		pasRecords->Get(i)->Kill();
-	}
-	pasRecords->Kill();
-}
 
 
 //A symbol a "go to" can go to (Go to Implementation, Super Method...): its key and kind, and the one place of it

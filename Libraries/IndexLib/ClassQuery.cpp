@@ -25,6 +25,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPIndex.h"
 #include "SourceText.h"
 #include "WorkspaceIndex.h"
+#include "KillRecords.h"
 #include "ClassQuery.h"
 
 
@@ -417,13 +418,7 @@ size CClassQuery::Run(CWorkspaceIndex* pcWorkspace, CArrayClassQueryMatches* pas
 //////////////////////////////////////////////////////////////////////////
 void CClassQuery::KillMatches(CArrayClassQueryMatches* pasMatches)
 {
-	size	i;
-
-	for (i = 0; i < pasMatches->NumElements(); i++)
-	{
-		pasMatches->Get(i)->Kill();
-	}
-	pasMatches->Kill();
+	KillRecords(pasMatches);
 }
 
 

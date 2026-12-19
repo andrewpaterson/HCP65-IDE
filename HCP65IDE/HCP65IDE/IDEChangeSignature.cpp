@@ -96,7 +96,7 @@ void SIDENewParameter::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void KillIDENewParameters(CArrayIDENewParameters* pasParameters)
 {
-	KillIDERecords(pasParameters);
+	KillRecords(pasParameters);
 }
 
 

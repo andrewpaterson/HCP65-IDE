@@ -27,6 +27,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SourceText.h"
 #include "WorkspaceIndex.h"
 #include "ClassQuery.h"
+#include "KillRecords.h"
 #include "ClassRelations.h"
 
 
@@ -976,13 +977,7 @@ int64 CClassRelations::GetRelationKey(int32 iFrom, int32 iTo, int iKind)
 //noinspection DuplicatedCode: the others kill arrays of other types (each its elements, then itself); one for all would be a BaseLib template.
 void CClassRelations::KillLines(CArrayClassRelationLines* paaiLines)
 {
-	size	i;
-
-	for (i = 0; i < paaiLines->NumElements(); i++)
-	{
-		paaiLines->Get(i)->Kill();
-	}
-	paaiLines->Kill();
+	KillRecords(paaiLines);
 }
 
 

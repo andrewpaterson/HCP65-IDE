@@ -26,6 +26,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CppTokeniser.h"
 #include "WorkspaceIndex.h"
 #include "MarkdownSpans.h"
+#include "KillRecords.h"
 #include "ReferenceResolver.h"
 
 
@@ -978,13 +979,7 @@ void SPageReference::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CReferenceResolver::KillPageReferences(CArrayPageReferences* pasReferences)
 {
-	size	i;
-
-	for (i = 0; i < pasReferences->NumElements(); i++)
-	{
-		pasReferences->Get(i)->Kill();
-	}
-	pasReferences->Kill();
+	KillRecords(pasReferences);
 }
 
 
