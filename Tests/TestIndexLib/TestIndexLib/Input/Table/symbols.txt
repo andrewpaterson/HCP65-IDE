@@ -1,0 +1,6 @@
+CDeep	class	Lib/Deep.h	5
+CFar	class	Lib/Far.h	5
+CHub	class	Lib/Hub.h	5
+CHub::Draw()	function	Lib/Hub.h	9
+CHub::mpcNear	field	Lib/Hub.h	8
+CNear	class	Lib/Near.h	5

@@ -537,6 +537,112 @@ void TestPageDiagramsSubject(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many times szFind is in szText.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CountTestSubstrings(const char* szText, const char* szFind)
+{
+	int			iCount;
+	const char*	sz;
+
+	iCount = 0;
+	for (sz = strstr(szText, szFind); sz != NULL; sz = strstr(sz + 1, szFind))
+	{
+		iCount++;
+	}
+	return iCount;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With the site's symbol table (Input/Table: CHub points at CNear, which
+// holds CDeep; CFar is linked to nothing), a class diagram's names are
+// checked: CMissing names no class and Gone no member of CHub, each an
+// error at its line.  Around CHub, CNear (ring 1) and CDeep (ring 2) are
+// drawn as they are, CFar and CMissing lighter.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPageDiagramsTable(void)
+{
+	CPageDiagrams	cDiagrams;
+	CFileUtil		cFileUtil;
+	CChars			szErrors;
+	CArrayChars		aszFiles;
+	CTextFile		cFile;
+	CClassRelations	cRelations;
+
+	cRelations.Init();
+	AssertTrue(cRelations.Read("class\tCA\tLib/A.h\t3\t0\nclass\tCB\tLib/B.h\t4\t1\nlink\tCA\tCB\tuses\t2\n"));
+	AssertSize(2, cRelations.NumClasses());
+	AssertString("CB", cRelations.GetClassKey(1));
+	AssertString("Lib/B.h", cRelations.GetClassFileName(1));
+	AssertTrue(cRelations.GetClass(1)->bTest);
+	AssertInt(3, cRelations.GetClass(1)->iLine);
+	AssertInt(2, cRelations.GetCount(0, 1, CRK_Uses));
+	AssertInt(1, cRelations.FindClass("CB"));
+	AssertInt(-1, cRelations.FindClass("CC"));
+	cRelations.Kill();
+	cRelations.Init();
+	AssertFalse(cRelations.Read("class\tCA\tLib/A.h\t3\t0\nlink\tCA\tCC\tuses\t2\n"));
+	cRelations.Kill();
+
+	cFileUtil.RemoveDir(TEST_PAGE_DIAGRAMS_FOLDER);
+	AssertTrue(cDiagrams.Init(TEST_PAGE_DIAGRAMS_FOLDER, TEST_PAGE_DIAGRAMS_FONTS));
+	cDiagrams.SetTable("Input" _FS_ "Table");
+	szErrors.Init();
+	cDiagrams.DrawPage("docs/hubs.md", "\
+# Hubs\n\
+\n\
+```mermaid\n\
+classDiagram\n\
+    class CHub {\n\
+        #CNear* mpcNear\n\
+        +Draw()\n\
+        +Gone()\n\
+    }\n\
+    class CNear\n\
+    class CDeep\n\
+    class CFar\n\
+    class CMissing\n\
+    CHub o-- CNear\n\
+    CNear *-- CDeep\n\
+    CHub ..> CFar\n\
+    CHub ..> CMissing\n\
+```\n", &szErrors);
+	AssertString("\
+docs/hubs.md:8:1: error: the class diagram's CHub member Gone names no member of CHub\n\
+docs/hubs.md:13:1: error: the class diagram's CMissing names no class the indexed solutions declare\n", szErrors.Text());
+	AssertSize(2, cDiagrams.NumErrors());
+	cDiagrams.Kill();
+
+	aszFiles.Init();
+	cFileUtil.FindFilesWithExtension(TEST_PAGE_DIAGRAMS_FOLDER, "svg", &aszFiles);
+	AssertSize(1, aszFiles.NumElements());
+	cFile.Init();
+	AssertTrue(cFile.Read(aszFiles.GetText(0)));
+	AssertInt(1, CountTestSubstrings(cFile.Text(), "diagram-box-centre"));
+	AssertInt(2, CountTestSubstrings(cFile.Text(), "diagram-box-minor"));
+	AssertInt(2, CountTestSubstrings(cFile.Text(), "diagram-box-box"));
+	cFile.Kill();
+	aszFiles.Kill();
+	szErrors.Kill();
+	cFileUtil.RemoveDir(TEST_PAGE_DIAGRAMS_FOLDER);
+
+	cFileUtil.RemoveDir(TEST_PAGE_DIAGRAMS_FOLDER);
+	AssertTrue(cDiagrams.Init(TEST_PAGE_DIAGRAMS_FOLDER, TEST_PAGE_DIAGRAMS_FONTS));
+	cDiagrams.SetTable("Input" _FS_ "NoTable");
+	szErrors.Init();
+	cDiagrams.DrawPage("docs/hubs.md", "```mermaid\nclassDiagram\n    class CHub\n```\n```mermaid\nclassDiagram\n    class CFar\n```\n", &szErrors);
+	AssertString("Input" _FS_ "NoTable:1:1: error: the symbol table (symbols.txt, files.txt and relations.txt) can't be read\n", szErrors.Text());
+	cDiagrams.Kill();
+	szErrors.Kill();
+	cFileUtil.RemoveDir(TEST_PAGE_DIAGRAMS_FOLDER);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPageDiagrams(void)
@@ -550,6 +656,7 @@ void TestPageDiagrams(void)
 	TestPageDiagramsClassErrors();
 	TestPageDiagramsClassDraw();
 	TestPageDiagramsSubject();
+	TestPageDiagramsTable();
 
 	TestStatistics();
 }

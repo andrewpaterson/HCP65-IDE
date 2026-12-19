@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <stdlib.h>
 #include <string.h>
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
@@ -61,6 +62,10 @@ void CClassRelations::Init(void)
 	maszTexts.Init();
 	maaiLines.Init();
 	maiTextOf.Init();
+	maszReadKeys.Init();
+	maszReadFiles.Init();
+	mcReadClasses.Init();
+	mcReadFiles.Init();
 }
 
 
@@ -70,6 +75,10 @@ void CClassRelations::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CClassRelations::Kill(void)
 {
+	mcReadFiles.Kill();
+	mcReadClasses.Kill();
+	maszReadFiles.Kill();
+	maszReadKeys.Kill();
 	maiTextOf.Kill();
 	KillLines(&maaiLines);
 	maszTexts.Kill();
@@ -993,7 +1002,27 @@ SClassRelation* CClassRelations::GetRelation(size uiIndex) { return masRelations
 //////////////////////////////////////////////////////////////////////////
 const char* CClassRelations::GetClassKey(size uiIndex)
 {
+	if (mpcIndex == NULL)
+	{
+		return maszReadKeys.GetText((size)masClasses.Get(uiIndex)->iSymbol);
+	}
 	return mpcIndex->GetSymbol(masClasses.Get(uiIndex)->iSymbol)->mszKey.Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file a class is defined in: the index's full path, or as Print
+// wrote it when read.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CClassRelations::GetClassFileName(size uiIndex)
+{
+	if (mpcIndex == NULL)
+	{
+		return maszReadFiles.GetText(masClasses.Get(uiIndex)->uiFile);
+	}
+	return mpcIndex->GetFileName(masClasses.Get(uiIndex)->uiFile);
 }
 
 
@@ -1004,9 +1033,15 @@ const char* CClassRelations::GetClassKey(size uiIndex)
 //////////////////////////////////////////////////////////////////////////
 int32 CClassRelations::FindClass(const char* szKey)
 {
-	int	iSymbol;
+	int		iSymbol;
+	int32*	piClass;
 
-	iSymbol = mpcIndex ? mpcIndex->FindSymbolIndex(szKey) : -1;
+	if (mpcIndex == NULL)
+	{
+		piClass = mcReadClasses.Get(szKey);
+		return piClass ? *piClass : -1;
+	}
+	iSymbol = mpcIndex->FindSymbolIndex(szKey);
 	return (iSymbol >= 0) ? maiClassOf.GetValue(iSymbol) : -1;
 }
 
@@ -1234,6 +1269,107 @@ void CClassRelations::Print(CChars* pszDest, const char* szRoot)
 const char* CClassRelations::GetKindName(int iKind)
 {
 	return ((iKind >= 0) && (iKind < CRK_NumKinds)) ? gaszClassRelationKinds[iKind] : "?";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A kind by its name as Print writes it, -1 for none.
+//
+//////////////////////////////////////////////////////////////////////////
+int CClassRelations::FindKind(const char* szName, size uiLength)
+{
+	int	i;
+
+	for (i = 0; i < CRK_NumKinds; i++)
+	{
+		if ((StrLen(gaszClassRelationKinds[i]) == uiLength) && (memcmp(gaszClassRelationKinds[i], szName, uiLength) == 0))
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Print's text taken back (Init called, Run not), its classes and links;
+// the members aren't in it.  False if a line isn't one it writes, or a
+// link names a class it doesn't list.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CClassRelations::Read(const char* szText)
+{
+	CArrayChars				aszLines;
+	CArrayChars				aszFields;
+	SClassRelationClass*	psClass;
+	SClassRelation*			psRelation;
+	const char*				szLine;
+	int32*					piFile;
+	int32					iPlace;
+	int32					iFrom;
+	int32					iTo;
+	int						iKind;
+	size					i;
+	bool					bRead;
+
+	aszLines.Init();
+	aszLines.Split(szText, '\n');
+	bRead = true;
+	for (i = 0; (i < aszLines.NumElements()) && bRead; i++)
+	{
+		szLine = aszLines.GetText(i);
+		if (szLine[0] == '\0')
+		{
+			continue;
+		}
+		aszFields.Init();
+		aszFields.Split(szLine, '\t');
+		if ((aszFields.NumElements() == 5) && (strcmp(aszFields.GetText(0), "class") == 0))
+		{
+			iPlace = (int32)masClasses.NumElements();
+			piFile = mcReadFiles.Get(aszFields.GetText(2));
+			if (piFile == NULL)
+			{
+				iFrom = (int32)maszReadFiles.NumElements();
+				maszReadFiles.Add(aszFields.GetText(2));
+				mcReadFiles.Put(aszFields.GetText(2), &iFrom);
+				piFile = mcReadFiles.Get(aszFields.GetText(2));
+			}
+			psClass = masClasses.Add();
+			psClass->iSymbol = (int32)maszReadKeys.NumElements();
+			psClass->uiFile = (uint32)*piFile;
+			psClass->iLine = atoi(aszFields.GetText(3)) - 1;
+			psClass->bTest = aszFields.GetText(4)[0] == '1';
+			maszReadKeys.Add(aszFields.GetText(1));
+			mcReadClasses.Put(aszFields.GetText(1), &iPlace);
+		}
+		else if ((aszFields.NumElements() == 5) && (strcmp(aszFields.GetText(0), "link") == 0))
+		{
+			iFrom = FindClass(aszFields.GetText(1));
+			iTo = FindClass(aszFields.GetText(2));
+			iKind = FindKind(aszFields.GetText(3), StrLen(aszFields.GetText(3)));
+			bRead = (iFrom >= 0) && (iTo >= 0) && (iKind >= 0);
+			if (bRead)
+			{
+				iPlace = (int32)masRelations.NumElements();
+				mcRelationOf.Put(GetRelationKey(iFrom, iTo, iKind), &iPlace);
+				psRelation = masRelations.Add();
+				psRelation->iFrom = iFrom;
+				psRelation->iTo = iTo;
+				psRelation->iCount = atoi(aszFields.GetText(4));
+				psRelation->uiKind = (uint8)iKind;
+			}
+		}
+		else
+		{
+			bRead = false;
+		}
+		aszFields.Kill();
+	}
+	aszLines.Kill();
+	return bRead;
 }
 
 

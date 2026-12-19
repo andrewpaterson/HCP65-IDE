@@ -172,7 +172,7 @@ void CClassRings::Init(CClassRelations* pcRelations)
 		maaiOut.Add()->Init();
 		maaiIn.Add()->Init();
 		maaiNeighbours.Add()->Init();
-		maiGroups.Add(FindGroup(GetKey((int32)i), mpcRelations->GetIndex()->GetFileName(mpcRelations->GetClass(i)->uiFile)));
+		maiGroups.Add(FindGroup(GetKey((int32)i), mpcRelations->GetClassFileName(i)));
 		maiMarks.Add(0);
 	}
 	for (i = 0; i < mpcRelations->NumRelations(); i++)
@@ -359,8 +359,8 @@ bool CClassRings::SameFolder(int32 iFirst, int32 iSecond)
 	size		uiSecond;
 	size		i;
 
-	szFirst = mpcRelations->GetIndex()->GetFileName(mpcRelations->GetClass(iFirst)->uiFile);
-	szSecond = mpcRelations->GetIndex()->GetFileName(mpcRelations->GetClass(iSecond)->uiFile);
+	szFirst = mpcRelations->GetClassFileName((size)iFirst);
+	szSecond = mpcRelations->GetClassFileName((size)iSecond);
 	uiFirst = 0;
 	for (i = 0; szFirst[i] != '\0'; i++)
 	{

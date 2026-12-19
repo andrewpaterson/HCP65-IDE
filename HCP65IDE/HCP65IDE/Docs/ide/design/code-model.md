@@ -508,7 +508,16 @@ with members (DiagramPlan.txt question 8).  A line to a base runs from the
 base, so bases are laid out above, and the diagram is never turned; a label that is a name is in the code font.  Its
 title is the block's `accTitle:` line (Mermaid's accessible title, which both readers read), else the heading it is
 under.  A mermaid block it can't read fails the site's build at its fence's line, a class diagram's at the line
-breaking its rules.  The IDE's preview draws a class diagram with the same [`CPageDiagrams::MakeClassDiagram`].  SupportLib's [Diagrams](../../libraries/supportlib/diagrams.md) page is the layout's design.
+breaking its rules.  Given the site's symbol table (`-table`, the folder of `symbols.txt`, `files.txt` and
+`relations.txt`), a class diagram is checked: a box must name a class and a member line's name one of its class's
+members, through [`CReferenceResolver::ResolveSymbol`] as a page's reference is ([`CPageDiagrams::CheckClassNames`]:
+types and parameters stay free text), or the build fails at its line (DiagramPlan.txt F6).  Its boxes are ranked by
+the class explorer's own choice ([`CPageDiagrams::FindMinorBoxes`], decided 2026-12-19): around the subject, a box
+[`CClassRings::Choose`] wouldn't draw on either side (not in ring 1 nor among ring 2's most important, an everyday
+class among them) is drawn lighter, `DBS_Minor` (F5).  The class links come from `relations.txt`
+([`CClassRelations::Read`]: its classes and links, without the index, enough to choose but not to build a ring
+diagram).  The IDE's preview draws a class diagram with the same [`CPageDiagrams::MakeClassDiagram`], unchecked and
+unranked.  SupportLib's [Diagrams](../../libraries/supportlib/diagrams.md) page is the layout's design.
 
 The website's class pages (the site's `DocsPlan.txt` J) are made from what [`CClassPages`] finds in the index for
 each description (`hcp65index -out <table> -relations -classpages <folder>`: one index run writes the site's symbol

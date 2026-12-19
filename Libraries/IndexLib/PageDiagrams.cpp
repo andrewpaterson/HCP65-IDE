@@ -45,6 +45,8 @@ bool CPageDiagrams::Init(const char* szFolder, const char* szFonts)
 	muiWritten = 0;
 	muiErrors = 0;
 	mcFonts.Init();
+	mszTable.Init();
+	miTable = -1;
 	cFileUtil.TouchDir(szFolder);
 	return mcFonts.LoadFolder(szFonts);
 }
@@ -56,9 +58,184 @@ bool CPageDiagrams::Init(const char* szFolder, const char* szFonts)
 //////////////////////////////////////////////////////////////////////////
 void CPageDiagrams::Kill(void)
 {
+	if (miTable == 1)
+	{
+		mcRings.Kill();
+		mcResolver.Kill();
+	}
+	if (miTable >= 0)
+	{
+		mcRelations.Kill();
+		maszTableFiles.Kill();
+		mcTable.Kill();
+	}
+	mszTable.Kill();
 	mcFonts.Kill();
 	maszNames.Kill();
 	mszFolder.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The site's symbol table's folder (symbols.txt, files.txt and
+// relations.txt): a class diagram's names are checked against it and
+// its boxes ranked.  Read at the first class diagram.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPageDiagrams::SetTable(const char* szFolder)
+{
+	mszTable.Set(szFolder);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The symbol table read, if it is set and hasn't been: true if it is.  An
+// error, once, if it can't be.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPageDiagrams::ReadTable(CChars* pszErrors)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFile;
+	CTextFile	cRelations;
+	bool		bRead;
+
+	if (mszTable.Empty() || (miTable >= 0))
+	{
+		return miTable == 1;
+	}
+	mcTable.Init(NULL);
+	maszTableFiles.Init();
+	mcRelations.Init();
+	szFile.Init(mszTable);
+	cFileUtil.AppendToPath(&szFile, "symbols.txt");
+	bRead = mcTable.Read(szFile.Text());
+	szFile.Set(mszTable);
+	cFileUtil.AppendToPath(&szFile, "files.txt");
+	bRead = bRead && CReferenceResolver::ReadFiles(szFile.Text(), &maszTableFiles);
+	szFile.Set(mszTable);
+	cFileUtil.AppendToPath(&szFile, "relations.txt");
+	cRelations.Init();
+	bRead = bRead && cRelations.Read(szFile.Text()) && mcRelations.Read(cRelations.Text());
+	cRelations.Kill();
+	if (bRead)
+	{
+		mcResolver.Init(&mcTable, &maszTableFiles);
+		mcRings.Init(&mcRelations);
+		miTable = 1;
+	}
+	else
+	{
+		pszErrors->Append(mszTable)->Append(":1:1: error: the symbol table (symbols.txt, files.txt and relations.txt) can't be read")->AppendNewLine();
+		muiErrors++;
+		miTable = 0;
+	}
+	szFile.Kill();
+	return bRead;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A class diagram's names checked against the symbol table, each one
+// that names nothing an error at its line: a box's must name a class, a
+// member line's its class's member (one it inherits too).  Its types and
+// parameters stay free text.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPageDiagrams::CheckClassNames(const char* szPage, CMarkdownBlock* pcCode, CChars* pszErrors)
+{
+	CMermaidClassDiagram*	pcClasses;
+	SMermaidClass*			psClass;
+	SMermaidMember*			psMember;
+	SSymbolTableEntry*		psEntry;
+	CChars					szMember;
+	size					i;
+	size					j;
+
+	pcClasses = pcCode->mpcClassDiagram;
+	for (i = 0; i < pcClasses->NumClasses(); i++)
+	{
+		psClass = pcClasses->GetClass(i);
+		psEntry = mcResolver.ResolveSymbol(psClass->szName.Text());
+		if ((psEntry == NULL) || !IsCPPClassKind(psEntry->eKind))
+		{
+			pszErrors->Append(szPage)->Append(':')->Append(pcCode->miFirstLine + 2 + psClass->iLine)->Append(":1: error: the class diagram's ")->Append(psClass->szName);
+			pszErrors->Append(" names no class the indexed solutions declare")->AppendNewLine();
+			muiErrors++;
+			continue;
+		}
+		for (j = 0; j < psClass->asMembers.NumElements(); j++)
+		{
+			psMember = psClass->asMembers.Get(j);
+			szMember.Init(psEntry->szKey)->Append("::")->Append(psMember->szName);
+			if (mcResolver.ResolveSymbol(szMember.Text()) == NULL)
+			{
+				pszErrors->Append(szPage)->Append(':')->Append(pcCode->miFirstLine + 2 + psMember->iLine)->Append(":1: error: the class diagram's ")->Append(psClass->szName);
+				pszErrors->Append(" member ")->Append(psMember->szName)->Append(" names no member of ")->Append(psEntry->szKey)->AppendNewLine();
+				muiErrors++;
+			}
+			szMember.Kill();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A box's class in the class links, by its name in the diagram; -1 if
+// it names none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CPageDiagrams::FindTableClass(const char* szName)
+{
+	SSymbolTableEntry*	psEntry;
+
+	psEntry = mcResolver.ResolveSymbol(szName);
+	return ((psEntry != NULL) && IsCPPClassKind(psEntry->eKind)) ? mcRelations.FindClass(psEntry->szKey.Text()) : -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The boxes drawn lighter, added to paiDest by their places: each the
+// class explorer wouldn't draw around the subject (the box at uiCentre),
+// on either side: not in ring 1 nor among ring 2's most important
+// (CClassRings::Choose), everyday classes among them, and a box naming no
+// class.  None if the subject names no class the links have.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPageDiagrams::FindMinorBoxes(CMermaidClassDiagram* pcClasses, size uiCentre, CArrayInt* paiDest)
+{
+	SClassRingChoice	sOut;
+	SClassRingChoice	sIn;
+	int32				iCentre;
+	int32				iClass;
+	size				i;
+
+	iCentre = FindTableClass(pcClasses->GetClass(uiCentre)->szName.Text());
+	if (iCentre < 0)
+	{
+		return;
+	}
+	sOut.Init();
+	sIn.Init();
+	mcRings.Choose(iCentre, CRS_Out, CLASS_RINGS_SIDE_BUDGET, CLASS_RINGS_OUTER_BUDGET, &sOut);
+	mcRings.Choose(iCentre, CRS_In, CLASS_RINGS_SIDE_BUDGET, CLASS_RINGS_OUTER_BUDGET, &sIn);
+	for (i = 0; i < pcClasses->NumClasses(); i++)
+	{
+		iClass = FindTableClass(pcClasses->GetClass(i)->szName.Text());
+		if ((i == uiCentre) || ((iClass >= 0) && ((sOut.aiShown.Find(iClass) != ARRAY_ELEMENT_NOT_FOUND) || (sOut.aiOuter.Find(iClass) != ARRAY_ELEMENT_NOT_FOUND) ||
+			(sIn.aiShown.Find(iClass) != ARRAY_ELEMENT_NOT_FOUND) || (sIn.aiOuter.Find(iClass) != ARRAY_ELEMENT_NOT_FOUND))))
+		{
+			continue;
+		}
+		paiDest->Add((int)i);
+	}
+	sIn.Kill();
+	sOut.Kill();
 }
 
 
@@ -128,6 +305,7 @@ void CPageDiagrams::DrawBlock(CMarkdownDocument* pcPage, CMarkdownBlock* pcCode,
 	CChars					szTitle;
 	CChars					szSubject;
 	CMermaidClassDiagram	cClasses;
+	CArrayInt				aiMinor;
 	bool					bFits;
 	const char*				szPage;
 
@@ -165,7 +343,14 @@ void CPageDiagrams::DrawBlock(CMarkdownDocument* pcPage, CMarkdownBlock* pcCode,
 	{
 		szSubject.Init();
 		FindSubject(pcPage, pcCode, &szSubject);
-		bFits = DrawClassDiagram(pcCode->mpcClassDiagram, szSubject.Text(), &mcFonts, szTitle.Text(), &szSVG);
+		aiMinor.Init();
+		if (ReadTable(pszErrors))
+		{
+			CheckClassNames(szPage, pcCode, pszErrors);
+			FindMinorBoxes(pcCode->mpcClassDiagram, FindCentre(pcCode->mpcClassDiagram, szSubject.Text()), &aiMinor);
+		}
+		bFits = DrawClassDiagram(pcCode->mpcClassDiagram, szSubject.Text(), &mcFonts, szTitle.Text(), &szSVG, &aiMinor);
+		aiMinor.Kill();
 		szSubject.Kill();
 	}
 	if (!bFits)
@@ -321,14 +506,14 @@ bool CPageDiagrams::LayOut(CDiagram* pcDiagram, CDiagramFonts* pcFonts, EMermaid
 // fit (it is written all the same).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPageDiagrams::DrawClassDiagram(CMermaidClassDiagram* pcClasses, const char* szSubject, CDiagramFonts* pcFonts, const char* szTitle, CChars* pszSVG)
+bool CPageDiagrams::DrawClassDiagram(CMermaidClassDiagram* pcClasses, const char* szSubject, CDiagramFonts* pcFonts, const char* szTitle, CChars* pszSVG, CArrayInt* paiMinor)
 {
 	CDiagram	cDiagram;
 	CSVGWriter	cWriter;
 	bool		bFits;
 
 	cDiagram.Init();
-	MakeClassDiagram(pcClasses, szSubject, &cDiagram);
+	MakeClassDiagram(pcClasses, szSubject, &cDiagram, paiMinor);
 	bFits = LayOut(&cDiagram, pcFonts, pcClasses->GetDirection(), false);
 	cWriter.Init(DIAGRAM_UNITS_PER_EM);
 	WriteDiagramSVG(&cDiagram, pcFonts, szTitle, &cWriter);
@@ -349,10 +534,11 @@ bool CPageDiagrams::DrawClassDiagram(CMermaidClassDiagram* pcClasses, const char
 // runs from the left class to the right, its ends' marks its arrowheads,
 // solid (what a class holds) or dashed (what it uses).  A label that is
 // a name, a field's or a function's, is in the small code font, any
-// other in the small text font.
+// other in the small text font.  A box paiMinor lists (by its place)
+// is drawn lighter, unless it is the centre.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPageDiagrams::MakeClassDiagram(CMermaidClassDiagram* pcClasses, const char* szSubject, CDiagram* pcDest)
+void CPageDiagrams::MakeClassDiagram(CMermaidClassDiagram* pcClasses, const char* szSubject, CDiagram* pcDest, CArrayInt* paiMinor)
 {
 	static const EDiagramArrow	aeArrows[] = { DA_None, DA_HollowTriangle, DA_Diamond, DA_HollowDiamond, DA_Open };
 	SMermaidClass*				psClass;
@@ -366,13 +552,18 @@ void CPageDiagrams::MakeClassDiagram(CMermaidClassDiagram* pcClasses, const char
 	size						uiPass;
 	size						uiCentre;
 	const char*					szLabel;
+	EDiagramBoxStyle			eStyle;
 
 	uiCentre = FindCentre(pcClasses, szSubject);
 	for (i = 0; i < pcClasses->NumClasses(); i++)
 	{
 		psClass = pcClasses->GetClass(i);
-		uiBox = pcDest->AddClassBox(psClass->szName.Text(), psClass->szName.Text(), psClass->szAnnotation.Text(), psClass->szAnnotation.Equals("abstract"),
-									(i == uiCentre) ? DBS_Centre : DBS_Box);
+		eStyle = (i == uiCentre) ? DBS_Centre : DBS_Box;
+		if ((eStyle == DBS_Box) && (paiMinor != NULL) && (paiMinor->Find((int)i) != ARRAY_ELEMENT_NOT_FOUND))
+		{
+			eStyle = DBS_Minor;
+		}
+		uiBox = pcDest->AddClassBox(psClass->szName.Text(), psClass->szName.Text(), psClass->szAnnotation.Text(), psClass->szAnnotation.Equals("abstract"), eStyle);
 		for (uiPass = 0; uiPass < 2; uiPass++)
 		{
 			for (j = 0; j < psClass->asMembers.NumElements(); j++)

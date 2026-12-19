@@ -232,12 +232,15 @@ static void PrintUsage(void)
 	printf("  Compiles each page's ```cpp blocks as a unit of the project the page is an item of, after the lines of its\n");
 	printf("  hidden <!-- cpp ... --> comment, and prints each error as <page>:<line>:<column>: error: <message>\n");
 	printf("  (CPageExamples).\n");
-	printf("hcp65index -diagrams <folder> -fonts <folder> -pages <page.md>...\n");
+	printf("hcp65index -diagrams <folder> -fonts <folder> [-table <folder>] -pages <page.md>...\n");
 	printf("  Draws each page's mermaid flowcharts for the website (CPageDiagrams): each laid out to the site's column and\n");
 	printf("  written to the -diagrams folder as diagram-<hash>.svg, the hash of its text, only when it changes; the\n");
 	printf("  folder's other diagram-*.svg files are deleted.  The text is measured with the fonts in the -fonts folder\n");
 	printf("  (Inter and JetBrains Mono NL, the IDE's Resources).  A mermaid block it can't draw is printed as\n");
-	printf("  <page>:<line>:1: error: <message>, and the exit code is 1.\n");
+	printf("  <page>:<line>:1: error: <message>, and the exit code is 1.  With -table, the folder of the site's symbol\n");
+	printf("  table (symbols.txt, files.txt and relations.txt, as -out ... -relations writes them), a class diagram's box\n");
+	printf("  must name a class and its member lines' names its members, or each is an error; and a box the class\n");
+	printf("  explorer wouldn't draw around the diagram's subject is drawn lighter.\n");
 	printf("hcp65index -root <folder> -out <file> [-relations] -classpages <folder> -fonts <folder> [the options above] <solution.sln>... -pages <Header.md>...\n");
 	printf("  Writes the symbol table as above and, from the same index, prints what the website's class pages are made from (CClassPages, the\n");
 	printf("  site's DocsPlan.txt J): for each description (Header.md beside Header.h), the classes its header declares, which\n");
@@ -1090,10 +1093,11 @@ static int CheckExamples(SIndexingOptions* psOptions, CArrayChars* paszPages)
 //////////////////////////////////////////////////////////////////////////
 //
 // hcp65index -diagrams: the pages' mermaid flowcharts drawn into
-// szFolder, errors printed; the folder's other diagrams deleted.
+// szFolder, errors printed; the folder's other diagrams deleted.  With
+// szTable, class diagrams checked and ranked against the symbol table.
 //
 //////////////////////////////////////////////////////////////////////////
-static int DrawDiagrams(const char* szFolder, const char* szFonts, CArrayChars* paszPages)
+static int DrawDiagrams(const char* szFolder, const char* szFonts, const char* szTable, CArrayChars* paszPages)
 {
 	CPageDiagrams	cDiagrams;
 	CTextFile		cPage;
@@ -1107,6 +1111,10 @@ static int DrawDiagrams(const char* szFolder, const char* szFonts, CArrayChars* 
 		fprintf(stderr, "hcp65index: the diagrams' fonts aren't in %s.\n", szFonts);
 		cDiagrams.Kill();
 		return HCP65_INDEX_EXIT_FAILED;
+	}
+	if (szTable != NULL)
+	{
+		cDiagrams.SetTable(szTable);
 	}
 	iResult = HCP65_INDEX_EXIT_OK;
 	szErrors.Init();
@@ -1142,7 +1150,7 @@ static int DrawDiagrams(const char* szFolder, const char* szFonts, CArrayChars* 
 // hcp65index -root <folder> -out <file> [-problems] [-config <name>] [-libc65 <directory>] <solution.sln>...
 // hcp65index -resolve <table> -files <list> <page.md>...
 // hcp65index -examples [-libc65 <directory>] <solution.sln>... -pages <page.md>...
-// hcp65index -diagrams <folder> -fonts <folder> -pages <page.md>...
+// hcp65index -diagrams <folder> -fonts <folder> [-table <folder>] -pages <page.md>...
 // hcp65index -root <folder> -out <file> [-relations] -classpages <folder> -fonts <folder> [...] <solution.sln>... -pages <Header.md>...
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1159,6 +1167,7 @@ int __cdecl main(int argc, char* argv[])
 	bool				bRelations;
 	const char*			szOut;
 	const char*			szTable;
+	const char*			szTableFolder;
 	const char*			szFiles;
 	const char*			szDumps;
 	const char*			szDumpsFull;
@@ -1181,6 +1190,7 @@ int __cdecl main(int argc, char* argv[])
 	sOptions.szRoot = NULL;
 	szOut = NULL;
 	szTable = NULL;
+	szTableFolder = NULL;
 	szFiles = NULL;
 	sOptions.szLibc65 = NULL;
 	sOptions.szConfiguration = NULL;
@@ -1217,6 +1227,10 @@ int __cdecl main(int argc, char* argv[])
 		else if ((StringCompare(argv[i], "-resolve") == 0) && (i + 1 < argc))
 		{
 			szTable = argv[++i];
+		}
+		else if ((StringCompare(argv[i], "-table") == 0) && (i + 1 < argc))
+		{
+			szTableFolder = argv[++i];
 		}
 		else if ((StringCompare(argv[i], "-files") == 0) && (i + 1 < argc))
 		{
@@ -1308,6 +1322,12 @@ int __cdecl main(int argc, char* argv[])
 		}
 	}
 
+	//-table is -diagrams' only.
+	if ((szTableFolder != NULL) && (szDiagrams == NULL))
+	{
+		bUsage = true;
+	}
+
 	//Without -threads, as many as the memory available holds (12 needed more than a 7.4 GB machine had).
 	if (sOptions.iThreads <= 0)
 	{
@@ -1347,7 +1367,7 @@ int __cdecl main(int argc, char* argv[])
 	{
 		if (!bUsage && (szDiagrams != NULL) && (szFonts != NULL) && bPages && !bRelations && !bAnalyse && !bExamples && (szClasses == NULL) && (szHolds == NULL) && (szChanged == NULL) && (szRepository == NULL) && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (sOptions.szRoot == NULL) && (aszArguments.NumElements() == 0))
 		{
-			iResult = DrawDiagrams(szDiagrams, szFonts, &aszPages);
+			iResult = DrawDiagrams(szDiagrams, szFonts, szTableFolder, &aszPages);
 		}
 		else
 		{

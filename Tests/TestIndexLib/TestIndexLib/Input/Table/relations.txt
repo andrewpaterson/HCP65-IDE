@@ -1,0 +1,6 @@
+class	CDeep	Lib/Deep.h	5	0
+class	CFar	Lib/Far.h	5	0
+class	CHub	Lib/Hub.h	5	0
+class	CNear	Lib/Near.h	5	0
+link	CHub	CNear	pointer	1
+link	CNear	CDeep	value	1

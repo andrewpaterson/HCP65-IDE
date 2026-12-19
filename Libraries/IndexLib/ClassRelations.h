@@ -24,6 +24,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/HashMapPrimitiveTemplate.h"
+#include "BaseLib/HashMapString.h"
 
 
 //How one class is linked to another (CClassRelations).
@@ -92,7 +93,8 @@ struct SCPPIndexLocation;
 //declarations that name it (one typedef deep).  A member function overriding a virtual one links its class to the
 //topmost ancestor declaring it virtual.  A member called through a field (mcCel.mpcImage->Draw()) names no class: the
 //field's class was linked where the field is declared.  A template's specialisations, keyed with <>, are left out,
-//as are links of a class to itself.
+//as are links of a class to itself.  Read takes Print's text back, without an index: its classes and links only (no
+//members or fields), enough to choose what a diagram around a class shows (CClassRings::Choose) but not to build it.
 class CClassRelations
 {
 protected:
@@ -116,15 +118,21 @@ protected:
 	CArrayChars					maszTexts;		//The files read, each by its place in maiTextOf.
 	CArrayClassRelationLines	maaiLines;		//Each text's lines' starts.
 	CArrayInt					maiTextOf;		//A file of the index to its text, -1 if it isn't read, -2 if it can't be.
+	CArrayChars					maszReadKeys;	//Read from Print's text (no index): each class's key, by its iSymbol,
+	CArrayChars					maszReadFiles;	//and each file, by a class's uiFile;
+	CHashMapString<int32>		mcReadClasses;	//a key to its class's place,
+	CHashMapString<int32>		mcReadFiles;	//and a file to its place in maszReadFiles.
 
 public:
 	void			Init(void);
 	void			Kill(void);
 
 	size			Run(CWorkspaceIndex* pcWorkspace);
+	bool			Read(const char* szText);
 	size			NumClasses(void) const;
 	SClassRelationClass*	GetClass(size uiIndex);
 	const char*		GetClassKey(size uiIndex);
+	const char*		GetClassFileName(size uiIndex);
 	int32			FindClass(const char* szKey);
 	size			NumRelations(void) const;
 	SClassRelation*	GetRelation(size uiIndex);
@@ -138,6 +146,7 @@ public:
 	void			Print(CChars* pszDest, const char* szRoot);
 
 	static const char*	GetKindName(int iKind);
+	static int			FindKind(const char* szName, size uiLength);
 	static void			KillLines(CArrayClassRelationLines* paaiLines);
 
 protected:
