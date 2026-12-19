@@ -16,7 +16,8 @@ folder of the same name beside it.
   `rings.py` reads `hcp65index -relations`' links (made over the site's five solutions, `-root` the checkouts'
   folder) and the five repositories' git history, and writes `report.md` (the rings' sizes, and how often each
   measure of importance picks classes changed in the same commits as the centre) and `handcheck.md` (step 0d's sheet
-  for the user); its first lines say how to run it.  `test_rings.py` tests its rules on a small graph.
+  for the user); its first lines say how to run it.  `test_rings.py` tests its rules on a small graph.  `radial.py`
+  (2026-12-19) is the prototype of the explorer's ring layout (the plan's step 3): it draws a class's rings as an SVG.
 
 | Files | Are | From |
 |---|---|---|

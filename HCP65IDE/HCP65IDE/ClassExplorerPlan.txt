@@ -117,13 +117,24 @@ Rulings (the user, 2026-12-18)
 ----------------------------
   Ring 0: every member.  Ring 1: the name and the members linking it to the centre (CLabel's mpSpriteMap), or the
   name alone when space is short.  Ring 2: step 0's important classes as name boxes.  The rest folded into boxes
-  ("+12 more", "CObject: 400 derived"); hubs as one folded line ("uses CChars, CArrayTemplate ...").  The choice
+  ("+12 more", "CObject: 400 derived"); the everyday classes listed in the centre's box (step 3).  The choice
   is IndexLib's (above), so the class pages' diagrams are built by it before the explorer is (DocsPlan.txt J3).
 
-3. The cross layout
--------------------
-  In a wide place: bases above, derived classes below, owners to the left, what it holds to the right, ring 2
-  further out on each arm.  In a tall place the arms fold in (C3's budget).
+3. The ring layout
+------------------
+  The user, 2026-12-19, at the hand check, over the cross layout first planned here (bases above, derived below,
+  owners left, held right) and the site's layered flowchart, tried first: ring 1 wrapped into rows there, its lines
+  tangled and the direction was lost.
+  Ring 0 in the middle, the everyday classes it links to (importance's relative rule) listed small in its box.
+  Ring 1 on an ellipse round it (wider than tall, as names are), as large as its boxes need: the classes using the
+  centre on the top half, those it uses on the bottom, strong links first; body-only links dashed.  Ring 2 just
+  outside the ring 1 class adding most to its importance (a tie to the stronger link), nudged apart round the ring
+  and outwards where they meet.
+  Prototype: reports/Class explorer measurements/radial.py.  CSpriteMap with its 12 of ring 2: 90 x 41 em folded;
+  unfolded its 18 used classes crowd the bottom half and the ring is 143 em wide, so the folding is what makes it
+  fit.
+  Not yet: ring 2's arrows in their real direction (the prototype points them all out), lines kept off other
+  boxes, and a tall budget (the site's 42 em column: an upright ellipse, users above, used below).
 
 4. Staying oriented
 -------------------
@@ -138,6 +149,7 @@ Rulings (the user, 2026-12-18)
 Open questions
 --------------
   Where it lives (an editor tab, the preview beside the editor, a tool window) and whether it follows the caret.
-  Which relations count: calls between classes, template arguments, friends.
+  Which relations count: friends (calls: ruled out of ring 1, 2026-12-19, Rulings; template arguments: held or
+  used by where they are, 0a).
   Test classes in or out (DocsPlan.txt J leaves them off the site); the scope (the open solution, or every
   repository).
