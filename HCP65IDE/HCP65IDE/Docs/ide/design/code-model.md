@@ -318,7 +318,13 @@ the skipped text as it was written `#!case TestCppParserErrorRecovery`.  The res
   the time the whole index took.
 
 `hcp65index` makes a [`CWorkspaceIndex`] the same way, without a window, for the website's symbol table; its `-config`
-names the build configuration, else each solution is read with its first.
+names the build configuration, else each solution is read with its first.  It frees a project's cached headers as
+soon as that project's jobs are done ([`CWorkspaceIndex::SetForgetFinishedProjects`], [`CProject::ForgetCachedHeaders`]):
+a cached header is keyed by its project's own header files, so no other project's unit can replay it.  Kept to the
+end, over the website's five solutions, they were more than 4 GB, and the index couldn't be made on a machine with
+8 GB; freed, it peaks at 2.4 GB (Release, 2 threads, 2026-12-19).  Over LogiCim's and HCP65 Sculpt's solutions the
+symbol table is the same byte for byte either way, and took 152 s against 148 s by the clock.  The IDE keeps them:
+its edits thread parses a project's files again at any time.
 
 ## The edits thread
 

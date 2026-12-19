@@ -299,6 +299,9 @@ static void InitIndex(CWorkspaceIndex* pcIndex, CBuildWorkspace* pcWorkspace, SI
 	CChars		szFound;
 
 	pcIndex->Init(pcWorkspace);
+
+	//Nothing parses a project's files once its jobs are done, as the IDE's edits do: its headers' output is freed.
+	pcIndex->SetForgetFinishedProjects(true);
 	if (psOptions->szConfiguration != NULL)
 	{
 		pcIndex->SetConfiguration(psOptions->szConfiguration);

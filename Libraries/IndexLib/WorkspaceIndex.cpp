@@ -431,6 +431,8 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 	muiIndexed = 0;
 	muiToIndex = 0;
 	mbCancelled = false;
+	maiProjectJobs.Init();
+	mbForgetFinishedProjects = false;
 	maszProblems.Init();
 	mcProblems.Init();
 	muiProblemUnits = 0;
@@ -475,6 +477,7 @@ void CWorkspaceIndex::Kill(void)
 	maszUnparsed.Kill();
 	mcProblems.Kill();
 	maszProblems.Kill();
+	maiProjectJobs.Kill();
 	mcCountsMutex.Kill();
 	mcIncluders.Kill();
 	mcIndexMutex.Kill();
@@ -1064,6 +1067,9 @@ void CWorkspaceIndex::StartIndexing(void)
 	muiIndexed = 0;
 	muiToIndex = 0;
 	mbPagesIndexed = false;
+	maiProjectJobs.ReInit();
+	maiProjectJobs.AddNum(mpcWorkspace->NumProjects());
+	maiProjectJobs.SetArrayValues(0);
 	mcCountsMutex.Unlock();
 	szMkdocsFile.Init();
 	if (FindDocsSite(&szMkdocsFile))
@@ -1103,6 +1109,7 @@ void CWorkspaceIndex::StartIndexing(void)
 			psJob->uiProject = i;
 			psJob->pcGathered = NULL;
 			mapsJobs.Add(psJob);
+			CountProjectJob(i);
 		}
 	}
 
@@ -1187,6 +1194,7 @@ size CWorkspaceIndex::AddHeaderJobs(void)
 			psJob->uiProject = i;
 			psJob->pcGathered = NULL;
 			mapsJobs.Add(psJob);
+			CountProjectJob(i);
 			*mcIncluders.FindOrAdd(psJob->szFileName.Text(), psJob->szFileName.Length(), &bAdded) = (int32)psJob->uiIndex;
 			uiAdded++;
 		}
@@ -1390,6 +1398,7 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	bool					bNoGCCHeaders;
 	CChars					szNoGCCHeaders;
 	CCPP65UnitWorkspace*	pcWorkspace;
+	bool					bProjectDone;
 
 	mcCountsMutex.Lock();
 	bCancelled = mbCancelled;
@@ -1417,6 +1426,20 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	}
 	cUnit.Kill();
 	GiveBackUnitWorkspace(pcWorkspace);
+
+	//The project's last job: no other project's unit can replay its headers, and its own are done with them.
+	mcCountsMutex.Lock();
+	bProjectDone = false;
+	if (psJob->uiProject < maiProjectJobs.NumElements())
+	{
+		(*maiProjectJobs.Get(psJob->uiProject))--;
+		bProjectDone = mbForgetFinishedProjects && (maiProjectJobs.GetValue(psJob->uiProject) == 0);
+	}
+	mcCountsMutex.Unlock();
+	if (bProjectDone)
+	{
+		ForgetProjectHeaders(psJob->uiProject);
+	}
 
 	aszErrors.Init();
 	aszErrors.Split(szErrors.Text(), '\n');
@@ -1489,6 +1512,45 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 
 	aszErrors.Kill();
 	szErrors.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One more job of the workspace's project uiProject to be done.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::CountProjectJob(size uiProject)
+{
+	mcCountsMutex.Lock();
+	if (uiProject < maiProjectJobs.NumElements())
+	{
+		(*maiProjectJobs.Get(uiProject))++;
+	}
+	mcCountsMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The workspace's project uiProject has no job left: the headers' output
+// the cache kept for its units is freed and its headers unloaded
+// (CProject::ForgetCachedHeaders).  Only another job of its own could
+// replay them, and the next one (a header job, AddUnincludedHeaders)
+// preprocesses them again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::ForgetProjectHeaders(size uiProject)
+{
+	CProject*	pcProject;
+
+	mcProjectsMutex.Lock();
+	pcProject = (uiProject < mapcProjects.NumElements()) ? mapcProjects.GetPtr(uiProject) : NULL;
+	if (pcProject)
+	{
+		pcProject->ForgetCachedHeaders();
+	}
+	mcProjectsMutex.Unlock();
 }
 
 
@@ -2052,6 +2114,24 @@ void CWorkspaceIndex::AddGCCDefines(CConfig* pcConfig)
 void CWorkspaceIndex::SetThreads(int iThreads)
 {
 	miThreads = (iThreads > 0) ? iThreads : WORKSPACE_INDEX_THREADS;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With bForget, the headers' output the cache keeps for a project's units
+// is freed once its jobs are done, and its headers are unloaded: no other
+// project's unit can replay them (they are keyed by the project's own
+// header files), and kept to the end they were most of hcp65index's
+// memory over the website's five solutions, more than 4 GB of it.  Not
+// for the IDE's code model: it parses a project's files again as they
+// are edited, on another thread, and the cache makes that quick.  Set it
+// before StartIndexing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::SetForgetFinishedProjects(bool bForget)
+{
+	mbForgetFinishedProjects = bForget;
 }
 
 

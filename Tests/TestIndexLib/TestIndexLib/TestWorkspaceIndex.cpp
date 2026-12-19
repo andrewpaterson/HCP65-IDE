@@ -20,6 +20,7 @@
 #define TEST_WORKSPACE_INDEX_THREAD_MARKS	"Input" _FS_ "ThreadMarks" _FS_ "ThreadMarks.sln"
 #define TEST_WORKSPACE_INDEX_TYPEDEFS		"Input" _FS_ "Typedefs" _FS_ "Typedefs.sln"
 #define TEST_WORKSPACE_INDEX_UNINCLUDED	"Input" _FS_ "Unincluded" _FS_ "Unincluded.sln"
+#define TEST_WORKSPACE_INDEX_FORGET		"Input" _FS_ "Forget" _FS_ "Forget.sln"
 #define TEST_WORKSPACE_INDEX_SYSTEM_ROOT	"HCP65_IDE_SYSTEM_ROOT"
 
 
@@ -1311,6 +1312,89 @@ void TestWorkspaceIndexHeaderTexts(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The index of Forget.sln (two projects that include Shared.h, the first
+// with a header no unit includes) on iThreads threads, printed, with each
+// project's headers forgotten once its jobs are done or kept.  Indexed
+// twice: the second time the forgotten headers are read again.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestWorkspaceIndexPrintForget(int iThreads, bool bForget, CChars* pszDest)
+{
+	CBuildWorkspace		cWorkspace;
+	CWorkspaceIndex		cIndex;
+	CCPPIndex*			pcIndex;
+	CChars				szSecond;
+	size				uiIndexed;
+	size				uiToIndex;
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_WORKSPACE_INDEX_FORGET));
+	AssertSize(2, cWorkspace.NumProjects());
+	cIndex.Init(&cWorkspace);
+	cIndex.SetThreads(iThreads);
+	cIndex.SetForgetFinishedProjects(bForget);
+	cIndex.StartIndexing();
+	cIndex.WaitForIndexing();
+
+	//Three units and Lonely.h, which none included.
+	cIndex.GetIndexingProgress(&uiIndexed, &uiToIndex);
+	AssertSize(4, uiToIndex);
+	AssertSize(4, uiIndexed);
+	if (bForget)
+	{
+		AssertSize(0, cIndex.NumCachedHeaders());
+	}
+	else
+	{
+		AssertTrue(cIndex.NumCachedHeaders() > 0);
+	}
+
+	pcIndex = cIndex.GetIndex();
+	AssertNotNull(pcIndex->FindSymbol("FirstA(SShared*)"));
+	AssertNotNull(pcIndex->FindSymbol("FirstB(SShared*)"));
+	AssertNotNull(pcIndex->FindSymbol("SecondA(SShared*)"));
+	AssertNotNull(pcIndex->FindSymbol("Lonely(SShared*)"));
+	AssertNotNull(pcIndex->FindSymbol("SInner::miValue"));
+	pszDest->Init();
+	pcIndex->Print(pszDest);
+
+	cIndex.StartIndexing();
+	cIndex.WaitForIndexing();
+	szSecond.Init();
+	cIndex.GetIndex()->Print(&szSecond);
+	AssertString(pszDest->Text(), szSecond.Text());
+	szSecond.Kill();
+
+	cIndex.Kill();
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A project's headers forgotten as soon as its jobs are done (hcp65index's
+// way, SetForgetFinishedProjects) leave the index as it is with every
+// header kept to the end, on one thread or eight, and no header kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWorkspaceIndexForgetFinishedProjects(void)
+{
+	CChars	szKept;
+	CChars	szForgotten;
+
+	TestWorkspaceIndexPrintForget(1, false, &szKept);
+	TestWorkspaceIndexPrintForget(1, true, &szForgotten);
+	AssertString(szKept.Text(), szForgotten.Text());
+	szForgotten.Kill();
+	TestWorkspaceIndexPrintForget(8, true, &szForgotten);
+	AssertString(szKept.Text(), szForgotten.Text());
+	szForgotten.Kill();
+	szKept.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndex(void)
@@ -1322,6 +1406,7 @@ void TestWorkspaceIndex(void)
 	TestWorkspaceIndexSameEachRun();
 	TestWorkspaceIndexSample();
 	TestWorkspaceIndexUnincluded();
+	TestWorkspaceIndexForgetFinishedProjects();
 	TestWorkspaceIndexThreadMarks();
 	TestWorkspaceIndexProgressWhileHeld();
 	TestWorkspaceIndexConfiguration();

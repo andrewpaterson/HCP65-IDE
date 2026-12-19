@@ -191,6 +191,8 @@ protected:
 	size						muiIndexed;				//The units indexed,
 	size						muiToIndex;				//of these (mapsJobs' count once they are all made).
 	bool						mbCancelled;			//The jobs not started yet do nothing (KillJobs).
+	CArrayInt					maiProjectJobs;			//Each workspace project's jobs not done yet, for mbForgetFinishedProjects.
+	bool						mbForgetFinishedProjects;	//A project's headers are forgotten once its jobs are done (SetForgetFinishedProjects).
 	CArrayChars					maszProblems;			//What the units indexed couldn't include, each once, until taken (TakeIndexingProblems).
 	CHashSetString<>			mcProblems;				//Every one found since the index was started.
 	size						muiProblemUnits;		//How many units had any.
@@ -218,6 +220,7 @@ public:
 
 	void			SetConfiguration(const char* szConfiguration);
 	void			SetThreads(int iThreads);
+	void			SetForgetFinishedProjects(bool bForget);
 	void			SetUnitChecks(CCPPIndexUnitChecks* pcChecks);
 	virtual void	Reset(void);
 	char*			GetConfiguration(void);
@@ -294,6 +297,8 @@ public:
 
 protected:
 	virtual void			WaitForProjectUsers(bool bForget);
+	void					CountProjectJob(size uiProject);
+	void					ForgetProjectHeaders(size uiProject);
 	virtual void			UnitIndexed(const char* szFileName, size uiIndexed, size uiToIndex);
 	virtual void			UnitParsed(const char* szFileName, CParsedUnit* pcUnit);
 	void					GatherUnit(CParsedUnit* pcUnit, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
