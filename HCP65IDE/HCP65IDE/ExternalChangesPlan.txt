@@ -1,5 +1,6 @@
-Status: not started 2026-12-19 — plan written; Q1-Q4 answered (all (a)); nothing built
-Next: step 0 (measure), when the user says to build
+Status: in progress 2026-12-19 — Q1-Q4 answered (all (a)); step 0 measured; step 1 built (CommonLibraries 43d08ce19)
+Next: step 2
+Waiting on the user: Q5
 
 Files changed outside the IDE: noticed, and the IDE follows them (plan, 2026-12-19)
 =====================================================================================
@@ -87,7 +88,8 @@ The design
    solutions, their projects and filters, the property sheets they import, the .hcp65build and .hcp65workspace files,
    the projects' items and the open files.  The tick drains the list.  Activating the window is the backstop
    (IntelliJ's "when switching to the IDE window"): every file the IDE holds is compared again, as after a watcher
-   overflow (ReadDirectoryChangesW says when its buffer overflowed; inotify gives IN_Q_OVERFLOW).
+   overflow (ReadDirectoryChangesW says when its buffer overflowed; inotify gives IN_Q_OVERFLOW).  The compare runs on
+   the watcher's thread (step 0: thousands of stats are too slow for the window's), its differences taken as changes.
 
 2. Stamps.  CIDEFileStamps keeps, for each file the IDE holds, its size and modification time at the platform's full
    resolution (Windows' FILETIME, 100 ns; Linux's st_mtim): a new BaseLib call beside the watcher, not stat()'s whole
@@ -109,7 +111,10 @@ The design
    back; closing it asks, as for any unsaved tab.  A file put back (a git checkout) is read again as in 3 or 4.
 
 6. A solution, project, filters, property sheet or .hcp65build file changed outside (Q2): that solution is read again
-   by itself: CIDECodeModel::Reset, CBuildWorkspaceSolution::Reopen, then WorkspaceChanged(true).  It waits while a
+   by itself: CIDECodeModel::Reset, CBuildWorkspaceSolution::Reopen, then WorkspaceChanged.  The workspace is indexed
+   again only if a .sln, a property sheet or a .hcp65build changed, or a project's settings did (its text outside its
+   item groups); a project whose items alone changed keeps the index, its removed items forgotten and its added ones
+   indexed (step 0).  It waits while a
    build, a run being debugged or an analysis holds the projects, and the status line says it is waiting; it happens
    when they end.  A tab whose file no project has any more stays open with no project, as any file opened from
    outside a solution.  A .sln that can't be read shows "(load failed)" as at opening; it is read again when it
@@ -120,8 +125,8 @@ The design
    filter path, file path), not by node number.
 
 8. Files that aren't open: a changed .cpp, .c or header of a project is given to the edits thread to index again
-   from the disk's text, as an edited tab is.  Many at once (a git checkout or pull; more than a limit step 0 sets)
-   index the workspace again instead.
+   from the disk's text, as an edited tab is.  Many at once (a git checkout or pull: more than 256, or more than a
+   quarter of the units; step 0) index the workspace again instead.
 
 9. By hand: File | Reload All from Disk compares every file the IDE holds now, as activation does.
 
@@ -135,8 +140,25 @@ The steps
 0. Measure, Release x64: how long Reset + Reopen + indexing again take on the IDE's own workspace and on
    HCP65Sculpt.sln (decides whether 6 reads one solution again or must index only the changed projects), and how many
    files a git pull on CommonLibraries changes (sets 8's limit).
+   Done 2026-12-19 (Windows, 16 threads; the index's 12):
+   - hcp65index over HCP65Sculpt.sln (1,191 units) took 56 s, over HCP65IDE.sln (2,220 units) 191 s: indexing the
+     workspace again for every project changed outside is minutes without navigation's answers.  But Reset keeps the
+     index (CWorkspaceIndex::Reset drops the jobs, the projects, the header cache and the pages only), and a file is
+     indexed again in place (RemoveFile then Merge, as the edits thread does).  So design 6 reads the solution again
+     and indexes the workspace again only if the solutions' projects or a project's settings changed; when only
+     items changed, the removed are forgotten (RemoveFile) and the added indexed, as design 8 does.
+   - The last ten pulls of each repository changed 0 to 25 files, but one in each changed 787 (CommonLibraries), 373
+     (HCP65-IDE) and 123 (HCP65).  Design 8 indexes changed files one by one up to 256 files (and no more than a quarter
+     of the units); past that it indexes the workspace again.
+   - stat() of the 4,823 source files of the IDE's workspace takes 130 ms (Python's os.stat, warm): too long for the
+     window's thread at every activation.  The compare runs on the watcher's thread (CDirectoryWatcher::Compare) and
+     what differs comes back as changes do.
 1. BaseLib: CDirectoryWatcher (Windows and Linux) and the full-resolution file stamp; TestBaseLib tests (a file
    written, renamed, deleted; a burst past the buffer reports the overflow); the facilities page's line.
+   Built 2026-12-19, CommonLibraries 43d08ce19: CDirectoryWatcher (Watch, Unwatch, Compare, TakeChanges) and
+   ReadFileStamp (SFileStamp).  WindowLib has no way for another thread to wake a window, so the IDE takes the changes
+   in its tick, as it does the build's and git's.  TestDirectoryWatcher passes on Windows; on Linux from WSL's own disk
+   (inotify isn't told of changes on /mnt/d, so on that drive only activation's compare sees them).
 2. The IDE: CIDEFileStamps, fed by everything that reads or writes a file it holds; the watcher started with the
    workspace's folders and given new ones as solutions and tabs open; activation compares everything.  Nothing acts
    on a change yet: the status line says what changed (and a check proves it).
@@ -176,3 +198,11 @@ Q4. When an open file is deleted on disk, should its tab
     (a) stay, marked "(deleted)", its text unsaved so Save writes it back?
     (b) close, if it has no unsaved changes (and stay, marked, if it has)?
     Answer (2026-12-19): (a).  The tab stays, marked "(deleted)", its text unsaved.
+
+Q5. (Found while building, not a question of the design.)  The analysis hook's runs of this session's commits all end
+    after two or three minutes with exit code 3221225786 (0xC000013A, a console's Ctrl+C or close), so their lines
+    are never analysed (CommonLibraries bfe816883, HCP65-IDE f6481bc42, SFT65 446d1d285).  A commit by another session
+    analysed (9c423f250).  The hook starts its run detached; something in how this session runs commands ends it.
+    For now each commit's run is made by hand (analysis_hook.py run, kept running by the session).  Should
+    (a) the hook be left as it is and runs made by hand from sessions like this one,
+    (b) the hook start its run some other way (a scheduled task, start /b) that a session's ending can't reach?
