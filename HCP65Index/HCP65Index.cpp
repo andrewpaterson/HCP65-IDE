@@ -23,6 +23,7 @@ along with Codaphela HCP65Index.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/SystemMemory.h"
 #include "BaseLib/ArrayChars.h"
 #include "BuildLib/BuildWorkspace.h"
 #include "BuildLib/BuildCommandLine.h"
@@ -189,7 +190,8 @@ static void PrintUsage(void)
 	printf("  a change to the preprocessor or the parser\n");
 	printf("  changed nothing (CppCompilerLib's CCPPProofDump), with -threads 1 so that the header cache is filled in the\n");
 	printf("  same order each run (on its 12 threads a header included again may or may not show as skipped lines).\n");
-	printf("  -threads sets how many threads index the units (8 by default).\n");
+	printf("  -threads sets how many threads index the units; without it, as many as the memory available holds\n");
+	printf("  (2 GB, and 0.5 GB a thread), up to 12, and -progress prints how many.\n");
 	printf("  A solution whose configuration is the W65C816's or the 65C64's is indexed as hcp65build compiles it, with\n");
 	printf("  Libc65's headers: those of the Libc65 project its configuration builds; if it builds none, -libc65's, or\n");
 	printf("  HCP65\\Libraries\\Libc65 found above the first solution.\n");
@@ -983,6 +985,7 @@ int __cdecl main(int argc, char* argv[])
 {
 	CArrayChars			aszArguments;	//The solutions, or with -resolve the pages.
 	SIndexingOptions	sOptions;
+	uint64				uiAvailable;
 	CArrayChars			aszPages;		//With -examples, after -pages.
 	bool				bExamples;
 	bool				bPages;
@@ -1130,6 +1133,18 @@ int __cdecl main(int argc, char* argv[])
 		else
 		{
 			aszArguments.Add(argv[i]);
+		}
+	}
+
+	//Without -threads, as many as the memory available holds (12 needed more than a 7.4 GB machine had).
+	if (sOptions.iThreads <= 0)
+	{
+		uiAvailable = SystemMemoryAvailable();
+		sOptions.iThreads = CWorkspaceIndex::ThreadsForMemory(uiAvailable);
+		if (sOptions.bProgress)
+		{
+			fprintf(stderr, "hcp65index: %d thread%s, for %.1f GB of memory available\n", sOptions.iThreads, (sOptions.iThreads == 1) ? "" : "s", (double)uiAvailable / (1024.0 * 1024.0 * 1024.0));
+			fflush(stderr);
 		}
 	}
 

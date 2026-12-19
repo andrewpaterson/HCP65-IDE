@@ -324,7 +324,10 @@ a cached header is keyed by its project's own header files, so no other project'
 end, over the website's five solutions, they were more than 4 GB, and the index couldn't be made on a machine with
 8 GB; freed, it peaks at 2.4 GB (Release, 2 threads, 2026-12-19).  Over LogiCim's and HCP65 Sculpt's solutions the
 symbol table is the same byte for byte either way, and took 152 s against 148 s by the clock.  The IDE keeps them:
-its edits thread parses a project's files again at any time.
+its edits thread parses a project's files again at any time.  What is left grows with the threads, each a whole unit
+(about 0.34 GB a thread there: 5.7 GB on twelve), so without `-threads` it runs as many as the memory available
+holds ([`CWorkspaceIndex::ThreadsForMemory`], from [`SystemMemoryAvailable`], which a cgroup's limit lowers): 2 GB
+and 0.5 GB a thread, up to twelve, and `-progress` prints how many.
 
 ## The edits thread
 
@@ -507,6 +510,8 @@ is on.
 - Templates are checked as themselves in the index: 6% more time (above), turned on (2026-11-15, after I
   asked for it to be measured).
 - 12 indexing threads (2026-12-13, above; 8 from 2026-11-06 until the threads stopped waiting for the heap).
+  `hcp65index` runs fewer if the memory available doesn't hold twelve (2026-12-19, after I asked for it to choose
+  them from the machine's memory).
 - A 65 configuration is indexed as `hcp65build` compiles it: none of the host's headers or MSVC's defines, the
   target's own defines from the code the build uses (2026-11-26).
 - Claude's tools on the index (find definition, find usages, the pages that cover a symbol) are to be served by the

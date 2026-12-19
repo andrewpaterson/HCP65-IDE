@@ -38,6 +38,13 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 //memory, so 12.
 #define WORKSPACE_INDEX_THREADS	12
 
+//What indexing needs besides its threads (the index, the projects, the header cache of the projects being indexed), and
+//what each thread needs more (a unit's tokens and tree: up to 280 MB for one that includes MinGW's or the C++
+//library's headers), for ThreadsForMemory.  Measured on the website's five solutions (2026-12-19): 2.35 GB on two
+//threads, 5.7 GB on twelve, so 1.7 GB and 0.34 GB a thread; each rounded up.
+#define WORKSPACE_INDEX_BASE_MEMORY		((uint64)2048 * 1024 * 1024)
+#define WORKSPACE_INDEX_THREAD_MEMORY	((uint64)512 * 1024 * 1024)
+
 
 //What g++ defines itself for 64-bit Linux, those code and the system's headers ask about (AddGCCDefines).
 static const char* gaszGCCDefines[] = { "__GNUC__=13", "__GNUC_MINOR__=3", "__GNUG__=13", "__linux__=1", "__linux=1", "__gnu_linux__=1", "__unix__=1", "__unix=1", "__ELF__=1", "__x86_64__=1", "__x86_64=1", "__amd64__=1", "__amd64=1", "__LP64__=1", "_LP64=1", "_GNU_SOURCE=1", NULL };
@@ -2114,6 +2121,32 @@ void CWorkspaceIndex::AddGCCDefines(CConfig* pcConfig)
 void CWorkspaceIndex::SetThreads(int iThreads)
 {
 	miThreads = (iThreads > 0) ? iThreads : WORKSPACE_INDEX_THREADS;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many threads to index with in uiAvailable bytes of memory
+// (SystemMemoryAvailable): as many as fit beside what indexing needs
+// besides them, from one to WORKSPACE_INDEX_THREADS; that many if
+// uiAvailable is 0 (not known).  On 7.4 GB, twelve threads needed more
+// than there was (hcp65index over the website's solutions).
+//
+//////////////////////////////////////////////////////////////////////////
+int CWorkspaceIndex::ThreadsForMemory(uint64 uiAvailable)
+{
+	uint64	uiThreads;
+
+	if (uiAvailable == 0)
+	{
+		return WORKSPACE_INDEX_THREADS;
+	}
+	if (uiAvailable <= WORKSPACE_INDEX_BASE_MEMORY + WORKSPACE_INDEX_THREAD_MEMORY)
+	{
+		return 1;
+	}
+	uiThreads = (uiAvailable - WORKSPACE_INDEX_BASE_MEMORY) / WORKSPACE_INDEX_THREAD_MEMORY;
+	return (uiThreads >= WORKSPACE_INDEX_THREADS) ? WORKSPACE_INDEX_THREADS : (int)uiThreads;
 }
 
 

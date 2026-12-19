@@ -220,6 +220,7 @@ public:
 
 	void			SetConfiguration(const char* szConfiguration);
 	void			SetThreads(int iThreads);
+	static int		ThreadsForMemory(uint64 uiAvailable);
 	void			SetForgetFinishedProjects(bool bForget);
 	void			SetUnitChecks(CCPPIndexUnitChecks* pcChecks);
 	virtual void	Reset(void);

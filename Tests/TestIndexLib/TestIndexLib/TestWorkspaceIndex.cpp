@@ -1395,6 +1395,31 @@ void TestWorkspaceIndexForgetFinishedProjects(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The threads that fit in the memory available: 2 GB for the indexing
+// and 0.5 GB a thread, at least one and at most twelve, twelve if the
+// memory isn't known.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWorkspaceIndexThreadsForMemory(void)
+{
+	uint64	uiGB;
+
+	uiGB = (uint64)1024 * 1024 * 1024;
+	AssertInt(12, CWorkspaceIndex::ThreadsForMemory(0));
+	AssertInt(1, CWorkspaceIndex::ThreadsForMemory(uiGB));
+	AssertInt(1, CWorkspaceIndex::ThreadsForMemory(2 * uiGB));
+	AssertInt(1, CWorkspaceIndex::ThreadsForMemory(5 * uiGB / 2));
+	AssertInt(2, CWorkspaceIndex::ThreadsForMemory(3 * uiGB));
+	AssertInt(4, CWorkspaceIndex::ThreadsForMemory(4 * uiGB + uiGB / 3));
+	AssertInt(5, CWorkspaceIndex::ThreadsForMemory(9 * uiGB / 2));
+	AssertInt(11, CWorkspaceIndex::ThreadsForMemory(15 * uiGB / 2));
+	AssertInt(12, CWorkspaceIndex::ThreadsForMemory(8 * uiGB));
+	AssertInt(12, CWorkspaceIndex::ThreadsForMemory(128 * uiGB));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndex(void)
@@ -1407,6 +1432,7 @@ void TestWorkspaceIndex(void)
 	TestWorkspaceIndexSample();
 	TestWorkspaceIndexUnincluded();
 	TestWorkspaceIndexForgetFinishedProjects();
+	TestWorkspaceIndexThreadsForMemory();
 	TestWorkspaceIndexThreadMarks();
 	TestWorkspaceIndexProgressWhileHeld();
 	TestWorkspaceIndexConfiguration();
