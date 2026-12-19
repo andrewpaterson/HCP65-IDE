@@ -87,7 +87,7 @@ time its name is written, with
 ### The class hierarchy and template families
 
 <!-- tests TestCppIndexOverrides TestCppIndexAnyBase TestCppIndexRemoveFile TestCppIndexRemoveFileHierarchy
-TestCppIndexTemplateInstances -->
+TestCppIndexTemplateInstances TestCppIndexMemberNameStart -->
 
 The class hierarchy is kept from what each file says (a class's bases, a function declared virtual), so it can be
 forgotten with the file ([`CCPPIndex::RemoveFile`]); [`CCPPIndex::FindOverrides`] answers from it.  The overrides of
@@ -95,7 +95,10 @@ a virtual member function are those with its name and parameters up and down its
 whichever unit (and whichever class of them) said `virtual` or `override`; a function no class made virtual has
 none, nor has one in an unrelated class.  `override` and `final` say a function
 overrides a virtual one; with none virtual above it, they override nothing (an error), so no one of the family
-overrides another `#!case TestCppIndexOverrides`.  A file that changed is forgotten and indexed again: its old
+overrides another `#!case TestCppIndexOverrides`.  A member function's class is read from its key:
+[`FindCPPMemberNameStart`] finds where its name starts, after its class's key and `::`, the `< >` of templates
+skipped, and [`FindCPPKeyNameEnd`] where a name ends, at its parameters' `(` or its template arguments' `<`
+`#!case TestCppIndexMemberNameStart`.  A file that changed is forgotten and indexed again: its old
 places go, the other files' stay and its new ones are found `#!case TestCppIndexRemoveFile`; its bases and virtual
 declarations go with it, so indexed again without them nothing overrides, while another file's are kept
 `#!case TestCppIndexRemoveFileHierarchy`.  [`CCPPIndex::AnyBase`] walks a class and every class above it, along each
