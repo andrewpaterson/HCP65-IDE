@@ -1,19 +1,39 @@
 #The IDE checks of the debugger: DebuggingChecks, written once and run for each processor, and the breakpoints.
 #IDEChecks.py runs them, and its constants and the fixtures several areas use are theirs (CleanupPlan2 K4).
 import atexit, os, shutil, subprocess, tempfile
+import IDEChecks
 from IDEChecks import *
 
 
 def PrepareDebugging():
-	#Input/Debugging as from nothing, before each run: no build, no breakpoints or watches saved, and its card a fresh
-	#copy of the boot card (a sparse file: copied sparsely, it is small).  The 65C64's folder is left as it is.
+	#Input/Debugging as from nothing, before each run: no build, no breakpoints or watches saved, its run
+	#configurations as Input's (PrepareDebuggingWatchLog changes one), and its card a fresh copy of the boot card (a
+	#sparse file: copied sparsely, it is small).  The 65C64's folder is left as it is.
 	CleanDebugging([DEBUGGING])
+	for szRun in os.listdir(os.path.join(HERE, 'Input', 'Debugging', '.run')):
+		shutil.copyfile(os.path.join(HERE, 'Input', 'Debugging', '.run', szRun), os.path.join(DEBUGGING, '.run', szRun))
 	os.makedirs(os.path.join(DEBUGGING, 'Output'))
 	szCard = os.path.join(DEBUGGING, 'Output', 'Debugging.img')
 	if os.name == 'nt':
 		shutil.copyfile(DEBUGGING_CARD, szCard)
 	else:
 		subprocess.run(['cp', '--sparse=always', DEBUGGING_CARD, szCard], check=True)
+
+
+def PrepareDebuggingWatchLog():
+	#As PrepareDebugging, and the emulator given --debug-watch-log in the Debug run configuration: its data breakpoints,
+	#the watched accesses and the stops it sent go to debug-data-breakpoint.watch.log in -outputs' folder (in the run's
+	#Output, which goes, without it), so a stop missed shows whether the emulator saw the write.  The IDE splits the
+	#Arguments at spaces: a folder with one in its path keeps the log in Output.
+	PrepareDebugging()
+	szLog = os.path.join(DEBUGGING, 'Output', 'debug-data-breakpoint.watch.log')
+	if IDEChecks.OUTPUTS and (' ' not in os.path.abspath(IDEChecks.OUTPUTS)):
+		szLog = os.path.join(os.path.abspath(IDEChecks.OUTPUTS), 'debug-data-breakpoint.watch.log')
+	szRun = os.path.join(DEBUGGING, '.run', 'Debugging Debug.hcp65run')
+	szText = open(szRun, newline='').read()
+	if ' Card="' not in szText:
+		raise Exception('PrepareDebuggingWatchLog: no Card attribute in ' + szRun)
+	open(szRun, 'w', newline='').write(szText.replace(' Card="', ' Arguments="--debug-watch-log ' + szLog + '" Card="', 1))
 
 
 def PrepareDebuggingDriver():
@@ -159,10 +179,12 @@ def DebuggingChecks(P):
 	('debug-quick-watch' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,start,stopped,settled,edit:caret:40:18,command:Debug.QuickWatch,answered:2,print:Watch1'), **{'DIALOG_ANSWER': 'Reevaluate|OK'}),
 		#QuickWatch of the expression at the caret: Reevaluate shows it again; Add Watch (its OK) puts it in Watch 1.
 		[r'^Dialog \[QuickWatch\] answered Reevaluate$', r'^Dialog \[QuickWatch\] answered OK$', r'^Watch1:$', r'^gaiValues = \{\.\.\.\} \[int\[4\]\]$'], []),
-	('debug-data-breakpoint' + P['SUFFIX'], MakeDebugging(P, 'line:53,start,stopped,settled,open:Locals:cCounter,settled,databreak:Locals:cCounter/miCount,databreak:Locals:iTotal,'
+	('debug-data-breakpoint' + P['SUFFIX'], dict(MakeDebugging(P, 'line:53,start,stopped,settled,open:Locals:cCounter,settled,databreak:Locals:cCounter/miCount,databreak:Locals:iTotal,'
 		'databreak:Locals:iTotal,line:53,continue,stopped,settled,printstopped,continue,stopped,settled,printstopped,databreak:Locals:nope'),
+		**({'PREPARE': PrepareDebuggingWatchLog} if P is DEBUGGING_W65C816 else {})),
 		#Break When Value Changes on a member (iTotal's put on and taken off again): it stops in CCounter::Add after the
 		#store, saying what the value was and is, twice; a value that isn't shown can't be watched.
+		#On the W65C816 the emulator writes its watch log (PrepareDebuggingWatchLog), for when a stop goes missing.
 		[r'^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:2[78]$', r'^Debug status: Data breakpoint: cCounter\.miCount changed from 0 to 3 at ',
 		 r'^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:2[78]$', r'^Debug status: Data breakpoint: cCounter\.miCount changed from 3 to 4 at ',
 		 r'^No data breakpoint: nope$'], [r'iTotal changed', r'\?\?\?']),
