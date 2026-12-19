@@ -96,6 +96,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ScratchArray.h"
 #include "ListByHand.h"
 #include "NotForNewCode.h"
+#include "UndescribedMethod.h"
 #include "FacilityCopy.h"
 #include "ClassCohesion.h"
 #include "LargeClass.h"
@@ -238,7 +239,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[99];
+	CInspection*	apcInspections[100];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -340,7 +341,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[96] = NewMalloc<CIgnoredResult>();
 	apcInspections[97] = NewMalloc<CUnguardedParameter>();
 	apcInspections[98] = NewMalloc<CUnboundedIndex>();
-	for (i = 0; i < 99; i++)
+	apcInspections[99] = NewMalloc<CUndescribedMethod>();
+	for (i = 0; i < 100; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

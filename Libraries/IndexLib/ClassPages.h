@@ -77,11 +77,9 @@ protected:
 	void			FindHelpers(size uiFirst);
 	void			PrintMembers(size uiClass, const char* szRoot, CChars* pszDest);
 	void			ReadDeclaration(const char* szText, int32 iLine, CChars* pszDest);
-	const char*		FindAccess(const char* szText, int32 iClassLine, int32 iLine);
 	void			LinkBoxes(CDiagram* pcDiagram, size uiCentre);
 	void			AppendLink(size uiClass, CChars* pszDest);
 	const char*		GetHeader(size uiClass);
-	static size			FindLineText(const char* szText, int32 iLine);
 	static void			AppendField(CChars* pszDest, const char* szText);
 	static const char*	Shown(const char* szFile, const char* szRoot);
 };

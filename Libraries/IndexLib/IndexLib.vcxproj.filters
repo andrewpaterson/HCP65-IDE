@@ -45,6 +45,9 @@
     <ClCompile Include="ClassPages.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="MethodCallers.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="ClassRings.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -111,6 +114,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="ClassPages.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="MethodCallers.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="ClassRings.h">

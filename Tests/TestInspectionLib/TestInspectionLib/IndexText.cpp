@@ -227,17 +227,18 @@ void PortableFindingFiles(CChars* psz)
 //////////////////////////////////////////////////////////////////////////
 //
 // A page naming the symbol szKey (a place of usage CPPUT_Documentation in
-// szPage, line 1 at iColumn, as CWorkspaceIndex::AddPagePlace adds one,
+// szPage, at iLine (from 0, line 1 by default) and iColumn, as
+// CWorkspaceIndex::AddPagePlace adds one,
 // CCPPIndexUnit::AddDocumentationPlace),
 // for a check reading the pages' references (CFacilityCopy).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexedText::AddPageReference(const char* szPage, const char* szKey, ECPPSymbolKind eKind, int iColumn, int iLength)
+void CIndexedText::AddPageReference(const char* szPage, const char* szKey, ECPPSymbolKind eKind, int iColumn, int iLength, int iLine)
 {
 	CCPPIndexUnit	cUnit;
 
 	cUnit.Init();
-	cUnit.AddDocumentationPlace(szKey, eKind, szPage, 0, iColumn, iLength);
+	cUnit.AddDocumentationPlace(szKey, eKind, szPage, iLine, iColumn, iLength);
 	mcIndex.Merge(&cUnit);
 	cUnit.Kill();
 }

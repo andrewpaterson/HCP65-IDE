@@ -49,6 +49,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CMallocObject`] | One object allocated with a cast and its size, where `NewMalloc<T>()` does it. |
 | [`CScratchArray`] | An array allocated and freed in one function by hand, where a local [`CArrayTemplate`] does it. |
 | [`CListByHand`] | A linked list walked by hand along a next or previous field. |
+| [`CUndescribedMethod`] | A method of a described class given its first caller from another class, with no section in the description. |
 | [`CNotForNewCode`] | A class Choosing a Container marks "not for new code" used on a changed line. |
 | [`CFacilityCopy`] | A function body near a facility's the facility pages name (step 4b). |
 | [`CChangedLines`] | The lines a change touches, from `git diff -U0` and the files git doesn't track: Print shows only the findings on them ([`CAnalysis::SetChanged`]). |
@@ -1261,6 +1262,21 @@ until it is changed for a reason, so [`CNotForNewCode`] reports only in a run wi
 ([`CAnalysis::GetChanged`]), and only the uses on them: each reference to a class of its table
 (`gasNotForNewCodeClasses`, the page's rows), from the symbol's places in the index, in an analysed file outside
 BaseLib. A run without changed lines, the IDE's Analyse Solution among them, counts 0. Review.
+
+## UndescribedMethod
+
+The website's class pages (the site's `DocsPlan.txt` J, question 12, decided 2026-12-19): a method is important to a
+reader of its class's page when another class calls it ([`CountOtherCallerClasses`], IndexLib's
+`MethodCallers.h`; measured against the pages' own references, 98% of the methods they name are called by another
+class).  [`CUndescribedMethod`] reports the commit that makes a method so: for each member function, the calls of it
+and of every ancestor's virtual function it overrides ([`GatherOverridden`]) from classes other than its own
+([`FindCallerClass`]: the class of the member function the call is in); if there are some and all are on changed
+lines, and it is a public method ([`FindMemberAccess`]) of a class with a description ([`CUndescribedMethod::FindDescription`]:
+`Name.md` beside the `Name.h` that defines it, a reference to the class on a `## [`` line) that has no `### [``
+line naming it ([`CUndescribedMethod::HasHeading`]), each of those calls in an analysed file is a finding.  The
+house's methods ([`IsHouseMethod`]) are left out.  Like NotForNewCode, a run without changed lines counts 0.  Review.
+The site's `class_pages.py -left` lists what the descriptions leave out in the same order: by class, the methods most
+other classes call first.
 
 ## FacilityCopy
 

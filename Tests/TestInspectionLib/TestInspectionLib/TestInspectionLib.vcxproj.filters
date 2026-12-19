@@ -219,6 +219,9 @@
     <ClCompile Include="TestNotForNewCode.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestUndescribedMethod.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestFacilityCopy.cpp">
       <Filter>Source</Filter>
     </ClCompile>

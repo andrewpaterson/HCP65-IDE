@@ -26,16 +26,13 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/DiagramSVG.h"
 #include "SupportLib/SVGWriter.h"
 #include "ClassQuery.h"
+#include "MethodCallers.h"
 #include "PageDiagrams.h"
 #include "SourceText.h"
 #include "ClassPages.h"
 
 
 #define CLASS_PAGES_DESIGN		"Design page: "
-
-
-//The access labels a member's is read from, by the order their words are tried in.
-static const char* gaszClassPageAccess[] = { "public", "protected", "private", NULL };
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -228,7 +225,9 @@ void CClassPages::FindHelpers(size uiFirst)
 //   helper <class> <main class> <header> <line>
 //   comment <class> <a line of its header comment>
 //   design <class> <its design page, as its //Design page: line names it>
-//   member <class> <access> <field|function> <header> <line> <its declaration>
+//   member <class> <access> <field|function> <header> <line> <its declaration> <callers>
+// a function's callers how many other classes call it (CountOtherCallerClasses), - for a field
+// or one of the house's methods (IsHouseMethod).
 // Returns how many classes.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -302,7 +301,8 @@ size CClassPages::Print(const char* szRoot, CChars* pszDest)
 // The class's fields and member functions its header declares, in the
 // order it declares them, one "member" line each (Print); a line
 // declaring more than one is printed once, and those a macro declares
-// (CONSTRUCTABLE's) aren't.
+// (CONSTRUCTABLE's) aren't.  A function's last field is how many other
+// classes call it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CClassPages::PrintMembers(size uiClass, const char* szRoot, CChars* pszDest)
@@ -320,6 +320,7 @@ void CClassPages::PrintMembers(size uiClass, const char* szRoot, CChars* pszDest
 	size				i;
 	size				j;
 	int32				iClassLine;
+	int32				iMember;
 
 	psPage = masClasses.Get(uiClass);
 	pcIndex = mpcRelations->GetIndex();
@@ -354,12 +355,21 @@ void CClassPages::PrintMembers(size uiClass, const char* szRoot, CChars* pszDest
 		ReadDeclaration(szText, aiLines.GetValue(i), &szDeclaration);
 		pszDest->Append("member\t");
 		AppendField(pszDest, GetKey(uiClass));
-		pszDest->Append(FindAccess(szText, iClassLine, aiLines.GetValue(i)));
+		pszDest->Append(FindMemberAccess(szText, iClassLine, aiLines.GetValue(i)));
 		pszDest->Append(((size)aiOrder.GetValue(i) < uiFields) ? "\tfield\t" : "\tfunction\t");
 		AppendField(pszDest, Shown(GetHeader(uiClass), szRoot));
 		pszDest->Append(aiLines.GetValue(i) + 1);
 		pszDest->Append('\t');
-		pszDest->Append(szDeclaration);
+		AppendField(pszDest, szDeclaration.Text());
+		iMember = aiMembers.GetValue(aiOrder.GetValue(i));
+		if (((size)aiOrder.GetValue(i) < uiFields) || IsHouseMethod(pcIndex->GetSymbol(iMember)->mszKey.Text()))
+		{
+			pszDest->Append('-');
+		}
+		else
+		{
+			pszDest->Append((int)CountOtherCallerClasses(pcIndex, iMember));
+		}
 		pszDest->AppendNewLine();
 		szDeclaration.Kill();
 	}
@@ -382,7 +392,7 @@ void CClassPages::ReadDeclaration(const char* szText, int32 iLine, CChars* pszDe
 	size	uiLines;
 	char	c;
 
-	uiAt = FindLineText(szText, iLine);
+	uiAt = FindMemberLineText(szText, iLine);
 	uiLines = 0;
 	while ((szText[uiAt] != '\0') && (szText[uiAt] != ';') && (szText[uiAt] != '{') && (uiLines < 4))
 	{
@@ -413,37 +423,6 @@ void CClassPages::ReadDeclaration(const char* szText, int32 iLine, CChars* pszDe
 		uiAt++;
 	}
 	pszDest->StripWhitespace();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The access of the member declared on line iLine of the class declared
-// on iClassLine: the last label between them, else the class's default
-// (a struct's members are public).
-//
-//////////////////////////////////////////////////////////////////////////
-const char* CClassPages::FindAccess(const char* szText, int32 iClassLine, int32 iLine)
-{
-	const char*	szAccess;
-	size		uiAt;
-	size		uiWord;
-	int32		i;
-
-	uiAt = FindLineText(szText, iClassLine);
-	szAccess = StringStartsWith(&szText[uiAt], "struct") ? gaszClassPageAccess[0] : gaszClassPageAccess[2];
-	for (i = iClassLine + 1; i < iLine; i++)
-	{
-		uiAt = FindLineText(szText, i);
-		for (uiWord = 0; gaszClassPageAccess[uiWord] != NULL; uiWord++)
-		{
-			if (StringStartsWith(&szText[uiAt], gaszClassPageAccess[uiWord]) && (szText[SkipSourceBlanks(szText, uiAt + strlen(gaszClassPageAccess[uiWord]))] == ':'))
-			{
-				szAccess = gaszClassPageAccess[uiWord];
-			}
-		}
-	}
-	return szAccess;
 }
 
 
@@ -596,17 +575,6 @@ int32 CClassPages::FindClass(const char* szKey)
 		}
 	}
 	return -1;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Where line iLine (from 0) of szText starts, after its blanks.
-//
-//////////////////////////////////////////////////////////////////////////
-size CClassPages::FindLineText(const char* szText, int32 iLine)
-{
-	return SkipSourceBlanks(szText, CClassQuery::FindLine(szText, iLine));
 }
 
 

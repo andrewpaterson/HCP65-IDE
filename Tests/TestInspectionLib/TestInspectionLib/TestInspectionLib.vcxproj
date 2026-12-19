@@ -141,6 +141,7 @@
     <ClCompile Include="TestListByHand.cpp" />
     <ClCompile Include="TestChangedLines.cpp" />
     <ClCompile Include="TestNotForNewCode.cpp" />
+    <ClCompile Include="TestUndescribedMethod.cpp" />
     <ClCompile Include="TestFacilityCopy.cpp" />
     <ClCompile Include="TestFeatureEnvy.cpp" />
     <ClCompile Include="TestClassCohesion.cpp" />

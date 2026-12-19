@@ -43,6 +43,7 @@
     <ClCompile Include="ChangedLines.cpp" />
     <ClCompile Include="ChangeHistory.cpp" />
     <ClCompile Include="NotForNewCode.cpp" />
+    <ClCompile Include="UndescribedMethod.cpp" />
     <ClCompile Include="ParameterPrefix.cpp" />
     <ClCompile Include="FacilityCopy.cpp" />
     <ClCompile Include="FeatureEnvy.cpp" />
@@ -167,6 +168,7 @@
     <ClInclude Include="ChangedLines.h" />
     <ClInclude Include="ChangeHistory.h" />
     <ClInclude Include="NotForNewCode.h" />
+    <ClInclude Include="UndescribedMethod.h" />
     <ClInclude Include="ParameterPrefix.h" />
     <ClInclude Include="FacilityCopy.h" />
     <ClInclude Include="FeatureEnvy.h" />

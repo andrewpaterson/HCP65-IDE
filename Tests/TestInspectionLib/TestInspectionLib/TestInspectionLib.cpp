@@ -76,6 +76,7 @@ void TestScratchArray(void);
 void TestListByHand(void);
 void TestChangedLines(void);
 void TestNotForNewCode(void);
+void TestUndescribedMethod(void);
 void TestFacilityCopy(void);
 void TestClassCohesion(void);
 void TestLargeClass(void);
@@ -187,6 +188,7 @@ int __cdecl main(void)
 	TestListByHand();
 	TestChangedLines();
 	TestNotForNewCode();
+	TestUndescribedMethod();
 	TestFacilityCopy();
 	TestClassCohesion();
 	TestLargeClass();

@@ -6,6 +6,7 @@
 #include "IndexLib/WorkspaceIndex.h"
 #include "IndexLib/ClassRelations.h"
 #include "IndexLib/ClassPages.h"
+#include "IndexLib/MethodCallers.h"
 #include "TestLib/Assert.h"
 
 
@@ -13,6 +14,7 @@
 #define TEST_CLASS_PAGES_SOLUTION	TEST_CLASS_PAGES_FOLDER _FS_ "ClassRings.sln"
 #define TEST_CLASS_PAGES_FONTS		".." _FS_ ".." _FS_ ".." _FS_ "HCP65IDE" _FS_ "HCP65IDE" _FS_ "Resources"
 #define TEST_CLASS_PAGES_OUTPUT		"Output" _FS_ "ClassPages"
+#define TEST_CLASS_PAGES_CALLERS	"Input" _FS_ "Callers" _FS_ "Callers.sln"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -73,17 +75,17 @@ void TestClassPagesWorkspace(void)
 	AssertString(
 		"helper\tSTile\tCTileGrid\tMaps.h\t9\n"
 		"comment\tSTile\tA tile's place in a grid.\n"
-		"member\tSTile\tpublic\tfield\tMaps.h\t11\tint x\n"
-		"member\tSTile\tpublic\tfield\tMaps.h\t12\tint y\n"
+		"member\tSTile\tpublic\tfield\tMaps.h\t11\tint x\t-\n"
+		"member\tSTile\tpublic\tfield\tMaps.h\t12\tint y\t-\n"
 		"page\tMaps.md\tclassrings\tCTileGrid\tMaps.h\t18\n"
 		"design\tCTileGrid\tDocs/maps.md\n"
 		"comment\tCTileGrid\tA grid of tiles.\n"
-		"member\tCTileGrid\tprotected\tfield\tMaps.h\t21\tSTile* mpsTiles\n"
-		"member\tCTileGrid\tprotected\tfield\tMaps.h\t22\tint miCount\n"
-		"member\tCTileGrid\tpublic\tfunction\tMaps.h\t25\tvoid Init(int iCount)\n"
-		"member\tCTileGrid\tpublic\tfunction\tMaps.h\t26\tint Count(void) const\n"
-		"member\tCTileGrid\tpublic\tfunction\tMaps.h\t27\tbool Place(int x, int y)\n"
-		"member\tCTileGrid\tprivate\tfunction\tMaps.h\t31\tvoid Clear(void)\n", szPrinted.Text());
+		"member\tCTileGrid\tprotected\tfield\tMaps.h\t21\tSTile* mpsTiles\t-\n"
+		"member\tCTileGrid\tprotected\tfield\tMaps.h\t22\tint miCount\t-\n"
+		"member\tCTileGrid\tpublic\tfunction\tMaps.h\t25\tvoid Init(int iCount)\t-\n"
+		"member\tCTileGrid\tpublic\tfunction\tMaps.h\t26\tint Count(void) const\t0\n"
+		"member\tCTileGrid\tpublic\tfunction\tMaps.h\t27\tbool Place(int x, int y)\t0\n"
+		"member\tCTileGrid\tprivate\tfunction\tMaps.h\t31\tvoid Clear(void)\t0\n", szPrinted.Text());
 	AssertTrue(StringStartsWith(szErrors.Text(), aszPages.GetText(1)));
 	AssertNotNull(strstr(szErrors.Text(), "Missing.h, declares no class the solutions index.\n"));
 	AssertInt(0, cPages.FindClass("STile"));
@@ -121,6 +123,47 @@ void TestClassPagesWorkspace(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many other classes call a member function (DocsPlan.txt J,
+// question 12): its own class's calls and a free function's don't count,
+// a class's calls count once, and an override counts the calls of what
+// it overrides.  The house's methods are told apart.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestClassPagesCallers(void)
+{
+	CBuildWorkspace		cWorkspace;
+	CWorkspaceIndex		cIndex;
+	CCPPIndex*			pcIndex;
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_CLASS_PAGES_CALLERS));
+	cIndex.Init(&cWorkspace);
+	cIndex.StartIndexing();
+	cIndex.WaitForIndexing();
+	pcIndex = cIndex.GetIndex();
+
+	AssertInt(pcIndex->FindSymbolIndex("CShape"), FindMethodClass(pcIndex, pcIndex->FindSymbolIndex("CShape::Sides()")));
+	AssertInt(-1, FindMethodClass(pcIndex, pcIndex->FindSymbolIndex("Measure(CShape*)")));
+	AssertSize(2, CountOtherCallerClasses(pcIndex, pcIndex->FindSymbolIndex("CShape::Sides()")));
+	AssertSize(1, CountOtherCallerClasses(pcIndex, pcIndex->FindSymbolIndex("CShape::Area()")));
+	AssertSize(1, CountOtherCallerClasses(pcIndex, pcIndex->FindSymbolIndex("CSquare::Area()")));
+	AssertSize(1, CountOtherCallerClasses(pcIndex, pcIndex->FindSymbolIndex("CSquare::Twice()")));
+	AssertSize(0, CountOtherCallerClasses(pcIndex, pcIndex->FindSymbolIndex("CShape::Unused()")));
+
+	AssertTrue(IsHouseMethod("CShape::Init()"));
+	AssertTrue(IsHouseMethod("NS::CShape::CShape(int)"));
+	AssertTrue(IsHouseMethod("CShape::~CShape()"));
+	AssertFalse(IsHouseMethod("CShape::Initialise()"));
+	AssertFalse(IsHouseMethod("CShape::Sides()"));
+	AssertFalse(IsHouseMethod("Init()"));
+
+	cIndex.Kill();
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestClassPages(void)
@@ -128,6 +171,7 @@ void TestClassPages(void)
 	BeginTests();
 
 	TestClassPagesWorkspace();
+	TestClassPagesCallers();
 
 	TestStatistics();
 }

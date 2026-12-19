@@ -519,7 +519,10 @@ base, is a section of the page of the first of them that isn't a helper itself),
 with its access (the last label above it) and its declaration's text up to its `;` or `{`.  Each page's two ring
 diagrams are [`CClassRings`]' with their keys, laid out by [`CDiagramRingLayout`] and written as SVG only when they
 change; a box whose class has a page links to it, a helper's to its section, from the page's place,
-`libraries/<library>/classes/<class>/`, the library being the header's folder's name in lower case.
+`libraries/<library>/classes/<class>/`, the library being the header's folder's name in lower case.  Each
+member function's line ends with how many other classes call it ([`CountOtherCallerClasses`], an override counting
+the calls of what it overrides; `-` for a field or a house method, [`IsHouseMethod`]), which orders the site's list of
+what the descriptions leave out.
 
 ## Speed
 
