@@ -1,4 +1,4 @@
-Status: finished 2026-12-19 — steps 0-7 built (CommonLibraries 43d08ce19, a81520a56, dfe8f8083; HCP65-IDE 1c6a24ad8, 7a420566f and the step 7 commit); Q1-Q4 answered (all (a)); Q5, about the analysis hook rather than this design, left for the user
+Status: finished 2026-12-19 — steps 0-7 built (CommonLibraries 43d08ce19, a81520a56, dfe8f8083; HCP65-IDE 1c6a24ad8, 7a420566f, f0e507ab1); Q1-Q5 answered (all (a))
 
 Files changed outside the IDE: noticed, and the IDE follows them (plan, 2026-12-19)
 =====================================================================================
@@ -260,6 +260,7 @@ Q5. (Found while building, not a question of the design.)  The analysis hook's r
     (a81520a56, 1c6a24ad8, dfe8f8083, 7a420566f, HCP65 83643eb07), none by hand.  The failures were all of commits
     made before the session's context was summarised, so what ended them may have been that restart.  Recommended:
     (a), leaving the hook as it is unless it happens again.
+    Answer (2026-12-19): (a).  The hook stays as it is.
 
 
 This plan is finished.  How it is built is on the design page Docs/ide/design/external-changes.md, and what the user
