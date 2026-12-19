@@ -61,7 +61,8 @@ class Box:
         self.members = members or []
         self.label = []
         self.spot = 0.6
-        self.head = 'a'           # a: an arrow; tri: a hollow triangle (a base, or an ancestor whose virtuals it overrides)
+        self.head = 'a'           # a: an arrow; tri: a hollow triangle (a base, or an ancestor whose virtuals it
+        #                           overrides)
         self.realises = False     # only overrides an ancestor's virtuals: drawn dashed
         self.type_w = max([text_width(kind + ' ', MONO, font='JetBrains Mono NL') for kind, _ in self.members] or [0])
         self.w = max([text_width(name, bold=ring == 0)] + [text_width(line, SMALL) for line in self.lines] +
@@ -341,7 +342,8 @@ def main():
 
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{left:.1f} {top:.1f} {width:.1f} {height:.1f}" '
            f'width="{width:.0f}" height="{height:.0f}" font-family="Inter Variable" font-size="{FONT}">',
-           f'<defs><marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="{HEAD}" markerHeight="{HEAD}" '
+           f'<defs><marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" '
+           f'markerWidth="{HEAD}" markerHeight="{HEAD}" '
            'orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#616161"/></marker>'
            '<marker id="tri" viewBox="-1 -1 12 12" refX="10" refY="5" markerUnits="userSpaceOnUse" '
            f'markerWidth="{HEAD * 1.2}" markerHeight="{HEAD * 1.2}" orient="auto"><path d="M0 0L10 5L0 10z" '

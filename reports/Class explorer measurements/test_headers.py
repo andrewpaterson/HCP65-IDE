@@ -103,7 +103,8 @@ class Test(unittest.TestCase):
         # Its functions the ancestor declares virtual (not Draw, not the destructor), in its own order.
         self.assertEqual(['SetViewport()', 'BlitClipped()'],
                          headers.overriders(self.header, 'CSpriteMap', self.base, 'CBaseMap'))
-        self.assertEqual(['SetViewport()'], headers.overriders(self.header, 'CSpriteMap', self.base, 'CBaseMap', most=1))
+        self.assertEqual(['SetViewport()'],
+                         headers.overriders(self.header, 'CSpriteMap', self.base, 'CBaseMap', most=1))
 
 
 if __name__ == '__main__':

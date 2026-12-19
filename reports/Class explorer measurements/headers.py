@@ -39,7 +39,8 @@ def class_body(text, name):
 def typedefs(header):
     """{alias: what it names} of the header's typedefs."""
     text = read(header)
-    return {m.group(2): ' '.join(m.group(1).split()) for m in re.finditer(r'^\s*typedef\s+([^;]+?)\s+([A-Za-z_]\w*)\s*;', text, re.M)}
+    return {m.group(2): ' '.join(m.group(1).split())
+            for m in re.finditer(r'^\s*typedef\s+([^;]+?)\s+([A-Za-z_]\w*)\s*;', text, re.M)}
 
 
 def fields(header, name):
