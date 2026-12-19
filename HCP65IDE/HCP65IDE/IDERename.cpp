@@ -23,7 +23,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/PNGWriter.h"
 #include "StandardLib/ClassDefines.h"
 #include "IndexLib/DocsSite.h"
-#include "IndexLib/MarkdownSpans.h"
+#include "IDEFileRename.h"
 #include "IDEContent.h"
 #include "IDERename.h"
 #include "IDEDefinitions.h"
@@ -1062,30 +1062,22 @@ bool CIDERename::SearchRenameFiles(const char* szName, bool bComments, bool bTex
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The links in the workspace's documentation pages to the class page the
-// website makes for the class szName (libraries/<library>/classes/
-// <Class>.md, made from its description: CDocsSite::FindClassPage), the
-// class's name in each added to pasPlaces.  False, with the page in
+// The links in the workspace's documentation pages (FindIDEPageLinks) to
+// the class page the website makes for the class szName
+// (libraries/<library>/classes/<Class>.md, made from its description:
+// CDocsSite::FindClassPage), the class's name in each added to pasPlaces.  False, with the page in
 // pszChanged, if a page's editor doesn't have the text that was read.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDERename::FindClassPageLinks(const char* szName, CArrayChars* paszFiles, CArrayIDEPlaces* pasPlaces, CChars* pszChanged)
 {
-	CArrayChars			aszPages;
-	CDocsSite			cSite;
-	CTextFile			cFile;
-	const char*			szText;
-	const char*			szPage;
-	size				uiLength;
-	CMarkdownSpans		cSpans;
-	SMarkdownLink*		psLink;
+	CArrayIDEPageLinks	asLinks;
+	SIDEPageLink*		psLink;
 	CChars				szEnd;
 	CChars				szPath;
-	CChars				szFile;
 	size				uiFile;
 	size				uiStart;
 	size				uiNameLength;
-	size				i;
 	size				j;
 	bool				bResult;
 	Ptr<CTextArea>		pEditor;
@@ -1095,83 +1087,57 @@ bool CIDERename::FindClassPageLinks(const char* szName, CArrayChars* paszFiles, 
 	{
 		return true;
 	}
-	cSite.Init();
-	if (!cSite.Read(mpcContent->GetCodeModel()->GetDocsSite()))
-	{
-		cSite.Kill();
-		return true;
-	}
 
-	aszPages.Init();
-	mpcContent->GetCodeModel()->GetPageFiles(&aszPages);
+	asLinks.Init();
+	FindIDEPageLinks(mpcContent, &asLinks);
 	uiNameLength = strlen(szName);
 	szEnd.Init("classes/");
 	szEnd.Append(szName);
 	szEnd.Append(".md");
 	szPath.Init();
-	szFile.Init();
 	bResult = true;
-	for (i = 0; (i < aszPages.NumElements()) && bResult; i++)
+	for (j = 0; (j < asLinks.NumElements()) && bResult; j++)
 	{
-		szPage = aszPages.GetText(i);
-		cFile.Init();
-		if (!mpcContent->GetDocuments()->GetFileText(szPage, &cFile, &szText, &uiLength))
+		//A class page's link finds the description it is made from, never a file of the link's own name.
+		psLink = asLinks.Get(j);
+		if (psLink->bSnippet || psLink->szFile.EndsWith(szEnd.Text()))
 		{
-			cFile.Kill();
 			continue;
 		}
-		cSpans.Init();
-		cSpans.Scan(szText);
-		cFile.Kill();
-		for (j = 0; (j < cSpans.NumLinks()) && bResult; j++)
+		CDocsSite::GetLinkPath(psLink->szTarget.Text(), &szPath);
+		if (!szPath.EndsWith(szEnd.Text()) || ((szPath.Length() > szEnd.Length()) && (szPath.GetChar(szPath.Length() - szEnd.Length() - 1) != '/')))
 		{
-			psLink = cSpans.GetLink(j);
-			if (psLink->bSnippet)
-			{
-				continue;
-			}
-			CDocsSite::GetLinkPath(psLink->szTarget.Text(), &szPath);
-			if (!szPath.EndsWith(szEnd.Text()) || ((szPath.Length() > szEnd.Length()) && (szPath.GetChar(szPath.Length() - szEnd.Length() - 1) != '/')))
-			{
-				continue;
-			}
-			if (!cSite.ResolveLink(szPage, psLink->szTarget.Text(), &szFile))
-			{
-				continue;
-			}
-
-			//The class's name is before the link's path's .md; its path starts the link's target.
-			uiFile = mpcContent->GetDocuments()->FindEditedFile(paszFiles, szPage);
-			bResult = uiFile != MAX_SIZE;
-			if (bResult)
-			{
-				pEditor = mpcContent->GetDocuments()->FindTab(paszFiles->GetText(uiFile))->GetEditor();
-				bResult = (size)psLink->iLine < pEditor->NumLines();
-			}
-			if (bResult)
-			{
-				uiStart = pEditor->GetLineStart((size)psLink->iLine) + (size)psLink->iColumn + szPath.Length() - 3 - uiNameLength;
-				bResult = (uiStart + uiNameLength <= strlen(pEditor->GetText())) && (strncmp(&pEditor->GetText()[uiStart], szName, uiNameLength) == 0);
-			}
-			if (bResult)
-			{
-				psPlace = pasPlaces->Add();
-				psPlace->uiFile = uiFile;
-				psPlace->uiStart = uiStart;
-				psPlace->uiKind = IRP_Link;
-			}
-			else
-			{
-				pszChanged->Set(szPage);
-			}
+			continue;
 		}
-		cSpans.Kill();
+
+		//The class's name is before the link's path's .md; its path starts the link's target.
+		uiFile = mpcContent->GetDocuments()->FindEditedFile(paszFiles, psLink->szPage.Text());
+		bResult = uiFile != MAX_SIZE;
+		if (bResult)
+		{
+			pEditor = mpcContent->GetDocuments()->FindTab(paszFiles->GetText(uiFile))->GetEditor();
+			bResult = (size)psLink->iLine < pEditor->NumLines();
+		}
+		if (bResult)
+		{
+			uiStart = pEditor->GetLineStart((size)psLink->iLine) + (size)psLink->iColumn + szPath.Length() - 3 - uiNameLength;
+			bResult = (uiStart + uiNameLength <= strlen(pEditor->GetText())) && (strncmp(&pEditor->GetText()[uiStart], szName, uiNameLength) == 0);
+		}
+		if (bResult)
+		{
+			psPlace = pasPlaces->Add();
+			psPlace->uiFile = uiFile;
+			psPlace->uiStart = uiStart;
+			psPlace->uiKind = IRP_Link;
+		}
+		else
+		{
+			pszChanged->Set(psLink->szPage);
+		}
 	}
-	szFile.Kill();
 	szPath.Kill();
 	szEnd.Kill();
-	aszPages.Kill();
-	cSite.Kill();
+	KillIDEPageLinks(&asLinks);
 	return bResult;
 }
 

@@ -56,6 +56,25 @@ struct SIDEFileRename
 typedef CArrayTemplate<SIDEFileRename>	CArrayIDEFileRenames;
 
 
+//A link, or snippet path, in a documentation page and the file it finds (FindIDEPageLinks): Rename File's, which
+//follow a file renamed, and Rename's, which follow a class's page.
+struct SIDEPageLink
+{
+	CChars	szPage;
+	CChars	szTarget;	//As written, with any #anchor (or a snippet's :section).
+	CChars	szFile;		//What it finds, a full path.
+	int32	iLine;		//Where szTarget starts, from 0.
+	int32	iColumn;
+	bool	bSnippet;
+
+	void	Init(const char* szPage, const char* szTarget, const char* szFile, int32 iLine, int32 iColumn, bool bSnippet);
+	void	Kill(void);
+};
+
+
+typedef CArrayTemplate<SIDEPageLink>	CArrayIDEPageLinks;
+
+
 //Why Rename File edits a place: an #include that finds a file renamed, or its old name in a comment or string, or in a
 //project's text file.
 enum EIDEFileRenameEdit
@@ -133,6 +152,8 @@ protected:
 
 
 void	KillIDEFileRenames(CArrayIDEFileRenames* pasRenames);
+void	FindIDEPageLinks(CIDEContent* pcContent, CArrayIDEPageLinks* pasDest);
+void	KillIDEPageLinks(CArrayIDEPageLinks* pasLinks);
 
 
 #endif // __IDE_FILE_RENAME_H__

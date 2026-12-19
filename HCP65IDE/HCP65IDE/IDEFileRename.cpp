@@ -87,6 +87,108 @@ void KillIDEFileRenames(CArrayIDEFileRenames* pasRenames)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEPageLink::Init(const char* szPage, const char* szTarget, const char* szFile, int32 iLine, int32 iColumn, bool bSnippet)
+{
+	this->szPage.Init(szPage);
+	this->szTarget.Init(szTarget);
+	this->szFile.Init(szFile);
+	this->iLine = iLine;
+	this->iColumn = iColumn;
+	this->bSnippet = bSnippet;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEPageLink::Kill(void)
+{
+	szFile.Kill();
+	szTarget.Kill();
+	szPage.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The links and snippet paths in the workspace's documentation pages
+// that find a file, each with the file (as the editors have the pages):
+// a link between pages is resolved through the website's map
+// (mkdocs.yml's extra.sources, CDocsSite), a snippet's path through its
+// snippets' folders; without a website a link is relative to its page.
+//
+//////////////////////////////////////////////////////////////////////////
+void FindIDEPageLinks(CIDEContent* pcContent, CArrayIDEPageLinks* pasDest)
+{
+	CArrayChars			aszPages;
+	CDocsSite			cSite;
+	CTextFile			cFile;
+	const char*			szText;
+	size				uiLength;
+	CMarkdownSpans		cSpans;
+	SMarkdownLink*		psLink;
+	CChars				szFile;
+	size				i;
+	size				j;
+	bool				bFound;
+
+	aszPages.Init();
+	pcContent->GetCodeModel()->GetPageFiles(&aszPages);
+	cSite.Init();
+	if (pcContent->GetCodeModel()->GetDocsSite()[0] != '\0')
+	{
+		cSite.Read(pcContent->GetCodeModel()->GetDocsSite());
+	}
+	szFile.Init();
+	for (i = 0; i < aszPages.NumElements(); i++)
+	{
+		cFile.Init();
+		if (!pcContent->GetDocuments()->GetFileText(aszPages.GetText(i), &cFile, &szText, &uiLength))
+		{
+			cFile.Kill();
+			continue;
+		}
+		cSpans.Init();
+		cSpans.Scan(szText);
+		cFile.Kill();
+		for (j = 0; j < cSpans.NumLinks(); j++)
+		{
+			psLink = cSpans.GetLink(j);
+			bFound = psLink->bSnippet ? cSite.ResolveSnippet(aszPages.GetText(i), psLink->szTarget.Text(), &szFile) : cSite.ResolveLink(aszPages.GetText(i), psLink->szTarget.Text(), &szFile);
+			if (bFound)
+			{
+				pasDest->Add()->Init(aszPages.GetText(i), psLink->szTarget.Text(), szFile.Text(), psLink->iLine, psLink->iColumn, psLink->bSnippet);
+			}
+		}
+		cSpans.Kill();
+	}
+	szFile.Kill();
+	cSite.Kill();
+	aszPages.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void KillIDEPageLinks(CArrayIDEPageLinks* pasLinks)
+{
+	size	i;
+
+	for (i = 0; i < pasLinks->NumElements(); i++)
+	{
+		pasLinks->Get(i)->Kill();
+	}
+	pasLinks->Kill();
+}
+
+
 static bool ContainsIDEProject(CArrayInt* paiProjects, size uiProject);
 
 
@@ -572,105 +674,68 @@ bool CIDEFileRename::AddEdit(CArrayChars* paszFiles, CArrayIDEFileEdits* pasEdit
 //////////////////////////////////////////////////////////////////////////
 //
 // The links and snippet paths in the workspace's documentation pages that
-// name a file renamed: the file name at the end of each, added to
-// pasEdits.  A link between pages is resolved through the website's map
-// (mkdocs.yml's extra.sources, CDocsSite), a snippet's path through its
-// snippets' folders; without a website a link is relative to its page.
-// False, with the file in pszChanged, if a page's editor doesn't have the
-// text that was read.
+// find a file renamed (FindIDEPageLinks): the file name at the end of
+// each, added to pasEdits.  False, with the file in pszChanged, if a
+// page's editor doesn't have the text that was read.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEFileRename::AddLinkEdits(CArrayIDEFileRenames* pasRenames, CArrayChars* paszOldNames, CArrayChars* paszFiles, CArrayIDEFileEdits* pasEdits, CChars* pszChanged)
 {
-	CArrayChars			aszPages;
-	CDocsSite			cSite;
-	CTextFile			cFile;
-	const char*			szText;
-	size				uiLength;
-	CMarkdownSpans		cSpans;
-	SMarkdownLink*		psLink;
-	CChars				szFile;
+	CArrayIDEPageLinks	asLinks;
+	SIDEPageLink*		psLink;
 	CChars				szPath;
 	CFileUtil			cFileUtil;
 	size				uiFile;
 	size				uiName;
 	size				uiSlash;
-	size				i;
 	size				j;
 	size				k;
-	bool				bFound;
 	bool				bResult;
 	Ptr<CTextArea>		pEditor;
 
-	aszPages.Init();
-	mpcContent->GetCodeModel()->GetPageFiles(&aszPages);
-	cSite.Init();
-	if (mpcContent->GetCodeModel()->GetDocsSite()[0] != '\0')
-	{
-		cSite.Read(mpcContent->GetCodeModel()->GetDocsSite());
-	}
-	szFile.Init();
+	asLinks.Init();
+	FindIDEPageLinks(mpcContent, &asLinks);
 	szPath.Init();
 	bResult = true;
-	for (i = 0; (i < aszPages.NumElements()) && bResult; i++)
+	for (j = 0; (j < asLinks.NumElements()) && bResult; j++)
 	{
-		cFile.Init();
-		if (!mpcContent->GetDocuments()->GetFileText(aszPages.GetText(i), &cFile, &szText, &uiLength))
+		psLink = asLinks.Get(j);
+		for (k = 0; (k < pasRenames->NumElements()) && bResult; k++)
 		{
-			cFile.Kill();
-			continue;
-		}
-		cSpans.Init();
-		cSpans.Scan(szText);
-		cFile.Kill();
-		for (j = 0; (j < cSpans.NumLinks()) && bResult; j++)
-		{
-			psLink = cSpans.GetLink(j);
-			bFound = psLink->bSnippet ? cSite.ResolveSnippet(aszPages.GetText(i), psLink->szTarget.Text(), &szFile) : cSite.ResolveLink(aszPages.GetText(i), psLink->szTarget.Text(), &szFile);
-			if (!bFound)
+			szPath.Set(pasRenames->Get(k)->szOldPath);
+			cFileUtil.FullPath(&szPath);
+			if (!szPath.Equals(psLink->szFile.Text()))
 			{
 				continue;
 			}
-			for (k = 0; (k < pasRenames->NumElements()) && bResult; k++)
-			{
-				szPath.Set(pasRenames->Get(k)->szOldPath);
-				cFileUtil.FullPath(&szPath);
-				if (!szPath.Equals(szFile.Text()))
-				{
-					continue;
-				}
 
-				//The file's name ends the link's path (before any #anchor, or a snippet's :section).
-				if (psLink->bSnippet)
-				{
-					CDocsSite::GetSnippetPath(psLink->szTarget.Text(), &szPath);
-				}
-				else
-				{
-					CDocsSite::GetLinkPath(psLink->szTarget.Text(), &szPath);
-				}
-				uiSlash = szPath.FindFromEnd('/');
-				uiName = (uiSlash == ARRAY_ELEMENT_NOT_FOUND) ? 0 : uiSlash + 1;
-				uiFile = mpcContent->GetDocuments()->FindEditedFile(paszFiles, aszPages.GetText(i));
-				bResult = uiFile != MAX_SIZE;
-				if (bResult)
-				{
-					pEditor = mpcContent->GetDocuments()->FindTab(paszFiles->GetText(uiFile))->GetEditor();
-					bResult = ((size)psLink->iLine < pEditor->NumLines()) &&
-							  AddEdit(paszFiles, pasEdits, aszPages.GetText(i), pEditor->GetLineStart((size)psLink->iLine) + (size)psLink->iColumn + uiName, paszOldNames->GetText(k), k, IFRE_Link, pszChanged);
-				}
-				if (!bResult)
-				{
-					pszChanged->Set(aszPages.GetText(i));
-				}
+			//The file's name ends the link's path (before any #anchor, or a snippet's :section).
+			if (psLink->bSnippet)
+			{
+				CDocsSite::GetSnippetPath(psLink->szTarget.Text(), &szPath);
+			}
+			else
+			{
+				CDocsSite::GetLinkPath(psLink->szTarget.Text(), &szPath);
+			}
+			uiSlash = szPath.FindFromEnd('/');
+			uiName = (uiSlash == ARRAY_ELEMENT_NOT_FOUND) ? 0 : uiSlash + 1;
+			uiFile = mpcContent->GetDocuments()->FindEditedFile(paszFiles, psLink->szPage.Text());
+			bResult = uiFile != MAX_SIZE;
+			if (bResult)
+			{
+				pEditor = mpcContent->GetDocuments()->FindTab(paszFiles->GetText(uiFile))->GetEditor();
+				bResult = ((size)psLink->iLine < pEditor->NumLines()) &&
+						  AddEdit(paszFiles, pasEdits, psLink->szPage.Text(), pEditor->GetLineStart((size)psLink->iLine) + (size)psLink->iColumn + uiName, paszOldNames->GetText(k), k, IFRE_Link, pszChanged);
+			}
+			if (!bResult)
+			{
+				pszChanged->Set(psLink->szPage);
 			}
 		}
-		cSpans.Kill();
 	}
 	szPath.Kill();
-	szFile.Kill();
-	cSite.Kill();
-	aszPages.Kill();
+	KillIDEPageLinks(&asLinks);
 	return bResult;
 }
 
