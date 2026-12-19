@@ -1,6 +1,6 @@
 # Class explorer measurements (ClassExplorerPlan.txt 0b, 0c)
 
-3862 classes, 23849 linked pairs (tests' left out); 9279 commits of at most 20 files.
+3862 classes, 23849 linked pairs (tests' left out); 9282 commits of at most 20 files.
 
 ## 0b: the rings
 
@@ -74,7 +74,7 @@ CChars 1276, CConstructable 816, CArrayTemplate 590, CBaseObject 580, Ptr 537, C
 | shared | 24.9% | 23.8% | 21.9% | 19.4% |
 | specificity | 19.8% | 18.1% | 16.0% | 14.0% |
 | adamic-adar | 26.4% | 25.7% | 24.1% | 21.4% |
-| importance | 34.0% | 31.5% | 27.7% | 24.5% |
+| importance | 34.0% | 31.4% | 27.7% | 24.5% |
 | folder | 29.8% | 27.5% | 24.9% | 22.9% |
 | random | 10.4% | 9.7% | 9.0% | 8.0% |
 

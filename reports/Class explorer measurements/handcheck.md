@@ -1,6 +1,6 @@
 # Class explorer: the hand check (ClassExplorerPlan.txt 0d)
 
-For each class: its ring 1 by its strongest link (strong: base, overrides, value, pointer, contains; uses: its member functions' declarations; body: its member functions' bodies only), then the best 12 of its ring 2 by importance: Adamic-Adar, each path weighted by its two links' strengths (strong 1, uses 0.5, body 0.25) and by its ring 1 class's share of links among the centre and its ring 1, a hub ({HUB} or more classes link to it) counting 50 / its fan-in, and the everyday types (the object system, CChars, geometric types, collections) counting 0.1, as a pick and on the way to one, unless the class is in their group or their folder.  Mark the ring 2 classes you would want to see around it.
+For each class: its ring 1 by its strongest link (strong: base, overrides, value, pointer, contains; uses: its member functions' declarations; body: its member functions' bodies only), then the best 12 of its ring 2 by importance: Adamic-Adar, each path weighted by its two links' strengths (strong 1, uses 0.5, body 0.25) and by its ring 1 class's share of links among the centre and its ring 1, a hub (50 or more classes link to it) counting 50 / its fan-in, and the everyday types (the object system, CChars, SFixed, geometric types, collections) counting 0.1, as a pick and on the way to one, unless the class is in their group or their folder.  Mark the ring 2 classes you would want to see around it.
 
 ## CSpriteMap
 
@@ -66,7 +66,7 @@ Ring 2: 1585 classes.
 |---|---|---|
 | STrueTypeItemVariationStore | 0.30 | CTrueTypeVariations 0.30; CArrayTemplate (everyday) 0.00 |
 | STrueTypeNamedInstance | 0.30 | CTrueTypeVariations 0.30 |
-| CCoverageRasteriser | 0.20 | CTrueTypeRasteriser 0.12; SFixed 0.08 |
+| CCoverageRasteriser | 0.13 | CTrueTypeRasteriser 0.12; SFixed (everyday) 0.01 |
 | CTrueTypeGlyphRasteriser | 0.12 | CTrueTypeFace 0.09; CTrueTypeRasteriser 0.03 |
 | CFontFamily | 0.11 | CTrueTypeFace 0.09; CTrueTypeFontFactory 0.02; CArrayTemplate (everyday) 0.00; 1 more 0.00 |
 | CImage | 0.11 | CTrueTypeRasteriser 0.06; CTrueTypeFontFactory 0.05; CLogicimWindowContent 0.00; 2 more 0.00 |
@@ -74,8 +74,8 @@ Ring 2: 1585 classes.
 | CPageDiagrams | 0.10 | CDiagramFonts 0.10; CChars (everyday) 0.00 |
 | STrueTypeFontCharacter | 0.10 | CTrueTypeFontFactory 0.10 |
 | STrueTypePixelBounds | 0.09 | CTrueTypeRasteriser 0.06; CTrueTypeFontFactory 0.02 |
-| CRasterCamera | 0.08 | SFixed 0.08 |
 | CUTF8 | 0.08 | CTrueTypeRasteriser 0.03; CDiagramFonts 0.03; CTrueTypeFontFactory 0.02; 1 more 0.00 |
+| CImageColour | 0.06 | CTrueTypeRasteriser 0.06 |
 
 ## CGraphLayout
 

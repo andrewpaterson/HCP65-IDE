@@ -88,8 +88,10 @@ class TestRings(unittest.TestCase):
                                       'class\tCArrayInt\tCommonLibraries/Libraries/BaseLib/ArrayInt.h\t5\t0\n',
                                       'class\tCLineSegment\tCommonLibraries/Libraries/SupportLib/LineSegment.h\t5\t0\n',
                                       'class\tCArrayInt\tLogiCim/ArrayInt.h\t5\t0\n',
-                                      'class\tCObject\tCommonLibraries/Libraries/StandardLib/Object.h\t5\t0\n'])
-        self.assertEqual({'SInt32Vec2': 'geometric', 'CObject': 'objects'}, rings.everyday(graph))   # not LogiCim's
+                                      'class\tCObject\tCommonLibraries/Libraries/StandardLib/Object.h\t5\t0\n',
+                                      'class\tSFixed\tCommonLibraries/Libraries/BaseLib/FixedPoint.h\t50\t0\n'])
+        self.assertEqual({'SInt32Vec2': 'geometric', 'CObject': 'objects', 'SFixed': 'numbers'},
+                         rings.everyday(graph))   # not LogiCim's
 
     def test_counts_down(self):
         graph = rings.read_relations(['class\tCObject\tLib/Standard/Object.h\t5\t0\n',

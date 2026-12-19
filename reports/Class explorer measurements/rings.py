@@ -67,9 +67,9 @@ SIDE_KINDS = ['base', 'value', 'contains', 'pointer', 'overrides', 'uses', 'body
 NAME = re.compile(r'[A-Za-z_]\w*')
 # importance (the user, 2026-12-19): Adamic-Adar, each path weighted by its two links' strengths and by its ring 1
 # class's share of links among the centre and its ring 1 (one living in the centre's world says more), a hub counting
-# HUB / its fan-in, and the everyday types (geometric, collections, text, the object system) counting DOWN, as a pick
-# and as a neighbour on the way to one, but only from a centre outside their group and their folder: browsing the
-# object system or the collections doesn't crush them.
+# HUB / its fan-in, and the everyday types (geometric, collections, text, numbers, the object system) counting DOWN,
+# as a pick and as a neighbour on the way to one, but only from a centre outside their group and their folder:
+# browsing the object system or the collections doesn't crush them.
 STRENGTH_WEIGHTS = {'strong': 1, 'uses': 0.5, 'body': 0.25}
 DOWN = 0.1
 GEOMETRIC = re.compile(r'^S(Int16|Int32|Int64|Int|UInt32|Size|Float32|Float64|Double|Float)?(Vec[234]|[34]x[34]|'
@@ -83,9 +83,12 @@ COLLECTION_FILES = re.compile(r'/(Array\w*|HashMap\w*|HashSet\w*|HashBlock|Map(B
                               r'CharsMinimal|Variable)|LinkedList\w*|BaseLinkedListBlock|SafeArrayBlock|'
                               r'SafeLinkedListBlock|Tree(Block|Template)|RedBlackTree|QueueTemplate|CircularMemoryList|'
                               r'UnionFind)\.h$')
-OBJECT_CLASSES = {'CConstructable', 'CBaseObject', 'CKillable', 'CEmbeddedObject', 'CObject', 'CUnknown', 'CObjectReader',
-                  'CObjectWriter', 'CPointer', 'Ptr', '_CForceVirtualSuper1', '_CForceVirtualSuper2'}
+OBJECT_CLASSES = {'CConstructable', 'CBaseObject', 'CKillable', 'CEmbeddedObject', 'CObject', 'CUnknown',
+                  'CObjectReader', 'CObjectWriter', 'CPointer', 'Ptr', '_CForceVirtualSuper1', '_CForceVirtualSuper2'}
 TEXT_CLASSES = {'CChars'}
+# BaseLib's fixed-point number (the user, 2026-12-19: everyday, its own group): sharing it says as little as sharing a
+# vector type (CRasterCamera came into CTrueTypeFont's 12 through it alone).
+NUMBER_CLASSES = {'SFixed'}
 
 
 class Graph:
@@ -157,13 +160,16 @@ def strength(graph, centre, other):
 
 
 def everyday(graph):
-    """The everyday types importance counts down, each to its group: objects, text, geometric or collections."""
+    """The everyday types importance counts down, each to its group: objects, text, numbers, geometric or
+    collections."""
     groups = {}
     for name, path in graph.files.items():
         if name in OBJECT_CLASSES:
             groups[name] = 'objects'
         elif name in TEXT_CLASSES:
             groups[name] = 'text'
+        elif name in NUMBER_CLASSES:
+            groups[name] = 'numbers'
         elif GEOMETRIC.match(name) or name in GEOMETRIC_CLASSES:
             groups[name] = 'geometric'
         elif path.startswith(COLLECTION_FOLDERS) and COLLECTION_FILES.search(path):
@@ -416,11 +422,10 @@ def handcheck_sheet(graph, globals_):
              'uses: its member functions\' declarations; body: its member functions\' bodies only), then the best '
              f'{HANDCHECK_BUDGET} of its ring 2 by importance: Adamic-Adar, each path weighted by its two links\' '
              f'strengths ({", ".join(f"{k} {v}" for k, v in STRENGTH_WEIGHTS.items())}) and by its ring 1 class\'s '
-             'share of links among the centre and its ring 1, a hub ({HUB} or more classes '
-             f'link to it) counting {HUB} / its fan-in, and the everyday types (the object system, CChars, geometric types, '
-             f'collections) counting {DOWN}, as a pick and on the way to one, unless the class is in their group or '
-             'their folder.  Mark the ring 2 classes you would want to see '
-             'around it.', '']
+             f'share of links among the centre and its ring 1, a hub ({HUB} or more classes '
+             f'link to it) counting {HUB} / its fan-in, and the everyday types (the object system, CChars, '
+             f'SFixed, geometric types, collections) counting {DOWN}, as a pick and on the way to one, unless the '
+             'class is in their group or their folder.  Mark the ring 2 classes you would want to see around it.', '']
     for centre in HANDCHECK:
         if centre not in graph.files:
             lines += [f'## {centre}', '', '(not one of the classes)', '']
