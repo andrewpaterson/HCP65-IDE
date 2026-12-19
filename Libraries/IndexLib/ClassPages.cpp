@@ -21,6 +21,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
+#include "BaseLib/TextNavigation.h"
 #include "SupportLib/DiagramRingLayout.h"
 #include "SupportLib/DiagramSVG.h"
 #include "SupportLib/SVGWriter.h"
@@ -248,24 +249,19 @@ size CClassPages::Print(const char* szRoot, CChars* pszDest)
 		if (psPage->iMain < 0)
 		{
 			pszDest->Append("page\t");
-			pszDest->Append(Shown(maszPages.GetText(psPage->uiPage), szRoot));
-			pszDest->Append('\t');
-			pszDest->Append(psPage->szLibrary);
-			pszDest->Append('\t');
+			AppendField(pszDest, Shown(maszPages.GetText(psPage->uiPage), szRoot));
+			AppendField(pszDest, psPage->szLibrary.Text());
 		}
 		else
 		{
 			pszDest->Append("helper\t");
 		}
-		pszDest->Append(GetKey(i));
-		pszDest->Append('\t');
+		AppendField(pszDest, GetKey(i));
 		if (psPage->iMain >= 0)
 		{
-			pszDest->Append(GetKey(psPage->iMain));
-			pszDest->Append('\t');
+			AppendField(pszDest, GetKey(psPage->iMain));
 		}
-		pszDest->Append(Shown(GetHeader(i), szRoot));
-		pszDest->Append('\t');
+		AppendField(pszDest, Shown(GetHeader(i), szRoot));
 		pszDest->Append(psClass->iLine + 1);
 		pszDest->AppendNewLine();
 
@@ -282,15 +278,13 @@ size CClassPages::Print(const char* szRoot, CChars* pszDest)
 			if (StringStartsWith(szLine, CLASS_PAGES_DESIGN))
 			{
 				pszDest->Append("design\t");
-				pszDest->Append(GetKey(i));
-				pszDest->Append('\t');
+				AppendField(pszDest, GetKey(i));
 				pszDest->Append(&szLine[strlen(CLASS_PAGES_DESIGN)]);
 			}
 			else
 			{
 				pszDest->Append("comment\t");
-				pszDest->Append(GetKey(i));
-				pszDest->Append('\t');
+				AppendField(pszDest, GetKey(i));
 				pszDest->Append(szLine);
 			}
 			pszDest->AppendNewLine();
@@ -359,12 +353,10 @@ void CClassPages::PrintMembers(size uiClass, const char* szRoot, CChars* pszDest
 		szDeclaration.Init();
 		ReadDeclaration(szText, aiLines.GetValue(i), &szDeclaration);
 		pszDest->Append("member\t");
-		pszDest->Append(GetKey(uiClass));
-		pszDest->Append('\t');
+		AppendField(pszDest, GetKey(uiClass));
 		pszDest->Append(FindAccess(szText, iClassLine, aiLines.GetValue(i)));
 		pszDest->Append(((size)aiOrder.GetValue(i) < uiFields) ? "\tfield\t" : "\tfunction\t");
-		pszDest->Append(Shown(GetHeader(uiClass), szRoot));
-		pszDest->Append('\t');
+		AppendField(pszDest, Shown(GetHeader(uiClass), szRoot));
 		pszDest->Append(aiLines.GetValue(i) + 1);
 		pszDest->Append('\t');
 		pszDest->Append(szDeclaration);
@@ -390,7 +382,7 @@ void CClassPages::ReadDeclaration(const char* szText, int32 iLine, CChars* pszDe
 	size	uiLines;
 	char	c;
 
-	uiAt = SkipSourceBlanks(szText, CClassQuery::FindLine(szText, iLine));
+	uiAt = FindLineText(szText, iLine);
 	uiLines = 0;
 	while ((szText[uiAt] != '\0') && (szText[uiAt] != ';') && (szText[uiAt] != '{') && (uiLines < 4))
 	{
@@ -407,7 +399,7 @@ void CClassPages::ReadDeclaration(const char* szText, int32 iLine, CChars* pszDe
 		{
 			uiLines++;
 		}
-		if ((c == ' ') || (c == '\t') || (c == '\n') || (c == '\r'))
+		if (CTextNavigation::IsWhitespace(c))
 		{
 			if (!pszDest->Empty() && (pszDest->GetChar(pszDest->Length() - 1) != ' '))
 			{
@@ -438,11 +430,11 @@ const char* CClassPages::FindAccess(const char* szText, int32 iClassLine, int32 
 	size		uiWord;
 	int32		i;
 
-	uiAt = SkipSourceBlanks(szText, CClassQuery::FindLine(szText, iClassLine));
+	uiAt = FindLineText(szText, iClassLine);
 	szAccess = StringStartsWith(&szText[uiAt], "struct") ? gaszClassPageAccess[0] : gaszClassPageAccess[2];
 	for (i = iClassLine + 1; i < iLine; i++)
 	{
-		uiAt = SkipSourceBlanks(szText, CClassQuery::FindLine(szText, i));
+		uiAt = FindLineText(szText, i);
 		for (uiWord = 0; gaszClassPageAccess[uiWord] != NULL; uiWord++)
 		{
 			if (StringStartsWith(&szText[uiAt], gaszClassPageAccess[uiWord]) && (szText[SkipSourceBlanks(szText, uiAt + strlen(gaszClassPageAccess[uiWord]))] == ':'))
@@ -609,6 +601,29 @@ int32 CClassPages::FindClass(const char* szKey)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where line iLine (from 0) of szText starts, after its blanks.
+//
+//////////////////////////////////////////////////////////////////////////
+size CClassPages::FindLineText(const char* szText, int32 iLine)
+{
+	return SkipSourceBlanks(szText, CClassQuery::FindLine(szText, iLine));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A field of a printed line: its text and the tab after it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CClassPages::AppendField(CChars* pszDest, const char* szText)
+{
+	pszDest->Append(szText);
+	pszDest->Append('\t');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The file as it is printed: after szRoot and its separator if it is
 // under it, else whole.
 //
@@ -622,7 +637,7 @@ const char* CClassPages::Shown(const char* szFile, const char* szRoot)
 		return szFile;
 	}
 	uiLength = strlen(szRoot);
-	if ((uiLength > 0) && (strncmp(szFile, szRoot, uiLength) == 0) && ((szFile[uiLength] == '/') || (szFile[uiLength] == '\\')))
+	if ((uiLength > 0) && (strncmp(szFile, szRoot, uiLength) == 0) && IsPathSeparator(szFile[uiLength]))
 	{
 		return &szFile[uiLength + 1];
 	}

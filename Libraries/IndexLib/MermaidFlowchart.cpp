@@ -155,19 +155,10 @@ bool CMermaidFlowchart::Read(const char* szText)
 //////////////////////////////////////////////////////////////////////////
 void SplitMermaidLines(const char* szText, CArrayChars* paszDest)
 {
-	const char*	szEnd;
+	CChars	szLines;
 
-	for (;;)
-	{
-		szEnd = strchr(szText, '\n');
-		if (szEnd == NULL)
-		{
-			paszDest->Add(szText);
-			break;
-		}
-		paszDest->Add(szText, 0, szEnd - szText);
-		szText = szEnd + 1;
-	}
+	szLines.Fake(szText);
+	szLines.Split(paszDest, '\n');
 }
 
 

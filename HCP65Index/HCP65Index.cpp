@@ -518,6 +518,29 @@ static int FindClasses(const char* szWords, const char* szShapes, SIndexingOptio
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The workspace's solutions indexed for CClassRelations, with progress
+// shown relative to szRoot as -progress asks; what the units couldn't
+// include is left out.
+//
+//////////////////////////////////////////////////////////////////////////
+static void IndexForRelations(CHCP65Index* pcIndex, CBuildWorkspace* pcWorkspace, SIndexingOptions* psOptions, const char* szRoot)
+{
+	CArrayChars	aszProblems;
+
+	InitIndex(pcIndex, pcWorkspace, psOptions);
+	pcIndex->SetProgress(szRoot, psOptions->bProgress);
+	pcIndex->SetDumps(NULL, NULL);
+	pcIndex->SetThreads(psOptions->iThreads);
+	pcIndex->StartIndexing();
+	pcIndex->WaitForIndexing();
+	aszProblems.Init();
+	pcIndex->TakeIndexingProblems(&aszProblems);
+	aszProblems.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The solutions indexed and every link of their classes written
 // (CClassRelations::Print).
 //
@@ -527,7 +550,6 @@ static int RelateClasses(SIndexingOptions* psOptions)
 	CBuildWorkspace		cWorkspace;
 	CHCP65Index			cIndex;
 	CClassRelations		cRelations;
-	CArrayChars			aszProblems;
 	CChars				szFolder;
 	CChars				szOutput;
 	int					iResult;
@@ -536,15 +558,7 @@ static int RelateClasses(SIndexingOptions* psOptions)
 	iResult = OpenSolutions(&cWorkspace, psOptions->paszSolutions);
 	if (iResult == HCP65_INDEX_EXIT_OK)
 	{
-		InitIndex(&cIndex, &cWorkspace, psOptions);
-		cIndex.SetProgress(szFolder.Text(), psOptions->bProgress);
-		cIndex.SetDumps(NULL, NULL);
-		cIndex.SetThreads(psOptions->iThreads);
-		cIndex.StartIndexing();
-		cIndex.WaitForIndexing();
-		aszProblems.Init();
-		cIndex.TakeIndexingProblems(&aszProblems);
-		aszProblems.Kill();
+		IndexForRelations(&cIndex, &cWorkspace, psOptions, szFolder.Text());
 
 		cRelations.Init();
 		cRelations.Run(&cIndex);
@@ -997,7 +1011,6 @@ static int MakeClassPages(const char* szFolder, const char* szFonts, CArrayChars
 	CClassPages			cPages;
 	CDiagramFonts		cFonts;
 	CFileUtil			cFileUtil;
-	CArrayChars			aszProblems;
 	CArrayChars			aszWritten;
 	CChars				szRoot;
 	CChars				szOutput;
@@ -1024,15 +1037,7 @@ static int MakeClassPages(const char* szFolder, const char* szFonts, CArrayChars
 	iResult = OpenSolutions(&cWorkspace, psOptions->paszSolutions);
 	if (iResult == HCP65_INDEX_EXIT_OK)
 	{
-		InitIndex(&cIndex, &cWorkspace, psOptions);
-		cIndex.SetProgress(szRoot.Text(), psOptions->bProgress);
-		cIndex.SetDumps(NULL, NULL);
-		cIndex.SetThreads(psOptions->iThreads);
-		cIndex.StartIndexing();
-		cIndex.WaitForIndexing();
-		aszProblems.Init();
-		cIndex.TakeIndexingProblems(&aszProblems);
-		aszProblems.Kill();
+		IndexForRelations(&cIndex, &cWorkspace, psOptions, szRoot.Text());
 
 		cRelations.Init();
 		cRelations.Run(&cIndex);

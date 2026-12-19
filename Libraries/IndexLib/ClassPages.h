@@ -28,8 +28,8 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ClassRings.h"
 
 
-//A class a header's description (the .md beside it) describes: a page of its own, or a helper, a section of the page
-//of the class that uses it (DocsPlan.txt J2).
+//A class a header's description (the .md beside it) describes: a page of its own on the website, or a helper, a
+//section of the page of the class that uses it.
 struct SClassPageClass
 {
 	int32	iClass;		//Its place in CClassRelations' classes.
@@ -43,7 +43,7 @@ typedef CArrayTemplate<SClassPageClass>	CArrayClassPageClasses;
 
 
 //Design page: Docs/ide/design/code-model.md
-//What the website's class pages are made from (DocsPlan.txt J2, J3): for each header with a description (Name.md beside
+//What the website's class pages are made from: for each header with a description (Name.md beside
 //Name.h), the classes it declares, which are pages and which helpers, their header comments and design pages, their
 //members, and each page's two ring diagrams (CClassRings), its boxes linking to their classes' pages.
 class CClassPages
@@ -81,6 +81,8 @@ protected:
 	void			LinkBoxes(CDiagram* pcDiagram, size uiCentre);
 	void			AppendLink(size uiClass, CChars* pszDest);
 	const char*		GetHeader(size uiClass);
+	static size			FindLineText(const char* szText, int32 iLine);
+	static void			AppendField(CChars* pszDest, const char* szText);
 	static const char*	Shown(const char* szFile, const char* szRoot);
 };
 

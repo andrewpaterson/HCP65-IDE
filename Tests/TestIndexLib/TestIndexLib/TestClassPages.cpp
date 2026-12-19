@@ -89,6 +89,7 @@ void TestClassPagesWorkspace(void)
 	AssertInt(0, cPages.FindClass("STile"));
 	AssertInt(-1, cPages.FindClass("CSprite"));
 
+	//noinspection StaleCommentName: CTileGrid is a class of the test's input solution, which the analysed solutions don't index.
 	//CTileGrid's out diagram, its box for STile linking to STile's section of CTileGrid's page; nothing uses CTileGrid,
 	//so it has no in diagram.  Drawn again, it isn't written again.
 	cFileUtil.RemoveDir(TEST_CLASS_PAGES_OUTPUT);
