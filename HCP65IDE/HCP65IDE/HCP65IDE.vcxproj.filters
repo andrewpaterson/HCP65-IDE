@@ -1293,6 +1293,9 @@
     <None Include="NewProjectPlan.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="ExternalChangesPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="NextIDEWork.txt">
       <Filter>Plans</Filter>
     </None>

@@ -48,7 +48,8 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
 - Plans beside the code in `HCP65IDE/HCP65IDE`, still being built from: `NextIDEWork.txt` (what's missing),
   `IDEDocsPlan.txt` (the compiler's parts only the IDE uses, written up in the IDE's pages, and the pages' pictures),
   `Navigation.txt` (the IntelliJ navigation gap list), `Refactorings.txt`, `GettersNotConst.txt` (questions for the
-  user), `ClassExplorerPlan.txt` (a navigable class diagram around the current class).  Finished and kept only as
+  user), `ClassExplorerPlan.txt` (a navigable class diagram around the current class),
+  `ExternalChangesPlan.txt` (files changed outside the IDE noticed and followed).  Finished and kept only as
   the record the code cites (a note at the end names the page; don't add to them):
   `IncludesPlan.txt`, `IndexLockPlan.txt`, `NavigationPlan.txt`, `CodeTemplates.txt`, `RenameFile.txt`, `RefactoringQuestions.txt`,
   `EndOfPlanTasks.txt`, `DebuggerPlan.txt`, `Debugger65C64Plan.txt`, `DebuggerFPlan.txt`, `DebuggerFixesPlan.txt`,
