@@ -20,6 +20,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/TextNavigation.h"
 #include "MermaidClassDiagram.h"
 
 
@@ -262,35 +263,6 @@ bool CMermaidClassDiagram::Read(CArrayChars* paszLines)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The class diagram in szText, its lines split at line feeds.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CMermaidClassDiagram::Read(const char* szText)
-{
-	CArrayChars	aszLines;
-	const char*	szEnd;
-	bool		bRead;
-
-	aszLines.Init();
-	for (;;)
-	{
-		szEnd = strchr(szText, '\n');
-		if (szEnd == NULL)
-		{
-			aszLines.Add(szText);
-			break;
-		}
-		aszLines.Add(szText, 0, szEnd - szText);
-		szText = szEnd + 1;
-	}
-	bRead = Read(&aszLines);
-	aszLines.Kill();
-	return bRead;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The error, on the block's line iLine: false, for Read to return.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -348,7 +320,7 @@ bool CMermaidClassDiagram::ReadStatement(const char* szLine, int32 iLine, size* 
 	{
 		return Fail(iLine, "not a line a class diagram has: a class, a member, an annotation or a relation, starting with a class's name");
 	}
-	if (((*szPos == ' ') || (*szPos == '\t')) && IsStringInList(szLine, uiLength, gaszMermaidLeftOut))
+	if (CTextNavigation::IsSpaceOrTab(*szPos) && IsStringInList(szLine, uiLength, gaszMermaidLeftOut))
 	{
 		return Fail(iLine, "notes, namespaces, links, clicks and styles aren't read");
 	}
@@ -467,7 +439,7 @@ bool CMermaidClassDiagram::ReadMember(const char* szText, int32 iLine, size uiCl
 		szText++;
 	}
 	szEnd = szText + strlen(szText);
-	while ((szEnd > szText) && ((szEnd[-1] == ' ') || (szEnd[-1] == '\t')))
+	while ((szEnd > szText) && CTextNavigation::IsSpaceOrTab(szEnd[-1]))
 	{
 		szEnd--;
 	}
@@ -594,7 +566,7 @@ bool CMermaidClassDiagram::ReadRelation(const char* szLine, int32 iLine)
 			break;
 		}
 	}
-	if ((*szPos != ' ') && (*szPos != '\t'))
+	if (!CTextNavigation::IsSpaceOrTab(*szPos))
 	{
 		return Fail(iLine, "a relation's line is -- or .., an end on either side, then a space");
 	}

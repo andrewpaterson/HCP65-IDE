@@ -198,7 +198,8 @@ void TestPageDiagramsDraw(void)
 }
 
 
-//DiagramPlan.txt's CSpriteMap example, as a page writes it.
+//The site's class diagram on SupportLib's maps (images.md), as a page writes it: CSpriteMap, its bases, what holds it
+//and what it holds.
 static const char*	gszTestClassDiagram =
 	"classDiagram\n"
 	"    direction TB\n"
@@ -229,6 +230,25 @@ static const char*	gszTestClassDiagram =
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The class diagram in szText, split at its line feeds as a fence's lines
+// are.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool ReadTestClassDiagram(CMermaidClassDiagram* pcClasses, const char* szText)
+{
+	CArrayChars	aszLines;
+	bool		bRead;
+
+	aszLines.Init();
+	SplitMermaidLines(szText, &aszLines);
+	bRead = pcClasses->Read(&aszLines);
+	aszLines.Kill();
+	return bRead;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A class diagram as Mermaid has it: classes declared or named by a
 // relation, members in braces or after a colon, their visibility, a
 // generic's ~ shown as < and >, a method's return type after " : ", * and
@@ -243,7 +263,7 @@ void TestPageDiagramsClassReader(void)
 	CArrayChars				aszLines;
 
 	cClasses.Init();
-	AssertTrue(cClasses.Read(gszTestClassDiagram));
+	AssertTrue(ReadTestClassDiagram(&cClasses, gszTestClassDiagram));
 	szPrinted.Init();
 	cClasses.Print(&szPrinted);
 	AssertString(
@@ -339,7 +359,7 @@ void TestPageDiagramsClassErrors(void)
 	cClasses.Init();
 	for (psError = gasTestClassDiagramErrors; psError->szText != NULL; psError++)
 	{
-		AssertFalse(cClasses.Read(psError->szText));
+		AssertFalse(ReadTestClassDiagram(&cClasses, psError->szText));
 		AssertString(psError->szError, cClasses.GetError());
 		AssertInt(psError->iLine, cClasses.GetErrorLine());
 		AssertSize(0, cClasses.NumClasses());
@@ -371,7 +391,7 @@ void TestPageDiagramsClassDraw(void)
 	SDiagramLine*			psLine;
 
 	cClasses.Init();
-	AssertTrue(cClasses.Read(gszTestClassDiagram));
+	AssertTrue(ReadTestClassDiagram(&cClasses, gszTestClassDiagram));
 	cDiagram.Init();
 	CPageDiagrams::MakeClassDiagram(&cClasses, &cDiagram);
 	AssertSize(10, cDiagram.NumBoxes());

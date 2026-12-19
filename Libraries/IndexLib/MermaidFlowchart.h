@@ -35,6 +35,9 @@ enum EMermaidDirection
 };
 
 
+void SplitMermaidLines(const char* szText, CArrayChars* paszDest);
+
+
 struct SMermaidNode
 {
 	CChars	szId;

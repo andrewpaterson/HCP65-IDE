@@ -137,24 +137,37 @@ bool CMermaidFlowchart::Read(CArrayChars* paszLines)
 bool CMermaidFlowchart::Read(const char* szText)
 {
 	CArrayChars	aszLines;
-	const char*	szEnd;
 	bool		bRead;
 
 	aszLines.Init();
+	SplitMermaidLines(szText, &aszLines);
+	bRead = Read(&aszLines);
+	aszLines.Kill();
+	return bRead;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A mermaid block's text split at its line feeds into paszDest, as its
+// fence's lines are given to a reader.
+//
+//////////////////////////////////////////////////////////////////////////
+void SplitMermaidLines(const char* szText, CArrayChars* paszDest)
+{
+	const char*	szEnd;
+
 	for (;;)
 	{
 		szEnd = strchr(szText, '\n');
 		if (szEnd == NULL)
 		{
-			aszLines.Add(szText);
+			paszDest->Add(szText);
 			break;
 		}
-		aszLines.Add(szText, 0, szEnd - szText);
+		paszDest->Add(szText, 0, szEnd - szText);
 		szText = szEnd + 1;
 	}
-	bRead = Read(&aszLines);
-	aszLines.Kill();
-	return bRead;
 }
 
 

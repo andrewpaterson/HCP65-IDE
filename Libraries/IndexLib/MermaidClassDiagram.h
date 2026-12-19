@@ -106,7 +106,6 @@ public:
 	void				Kill(void);
 
 	bool				Read(CArrayChars* paszLines);
-	bool				Read(const char* szText);
 
 	EMermaidDirection	GetDirection(void);
 	const char*			GetTitle(void);

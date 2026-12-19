@@ -137,6 +137,7 @@ protected:
 	static void				AddCode(CMarkdownBlock* pcBlock, CRichBlock* pcParent);
 	static void				AddDiagram(CMarkdownBlock* pcBlock, CRichBlock* pcParent);
 	static void				AddClassDiagram(CMarkdownBlock* pcBlock, CRichBlock* pcParent);
+	static CRichBlock*		AddDiagramBlock(CMarkdownBlock* pcBlock, CRichBlock* pcParent, EMermaidDirection eDirection);
 	static void				ColourCpp(CRichBlock* pcCode, CArrayChars* paszLines);
 };
 

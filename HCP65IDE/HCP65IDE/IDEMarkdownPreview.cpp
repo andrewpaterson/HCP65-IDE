@@ -781,17 +781,7 @@ void CIDEMarkdownPreview::AddDiagram(CMarkdownBlock* pcBlock, CRichBlock* pcPare
 	size				i;
 
 	pcChart = pcBlock->mpcFlowchart;
-	pcDest = pcParent->AddChild(RBK_Diagram, pcBlock->miFirstLine, pcBlock->miLastLine);
-	pcDest->szTitle.Set(pcBlock->mszLanguage);
-	for (i = 0; i < pcBlock->maszLines.NumElements(); i++)
-	{
-		if (i > 0)
-		{
-			pcDest->szText.Append('\n');
-		}
-		pcDest->szText.Append(pcBlock->maszLines.Get(i));
-	}
-	pcDest->eDirection = GetIDEPreviewDirection(pcChart->GetDirection());
+	pcDest = AddDiagramBlock(pcBlock, pcParent, pcChart->GetDirection());
 	for (i = 0; i < pcChart->NumNodes(); i++)
 	{
 		psNode = pcChart->GetNode(i);
@@ -807,12 +797,11 @@ void CIDEMarkdownPreview::AddDiagram(CMarkdownBlock* pcBlock, CRichBlock* pcPare
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A mermaid class diagram as a diagram the website's pages draw
-// (CPageDiagrams::MakeClassDiagram), bases above.  Its source is its
-// text.
+// A mermaid block's diagram child of pcParent: its lines, its source text
+// (shown when it can't be drawn) and its direction.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEMarkdownPreview::AddClassDiagram(CMarkdownBlock* pcBlock, CRichBlock* pcParent)
+CRichBlock* CIDEMarkdownPreview::AddDiagramBlock(CMarkdownBlock* pcBlock, CRichBlock* pcParent, EMermaidDirection eDirection)
 {
 	CRichBlock*	pcDest;
 	size		i;
@@ -827,7 +816,23 @@ void CIDEMarkdownPreview::AddClassDiagram(CMarkdownBlock* pcBlock, CRichBlock* p
 		}
 		pcDest->szText.Append(pcBlock->maszLines.Get(i));
 	}
-	pcDest->eDirection = GetIDEPreviewDirection(pcBlock->mpcClassDiagram->GetDirection());
+	pcDest->eDirection = GetIDEPreviewDirection(eDirection);
+	return pcDest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A mermaid class diagram as a diagram the website's pages draw
+// (CPageDiagrams::MakeClassDiagram), bases above.  Its source is its
+// text.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMarkdownPreview::AddClassDiagram(CMarkdownBlock* pcBlock, CRichBlock* pcParent)
+{
+	CRichBlock*	pcDest;
+
+	pcDest = AddDiagramBlock(pcBlock, pcParent, pcBlock->mpcClassDiagram->GetDirection());
 	CPageDiagrams::MakeClassDiagram(pcBlock->mpcClassDiagram, pcDest->AddDiagram());
 }
 
