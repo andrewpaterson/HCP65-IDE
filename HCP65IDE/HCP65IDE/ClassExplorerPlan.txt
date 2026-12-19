@@ -34,6 +34,9 @@ Rulings (the user, 2026-12-18)
   (HCP65/Website/DocsPlan.txt J3).  So the importance function (classes and methods) and the choice of what a
   diagram shows (rings, budgets, folding) are IndexLib's, beside the index, not the IDE's: hcp65index builds the
   class pages' diagrams with the same code.  Only the interaction (clicks, history, sliding) is the IDE's.
+  The user, 2026-12-19: a link's kind is its strength (strong: what a class is and holds; uses; body, the
+  weakest), and a weak link counts less, not nothing.  Method calls stay out of ring 1: a class is linked to what it
+  names itself, so a call through a field (psSprite->sPosition.Init) leaves the field's class in ring 2.
 
 
 0. Measurements
