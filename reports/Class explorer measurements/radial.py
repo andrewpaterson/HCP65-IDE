@@ -142,16 +142,11 @@ def holds_pointers(named):
     return '*' in named or re.match(r'(Ptr|\w+Ptr|CArray|CSet|CIndex)<', named) is not None
 
 
-def main():
-    if len(sys.argv) != 5 or sys.argv[4] not in ('out', 'in'):
-        print(__doc__)
-        return
-    relations, centre, target, direction = sys.argv[1:5]
-    with open(relations, encoding='utf-8') as file:
-        graph = rings.read_relations(file)
+def build(graph, centre, direction, root):
+    """One side's boxes, before they are laid out: (middle, ring1, ring2, held_by_value).  root is the repositories'
+    folder, the relations' -root, which the headers' paths are from."""
     globals_ = {'everyday': rings.everyday(graph)}
     groups = globals_['everyday']
-    root = os.getcwd()
 
     def side_of(way):
         """The side's ring 1: (shown, common, hidden).  An everyday class it derives from, or whose virtuals it
@@ -295,7 +290,17 @@ def main():
         box = Box(name, 2)
         box.via = by_name[vias[0]]
         ring2.append(box)
+    return middle, ring1, ring2, held_by_value
 
+
+def main():
+    if len(sys.argv) != 5 or sys.argv[4] not in ('out', 'in'):
+        print(__doc__)
+        return
+    relations, centre, target, direction = sys.argv[1:5]
+    with open(relations, encoding='utf-8') as file:
+        graph = rings.read_relations(file)
+    middle, ring1, ring2, held_by_value = build(graph, centre, direction, os.getcwd())
     ratio = 0.6
 
     def at(box, angle, radius):

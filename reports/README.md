@@ -18,6 +18,8 @@ folder of the same name beside it.
   measure of importance picks classes changed in the same commits as the centre) and `handcheck.md` (step 0d's sheet
   for the user); its first lines say how to run it.  `test_rings.py` tests its rules on a small graph.  `radial.py`
   (2026-12-19) is the prototype of the explorer's ring layout (the plan's step 3): it draws a class's rings as an SVG.
+  `export_rings.py` writes the rings it would draw for five classes as text, CommonLibraries' TestSupportLib's
+  `Input/Diagrams/Rings.txt`, which SupportLib's ring layout is tested against.
 
 | Files | Are | From |
 |---|---|---|
