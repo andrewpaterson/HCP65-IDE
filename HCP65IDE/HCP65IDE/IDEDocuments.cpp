@@ -202,6 +202,7 @@ Ptr<CIDEEditorTab> CIDEDocuments::OpenFileTab(const char* szFileName, size uiPro
 	cFile.Kill();
 	pTab->GetSyntaxBehindEvent()->Add(&mpcContent->GetEditedFiles(), &CIDEEditedFiles::UpdateEditedSyntaxNow);
 	maTabs.Add(pTab);
+	mpcContent->GetExternalChanges()->HeldFilesChanged(false);
 	mpcContent->GetMarkdownPreviews()->TabOpened(pTab);
 	RequestHighlight(pTab);
 	if (mpcContent->GetBuilding()->GetListings()->NumListings() > 0)
@@ -309,8 +310,52 @@ bool CIDEDocuments::SaveFile(Ptr<CIDEEditorTab> pTab)
 	{
 		return gcLogger.Error2(__METHOD__, " Could not save [", pTab->GetFileName(), "].", NULL);
 	}
+	mpcContent->GetExternalChanges()->FileWritten(pTab->GetFileName());
 	mpcContent->GetGitStatus()->GitFileSaved(pTab->GetFileName());
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tab shows its file as it is on the disk, if that is different and
+// the tab has no edits of its own, or bOverEdits (one deleted on the disk
+// and put back is read again too).  Read again it is one edit, so the places kept in
+// it keep their lines (ReloadTab) and its repository's status is read
+// again.  The Claude tab's reload and files changed outside the IDE are
+// read again with it.
+//
+//////////////////////////////////////////////////////////////////////////
+EIDEDiskReload CIDEDocuments::ReloadFromDisk(Ptr<CIDEEditorTab> pTab, bool bOverEdits)
+{
+	CTextFile	cFile;
+
+	cFile.Init();
+	if (!cFile.Read(pTab->GetFileName()))
+	{
+		cFile.Kill();
+		return IDR_Missing;
+	}
+	if (SameIDEText(cFile.Text(), pTab->GetEditor()->GetText()))
+	{
+		cFile.Kill();
+		if (pTab->IsDeleted())
+		{
+			//Put back as the tab has it.
+			pTab->SetDeleted(false);
+		}
+		return IDR_Same;
+	}
+	if (pTab->HasUnsavedEdits() && !bOverEdits)
+	{
+		cFile.Kill();
+		return IDR_Edited;
+	}
+
+	mpcContent->GetDocumentAnchors()->ReloadTab(pTab, cFile.Text());
+	cFile.Kill();
+	mpcContent->GetGitStatus()->GitFileSaved(pTab->GetFileName());
+	return IDR_Reloaded;
 }
 
 

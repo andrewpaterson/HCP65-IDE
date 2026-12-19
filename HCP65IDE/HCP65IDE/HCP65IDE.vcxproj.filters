@@ -45,6 +45,9 @@
     <ClCompile Include="IDEGitStatus.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDEExternalChanges.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDEDiffs.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -501,6 +504,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEGitStatus.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEExternalChanges.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEDiffs.h">

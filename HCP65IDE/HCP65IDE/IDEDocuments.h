@@ -79,6 +79,16 @@ struct SIDEPlaceChange
 };
 
 
+//What ReloadFromDisk found of a tab's file.
+enum EIDEDiskReload
+{
+	IDR_Same,		//The file is what the tab shows: nothing was done.
+	IDR_Reloaded,	//The file was different and the tab shows it now.
+	IDR_Edited,		//The file is different but the tab has edits of its own: nothing was done.
+	IDR_Missing,	//The file isn't there (or couldn't be read).
+};
+
+
 //The open files: each in its editor tab (CIDEEditorTab), opened from Solution Explorer, a place found or a script,
 //saved, closed, coloured and indexed again from the editor as it changes; and the caret's place in the active one.
 class CIDEDocuments : public CIDEFeature, public CWorkspaceFileTexts
@@ -111,6 +121,7 @@ public:
 	size				FindEditedFile(CArrayChars* paszFiles, const char* szFileName);
 	void				CloseAllFiles(void);
 	bool				SaveFile(Ptr<CIDEEditorTab> pTab);
+	EIDEDiskReload		ReloadFromDisk(Ptr<CIDEEditorTab> pTab, bool bOverEdits = false);
 	bool				SaveActiveFile(void);
 	bool				SaveAllFiles(void);
 	bool				SetCaretPlace(int iLine, int iColumn);

@@ -461,6 +461,27 @@ bool CIDEDiffs::CanCompareWithClipboard(void) { return HasActiveTab(); }
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The tab's file as it is on the disk (szDiskText, which changed outside
+// the IDE) on the left, and the tab's text on the right: Show Difference
+// of the dialog asking which to keep (CIDEExternalChanges).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDiffs::CompareWithDisk(Ptr<CIDEEditorTab> pTab, const char* szDiskText)
+{
+	Ptr<CIDEDiffTab>	pDiff;
+	CChars				szName;
+
+	pDiff = CreateDiffTab(pTab->GetFileName(), "", pTab->GetFileName(), "");
+	szName.Init(FindPathFileName(pTab->GetFileName()));
+	szName.Append(" on disk");
+	pDiff->GetSide(TDS_Left)->SetFixed(szName.Text(), szDiskText);
+	szName.Kill();
+	return ShowDiffTab(pDiff);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Replaces pszDest with the side's text: its file at its revision, or as
 // it is (its open editor's text, else the file on disk).  A file added
 // since the last commit (or not yet in git) has an empty HEAD.  False if

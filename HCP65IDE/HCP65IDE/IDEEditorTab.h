@@ -105,6 +105,8 @@ protected:
 	bool				mbCarriageReturns;	//The file's lines end with carriage returns and line feeds.
 	size				muiSavedUndo;	//The editor's undo id when the file was opened or last saved: undone back to it, it isn't modified.
 	bool				mbShownModified;	//The tab's name ends with a '*'.
+	bool				mbDeleted;		//Its file was deleted outside the IDE: its text is unsaved until Save writes it back.
+	bool				mbShownDeleted;	//The tab's name says "(deleted)".
 	Ptr<CLineZones>		mpZones;		//The lines' code, from mcListings.
 	CIDEListingSource	mcListings;
 	EGitFileState		meGitState;		//As of the last git status read.
@@ -203,6 +205,9 @@ public:
 	bool				SaveFile(void);
 	void				Reload(const char* szText);
 	bool				IsModified(void);
+	bool				HasUnsavedEdits(void);
+	void				SetDeleted(bool bDeleted);
+	bool				IsDeleted(void) const;
 	void				ForgetModified(void);
 	void				ShowModified(void);
 };

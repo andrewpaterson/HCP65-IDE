@@ -752,6 +752,7 @@ void CIDESolutions::WorkspaceChanged(bool bReindex)
 		}
 	}
 	WriteWorkspace();
+	mpcContent->GetExternalChanges()->HeldFilesChanged(true);
 }
 
 
@@ -783,6 +784,7 @@ bool CIDESolutions::WriteWorkspace(void)
 		szFile.Append(BUILD_WORKSPACE_EXTENSION);
 	}
 	bResult = mpcContent->GetWorkspace()->Write(szFile.Text());
+	mpcContent->GetExternalChanges()->FileWritten(szFile.Text());
 	if (!bResult)
 	{
 		gcLogger.Error2(__METHOD__, " Could not write [", szFile.Text(), "].", NULL);
@@ -1285,6 +1287,7 @@ void CIDESolutions::ShowNewWorkspace(void)
 	mpcContent->GetCodeModel()->SetLibc65Directory(mpcContent->GetBuilding()->GetLibc65Directory());
 	mpExplorer->ShowWorkspace(mpcContent->GetWorkspace());
 	mpcContent->GetCodeModel()->ForgetProjectFiles();
+	mpcContent->GetExternalChanges()->HeldFilesChanged(true);
 }
 
 

@@ -19,7 +19,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/FileUtil.h"
-#include "BaseLib/TextFile.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/MarkupTag.h"
 #include "BaseLib/XMLWriter.h"
@@ -549,42 +548,30 @@ void CIDEAskClaude::ReloadClaudeFiles(bool bAll)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEAskClaude::ReloadClaudeFile(Ptr<CIDEEditorTab> pTab)
 {
-	CTextFile	cFile;
-	CFileUtil	cFileUtil;
-	CChars		szNote;
-	bool		bSame;
+	CFileUtil		cFileUtil;
+	CChars			szNote;
+	EIDEDiskReload	eReload;
 
-	cFile.Init();
-	if (!cFile.Read(pTab->GetFileName()))
+	eReload = mpcContent->GetDocuments()->ReloadFromDisk(pTab);
+	if ((eReload == IDR_Same) || (eReload == IDR_Missing))
 	{
-		cFile.Kill();
-		return false;
-	}
-	bSame = SameIDEText(cFile.Text(), pTab->GetEditor()->GetText());
-	if (bSame)
-	{
-		cFile.Kill();
-		return true;
+		return eReload == IDR_Same;
 	}
 
 	szNote.Init();
 	cFileUtil.GetFileName(&szNote, pTab->GetFileName());
-	if (pTab->IsModified())
+	if (eReload == IDR_Edited)
 	{
 		szNote.Append(" changed, but it has unsaved changes so it wasn't read again.");
 		mpClaudePane->AppendNote(szNote.Text(), true);
-		szNote.Kill();
-		cFile.Kill();
-		return false;
 	}
-
-	mpcContent->GetDocumentAnchors()->ReloadTab(pTab, cFile.Text());
-	cFile.Kill();
-	mpcContent->GetGitStatus()->GitFileSaved(pTab->GetFileName());
-	szNote.Append(" read again.");
-	mpClaudePane->AppendNote(szNote.Text(), false);
+	else
+	{
+		szNote.Append(" read again.");
+		mpClaudePane->AppendNote(szNote.Text(), false);
+	}
 	szNote.Kill();
-	return true;
+	return eReload == IDR_Reloaded;
 }
 
 

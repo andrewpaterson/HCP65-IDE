@@ -37,6 +37,16 @@ def MakeIndexingProblemsKernel():
 	return {'SOLUTION': os.path.join(szKernel, 'Kernel.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeExternalCopy():
+	#A copy of TestVisualStudioLib's Input/Configurations/Before for files changed outside the IDE
+	#(ExternalChangesPlan.txt): a program and a library, their .cpp files, and the sheet they share, in one folder.
+	#Its recent solutions are apart from the user's.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	shutil.copytree(os.path.join(ROOT, 'HCP65-IDE', 'Tests', 'TestVisualStudioLib', 'TestVisualStudioLib', 'Input', 'Configurations', 'Before'), os.path.join(szRoot, 'Program'))
+	return {'SOLUTION': os.path.join(szRoot, 'Program', 'Program.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
 CHECKS = [
 	('indexing-text-menu', dict(MakeIndexingProblemsKernel(), **{
 		#The Indexing tab has the menu the Build tab has; the editor keeps its own menu.
@@ -276,6 +286,54 @@ CHECKS = [
 		 r'^Tool windows: .*Bookmarks 4, Hierarchy 5, Build \(hidden\), Indexing 6 \(front\), Problems 7, TODO 8, ', r'^Last tool window: Build$', r'Main\.cpp \(focus\) line 6: ',
 		 r'^Tool windows: .*Bookmarks 4, Hierarchy 5, Build 6 \(front, keys\), ', r'^Tool windows: .*Build \(hidden\), ', r'^Last tool window: Build$',
 		 r'^Tool windows: .*Hierarchy \(hidden\), Build \(front, keys\), Indexing \(hidden\), Problems \(hidden\), TODO \(hidden\), ', r'^Tool window areas: Build 5,591 1270x180$'], [r'ERROR']),
+	('external-changes', dict(MakeExternalCopy(), **{
+		#Files changed outside the IDE are noticed (ExternalChangesPlan.txt step 2): the watcher watches the folder of
+		#every file the solution holds.  A file held written by another program is noticed, and the status line says
+		#so; a project deleted is too; a file the IDE saved itself isn't, nor a file in the folder that isn't held.
+		#Comparing every file held again (as activating the window does) finds nothing more.
+		'OPEN': 'Library.cpp',
+		'DEBUG': 'edit:caret:1:1,edit:key:enter,command:File.Save,printdisklines:Library.cpp,diskwrite:Notes.txt|Not held,'
+		         'diskwrite:Program.cpp|int main(void) { return 1; }\\n,waitexternal,printexternal,'
+		         'diskdelete:Library.vcxproj,waitexternal,compareexternal,printexternal'}),
+		[r'^1\|$', r'^Status: Changed outside the IDE: Program\.cpp\.$', r'^External: noticed$',
+		 r'^External: watching 8 files in 1 folders, 1 noticed$', r'^External noticed: Program\.cpp$',
+		 r'^Status: Changed outside the IDE: Library\.vcxproj\.$', r'^External: watching 8 files in 1 folders, 2 noticed$',
+		 r'^External noticed: Library\.vcxproj$'],
+		[r'External noticed: (Library\.cpp|Notes\.txt)', r'Changed outside the IDE: .*(Library\.cpp|Notes\.txt)', r'nothing noticed',
+		 r"wasn't made", r'not watching', r'^disk(write|delete): ']),
+	('external-open-files', dict(MakeExternalCopy(), **{
+		#An open file changed outside the IDE is read again if its tab has no edits of its own; if it has, which to keep is
+		#asked (Keep My Changes here).  One deleted keeps its tab, unsaved and named "(deleted)", and put back it is read
+		#again (ExternalChangesPlan.txt steps 3 and 4).
+		'OPEN': 'Library.cpp', 'DIALOG_ANSWER': 'Keep My Changes',
+		'DEBUG': 'diskwrite:Library.cpp|int Library(void) { return 2; }\\n,waitexternal,edit:printline:1,printtabs,'
+		         'edit:caret:1:1,edit:key:enter,diskwrite:Library.cpp|int Library(void) { return 3; }\\n,waitexternal,answered:1,edit:printline:2,printtabs,'
+		         'edit:open:Program.cpp,diskdelete:Program.cpp,waitexternal,printtabs,'
+		         'diskwrite:Program.cpp|int main(void) { return 4; }\\n,waitexternal,edit:printline:1,printtabs'}),
+		[r'^Status: Changed outside the IDE: Library\.cpp \(read again\)\.$', r'^Line 1: \[int Library\(void\) \{ return 2; \}\]$',
+		 r'^Tabs: >Library\.cpp$',
+		 r'^Status: Changed outside the IDE: Library\.cpp \(its tab has unsaved changes: which to keep is asked\)\.$',
+		 r'^Dialog \[File Changed on Disk\] answered Keep My Changes$',
+		 r'^Status: Library\.cpp keeps your changes: Save writes them over the file on disk\.$',
+		 r'^Line 2: \[int Library\(void\) \{ return 2; \}\]$', r'^Tabs: >Library\.cpp\*$',
+		 r'^Status: Changed outside the IDE: Program\.cpp \(deleted: its tab keeps its text\)\.$',
+		 r'^Tabs: Library\.cpp\* >Program\.cpp \(deleted\)\*$',
+		 r'^Status: Changed outside the IDE: Program\.cpp \(read again\)\.$', r'^Line 1: \[int main\(void\) \{ return 4; \}\]$',
+		 r'^Tabs: Library\.cpp\* >Program\.cpp$'],
+		[r'nothing noticed', r'not watching', r'^disk(write|delete): ']),
+	('external-conflict', dict(MakeExternalCopy(), **{
+		#An open file changed outside the IDE whose tab has edits of its own: Show Difference shows the disk's text
+		#against the tab's and asks again, and Load Disk Changes reads the file over the edits, which Undo puts back
+		#(ExternalChangesPlan.txt step 4).
+		'OPEN': 'Library.cpp', 'DIALOG_ANSWER': 'Show Difference|Load Disk Changes',
+		'DEBUG': 'edit:caret:1:1,edit:key:enter,diskwrite:Library.cpp|int Library(void) { return 5; }\\n,waitexternal,answered:2,printdiffs,'
+		         'edit:open:Library.cpp,edit:printline:1,printtabs,command:Edit.Undo,edit:printline:2,printtabs'}),
+		[r'^Status: Changed outside the IDE: Library\.cpp \(its tab has unsaved changes: which to keep is asked\)\.$',
+		 r'^Dialog \[File Changed on Disk\] answered Show Difference$', r'^Dialog \[File Changed on Disk\] answered Load Disk Changes$',
+		 r'^Status: Library\.cpp was read again from disk: Undo puts your changes back\.$', r'^Diffs: \[>?Library\.cpp on disk',
+		 r'^Line 1: \[int Library\(void\) \{ return 5; \}\]$', r'^Tabs: >Library\.cpp$',
+		 r'^Line 2: \[int Library\(void\) \{ return 0; \}\]$', r'^Tabs: >Library\.cpp\*$'],
+		[r'nothing noticed', r'not watching', r'^disk(write|delete): ']),
 ]
 
 if os.name != 'nt':

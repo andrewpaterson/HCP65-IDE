@@ -133,6 +133,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDESettings.h"
 #include "IDEDebugging.h"
 #include "IDEGitStatus.h"
+#include "IDEExternalChanges.h"
 #include "IDEDiffs.h"
 #include "IDEAskClaude.h"
 #include "SolutionExplorer.h"
@@ -304,6 +305,7 @@ protected:
 	Ptr<CIDEBreakpoints>		mpBreakpoints;		//The breakpoints, at addresses, on data and on lines.
 	Ptr<CIDEDebugging>			mpDebugging;		//The Debug menu, the debugger and breakpoints.
 	Ptr<CIDEGitStatus>			mpGitStatus;		//Git statuses, the branch and change bars.
+	Ptr<CIDEExternalChanges>	mpExternalChanges;	//Files changed outside the IDE, noticed.
 	Ptr<CIDEDiffs>				mpDiffs;			//Compare with HEAD, a branch, a revision or a file.
 	Ptr<CIDEAskClaude>			mpAskClaude;		//The Claude tab's requests.
 	CBuildWorkspace				mcWorkspace;		//The solutions open, one the startup solution.
@@ -398,6 +400,7 @@ public:
 	Ptr<CIDEDebugging>		GetDebugging(void) const;
 	Ptr<CIDEBreakpoints>		GetBreakpoints(void) const;
 	Ptr<CIDEGitStatus>		GetGitStatus(void) const;
+	Ptr<CIDEExternalChanges>	GetExternalChanges(void) const;
 	Ptr<CIDEDiffs>			GetDiffs(void) const;
 	Ptr<CIDEAskClaude>		GetAskClaude(void) const;
 	Ptr<CIDENavigator>		GetNavigator(void) const;

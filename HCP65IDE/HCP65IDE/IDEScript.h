@@ -256,6 +256,11 @@ protected:
 	void	CommandPrintprojectfiles(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintdiskfile(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintdisklines(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandDiskwrite(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandDiskdelete(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandWaitexternal(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandCompareexternal(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintexternal(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintgit(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintedits(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintspans(const char* szArgument, Ptr<CIDEEditorTab> pTab);

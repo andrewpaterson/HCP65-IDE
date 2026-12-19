@@ -35,6 +35,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEScript.h"
 
 
+#define IDE_SCRIPT_EXTERNAL_WAIT	5000	//Milliseconds a script waits for the watcher.
+
+
 //The IDE's debug script commands (CIDEScript::RunCommand), each a row of FindCommandStep's table in IDEScript.cpp,
 //done at once: a dialog one shows is shown from the tick the script is run in.
 
@@ -1024,6 +1027,145 @@ void CIDEScript::CommandPrintdisklines(const char* szArgument, Ptr<CIDEEditorTab
 
 //////////////////////////////////////////////////////////////////////////
 //
+// diskwrite:<file>|<text>
+// Writes the text (\n in it a line's end) to the file, named from the
+// first solution's directory, as another program would: not through the
+// IDE.  The watcher is waited for first, so the write is told.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandDiskwrite(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	CTextFile	cFile;
+	CChars		szPath;
+	CChars		szText;
+	const char*	szBar;
+
+	szBar = strchr(szArgument, '|');
+	if (szBar == NULL)
+	{
+		printf("diskwrite: [%s] has no |\n", szArgument);
+		fflush(stdout);
+		return;
+	}
+	szPath.Init();
+	AppendFirstSolutionDirectory(&szPath)->Append(szArgument, (size)(szBar - szArgument));
+	szText.Init(szBar + 1);
+	szText.Replace("\\n", "\n");
+	mpcContent->GetExternalChanges()->WaitUntilWatching(IDE_SCRIPT_EXTERNAL_WAIT);
+	mpcContent->GetExternalChanges()->ExpectChange();
+	cFile.Init(szText.Text());
+	if (!cFile.Write(szPath.Text()))
+	{
+		printf("diskwrite: could not write [%s]\n", szPath.Text());
+		fflush(stdout);
+	}
+	cFile.Kill();
+	szText.Kill();
+	szPath.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// diskdelete:<file>
+// Deletes the file, named from the first solution's directory, as another
+// program would.  The watcher is waited for first, so it is told.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandDiskdelete(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	CFileUtil	cFileUtil;
+	CChars		szPath;
+
+	szPath.Init();
+	AppendFirstSolutionDirectory(&szPath)->Append(szArgument);
+	mpcContent->GetExternalChanges()->WaitUntilWatching(IDE_SCRIPT_EXTERNAL_WAIT);
+	mpcContent->GetExternalChanges()->ExpectChange();
+	if (!cFileUtil.Delete(szPath.Text()))
+	{
+		printf("diskdelete: could not delete [%s]\n", szPath.Text());
+		fflush(stdout);
+	}
+	szPath.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// waitexternal
+// Waits for a change from outside to be noticed since the last diskwrite
+// or diskdelete (a few seconds at most), and prints "External: noticed"
+// or "External: nothing noticed".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandWaitexternal(const char*, Ptr<CIDEEditorTab>)
+{
+	printf("External: %s\n", mpcContent->GetExternalChanges()->WaitForChange(IDE_SCRIPT_EXTERNAL_WAIT) ? "noticed" : "nothing noticed");
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// compareexternal
+// Every file held is compared again, as activating the window does, and
+// what the compare found taken.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandCompareexternal(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetExternalChanges()->WaitUntilWatching(IDE_SCRIPT_EXTERNAL_WAIT);
+	mpcContent->GetExternalChanges()->CompareAll();
+	if (!mpcContent->GetExternalChanges()->WaitForCompare(IDE_SCRIPT_EXTERNAL_WAIT))
+	{
+		printf("External: the compare wasn't made\n");
+		fflush(stdout);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printexternal
+// "External: watching 6 files in 1 folders, 2 noticed" (the changes
+// noticed in all), then each file noticed and not yet taken, by name, in
+// order: "External noticed: Library.cpp".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandPrintexternal(const char*, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEExternalChanges>	pExternal;
+	CArrayChars					aszNames;
+	CChars						szName;
+	size						i;
+
+	pExternal = mpcContent->GetExternalChanges();
+	if (!pExternal->IsWatching())
+	{
+		printf("External: not watching\n");
+		fflush(stdout);
+		return;
+	}
+	pExternal->WaitUntilWatching(IDE_SCRIPT_EXTERNAL_WAIT);
+	printf("External: watching %d files in %d folders, %d noticed\n", (int)pExternal->NumHeld(), (int)pExternal->NumWatched(), (int)pExternal->NumNoticed());
+	aszNames.Init();
+	for (i = 0; i < pExternal->GetNoticed()->NumElements(); i++)
+	{
+		szName.Init(FindPathFileName(pExternal->GetNoticed()->GetKey(i)));
+		aszNames.InsertIntoSorted(&szName);
+		szName.Kill();
+	}
+	for (i = 0; i < aszNames.NumElements(); i++)
+	{
+		printf("External noticed: %s\n", aszNames.GetText(i));
+	}
+	aszNames.Kill();
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // printgit.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1482,7 +1624,8 @@ void CIDEScript::CommandPrintexplorer(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 //
 // printtabs:
-// Each open file, '>' before the active one, '*' after one with changes.
+// Each open file, '>' before the active one, " (deleted)" after one whose
+// file was deleted outside the IDE and '*' after one with changes.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandPrinttabs(const char*, Ptr<CIDEEditorTab>)
@@ -1492,7 +1635,8 @@ void CIDEScript::CommandPrinttabs(const char*, Ptr<CIDEEditorTab>)
 	printf("Tabs:");
 	for (i = 0; i < mpcContent->GetDocuments()->NumTabs(); i++)
 	{
-		printf(" %s%s%s", (mpcContent->GetDocuments()->GetTab(i) == mpcContent->GetDocuments()->GetActiveTab()) ? ">" : "", FindPathFileName(mpcContent->GetDocuments()->GetTab(i)->GetFileName()), mpcContent->GetDocuments()->GetTab(i)->IsModified() ? "*" : "");
+		printf(" %s%s%s%s", (mpcContent->GetDocuments()->GetTab(i) == mpcContent->GetDocuments()->GetActiveTab()) ? ">" : "", FindPathFileName(mpcContent->GetDocuments()->GetTab(i)->GetFileName()),
+			   mpcContent->GetDocuments()->GetTab(i)->IsDeleted() ? " (deleted)" : "", mpcContent->GetDocuments()->GetTab(i)->IsModified() ? "*" : "");
 	}
 	printf("\n");
 	fflush(stdout);

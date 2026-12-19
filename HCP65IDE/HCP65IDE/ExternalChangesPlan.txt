@@ -1,5 +1,5 @@
-Status: in progress 2026-12-19 — Q1-Q4 answered (all (a)); step 0 measured; step 1 built (CommonLibraries 43d08ce19)
-Next: step 2
+Status: in progress 2026-12-19 — Q1-Q4 answered (all (a)); steps 0-4 built (CommonLibraries 43d08ce19, a81520a56)
+Next: step 5
 Waiting on the user: Q5
 
 Files changed outside the IDE: noticed, and the IDE follows them (plan, 2026-12-19)
@@ -151,19 +151,39 @@ The steps
      (HCP65-IDE) and 123 (HCP65).  Design 8 indexes changed files one by one up to 256 files (and no more than a quarter
      of the units); past that it indexes the workspace again.
    - stat() of the 4,823 source files of the IDE's workspace takes 130 ms (Python's os.stat, warm): too long for the
-     window's thread at every activation.  The compare runs on the watcher's thread (CDirectoryWatcher::Compare) and
+     window's thread at every activation.  The compare runs on the watcher's thread (CDirectoryWatcher::CompareTracked) and
      what differs comes back as changes do.
 1. BaseLib: CDirectoryWatcher (Windows and Linux) and the full-resolution file stamp; TestBaseLib tests (a file
    written, renamed, deleted; a burst past the buffer reports the overflow); the facilities page's line.
-   Built 2026-12-19, CommonLibraries 43d08ce19: CDirectoryWatcher (Watch, Unwatch, Compare, TakeChanges) and
-   ReadFileStamp (SFileStamp).  WindowLib has no way for another thread to wake a window, so the IDE takes the changes
-   in its tick, as it does the build's and git's.  TestDirectoryWatcher passes on Windows; on Linux from WSL's own disk
+   Built 2026-12-19, CommonLibraries 43d08ce19: CDirectoryWatcher (Watch, Unwatch, Compare, TakeChanges; Compare
+   became Track and CompareTracked in a81520a56, step 2) and ReadFileStamp (SFileStamp).  WindowLib has no way for
+   another thread to wake a window, so the IDE takes the changes in its tick, as it does the build's and git's.  TestDirectoryWatcher passes on Windows; on Linux from WSL's own disk
    (inotify isn't told of changes on /mnt/d, so on that drive only activation's compare sees them).
 2. The IDE: CIDEFileStamps, fed by everything that reads or writes a file it holds; the watcher started with the
    workspace's folders and given new ones as solutions and tabs open; activation compares everything.  Nothing acts
    on a change yet: the status line says what changed (and a check proves it).
+   Built 2026-12-19: CIDEExternalChanges (IDEExternalChanges.cpp) in place of a CIDEFileStamps.  Step 0's 130 ms
+   changed the watcher (CommonLibraries a81520a56): it keeps the tracked files' stamps on its thread (Track,
+   CompareTracked), so the IDE gathers the files it holds (paths only, no stats) when the workspace is read or a tab
+   opens or closes, and stamps only the files read into its model (the workspace file, solutions, projects, filters,
+   sheets and open files: tens, not thousands).  Its own writes: Save and the workspace file's write stamp the file
+   again; every other write it makes to a project (Edit Build Configurations, the refactorings) ends in
+   WorkspaceChanged, which stamps the model's files again.  A project item that isn't open has no stamp of the IDE's,
+   so a change to it is always one from outside (an item the IDE wrote itself, by a refactoring, is indexed again in
+   step 6 for nothing: harmless).  Script steps diskwrite:, diskdelete:, waitexternal, compareexternal and
+   printexternal; the check external-changes (other.py).
 3. Open files: design 3 and 5, the Claude reload folded in.
+   Built 2026-12-19: CIDEDocuments::ReloadFromDisk reads a tab again if its file isn't what it shows and it has no
+   edits of its own (CIDEEditorTab::HasUnsavedEdits; IsModified is that or deleted), one undo step for all the tabs
+   read again in one tick; the Claude tab's ReloadClaudeFile calls it and keeps its notes.  A file deleted marks its
+   tab (SetDeleted): "Name (deleted)*", Save writes it back; put back, it is read again.  The status line names each
+   file with what was done ("Library.cpp (read again)").  A change the Claude tab read again first is told again by
+   the watcher and found the same: nothing is said of it.  Check external-open-files.
 4. The dialog for an open file with unsaved changes: design 4.
+   Built 2026-12-19: "File Changed on Disk", posted after the tick (a dialog isn't shown from a tick), one a file;
+   Load Disk Changes (ReloadFromDisk over the edits, which Undo puts back), Keep My Changes, Show Difference
+   (CIDEDiffs::CompareWithDisk: "Library.cpp on disk" against the tab, then the question again).  Closing it keeps
+   the tab's.  Check external-conflict.
 5. Projects and solutions: design 6, and Solution Explorer keeping its state (design 7).
 6. Files not open: design 8.
 7. File | Reload All from Disk; the website's IDE pages (HCP65/Website/docs/ide) say how the IDE follows changes from

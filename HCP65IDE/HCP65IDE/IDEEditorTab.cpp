@@ -137,6 +137,8 @@ void CIDEEditorTab::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFo
 	mbCarriageReturns = UsesIDECarriageReturns(szText);
 	muiSavedUndo = mpEditor->GetUndoId();
 	mbShownModified = false;
+	mbDeleted = false;
+	mbShownDeleted = false;
 	meGitState = GFS_Unmodified;
 	mbBase = false;
 	mszBaseText.Init();
@@ -197,6 +199,8 @@ void CIDEEditorTab::Class(void)
 	U_Bool(mbCarriageReturns);
 	U_Size(muiSavedUndo);
 	U_Bool(mbShownModified);
+	U_Bool(mbDeleted);
+	U_Bool(mbShownDeleted);
 	U_Enum(meGitState);
 	U_Bool(mbBase);
 	U_String(mszBaseText);
@@ -1028,6 +1032,7 @@ bool CIDEEditorTab::SaveFile(void)
 	if (bResult)
 	{
 		muiSavedUndo = mpEditor->GetUndoId();
+		mbDeleted = false;
 		ShowModified();
 	}
 	return bResult;
@@ -1078,6 +1083,7 @@ void CIDEEditorTab::Reload(const char* szText)
 		mpEditor->SetCaretPosition(FindPosition(iLine, iColumn));
 	}
 	muiSavedUndo = mpEditor->GetUndoId();
+	mbDeleted = false;
 	ShowModified();
 }
 
@@ -1085,13 +1091,44 @@ void CIDEEditorTab::Reload(const char* szText)
 //////////////////////////////////////////////////////////////////////////
 //
 // True if the text has changed since the file was opened or saved, and
-// hasn't been undone back to how it was.
+// hasn't been undone back to how it was, or the file was deleted outside
+// the IDE (Save writes it back).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEEditorTab::IsModified(void)
 {
+	return mbDeleted || HasUnsavedEdits();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// True if the text has been edited since the file was opened, saved or
+// read again, and hasn't been undone back to how it was: a file changed
+// outside the IDE is read again over a tab without (a deleted one too).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEEditorTab::HasUnsavedEdits(void)
+{
 	return mpEditor->GetUndoId() != muiSavedUndo;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tab's file was deleted outside the IDE (bDeleted), or is there
+// again: deleted, the tab keeps its text, unsaved, and its name says so,
+// as IntelliJ IDEA's does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEEditorTab::SetDeleted(bool bDeleted)
+{
+	mbDeleted = bDeleted;
+	ShowModified();
+}
+
+
+bool CIDEEditorTab::IsDeleted(void) const { return mbDeleted; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1106,12 +1143,16 @@ void CIDEEditorTab::ShowModified(void)
 	bool		bModified;
 
 	bModified = IsModified();
-	if ((bModified == mbShownModified) || mpDockPane.IsNull())
+	if (((bModified == mbShownModified) && (mbDeleted == mbShownDeleted)) || mpDockPane.IsNull())
 	{
 		return;
 	}
 	szName.Init();
 	cFileUtil.GetFileName(&szName, mszFileName.Text());
+	if (mbDeleted)
+	{
+		szName.Append(" (deleted)");
+	}
 	if (bModified)
 	{
 		szName.Append('*');
@@ -1119,6 +1160,7 @@ void CIDEEditorTab::ShowModified(void)
 	mpDockPane->SetTitle(szName.Text());
 	szName.Kill();
 	mbShownModified = bModified;
+	mbShownDeleted = mbDeleted;
 }
 
 

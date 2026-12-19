@@ -329,6 +329,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpBreakpoints);
 	M_Pointer(mpDebugging);
 	M_Pointer(mpGitStatus);
+	M_Pointer(mpExternalChanges);
 	M_Pointer(mpDiffs);
 	M_Pointer(mpAskClaude);
 	M_Pointer(mpEditorMenu);
@@ -374,12 +375,14 @@ void CIDEContent::Free(void)
 	if (mpWindow.IsNotNull())
 	{
 		mpWindow->GetActivationEvent()->Remove(&mpGitStatus);
+		mpWindow->GetActivationEvent()->Remove(&mpExternalChanges);
 		mpWindow->ClearCloseApprover();
 		mpWindow->SetCommands(NULL);  //Their functions are the content's parts'.
 		mpWindow->SetToolTips(NULL);
 		//The parts' posted calls: those that post on the window (a refactoring's command is posted on itself, and takes
 		//its run back as it goes; a dialog posts on its own window).
 		mpWindow->CancelPosted(&mpCloseGuard);
+		mpWindow->CancelPosted(&mpExternalChanges);
 		mpWindow->CancelPosted(&mpRecent);
 		mpWindow->CancelPosted(&mpSwitcher);
 		mpWindow->CancelPosted(&mpHierarchy);
@@ -625,6 +628,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpUserFile->AddPart(&mpNavigator);
 	mpUserFile->AddPart(&mpMarkdownPreviews);
 	OMallocHeld<CIDEGitStatus>(mpGitStatus, this);
+	OMallocHeld<CIDEExternalChanges>(mpExternalChanges, this);
 	OMallocHeld<CIDEDiffs>(mpDiffs, this);
 	OMallocHeld<CIDEAskClaude>(mpAskClaude, this);
 
@@ -693,6 +697,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	pWindow->SetContainer(pMain);
 	pWindow->SetToolTips(OMalloc<CToolTips>(pWindow, mpTheme));
 	pWindow->GetActivationEvent()->Add(&mpGitStatus, &CIDEGitStatus::WindowActivated);
+	pWindow->GetActivationEvent()->Add(&mpExternalChanges, &CIDEExternalChanges::WindowActivated);
 
 	//The close button asks to save changes first.
 	pWindow->SetCloseApprover(&mpCloseGuard, &CIDECloseGuard::RequestExit);
@@ -1108,6 +1113,7 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 	iNow = GetDebugTickCount();
 	iSoonest = mpGitStatus->PollGit(iNow);
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpDiffs->PollDiffs(iNow));
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpExternalChanges->PollExternalChanges(iNow));
 	for (i = 0; i < mpDocuments->NumTabs(); i++)
 	{
 		pTab = mpDocuments->GetTab(i);
@@ -1267,6 +1273,7 @@ void CIDEContent::PaneClosed(CDockPane* pcPane)
 		mpDocuments->SetActiveTab(NULL);
 	}
 	mpGitStatus->TabClosing(pTab);
+	mpExternalChanges->HeldFilesChanged(false);
 	pTab->GetCodeEditor()->GetChangeBarClickEvent()->Remove(&mpGitStatus);
 	pTab->GetCodeEditor()->GetGlyphClickEvent()->Remove(&mpBreakpoints);
 	pTab->GetCodeEditor()->GetIconClickEvent()->Remove(&mpBookmarks);
@@ -1466,6 +1473,7 @@ Ptr<CIDEDiffs> CIDEContent::GetDiffs(void) const { return mpDiffs; }
 
 
 Ptr<CIDEGitStatus> CIDEContent::GetGitStatus(void) const { return mpGitStatus; }
+Ptr<CIDEExternalChanges> CIDEContent::GetExternalChanges(void) const { return mpExternalChanges; }
 
 
 Ptr<CIDEDebugging> CIDEContent::GetDebugging(void) const { return mpDebugging; }
