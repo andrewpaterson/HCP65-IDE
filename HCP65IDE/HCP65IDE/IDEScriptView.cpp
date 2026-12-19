@@ -28,7 +28,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/PNGWriter.h"
 #include "WindowLib/CompletionField.h"
 #include "WindowLib/TreeContainer.h"
-#include "WindowLib/RichFlowchart.h"
+#include "WindowLib/RichDiagram.h"
 #include "IDEContent.h"
 #include "WindowLib/ComponentInput.h"
 #include "InputLib/ProgramDeviceDetail.h"
@@ -1024,12 +1024,12 @@ void CIDEScript::ViewPrintpreview(const char*, Ptr<CIDEEditorTab> pTab)
 //////////////////////////////////////////////////////////////////////////
 static void PrintPreviewDiagrams(Ptr<CComponent> pComponent)
 {
-	Ptr<CRichFlowchart>		pChart;
+	Ptr<CRichDiagram>		pChart;
 	CDiagram*				pcDiagram;
 	size					i;
 	static const char*		aszDirections[] = { "left to right", "right to left", "top to bottom", "bottom to top" };
 
-	if (StringCompare(pComponent.ClassName(), "CRichFlowchart") == 0)
+	if (StringCompare(pComponent.ClassName(), "CRichDiagram") == 0)
 	{
 		pChart = pComponent;
 		pcDiagram = pChart->GetDiagram();

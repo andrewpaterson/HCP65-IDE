@@ -9,7 +9,7 @@ it: a way of moving through the code.  The user: "This is not going to be a simp
 way of traversing the code base", so what it shows is decided by measuring (step 0), not assumed.
 
 It is drawn with CommonLibraries' DiagramPlan.txt (Libraries/SupportLib): its diagram model and its drawing
-(C, with C3's space budget), its class diagrams (F) and CRichFlowchart as the model's viewer (F3).  What the IDE has
+(C, with C3's space budget), its class diagrams (F) and CRichDiagram as the model's viewer (F3).  What the IDE has
 already: CIDECodeModel's FindCallers, FindCallees and FindImplementations, CIDEHierarchy's Type Hierarchy
 (FindBasePaths), Find Usages, CIDEScope, the navigation history, and IndexLib's CClassQuery, which reads each
 class's fields' names and types.
@@ -189,7 +189,7 @@ Rulings (the user, 2026-12-18)
   (its 105 users).
   Built in C++ (the user, 2026-12-19: "SupportLib's layout code is going to need to learn how to layout ring"):
   CDiagramRingLayout lays the rings out (DiagramPlan.txt C5) and IndexLib chooses what they show (step 2), so the site's
-  SVG and the IDE's CRichFlowchart draw the same diagram; the labels come from the index, and the prototype stays
+  SVG and the IDE's CRichDiagram draw the same diagram; the labels come from the index, and the prototype stays
   in reports/ as the record of the rules.
   Not yet: a class reached through many of ring 1 drawn as such (CInspection, the base of CCPPIndex's users, hangs
   off one of them), functions a macro declares (CONSTRUCTABLE's, so CConstructable's line has none: the index sees
