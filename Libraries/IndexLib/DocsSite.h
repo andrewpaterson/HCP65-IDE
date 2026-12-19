@@ -42,7 +42,8 @@ typedef CArrayTemplate<SDocsSiteSource>	CArrayDocsSiteSources;
 //pages ([text](../compiler/building.md)), which is between their places in the site, finds the file it names
 //wherever that lives; and the folders a snippet's path (--8<-- "examples/hello.asm") is looked for in
 //(pymdownx.snippets' base_path, relative to the website's folder).  Without a map (Read not called, or failed) a
-//link is relative to its page's own folder.
+//link is relative to its page's own folder.  A link to a class page the website makes as it builds
+//(libraries/<library>/classes/<Class>.md) finds the description beside the class's header it is made from.
 class CDocsSite
 {
 protected:
@@ -70,6 +71,9 @@ public:
 
 protected:
 	void		ReadSnippetFolders(CMarkupTag* pcRoot, const char* szWebsite);
+	bool		FindClassPage(const char* szSitePath, CChars* pszDest);
+	static bool	IsLibraryDocs(const char* szFolder, CChars* pszLibrary);
+	static bool	IsClassDescription(const char* szFile, const char* szDocs, const char* szLibrary, const char* szHeading);
 	static bool	Normalise(CChars* pszSitePath);
 };
 

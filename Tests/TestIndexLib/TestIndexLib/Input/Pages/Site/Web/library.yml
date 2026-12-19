@@ -1,0 +1,6 @@
+site_name: A library's website
+extra:
+  sources:
+    - folder: Site/Libraries/Grids/Docs
+      site: ""
+      branch: main

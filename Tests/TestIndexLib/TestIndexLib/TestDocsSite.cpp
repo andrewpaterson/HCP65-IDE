@@ -9,6 +9,8 @@
 #define TEST_DOCS_SITE_MKDOCS	TEST_DOCS_SITE_FOLDER "Site" _FS_ "Web" _FS_ "mkdocs.yml"
 #define TEST_DOCS_SITE_HOME		TEST_DOCS_SITE_FOLDER "Site" _FS_ "Web" _FS_ "docs" _FS_ "index.md"
 #define TEST_DOCS_SITE_SHAPES	TEST_DOCS_SITE_FOLDER "Docs" _FS_ "Shapes.md"
+#define TEST_DOCS_SITE_LIBRARY	TEST_DOCS_SITE_FOLDER "Site" _FS_ "Web" _FS_ "library.yml"
+#define TEST_DOCS_SITE_GRIDS	TEST_DOCS_SITE_FOLDER "Site" _FS_ "Libraries" _FS_ "Grids" _FS_ "Docs" _FS_ "libraries" _FS_ "grids" _FS_ "index.md"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -96,6 +98,41 @@ void TestDocsSiteMap(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A class page the website makes as it builds is the description beside
+// the class's header, in a library's folder.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDocsSiteClassPages(void)
+{
+	CDocsSite	cSite;
+	CChars		szResult;
+	CChars		szExpected;
+
+	szResult.Init();
+	szExpected.Init();
+	cSite.Init();
+	AssertTrue(cSite.Read(TEST_DOCS_SITE_LIBRARY));
+	AssertTrue(cSite.ResolveLink(TEST_DOCS_SITE_GRIDS, "classes/CGrid.md", &szResult));
+	TestDocsSiteFull(TEST_DOCS_SITE_FOLDER "Site" _FS_ "Libraries" _FS_ "Grids" _FS_ "Grid.md", &szExpected);
+	AssertString(szExpected.Text(), szResult.Text());
+	AssertTrue(cSite.ResolveLink(TEST_DOCS_SITE_GRIDS, "classes/CGrid.md#cgrid", &szResult));
+	AssertString(szExpected.Text(), szResult.Text());
+
+	//Notes.md has no header beside it; no description has CMissing; the library's folder is grids, not shapes.
+	AssertFalse(cSite.ResolveLink(TEST_DOCS_SITE_GRIDS, "classes/CCell.md", &szResult));
+	AssertString("", szResult.Text());
+	AssertFalse(cSite.ResolveLink(TEST_DOCS_SITE_GRIDS, "classes/CMissing.md", &szResult));
+	AssertFalse(cSite.ResolveLink(TEST_DOCS_SITE_GRIDS, "../shapes/classes/CGrid.md", &szResult));
+	AssertFalse(cSite.ResolveLink(TEST_DOCS_SITE_GRIDS, "classes/sub/CGrid.md", &szResult));
+	cSite.Kill();
+
+	szExpected.Kill();
+	szResult.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The files a page names: its links' and images' targets and its
 // snippets' paths, where each starts.
 //
@@ -155,6 +192,7 @@ void TestDocsSite(void)
 	BeginTests();
 
 	TestDocsSiteMap();
+	TestDocsSiteClassPages();
 	TestDocsSiteLinks();
 
 	TestStatistics();

@@ -493,7 +493,9 @@ and members (visibility, a generic written `Ptr~CImage~` shown as `Ptr<CImage>`,
 association, dependency and plain links, with labels).  What strict Mermaid leaves out (notes, namespaces,
 cardinality, other annotations, a class's label or generic, styles) is an error at its line, not ignored.  The parser is IndexLib's (my decision, 2026-12-06),
 beside the site's other Markdown code ([`CDocsSite`], [`CReferenceResolver`]), and TestIndexLib parses every page of
-the website's sources with it.
+the website's sources with it.  A link to a class page, which the website makes as it builds
+(`libraries/<library>/classes/<Class>.md`), finds the description beside the class's header the page is made from
+([`CDocsSite::FindClassPage`]: a `## [`Class`]` section of a `Name.md` beside a `Name.h` in the library's folder).
 
 The website's diagrams are drawn from the same parse: [`CPageDiagrams`] (`hcp65index -diagrams`) makes each mermaid
 flowchart and class diagram a SupportLib [`CDiagram`], lays it out to the site's column and writes it as an SVG named

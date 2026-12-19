@@ -21,6 +21,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/TextFile.h"
 #include "BaseLib/YAMLFile.h"
 #include "BaseLib/TypeNames.h"
 #include "DocsSite.h"
@@ -268,8 +269,160 @@ bool CDocsSite::GetFile(const char* szSitePath, CChars* pszDest)
 			return true;
 		}
 	}
+	return FindClassPage(szSitePath, pszDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The description a class page the website makes as it builds
+// (libraries/<library>/classes/<Class>.md) is made from: Name.md beside
+// Name.h in the folder of a library whose Docs folder the map lists (one
+// in a Libraries folder), the folder named <library> but for case, with a
+// "## [`<Class>`]" section.  False (and pszDest empty) if none is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDocsSite::FindClassPage(const char* szSitePath, CChars* pszDest)
+{
+	CFileUtil	cFileUtil;
+	CChars		szLibrary;
+	CChars		szClass;
+	CChars		szHeading;
+	CChars		szName;
+	CArrayChars	aszFiles;
+	const char*	szAfter;
+	const char*	szEnd;
+	size		i;
+	size		j;
+	bool		bFound;
+
 	pszDest->Clear();
-	return false;
+	if (!StringStartsWith(szSitePath, "libraries/"))
+	{
+		return false;
+	}
+	szAfter = strchr(&szSitePath[10], '/');
+	if ((szAfter == NULL) || !StringStartsWith(szAfter, "/classes/"))
+	{
+		return false;
+	}
+	szEnd = strstr(&szAfter[9], ".md");
+	if ((szEnd == NULL) || (szEnd[3] != '\0') || (szEnd == &szAfter[9]) || (strchr(&szAfter[9], '/') != NULL))
+	{
+		return false;
+	}
+
+	szLibrary.Init(&szSitePath[10], 0, szAfter - &szSitePath[10]);
+	szClass.Init(&szAfter[9], 0, szEnd - &szAfter[9]);
+	szHeading.Init("## [`");
+	szHeading.Append(szClass);
+	szHeading.Append("`]");
+	bFound = false;
+	for (i = 0; (i < masSources.NumElements()) && !bFound; i++)
+	{
+		szName.Init();
+		if (IsLibraryDocs(masSources.Get(i)->szFolder.Text(), &szName))
+		{
+			aszFiles.Init();
+			cFileUtil.FindFilesWithExtension(szName.Text(), "md", &aszFiles, true);
+			aszFiles.QuickSort();
+			for (j = 0; (j < aszFiles.NumElements()) && !bFound; j++)
+			{
+				bFound = IsClassDescription(aszFiles.GetText(j), masSources.Get(i)->szFolder.Text(), szLibrary.Text(), szHeading.Text());
+				if (bFound)
+				{
+					pszDest->Set(aszFiles.GetText(j));
+				}
+			}
+			aszFiles.Kill();
+		}
+		szName.Kill();
+	}
+	szHeading.Kill();
+	szClass.Kill();
+	szLibrary.Kill();
+	return bFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szFolder is a library's Docs folder (Libraries/<Library>/Docs),
+// the library's folder in pszLibrary.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDocsSite::IsLibraryDocs(const char* szFolder, CChars* pszLibrary)
+{
+	CFileUtil	cFileUtil;
+	CChars		szName;
+	bool		bLibrary;
+
+	szName.Init(szFolder);
+	cFileUtil.RemovePath(&szName);
+	bLibrary = szName.Equals("Docs");
+	pszLibrary->Set(szFolder);
+	cFileUtil.RemoveLastFromPath(pszLibrary);
+	szName.Set(*pszLibrary);
+	cFileUtil.RemoveLastFromPath(&szName);
+	cFileUtil.RemovePath(&szName);
+	bLibrary = bLibrary && szName.Equals("Libraries");
+	szName.Kill();
+	return bLibrary;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szFile, a .md in a library's folder, is a description (outside
+// szDocs, beside its header) in a folder named szLibrary but for case,
+// with the line szHeading.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDocsSite::IsClassDescription(const char* szFile, const char* szDocs, const char* szLibrary, const char* szHeading)
+{
+	CFileUtil	cFileUtil;
+	CChars		szName;
+	CTextFile	cFile;
+	const char*	szText;
+	const char*	szLine;
+	size		uiHeading;
+	bool		bFound;
+
+	if (StringStartsWith(szFile, szDocs) && IsPathSeparator(szFile[strlen(szDocs)]))
+	{
+		return false;
+	}
+	szName.Init(szFile);
+	cFileUtil.RemoveExtension(&szName);
+	szName.Append(".h");
+	bFound = cFileUtil.Exists(szName.Text());
+	szName.Set(szFile);
+	cFileUtil.RemoveLastFromPath(&szName);
+	cFileUtil.RemovePath(&szName);
+	bFound = bFound && (StringInsensitiveCompare(szName.Text(), szLibrary) == 0);
+	szName.Kill();
+	if (!bFound)
+	{
+		return false;
+	}
+
+	bFound = false;
+	cFile.Init();
+	if (cFile.Read(szFile))
+	{
+		uiHeading = strlen(szHeading);
+		szText = cFile.Text();
+		for (szLine = szText; (szLine != NULL) && !bFound; szLine = strchr(szLine, '\n'))
+		{
+			if (*szLine == '\n')
+			{
+				szLine++;
+			}
+			bFound = (strncmp(szLine, szHeading, uiHeading) == 0) && ((szLine[uiHeading] == '\0') || (szLine[uiHeading] == '\n') || (szLine[uiHeading] == '\r'));
+		}
+	}
+	cFile.Kill();
+	return bFound;
 }
 
 
