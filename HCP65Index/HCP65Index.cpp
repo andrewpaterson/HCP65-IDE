@@ -221,7 +221,7 @@ static void PrintUsage(void)
 	printf("  Indexes the solutions as above and writes every link from one of their classes to another (CClassRelations,\n");
 	printf("  for the class explorer's measurements, HCP65IDE's ClassExplorerPlan.txt 0a): each class a line, class TAB\n");
 	printf("  <key> TAB <file> TAB <line> TAB <1 if a test's, else 0>, the file relative to -root (as -analyse's), then each\n");
-	printf("  link a line, link TAB <from> TAB <to> TAB <kind> TAB <places>, the kind base, value, pointer, contains or uses.\n");
+	printf("  link a line, link TAB <from> TAB <to> TAB <kind> TAB <places>, the kind base, overrides, value, pointer, contains, uses or body.\n");
 	printf("hcp65index -resolve <table> -files <list> <page.md>...\n");
 	printf("  Resolves the pages' references to code ([`Name`]) against a written table and a list of files (one a line,\n");
 	printf("  relative to the table's root), and prints each reference's link or error and each plain span's warning\n");

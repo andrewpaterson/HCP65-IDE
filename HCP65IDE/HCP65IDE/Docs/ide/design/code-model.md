@@ -411,6 +411,15 @@ find an `#include` as the compiler would ([`CWorkspaceIndex::FindIncludeFile`]: 
 the project's directories, then the system's), so Rename File and Optimise #includes change only the `#include`s
 that find the file.
 
+[`CClassRelations`] (`hcp65index -relations`) reads every link from one of the workspace's classes to another out of
+the index's places, for the class explorer.  Each link has a kind, and the kinds have a strength.  Strong: what a
+class is and holds (`base`; `overrides`, to the topmost ancestor declaring virtual a function it overrides; `value`,
+`pointer` and `contains`, by a field's type).  Then `uses`, a member function's declaration in the class.  Weakest,
+`body`: a member function's body names it, as a local's type, a cast, `new`, `sizeof` or the class of a `C::F`, but
+not in the definition's parameters, which the declaration already linked.  A body place's container is the function,
+not the class, so its class is its key's scope (`CMap::Add(Ptr<CImage>)` is `CMap`'s).  A member called through a
+field (`mcCel.mpcImage->Draw()`) names no class: the field's class was linked where the field is declared.
+
 ## Code completion
 
 Completion needs the type of the expression before a `.`, `->` or `::` in the time of a key, and a checked parse of

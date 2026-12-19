@@ -60,4 +60,42 @@ public:
 };
 
 
+class CHelper
+{
+public:
+	static int	Help(void);
+};
+
+
+class CRoot
+{
+public:
+	virtual void	Free(void);
+	virtual void	Kill(int i);
+	void			Plain(void);
+};
+
+
+class CMiddle : public CRoot
+{
+public:
+	virtual void	Free(void);
+	virtual bool	Show(void);
+};
+
+
+class CLeaf : public CMiddle
+{
+public:
+	CCel	mcCel;
+
+	void	Free(void) override;
+	bool	Show(void) override;
+	void	Kill(char c);
+	void	Plain(void);
+	void	Count(void);
+	int		Inline(void) { return sizeof(CBase); }
+};
+
+
 #endif // __MAP_H__

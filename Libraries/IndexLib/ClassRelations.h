@@ -30,10 +30,12 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 enum EClassRelationKind
 {
 	CRK_Base,		//It derives from the other.
+	CRK_Overrides,	//A member function overrides a virtual function the other (an ancestor, the topmost) declares.
 	CRK_Value,		//A field holds one by value.
 	CRK_Pointer,	//A field points at one: X*, X& or Ptr<X>.
 	CRK_Contains,	//A field is a template of it, CArrayTemplate<X>, written out or through a typedef.
 	CRK_Uses,		//A member function's declaration in the class takes or returns one.
+	CRK_Body,		//A member function's body names it: a local's type, a cast, new, sizeof, or C::F's class.
 
 	CRK_NumKinds
 };
@@ -73,9 +75,12 @@ struct SCPPIndexLocation;
 //Every class-to-class link of the indexed solutions' own classes, with its kind: what a class diagram around a
 //class (the IDE's class explorer, the website's class pages) chooses the neighbours it draws from.  Read from the index's places: a
 //class named as a field's type, or in a template argument on a field's line, is held (by value, by pointer or in a
-//template); named by a member function's declaration in the class body, used; and a typedef naming classes passes
-//them on to the fields and declarations that name it (one typedef deep).  A template's specialisations, keyed
-//with <>, are left out, as are links of a class to itself.
+//template); named by a member function's declaration in the class body, used; named in a member function's body
+//(not its parameters), a body link, the weakest; and a typedef naming classes passes them on to the fields and
+//declarations that name it (one typedef deep).  A member function overriding a virtual one links its class to the
+//topmost ancestor declaring it virtual.  A member called through a field (mcCel.mpcImage->Draw()) names no class: the
+//field's class was linked where the field is declared.  A template's specialisations, keyed with <>, are left out,
+//as are links of a class to itself.
 class CClassRelations
 {
 protected:
@@ -83,6 +88,8 @@ protected:
 	CArrayClassRelationClasses	masClasses;
 	CArrayClassRelations		masRelations;
 	CArrayInt					maiClassOf;		//A symbol of the index to its place in masClasses, -1 if it isn't one.
+	CArrayInt					maiClassOfFunction;	//A member function's symbol to its class's place in masClasses, else -1.
+	CArrayInt					maiSignatureEnds;	//A function's symbol to where its definition's parameters end in its file's text; -2 not looked for, -1 not found.
 	CHashMapLongTemplate<int32>	mcRelationOf;	//GetRelationKey to the relation's place in masRelations.
 	CHashMapLongTemplate<int32>	mcFieldLines;	//A field's line (file << 32 | line) to its class's place in masClasses.
 	CHashMapLongTemplate<int32>	mcTypedefLines;	//A typedef's line to its symbol.
@@ -112,13 +119,22 @@ protected:
 	void			FindClasses(CWorkspaceIndex* pcWorkspace);
 	void			FindLines(void);
 	void			FindTypedefTargets(void);
+	void			FindFunctionClasses(void);
+	void			FindOverrides(void);
+	void			AddOverrideLinks(int32 iFunction, int32 iClass, CArrayInt* paiAncestors);
+	void			AddAncestors(int32 iSymbol, CArrayInt* paiDest);
 	void			FindLinks(void);
+	EClassRelationKind	FindMemberKind(SCPPIndexLocation* psLocation, int32 iFrom);
+	EClassRelationKind	FindBodyKind(SCPPIndexLocation* psLocation);
+	bool			IsInSignature(SCPPIndexLocation* psLocation);
+	int32			FindSignatureEnd(int32 iFunction);
 	void			AddLink(int32 iFrom, int32 iTo, EClassRelationKind eKind);
 	void			AddTypedefLinks(int32 iFrom, int32 iTypedef, EClassRelationKind eUsed);
 	EClassRelationKind	FindHeldKind(SCPPIndexLocation* psLocation, uint8 uiUsage);
 	const char*		GetText(uint32 uiFile, int32 iLine, size* puiLineStart);
 	static int64	GetLineKey(uint32 uiFile, int32 iLine);
 	static int64	GetRelationKey(int32 iFrom, int32 iTo, int iKind);
+	static size		FindMemberName(const char* szKey);
 };
 
 
