@@ -14,7 +14,8 @@
 #define TEST_CLASS_PAGES_SOLUTION	TEST_CLASS_PAGES_FOLDER _FS_ "ClassRings.sln"
 #define TEST_CLASS_PAGES_FONTS		".." _FS_ ".." _FS_ ".." _FS_ "HCP65IDE" _FS_ "HCP65IDE" _FS_ "Resources"
 #define TEST_CLASS_PAGES_OUTPUT		"Output" _FS_ "ClassPages"
-#define TEST_CLASS_PAGES_CALLERS	"Input" _FS_ "Callers" _FS_ "Callers.sln"
+#define TEST_CLASS_PAGES_CALLERS_FOLDER	"Input" _FS_ "Callers"
+#define TEST_CLASS_PAGES_CALLERS	TEST_CLASS_PAGES_CALLERS_FOLDER _FS_ "Callers.sln"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -164,6 +165,89 @@ void TestClassPagesCallers(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a class page's members inherit (DocsPlan.txt J8): each override's
+// functions above it, nearest first (CSquare::Area is virtual without
+// saying so, as CShape's is), the classes it derives from, and each of
+// those no description describes printed once, with its members.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestClassPagesInherited(void)
+{
+	CBuildWorkspace		cWorkspace;
+	CWorkspaceIndex		cIndex;
+	CClassRelations		cRelations;
+	CClassPages			cPages;
+	CCPPIndex*			pcIndex;
+	CFileUtil			cFileUtil;
+	CArrayChars			aszPages;
+	CArrayInt			aiOverridden;
+	CChars				szRoot;
+	CChars				szPage;
+	CChars				szPrinted;
+	CChars				szErrors;
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_CLASS_PAGES_CALLERS));
+	cIndex.Init(&cWorkspace);
+	cIndex.StartIndexing();
+	cIndex.WaitForIndexing();
+	pcIndex = cIndex.GetIndex();
+	aiOverridden.Init();
+	GatherOverridden(pcIndex, pcIndex->FindSymbolIndex("CCircle::Area()"), &aiOverridden);
+	AssertSize(3, aiOverridden.NumElements());
+	AssertInt(pcIndex->FindSymbolIndex("CSquare::Area()"), aiOverridden.GetValue(1));
+	AssertInt(pcIndex->FindSymbolIndex("CShape::Area()"), aiOverridden.GetValue(2));
+	aiOverridden.Kill();
+	aiOverridden.Init();
+	GatherOverridden(pcIndex, pcIndex->FindSymbolIndex("CSquare::Twice()"), &aiOverridden);
+	AssertSize(1, aiOverridden.NumElements());
+	aiOverridden.Kill();
+
+	cRelations.Init();
+	cRelations.Run(&cIndex);
+	szRoot.Init(TEST_CLASS_PAGES_CALLERS_FOLDER);
+	cFileUtil.FullPath(&szRoot);
+	aszPages.Init();
+	szPage.Init(&szRoot);
+	cFileUtil.AppendToPath(&szPage, "Circle.md");
+	aszPages.Add(szPage.Text());
+	szPage.Kill();
+	cPages.Init(&cRelations, NULL);
+	szErrors.Init();
+	AssertSize(1, cPages.Find(&aszPages, &szErrors));
+	AssertString("", szErrors.Text());
+	szPrinted.Init();
+	AssertSize(1, cPages.Print(szRoot.Text(), &szPrinted));
+	AssertString(
+		"page\tCircle.md\tcallers\tCCircle\tCircle.h\t7\n"
+		"comment\tCCircle\tA square that grows round.\n"
+		"member\tCCircle\tprotected\tfield\tCircle.h\t10\tint miRadius\t-\n"
+		"member\tCCircle\tpublic\tfunction\tCircle.h\t13\tint Area(void) override\t2\n"
+		"override\tCCircle\t13\tCSquare\t18\n"
+		"override\tCCircle\t13\tCShape\t9\n"
+		"member\tCCircle\tpublic\tfunction\tCircle.h\t14\tvoid Grow(void)\t0\n"
+		"ancestors\tCCircle\tCSquare\tCShape\n"
+		"base\tCSquare\tCallers.h\t15\n"
+		"member\tCSquare\tpublic\tfunction\tCallers.h\t18\tint Area(void) override\t-\n"
+		"member\tCSquare\tpublic\tfunction\tCallers.h\t19\tint Twice(void)\t-\n"
+		"base\tCShape\tCallers.h\t5\n"
+		"member\tCShape\tpublic\tfunction\tCallers.h\t8\tvoid Init(void)\t-\n"
+		"member\tCShape\tpublic\tfunction\tCallers.h\t9\tvirtual int Area(void)\t-\n"
+		"member\tCShape\tpublic\tfunction\tCallers.h\t10\tint Sides(void)\t-\n"
+		"member\tCShape\tpublic\tfunction\tCallers.h\t11\tint Unused(void)\t-\n", szPrinted.Text());
+	szPrinted.Kill();
+	szErrors.Kill();
+	cPages.Kill();
+	aszPages.Kill();
+	szRoot.Kill();
+	cRelations.Kill();
+	cIndex.Kill();
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestClassPages(void)
@@ -172,6 +256,7 @@ void TestClassPages(void)
 
 	TestClassPagesWorkspace();
 	TestClassPagesCallers();
+	TestClassPagesInherited();
 
 	TestStatistics();
 }

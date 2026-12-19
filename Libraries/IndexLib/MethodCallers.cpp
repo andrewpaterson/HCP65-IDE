@@ -86,14 +86,19 @@ int32 FindMethodClass(CCPPIndex* pcIndex, int32 iFunction)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The member function and every ancestor's virtual function of its name
-// and parameters it overrides, by their symbols' indices, added to
-// paiDest.
+// The member function and every ancestor's function of its name and
+// parameters it overrides, by their symbols' indices, added to paiDest,
+// nearest first.  An ancestor's function is overridden if it is virtual,
+// or if a class above it declares one of them virtual (so it is virtual
+// without saying so: CSquare::Area, between CShape's virtual Area and
+// CCircle's).
 //
 //////////////////////////////////////////////////////////////////////////
 void GatherOverridden(CCPPIndex* pcIndex, int32 iFunction, CArrayInt* paiDest)
 {
 	CArrayInt			aiAncestors;
+	CArrayInt			aiFound;
+	CArrayInt			aiFoundClasses;
 	CCPPIndexSymbol*	pcMember;
 	CCPPIndexSymbol*	pcClass;
 	const char*			szKey;
@@ -102,6 +107,7 @@ void GatherOverridden(CCPPIndex* pcIndex, int32 iFunction, CArrayInt* paiDest)
 	size				i;
 	size				j;
 	int32				iClass;
+	bool				bOverridden;
 
 	paiDest->Add(iFunction);
 	iClass = FindMethodClass(pcIndex, iFunction);
@@ -112,6 +118,8 @@ void GatherOverridden(CCPPIndex* pcIndex, int32 iFunction, CArrayInt* paiDest)
 	szKey = pcIndex->GetSymbol(iFunction)->mszKey.Text();
 	uiName = FindCPPMemberNameStart(szKey);
 	aiAncestors.Init();
+	aiFound.Init();
+	aiFoundClasses.Init();
 	aiAncestors.Add(iClass);
 	for (i = 0; i < aiAncestors.NumElements(); i++)
 	{
@@ -126,13 +134,29 @@ void GatherOverridden(CCPPIndex* pcIndex, int32 iFunction, CArrayInt* paiDest)
 		}
 		szMember.Init(pcClass->mszKey);
 		szMember.Append(&szKey[uiName - 2]);
-		pcMember = pcIndex->FindSymbol(szMember.Text());
-		if ((pcMember != NULL) && pcMember->mbVirtual)
+		if (pcIndex->FindSymbol(szMember.Text()) != NULL)
 		{
-			paiDest->Add((int)pcIndex->FindSymbolIndex(szMember.Text()));
+			aiFound.Add((int)pcIndex->FindSymbolIndex(szMember.Text()));
+			aiFoundClasses.Add(aiAncestors.GetValue(i));
 		}
 		szMember.Kill();
 	}
+	for (i = 0; i < aiFound.NumElements(); i++)
+	{
+		pcMember = pcIndex->GetSymbol(aiFound.GetValue(i));
+		bOverridden = pcMember->mbVirtual;
+		for (j = 0; (j < aiFound.NumElements()) && !bOverridden; j++)
+		{
+			bOverridden = (j != i) && pcIndex->GetSymbol(aiFound.GetValue(j))->mbVirtual &&
+						  pcIndex->IsDerivedFrom(pcIndex->GetSymbol(aiFoundClasses.GetValue(i)), pcIndex->GetSymbol(aiFoundClasses.GetValue(j)));
+		}
+		if (bOverridden)
+		{
+			paiDest->Add(aiFound.GetValue(i));
+		}
+	}
+	aiFoundClasses.Kill();
+	aiFound.Kill();
 	aiAncestors.Kill();
 }
 

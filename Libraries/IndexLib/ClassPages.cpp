@@ -226,8 +226,14 @@ void CClassPages::FindHelpers(size uiFirst)
 //   comment <class> <a line of its header comment>
 //   design <class> <its design page, as its //Design page: line names it>
 //   member <class> <access> <field|function> <header> <line> <its declaration> <callers>
+//   override <class> <its function's line> <a class it derives from> <the line of the function there it overrides>
+//   ancestors <class> <each class it derives from, nearest first, a field each>
 // a function's callers how many other classes call it (CountOtherCallerClasses), - for a field
-// or one of the house's methods (IsHouseMethod).
+// or one of the house's methods (IsHouseMethod); a function's overrides are each virtual function
+// it overrides, nearest first (GatherOverridden).  Then each class they derive from that isn't
+// described, once, and its members, for the members a page inherits (PrintBases):
+//   base <class> <header> <line>
+//   member ... as above, its callers -
 // Returns how many classes.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -236,11 +242,13 @@ size CClassPages::Print(const char* szRoot, CChars* pszDest)
 	SClassPageClass*		psPage;
 	SClassRelationClass*	psClass;
 	CArrayChars				aszComment;
+	CArrayInt				aiBases;
 	CChars					szComment;
 	const char*				szLine;
 	size					i;
 	size					j;
 
+	aiBases.Init();
 	for (i = 0; i < masClasses.NumElements(); i++)
 	{
 		psPage = masClasses.Get(i);
@@ -290,8 +298,11 @@ size CClassPages::Print(const char* szRoot, CChars* pszDest)
 		}
 		aszComment.Kill();
 		szComment.Kill();
-		PrintMembers(i, szRoot, pszDest);
+		PrintMembers(psPage->iClass, maszHeaders.GetText(psPage->uiPage), maszTexts.GetText(psPage->uiPage), true, szRoot, pszDest);
+		PrintAncestors(i, &aiBases, pszDest);
 	}
+	PrintBases(&aiBases, szRoot, pszDest);
+	aiBases.Kill();
 	return masClasses.NumElements();
 }
 
@@ -301,13 +312,15 @@ size CClassPages::Print(const char* szRoot, CChars* pszDest)
 // The class's fields and member functions its header declares, in the
 // order it declares them, one "member" line each (Print); a line
 // declaring more than one is printed once, and those a macro declares
-// (CONSTRUCTABLE's) aren't.  A function's last field is how many other
-// classes call it.
+// (CONSTRUCTABLE's) aren't.  A described class's function's last field
+// is how many other classes call it, and the functions it overrides
+// follow it; a base's are -.  iClass is the class's place in
+// CClassRelations' classes, szHeader its header as the index names it and
+// szText that header's text.
 //
 //////////////////////////////////////////////////////////////////////////
-void CClassPages::PrintMembers(size uiClass, const char* szRoot, CChars* pszDest)
+void CClassPages::PrintMembers(int32 iClass, const char* szHeader, const char* szText, bool bDescribed, const char* szRoot, CChars* pszDest)
 {
-	SClassPageClass*	psPage;
 	CCPPIndex*			pcIndex;
 	CCPPIndexSymbol*	pcMember;
 	SCPPIndexLocation*	psLocation;
@@ -315,20 +328,20 @@ void CClassPages::PrintMembers(size uiClass, const char* szRoot, CChars* pszDest
 	CArrayInt			aiLines;
 	CArrayInt			aiOrder;
 	CChars				szDeclaration;
-	const char*			szText;
+	const char*			szKey;
 	size				uiFields;
 	size				i;
 	size				j;
 	int32				iClassLine;
 	int32				iMember;
+	bool				bField;
 
-	psPage = masClasses.Get(uiClass);
 	pcIndex = mpcRelations->GetIndex();
-	szText = maszTexts.GetText(psPage->uiPage);
-	iClassLine = mpcRelations->GetClass(psPage->iClass)->iLine;
+	szKey = mpcRelations->GetClassKey(iClass);
+	iClassLine = mpcRelations->GetClass(iClass)->iLine;
 	aiMembers.Init();
-	uiFields = mpcRelations->GetFields(psPage->iClass, &aiMembers);
-	mpcRelations->GetFunctions(psPage->iClass, &aiMembers);
+	uiFields = mpcRelations->GetFields(iClass, &aiMembers);
+	mpcRelations->GetFunctions(iClass, &aiMembers);
 	aiLines.Init();
 	aiOrder.Init();
 	for (i = 0; i < aiMembers.NumElements(); i++)
@@ -339,7 +352,7 @@ void CClassPages::PrintMembers(size uiClass, const char* szRoot, CChars* pszDest
 		{
 			psLocation = pcMember->GetDefinition();		//Defined in its class, it has no declaration of its own.
 		}
-		if ((psLocation == NULL) || ((psLocation->uiFlags & CPPIF_MACRO) != 0) || (StringCompare(pcIndex->GetFileName(psLocation->uiFile), maszHeaders.GetText(psPage->uiPage)) != 0) || (aiLines.Find(psLocation->iLine) != ARRAY_ELEMENT_NOT_FOUND))
+		if ((psLocation == NULL) || ((psLocation->uiFlags & CPPIF_MACRO) != 0) || (StringCompare(pcIndex->GetFileName(psLocation->uiFile), szHeader) != 0) || (aiLines.Find(psLocation->iLine) != ARRAY_ELEMENT_NOT_FOUND))
 		{
 			continue;
 		}
@@ -353,16 +366,17 @@ void CClassPages::PrintMembers(size uiClass, const char* szRoot, CChars* pszDest
 	{
 		szDeclaration.Init();
 		ReadDeclaration(szText, aiLines.GetValue(i), &szDeclaration);
+		bField = (size)aiOrder.GetValue(i) < uiFields;
 		pszDest->Append("member\t");
-		AppendField(pszDest, GetKey(uiClass));
+		AppendField(pszDest, szKey);
 		pszDest->Append(FindMemberAccess(szText, iClassLine, aiLines.GetValue(i)));
-		pszDest->Append(((size)aiOrder.GetValue(i) < uiFields) ? "\tfield\t" : "\tfunction\t");
-		AppendField(pszDest, Shown(GetHeader(uiClass), szRoot));
+		pszDest->Append(bField ? "\tfield\t" : "\tfunction\t");
+		AppendField(pszDest, Shown(szHeader, szRoot));
 		pszDest->Append(aiLines.GetValue(i) + 1);
 		pszDest->Append('\t');
 		AppendField(pszDest, szDeclaration.Text());
 		iMember = aiMembers.GetValue(aiOrder.GetValue(i));
-		if (((size)aiOrder.GetValue(i) < uiFields) || IsHouseMethod(pcIndex->GetSymbol(iMember)->mszKey.Text()))
+		if (!bDescribed || bField || IsHouseMethod(pcIndex->GetSymbol(iMember)->mszKey.Text()))
 		{
 			pszDest->Append('-');
 		}
@@ -371,11 +385,140 @@ void CClassPages::PrintMembers(size uiClass, const char* szRoot, CChars* pszDest
 			pszDest->Append((int)CountOtherCallerClasses(pcIndex, iMember));
 		}
 		pszDest->AppendNewLine();
+		if (bDescribed && !bField)
+		{
+			PrintOverridden(szKey, iMember, aiLines.GetValue(i), pszDest);
+		}
 		szDeclaration.Kill();
 	}
 	aiOrder.Kill();
 	aiLines.Kill();
 	aiMembers.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An "override" line for each virtual function of a class above it that
+// the function (declared on line iLine, from 0) overrides, nearest first:
+// the class above and the line (from 1) the function there is declared
+// on, as its "member" line gives it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CClassPages::PrintOverridden(const char* szKey, int32 iFunction, int32 iLine, CChars* pszDest)
+{
+	CCPPIndex*			pcIndex;
+	CCPPIndexSymbol*	pcOverridden;
+	SCPPIndexLocation*	psLocation;
+	CArrayInt			aiOverridden;
+	size				i;
+	int32				iClass;
+
+	pcIndex = mpcRelations->GetIndex();
+	aiOverridden.Init();
+	GatherOverridden(pcIndex, iFunction, &aiOverridden);
+	for (i = 1; i < aiOverridden.NumElements(); i++)
+	{
+		pcOverridden = pcIndex->GetSymbol(aiOverridden.GetValue(i));
+		psLocation = pcOverridden->GetDeclaration() ? pcOverridden->GetDeclaration() : pcOverridden->GetDefinition();
+		iClass = FindMethodClass(pcIndex, aiOverridden.GetValue(i));
+		if ((psLocation == NULL) || (iClass < 0))
+		{
+			continue;
+		}
+		pszDest->Append("override\t");
+		AppendField(pszDest, szKey);
+		pszDest->Append(iLine + 1);
+		pszDest->Append('\t');
+		AppendField(pszDest, pcIndex->GetSymbol(iClass)->mszKey.Text());
+		pszDest->Append(psLocation->iLine + 1);
+		pszDest->AppendNewLine();
+	}
+	aiOverridden.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The "ancestors" line of the class (by its place in masClasses): every
+// class it derives from, nearest first.  Those no description describes
+// are added to paiBases (by their place in CClassRelations' classes), for
+// PrintBases.
+//
+//////////////////////////////////////////////////////////////////////////
+void CClassPages::PrintAncestors(size uiClass, CArrayInt* paiBases, CChars* pszDest)
+{
+	CCPPIndex*			pcIndex;
+	CArrayInt			aiAncestors;
+	CArrayInt*			paiDirect;
+	const char*			szAncestor;
+	size				i;
+	size				j;
+	int32				iBase;
+
+	pcIndex = mpcRelations->GetIndex();
+	aiAncestors.Init();
+	aiAncestors.Add(mpcRelations->GetClass(masClasses.Get(uiClass)->iClass)->iSymbol);
+	for (i = 0; i < aiAncestors.NumElements(); i++)
+	{
+		paiDirect = &pcIndex->GetSymbol(aiAncestors.GetValue(i))->maiBases;
+		for (j = 0; j < paiDirect->NumElements(); j++)
+		{
+			aiAncestors.AddIfUnique(paiDirect->GetValue(j));
+		}
+	}
+	if (aiAncestors.NumElements() > 1)
+	{
+		pszDest->Append("ancestors\t");
+		pszDest->Append(GetKey(uiClass));
+		for (i = 1; i < aiAncestors.NumElements(); i++)
+		{
+			szAncestor = pcIndex->GetSymbol(aiAncestors.GetValue(i))->mszKey.Text();
+			pszDest->Append('\t');
+			pszDest->Append(szAncestor);
+			iBase = mpcRelations->FindClass(szAncestor);
+			if ((iBase >= 0) && (FindClass(szAncestor) < 0))
+			{
+				paiBases->AddIfUnique(iBase);
+			}
+		}
+		pszDest->AppendNewLine();
+	}
+	aiAncestors.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each class a described one derives from that isn't described itself: a
+// "base" line, then its members (PrintMembers), so a page lists what it
+// inherits from it.  One whose header can't be read has no members.
+//
+//////////////////////////////////////////////////////////////////////////
+void CClassPages::PrintBases(CArrayInt* paiBases, const char* szRoot, CChars* pszDest)
+{
+	SClassRelationClass*	psClass;
+	const char*				szHeader;
+	const char*				szText;
+	size					i;
+	int32					iBase;
+
+	for (i = 0; i < paiBases->NumElements(); i++)
+	{
+		iBase = paiBases->GetValue(i);
+		psClass = mpcRelations->GetClass(iBase);
+		szHeader = mpcRelations->GetIndex()->GetFileName(psClass->uiFile);
+		pszDest->Append("base\t");
+		AppendField(pszDest, mpcRelations->GetClassKey(iBase));
+		AppendField(pszDest, Shown(szHeader, szRoot));
+		pszDest->Append(psClass->iLine + 1);
+		pszDest->AppendNewLine();
+		szText = mpcRelations->GetFileText(psClass->uiFile);
+		if (szText != NULL)
+		{
+			PrintMembers(iBase, szHeader, szText, false, szRoot, pszDest);
+		}
+	}
 }
 
 

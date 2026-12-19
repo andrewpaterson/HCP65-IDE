@@ -534,7 +534,13 @@ change; a box whose class has a page links to it, a helper's to its section, fro
 `libraries/<library>/classes/<class>/`, the library being the header's folder's name in lower case.  Each
 member function's line ends with how many other classes call it ([`CountOtherCallerClasses`], an override counting
 the calls of what it overrides; `-` for a field or a house method, [`IsHouseMethod`]), which orders the site's list of
-what the descriptions leave out.
+what the descriptions leave out.  For the page's Javadoc-like members (`DocsPlan.txt` J8) each member function is
+followed by the functions it overrides, nearest first ([`CClassPages::PrintOverridden`], [`GatherOverridden`]: an
+ancestor's function of the same name and parameters that is virtual, or below one that is, as `CSquare::Area` is
+between `CShape`'s virtual `Area` and `CCircle`'s), so a member without a description of its own shows the one it
+overrides; each class has the classes it derives from, nearest first ([`CClassPages::PrintAncestors`]); and each of
+those no description describes is printed once, with its members, so a page lists what it inherits
+([`CClassPages::PrintBases`], its header read with [`CClassRelations::GetFileText`]).
 
 ## Speed
 

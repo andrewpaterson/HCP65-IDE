@@ -1198,6 +1198,19 @@ bool CClassRelations::ReadFieldType(int32 iField, CChars* pszDest)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// A file's whole text, read once (GetText); NULL if it can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CClassRelations::GetFileText(uint32 uiFile)
+{
+	size	uiStart;
+
+	return GetText(uiFile, 0, &uiStart);
+}
+
+
 CCPPIndex* CClassRelations::GetIndex(void) { return mpcIndex; }
 
 

@@ -75,7 +75,10 @@ public:
 protected:
 	void			AddHeaderClasses(size uiPage, const char* szLibrary);
 	void			FindHelpers(size uiFirst);
-	void			PrintMembers(size uiClass, const char* szRoot, CChars* pszDest);
+	void			PrintMembers(int32 iClass, const char* szHeader, const char* szText, bool bDescribed, const char* szRoot, CChars* pszDest);
+	void			PrintOverridden(const char* szKey, int32 iFunction, int32 iLine, CChars* pszDest);
+	void			PrintAncestors(size uiClass, CArrayInt* paiBases, CChars* pszDest);
+	void			PrintBases(CArrayInt* paiBases, const char* szRoot, CChars* pszDest);
 	void			ReadDeclaration(const char* szText, int32 iLine, CChars* pszDest);
 	void			LinkBoxes(CDiagram* pcDiagram, size uiCentre);
 	void			AppendLink(size uiClass, CChars* pszDest);

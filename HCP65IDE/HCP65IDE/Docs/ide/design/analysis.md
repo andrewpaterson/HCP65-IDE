@@ -1269,7 +1269,7 @@ The website's class pages (the site's `DocsPlan.txt` J, question 12, decided 202
 reader of its class's page when another class calls it ([`CountOtherCallerClasses`], IndexLib's
 `MethodCallers.h`; measured against the pages' own references, 98% of the methods they name are called by another
 class).  [`CUndescribedMethod`] reports the commit that makes a method so: for each member function, the calls of it
-and of every ancestor's virtual function it overrides ([`GatherOverridden`]) from classes other than its own
+and of every ancestor's function it overrides ([`GatherOverridden`]: virtual, or below one that is) from classes other than its own
 ([`FindCallerClass`]: the class of the member function the call is in); if there are some and all are on changed
 lines, and it is a public method ([`FindMemberAccess`]) of a class with a description ([`CUndescribedMethod::FindDescription`]:
 `Name.md` beside the `Name.h` that defines it, a reference to the class on a `## [`` line) that has no `### [``

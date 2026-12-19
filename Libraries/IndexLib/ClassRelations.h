@@ -142,6 +142,7 @@ public:
 	size			GetFields(int32 iClass, CArrayInt* paiDest);
 	size			GetFunctions(int32 iClass, CArrayInt* paiDest);
 	bool			ReadFieldType(int32 iField, CChars* pszDest);
+	const char*		GetFileText(uint32 uiFile);
 	CCPPIndex*		GetIndex(void);
 	void			Print(CChars* pszDest, const char* szRoot);
 
