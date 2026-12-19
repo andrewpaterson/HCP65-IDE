@@ -574,7 +574,7 @@ void CIDEMarkdownPreview::AddBlock(CMarkdownDocument* pcMarkdown, CMarkdownBlock
 		}
 		else if (pcBlock->mpcClassDiagram != NULL)
 		{
-			AddClassDiagram(pcBlock, pcParent);
+			AddClassDiagram(pcMarkdown, pcBlock, pcParent);
 		}
 		else
 		{
@@ -824,16 +824,20 @@ CRichBlock* CIDEMarkdownPreview::AddDiagramBlock(CMarkdownBlock* pcBlock, CRichB
 //////////////////////////////////////////////////////////////////////////
 //
 // A mermaid class diagram as a diagram the website's pages draw
-// (CPageDiagrams::MakeClassDiagram), bases above.  Its source is its
-// text.
+// (CPageDiagrams::MakeClassDiagram), bases above, around the same class
+// (CPageDiagrams::FindSubject).  Its source is its text.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEMarkdownPreview::AddClassDiagram(CMarkdownBlock* pcBlock, CRichBlock* pcParent)
+void CIDEMarkdownPreview::AddClassDiagram(CMarkdownDocument* pcMarkdown, CMarkdownBlock* pcBlock, CRichBlock* pcParent)
 {
 	CRichBlock*	pcDest;
+	CChars		szSubject;
 
 	pcDest = AddDiagramBlock(pcBlock, pcParent, pcBlock->mpcClassDiagram->GetDirection());
-	CPageDiagrams::MakeClassDiagram(pcBlock->mpcClassDiagram, pcDest->AddDiagram());
+	szSubject.Init();
+	CPageDiagrams::FindSubject(pcMarkdown, pcBlock, &szSubject);
+	CPageDiagrams::MakeClassDiagram(pcBlock->mpcClassDiagram, szSubject.Text(), pcDest->AddDiagram());
+	szSubject.Kill();
 }
 
 

@@ -25,6 +25,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/TextFile.h"
 #include "SupportLib/DiagramLayout.h"
 #include "SupportLib/DiagramSVG.h"
+#include "BaseLib/ArraySize.h"
 #include "MarkdownParser.h"
 #include "PageDiagrams.h"
 
@@ -78,7 +79,7 @@ void CPageDiagrams::DrawPage(const char* szPage, const char* szText, CChars* psz
 	cParser.Parse(szText, szPage, &cDocument);
 	cParser.Kill();
 	szHeading.Init();
-	DrawBlocks(szPage, cDocument.GetRoot(), &szHeading, pszErrors);
+	DrawBlocks(&cDocument, cDocument.GetRoot(), &szHeading, pszErrors);
 	szHeading.Kill();
 	cDocument.Kill();
 }
@@ -90,7 +91,7 @@ void CPageDiagrams::DrawPage(const char* szPage, const char* szText, CChars* psz
 // too), in order, each knowing the last heading before it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPageDiagrams::DrawBlocks(const char* szPage, CMarkdownBlock* pcParent, CChars* pszHeading, CChars* pszErrors)
+void CPageDiagrams::DrawBlocks(CMarkdownDocument* pcPage, CMarkdownBlock* pcParent, CChars* pszHeading, CChars* pszErrors)
 {
 	CMarkdownBlock*	pcBlock;
 	size			i;
@@ -105,11 +106,11 @@ void CPageDiagrams::DrawBlocks(const char* szPage, CMarkdownBlock* pcParent, CCh
 		}
 		else if ((pcBlock->meKind == MBK_Code) && pcBlock->mszLanguage.Equals("mermaid"))
 		{
-			DrawBlock(szPage, pcBlock, pszHeading->Text(), pszErrors);
+			DrawBlock(pcPage, pcBlock, pszHeading->Text(), pszErrors);
 		}
 		else
 		{
-			DrawBlocks(szPage, pcBlock, pszHeading, pszErrors);
+			DrawBlocks(pcPage, pcBlock, pszHeading, pszErrors);
 		}
 	}
 }
@@ -120,13 +121,17 @@ void CPageDiagrams::DrawBlocks(const char* szPage, CMarkdownBlock* pcParent, CCh
 // One mermaid block drawn and written, or its error.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPageDiagrams::DrawBlock(const char* szPage, CMarkdownBlock* pcCode, const char* szHeading, CChars* pszErrors)
+void CPageDiagrams::DrawBlock(CMarkdownDocument* pcPage, CMarkdownBlock* pcCode, const char* szHeading, CChars* pszErrors)
 {
 	CChars					szName;
 	CChars					szSVG;
 	CChars					szTitle;
+	CChars					szSubject;
 	CMermaidClassDiagram	cClasses;
 	bool					bFits;
+	const char*				szPage;
+
+	szPage = pcPage->GetPage();
 
 	if ((pcCode->mpcFlowchart == NULL) && (pcCode->mpcClassDiagram == NULL))
 	{
@@ -158,7 +163,10 @@ void CPageDiagrams::DrawBlock(const char* szPage, CMarkdownBlock* pcCode, const 
 	}
 	else
 	{
-		bFits = DrawClassDiagram(pcCode->mpcClassDiagram, &mcFonts, szTitle.Text(), &szSVG);
+		szSubject.Init();
+		FindSubject(pcPage, pcCode, &szSubject);
+		bFits = DrawClassDiagram(pcCode->mpcClassDiagram, szSubject.Text(), &mcFonts, szTitle.Text(), &szSVG);
+		szSubject.Kill();
 	}
 	if (!bFits)
 	{
@@ -313,14 +321,14 @@ bool CPageDiagrams::LayOut(CDiagram* pcDiagram, CDiagramFonts* pcFonts, EMermaid
 // fit (it is written all the same).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPageDiagrams::DrawClassDiagram(CMermaidClassDiagram* pcClasses, CDiagramFonts* pcFonts, const char* szTitle, CChars* pszSVG)
+bool CPageDiagrams::DrawClassDiagram(CMermaidClassDiagram* pcClasses, const char* szSubject, CDiagramFonts* pcFonts, const char* szTitle, CChars* pszSVG)
 {
 	CDiagram	cDiagram;
 	CSVGWriter	cWriter;
 	bool		bFits;
 
 	cDiagram.Init();
-	MakeClassDiagram(pcClasses, &cDiagram);
+	MakeClassDiagram(pcClasses, szSubject, &cDiagram);
 	bFits = LayOut(&cDiagram, pcFonts, pcClasses->GetDirection(), false);
 	cWriter.Init(DIAGRAM_UNITS_PER_EM);
 	WriteDiagramSVG(&cDiagram, pcFonts, szTitle, &cWriter);
@@ -344,7 +352,7 @@ bool CPageDiagrams::DrawClassDiagram(CMermaidClassDiagram* pcClasses, CDiagramFo
 // other in the small text font.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPageDiagrams::MakeClassDiagram(CMermaidClassDiagram* pcClasses, CDiagram* pcDest)
+void CPageDiagrams::MakeClassDiagram(CMermaidClassDiagram* pcClasses, const char* szSubject, CDiagram* pcDest)
 {
 	static const EDiagramArrow	aeArrows[] = { DA_None, DA_HollowTriangle, DA_Diamond, DA_HollowDiamond, DA_Open };
 	SMermaidClass*				psClass;
@@ -356,16 +364,15 @@ void CPageDiagrams::MakeClassDiagram(CMermaidClassDiagram* pcClasses, CDiagram* 
 	size						i;
 	size						j;
 	size						uiPass;
-	bool						bCentre;
+	size						uiCentre;
 	const char*					szLabel;
 
-	bCentre = false;
+	uiCentre = FindCentre(pcClasses, szSubject);
 	for (i = 0; i < pcClasses->NumClasses(); i++)
 	{
 		psClass = pcClasses->GetClass(i);
 		uiBox = pcDest->AddClassBox(psClass->szName.Text(), psClass->szName.Text(), psClass->szAnnotation.Text(), psClass->szAnnotation.Equals("abstract"),
-									(!bCentre && (psClass->asMembers.NumElements() > 0)) ? DBS_Centre : DBS_Box);
-		bCentre |= psClass->asMembers.NumElements() > 0;
+									(i == uiCentre) ? DBS_Centre : DBS_Box);
 		for (uiPass = 0; uiPass < 2; uiPass++)
 		{
 			for (j = 0; j < psClass->asMembers.NumElements(); j++)
@@ -373,7 +380,7 @@ void CPageDiagrams::MakeClassDiagram(CMermaidClassDiagram* pcClasses, CDiagram* 
 				psMember = psClass->asMembers.Get(j);
 				if (psMember->bMethod == (uiPass == 1))
 				{
-					pcDest->AddMember(uiBox, psMember->szText.Text(), psMember->bAbstract, NULL);
+					pcDest->AddMember(uiBox, psMember->szText.Text(), psMember->bAbstract, NULL)->bUnderline = psMember->bStatic;
 				}
 			}
 		}
@@ -403,6 +410,152 @@ void CPageDiagrams::MakeClassDiagram(CMermaidClassDiagram* pcClasses, CDiagram* 
 		}
 		psLine->uiLabelFont = ((j > 0) && ((szLabel[j] == '\0') || (StringCompare(&szLabel[j], "()") == 0))) ? DF_CodeSmall : DF_TextSmall;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class a diagram is around, its box the highlighted one: the class
+// szSubject names if it is in the diagram, else the one with the most
+// lines, of those the first with members, else the first of them.
+// ARRAY_ELEMENT_NOT_FOUND if the diagram has no classes.
+//
+//////////////////////////////////////////////////////////////////////////
+size CPageDiagrams::FindCentre(CMermaidClassDiagram* pcClasses, const char* szSubject)
+{
+	CArraySize			auiLines;
+	SMermaidClass*		psClass;
+	SMermaidRelation*	psRelation;
+	size				uiCentre;
+	size				uiBest;
+	size				i;
+	bool				bMembers;
+
+	if (pcClasses->NumClasses() == 0)
+	{
+		return ARRAY_ELEMENT_NOT_FOUND;
+	}
+	for (i = 0; i < pcClasses->NumClasses(); i++)
+	{
+		if ((szSubject != NULL) && (*szSubject != '\0') && pcClasses->GetClass(i)->szName.Equals(szSubject))
+		{
+			return i;
+		}
+	}
+
+	auiLines.Init();
+	auiLines.Resize(pcClasses->NumClasses());
+	auiLines.SetArrayValues(0);
+	for (i = 0; i < pcClasses->NumRelations(); i++)
+	{
+		psRelation = pcClasses->GetRelation(i);
+		(*auiLines.Get(psRelation->uiFrom))++;
+		if (psRelation->uiTo != psRelation->uiFrom)
+		{
+			(*auiLines.Get(psRelation->uiTo))++;
+		}
+	}
+	uiCentre = 0;
+	uiBest = 0;
+	bMembers = false;
+	for (i = 0; i < pcClasses->NumClasses(); i++)
+	{
+		psClass = pcClasses->GetClass(i);
+		if ((*auiLines.Get(i) > uiBest) || ((*auiLines.Get(i) == uiBest) && !bMembers && (psClass->asMembers.NumElements() > 0)))
+		{
+			uiCentre = i;
+			uiBest = *auiLines.Get(i);
+			bMembers = psClass->asMembers.NumElements() > 0;
+		}
+	}
+	auiLines.Kill();
+	return uiCentre;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class a page describes where pcCode is: on a class description
+// (Name.md beside its Name.h), the class the last heading before it
+// names, ## [`Class`] or ### [`Class::Member`]; else nothing (under the
+// page's title, or on another page).
+//
+//////////////////////////////////////////////////////////////////////////
+void CPageDiagrams::FindSubject(CMarkdownDocument* pcPage, CMarkdownBlock* pcCode, CChars* pszDest)
+{
+	CChars				szHeader;
+	CChars				szHeading;
+	CFileUtil			cFileUtil;
+	CMarkdownBlock*		pcHeading;
+	const char*			szName;
+	size				uiLength;
+	bool				bDescription;
+
+	pszDest->Clear();
+	szHeader.Init(pcPage->GetPage());
+	bDescription = szHeader.EndsWith(".md");
+	if (bDescription)
+	{
+		szHeader.RemoveFromEnd(3);
+		szHeader.Append(".h");
+		bDescription = cFileUtil.Exists(szHeader.Text());
+	}
+	szHeader.Kill();
+	if (!bDescription)
+	{
+		return;
+	}
+
+	pcHeading = FindHeadingBefore(pcPage->GetRoot(), pcCode->miFirstLine, NULL);
+	if ((pcHeading == NULL) || (pcHeading->miLevel < 2))
+	{
+		return;
+	}
+	szHeading.Init();
+	pcHeading->GetText(&szHeading);
+	szName = szHeading.Text();
+	while ((*szName != '\0') && !IsAsciiNameCharacter(*szName))
+	{
+		szName++;
+	}
+	uiLength = 0;
+	while (IsAsciiNameCharacter(szName[uiLength]))
+	{
+		uiLength++;
+	}
+	pszDest->Append(szName, uiLength);
+	szHeading.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last heading in pcParent's blocks, and theirs, that starts before
+// iLine; pcLast if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+CMarkdownBlock* CPageDiagrams::FindHeadingBefore(CMarkdownBlock* pcParent, int32 iLine, CMarkdownBlock* pcLast)
+{
+	CMarkdownBlock*	pcBlock;
+	size			i;
+
+	for (i = 0; i < pcParent->NumChildren(); i++)
+	{
+		pcBlock = pcParent->GetChild(i);
+		if (pcBlock->miFirstLine >= iLine)
+		{
+			break;
+		}
+		if (pcBlock->meKind == MBK_Heading)
+		{
+			pcLast = pcBlock;
+		}
+		else
+		{
+			pcLast = FindHeadingBefore(pcBlock, iLine, pcLast);
+		}
+	}
+	return pcLast;
 }
 
 

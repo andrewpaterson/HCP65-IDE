@@ -488,8 +488,8 @@ paragraphs, lists, tables, code, quotes, admonitions, collapsibles, pictures, ru
 each with its source lines, and its runs and links ([`CMarkdownDocument`]).  A mermaid fence that is a flowchart is
 read too ([`CMermaidFlowchart`]): its nodes, labels and edges; one that is a class diagram is read as strict Mermaid
 ([`CMermaidClassDiagram`], DiagramPlan.txt F1): its classes, their annotations (`<<interface>>`, `<<abstract>>`)
-and members (visibility, a generic written `Ptr~CImage~` shown as `Ptr<CImage>`, a method's return type shown after
-`" : "`, `*` abstract, `$` static), and its relations (inheritance, realisation, composition, aggregation,
+and members (visibility, a generic written `Ptr~CImage~` shown as `Ptr<CImage>`, a method's return type shown
+before its name as C++ declares it, `bool AddSprite(...)`, `*` abstract, `$` static and underlined when drawn), and its relations (inheritance, realisation, composition, aggregation,
 association, dependency and plain links, with labels).  What strict Mermaid leaves out (notes, namespaces,
 cardinality, other annotations, a class's label or generic, styles) is an error at its line, not ignored.  The parser is IndexLib's (my decision, 2026-12-06),
 beside the site's other Markdown code ([`CDocsSite`], [`CReferenceResolver`]), and TestIndexLib parses every page of
@@ -501,7 +501,10 @@ The website's diagrams are drawn from the same parse: [`CPageDiagrams`] (`hcp65i
 flowchart and class diagram a SupportLib [`CDiagram`], lays it out to the site's column and writes it as an SVG named
 by a hash of the block's text with its blanks made single spaces ([`CPageDiagrams::GetName`]), which the site's
 `tools/diagrams.py` computes from the fence alone.  A class diagram ([`CPageDiagrams::MakeClassDiagram`]) is a class
-box a class, its fields then its methods, the first class with members the centre; a line to a base runs from the
+box a class, its fields then its methods.  Its highlighted box is its subject's ([`CPageDiagrams::FindCentre`]): in
+a class description, the class whose section it is in ([`CPageDiagrams::FindSubject`]: the last `##` or `###`
+heading before it, `[`Class`]` or `[`Class::Member`]`), else the class with the most lines, ties going to the first
+with members (DiagramPlan.txt question 8).  A line to a base runs from the
 base, so bases are laid out above, and the diagram is never turned; a label that is a name is in the code font.  Its
 title is the block's `accTitle:` line (Mermaid's accessible title, which both readers read), else the heading it is
 under.  A mermaid block it can't read fails the site's build at its fence's line, a class diagram's at the line

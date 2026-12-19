@@ -2,6 +2,7 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "IndexLib/PageDiagrams.h"
+#include "IndexLib/MarkdownParser.h"
 #include "TestLib/Assert.h"
 
 
@@ -251,8 +252,8 @@ static bool ReadTestClassDiagram(CMermaidClassDiagram* pcClasses, const char* sz
 //
 // A class diagram as Mermaid has it: classes declared or named by a
 // relation, members in braces or after a colon, their visibility, a
-// generic's ~ shown as < and >, a method's return type after " : ", * and
-// $ at the end, annotations in and out of braces; each relation's ends,
+// generic's ~ shown as < and >, a method's return type before its name, *
+// and $ at the end, annotations in and out of braces; each relation's ends,
 // line and label; the direction, the title and comments.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -273,10 +274,10 @@ void TestPageDiagramsClassReader(void)
 		"class CBlockMap\n"
 		"class CSpriteMap\n"
 		"  f masSprites | #CArraySprite masSprites\n"
-		"  m AddSprite | +AddSprite(Ptr<CImageCel> pCel, int32 x, int32 y) : bool\n"
+		"  m AddSprite | +bool AddSprite(Ptr<CImageCel> pCel, int32 x, int32 y)\n"
 		"  f mpViewport | #Ptr<CImage> mpViewport\n"
 		"  ma Draw | +Draw()\n"
-		"  ms Count | +Count() : size\n"
+		"  ms Count | +size Count()\n"
 		"  m Clear | +Clear()\n"
 		"class IDrawable <<interface>>\n"
 		"class CLabel\n"
@@ -393,7 +394,7 @@ void TestPageDiagramsClassDraw(void)
 	cClasses.Init();
 	AssertTrue(ReadTestClassDiagram(&cClasses, gszTestClassDiagram));
 	cDiagram.Init();
-	CPageDiagrams::MakeClassDiagram(&cClasses, &cDiagram);
+	CPageDiagrams::MakeClassDiagram(&cClasses, NULL, &cDiagram);
 	AssertSize(10, cDiagram.NumBoxes());
 	AssertSize(9, cDiagram.NumLines());
 	psBox = cDiagram.GetBox(cDiagram.FindBox("CSpriteMap"));
@@ -403,6 +404,9 @@ void TestPageDiagramsClassDraw(void)
 	AssertInt(DTK_Separator, psBox->asTexts.Get(4)->uiKind);
 	AssertString("+Draw()", psBox->asTexts.Get(6)->szText.Text());
 	AssertInt(DF_CodeItalic, psBox->asTexts.Get(6)->uiFont);
+	AssertString("+bool AddSprite(Ptr<CImageCel> pCel, int32 x, int32 y)", psBox->asTexts.Get(5)->szText.Text());
+	AssertFalse(psBox->asTexts.Get(6)->bUnderline);
+	AssertTrue(psBox->asTexts.Get(7)->bUnderline);
 	psBox = cDiagram.GetBox(cDiagram.FindBox("CBaseMap"));
 	AssertInt(DBS_Box, psBox->uiStyle);
 	AssertInt(DF_CodeBoldItalic, psBox->asTexts.Get(1)->uiFont);
@@ -450,6 +454,89 @@ void TestPageDiagramsClassDraw(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A class diagram is around its subject's class; with none, or one not
+// in it, around the class with the most lines, of those the first with
+// members.  The subject is the class whose section of a description
+// (Name.md beside Name.h) the diagram is in, ## [`Class`] or
+// ### [`Class::Member`]; another page has none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPageDiagramsSubject(void)
+{
+	static const char*		szPage = "# Grids\n"
+									 "\n"
+									 "```mermaid\n"
+									 "classDiagram\n"
+									 "  A -- CGrid\n"
+									 "```\n"
+									 "\n"
+									 "## [`CGrid`]\n"
+									 "\n"
+									 "- In a list:\n"
+									 "\n"
+									 "    ```mermaid\n"
+									 "    classDiagram\n"
+									 "      B -- CGrid\n"
+									 "    ```\n"
+									 "\n"
+									 "### [`CTile::Get`]\n"
+									 "\n"
+									 "```mermaid\n"
+									 "classDiagram\n"
+									 "  C -- CTile\n"
+									 "```\n";
+	CMermaidClassDiagram	cClasses;
+	CMarkdownParser			cParser;
+	CMarkdownDocument		cDocument;
+	CMarkdownBlock*			pcRoot;
+	CChars					szSubject;
+	CDiagram				cDiagram;
+
+	cClasses.Init();
+	AssertTrue(ReadTestClassDiagram(&cClasses, gszTestClassDiagram));
+	AssertSize(3, CPageDiagrams::FindCentre(&cClasses, NULL));
+	AssertSize(1, CPageDiagrams::FindCentre(&cClasses, "CBaseMap"));
+	AssertSize(3, CPageDiagrams::FindCentre(&cClasses, "CNothing"));
+	cDiagram.Init();
+	CPageDiagrams::MakeClassDiagram(&cClasses, "CBaseMap", &cDiagram);
+	AssertInt(DBS_Centre, cDiagram.GetBox(1)->uiStyle);
+	AssertInt(DBS_Box, cDiagram.GetBox(3)->uiStyle);
+	cDiagram.Kill();
+	cClasses.Kill();
+
+	cClasses.Init();
+	AssertTrue(ReadTestClassDiagram(&cClasses, "classDiagram\n  A -- B\n  class B {\n    +X()\n  }\n  C -- D\n"));
+	AssertSize(1, CPageDiagrams::FindCentre(&cClasses, NULL));
+	cClasses.Kill();
+	cClasses.Init();
+	AssertTrue(ReadTestClassDiagram(&cClasses, "classDiagram\n  A -- B\n  B -- C\n"));
+	AssertSize(1, CPageDiagrams::FindCentre(&cClasses, ""));
+	cClasses.Kill();
+
+	cDocument.Init();
+	cParser.Init(NULL, NULL);
+	cParser.Parse(szPage, "Input" _FS_ "Pages" _FS_ "Site" _FS_ "Libraries" _FS_ "Grids" _FS_ "Grid.md", &cDocument);
+	pcRoot = cDocument.GetRoot();
+	szSubject.Init();
+	CPageDiagrams::FindSubject(&cDocument, pcRoot->GetChild(1), &szSubject);
+	AssertString("", szSubject.Text());
+	CPageDiagrams::FindSubject(&cDocument, pcRoot->GetChild(3)->GetChild(0)->GetChild(1), &szSubject);
+	AssertString("CGrid", szSubject.Text());
+	CPageDiagrams::FindSubject(&cDocument, pcRoot->GetChild(5), &szSubject);
+	AssertString("CTile", szSubject.Text());
+
+	cDocument.Clear("Input" _FS_ "Pages" _FS_ "Site" _FS_ "Libraries" _FS_ "Grids" _FS_ "Notes.md");
+	cParser.Parse(szPage, "Input" _FS_ "Pages" _FS_ "Site" _FS_ "Libraries" _FS_ "Grids" _FS_ "Notes.md", &cDocument);
+	CPageDiagrams::FindSubject(&cDocument, cDocument.GetRoot()->GetChild(5), &szSubject);
+	AssertString("", szSubject.Text());
+	szSubject.Kill();
+	cParser.Kill();
+	cDocument.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPageDiagrams(void)
@@ -462,6 +549,7 @@ void TestPageDiagrams(void)
 	TestPageDiagramsClassReader();
 	TestPageDiagramsClassErrors();
 	TestPageDiagramsClassDraw();
+	TestPageDiagramsSubject();
 
 	TestStatistics();
 }

@@ -40,7 +40,8 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 //blanks made single spaces (GetName): the site's build finds a fence's picture from the fence's text alone.  A file
 //is written only when what it holds changes.  A mermaid block that isn't one it reads is an error, "<page>:<line>:1:
 //error: ...", a class diagram's at the line breaking its rules.  Its accTitle:, else the heading it is under, is the
-//SVG's title.
+//SVG's title.  A class diagram's highlighted box is its subject's: in a class description, the class whose section it
+//is in, else the class with the most lines (FindCentre).
 //Design page: Docs/ide/design/code-model.md
 class CPageDiagrams
 {
@@ -65,14 +66,18 @@ public:
 	static void	GetName(CArrayChars* paszLines, CChars* pszDest);
 	static void	MakeDiagram(CMermaidFlowchart* pcFlowchart, CDiagram* pcDest);
 	static bool	DrawFlowchart(CMermaidFlowchart* pcFlowchart, CDiagramFonts* pcFonts, const char* szTitle, CChars* pszSVG);
-	static void	MakeClassDiagram(CMermaidClassDiagram* pcClasses, CDiagram* pcDest);
-	static bool	DrawClassDiagram(CMermaidClassDiagram* pcClasses, CDiagramFonts* pcFonts, const char* szTitle, CChars* pszSVG);
+	static void	MakeClassDiagram(CMermaidClassDiagram* pcClasses, const char* szSubject, CDiagram* pcDest);
+	static bool	DrawClassDiagram(CMermaidClassDiagram* pcClasses, const char* szSubject, CDiagramFonts* pcFonts, const char* szTitle, CChars* pszSVG);
+	static size	FindCentre(CMermaidClassDiagram* pcClasses, const char* szSubject);
+	static void	FindSubject(CMarkdownDocument* pcPage, CMarkdownBlock* pcCode, CChars* pszDest);
 	static bool	LayOut(CDiagram* pcDiagram, CDiagramFonts* pcFonts, EMermaidDirection eDirection, bool bTurn);
 	static bool	WriteIfChanged(const char* szFolder, const char* szName, const char* szSVG);
 
 protected:
-	void		DrawBlocks(const char* szPage, CMarkdownBlock* pcParent, CChars* pszHeading, CChars* pszErrors);
-	void		DrawBlock(const char* szPage, CMarkdownBlock* pcCode, const char* szHeading, CChars* pszErrors);
+	void		DrawBlocks(CMarkdownDocument* pcPage, CMarkdownBlock* pcParent, CChars* pszHeading, CChars* pszErrors);
+	void		DrawBlock(CMarkdownDocument* pcPage, CMarkdownBlock* pcCode, const char* szHeading, CChars* pszErrors);
+
+	static CMarkdownBlock*	FindHeadingBefore(CMarkdownBlock* pcParent, int32 iLine, CMarkdownBlock* pcLast);
 };
 
 

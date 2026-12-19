@@ -419,7 +419,8 @@ bool CMermaidClassDiagram::ReadAnnotation(const char* szLine, int32 iLine, size 
 //
 // A member of a class: its visibility if it has one, then a field's type
 // and name, or a method's name, parameters and return type; * at its end
-// makes a method abstract, $ static.
+// makes a method abstract, $ static.  A method is shown as C++ declares
+// it, its return type before its name.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMermaidClassDiagram::ReadMember(const char* szText, int32 iLine, size uiClass)
@@ -427,6 +428,7 @@ bool CMermaidClassDiagram::ReadMember(const char* szText, int32 iLine, size uiCl
 	SMermaidMember	sMember;
 	const char*		szOpen;
 	const char*		szClose;
+	const char*		szReturn;
 	const char*		szEnd;
 	const char*		szName;
 	size			uiLength;
@@ -475,13 +477,13 @@ bool CMermaidClassDiagram::ReadMember(const char* szText, int32 iLine, size uiCl
 			return Fail(iLine, "a method is its name, its parameters in brackets, then its return type if it has one");
 		}
 		sMember.szName.Init(szName, 0, uiLength);
-		ReadGenerics(szText, szClose - szText, &sMember.szText);
-		szClose = SkipBlanks(szClose);
-		if (szClose < szEnd)
+		szReturn = SkipBlanks(szClose);
+		if (szReturn < szEnd)
 		{
-			sMember.szText.Append(" : ");
-			ReadGenerics(szClose, szEnd - szClose, &sMember.szText);
+			ReadGenerics(szReturn, szEnd - szReturn, &sMember.szText);
+			sMember.szText.Append(' ');
 		}
+		ReadGenerics(szText, szClose - szText, &sMember.szText);
 	}
 	else
 	{

@@ -40,7 +40,7 @@ enum EMermaidClassEnd
 //A field or a method of a class, as its line has it.
 struct SMermaidMember
 {
-	CChars	szText;			//As Mermaid shows it: its visibility, a generic's ~ made < and >, a method's return type after " : ".
+	CChars	szText;			//As it is drawn: its visibility, a generic's ~ made < and >, a method's return type before its name as in C++.
 	CChars	szName;			//The field's or method's name: the field's last word, the method's before its bracket.
 	char	cVisibility;	//+ - # ~, or 0.
 	bool	bMethod;		//It has brackets.
