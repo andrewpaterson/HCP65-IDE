@@ -110,9 +110,6 @@
     <ClInclude Include="ClassQuery.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="KillRecords.h">
-      <Filter>Source</Filter>
-    </ClInclude>
     <ClInclude Include="ClassRelations.h">
       <Filter>Source</Filter>
     </ClInclude>

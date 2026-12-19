@@ -22,10 +22,10 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/TextNavigation.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
+#include "BaseLib/ArrayRecords.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "SourceText.h"
 #include "WorkspaceIndex.h"
-#include "KillRecords.h"
 #include "ClassQuery.h"
 
 

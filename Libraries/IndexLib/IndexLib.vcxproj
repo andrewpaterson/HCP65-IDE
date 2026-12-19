@@ -55,7 +55,6 @@
     <ClInclude Include="MarkdownSpans.h" />
     <ClInclude Include="ReferenceResolver.h" />
     <ClInclude Include="ClassQuery.h" />
-    <ClInclude Include="KillRecords.h" />
     <ClInclude Include="ClassRelations.h" />
     <ClInclude Include="ClassPages.h" />
     <ClInclude Include="MethodCallers.h" />
