@@ -486,7 +486,7 @@ void CClassRelations::FindFunctionClasses(void)
 		{
 			continue;
 		}
-		uiName = FindMemberName(pcSymbol->mszKey.Text());
+		uiName = FindCPPMemberNameStart(pcSymbol->mszKey.Text());
 		if (uiName == 0)
 		{
 			continue;
@@ -558,7 +558,7 @@ void CClassRelations::AddOverrideLinks(int32 iFunction, int32 iClass, CArrayInt*
 	int32				iTo;
 
 	szKey = mpcIndex->GetSymbol(iFunction)->mszKey.Text();
-	uiName = FindMemberName(szKey);
+	uiName = FindCPPMemberNameStart(szKey);
 	aiFound.Init();
 	for (i = 1; i < paiAncestors->NumElements(); i++)
 	{
@@ -789,59 +789,6 @@ int64 CClassRelations::GetLineKey(uint32 uiFile, int32 iLine)
 int64 CClassRelations::GetRelationKey(int32 iFrom, int32 iTo, int iKind)
 {
 	return ((int64)iFrom << 35) | ((int64)iTo << 3) | iKind;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Where a member function's name starts in its key, after its class's
-// key and ::, the < > of templates skipped (CMap::Add(Ptr<CImage>) is 6).
-// 0 if the key has no ( or no class.
-//
-//////////////////////////////////////////////////////////////////////////
-size CClassRelations::FindMemberName(const char* szKey)
-{
-	size	uiOpen;
-	size	uiName;
-	int		iDepth;
-
-	iDepth = 0;
-	for (uiOpen = 0; szKey[uiOpen] != '\0'; uiOpen++)
-	{
-		if (szKey[uiOpen] == '<')
-		{
-			iDepth++;
-		}
-		else if (szKey[uiOpen] == '>')
-		{
-			iDepth--;
-		}
-		else if ((szKey[uiOpen] == '(') && (iDepth == 0))
-		{
-			break;
-		}
-	}
-	if (szKey[uiOpen] == '\0')
-	{
-		return 0;
-	}
-	iDepth = 0;
-	for (uiName = uiOpen; uiName >= 2; uiName--)
-	{
-		if (szKey[uiName - 1] == '>')
-		{
-			iDepth++;
-		}
-		else if (szKey[uiName - 1] == '<')
-		{
-			iDepth--;
-		}
-		else if ((iDepth == 0) && (szKey[uiName - 1] == ':') && (szKey[uiName - 2] == ':'))
-		{
-			return uiName;
-		}
-	}
-	return 0;
 }
 
 

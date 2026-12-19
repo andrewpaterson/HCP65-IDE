@@ -134,7 +134,6 @@ protected:
 	const char*		GetText(uint32 uiFile, int32 iLine, size* puiLineStart);
 	static int64	GetLineKey(uint32 uiFile, int32 iLine);
 	static int64	GetRelationKey(int32 iFrom, int32 iTo, int iKind);
-	static size		FindMemberName(const char* szKey);
 };
 
 
