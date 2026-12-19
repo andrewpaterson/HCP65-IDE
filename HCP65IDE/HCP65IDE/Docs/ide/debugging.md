@@ -312,7 +312,11 @@ X65C64Emulator program.bin [--load <address>] [--host <directory>]
 
 It loads the file at `--load`'s address (`$10000` if not given) and runs it, its files in `--host`'s
 directory (the current one if not given), and exits with `main`'s result.  The debugging arguments
-(`--debug-shm`, `--debug-tcp`, `--debug-wait`, `--exit-on-detach`) are the HCP65 emulator's.
+(`--debug-shm`, `--debug-tcp`, `--debug-wait`, `--exit-on-detach`, `--debug-watch-log`) are the HCP65 emulator's.
+
+`--debug-watch-log <file>`, in a run configuration's Arguments, has the emulator write its data breakpoints, each
+watched access that ends a run or a step, and each stop and continue to the file, a line each as they happen: for a
+data breakpoint that didn't stop when it should have.
 
 ## Attaching
 
