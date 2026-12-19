@@ -122,8 +122,9 @@ Rulings (the user, 2026-12-18)
 
 1. One step out
 ---------------
-  Ring 1 only, no levels of detail.  As IntelliJ's diagrams: a click selects a box, and F4, Control+B and the
-  context menu's Jump to Source open its declaration.  New (IntelliJ's diagrams don't re-centre): a double-click or
+  Ring 1 only, no levels of detail, in a popup opened on the class at the caret (Answered questions).  As
+  IntelliJ's diagrams: a click selects a box, and F4, Control+B and the context menu's Jump to Source open its
+  declaration (closing the popup).  New (IntelliJ's diagrams don't re-centre): a double-click or
   Enter makes the selected box the centre.  Back and forward are the navigation history's.  Each box and line of
   the model knows its symbol (hit testing, new in DiagramPlan.txt's model).
 
@@ -198,10 +199,13 @@ Rulings (the user, 2026-12-18)
   Step 0's measure looked at again after using the explorer.
 
 
-Open questions
---------------
-  Where it lives (an editor tab, the preview beside the editor, a tool window) and whether it follows the caret.
-  Which relations count: friends (calls: ruled out of ring 1, 2026-12-19, Rulings; template arguments: held or
-  used by where they are, 0a).
-  Test classes in or out (DocsPlan.txt J leaves them off the site); the scope (the open solution, or every
-  repository).
+Answered questions (the user, 2026-12-19)
+-----------------------------------------
+  Where it lives: a popup over the editor, as IntelliJ's Show Diagram Popup, gone when the user clicks away.  It
+  opens centred on the class at the caret and doesn't follow the caret after (re-centring is inside it).
+  Friends: left out; a friend declaration makes no link (calls: ruled out of ring 1, Rulings; template arguments:
+  held or used by where they are, 0a).
+  Test classes: left out, as on the site (DocsPlan.txt J); Find Usages still finds them.
+  Scope: the open solution, what the code model indexes; users only in other repositories show on the site's
+  diagrams, not in the IDE's.
+  The in diagram's centre box keeps its own side's lines after the shared ones ("also used by:", "+89 more users").
