@@ -1,5 +1,5 @@
-Status: in progress 2026-12-18 — step 0 being built (stage 2 of DiagramPlan.txt's order); 0a to 0c built
-Next: step 1 waits for 0d and 0e; DiagramPlan.txt's stages 3 to 5 go on meanwhile
+Status: in progress 2026-12-19 — step 0 being built (stage 2 of DiagramPlan.txt's order); 0a to 0c built, then measured again with the overrides and body links
+Next: step 1 waits for 0d and 0e
 Waiting on the user: 0d, the hand check (reports/Class explorer measurements/handcheck.md), and 0e, the measure
   and ring 2's budget (the numbers under 0c)
 
@@ -47,6 +47,14 @@ Rulings (the user, 2026-12-18)
       Over the five solutions (-root the repositories' folder, Release x64, 2 minutes on 12 threads): 3,858 classes
       and 20,599 links (10,864 uses, 3,700 value, 3,027 pointer, 1,768 base, 1,240 contains).  Only 7 classes are
       tests': the five solutions don't hold CommonLibraries' test suites.
+      2026-12-19, at the user's hand check of CSpriteMap: two more kinds.  overrides: a member function overriding a
+      virtual one links its class to the topmost ancestor declaring it virtual (CSpriteMap's BlitClipped and
+      SetViewport are CBaseMap's, two bases up).  body: a member function's body names it (a local's type, a cast,
+      new, sizeof, C::F's class; not its definition's parameters), so CSpriteMap.cpp's CSubImage local is a link.  A
+      member called through a field names no class (psSprite->sPosition.Init: SInt32Vec2 is SSprite's neighbour,
+      CSpriteMap's in ring 2).  The kinds by strength: strong (base, overrides, value, pointer, contains), uses, body.
+      Now 3,869 classes and 35,891 links (12,109 body, 10,888 uses, 3,717 value, 3,135 overrides, 3,029 pointer,
+      1,768 base, 1,245 contains).
   0b: A Python script reads it and gives, for every class: ring 1's size by kind and ring 2's candidates (median,
       90th percentile, the worst classes), and the hubs (the largest fan-in).
   0c: Candidate measures of importance (files naming it, distinct classes referring to it, specificity: linked to
@@ -73,6 +81,11 @@ Rulings (the user, 2026-12-18)
       Recommended for 0e: Adamic-Adar, ring 2 not reached through hubs, a budget of 5 to 8 boxes (co-change falls
       slowly from 3 to 8 and ring 2's median, not through hubs, is 30).  Co-change is only a stand-in for "useful
       to see": 0d's hand check is what decides.
+      Measured again 2026-12-19 with the overrides and body links (report.md, by strength: strong; with uses; with
+      body): ring 1 median 3, 5 and 6, 90th percentile 11, 18 and 24.  The object system's bases become hubs through
+      overrides (CConstructable 816, CBaseObject 580, CKillable 274, CEmbeddedObject 267), 65 hubs in all.  The
+      measures hardly move: Adamic-Adar is still the best but the folder control at every strength (strong
+      26.4-21.4%, with uses 27.9-22.7%, with body 26.4-22.1%; random 10.4-7.1%), so the recommendation stands.
   0d: A hand check: for about 10 classes the user knows, the ring 2 classes the user wants, against each measure.
       The sheet: reports/Class explorer measurements/handcheck.md, 12 classes, each measure's best 8.
   0e: The numbers written up here; the user chooses the measure and ring 2's budget.

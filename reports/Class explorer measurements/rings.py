@@ -9,9 +9,11 @@ Run from the folder holding the checkouts.  relations.txt is hcp65index -relatio
 line, whether a test's) and the links between them (from, to, kind, places).  Tests' classes are left out.
 
 0b, the rings: a class's ring 1 is every class linked to it either way, by any kind; its ring 2 the classes linked
-to ring 1 that aren't in it (nor the centre).  Their sizes are given over every class (median, 90th percentile, the
-largest), by every kind of link and by the structural kinds only (all but "uses"), and the hubs: the classes most
-others link to.
+to ring 1 that aren't in it (nor the centre).  The kinds by strength: strong (base, overrides, value, pointer,
+contains: what a class is and holds), uses (its member functions' declarations: its interface) and body (its member
+functions' bodies: its implementation, the weakest).  The rings' sizes are given over every class (median, 90th
+percentile, the largest) at each strength (the strong kinds; with uses; with body too), and the hubs: the classes
+most others link to.
 
 0c, the measures: each picks a centre's ring 2 classes, the best k of them, k in BUDGETS:
   fan-in       how many classes link to it (the whole graph's: the same for every centre)
@@ -44,7 +46,10 @@ BUDGETS = [3, 5, 8, 12]
 MOST_FILES = 20
 RANDOM_RUNS = 20
 SEED = 20261218
-STRUCTURAL = {'base', 'value', 'pointer', 'contains'}
+KINDS = ['base', 'overrides', 'value', 'pointer', 'contains', 'uses', 'body']
+STRONG = {'base', 'overrides', 'value', 'pointer', 'contains'}
+INTERFACE = STRONG | {'uses'}
+STRENGTHS = [('strong', STRONG), ('strong and uses', INTERFACE), ('every kind (with body)', None)]
 MEASURES = ['fan-in', 'files', 'pagerank', 'shared', 'specificity', 'adamic-adar', 'folder', 'random']
 HUB = 50                # a class this many link to is a hub (0b: ring 2 not reached through hubs)
 HANDCHECK = ['CSpriteMap', 'CImage', 'CTrueTypeFont', 'CGraphLayout', 'CRichFlowchart', 'CTextArea', 'CCPPIndex',
@@ -101,6 +106,16 @@ def rings(graph, centre, kinds=None, hubs=frozenset()):
     second -= first
     second.discard(centre)
     return first, second
+
+
+def strength(graph, centre, other):
+    """How strongly centre and other are linked, either way: 'strong', 'uses' or 'body' (None if not)."""
+    kinds = set(graph.out.get(centre, {}).get(other, {})) | set(graph.into.get(centre, {}).get(other, {}))
+    if kinds & STRONG:
+        return 'strong'
+    if 'uses' in kinds:
+        return 'uses'
+    return 'body' if kinds else None
 
 
 def percentile(values, fraction):
@@ -254,7 +269,7 @@ def kind_report(graph):
     """Ring 1's size by kind, both ways: the median and 90th percentile over the classes having any."""
     lines = ['### Ring 1 by kind', '', '| kind | classes having one | median | 90th percentile | largest |',
              '|---|---|---|---|---|']
-    for kind in ['base', 'value', 'pointer', 'contains', 'uses']:
+    for kind in KINDS:
         sizes = []
         for centre in graph.files:
             size = len(graph.neighbours(centre, {kind}))
@@ -286,8 +301,10 @@ def measure_report(results, centres, title):
 
 def handcheck_sheet(graph, globals_):
     lines = ['# Class explorer: the hand check (ClassExplorerPlan.txt 0d)', '',
-             f'For each class: its ring 1, then each measure\'s best {HANDCHECK_BUDGET} of its ring 2.  Mark the ring 2 '
-             'classes you would want to see around it.', '']
+             f'For each class: its ring 1 by every kind of link, by its strongest link (strong: base, overrides, value, '
+             'pointer, contains; uses: its member functions\' declarations; body: its member functions\' bodies only), '
+             f'then each measure\'s best {HANDCHECK_BUDGET} of its ring 2.  Mark the ring 2 classes you would want to see '
+             'around it.', '']
     for centre in HANDCHECK:
         if centre not in graph.files:
             lines += [f'## {centre}', '', '(not one of the classes)', '']
@@ -295,8 +312,11 @@ def handcheck_sheet(graph, globals_):
         first, second = rings(graph, centre)
         second = {name for name in second if graph.files[name] != graph.files[centre]}
         scores = measure_scores(graph, centre, first, second, globals_)
-        lines += [f'## {centre}', '', f'`{graph.files[centre]}`; ring 1 ({len(first)}): ' + ', '.join(sorted(first)),
-                  '', f'Ring 2: {len(second)} classes.', '']
+        lines += [f'## {centre}', '', f'`{graph.files[centre]}`; ring 1 ({len(first)}):', '']
+        for level in ('strong', 'uses', 'body'):
+            named = sorted(name for name in first if strength(graph, centre, name) == level)
+            lines.append(f'- {level} ({len(named)}): ' + (', '.join(named) if named else '(none)'))
+        lines += ['', f'Ring 2: {len(second)} classes.', '']
         for measure in MEASURES[:-1]:
             lines.append(f'- {measure}: ' + ', '.join(pick(scores[measure], HANDCHECK_BUDGET)))
         lines.append('')
@@ -317,19 +337,18 @@ def main(arguments):
     lines = ['# Class explorer measurements (ClassExplorerPlan.txt 0b, 0c)', '',
              f'{len(graph.files)} classes, {links} linked pairs (tests\' left out); {len(commits)} commits of at most '
              f'{MOST_FILES} files.', '', '## 0b: the rings', '']
-    lines += ring_report(graph, None, 'Every kind of link')
-    lines += ring_report(graph, STRUCTURAL, 'Structural links only (no "uses")')
     hubs = frozenset(name for name in graph.files if len(graph.into.get(name, {})) >= HUB)
-    lines += ring_report(graph, None, f'Every kind, ring 2 not reached through the {len(hubs)} hubs ({HUB} or more '
-                         'classes link to each)', hubs)
-    lines += ring_report(graph, STRUCTURAL, 'Structural only, not through hubs', hubs)
+    for title, kinds in STRENGTHS:
+        lines += ring_report(graph, kinds, f'Links: {title}')
+    for title, kinds in STRENGTHS:
+        lines += ring_report(graph, kinds, f'Links: {title}; ring 2 not reached through the {len(hubs)} hubs ({HUB} or '
+                             'more classes link to each)', hubs)
     lines += kind_report(graph)
     lines += hub_report(graph)
     lines += ['## 0c: the measures, by the share of their picks that changed in a commit with the centre', '']
-    results, centres = score_measures(graph, commits_by_class, globals_)
-    lines += measure_report(results, centres, 'Rings by every kind of link')
-    results, centres = score_measures(graph, commits_by_class, globals_, STRUCTURAL)
-    lines += measure_report(results, centres, 'Rings by structural links only')
+    for title, kinds in STRENGTHS:
+        results, centres = score_measures(graph, commits_by_class, globals_, kinds)
+        lines += measure_report(results, centres, f'Rings by links: {title}')
     results, centres = score_measures(graph, commits_by_class, globals_, None, True)
     lines += measure_report(results, centres, 'Every kind, ring 2 outside the centre\'s folder only (folder is '
                             'then the order of the names)')

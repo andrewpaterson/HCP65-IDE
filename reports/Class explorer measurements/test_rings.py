@@ -7,7 +7,8 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rings  # noqa: E402
 
-# A map holding images and cels; the cel and the font use the image; a hub (CChars) every one uses; a test's class.
+# A map holding images and cels; the cel and the font use the image; a hub (CChars) every one uses; a test's class;
+# the map's body names a glyph, and the font overrides the map's virtuals.
 RELATIONS = """class\tCMap\tLib/Map.h\t10\t0
 class\tCImage\tLib/Image.h\t5\t0
 class\tCCel\tLib/Cel.h\t5\t0
@@ -24,6 +25,8 @@ link\tCMap\tCChars\tvalue\t1
 link\tCFont\tCChars\tvalue\t1
 link\tCGlyph\tCChars\tvalue\t1
 link\tCTestMap\tCMap\tvalue\t1
+link\tCMap\tCGlyph\tbody\t1
+link\tCFont\tCMap\toverrides\t1
 """.splitlines(True)
 
 
@@ -37,28 +40,45 @@ class TestRings(unittest.TestCase):
 
     def test_rings(self):
         first, second = rings.rings(self.graph, 'CMap')
-        self.assertEqual({'CImage', 'CCel', 'CChars'}, first)
-        self.assertEqual({'CFont', 'CGlyph'}, second)
+        self.assertEqual({'CImage', 'CCel', 'CChars', 'CGlyph', 'CFont'}, first)
+        self.assertEqual(set(), second)
 
-    def test_structural_rings(self):
-        first, second = rings.rings(self.graph, 'CMap', rings.STRUCTURAL)
-        self.assertEqual({'CImage', 'CCel', 'CChars'}, first)
-        self.assertEqual({'CFont', 'CGlyph'}, second)     # CFont through CChars, not through its uses of CImage
+    def test_strong_rings(self):
+        first, second = rings.rings(self.graph, 'CMap', rings.STRONG)
+        self.assertEqual({'CImage', 'CCel', 'CChars', 'CFont'}, first)   # overrides is strong
+        self.assertEqual({'CGlyph'}, second)              # through CChars or CFont, not the body link
         first, second = rings.rings(self.graph, 'CMap', {'value'})
         self.assertEqual({'CImage', 'CChars'}, first)
 
+    def test_interface_rings(self):
+        first, second = rings.rings(self.graph, 'CImage', rings.INTERFACE)
+        self.assertEqual({'CMap', 'CCel', 'CFont'}, first)
+        first, second = rings.rings(self.graph, 'CImage', rings.STRONG)
+        self.assertEqual({'CMap', 'CCel'}, first)         # CFont only uses it
+
+    def test_strength(self):
+        self.assertEqual('strong', rings.strength(self.graph, 'CMap', 'CImage'))
+        self.assertEqual('strong', rings.strength(self.graph, 'CMap', 'CFont'))     # the font's link, the other way
+        self.assertEqual('uses', rings.strength(self.graph, 'CImage', 'CFont'))
+        self.assertEqual('body', rings.strength(self.graph, 'CMap', 'CGlyph'))
+        self.assertIsNone(rings.strength(self.graph, 'CCel', 'CGlyph'))
+
     def test_not_through_hubs(self):
-        first, second = rings.rings(self.graph, 'CMap', hubs=frozenset({'CChars'}))
-        self.assertEqual({'CFont'}, second)               # only through CImage
+        first, second = rings.rings(self.graph, 'CImage', rings.STRONG, hubs=frozenset({'CMap'}))
+        self.assertEqual({'CMap', 'CCel'}, first)
+        self.assertEqual(set(), second)                   # CChars and CFont only through CMap
+        first, second = rings.rings(self.graph, 'CImage', rings.STRONG)
+        self.assertEqual({'CChars', 'CFont'}, second)     # not CGlyph: only CMap's body names it
 
     def test_measures(self):
-        first, second = rings.rings(self.graph, 'CMap')
-        globals_ = {'files': {'CFont': 7, 'CGlyph': 2}, 'pagerank': rings.pagerank(self.graph)}
-        scores = rings.measure_scores(self.graph, 'CMap', first, second, globals_)
-        self.assertEqual({'CFont': 2, 'CGlyph': 1}, scores['shared'])         # CImage and CChars; CChars
-        self.assertEqual({'CFont': 0, 'CGlyph': 0}, scores['folder'])
+        first, second = rings.rings(self.graph, 'CCel', rings.INTERFACE)
+        self.assertEqual({'CChars', 'CFont'}, second)
+        globals_ = {'files': {'CFont': 7, 'CChars': 2}, 'pagerank': rings.pagerank(self.graph)}
+        scores = rings.measure_scores(self.graph, 'CCel', first, second, globals_)
+        self.assertEqual({'CFont': 2, 'CChars': 1}, scores['shared'])         # CMap and CImage; CMap
+        self.assertEqual({'CFont': 0, 'CChars': 0}, scores['folder'])
         self.assertEqual(['CFont'], rings.pick(scores['files'], 1))
-        self.assertGreater(scores['adamic-adar']['CFont'], scores['adamic-adar']['CGlyph'])
+        self.assertGreater(scores['adamic-adar']['CFont'], scores['adamic-adar']['CChars'])
         self.assertAlmostEqual(1.0, sum(rings.pagerank(self.graph).values()))
 
     def test_pick_ties_by_name(self):

@@ -1,171 +1,219 @@
 # Class explorer: the hand check (ClassExplorerPlan.txt 0d)
 
-For each class: its ring 1, then each measure's best 8 of its ring 2.  Mark the ring 2 classes you would want to see around it.
+For each class: its ring 1 by every kind of link, by its strongest link (strong: base, overrides, value, pointer, contains; uses: its member functions' declarations; body: its member functions' bodies only), then each measure's best 8 of its ring 2.  Mark the ring 2 classes you would want to see around it.
 
 ## CSpriteMap
 
-`CommonLibraries/Libraries/SupportLib/SpriteMap.h`; ring 1 (18): CArray, CArrayTemplate, CBlockMap, CCircuitCanvasDraw, CCircuitPainter, CHashMapTemplate, CImage, CImageBlitter, CImageCel, CImageCelBlitterCache, CInt32Rect, CLabel, CMapFontDraw, CObjectReader, CObjectWriter, CTextAreaLayout, Ptr, SSprite
+`CommonLibraries/Libraries/SupportLib/SpriteMap.h`; ring 1 (24):
 
-Ring 2: 1052 classes.
+- strong (19): CArray, CArrayTemplate, CBaseMap, CBaseObject, CBlockMap, CCircuitCanvasDraw, CCircuitPainter, CConstructable, CEmbeddedObject, CHashMapTemplate, CImage, CImageBlitter, CImageCel, CImageCelBlitterCache, CLabel, CMapFontDraw, CTextAreaLayout, Ptr, SSprite
+- uses (3): CInt32Rect, CObjectReader, CObjectWriter
+- body (2): CComponentView, CSubImage
 
-- fan-in: CChars, CArrayTemplatePtr, CObject, CArrayInt, SInt32Vec2, CWindow, CIDEContent, CCPPSyntaxTree
-- files: CChars, SInt32Vec2, CWindow, CArrayInt, CObject, CIDEContent, CComponent, CCPPSyntaxTree
-- pagerank: CChars, CMallocator, CArrayTemplatePrimitive, CArrayTemplatePtr, CArrayTemplateBase, CFileReader, CFileWriter, CArrayBlock
-- shared: CGeometryMap, CTileLayerCel, CCircuitGrid, CComponentSpriteCache, CTileMap, CCanvas, CFont, CImageDivider
-- specificity: CImageBlitterFormat, SImageChangingDesc, SSmartSource, CImageCelGroup, CCircuitGrid, CImageCelSourceRectangles, CBaseMap, CComponentSpritePage
-- adamic-adar: SInt32Vec2, CGeometryMap, CTileLayerCel, CTileMap, CComponentSpriteCache, CCircuitGrid, CMaps, CCanvas
-- folder: CAnimationPlayer, CBaseFontDraw, CBaseImageRowBlitter, CBaseMap, CBone, CCamera, CColourFormatHelper, CConnection
+Ring 2: 1408 classes.
+
+- fan-in: CChars, CArrayChars, CArrayTemplatePtr, CKillable, CArrayInt, SInt32Vec2, CObject, CWindow
+- files: CChars, CArrayChars, SInt32Vec2, CWindow, CArrayInt, SFloat32Vec3, CObject, CIDEContent
+- pagerank: CChars, CMallocator, CArrayTemplatePrimitive, CArrayBlock, CArrayTemplatePtr, CKillable, CFileReader, CFileWriter
+- shared: CGeometryMap, CTileLayerCel, CGlyph, CCircuitGrid, CComponentSpriteCache, CLogicimWindowContent, CMaps, CTileMap
+- specificity: CImageBlitterFormat, SComponentViewType, SImageChangingDesc, _CForceVirtualSuper1, _CForceVirtualSuper2, CImageCelGroup, CImageChannelRename, CImageHeightToBumpUVs
+- adamic-adar: SInt32Vec2, CGeometryMap, CTileLayerCel, CGlyph, CTileMap, CMaps, CComponentSpriteCache, CCircuitGrid
+- folder: CAnimationPlayer, CBaseFontDraw, CBaseImageRowBlitter, CBaseImageRowSizingBlitter, CBone, CBox, CCamera, CCapsule
 
 ## CImage
 
-`CommonLibraries/Libraries/SupportLib/Image.h`; ring 1 (105): CArrayInt, CArraySize, CArrayTemplate, CBaseMap, CBoardSceneDraw, CButtonImages, CCanvas, CChannel, CChannels, CChars, CCircuitCanvasDraw, CCircuitGrid, CCircuitPainter, CColourFormatHelper, CComponentSpriteCache, CComponentSpritePage, CEmulatorScreenDraw, CFont, CGeometryMap, CGlyph, CGlyphRasteriser, CIDEIcons, CIDEScript, CImageAccessor, CImageAccessorByte, CImageAccessorCreator, CImageBlitter, CImageBlitterContext, CImageCel, CImageCelBlitterCache, CImageCelGroup, CImageCelMask, CImageCelMaskTransparent, CImageCelSource, CImageCelSourceBorders, CImageCelSourceGrid, CImageCelSourceRectangles, CImageCelSourceSingle, CImageCelSourceSubImages, CImageCelTransparent, CImageCelsSource, CImageChannelAdd, CImageChannelRename, CImageChannelsSource, CImageColourConverter, CImageCombiner, CImageCopier, CImageDivider, CImageDraw, CImageFiller, CImageGreyToRGB, CImageHeightToBumpUVs, CImageHeightToNormals, CImageModifier, CImageModifierDrawBox, CImageModifierStack, CImageR3G3B2A, CImageRGBToGrey, CImageRecolour, CImageResampleChannel, CImageResampler, CImageSource, CImageSourceMemory, CJewelImageGenerator, CMaps, CMaterialImage, CMeshBake, CNativeCanvas, CObject, CObjectReader, CPixelOpacityChannel, CPixelOpacityMask, CPixelOpacityMaskTransparentColour, CPixelOpacityTransparentColour, CSceneCanvasDraw, CSceneFileLoad, CSceneFileSave, CScrollBarImages, CSpriteMap, CTileGridImageSource, CTileLayer, CTileLayerBoolean, CTileLayerCel, CTileMap, CTileMapGenerator, CTrueTypeFontFactory, CTrueTypeGlyphRasteriser, CTrueTypeRasteriser, CVulkanCanvas, CVulkanCanvasPainter, CVulkanRefWindow, CWinGDICanvas, CWinHCP65Canvas, CWinHCP65WindowFactory, CWinRefCanvas, CWinRefWindow, CWinRefWindowFactory, CX11Canvas, Ptr, SChannel, SImageChangingDesc, SSizeVec2, SSmartSource, SUInt32Vec2, SWinRefDrawnSource
+`CommonLibraries/Libraries/SupportLib/Image.h`; ring 1 (127):
 
-Ring 2: 1775 classes.
+- strong (46): CBaseObject, CBoardSceneDraw, CCanvas, CChannels, CCircuitCanvasDraw, CCircuitGrid, CComponentSpriteCache, CComponentSpritePage, CConstructable, CEmbeddedObject, CEmulatorScreenDraw, CFont, CGeometryMap, CImageAccessor, CImageAccessorCreator, CImageBlitter, CImageCel, CImageCelBlitterCache, CImageCelMask, CImageCelsSource, CImageCombiner, CImageCopier, CImageDivider, CImageDraw, CImageFiller, CImageModifierStack, CImageSource, CKillable, CMaps, CMaterialImage, CMeshBake, CObject, CSceneCanvasDraw, CSceneFileLoad, CSceneFileSave, CSpriteMap, CTileGridImageSource, CTileLayerCel, CVulkanCanvasPainter, CWinHCP65Canvas, CWinHCP65WindowFactory, CWinRefCanvas, Ptr, SImageChangingDesc, SUInt32Vec2, SWinRefDrawnSource
+- uses (63): CArrayInt, CArraySize, CArrayTemplate, CBaseMap, CButtonImages, CChannel, CChars, CCircuitPainter, CColourFormatHelper, CGlyph, CGlyphRasteriser, CIDEIcons, CIDEScript, CImageAccessorByte, CImageBlitterContext, CImageCelGroup, CImageCelMaskTransparent, CImageCelSource, CImageCelSourceBorders, CImageCelSourceGrid, CImageCelSourceRectangles, CImageCelSourceSingle, CImageCelSourceSubImages, CImageCelTransparent, CImageChannelAdd, CImageChannelRename, CImageChannelsSource, CImageColourConverter, CImageGreyToRGB, CImageHeightToBumpUVs, CImageHeightToNormals, CImageModifier, CImageModifierDrawBox, CImageR3G3B2A, CImageRGBToGrey, CImageRecolour, CImageResampleChannel, CImageResampler, CImageSourceMemory, CJewelImageGenerator, CNativeCanvas, CObjectReader, CPixelOpacityChannel, CPixelOpacityMask, CPixelOpacityMaskTransparentColour, CPixelOpacityTransparentColour, CScrollBarImages, CTileLayer, CTileLayerBoolean, CTileMap, CTileMapGenerator, CTrueTypeFontFactory, CTrueTypeGlyphRasteriser, CTrueTypeRasteriser, CVulkanCanvas, CVulkanRefWindow, CWinGDICanvas, CWinRefWindow, CWinRefWindowFactory, CX11Canvas, SChannel, SSizeVec2, SSmartSource
+- body (18): CArrayTemplatePtr, CCelCanvasDraw, CChannelsAccessor, CChannelsAccessorCreator, CFontColours, CFontFactory, CFontFamily, CLogicimWindowContent, CObjectConverterImage, CRaster65Mesh, CRichView, CRoundedBoxCanvasDraw, CRoundedCornerCanvasDraw, CSNESControllerDraw, CTextureLevels, CVulkanWinGDIWindow, CVulkanX11Window, CWindow
 
-- fan-in: CArrayTemplatePtr, CArrayChars, CObjectWriter, CCPPSyntax, SInt32Vec2, CWindow, CIDEContent, CArray
-- files: CArrayChars, CObjectWriter, SInt32Vec2, CFileUtil, CWindow, CCPPSyntax, SFloat32Vec3, CInt32Rect
-- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CArrayTemplatePtr, CArrayTemplateBase, CFileReader, CArrayBlock
-- shared: CObjectWriter, CInt32Rect, CArray, SInt32Vec2, SImageColour, CNativeWindowFactory, CWindow, CWindowTheme
-- specificity: CArrayInt2D, CChannelDebugDescriptor, CChannelPadder, CChannelRGB, CChannelRGBA, CChannelRGBX, CCopyPaste, CFileCompare
-- adamic-adar: CObjectWriter, CInt32Rect, CArray, SImageColour, SInt32Vec2, CNativeWindowFactory, CImageColour, CWindow
-- folder: CAnimationPlayer, CBaseFontDraw, CBaseImageRowBlitter, CBaseImageRowSizingBlitter, CBlockMap, CBone, CCamera, CChannelRGB
+Ring 2: 2182 classes.
+
+- fan-in: CArrayChars, CObjectWriter, SInt32Vec2, CCPPSyntax, CFileUtil, CComponent, CIDEContent, CInt32Rect
+- files: CArrayChars, CObjectWriter, SInt32Vec2, CFileUtil, CCPPSyntax, SFloat32Vec3, CInt32Rect, CIDEContent
+- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CArrayBlock, CFileReader, CArrayTemplateBase, CCPPSyntax
+- shared: CObjectWriter, CInt32Rect, CArray, SInt32Vec2, SImageColour, CWindowTheme, CCanvasDraw, CIDEContent
+- specificity: CArrayInt2D, CChannelDebugDescriptor, CChannelRGB, CChannelRGBA, CChannelRGBX, CCopyPaste, CFontCreationParameters, CImageBlitterFormat
+- adamic-adar: CObjectWriter, CInt32Rect, CArray, SInt32Vec2, SImageColour, CNativeWindow, CWindowTheme, CNativeWindowFactory
+- folder: CAnimationPlayer, CBaseFontDraw, CBaseImageRowBlitter, CBaseImageRowSizingBlitter, CBlockMap, CBone, CBox, CCamera
 
 ## CTrueTypeFont
 
-`CommonLibraries/Libraries/SupportLib/TrueTypeFont.h`; ring 1 (12): CArrayTemplate, CChars, CTrueTypeFace, CTrueTypeFontFactory, CTrueTypeOutline, CTrueTypeRasteriser, CTrueTypeVariations, SFixed, STrueTypeAxis, STrueTypeComponent, STrueTypeGlyphMetrics, STrueTypePhantoms
+`CommonLibraries/Libraries/SupportLib/TrueTypeFont.h`; ring 1 (16):
 
-Ring 2: 1352 classes.
+- strong (5): CDiagramFonts, CTrueTypeFace, CTrueTypeFontFactory, CTrueTypeRasteriser, CTrueTypeVariations
+- uses (8): CArrayTemplate, CChars, CTrueTypeOutline, SFixed, STrueTypeAxis, STrueTypeComponent, STrueTypeGlyphMetrics, STrueTypePhantoms
+- body (3): CLogicimWindowContent, CNaiveFile, STrueTypePoint
 
-- fan-in: Ptr, CArrayTemplatePtr, CObjectReader, CArrayChars, CObjectWriter, CCPPSyntax, CObject, CArrayInt
+Ring 2: 1585 classes.
+
+- fan-in: CConstructable, CBaseObject, Ptr, CArrayChars, CArrayTemplatePtr, CKillable, CEmbeddedObject, CObjectReader
 - files: Ptr, CArrayChars, CObjectReader, CObjectWriter, SInt32Vec2, CFileUtil, CWindow, CArrayInt
-- pagerank: CArrayChar, CCharsBase, CArrayTemplatePrimitive, CArrayTemplatePtr, CArrayTemplateBase, CArrayBlock, CKillable, CObject
-- shared: CImage, CFontFamily, CActiveInputChordCriteria, CAnalysis, CArrayBlockSorted, CAsm65Executable, CAsm65FrameCheck, CAsm65Image
-- specificity: CCopyPaste, CFileCompare, CFilePathBuilder, CIndexTreeHelper, CUserError, SAsmProfileReportLine, SIDEAssemblyEdit, SIDEOrderedInclude
-- adamic-adar: CImage, STrueTypePoint, CCoverageRasteriser, Ptr, CFontFamily, CObject, CArrayInt, STrueTypeItemVariationStore
-- folder: CBone, CCamera, CConnection, CConnectionAnimation, CConvexHull, CCopyPaste, CCoverageRasteriser, CFontColours
+- pagerank: CArrayChar, CCharsBase, CArrayTemplatePrimitive, CConstructable, CArrayBlock, CArrayTemplatePtr, CKillable, CArrayTemplateBase
+- shared: CImage, CBaseObject, CEmbeddedObject, CFontFamily, CUTF8, CCircuitEditor, CCircuitInstanceView, CCircuitView
+- specificity: CCopyPaste, CFileCompare, CUserError, SLogicimActionDesc, STrueTypeFontCharacter, STrueTypeItemVariationStore, STrueTypeNamedInstance, STrueTypePixelBounds
+- adamic-adar: CUTF8, CImage, CFontFamily, CBaseObject, CEmbeddedObject, Ptr, CArrayInt, SInt32Vec2
+- folder: CBone, CCamera, CColourFormatHelper, CConnection, CConnectionAnimation, CConvexHull, CCopyPaste, CCoverageRasteriser
 
 ## CGraphLayout
 
-`CommonLibraries/Libraries/SupportLib/GraphLayout.h`; ring 1 (7): CArrayInt, CArrayTemplate, CRichFlowchart, SGraphLayoutEdge, SGraphLayoutNode, SGraphLayoutSegment, SInt32Vec2
+`CommonLibraries/Libraries/SupportLib/GraphLayout.h`; ring 1 (9):
 
-Ring 2: 728 classes.
+- strong (7): CArrayInt, CArrayTemplate, CRichFlowchart, SGraphLayoutEdge, SGraphLayoutNode, SGraphLayoutSegment, SInt32Vec2
+- uses (0): (none)
+- body (2): CDiagramLayout, CSculptNodes
 
-- fan-in: CChars, Ptr, CArrayTemplatePtr, CObjectReader, CObjectWriter, CObject, CWindow, CCPPSyntaxTree
+Ring 2: 841 classes.
+
+- fan-in: CChars, CConstructable, CBaseObject, Ptr, CArrayTemplatePtr, CEmbeddedObject, CObjectReader, CObjectWriter
 - files: CChars, Ptr, CObjectReader, CObjectWriter, CWindow, CImage, CInt32Rect, CImageCel
-- pagerank: CChars, CCharsBase, CArrayTemplatePrimitive, CArrayTemplatePtr, CArrayTemplateBase, CArrayBlock, CObject, Ptr
-- shared: CGridContainer, CRichFlowchartDraw, CIDEBookmarks, CIDECompletion, CKicadSchemLogicimPlacer, CRasteriser, CTraceAutoConnector, CTreeContainer
-- specificity: CArrayInt2D, SKicadSchemKnotSums, SKicadSchemSplitterEndOrder, STraceAutoLengthOrder, CRichFlowchartDraw, CDefineArguments, CGridCell, CHeaderNameMapStack
-- adamic-adar: CGridContainer, CRichFlowchartDraw, CWindow, CCanvas, CContainer, CFontFamily, CIDEBookmarks, CIDECompletion
-- folder: CConnectionAnimation, CConvexHull, CFontColours, CFontFamily, CFontImportParameters, CGeometryMap, CGlyphListFontDraw, CImage
+- pagerank: CChars, CCharsBase, CArrayTemplatePrimitive, CConstructable, CArrayBlock, CArrayTemplatePtr, CArrayTemplateBase, CBaseObject
+- shared: CBaseObject, CGridContainer, CRichFlowchartDraw, CRichView, CWindow, CChars, CComponent, CContainer
+- specificity: CArrayInt2D, SDiagramRow, SKicadSchemSplitterEndOrder, SDiagramLine, SKicadSchemKnotSums, CDefineArguments, CLineBucket, CPositionColumn
+- adamic-adar: CBaseObject, CWindow, CGridContainer, CRichFlowchartDraw, CRichView, CChars, CContainer, CDiagram
+- folder: CConnectionAnimation, CConvexHull, CDiagram, CDiagramFonts, CFontColours, CFontFamily, CFontImportParameters, CGeometryMap
 
 ## CRichFlowchart
 
-`CommonLibraries/Libraries/WindowLib/RichFlowchart.h`; ring 1 (13): CArrayInt, CCanvas, CContainer, CFontFamily, CGraphLayout, CGridContainer, CObjectReader, CObjectWriter, CRichFlowchartDraw, CWindow, CWindowTheme, Ptr, SInt32Vec2
+`CommonLibraries/Libraries/WindowLib/RichFlowchart.h`; ring 1 (22):
 
-Ring 2: 768 classes.
+- strong (12): CArrayInt, CBaseObject, CCanvas, CComponent, CConstructable, CContainer, CEmbeddedObject, CFontFamily, CGraphLayout, CRichFlowchartDraw, CWindowTheme, Ptr
+- uses (5): CGridContainer, CObjectReader, CObjectWriter, CWindow, SInt32Vec2
+- body (5): CArrayTemplate, CChars, CRichView, CTextArea, SRichFlowchartBox
 
-- fan-in: CChars, CArrayTemplate, CObject, CIDEContent, CArray, CImage, CIDEFeature, CComponent
-- files: CChars, CArrayTemplate, CImage, CInt32Rect, CImageCel, CObject, CIDEContent, CComponent
-- pagerank: CChars, CArrayTemplate, CCharsBase, CArrayTemplatePrimitive, CFileReader, CFileWriter, CPointer, CObject
-- shared: CCodeEditor, CComponent, CDiffView, CRichView, CTable, CTreeTable, CChooserPopup, CHCP65EmulatorApp
-- specificity: CArrayInt2D, CGridCell, SFontFamilySize, SGraphLayoutNode, SGraphLayoutSegment, SKicadSchemSplitterEndOrder, STraceAutoLengthOrder, CButtonBar
-- adamic-adar: CCodeEditor, CComponent, CDiffView, CRichView, CTable, CTreeTable, CArrayTemplate, CTextArea
+Ring 2: 2131 classes.
+
+- fan-in: CArrayChars, CArrayTemplatePtr, CKillable, CCPPSyntax, CObject, CImageCel, CFileUtil, CIDEContent
+- files: CArrayChars, CFileUtil, CCPPSyntax, CImage, SFloat32Vec3, CInt32Rect, CImageCel, CObject
+- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CArrayBlock, CArrayTemplatePtr, CKillable, CFileReader
+- shared: CCodeEditor, CDiffView, CIDEEditorTab, CLogicimWindowContent, CTreeContainer, CIDEBuildPane, CIDEClaudePane, CIDEDebugView
+- specificity: CArrayInt2D, CCopyPaste, CUserError, SFontFamilySize, SGraphLayoutEdge, SGraphLayoutNode, SGraphLayoutSegment, SKicadSchemSplitterEndOrder
+- adamic-adar: CCodeEditor, CDiffView, CIDEEditorTab, CTreeContainer, CLogicimWindowContent, CIDEClaudePane, CIDEFindBar, CIDEBuildPane
 - folder: CAutoHideFlyout, CAutoHideStrip, CAutoHideTab, CBandsCanvasDraw, CBarContainer, CBorderLayoutHelper, CButton, CButtonBar
 
 ## CTextArea
 
-`CommonLibraries/Libraries/WindowLib/TextArea.h`; ring 1 (70): CArrayChars, CArrayTemplate, CCanvas, CChars, CCodeEditor, CCodePreview, CComponentEvent, CComponentValueEvent, CFindInFilesSearcher, CFont, CFontColours, CFontFamily, CGeometryMap, CIDEBreakpoints, CIDEBuildPane, CIDECaretUsages, CIDEClaudePane, CIDECompletion, CIDEDebugView, CIDEDocuments, CIDEEdit, CIDEEditorTab, CIDEFileEdits, CIDEFindInFiles, CIDEMarkdownPreview, CIDEMessageOutput, CIDENavigator, CIDENewProjectDialog, CIDEOutputMenu, CIDEScript, CIDEStickyLines, CIDETextEdits, CIDETodo, CInfoPopup, CInt32Rect, CLineZone, CMaps, CObjectReader, CObjectWriter, CPasteHistoryDialog, CRevealingUndo, CRevealingUndoHost, CRichView, CTextAreaBands, CTextAreaLayout, CTextAreaOccurrences, CTextAreaShapes, CTextBackgrounds, CTextDocument, CTextDocumentListener, CTextDoubleClickPresser, CTextEditing, CTextEditingInput, CTextEditingView, CTextEnterPresser, CTextLinkPresser, CTextSelectionRanges, CTextUndoPresser, CWindow, CWindowTheme, Ptr, SInt32Vec2, SRichViewArea, STextAreaBackground, STextLayoutGap, STextOccurrenceRange, STextRange, STextStyle, STextStyleOverride, STextUndoChange
+`CommonLibraries/Libraries/WindowLib/TextArea.h`; ring 1 (109):
 
-Ring 2: 1771 classes.
+- strong (41): CArrayTemplate, CBaseObject, CCanvas, CCodeEditor, CComponent, CComponentEvent, CComponentValueEvent, CConstructable, CEmbeddedObject, CGeometryMap, CIDEBuildPane, CIDEClaudePane, CIDEDebugView, CIDEEditorTab, CIDEMarkdownPreview, CIDENewProjectDialog, CIDEOutputMenu, CIDEStickyLines, CInfoPopup, CLineZone, CMaps, CPasteHistoryDialog, CRevealingUndo, CRevealingUndoHost, CTextAreaBands, CTextAreaLayout, CTextAreaOccurrences, CTextAreaShapes, CTextBackgrounds, CTextDocument, CTextDoubleClickPresser, CTextEditing, CTextEditingInput, CTextEditingView, CTextEnterPresser, CTextLinkPresser, CTextUndoPresser, Ptr, SRichViewArea, STextRange, STextUndoChange
+- uses (33): CArrayChars, CChars, CCodePreview, CFindInFilesSearcher, CFont, CFontColours, CFontFamily, CIDEBreakpoints, CIDECaretUsages, CIDECompletion, CIDEDocuments, CIDEEdit, CIDEFileEdits, CIDEFindInFiles, CIDEMessageOutput, CIDENavigator, CIDEScript, CIDETextEdits, CIDETodo, CInt32Rect, CObjectReader, CObjectWriter, CRichView, CTextDocumentListener, CTextSelectionRanges, CWindow, CWindowTheme, SInt32Vec2, STextAreaBackground, STextLayoutGap, STextOccurrenceRange, STextStyle, STextStyleOverride
+- body (35): CDiffView, CIDEAskClaude, CIDEChangeSignature, CIDEContextActions, CIDEConvertMacro, CIDEDebugWindows, CIDEDuplicates, CIDEExtractMethod, CIDEFileLines, CIDEFileRename, CIDEFileTemplatesPage, CIDEFind, CIDEFindBar, CIDEFindWindow, CIDEFindingFixes, CIDEGitStatus, CIDEIntroduceTypedef, CIDEIntroduceVariable, CIDELightTyper, CIDELinkInfo, CIDEMarks, CIDENavigationHistory, CIDEParameterInfo, CIDEQuickDocumentation, CIDEReformat, CIDERename, CIDESafeDelete, CIDESettings, CIDESignatures, CIDETemplateInterface, CIDETemplateParameter, CMapsCanvasDraw, CRichFlowchart, STextBox, STextLayoutLine
 
-- fan-in: CArrayTemplatePtr, CCPPSyntax, CObject, CArrayInt, CIDEContent, CArray, CMarkupTag, CCPPSyntaxTree
+Ring 2: 2117 classes.
+
+- fan-in: CArrayTemplatePtr, CKillable, CArrayInt, CCPPSyntax, CObject, CImageCel, CFileUtil, CIDEContent
 - files: CFileUtil, CArrayInt, CCPPSyntax, CImage, SFloat32Vec3, CImageCel, CObject, CIDEContent
-- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CArrayTemplatePtr, CArrayTemplateBase, CFileReader, CFileWriter
-- shared: CIDEContent, CComponent, CScrollPane, CIDEFeature, CTextField, CGridContainer, CObject, CLabel
-- specificity: CBuildCard, CCharsHelper, CCopyPaste, CFileCompare, CFilePathBuilder, CFileUtil, CIndexTreeHelper, CJewelTheme
-- adamic-adar: CIDEContent, CIDEFeature, CComponent, CScrollPane, CTextField, CObject, CGridContainer, CMenuContainer
+- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CArrayBlock, CArrayTemplatePtr, CKillable, CFileReader
+- shared: CIDEContent, CIDEFeature, CImageCel, CCommandSet, CMenuContainer, CTextField, CLabel, CScrollPane
+- specificity: CCopyPaste, CUserError, SCodeEditorChangeBar, SCodeEditorGlyph, SDiffViewColours, SDiffViewScrolls, SFontFamilySize, SIDEAssemblyEdit
+- adamic-adar: CIDEContent, CIDEFeature, CImageCel, CCommandSet, CMenuContainer, CTextField, SIDELocation, CLabel
 - folder: CAutoHideFlyout, CAutoHideStrip, CAutoHideTab, CBandsCanvasDraw, CBarContainer, CBorderLayoutHelper, CButton, CButtonBar
 
 ## CCPPIndex
 
-`CommonLibraries/Libraries/CppCompilerLib/CPPIndex.h`; ring 1 (72): CAnalysis, CArrayInt, CArrayTemplate, CArrayTemplatePtr, CBaseKnowsDerived, CBodyInspection, CCPPIndexBodies, CCPPIndexSymbol, CCPPIndexUnit, CCPPIndexUnitChecks, CCPPIndexedFiles, CCPPSemanticPass, CCPPSymbol, CCPPSymbolKey, CCPPSyntax, CCPPSyntaxDeclarator, CCPPSyntaxLinkageSpecification, CCPPSyntaxTree, CCPPTokeniser, CCallOutcomes, CChars, CClassFields, CClassQuery, CClassRelations, CConstantParameter, CDataClump, CDeadCluster, CDeadOption, CFacilityCopy, CHashMapLongTemplate, CHashSetString, CHelperBypassed, CHiddenArgumentMember, CInconsistentDeclarationParameterName, CLifecycleInspection, CLockConsistency, CLongParameterList, CLookupDowncast, CNameVariantPair, CNearDuplicates, COptionalCollaborator, CSingleImplementation, CSourceFile, CSourceLines, CStaleCommentName, CSymbolInspection, CSymbolTable, CTemplateOneInstantiation, CThreadModel, CUnguardedParameter, CUnusedEnumerator, CUnusedField, CUnusedFunction, CUnusedLocal, CUnusedParameter, CUnusedResult, CUnusedStaticFunction, CValueTests, CVirtualNearMiss, CWorkspaceIndex, SCPPIndexBaseLink, SCPPIndexFinding, SCPPIndexLocation, SCPPIndexSuppression, SCPPIndexThreadMark, SCPPIndexToken, SCPPIndexVirtual, SCPPResolvedName, SCPPTokenSymbol, SCPPUsageContext, SMacroExpansion, SPreprocessedToken
+`CommonLibraries/Libraries/CppCompilerLib/CPPIndex.h`; ring 1 (123):
 
-Ring 2: 1561 classes.
+- strong (36): CAnalysis, CArrayTemplate, CArrayTemplatePtr, CBaseKnowsDerived, CBodyInspection, CCPPIndexBodies, CCPPIndexSymbol, CCallOutcomes, CClassQuery, CClassRelations, CConstantParameter, CDataClump, CDeadOption, CHashMapLongTemplate, CHashSetString, CHelperBypassed, CInconsistentDeclarationParameterName, CLifecycleInspection, CLookupDowncast, CNameVariantPair, CNearDuplicates, COptionalCollaborator, CStaleCommentName, CSymbolInspection, CThreadModel, CUnusedEnumerator, CUnusedField, CUnusedResult, CValueTests, CVirtualNearMiss, CWorkspaceIndex, SCPPIndexBaseLink, SCPPIndexFinding, SCPPIndexSuppression, SCPPIndexThreadMark, SCPPIndexVirtual
+- uses (36): CArrayInt, CCPPIndexUnit, CCPPIndexUnitChecks, CCPPIndexedFiles, CCPPSemanticPass, CCPPSymbol, CCPPSymbolKey, CCPPSyntax, CCPPSyntaxDeclarator, CCPPSyntaxLinkageSpecification, CCPPSyntaxTree, CCPPTokeniser, CChars, CClassFields, CDeadCluster, CFacilityCopy, CHiddenArgumentMember, CLockConsistency, CLongParameterList, CSingleImplementation, CSourceFile, CSourceLines, CSymbolTable, CTemplateOneInstantiation, CUnguardedParameter, CUnusedFunction, CUnusedLocal, CUnusedParameter, CUnusedStaticFunction, SCPPIndexLocation, SCPPIndexToken, SCPPResolvedName, SCPPTokenSymbol, SCPPUsageContext, SMacroExpansion, SPreprocessedToken
+- body (51): CArrayInt64, CCPPBodyBlocksFinder, CCPPIndexContainerChildren, CCPPIndexHierarchyChildren, CCPPIndexNameChildren, CCPPIndexSuppressedChildren, CCPPIndexUsageChildren, CCPPScope, CCPPSyntaxBinaryExpression, CCPPSyntaxCallExpression, CCPPSyntaxClassSpecifier, CCPPSyntaxEnumSpecifier, CCPPSyntaxExpression, CCPPSyntaxForStatement, CCPPSyntaxFunctionDefinition, CCPPSyntaxIdExpression, CCPPSyntaxInitDeclarator, CCPPSyntaxMemberExpression, CCPPSyntaxMemberInitializer, CCPPSyntaxName, CCPPSyntaxParenthesisedExpression, CCPPSyntaxSimpleDeclaration, CCPPSyntaxTypeParameter, CCPPSyntaxUnaryExpression, CCPPToken, CClassBodies, CCloneInconsistency, CConstantResult, CEnumFactScatter, CFeatureEnvy, CFileUtil, CForwardingFunction, CIncludeHygiene, CNearDuplicate, CNeverOverriddenVirtual, CPlanReference, CPreprocessedTokens, CRedundantDeclaration, CRepeatedExpression, CRepeatedPattern, CShadowedName, CSharedPool, CSwappedArguments, CThreadRoleInspection, CUnitInspections, CUnreachableCode, CUnusedLibraryFunction, CUnusedPrivateMember, SCPPIndexEntry, SMacroPlace, SPPComment
 
-- fan-in: CArrayChars, CObject, SInt32Vec2, CWindow, CIDEContent, CMarkupTag, SFloat32Vec3, CImage
-- files: CArrayChars, SInt32Vec2, CFileUtil, CWindow, CImage, SFloat32Vec3, CImageCel, CObject
-- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CArrayTemplateBase, CArrayBlock, CKillable, CObject
-- shared: CInspection, CMapStringInt, SCPPIndexBody, CArrayChars, CCPPParser, CCPPUnit, CIDECodeModel, CLocalFlow
-- specificity: CArrayInt2D, CByValueParameter, CClassFieldsMissing, CCopyPaste, CFieldNeverWrittenAfterInit, CFileCompare, CFilePathBuilder, CHouseCalls
-- adamic-adar: CInspection, CMapStringInt, SCPPIndexBody, CArrayChars, CLocalFlow, CUnitInspections, CCPPUnit, CIDECodeModel
+Ring 2: 1700 classes.
+
+- fan-in: CBaseObject, CArrayChars, CKillable, CEmbeddedObject, CObjectReader, SInt32Vec2, CObject, CWindow
+- files: CArrayChars, CObjectReader, SInt32Vec2, CWindow, CImage, SFloat32Vec3, CImageCel, CObject
+- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CArrayBlock, CKillable, CArrayTemplateBase, CBaseObject
+- shared: CInspection, CCPPParser, CMapStringInt, SCPPIndexBody, CCPP65IRFrontEnd, CCPPInstantiator, CArrayChars, CIDERefactorUnit
+- specificity: CArrayInt2D, CCopyPaste, CUserError, SCPPScopeUsedFunction, SCallOutcomePlace, SClassQueryField, SClassQueryMatch, SClassRelation
+- adamic-adar: CInspection, CMapStringInt, SCPPIndexBody, CCPPParser, CArrayChars, CCPP65IRFrontEnd, CTextNavigation, CCPPInstantiator
 - folder: CASCIIIndex, CCPP65Assembly, CCPP65DebugWriter, CCPP65IRCleanups, CCPP65IRFrontEnd, CCPP65TypeChecker, CCPP65Types, CCPP65UnitWorkspace
 
 ## CWorkspaceIndex
 
-`HCP65-IDE/Libraries/IndexLib/WorkspaceIndex.h`; ring 1 (47): CAnalysis, CArrayChars, CArrayTemplate, CArrayTemplatePtr, CBuildConfiguration, CBuildWorkspace, CBuildWorkspaceSolution, CCPP65UnitWorkspace, CCPPCompileOptions, CCPPIndex, CCPPIndexSymbol, CCPPIndexUnit, CCPPIndexUnitChecks, CCPPIndexedFiles, CChars, CClassQuery, CClassRelations, CConfig, CDocsSite, CHCP65Index, CHashMapString, CHashSetString, CIDECodeModel, CIncludeGraph, CIncludeHygiene, CLayerViolation, CMutex, CPPHeaderCache, CPageExamples, CParsedUnit, CProject, CReferenceResolver, CSharedMutex, CSymbolTable, CTranslationUnit, CVcxConfiguration, CWorkerThreadJobs, CWorkspaceIndexedFiles, CWrittenNames, SArrayNaturalSize, SPageReference, SSymbolTableEntry, SWorkspaceInclude, SWorkspaceIndexJob, SWorkspaceNeed, SWorkspacePage, SWorkspaceResolvers
+`HCP65-IDE/Libraries/IndexLib/WorkspaceIndex.h`; ring 1 (69):
 
-Ring 2: 1545 classes.
+- strong (26): CAnalysis, CArrayChars, CArrayTemplatePtr, CBuildWorkspace, CCPP65UnitWorkspace, CCPPIndex, CCPPIndexUnitChecks, CChars, CDocsSite, CHCP65Index, CHashMapString, CHashSetString, CIDECodeModel, CIncludeGraph, CIncludeHygiene, CLayerViolation, CMutex, CPPHeaderCache, CProject, CSharedMutex, CSymbolTable, CWorkerThreadJobs, CWorkspaceIndexedFiles, SArrayNaturalSize, SWorkspaceIndexJob, SWorkspacePage
+- uses (21): CArrayTemplate, CBuildConfiguration, CBuildWorkspaceSolution, CCPPCompileOptions, CCPPIndexSymbol, CCPPIndexUnit, CCPPIndexedFiles, CClassQuery, CClassRelations, CConfig, CPageExamples, CParsedUnit, CReferenceResolver, CTranslationUnit, CVcxConfiguration, CWrittenNames, SPageReference, SSymbolTableEntry, SWorkspaceInclude, SWorkspaceNeed, SWorkspaceResolvers
+- body (22): CArrayInt, CCPPParser, CCPPSemanticPass, CFileUtil, CHeaderFile, CHeaderIncludeCycle, CIDEEditedFiles, CIDEMarkdownPreviews, CIDENavigator, CLibrary, CPlanReference, CSourceFile, CTextFile, CVcxItem, CVcxProject, CVcxSolution, CVcxSolutionProject, CVcxSolutionProjectConfiguration, SBuildWorkspaceProject, SCPPIndexLocation, SIncludeDirective, SSolutionSettings
 
-- fan-in: CCPPSyntax, CObject, CArrayInt, SInt32Vec2, CWindow, CIDEContent, CMarkupTag, CCPPSyntaxTree
-- files: SInt32Vec2, CFileUtil, CWindow, CArrayInt, CCPPSyntax, CImage, SFloat32Vec3, CImageCel
-- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CArrayTemplateBase, CArrayBlock, CKillable, CObject
-- shared: CArrayInt, CSourceFile, CCPPUnitSchedule, SCPPIndexLocation, CCPP65Builder, CCPPIndexBodies, CCPPSemanticPass, CDataClump
-- specificity: CBuildCard, CCharsHelper, CCopyPaste, CFileCompare, CFilePathBuilder, CFileUtil, CIndexTreeHelper, CUserError
-- adamic-adar: CArrayInt, CSourceFile, SCPPIndexLocation, CCPPUnitSchedule, CCPPSemanticPass, CCPPIndexBodies, CCPPTarget, CCPP65Builder
-- folder: CMarkdownBlock, CMarkdownDocument, CMarkdownHighlighter, CMarkdownParser, CMarkdownSpans, CMermaidFlowchart, CWorkspaceFileTexts, SClassQueryField
+Ring 2: 1750 classes.
+
+- fan-in: CConstructable, CBaseObject, Ptr, CKillable, CEmbeddedObject, CObjectReader, SInt32Vec2, CCPPSyntax
+- files: Ptr, CObjectReader, SInt32Vec2, CWindow, CCPPSyntax, CImage, SFloat32Vec3, CInt32Rect
+- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CConstructable, CArrayBlock, CKillable, CArrayTemplateBase
+- shared: CBuild, CHCP65Build, CIDEBuilding, CCPP65Builder, CCPPBuild, CIDEFileRename, CIDEIncludes, CIDEScript
+- specificity: CArrayInt2D, CBuildConfigurations, CCopyPaste, CUserError, CVcxProjectReference, CVcxSolutionLines, SCPPEnumFirst, SCPPIndexBaseLink
+- adamic-adar: CHCP65Build, CBuild, CIDEIncludes, CIDEBuilding, CCPP65Builder, CMarkdownParser, CBuildOptionEdits, CCPPBuild
+- folder: CDiskFileTexts, CMarkdownBlock, CMarkdownDocument, CMarkdownHighlighter, CMarkdownParser, CMarkdownSpans, CMermaidFlowchart, CPageDiagrams
 
 ## CIDECodeModel
 
-`HCP65-IDE/HCP65IDE/HCP65IDE/IDECodeModel.h`; ring 1 (36): CAnalysis, CArrayChars, CArrayInt, CArrayTemplate, CArrayTemplatePtr, CBuildWorkspace, CCPP65UnitWorkspace, CCPPIndexSymbol, CCPPIndexUnit, CChars, CConditionVariable, CGoToItems, CIDEContent, CIDERefactorUnit, CMarkdownDocument, CMutex, CNameMatcher, CParsedUnit, CSourceFile, CWorkerThreadJobs, CWorkspaceFileTexts, CWorkspaceIndex, SCPPHighlight, SCPPIndexLocation, SCPPSyntaxRange, SIDECallRelation, SIDEEditedFile, SIDEEditsWork, SIDEFileRange, SIDELocation, SIDERenameTarget, SIDEScopeQuery, SIDEScopeSymbol, SIDETarget, SIDETypeQuestion, SPageReference
+`HCP65-IDE/HCP65IDE/HCP65IDE/IDECodeModel.h`; ring 1 (86):
 
-Ring 2: 1609 classes.
+- strong (11): CAnalysis, CArrayTemplatePtr, CConditionVariable, CIDEContent, CIDERefactorUnit, CMutex, CWorkerThreadJobs, CWorkspaceIndex, SIDEEditedFile, SIDEEditsWork, SIDETypeQuestion
+- uses (25): CArrayChars, CArrayInt, CArrayTemplate, CBuildWorkspace, CCPP65UnitWorkspace, CCPPIndexSymbol, CCPPIndexUnit, CChars, CGoToItems, CMarkdownDocument, CNameMatcher, CParsedUnit, CSourceFile, CWorkspaceFileTexts, SCPPHighlight, SCPPIndexLocation, SCPPSyntaxRange, SIDECallRelation, SIDEFileRange, SIDELocation, SIDERenameTarget, SIDEScopeQuery, SIDEScopeSymbol, SIDETarget, SPageReference
+- body (50): CCPPHighlighter, CFileUtil, CHashSetString, CIDEChangeSignature, CIDEContextActions, CIDEConvertEnum, CIDEConvertMacro, CIDEConvertMember, CIDEConvertPointer, CIDEDefinitions, CIDEDuplicateSearch, CIDEEncapsulateField, CIDEExtractClass, CIDEExtractMethod, CIDEFeature, CIDEFileEdits, CIDEFileRename, CIDEIncludes, CIDEIndexing, CIDEInlineFunction, CIDEInlineVariable, CIDEIntroduceTypedef, CIDEIntroduceVariable, CIDEMarks, CIDEMemberQualifier, CIDEMoveClass, CIDEMoveMembers, CIDEMoveNamespace, CIDENavigator, CIDERename, CIDERenameAssembly, CIDESafeDelete, CIDEScope, CIDESignatures, CIDETemplateInterface, CIDETemplateParameter, CMarkdownHighlighter, CMarkdownParser, CReferenceResolver, CTextFile, CVcxProject, SIDESiblingFunction, SIDEUsingFunction, SIncludeDirective, SMarkdownLinkTarget, SNameMatch, SPreprocessedToken, SProjectProperties, SUnitProblem, SWorkspaceIndexJob
 
-- fan-in: Ptr, CObjectReader, CObjectWriter, CCPPSyntax, CObject, SInt32Vec2, CWindow, CArray
-- files: Ptr, CObjectReader, CObjectWriter, SInt32Vec2, CFileUtil, CWindow, CCPPSyntax, CImage
-- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CArrayTemplateBase, CArrayBlock, CKillable, CObject
-- shared: CCPPIndex, CIDEMoveClass, CDataClump, CIDEInlineFunction, CIDENavigator, CIDETemplateParameter, CIncludeGraph, CCPPHighlighter
-- specificity: CArrayInt2D, CBuildCard, CCharsHelper, CCopyPaste, CFileCompare, CFilePathBuilder, CFileUtil, CHCP65Index
-- adamic-adar: CIDEMoveClass, CCPPIndex, CIDENavigator, CIDEInlineFunction, CCPPUnitSchedule, CCPPHighlighter, CIncludeGraph, CIDEHierarchy
+Ring 2: 1738 classes.
+
+- fan-in: CConstructable, CBaseObject, Ptr, CKillable, CEmbeddedObject, CObjectReader, CObjectWriter, SInt32Vec2
+- files: Ptr, CObjectReader, CObjectWriter, SInt32Vec2, CWindow, CCPPSyntax, CImage, SFloat32Vec3
+- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CConstructable, CArrayBlock, CKillable, CArrayTemplateBase
+- shared: CBaseObject, Ptr, CConstructable, CCommandSet, CCPPSyntax, CImageCel, CIDEEditorTab, CMenuContainer
+- specificity: CArrayInt2D, CCopyPaste, CDiskFileTexts, CIDERefactorUnits, CUserError, CVcxProjectReference, CVcxSolutionLines, SBuildWorkspaceProject
+- adamic-adar: Ptr, CBaseObject, CConstructable, CCommandSet, CCPPSyntax, CImageCel, CMenuContainer, CIDEEditorTab
 - folder: CIDEAnalysisTexts, CIDEApp, CIDEAskClaude, CIDEBlockFinder, CIDEBookmarks, CIDEBreadcrumbs, CIDEBreakpoints, CIDEBuildConfigurationsDialog
 
 ## CBuildWorkspace
 
-`HCP65-IDE/Libraries/BuildLib/BuildWorkspace.h`; ring 1 (17): CArrayChars, CArrayInt, CArrayTemplate, CBuildCommandLine, CBuildConfiguration, CBuildWorkspaceSolution, CChars, CIDECodeModel, CIDEContent, CIDERunConfigurationsDialog, CRunConfiguration, CSolutionExplorer, CVcxSolution, CVcxSolutionProject, CWorkspaceBuild, CWorkspaceIndex, SBuildWorkspaceProject
+`HCP65-IDE/Libraries/BuildLib/BuildWorkspace.h`; ring 1 (39):
 
-Ring 2: 1470 classes.
+- strong (11): CArrayChars, CArrayTemplate, CBuildCommandLine, CBuildWorkspaceSolution, CChars, CIDEContent, CRunConfiguration, CSolutionExplorer, CWorkspaceBuild, CWorkspaceIndex, SBuildWorkspaceProject
+- uses (6): CArrayInt, CBuildConfiguration, CIDECodeModel, CIDERunConfigurationsDialog, CVcxSolution, CVcxSolutionProject
+- body (22): CAsm65Image, CBuild, CBuildCard, CBuildConfigurations, CFileUtil, CIDEAskClaude, CIDEBuilding, CIDEConfigurations, CIDEFileRename, CIDEMoveClass, CIDENewFile, CIDEPaths, CIDEScope, CIDEScript, CIDESolutionPage, CIDESolutions, CMarkupTag, CTextFile, CVcxProject, CXMLFile, CXMLWriter, STagIterator
 
-- fan-in: Ptr, CArrayTemplatePtr, CObjectReader, CObjectWriter, CCPPSyntax, CObject, SInt32Vec2, CWindow
-- files: Ptr, CObjectReader, CObjectWriter, SInt32Vec2, CFileUtil, CWindow, CCPPSyntax, CImage
-- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CArrayTemplatePtr, CArrayTemplateBase, CArrayBlock, CKillable
-- shared: CAnalysis, CBuildConfigurations, CIDEBuilding, CIDEDebugging, CVcxProject, CBuild, CCPPIndexSymbol, CClassQuery
-- specificity: CArrayInt2D, CBuildCard, CBuildConfigurations, CCharsHelper, CCopyPaste, CFileCompare, CFilePathBuilder, CFileUtil
-- adamic-adar: CIDEBuilding, CIDEDebugging, CBuildConfigurations, CVcxProject, CWorkspaceBuildListener, CIDEConfigurations, CSolutionBuild, CAnalysis
-- folder: CBuild, CBuildCard, CBuildConfigurationOptionEdits, CBuildConfigurations, CBuildOptionEdit, CBuildOptionEdits, CBuildPlain, CBuildProjectOptionEdits
+Ring 2: 1684 classes.
+
+- fan-in: CConstructable, CBaseObject, Ptr, CArrayTemplatePtr, CKillable, CEmbeddedObject, CObjectReader, CObjectWriter
+- files: Ptr, CObjectReader, CObjectWriter, SInt32Vec2, CWindow, CCPPSyntax, CImage, SFloat32Vec3
+- pagerank: CArrayChar, CCharsBase, CMallocator, CArrayTemplatePrimitive, CConstructable, CArrayBlock, CArrayTemplatePtr, CKillable
+- shared: CBaseObject, CCommandSet, CIDEFeature, CConstructable, Ptr, CIDEDebugging, CIDEEditorTab, CIDEFileTemplates
+- specificity: CArrayInt2D, CCopyPaste, CUserError, CVcxFilter, CVcxProjectReference, CVcxSolutionLines, CWorkspaceBuildListener, SIDEFileEdit
+- adamic-adar: CBaseObject, CIDEFeature, CConstructable, CCommandSet, Ptr, CIDEDebugging, CIDEEditorTab, CIDEFileTemplates
+- folder: CBuildConfigurationOptionEdits, CBuildOptionEdit, CBuildOptionEdits, CBuildPlain, CBuildProjectOptionEdits, CCommandBuild, CGCCBuild, CHCP65Build
 
 ## CMarkdownDocument
 
-`HCP65-IDE/Libraries/IndexLib/MarkdownDocument.h`; ring 1 (9): CArrayTemplate, CChars, CIDECodeModel, CIDEMarkdownPreview, CMarkdownBlock, CMarkdownParser, SIDEEditedFile, SMarkdownError, SMarkdownLinkTarget
+`HCP65-IDE/Libraries/IndexLib/MarkdownDocument.h`; ring 1 (13):
 
-Ring 2: 1350 classes.
+- strong (8): CArrayTemplate, CChars, CIDEMarkdownPreview, CMarkdownBlock, CMarkdownParser, SIDEEditedFile, SMarkdownError, SMarkdownLinkTarget
+- uses (1): CIDECodeModel
+- body (4): CIDEMarkdownPreviews, CIDEScript, CPageDiagrams, SMarkdownRun
 
-- fan-in: Ptr, CArrayTemplatePtr, CArrayChars, CCPPSyntax, CObject, CArrayInt, SInt32Vec2, CWindow
-- files: Ptr, CArrayChars, SInt32Vec2, CFileUtil, CWindow, CArrayInt, CCPPSyntax, CImage
-- pagerank: CArrayChar, CCharsBase, CArrayTemplatePrimitive, CArrayTemplatePtr, CArrayTemplateBase, CArrayBlock, CKillable, CObject
-- shared: CArrayChars, CAnalysis, CArrayTemplatePtr, CBuildWorkspace, CCPPIndexSymbol, CComponent, CDocsSite, CIDEContent
-- specificity: CCopyPaste, CFileCompare, CFilePathBuilder, CIndexTreeHelper, CUserError, SAsmProfileReportLine, SIDEAssemblyEdit, SIDEOrderedInclude
-- adamic-adar: CArrayChars, CIDEMarkdownPreviews, CArrayTemplatePtr, SSymbolTableEntry, CDocsSite, CMermaidFlowchart, CReferenceResolver, CIDEContent
+Ring 2: 1573 classes.
+
+- fan-in: CConstructable, CBaseObject, Ptr, CArrayChars, CArrayTemplatePtr, CKillable, CEmbeddedObject, CObjectReader
+- files: Ptr, CArrayChars, CObjectReader, SInt32Vec2, CFileUtil, CWindow, CArrayInt, CCPPSyntax
+- pagerank: CArrayChar, CCharsBase, CArrayTemplatePrimitive, CConstructable, CArrayBlock, CArrayTemplatePtr, CKillable, CArrayTemplateBase
+- shared: CArrayChars, CMermaidFlowchart, CTextFile, CBaseObject, CFileUtil, CIDEContent, CIDEEditorTab, CIDEFeature
+- specificity: CCopyPaste, CUserError, SIDEScriptVariables, SMarkdownDelimiter, SMarkdownLine, SVcxSolutionRow, SMermaidNode, CMermaidFlowchart
+- adamic-adar: CArrayChars, CMermaidFlowchart, CTextFile, CFileUtil, CIDEContent, CBaseObject, CIDEEditorTab, CIDEFeature
 - folder: CClassQuery, CClassRelations, CDocsSite, CIncludeGraph, CMarkdownHighlighter, CMarkdownSpans, CMermaidFlowchart, CPageExamples
 
 ## CW65C816
 
-`CommonLibraries/Libraries/MicroprocessorLib/W65C816.h`; ring 1 (9): CFastW65C816, CTimeline, CW65BusCycle, CW65C816Chip, CW65C816Meta, CW65C816Pins, CW65CCore, CW65DataOperation, CW65Instruction
+`CommonLibraries/Libraries/MicroprocessorLib/W65C816.h`; ring 1 (12):
 
-Ring 2: 171 classes.
+- strong (4): CW65C816Chip, CW65C816Meta, CW65C816Pins, CW65CCore
+- uses (5): CFastW65C816, CTimeline, CW65BusCycle, CW65DataOperation, CW65Instruction
+- body (3): CAsmW65C816Lockstep, CW65C816InstructionFactory, CW65C816View
 
-- fan-in: CChars, Ptr, CArrayTemplatePtr, CMarkupTag, CXMLWriter, CSubcircuitSimulation, CUnknown, CLogicPort
-- files: CChars, Ptr, CMarkupTag, CXMLWriter, CArrayTemplatePtr, CUnknown, CLogicPort, CSubcircuitSimulation
-- pagerank: CChars, CArrayTemplatePtr, Ptr, CUnknown, CMarkupTag, CW65Operation, CArrayTemplateEmbeddedPtr, CEvent
-- shared: CChars, CW65C02, CW65CMeta, CW65CPins, CW65Operation, STraceValue, CAsm65Memory, CAsmW65C816Lockstep
-- specificity: CW65BCDResult, STimelineData, CW65C02, CW65InternalFirst, CW65InternalOperation, CW65ReadAbsoluteAddressBank, CW65ReadAbsoluteAddressHigh, CW65ReadAbsoluteAddressLow
-- adamic-adar: CChars, CW65C02, CW65CMeta, STraceValue, CW65CPins, CW65Operation, CAsm65Memory, CAsmW65C816Lockstep
+Ring 2: 189 classes.
+
+- fan-in: CChars, CConstructable, CBaseObject, Ptr, CArrayTemplatePtr, CKillable, CMarkupTag, CXMLWriter
+- files: CChars, Ptr, CMarkupTag, CXMLWriter, CArrayTemplatePtr, CBaseObject, CUnknown, CLogicPort
+- pagerank: CChars, CConstructable, CArrayTemplatePtr, CKillable, CBaseObject, Ptr, CUnknown, CMarkupTag
+- shared: CChars, CW65C02, CW65CMeta, CAsm65Memory, CCircuitComponent, CConstructable, CIntegratedCircuit, CSubcircuitSimulation
+- specificity: CW65BCDResult, STimelineData, CW65COPVector, CW65C02, CW65InstructionCycles, CW65CMeta, CW65AbortVector, CW65BRKVector
+- adamic-adar: CChars, CW65CMeta, CW65C02, CAsm65Memory, CW65InstructionCycles, STraceValue, CConstructable, CW65CPins
 - folder: C65C64, C65C64Chip, C65C64Meta, C65C64Pins, CAdder, CAnalogComparator, CAnalogComparatorInPort, CAnalogInPort

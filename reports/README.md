@@ -23,4 +23,4 @@ folder of the same name beside it.
 | `*.md`, `Cpp analysis for AI written code/*.md` | Source | |
 | `Analysis prototypes/*.py` | Source | |
 | `Class explorer measurements/*.py` | Source | |
-| `Class explorer measurements/report.md`, `Class explorer measurements/handcheck.md` | Generated | `rings.py` over `hcp65index -relations` (2026-12-18, the repositories at that day's commits) |
+| `Class explorer measurements/report.md`, `Class explorer measurements/handcheck.md` | Generated | `rings.py` over `hcp65index -relations` (2026-12-19, the repositories at that day's commits; the overrides and body links since then) |
