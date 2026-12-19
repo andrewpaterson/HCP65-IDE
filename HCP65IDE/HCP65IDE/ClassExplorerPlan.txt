@@ -147,7 +147,9 @@ Rulings (the user, 2026-12-18)
   CWorkspaceIndex), then by their share of links among the centre and its ring 1; the rest counted in the centre's
   box ("+51 more users: 9 strong, 15 uses, 27 body").
   Ring 0 in the middle, the same box on both sides (the user, 2026-12-19): its own fields not drawn as lines on
-  the out side, a type and a name a row, the names in one column; then the out side's everyday classes
+  the out side, a type and a name a row, the names in one column, the first 8 in their order and the rest summed up
+  ("+27 more fields: 19 int, 5 lsize, 3 bool"; the user: "The user can navigate to the source code if they want to
+  see more"); then the out side's everyday classes
   (importance's relative rule) listed small ("also uses:"); an in diagram adds its own ("also used by:") and count.
   Ring 1 on an ellipse round it (wider than tall, as names are), as large as its boxes and labels need.  Ring 2,
   importance's best 12 reached on the diagram's side (out, what ring 1 holds and uses; in, what holds and uses
@@ -172,7 +174,7 @@ Rulings (the user, 2026-12-18)
   Prototype: reports/Class explorer measurements/radial.py (rings.py's side() chooses ring 1; headers.py reads the
   labels as text, standing in for the index: CClassQuery's fields, the code model's callers).  With the key:
   CImage out 103 x 61 em, in 125 x 69; CCPPIndex out 110 x 66, in 103 x 68; CSpriteMap out 86 x 46, in 72 x 38;
-  CW65C816 out 77 x 44, in 86 x 40.  Drawn as one ring CImage was 473 em wide, and one direction in full 568 em
+  CW65C816 out 77 x 44, in 86 x 40; CTrueTypeFont out 65 x 44 (105 x 70 with its 35 fields all shown), in 74 x 42.  Drawn as one ring CImage was 473 em wide, and one direction in full 568 em
   (its 105 users).
   Not yet: lines kept off other boxes (ring 2 crowded away from its ring 1 class crosses others: CImage's
   channel accessors behind CBaseObject, CSpriteMap's CImageBlitter), a class reached through many of ring 1 drawn as

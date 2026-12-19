@@ -35,6 +35,9 @@ HEAD = 13.0          # px: both heads' length and width, the filled arrow and th
 MONO = 13.0          # px: fields and functions, in JetBrains Mono
 LINE = SMALL * 1.35
 MONO_LINE = MONO * 1.4
+# The centre's plain fields shown, in their order; the rest are summed up in one line (the user, 2026-12-19: "The user
+# can navigate to the source code if they want to see more").
+FIELD_BUDGET = 8
 LABEL_GAP = 8.0      # least space round a line's label
 # Where a line's label may sit along it, from the centre's edge (0) to its box's (1): six tenths first, then nearer
 # and further in turn (the user, 2026-12-19: kept close to its line, the drawing made bigger only if none is free).
@@ -85,6 +88,16 @@ class Box:
             return self.x, self.y
         scale = min((self.w / 2) / abs(dx) if dx else math.inf, (self.h / 2) / abs(dy) if dy else math.inf)
         return self.x + dx * scale, self.y + dy * scale
+
+
+def more_fields(folded):
+    """The line summing up the fields not shown: how many, and their commonest types (at most 3)."""
+    counts = {}
+    for kind, _ in folded:
+        counts[kind] = counts.get(kind, 0) + 1
+    kinds = sorted(counts, key=lambda kind: (-counts[kind], kind))
+    text = ', '.join(f'{counts[kind]} {kind}' for kind in kinds[:3]) + (', ...' if len(kinds) > 3 else '')
+    return f'+{len(folded)} more fields: {text}'
 
 
 def holds_pointers(named):
@@ -175,7 +188,11 @@ def main():
                          f': {counts["strong"]} strong, {counts["uses"]} uses, {counts["body"]} body')
         return lines
 
-    lines = side_lines('out', out_common, out_hidden)
+    lines = []
+    if len(members) > FIELD_BUDGET:
+        lines.append(more_fields(members[FIELD_BUDGET:]))
+        members = members[:FIELD_BUDGET]
+    lines += side_lines('out', out_common, out_hidden)
     if direction == 'in':
         lines += side_lines('in', common, hidden)
     middle = Box(centre, 0, lines=lines, members=members)
