@@ -27,6 +27,7 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ItemGroup>
     <ClCompile Include="Sprites.cpp" />
+    <ClCompile Include="Maps.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Base\Base.h" />
@@ -34,6 +35,7 @@
     <ClInclude Include="Sprites.h" />
     <ClInclude Include="Game.h" />
     <ClInclude Include="Tests\TestSprite.h" />
+    <ClInclude Include="Maps.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

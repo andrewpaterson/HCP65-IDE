@@ -1,0 +1,132 @@
+#include "BaseLib/FileUtil.h"
+#include "BaseLib/StringHelper.h"
+#include "BaseLib/TextFile.h"
+#include "BuildLib/BuildWorkspace.h"
+#include "SupportLib/DiagramFonts.h"
+#include "IndexLib/WorkspaceIndex.h"
+#include "IndexLib/ClassRelations.h"
+#include "IndexLib/ClassPages.h"
+#include "TestLib/Assert.h"
+
+
+#define TEST_CLASS_PAGES_FOLDER		"Input" _FS_ "ClassRings"
+#define TEST_CLASS_PAGES_SOLUTION	TEST_CLASS_PAGES_FOLDER _FS_ "ClassRings.sln"
+#define TEST_CLASS_PAGES_FONTS		".." _FS_ ".." _FS_ ".." _FS_ "HCP65IDE" _FS_ "HCP65IDE" _FS_ "Resources"
+#define TEST_CLASS_PAGES_OUTPUT		"Output" _FS_ "ClassPages"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class pages of the ClassRings solution's Maps.md (Maps.h's
+// description) and Sprites.md, which isn't there: what they are made of
+// (CClassPages::Print) and their diagrams, linking their classes' pages.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestClassPagesWorkspace(void)
+{
+	CBuildWorkspace		cWorkspace;
+	CWorkspaceIndex		cIndex;
+	CClassRelations		cRelations;
+	CClassPages			cPages;
+	CDiagramFonts		cFonts;
+	CFileUtil			cFileUtil;
+	CTextFile			cFile;
+	CArrayChars			aszProblems;
+	CArrayChars			aszPages;
+	CArrayChars			aszWritten;
+	CChars				szRoot;
+	CChars				szPage;
+	CChars				szPrinted;
+	CChars				szErrors;
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_CLASS_PAGES_SOLUTION));
+	cIndex.Init(&cWorkspace);
+	cIndex.StartIndexing();
+	cIndex.WaitForIndexing();
+	aszProblems.Init();
+	cIndex.TakeIndexingProblems(&aszProblems);
+	AssertSize(0, aszProblems.NumElements());
+	aszProblems.Kill();
+	cRelations.Init();
+	cRelations.Run(&cIndex);
+
+	cFonts.Init();
+	AssertTrue(cFonts.LoadFolder(TEST_CLASS_PAGES_FONTS));
+	szRoot.Init(TEST_CLASS_PAGES_FOLDER);
+	cFileUtil.FullPath(&szRoot);
+	aszPages.Init();
+	szPage.Init(&szRoot);
+	cFileUtil.AppendToPath(&szPage, "Maps.md");
+	aszPages.Add(szPage.Text());
+	szPage.Kill();
+	szPage.Init(&szRoot);
+	cFileUtil.AppendToPath(&szPage, "Missing.md");
+	aszPages.Add(szPage.Text());
+	szPage.Kill();
+
+	cPages.Init(&cRelations, &cFonts);
+	szErrors.Init();
+	AssertSize(2, cPages.Find(&aszPages, &szErrors));
+	szPrinted.Init();
+	AssertSize(2, cPages.Print(szRoot.Text(), &szPrinted));
+	AssertString(
+		"helper\tSTile\tCTileGrid\tMaps.h\t6\n"
+		"comment\tSTile\tA tile's place in a grid.\n"
+		"member\tSTile\tpublic\tfield\tMaps.h\t8\tint x\n"
+		"member\tSTile\tpublic\tfield\tMaps.h\t9\tint y\n"
+		"page\tMaps.md\tclassrings\tCTileGrid\tMaps.h\t15\n"
+		"design\tCTileGrid\tDocs/maps.md\n"
+		"comment\tCTileGrid\tA grid of tiles.\n"
+		"member\tCTileGrid\tprotected\tfield\tMaps.h\t18\tSTile* mpsTiles\n"
+		"member\tCTileGrid\tprotected\tfield\tMaps.h\t19\tint miCount\n"
+		"member\tCTileGrid\tpublic\tfunction\tMaps.h\t22\tvoid Init(int iCount)\n"
+		"member\tCTileGrid\tpublic\tfunction\tMaps.h\t23\tint Count(void) const\n"
+		"member\tCTileGrid\tpublic\tfunction\tMaps.h\t24\tbool Place(int x, int y)\n"
+		"member\tCTileGrid\tprivate\tfunction\tMaps.h\t28\tvoid Clear(void)\n", szPrinted.Text());
+	AssertTrue(StringStartsWith(szErrors.Text(), aszPages.GetText(1)));
+	AssertNotNull(strstr(szErrors.Text(), "Missing.h, declares no class the solutions index.\n"));
+	AssertInt(0, cPages.FindClass("STile"));
+	AssertInt(-1, cPages.FindClass("CSprite"));
+
+	//CTileGrid's out diagram, its box for STile linking to STile's section of CTileGrid's page; nothing uses CTileGrid,
+	//so it has no in diagram.  Drawn again, it isn't written again.
+	cFileUtil.RemoveDir(TEST_CLASS_PAGES_OUTPUT);
+	AssertTrue(cFileUtil.MakeDir(TEST_CLASS_PAGES_OUTPUT));
+	aszWritten.Init();
+	AssertSize(1, cPages.Draw(TEST_CLASS_PAGES_OUTPUT, &aszWritten));
+	AssertSize(1, aszWritten.NumElements());
+	AssertString("CTileGrid-out", aszWritten.GetText(0));
+	AssertSize(1, cPages.NumWritten());
+	cFile.Init();
+	AssertTrue(cFile.Read(TEST_CLASS_PAGES_OUTPUT _FS_ "CTileGrid-out.svg"));
+	AssertNotNull(strstr(cFile.Text(), "<a href=\"../../../classrings/classes/CTileGrid/#stile\">"));
+	AssertNotNull(strstr(cFile.Text(), "<title>CTileGrid: what it derives from, holds and uses</title>"));
+	cFile.Kill();
+	AssertSize(1, cPages.Draw(TEST_CLASS_PAGES_OUTPUT, &aszWritten));
+	AssertSize(1, cPages.NumWritten());
+	szPrinted.Kill();
+	aszWritten.Kill();
+	szErrors.Kill();
+	cPages.Kill();
+	aszPages.Kill();
+	szRoot.Kill();
+	cFonts.Kill();
+	cRelations.Kill();
+	cIndex.Kill();
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestClassPages(void)
+{
+	BeginTests();
+
+	TestClassPagesWorkspace();
+
+	TestStatistics();
+}

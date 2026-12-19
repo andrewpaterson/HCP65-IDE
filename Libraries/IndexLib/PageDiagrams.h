@@ -68,11 +68,11 @@ public:
 	static void	MakeClassDiagram(CMermaidClassDiagram* pcClasses, CDiagram* pcDest);
 	static bool	DrawClassDiagram(CMermaidClassDiagram* pcClasses, CDiagramFonts* pcFonts, const char* szTitle, CChars* pszSVG);
 	static bool	LayOut(CDiagram* pcDiagram, CDiagramFonts* pcFonts, EMermaidDirection eDirection, bool bTurn);
+	static bool	WriteIfChanged(const char* szFolder, const char* szName, const char* szSVG);
 
 protected:
 	void		DrawBlocks(const char* szPage, CMarkdownBlock* pcParent, CChars* pszHeading, CChars* pszErrors);
 	void		DrawBlock(const char* szPage, CMarkdownBlock* pcCode, const char* szHeading, CChars* pszErrors);
-	bool		WriteIfChanged(const char* szName, const char* szSVG);
 };
 
 

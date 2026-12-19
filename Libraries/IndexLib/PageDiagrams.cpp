@@ -170,7 +170,7 @@ void CPageDiagrams::DrawBlock(const char* szPage, CMarkdownBlock* pcCode, const 
 	if (maszNames.FindInSorted(szName.Text()) == ARRAY_ELEMENT_NOT_FOUND)
 	{
 		maszNames.InsertIntoSorted(&szName);
-		if (WriteIfChanged(szName.Text(), szSVG.Text()))
+		if (WriteIfChanged(mszFolder.Text(), szName.Text(), szSVG.Text()))
 		{
 			muiWritten++;
 		}
@@ -408,11 +408,11 @@ void CPageDiagrams::MakeClassDiagram(CMermaidClassDiagram* pcClasses, CDiagram* 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The SVG written to the folder as szName.svg unless that file holds it
+// The SVG written to szFolder as szName.svg unless that file holds it
 // already: true if it was written.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPageDiagrams::WriteIfChanged(const char* szName, const char* szSVG)
+bool CPageDiagrams::WriteIfChanged(const char* szFolder, const char* szName, const char* szSVG)
 {
 	CFileUtil	cFileUtil;
 	CTextFile	cFile;
@@ -420,7 +420,7 @@ bool CPageDiagrams::WriteIfChanged(const char* szName, const char* szSVG)
 	bool		bSame;
 	bool		bWritten;
 
-	szFile.Init(&mszFolder);
+	szFile.Init(szFolder);
 	cFileUtil.AppendToPath(&szFile, szName);
 	szFile.Append(".svg");
 	cFile.Init();

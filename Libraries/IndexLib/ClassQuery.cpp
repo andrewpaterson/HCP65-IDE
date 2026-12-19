@@ -52,7 +52,7 @@ static int CompareClassQueryMatches(const void* pvLeft, const void* pvRight)
 // Where line iLine (from 0) of szText starts; its end if it has fewer.
 //
 //////////////////////////////////////////////////////////////////////////
-static size FindClassQueryLine(const char* szText, int32 iLine)
+size CClassQuery::FindLine(const char* szText, int32 iLine)
 {
 	const char*	szEnd;
 	size		uiLine;
@@ -501,7 +501,7 @@ void CClassQuery::ReadComment(const char* szText, int32 iLine, CChars* pszDest)
 	size	uiAt;
 	size	uiEnd;
 
-	uiLine = FindClassQueryLine(szText, iLine);
+	uiLine = FindLine(szText, iLine);
 	if (uiLine > 0)
 	{
 		uiPrevious = FindSourceLineStart(szText, uiLine - 1);
@@ -535,7 +535,7 @@ void CClassQuery::ReadComment(const char* szText, int32 iLine, CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 void CClassQuery::ReadFieldType(const char* szText, SCPPIndexLocation* psLocation, CChars* pszDest)
 {
-	ReadClassQueryFieldType(szText, FindClassQueryLine(szText, psLocation->iLine), psLocation->iColumn, pszDest);
+	ReadClassQueryFieldType(szText, FindLine(szText, psLocation->iLine), psLocation->iColumn, pszDest);
 }
 
 

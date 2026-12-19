@@ -1121,6 +1121,30 @@ size CClassRelations::GetFields(int32 iClass, CArrayInt* paiDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The class's member functions' symbols added to paiDest, as the index
+// has them; how many.
+//
+//////////////////////////////////////////////////////////////////////////
+size CClassRelations::GetFunctions(int32 iClass, CArrayInt* paiDest)
+{
+	CArrayInt*	paiFunctions;
+	size		i;
+
+	if ((iClass < 0) || ((size)iClass >= maaiClassFunctions.NumElements()))
+	{
+		return 0;
+	}
+	paiFunctions = maaiClassFunctions.Get(iClass);
+	for (i = 0; i < paiFunctions->NumElements(); i++)
+	{
+		paiDest->Add(paiFunctions->GetValue(i));
+	}
+	return paiFunctions->NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The type written before a field's name (ReadClassQueryFieldType), false
 // if its file can't be read.
 //

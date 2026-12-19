@@ -132,6 +132,7 @@ public:
 	int32			GetCount(int32 iFrom, int32 iTo, EClassRelationKind eKind);
 	void			GetMembers(int32 iRelation, CArrayClassRelationMembers* pasDest);
 	size			GetFields(int32 iClass, CArrayInt* paiDest);
+	size			GetFunctions(int32 iClass, CArrayInt* paiDest);
 	bool			ReadFieldType(int32 iField, CChars* pszDest);
 	CCPPIndex*		GetIndex(void);
 	void			Print(CChars* pszDest, const char* szRoot);

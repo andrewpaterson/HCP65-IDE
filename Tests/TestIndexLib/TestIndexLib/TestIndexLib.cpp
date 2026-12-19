@@ -19,6 +19,7 @@ void TestSourceText(void);
 void TestClassQuery(void);
 void TestClassRelations(void);
 void TestClassRings(void);
+void TestClassPages(void);
 void TestPageDiagrams(void);
 
 
@@ -49,6 +50,7 @@ int __cdecl main(void)
 	TestClassQuery();
 	TestClassRelations();
 	TestClassRings();
+	TestClassPages();
 	TestPageDiagrams();
 
 	MemoryKill();

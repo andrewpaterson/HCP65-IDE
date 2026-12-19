@@ -505,6 +505,16 @@ title is the block's `accTitle:` line (Mermaid's accessible title, which both re
 under.  A mermaid block it can't read fails the site's build at its fence's line, a class diagram's at the line
 breaking its rules.  The IDE's preview draws a class diagram with the same [`CPageDiagrams::MakeClassDiagram`].  SupportLib's [Diagrams](../../libraries/supportlib/diagrams.md) page is the layout's design.
 
+The website's class pages (the site's `DocsPlan.txt` J) are made from what [`CClassPages`] (`hcp65index -classpages`)
+finds in the index for each description, a `Header.md` beside its `Header.h`: the classes the header declares (not
+nested classes or templates), which are pages and which helpers (a class only its own header's classes use, never a
+base, is a section of the page of the first of them that isn't a helper itself), each one's header comment and its
+`//Design page:` line ([`CClassQuery::ReadComment`]), and its members in the order the header declares them, each
+with its access (the last label above it) and its declaration's text up to its `;` or `{`.  Each page's two ring
+diagrams are [`CClassRings`]' with their keys, laid out by [`CDiagramRingLayout`] and written as SVG only when they
+change; a box whose class has a page links to it, a helper's to its section, from the page's place,
+`libraries/<library>/classes/<class>/`, the library being the header's folder's name in lower case.
+
 ## Speed
 
 Measured 2026-11-06 on the 782 units of HCP65Kernal with 8 threads, a Linux Release build with frame pointers, by

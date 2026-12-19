@@ -97,11 +97,12 @@ public:
 	size			Run(CWorkspaceIndex* pcWorkspace, CArrayClassQueryMatches* pasDest);
 
 	static void		KillMatches(CArrayClassQueryMatches* pasMatches);
+	static void		ReadComment(const char* szText, int32 iLine, CChars* pszDest);
+	static size		FindLine(const char* szText, int32 iLine);
 
 protected:
 	const char*		GetText(uint32 uiFile);
 	bool			IsOwnFile(CWorkspaceIndex* pcWorkspace, uint32 uiFile);
-	void			ReadComment(const char* szText, int32 iLine, CChars* pszDest);
 	void			ReadFieldType(const char* szText, SCPPIndexLocation* psLocation, CChars* pszDest);
 	bool			MatchWords(const char* szName, const char* szComment, CArrayClassQueryFields* pasFields, CChars* pszWhy);
 	bool			MatchShapes(const char* szName, CArrayClassQueryFields* pasFields, CChars* pszWhy);
