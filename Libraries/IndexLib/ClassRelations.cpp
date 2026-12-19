@@ -1326,7 +1326,7 @@ bool CClassRelations::Read(const char* szText)
 		}
 		aszFields.Init();
 		aszFields.Split(szLine, '\t');
-		if ((aszFields.NumElements() == 5) && (strcmp(aszFields.GetText(0), "class") == 0))
+		if ((aszFields.NumElements() == 5) && (StringCompare(aszFields.GetText(0), "class") == 0))
 		{
 			iPlace = (int32)masClasses.NumElements();
 			piFile = mcReadFiles.Get(aszFields.GetText(2));
@@ -1345,7 +1345,7 @@ bool CClassRelations::Read(const char* szText)
 			maszReadKeys.Add(aszFields.GetText(1));
 			mcReadClasses.Put(aszFields.GetText(1), &iPlace);
 		}
-		else if ((aszFields.NumElements() == 5) && (strcmp(aszFields.GetText(0), "link") == 0))
+		else if ((aszFields.NumElements() == 5) && (StringCompare(aszFields.GetText(0), "link") == 0))
 		{
 			iFrom = FindClass(aszFields.GetText(1));
 			iTo = FindClass(aszFields.GetText(2));
