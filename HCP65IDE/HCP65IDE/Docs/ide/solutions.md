@@ -120,3 +120,24 @@ The IDE keeps a **code model** of everything open:
 
 Navigation, Find Usages and every refactoring work from this.  A refactoring checks that the files
 it would change haven't changed since they were indexed, and does nothing if they have.
+
+## Files changed outside the IDE
+
+Another program can change the files the IDE has open: another editor, a git checkout or pull, a script.  The IDE
+notices, as IntelliJ IDEA does, and the status line says what changed and what was done:
+
+- **An open file** is read again at once if you haven't edited it since it was last saved.  Undo puts back the
+  text it had.  If you have edited it, the IDE asks which to keep: **Load Disk Changes** (your edits are one Undo
+  away), **Keep My Changes** (Save writes them over the file) or **Show Difference** (the file on disk against your
+  text, then the question again).
+- **An open file deleted** keeps its tab and its text, with "(deleted)" in its title; Save writes it again.
+- **A solution or project changed** (a file added to a project, a project's settings, a property sheet) is read
+  again, once no build, debugged run or analysis is using it.  Solution Explorer keeps what you had expanded and
+  selected.  If only the projects' files changed, only those files are indexed; if the projects' settings changed,
+  the whole workspace is indexed again.
+- **A project's file that isn't open** is indexed again, so Go to, Find Usages and the refactorings see its new
+  text.  After a checkout or pull that changes many files the whole workspace is indexed again instead.
+
+Changes are noticed in the folders of the files the solutions hold.  When the IDE's window is activated it also
+looks at every file again, in the background, in case something was missed.  Files the IDE writes itself (Save, a
+refactoring, a file added from Solution Explorer) aren't reported.

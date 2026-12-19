@@ -1,5 +1,5 @@
-Status: in progress 2026-12-19 — Q1-Q4 answered (all (a)); steps 0-4 built (CommonLibraries 43d08ce19, a81520a56)
-Next: step 5
+Status: in progress 2026-12-19 — Q1-Q4 answered (all (a)); steps 0-6 built (CommonLibraries 43d08ce19, a81520a56, dfe8f8083)
+Next: step 7
 Waiting on the user: Q5
 
 Files changed outside the IDE: noticed, and the IDE follows them (plan, 2026-12-19)
@@ -185,7 +185,31 @@ The steps
    (CIDEDiffs::CompareWithDisk: "Library.cpp on disk" against the tab, then the question again).  Closing it keeps
    the tab's.  Check external-conflict.
 5. Projects and solutions: design 6, and Solution Explorer keeping its state (design 7).
+   Built 2026-12-19: the noticed project files (AddSolutionFiles: each solution's file, each Visual Studio project's
+   path as the solution names it, so a project that couldn't be read is noticed coming back, its .filters and its
+   sheets) pick the solutions to read again (CBuildWorkspace::ReopenSolution, which finds the workspace's projects
+   again).  Before and after, every project is described (DescribeProjects: its file, CWorkspaceIndex::
+   DescribeProjectSettings and its items); a different project list or settings index the workspace again, else
+   WorkspaceChanged(false), the removed items forgotten (CIDECodeModel::ForgetFiles), the added indexed from disk, the
+   pages found again (CWorkspaceIndex::ReindexPages: Reset forgets them) and the tabs' projects set again.  It waits,
+   saying so once, while IsBuilding, IsDebugging or IsAnalysing.  Comparing the described settings stands in for
+   "the project's text outside its item groups": it is what indexing takes, so a change that doesn't alter it (a
+   comment, an unrelated property) costs no indexing.  .hcp65build files are no longer read (BUILD_CONFIGURATIONS_
+   OLD_EXTENSION: configurations come from the .sln), and a .hcp65solution is read each time it is used, so neither
+   is followed.  The workspace file alone changed is only reported.  CSolutionExplorer::ShowWorkspace keeps the
+   expanded nodes, the selection and the scroll by each node's names from its solution down (GetNodeKey), for every
+   caller.  A path is stamped when first noticed, so the watcher's two reports of one write are one change.  Script
+   step diskreplace:<file>|<old>|<new>; waitexternal waits for the index work too.  Check external-projects (an item
+   added to a project on disk is in Go to without indexing again, the explorer keeps its selection; changed while not
+   open it is indexed from disk; taken out, forgotten); external-changes now also sees the deleted project's
+   solution read again.  The design page is Docs/ide/design/external-changes.md, the user's section
+   Docs/ide/solutions.md "Files changed outside the IDE".
 6. Files not open: design 8.
+   Built 2026-12-19 with step 5: CIDEEditedFiles::ReindexFromDisk (a file of a project, not open, given to the edits
+   thread from disk, as ReindexDiscarded does; nothing while the workspace is indexing); a file deleted is forgotten;
+   more than IDE_EXTERNAL_MAX_FILES (256) or, of two or more, more than a quarter of the units (.cpp/.c items, counted
+   when gathering) StartIndexing.  Checked by external-projects (New.cpp rewritten while closed: Go to finds the new
+   function, not the old).
 7. File | Reload All from Disk; the website's IDE pages (HCP65/Website/docs/ide) say how the IDE follows changes from
    outside; CLAUDE.md's list of plans.
 

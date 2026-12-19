@@ -1113,7 +1113,7 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 	iNow = GetDebugTickCount();
 	iSoonest = mpGitStatus->PollGit(iNow);
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpDiffs->PollDiffs(iNow));
-	iSoonest = ChooseIDESoonerWait(iSoonest, mpExternalChanges->PollExternalChanges(iNow));
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpExternalChanges->PollExternalChanges());
 	for (i = 0; i < mpDocuments->NumTabs(); i++)
 	{
 		pTab = mpDocuments->GetTab(i);

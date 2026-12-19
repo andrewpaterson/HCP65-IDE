@@ -117,6 +117,7 @@ public:
 
 	size					AddSolution(const char* szFile);
 	bool					RemoveSolution(size uiSolution);
+	bool					ReopenSolution(size uiSolution);
 	size					FindSolution(const char* szFile);
 	void					SetStartup(size uiSolution);
 	size					GetStartup(void) const;

@@ -1092,15 +1092,91 @@ void CIDEScript::CommandDiskdelete(const char* szArgument, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// diskreplace:<file>|<old>|<new>
+// The file's text with its first <old> made <new> (\n in either a line's
+// end), as another program would change it; named from the first
+// solution's directory.  The watcher is waited for first, so it is told.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandDiskreplace(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	CTextFile	cFile;
+	CChars		szPath;
+	CChars		szOld;
+	CChars		szNew;
+	CChars		szText;
+	const char*	szBar;
+	const char*	szSecond;
+	const char*	szFound;
+	size		uiAt;
+	bool		bReplaced;
+
+	szBar = strchr(szArgument, '|');
+	szSecond = (szBar != NULL) ? strchr(szBar + 1, '|') : NULL;
+	if (szSecond == NULL)
+	{
+		printf("diskreplace: [%s] isn't <file>|<old>|<new>\n", szArgument);
+		fflush(stdout);
+		return;
+	}
+	szPath.Init();
+	AppendFirstSolutionDirectory(&szPath)->Append(szArgument, (size)(szBar - szArgument));
+	szOld.Init();
+	szOld.Append(szBar + 1, (size)(szSecond - szBar - 1));
+	szOld.Replace("\\n", "\n");
+	szNew.Init(szSecond + 1);
+	szNew.Replace("\\n", "\n");
+	cFile.Init();
+	bReplaced = false;
+	if (cFile.Read(szPath.Text()))
+	{
+		szText.Init(cFile.Text());
+		szFound = strstr(szText.Text(), szOld.Text());
+		if (szFound != NULL)
+		{
+			uiAt = (size)(szFound - szText.Text());
+			szText.Remove(uiAt, uiAt + szOld.Length());
+			szText.Insert(uiAt, szNew.Text());
+			bReplaced = true;
+			mpcContent->GetExternalChanges()->WaitUntilWatching(IDE_SCRIPT_EXTERNAL_WAIT);
+			mpcContent->GetExternalChanges()->ExpectChange();
+			cFile.Kill();
+			cFile.Init(szText.Text());
+			cFile.Write(szPath.Text());
+		}
+		szText.Kill();
+	}
+	if (!bReplaced)
+	{
+		printf("diskreplace: [%s] isn't in [%s]\n", szOld.Text(), szPath.Text());
+		fflush(stdout);
+	}
+	cFile.Kill();
+	szNew.Kill();
+	szOld.Kill();
+	szPath.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // waitexternal
 // Waits for a change from outside to be noticed since the last diskwrite
 // or diskdelete (a few seconds at most), and prints "External: noticed"
-// or "External: nothing noticed".
+// or "External: nothing noticed", once the index has what following it
+// gave it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandWaitexternal(const char*, Ptr<CIDEEditorTab>)
 {
-	printf("External: %s\n", mpcContent->GetExternalChanges()->WaitForChange(IDE_SCRIPT_EXTERNAL_WAIT) ? "noticed" : "nothing noticed");
+	bool	bNoticed;
+
+	bNoticed = mpcContent->GetExternalChanges()->WaitForChange(IDE_SCRIPT_EXTERNAL_WAIT);
+
+	//What following it gave the index is in it before the next step.
+	mpcContent->GetCodeModel()->WaitForIndexing();
+	mpcContent->GetCodeModel()->WaitForEditsThread();
+	printf("External: %s\n", bNoticed ? "noticed" : "nothing noticed");
 	fflush(stdout);
 }
 

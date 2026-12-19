@@ -1453,6 +1453,24 @@ bool CBuildWorkspace::RemoveSolution(size uiSolution)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The solution read again from its files, which changed outside the IDE
+// (CBuildWorkspaceSolution::Reopen), and the workspace's projects found
+// again: the solution may have more or fewer.  Nothing may keep a
+// project or a configuration of it across this.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildWorkspace::ReopenSolution(size uiSolution)
+{
+	bool	bResult;
+
+	bResult = GetSolution(uiSolution)->Reopen();
+	IndexProjects();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The open solution whose file is szFile (made full, ignoring case),
 // MAX_SIZE if none is.
 //

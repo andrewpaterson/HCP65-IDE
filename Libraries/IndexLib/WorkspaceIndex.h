@@ -224,6 +224,7 @@ public:
 	void			SetForgetFinishedProjects(bool bForget);
 	void			SetUnitChecks(CCPPIndexUnitChecks* pcChecks);
 	virtual void	Reset(void);
+	void			DescribeProjectSettings(size uiProject, CChars* pszDest);
 	char*			GetConfiguration(void);
 	const char*		GetSolutionConfiguration(size uiSolution);
 	void			AddDefaultSystemDirectories(void);
@@ -262,6 +263,7 @@ public:
 	virtual bool	FindDocsSite(CChars* pszMkdocsFile);
 	bool			HasSiteSymbols(void) const;
 	void			IndexPages(void);
+	void			ReindexPages(void);
 	bool			IndexPage(const char* szFileName, const char* szText);
 	size			NumPages(void);
 	size			FindProjectOfFile(const char* szFileName);

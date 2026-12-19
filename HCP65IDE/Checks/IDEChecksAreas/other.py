@@ -289,16 +289,19 @@ CHECKS = [
 	('external-changes', dict(MakeExternalCopy(), **{
 		#Files changed outside the IDE are noticed (ExternalChangesPlan.txt step 2): the watcher watches the folder of
 		#every file the solution holds.  A file held written by another program is noticed, and the status line says
-		#so; a project deleted is too; a file the IDE saved itself isn't, nor a file in the folder that isn't held.
-		#Comparing every file held again (as activating the window does) finds nothing more.
+		#so, once, though the watcher may tell of the write twice; a project deleted is too, and its solution is read
+		#again without it (step 5), though the project's file is still watched; a file the IDE saved itself isn't
+		#noticed, nor a file in the folder that isn't held.  Comparing every file held again (as activating the window
+		#does) finds nothing more.
 		'OPEN': 'Library.cpp',
 		'DEBUG': 'edit:caret:1:1,edit:key:enter,command:File.Save,printdisklines:Library.cpp,diskwrite:Notes.txt|Not held,'
 		         'diskwrite:Program.cpp|int main(void) { return 1; }\\n,waitexternal,printexternal,'
 		         'diskdelete:Library.vcxproj,waitexternal,compareexternal,printexternal'}),
 		[r'^1\|$', r'^Status: Changed outside the IDE: Program\.cpp\.$', r'^External: noticed$',
-		 r'^External: watching 8 files in 1 folders, 1 noticed$', r'^External noticed: Program\.cpp$',
-		 r'^Status: Changed outside the IDE: Library\.vcxproj\.$', r'^External: watching 8 files in 1 folders, 2 noticed$',
-		 r'^External noticed: Library\.vcxproj$'],
+		 r'^External: watching 8 files in 1 folders, 1 noticed$',
+		 r'^Status: Changed outside the IDE: Library\.vcxproj\.$',
+		 r'^Status: Read again from disk: Program\.sln \(indexed again: the projects or their settings changed\)\.$',
+		 r'^External: watching 8 files in 1 folders, 2 noticed$'],
 		[r'External noticed: (Library\.cpp|Notes\.txt)', r'Changed outside the IDE: .*(Library\.cpp|Notes\.txt)', r'nothing noticed',
 		 r"wasn't made", r'not watching', r'^disk(write|delete): ']),
 	('external-open-files', dict(MakeExternalCopy(), **{
@@ -334,6 +337,23 @@ CHECKS = [
 		 r'^Line 1: \[int Library\(void\) \{ return 5; \}\]$', r'^Tabs: >Library\.cpp$',
 		 r'^Line 2: \[int Library\(void\) \{ return 0; \}\]$', r'^Tabs: >Library\.cpp\*$'],
 		[r'nothing noticed', r'not watching', r'^disk(write|delete): ']),
+	('external-projects', dict(MakeExternalCopy(), **{
+		#A project changed outside the IDE is read again with its solution (ExternalChangesPlan.txt step 5): a file put
+		#in it is indexed, without indexing the workspace again, and Solution Explorer keeps what was selected and
+		#expanded; one taken out is forgotten.  A file of a project changed outside, not open, is indexed again (step 6).
+		'OPEN': 'Program.cpp', 'WAIT_INDEX': '1', 'EDIT': 'explorer',
+		'DEBUG': 'printexplorer,diskwrite:New.cpp|int NewFunction(void) { return 7; }\\n,'
+		         'diskreplace:Library.vcxproj|<ClCompile Include="Library.cpp">|<ClCompile Include="New.cpp" />\\n    <ClCompile Include="Library.cpp">,'
+		         'waitexternal,printexternal,printexplorer,printindexing,edit:gotolist:2:NewFunction,closetab,'
+		         'diskwrite:New.cpp|int RenamedFunction(void) { return 8; }\\n,waitexternal,edit:gotolist:2:RenamedFunction,closetab,edit:gotolist:2:NewFunction,'
+		         'diskreplace:Library.vcxproj|<ClCompile Include="New.cpp" />|,waitexternal,printexternal,edit:gotolist:2:RenamedFunction'}),
+		[r'^Explorer: \[.*Program\.cpp\]$', r'^Status: Changed outside the IDE: Library\.vcxproj\.$',
+		 r'^Status: Read again from disk: Program\.sln \(1 added, 0 taken out\)\.$', r'^External: watching 9 files in 1 folders, ',
+		 r'^Explorer: \[.*Program\.cpp\]$', r'^Go to \[NewFunction\]: 1 result',
+		 r'^Status: Changed outside the IDE: New\.cpp\.$', r'^Go to \[RenamedFunction\]: 1 result', r'^Go to \[NewFunction\]: 0 results',
+		 r'^Status: Read again from disk: Program\.sln \(0 added, 1 taken out\)\.$', r'^External: watching 8 files in 1 folders, ',
+		 r'^Go to \[RenamedFunction\]: 0 results'],
+		[r'nothing noticed', r'not watching', r'^disk(write|delete|replace): ', r'indexed again']),
 ]
 
 if os.name != 'nt':

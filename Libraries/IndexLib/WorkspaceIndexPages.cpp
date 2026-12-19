@@ -519,6 +519,24 @@ void CWorkspaceIndex::IndexPages(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// After Reset, with the solutions read again but the workspace not
+// indexed again (only their items changed, outside the IDE): the
+// projects' pages found again and their references resolved, on the
+// caller's thread, as the index is now.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::ReindexPages(void)
+{
+	AddPages();
+	IndexPages();
+	mcCountsMutex.Lock();
+	mbPagesIndexed = true;
+	mcCountsMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // One page's references resolved again from szText (its editor's), as
 // the index is now.  False if szFileName isn't a page of the workspace.
 //

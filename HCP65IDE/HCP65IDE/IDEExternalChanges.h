@@ -28,26 +28,33 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CIDEContent;
+class CBuildWorkspaceSolution;
 
 
-//Files changed outside the IDE (another program, a git checkout), noticed as IntelliJ IDEA notices them
-//(ExternalChangesPlan.txt): a CDirectoryWatcher watches the folders of every file the IDE holds (the workspace file, the
-//solutions, their projects, filters and property sheets, the projects' items and the open files) and tracks the files,
-//and the tick takes the paths it says changed.  Activating the window compares every file held again, on the watcher's
-//thread, as a backstop for what wasn't told.
+//Files changed outside the IDE (another program, a git checkout), noticed as IntelliJ IDEA notices them: a
+//CDirectoryWatcher watches the folders of every file the IDE holds (the workspace file, the solutions, their projects,
+//filters and property sheets, the projects' items and the open files) and tracks the files, and the tick takes the paths
+//it says changed (WindowLib has no way for another thread to wake a window).  Activating the window compares every
+//file held again, on the watcher's thread, as a backstop for what wasn't told.
 //
 //The IDE's own writes aren't changes from outside: the files the IDE has read into its model (the workspace's, the
 //solutions', the projects' and the open files) have the stamps they had when it read or wrote them, and a path told
-//changed whose stamp is still that one is passed over.  A project item that isn't open has no stamp of the IDE's: a
-//change to it is always one from outside.
+//changed whose stamp is still that one is passed over.  Any other file held is stamped when it is first noticed, so
+//the watcher telling of one write twice is one change.
 //
 //An open file changed is read again at once if its tab has no edits of its own (CIDEDocuments::ReloadFromDisk), one
 //undo step for all read again together; one deleted keeps its tab, its text unsaved and its name saying "(deleted)".
 //One whose tab has edits of its own is asked about, as IntelliJ IDEA's File Cache Conflict asks: Load Disk Changes
 //(the tab's edits are one undo step back), Keep My Changes (Save writes them over the disk's) or Show Difference (the
 //disk's text against the tab's, then the question again).
-//What else is noticed (projects, solutions, files not open) is kept, each path once, until what follows changes
-//takes it (the plan's steps 5 and 6).  The status line says what was noticed and what was done.  The tick takes the watcher's paths: WindowLib has no way for another thread to wake a window.
+//
+//A solution, project, filters file or property sheet changed is read again with its solution
+//(CBuildWorkspace::ReopenSolution), once no build, debugged run or analysis holds the projects.  The workspace is
+//indexed again only if the projects, or what indexing takes from one (CWorkspaceIndex::DescribeProjectSettings),
+//changed; otherwise the items taken out are forgotten and those put in indexed.  A project item that isn't open is
+//indexed again from the disk (CIDEEditedFiles::ReindexFromDisk); past IDE_EXTERNAL_MAX_FILES at once, or a quarter of
+//the units, the workspace is indexed again instead.  The status line says what was noticed and what was done.
+//Design page: Docs/ide/design/external-changes.md
 class CIDEExternalChanges : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEExternalChanges);
@@ -58,7 +65,9 @@ protected:
 	CDirectoryWatcherPaths	mcProjectFiles;	//Those of them the workspace is read from: its file, the solutions, projects, filters and sheets.
 	CDirectoryWatcherPaths	mcFolders;		//Their folders, watched.
 	CDirectoryWatcherStamps	mcStamps;		//The files read into the IDE's model, with their stamps when it read or wrote them.
-	CDirectoryWatcherPaths	mcNoticed;		//Changed outside and not an open file, each once, until what follows changes takes them.
+	CDirectoryWatcherPaths	mcNoticed;		//Changed outside and not an open file, each once, until followed (FollowNoticed).
+	size					muiUnits;		//How many of the items are compiled (.cpp and .c).
+	bool					mbWaitShown;	//The status line said the projects are read again once they are let go.
 	size					muiNoticed;		//How many times a path not waiting to be taken was noticed, in all (for the checks).
 	bool					mbGather;		//The files held are to be gathered again at the next tick.
 	bool					mbRestamp;		//And those of the model stamped again: the IDE has just read them (WorkspaceChanged).
@@ -77,7 +86,7 @@ public:
 	void					FileWritten(const char* szFileName);
 	void					WindowActivated(void);
 	void					CompareAll(void);
-	int64					PollExternalChanges(int64 iNow);
+	int64					PollExternalChanges(void);
 
 	void					ExpectChange(void);
 	bool					WaitForChange(int iMilliseconds);
@@ -102,6 +111,12 @@ protected:
 	const char*				ChangeOpenFile(Ptr<CIDEEditorTab> pTab);
 	void					QueueConflict(Ptr<CIDEEditorTab> pTab);
 	void					AskAboutConflict(const char* szFileName);
+	void					FollowNoticed(void);
+	bool					IsHoldingProjects(void);
+	void					ReloadSolutions(CArrayChars* paszProjectFiles);
+	void					AddSolutionFiles(CBuildWorkspaceSolution* pcSolution, CArrayChars* paszDest);
+	void					DescribeProjects(CArrayChars* paszProjects, CArrayChars* paszSettings, CDirectoryWatcherPaths* pcItems);
+	void					ReindexFiles(CArrayChars* paszFiles);
 	void					ShowNoticed(CArrayChars* paszNew);
 };
 

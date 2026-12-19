@@ -258,6 +258,7 @@ protected:
 	void	CommandPrintdisklines(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandDiskwrite(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandDiskdelete(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandDiskreplace(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandWaitexternal(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandCompareexternal(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintexternal(const char* szArgument, Ptr<CIDEEditorTab> pTab);

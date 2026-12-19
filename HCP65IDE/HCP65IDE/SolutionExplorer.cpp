@@ -126,8 +126,22 @@ void CSolutionExplorer::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CSolutionExplorer::ShowWorkspace(CBuildWorkspace* pcWorkspace)
 {
-	size	i;
-	int32	iStartup;
+	size						i;
+	int32						iSelected;
+	CSolutionExplorerExpanded	cExpanded;
+	CChars						szSelected;
+	SInt32Vec2					sScroll;
+	bool						bKept;
+
+	//Shown again, it keeps what was expanded and selected, and the scroll.
+	cExpanded.Init();
+	szSelected.Init();
+	bKept = mpTree->NumNodes() > 0;
+	sScroll = mpScrollPane->GetScrollPosition();
+	if (bKept)
+	{
+		KeepNodes(&cExpanded, &szSelected);
+	}
 
 	mpcWorkspace = pcWorkspace;
 	mpTree->RemoveAllNodes();
@@ -137,11 +151,106 @@ void CSolutionExplorer::ShowWorkspace(CBuildWorkspace* pcWorkspace)
 	{
 		AddSolution(i);
 	}
-	iStartup = FindSolutionNode(pcWorkspace->GetStartup());
-	if (iStartup != TREE_NO_NODE)
+	iSelected = bKept ? RestoreNodes(&cExpanded, szSelected.Text()) : TREE_NO_NODE;
+	if (iSelected == TREE_NO_NODE)
 	{
-		mpTree->SelectNode(iStartup);
+		iSelected = FindSolutionNode(pcWorkspace->GetStartup());
 	}
+	if (iSelected != TREE_NO_NODE)
+	{
+		mpTree->SelectNode(iSelected);
+	}
+	if (bKept)
+	{
+		mpScrollPane->SetScrollPosition(sScroll.x, sScroll.y);
+	}
+	szSelected.Kill();
+	cExpanded.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the node is, not its number: the names from its solution down to
+// it ("Solution 'Kernal'", "Kernal", "Source", "Kernel.cpp"), a line each.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSolutionExplorer::GetNodeKey(int32 iNode, CChars* pszDest)
+{
+	CChars	szText;
+
+	pszDest->Clear();
+	szText.Init();
+	for (; iNode != TREE_NO_NODE; iNode = mpTree->GetNodeParent(iNode))
+	{
+		szText.Clear();
+		mpTree->GetNodeText(iNode, &szText);
+		szText.Append('\n');
+		pszDest->Insert(0, &szText);
+	}
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Before the nodes are shown again: each one with children, whether it
+// is expanded, and the node selected, by their keys.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSolutionExplorer::KeepNodes(CSolutionExplorerExpanded* pcExpanded, CChars* pszSelected)
+{
+	CChars	szKey;
+	int32	iNode;
+
+	szKey.Init();
+	for (iNode = 0; iNode < mpTree->NumNodes(); iNode++)
+	{
+		if (mpTree->HasChildren(iNode))
+		{
+			GetNodeKey(iNode, &szKey);
+			*pcExpanded->Put(szKey.Text()) = mpTree->IsExpanded(iNode);
+		}
+	}
+	szKey.Kill();
+	if (mpTree->GetSelectedNode() != TREE_NO_NODE)
+	{
+		GetNodeKey(mpTree->GetSelectedNode(), pszSelected);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// After the nodes are shown again: each that was kept is expanded or not
+// as it was (others as they are shown at first).  Returns the node that
+// was selected, TREE_NO_NODE if it has gone.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CSolutionExplorer::RestoreNodes(CSolutionExplorerExpanded* pcExpanded, const char* szSelected)
+{
+	CChars	szKey;
+	int32	iNode;
+	int32	iSelected;
+	bool*	pbExpanded;
+
+	szKey.Init();
+	iSelected = TREE_NO_NODE;
+	for (iNode = 0; iNode < mpTree->NumNodes(); iNode++)
+	{
+		GetNodeKey(iNode, &szKey);
+		pbExpanded = pcExpanded->Get(szKey.Text());
+		if (pbExpanded != NULL)
+		{
+			mpTree->SetExpanded(iNode, *pbExpanded);
+		}
+		if ((iSelected == TREE_NO_NODE) && (szSelected[0] != '\0') && szKey.Equals(szSelected))
+		{
+			iSelected = iNode;
+		}
+	}
+	szKey.Kill();
+	return iSelected;
 }
 
 

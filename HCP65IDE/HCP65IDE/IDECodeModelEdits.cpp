@@ -714,6 +714,32 @@ bool CIDECodeModel::ParseEditedFile(SIDEEditedFile* psFile, CCPPIndexUnit* pcGat
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The files are no longer the workspace's (items taken out of a project
+// outside the IDE): what the index has from them is forgotten, once the
+// edits thread and any analysis have let the index go.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDECodeModel::ForgetFiles(CArrayChars* paszFiles)
+{
+	size	i;
+
+	if (paszFiles->NumElements() == 0)
+	{
+		return;
+	}
+	WaitForEditedFiles();
+	WaitForAnalysisEnd();
+	mcIndexMutex.Lock();
+	for (i = 0; i < paszFiles->NumElements(); i++)
+	{
+		mcIndex.RemoveFile(paszFiles->GetText(i));
+	}
+	mcIndexMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What an edited file gathered (ParseEditedFile) put in the index in
 // place of its old places: a header's unit's and the header's are
 // forgotten.

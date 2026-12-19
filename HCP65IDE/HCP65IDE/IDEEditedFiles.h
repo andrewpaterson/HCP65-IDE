@@ -76,6 +76,7 @@ public:
 	void				UpdateEditedSyntaxNow(void);
 	void				ReindexAll(void);
 	void				ReindexDiscarded(Ptr<CIDEEditorTab> pTab);
+	void				ReindexFromDisk(CArrayChars* paszFiles);
 	void				HighlightPreview(CIDEPreviewAsker* pcAsker, const char* szFileName, const char* szText);
 	void				ForgetPreviewAsker(CIDEPreviewAsker* pcAsker);
 	bool				IsHighlightingPreview(void) const;

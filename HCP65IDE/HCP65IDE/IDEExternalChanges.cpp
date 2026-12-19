@@ -20,10 +20,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/NativeThread.h"
-#include "BaseLib/Timer.h"
 #include "BaseLib/TextFile.h"
 #include "StandardLib/ClassDefines.h"
 #include "BuildLib/BuildWorkspace.h"
+#include "VisualStudioLib/VcxItem.h"
 #include "IDEContent.h"
 #include "IDEExternalChanges.h"
 
@@ -31,6 +31,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_EXTERNAL_POLL		250		//Milliseconds between taking what the watcher was told.
 #define IDE_EXTERNAL_SLEEP		10		//And between looks while a script waits for it.
 #define IDE_EXTERNAL_NAMED		3		//Most files named on the status line; past that they are counted.
+#define IDE_EXTERNAL_MAX_FILES	256		//Most files not open indexed again one by one (step 0's pulls); past it the workspace is.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -57,6 +58,8 @@ void CIDEExternalChanges::Init(CIDEContent* pcContent)
 	muiExpected = 0;
 	maszConflicts.Init();
 	mbAskPosted = false;
+	muiUnits = 0;
+	mbWaitShown = false;
 	PostInit();
 }
 
@@ -82,6 +85,8 @@ void CIDEExternalChanges::Class(void)
 	U_Unknown(CArrayChars, maszConflicts);
 	U_Bool(mbAskPosted);
 	M_Pointer(mpConflictDialog);
+	U_Size(muiUnits);
+	U_Bool(mbWaitShown);
 }
 
 
@@ -189,7 +194,7 @@ void CIDEExternalChanges::CompareAll(void)
 // a tick, -1 for none (nothing is watched).
 //
 //////////////////////////////////////////////////////////////////////////
-int64 CIDEExternalChanges::PollExternalChanges(int64 iNow)
+int64 CIDEExternalChanges::PollExternalChanges(void)
 {
 	if (!mcWatcher.IsRunning())
 	{
@@ -376,11 +381,11 @@ void CIDEExternalChanges::GatherHeldFiles(CArrayChars* paszProjectFiles, CArrayC
 	CBuildWorkspace*			pcWorkspace;
 	CBuildWorkspaceSolution*	pcSolution;
 	CVcxProject*				pcProject;
-	CChars						szFilters;
 	size						i;
 	size						j;
 	size						k;
 
+	muiUnits = 0;
 	pcWorkspace = mpcContent->GetWorkspace();
 	if (pcWorkspace->GetFile() && (pcWorkspace->GetFile()[0] != '\0'))
 	{
@@ -389,34 +394,61 @@ void CIDEExternalChanges::GatherHeldFiles(CArrayChars* paszProjectFiles, CArrayC
 	for (i = 0; i < pcWorkspace->NumSolutions(); i++)
 	{
 		pcSolution = pcWorkspace->GetSolution(i);
-		AddHeldFile(paszProjectFiles, pcSolution->mszFile.Text());
+		AddSolutionFiles(pcSolution, paszProjectFiles);
 		for (j = 0; j < pcSolution->mcSolution.NumProjects(); j++)
 		{
 			pcProject = pcSolution->mcSolution.GetProject(j)->GetProject();
-			if (pcProject == NULL)
-			{
-				continue;
-			}
-			AddHeldFile(paszProjectFiles, pcProject->GetFileName());
-
-			//The filters file is held though it isn't there yet: one made beside the project is a change to it.
-			szFilters.Init(pcProject->GetFileName());
-			szFilters.Append(".filters");
-			AddHeldFile(paszProjectFiles, szFilters.Text());
-			szFilters.Kill();
-			for (k = 0; k < pcProject->NumSheets(); k++)
-			{
-				AddHeldFile(paszProjectFiles, pcProject->GetSheet(k));
-			}
-			for (k = 0; k < pcProject->NumItems(); k++)
+			for (k = 0; (pcProject != NULL) && (k < pcProject->NumItems()); k++)
 			{
 				AddHeldFile(paszItems, pcProject->GetItem(k)->GetFullPath());
+				if (pcProject->GetItem(k)->GetType() == VIT_ClCompile)
+				{
+					muiUnits++;
+				}
 			}
 		}
 	}
 	for (i = 0; i < mpcContent->GetDocuments()->NumTabs(); i++)
 	{
 		AddHeldFile(paszTabs, mpcContent->GetDocuments()->GetTab(i)->GetFileName());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The files a solution is read from: its own, each Visual Studio
+// project's (named by the solution, so one that couldn't be read, deleted
+// say, is noticed coming back), its filters (though not there yet: one
+// made beside the project is a change to it) and its property sheets.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExternalChanges::AddSolutionFiles(CBuildWorkspaceSolution* pcSolution, CArrayChars* paszDest)
+{
+	CVcxSolutionProject*	pcSolutionProject;
+	CVcxProject*			pcProject;
+	CChars					szFilters;
+	size					i;
+	size					j;
+
+	AddHeldFile(paszDest, pcSolution->mszFile.Text());
+	for (i = 0; i < pcSolution->mcSolution.NumProjects(); i++)
+	{
+		pcSolutionProject = pcSolution->mcSolution.GetProject(i);
+		if (!pcSolutionProject->IsVcxProject())
+		{
+			continue;
+		}
+		AddHeldFile(paszDest, pcSolutionProject->GetFullPath());
+		szFilters.Init(pcSolutionProject->GetFullPath());
+		szFilters.Append(".filters");
+		AddHeldFile(paszDest, szFilters.Text());
+		szFilters.Kill();
+		pcProject = pcSolutionProject->GetProject();
+		for (j = 0; (pcProject != NULL) && (j < pcProject->NumSheets()); j++)
+		{
+			AddHeldFile(paszDest, pcProject->GetSheet(j));
+		}
 	}
 }
 
@@ -503,36 +535,7 @@ void CIDEExternalChanges::WatchFolders(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEExternalChanges::StampModel(CArrayChars* paszModel)
 {
-	CDirectoryWatcherPaths	cModel;
-	SFileStamp*				psStamp;
-	bool					bAdded;
-	size					i;
-
-	cModel.Init();
-	for (i = 0; i < paszModel->NumElements(); i++)
-	{
-		cModel.FindOrAddIndex(paszModel->GetText(i));
-	}
-
-	i = mcStamps.NumElements();
-	while (i > 0)
-	{
-		i--;
-		if (!cModel.HasKey(mcStamps.GetKey(i)))
-		{
-			mcStamps.RemoveAt(i);
-		}
-	}
-
-	for (i = 0; i < cModel.NumElements(); i++)
-	{
-		psStamp = mcStamps.FindOrAdd(cModel.GetKey(i), cModel.GetKeyLength(i), &bAdded);
-		if (bAdded || mbRestamp)
-		{
-			ReadFileStamp(cModel.GetKey(i), psStamp);
-		}
-	}
-	cModel.Kill();
+	UpdateFileStamps(&mcStamps, paszModel, mbRestamp);
 }
 
 
@@ -558,6 +561,10 @@ bool CIDEExternalChanges::TakeChanges(void)
 	if (!mcWatcher.TakeChanges(&aszPaths, &bLost))
 	{
 		aszPaths.Kill();
+		if (mcNoticed.NumElements() > 0)
+		{
+			FollowNoticed();
+		}
 		return false;
 	}
 
@@ -604,6 +611,7 @@ bool CIDEExternalChanges::TakeChanges(void)
 	i = aszNew.NumElements();
 	aszNew.Kill();
 	aszPaths.Kill();
+	FollowNoticed();
 	return i > 0;
 }
 
@@ -676,7 +684,7 @@ const char* CIDEExternalChanges::ChangeOpenFile(Ptr<CIDEEditorTab> pTab)
 //
 // szPath, which the watcher was told changed, is a change from outside:
 // it is a file held and, if the IDE has a stamp for it, its stamp isn't
-// that one any more (which it then has).
+// that one any more.  Either way the IDE has its stamp after.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEExternalChanges::IsChange(const char* szPath)
@@ -688,15 +696,20 @@ bool CIDEExternalChanges::IsChange(const char* szPath)
 	{
 		return false;
 	}
+	ReadFileStamp(szPath, &sStamp);
 	psStamp = mcStamps.Get(szPath);
 	if (psStamp)
 	{
-		ReadFileStamp(szPath, &sStamp);
 		if (sStamp.Equals(psStamp))
 		{
 			return false;
 		}
 		*psStamp = sStamp;
+	}
+	else
+	{
+		//Stamped from now on: the watcher often tells of one write twice (the file emptied, then written).
+		*mcStamps.Put(szPath) = sStamp;
 	}
 	return true;
 }
@@ -853,4 +866,304 @@ void CIDEExternalChanges::AskAboutConflict(const char* szFileName)
 		szClicked.Kill();
 		cFile.Kill();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What was noticed and isn't an open file is followed: solutions whose
+// files changed are read again (once nothing holds the projects), and
+// project items indexed again from the disk.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExternalChanges::FollowNoticed(void)
+{
+	CArrayChars	aszProjectFiles;
+	CArrayChars	aszItems;
+	size		i;
+
+	if (mcNoticed.NumElements() == 0)
+	{
+		return;
+	}
+	aszProjectFiles.Init();
+	aszItems.Init();
+	for (i = 0; i < mcNoticed.NumElements(); i++)
+	{
+		if (mcProjectFiles.HasKey(mcNoticed.GetKey(i)))
+		{
+			aszProjectFiles.Add(mcNoticed.GetKey(i));
+		}
+		else
+		{
+			aszItems.Add(mcNoticed.GetKey(i));
+		}
+	}
+
+	if ((aszProjectFiles.NumElements() > 0) && IsHoldingProjects())
+	{
+		if (!mbWaitShown)
+		{
+			mpcContent->ShowStatus("Projects changed outside the IDE: they are read again once the build, the debugged run or the analysis ends.");
+			mbWaitShown = true;
+		}
+		aszItems.Kill();
+		aszProjectFiles.Kill();
+		return;
+	}
+	mbWaitShown = false;
+	mcNoticed.ReInit();
+	if (aszProjectFiles.NumElements() > 0)
+	{
+		ReloadSolutions(&aszProjectFiles);
+	}
+	ReindexFiles(&aszItems);
+	aszItems.Kill();
+	aszProjectFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A build, a debugged run or an analysis has the projects: they aren't
+// read again until it ends.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEExternalChanges::IsHoldingProjects(void)
+{
+	return mpcContent->GetBuilding()->IsBuilding() || mpcContent->GetDebugging()->IsDebugging() || mpcContent->GetCodeModel()->IsAnalysing();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The solutions whose files are among paszProjectFiles (the solution's,
+// a project's, its filters' or a property sheet's) are read again.  The
+// workspace is indexed again only if its projects, or what indexing takes
+// from one, changed; otherwise the items taken out are forgotten and
+// those put in indexed.  Solution Explorer keeps its state.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExternalChanges::ReloadSolutions(CArrayChars* paszProjectFiles)
+{
+	CBuildWorkspace*			pcWorkspace;
+	CBuildWorkspaceSolution*	pcSolution;
+	CDirectoryWatcherPaths		cChanged;
+	CArrayInt					aiReopen;
+	CArrayChars					aszProjectsBefore;
+	CArrayChars					aszSettingsBefore;
+	CDirectoryWatcherPaths		cItemsBefore;
+	CArrayChars					aszProjectsAfter;
+	CArrayChars					aszSettingsAfter;
+	CDirectoryWatcherPaths		cItemsAfter;
+	CArrayChars					aszRemoved;
+	CArrayChars					aszAdded;
+	CArrayChars					aszFiles;
+	CChars						szStatus;
+	bool						bReopen;
+	bool						bFull;
+	size						i;
+	size						j;
+
+	cChanged.Init();
+	for (i = 0; i < paszProjectFiles->NumElements(); i++)
+	{
+		cChanged.FindOrAddIndex(paszProjectFiles->GetText(i));
+	}
+
+	//The solutions to read again: those any of whose files changed.
+	pcWorkspace = mpcContent->GetWorkspace();
+	aiReopen.Init();
+	aszFiles.Init();
+	for (i = 0; i < pcWorkspace->NumSolutions(); i++)
+	{
+		pcSolution = pcWorkspace->GetSolution(i);
+		aszFiles.ReInit();
+		AddSolutionFiles(pcSolution, &aszFiles);
+		bReopen = false;
+		for (j = 0; (j < aszFiles.NumElements()) && !bReopen; j++)
+		{
+			bReopen = cChanged.HasKey(aszFiles.GetText(j));
+		}
+		if (bReopen)
+		{
+			aiReopen.Add((int)i);
+		}
+	}
+	aszFiles.Kill();
+	cChanged.Kill();
+	if (aiReopen.NumElements() == 0)
+	{
+		//The workspace file alone: the IDE writes it, and what it says (the solutions, the configuration chosen) is
+		//read when the workspace is opened.
+		aiReopen.Kill();
+		return;
+	}
+
+	aszProjectsBefore.Init();
+	aszSettingsBefore.Init();
+	cItemsBefore.Init();
+	DescribeProjects(&aszProjectsBefore, &aszSettingsBefore, &cItemsBefore);
+
+	mpcContent->GetCodeModel()->Reset();
+	szStatus.Init("Read again from disk: ");
+	for (i = 0; i < aiReopen.NumElements(); i++)
+	{
+		pcWorkspace->ReopenSolution((size)aiReopen.GetValue(i));
+		if (i > 0)
+		{
+			szStatus.Append(", ");
+		}
+		szStatus.Append(FindPathFileName(pcWorkspace->GetSolution((size)aiReopen.GetValue(i))->mszFile.Text()));
+	}
+	aiReopen.Kill();
+
+	aszProjectsAfter.Init();
+	aszSettingsAfter.Init();
+	cItemsAfter.Init();
+	DescribeProjects(&aszProjectsAfter, &aszSettingsAfter, &cItemsAfter);
+	bFull = !aszProjectsBefore.Equals(&aszProjectsAfter) || !aszSettingsBefore.Equals(&aszSettingsAfter);
+
+	aszRemoved.Init();
+	aszAdded.Init();
+	if (!bFull)
+	{
+		for (i = 0; i < cItemsBefore.NumElements(); i++)
+		{
+			if (!cItemsAfter.HasKey(cItemsBefore.GetKey(i)))
+			{
+				aszRemoved.Add(cItemsBefore.GetKey(i));
+			}
+		}
+		for (i = 0; i < cItemsAfter.NumElements(); i++)
+		{
+			if (!cItemsBefore.HasKey(cItemsAfter.GetKey(i)))
+			{
+				aszAdded.Add(cItemsAfter.GetKey(i));
+			}
+		}
+	}
+
+	mpcContent->GetSolutions()->WorkspaceChanged(bFull);
+	if (bFull)
+	{
+		szStatus.Append(" (indexed again: the projects or their settings changed).");
+	}
+	else
+	{
+		//The open files' projects, as a file taken out of its project is open with none.
+		for (i = 0; i < mpcContent->GetDocuments()->NumTabs(); i++)
+		{
+			mpcContent->GetDocuments()->GetTab(i)->SetProject(mpcContent->GetCodeModel()->FindProjectOfFile(mpcContent->GetDocuments()->GetTab(i)->GetFileName()));
+		}
+		mpcContent->GetDiffs()->FindProjects();
+		mpcContent->GetCodeModel()->ForgetFiles(&aszRemoved);
+		mpcContent->GetEditedFiles()->ReindexFromDisk(&aszAdded);
+
+		//Reset forgot the pages: they are found again once what was added is indexed.
+		mpcContent->GetCodeModel()->WaitForEditsThread();
+		mpcContent->GetCodeModel()->ReindexPages();
+		szStatus.Append(" (")->Append((uint32)aszAdded.NumElements())->Append(" added, ")->Append((uint32)aszRemoved.NumElements())->Append(" taken out).");
+	}
+	mpcContent->ShowStatus(szStatus.Text());
+
+	szStatus.Kill();
+	aszAdded.Kill();
+	aszRemoved.Kill();
+	cItemsAfter.Kill();
+	aszSettingsAfter.Kill();
+	aszProjectsAfter.Kill();
+	cItemsBefore.Kill();
+	aszSettingsBefore.Kill();
+	aszProjectsBefore.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The workspace's projects as indexing sees them: each one's file, what
+// indexing takes from it (CWorkspaceIndex::DescribeProjectSettings), and
+// every project's items.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExternalChanges::DescribeProjects(CArrayChars* paszProjects, CArrayChars* paszSettings, CDirectoryWatcherPaths* pcItems)
+{
+	CBuildWorkspace*	pcWorkspace;
+	CVcxProject*		pcProject;
+	CArrayChars			aszItems;
+	size				i;
+	size				j;
+
+	pcWorkspace = mpcContent->GetWorkspace();
+	aszItems.Init();
+	for (i = 0; i < pcWorkspace->NumProjects(); i++)
+	{
+		pcProject = pcWorkspace->GetSolutionProject(i)->GetProject();
+		if (pcProject == NULL)
+		{
+			paszProjects->Add("");
+			paszSettings->Add("");
+			continue;
+		}
+		AddHeldFile(paszProjects, pcProject->GetFileName());
+		mpcContent->GetCodeModel()->DescribeProjectSettings(i, paszSettings->Add(""));
+		for (j = 0; j < pcProject->NumItems(); j++)
+		{
+			AddHeldFile(&aszItems, pcProject->GetItem(j)->GetFullPath());
+		}
+	}
+	for (i = 0; i < aszItems.NumElements(); i++)
+	{
+		pcItems->FindOrAddIndex(aszItems.GetText(i));
+	}
+	aszItems.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Project items that aren't open changed on the disk: each is indexed
+// again from it, or, if there are more than IDE_EXTERNAL_MAX_FILES or a
+// quarter of the units (a checkout, a pull), the workspace is.  One
+// deleted is forgotten.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExternalChanges::ReindexFiles(CArrayChars* paszFiles)
+{
+	CChars		szStatus;
+	CArrayChars	aszGone;
+	CFileUtil	cFileUtil;
+	size		i;
+
+	if (paszFiles->NumElements() == 0)
+	{
+		return;
+	}
+
+	//One deleted that its project still has is forgotten: there is nothing to index.
+	aszGone.Init();
+	for (i = paszFiles->NumElements(); i > 0; i--)
+	{
+		if (!cFileUtil.Exists(paszFiles->GetText(i - 1)))
+		{
+			aszGone.Add(paszFiles->GetText(i - 1));
+			paszFiles->Remove(i - 1);
+		}
+	}
+	mpcContent->GetCodeModel()->ForgetFiles(&aszGone);
+	aszGone.Kill();
+	if (paszFiles->NumElements() == 0)
+	{
+		return;
+	}
+	if ((paszFiles->NumElements() > IDE_EXTERNAL_MAX_FILES) || ((paszFiles->NumElements() > 1) && (paszFiles->NumElements() * 4 > muiUnits)))
+	{
+		szStatus.Init();
+		szStatus.Append((uint32)paszFiles->NumElements())->Append(" files changed outside the IDE: the workspace is indexed again.");
+		mpcContent->ShowStatus(szStatus.Text());
+		szStatus.Kill();
+		mpcContent->GetCodeModel()->StartIndexing();
+		return;
+	}
+	mpcContent->GetEditedFiles()->ReindexFromDisk(paszFiles);
 }

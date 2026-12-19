@@ -314,6 +314,7 @@ public:
 	bool	Highlight(size uiProject, const char* szFileName, const char* szContents, CArrayHighlights* pacDest, CChars* pszErrors);
 
 	void	ProcessEditedFiles(CArrayIDEEditedFiles* papsFiles, bool bNow);
+	void	ForgetFiles(CArrayChars* paszFiles);
 	bool	TakeEditedFiles(CArrayIDEEditedFiles* papsDest, bool bWait);
 	bool	IsProcessingEditedFiles(void);
 	bool	HasEditedFiles(void);

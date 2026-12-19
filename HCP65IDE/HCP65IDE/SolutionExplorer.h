@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __SOLUTION_EXPLORER_H__
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/HashMapString.h"
 #include "WindowLib/TreeContainer.h"
 #include "WindowLib/ScrollPane.h"
 #include "VisualStudioLib/VcxSolution.h"
@@ -67,12 +68,14 @@ struct SSolutionExplorerEntry
 
 
 typedef CArrayTemplate<SSolutionExplorerEntry>	CArraySolutionExplorerEntry;
+typedef CHashMapString<bool>						CSolutionExplorerExpanded;	//A node's expansion, by its key (GetNodeKey).
 
 
 //Solution Explorer: each of the workspace's solutions, its solution folders and projects, each project's filters as
 //folders and its files in them, as Visual Studio shows them.  With more than one solution the startup one's name is bold, as is the name of each solution's startup project.  In each folder the folders come first and then the projects or files, each in
 //alphabetical order.  Files can be coloured by what git says has happened to them (ColourFiles).  It is an object held by
-//the IDE's content.
+//the IDE's content.  Shown again (a solution read again, a file added), it keeps which nodes were expanded, the node
+//selected and the scroll, each node known by the names from its solution down (GetNodeKey), not by its number.
 class CSolutionExplorer : public CObject
 {
 CONSTRUCTABLE(CSolutionExplorer);
@@ -114,6 +117,9 @@ public:
 
 protected:
 	int32					AddNode(int32 iParentNode, const char* szText, Ptr<CImageCel> pIcon, ESolutionExplorerNodeType eType, size uiSolution, size uiProject, size uiIndex);
+	void					GetNodeKey(int32 iNode, CChars* pszDest);
+	void					KeepNodes(CSolutionExplorerExpanded* pcExpanded, CChars* pszSelected);
+	int32					RestoreNodes(CSolutionExplorerExpanded* pcExpanded, const char* szSelected);
 	void					AddSolution(size uiSolution);
 	void					AddSolutionContents(int32 iParentNode, size uiSolution, const char* szParentGuid);
 	void					AddSolutionItems(int32 iParentNode, size uiSolution, size uiFolder);

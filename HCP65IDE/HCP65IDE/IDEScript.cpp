@@ -1010,6 +1010,7 @@ const SIDEScriptStep* CIDEScript::FindCommandStep(const char* szCommand)
 		{ "printdisklines:", true, false, &CIDEScript::CommandPrintdisklines },
 		{ "diskwrite:", true, false, &CIDEScript::CommandDiskwrite },
 		{ "diskdelete:", true, false, &CIDEScript::CommandDiskdelete },
+		{ "diskreplace:", true, false, &CIDEScript::CommandDiskreplace },
 		{ "waitexternal", false, false, &CIDEScript::CommandWaitexternal },
 		{ "compareexternal", false, false, &CIDEScript::CommandCompareexternal },
 		{ "printexternal", false, false, &CIDEScript::CommandPrintexternal },

@@ -1222,6 +1222,9 @@
     <None Include="Docs\ide\design\git.md">
       <Filter>Docs\ide\design</Filter>
     </None>
+    <None Include="Docs\ide\design\external-changes.md">
+      <Filter>Docs\ide\design</Filter>
+    </None>
     <None Include="Docs\ide\design\analysis.md">
       <Filter>Docs\ide\design</Filter>
     </None>

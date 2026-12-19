@@ -50,6 +50,7 @@ for the website's references, so the IDE and the website resolve a reference the
 | [Editing](editing.md) | The selection, clipboard history, code templates, the startup project. |
 | [The Debugger](debugger.md) | Debugging HCP65 programs in the emulators. |
 | [Git](git.md) | GitLib, file statuses, change bars and diffs. |
+| [Files Changed Outside the IDE](external-changes.md) | The directory watcher, the IDE's own writes, open files read again or asked about, solutions read again and indexed only as far as they changed. |
 | [Analysis](analysis.md) | Analyse Solution and `hcp65index -analyse`: InspectionLib's run, tiers, suppression comments, the checks. |
 | [Checks](checks.md) | How the IDE is tested: the scripted checks and the reference build. |
 

@@ -2224,6 +2224,53 @@ void CWorkspaceIndex::Reset(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// What indexing takes from project uiProject, appended to pszDest a line
+// each: the project configuration and the build configuration it is read
+// with, its include directories, its defines and its compile options.  A
+// project read again (changed outside the IDE) whose settings are the
+// same as before needs only its added and removed items indexed, not the
+// workspace (the IDE's ExternalChangesPlan.txt design 6).
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::DescribeProjectSettings(size uiProject, CChars* pszDest)
+{
+	CVcxProject*			pcVcxProject;
+	CVcxConfiguration*		pcConfiguration;
+	CBuildConfiguration*	pcBuild;
+	CArrayChars				aszValues;
+	const char*				szDirectory;
+	size					i;
+
+	pcVcxProject = mpcWorkspace->GetSolutionProject(uiProject)->GetProject();
+	if (pcVcxProject == NULL)
+	{
+		pszDest->Append("(not read)\n");
+		return;
+	}
+	pcConfiguration = GetProjectConfiguration(uiProject);
+	pcBuild = FindProjectBuildConfiguration(uiProject);
+	pszDest->Append("Configuration ")->Append((pcConfiguration != NULL) ? pcConfiguration->GetName() : "(none)");
+	pszDest->Append(" built as ")->Append((pcBuild != NULL) ? pcBuild->GetName() : "(none)")->Append('\n');
+	if (pcConfiguration == NULL)
+	{
+		return;
+	}
+
+	szDirectory = mpcWorkspace->GetProjectSolution(uiProject)->GetDirectory();
+	aszValues.Init();
+	pcVcxProject->GetIncludeDirectories(pcConfiguration, szDirectory, &aszValues);
+	pcVcxProject->GetPreprocessorDefinitions(pcConfiguration, szDirectory, &aszValues);
+	pcVcxProject->GetAdditionalOptions("ClCompile", pcConfiguration, szDirectory, &aszValues);
+	for (i = 0; i < aszValues.NumElements(); i++)
+	{
+		pszDest->Append(aszValues.GetText(i))->Append('\n');
+	}
+	aszValues.Kill();
+}
+
+
 char* CWorkspaceIndex::GetConfiguration(void) { return mszConfiguration.Text(); }
 size CWorkspaceIndex::NumIndexings(void) const { return muiIndexings; }
 size CWorkspaceIndex::NumCachedHeaders(void) const { return mcHeaderCache.NumHeaders(); }

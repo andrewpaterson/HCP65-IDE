@@ -289,6 +289,44 @@ void CIDEEditedFiles::ReindexDiscarded(Ptr<CIDEEditorTab> pTab)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The files changed on the disk (outside the IDE): each the workspace's
+// projects have, and that isn't open (an open one's tab is read again,
+// which indexes it), is indexed again from the disk, as a tab's discarded
+// edits are (ReindexDiscarded).  Nothing is done while the workspace is
+// being indexed: that reads them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEEditedFiles::ReindexFromDisk(CArrayChars* paszFiles)
+{
+	CArrayIDEEditedFiles	apsFiles;
+	size					uiProject;
+	size					i;
+
+	if ((paszFiles->NumElements() == 0) || mpcContent->GetCodeModel()->IsIndexing())
+	{
+		return;
+	}
+	if (mpcContent->GetCodeModel()->IsAnalysing())
+	{
+		mpcContent->GetBuilding()->WaitForAnalysisOnUIThread();
+	}
+	TakeEditedFiles(true);
+	apsFiles.Init();
+	for (i = 0; i < paszFiles->NumElements(); i++)
+	{
+		uiProject = mpcContent->GetCodeModel()->FindProjectOfFile(paszFiles->GetText(i));
+		if ((uiProject != WORKSPACE_NO_PROJECT) && mpcContent->GetDocuments()->FindTab(paszFiles->GetText(i)).IsNull())
+		{
+			AddEditedFile(uiProject, paszFiles->GetText(i), NULL, 0, false, true, false, &apsFiles);
+		}
+	}
+	mpcContent->GetCodeModel()->ProcessEditedFiles(&apsFiles, false);
+	apsFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A file to work out added to papsFiles, its text copied from szText
 // (NULL: the file is read).  Only C and C++ files are worked out.  A
 // header is parsed in the first unit that included it, from that unit's
