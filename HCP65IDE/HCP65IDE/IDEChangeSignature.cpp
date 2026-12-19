@@ -24,6 +24,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CPPIndex.h"
+#include "CppCompilerLib/CPPNameCharacters.h"
 #include "IDEContent.h"
 #include "IDERename.h"
 #include "IDESafeDelete.h"
@@ -1531,6 +1532,8 @@ struct SIDESignatureEditing
 	CArrayInt				aiNoteColumns;		//and column (from 0) once the edits are made (PlaceNotes): -1 until then.
 	bool					bTypes;				//The parameters' types change: a page's reference that writes them is written again.
 	size					uiPages;			//The pages' references written again.
+	bool					bListed;			//A parameter is renamed, moved or taken out: a description's list of them is too.
+	size					uiLists;			//The descriptions' lists written again.
 
 	void	Init(SIDESignature* psSignature, SIDESignatureChange* psChange);
 	void	Kill(void);
@@ -1580,6 +1583,8 @@ void SIDESignatureEditing::Init(SIDESignature* psSignature, SIDESignatureChange*
 	aiNoteColumns.Init();
 	bTypes = false;
 	uiPages = 0;
+	bListed = false;
+	uiLists = 0;
 }
 
 
@@ -1673,6 +1678,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 
 	sEditing.Init(psSignature, psChange);
 	sEditing.bTypes = ChangesTypes(psSignature, psChange);
+	sEditing.bListed = ChangesListed(psSignature, psChange);
 	KeepFirstNames(psSignature, sEditing.pasNew);
 	ReadOldLabels(&sEditing);
 	bOpened = OpenSignatureFiles(&sEditing, pszStatus);
@@ -1767,8 +1773,8 @@ bool CIDEChangeSignature::OpenSignatureFiles(SIDESignatureEditing* psEditing, CC
 	{
 		if (i >= uiCode)
 		{
-			//A page whose reference is to be written again.
-			if (!psEditing->bTypes || (psSignature->asOtherUses.Get(i - uiCode)->uiUsage != CPPUT_Documentation))
+			//A page whose reference, or a description whose list of the parameters, is to be written again.
+			if ((!psEditing->bTypes && !psEditing->bListed) || (psSignature->asOtherUses.Get(i - uiCode)->uiUsage != CPPUT_Documentation))
 			{
 				continue;
 			}
@@ -1880,6 +1886,7 @@ void CIDEChangeSignature::EditSignatureFile(SIDESignatureEditing* psEditing, con
 	}
 	EditCalls(psEditing, &sFile);
 	EditPageReferences(psEditing, &sFile);
+	EditParameterLists(psEditing, &sFile);
 	sFile.Kill();
 	FindNewNamePlaces(psEditing, szFileName, szText, pcEdits);
 	PlaceNotes(psEditing, szFileName, szText, pcEdits);
@@ -1993,6 +2000,186 @@ void CIDEChangeSignature::EditPageReferences(SIDESignatureEditing* psEditing, SI
 		psEditing->uiPages++;
 		szTypes.Kill();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the change renames, moves or takes out a parameter the
+// function has: a description's list of them follows it.  An added one
+// isn't listed (the list is of the parameters worth explaining).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEChangeSignature::ChangesListed(SIDESignature* psSignature, SIDESignatureChange* psChange)
+{
+	SIDENewParameter*	psNew;
+	size				i;
+	int32				iNext;
+
+	iNext = 0;
+	for (i = 0; i < psChange->asParameters.NumElements(); i++)
+	{
+		psNew = psChange->asParameters.Get(i);
+		if (psNew->iOld < 0)
+		{
+			continue;
+		}
+		if ((psNew->iOld != iNext) || (!psNew->szName.Empty() && !psNew->szName.Equals(psSignature->aszOldNames.GetText((size)psNew->iOld))))
+		{
+			return true;
+		}
+		iNext++;
+	}
+	return (size)iNext != psSignature->aszOldNames.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A line of a description's list of a function's parameters, "- `pCel`:
+// ..." (or "* "), its name from *puiStart to *puiEnd; false for any
+// other line.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool FindListedParameter(const char* szLine, size* puiStart, size* puiEnd)
+{
+	size	uiAt;
+
+	if (((szLine[0] != '-') && (szLine[0] != '*')) || (szLine[1] != ' ') || (szLine[2] != '`'))
+	{
+		return false;
+	}
+	uiAt = 3;
+	while (IsIdentifierCharacter(szLine[uiAt]))
+	{
+		uiAt++;
+	}
+	if ((uiAt == 3) || (szLine[uiAt] != '`') || (szLine[uiAt + 1] != ':'))
+	{
+		return false;
+	}
+	*puiStart = 3;
+	*puiEnd = uiAt;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The descriptions' lists of the function's parameters in this file:
+// each under a ### heading naming it, written again with the new names in
+// the new order, those taken out gone.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEChangeSignature::EditParameterLists(SIDESignatureEditing* psEditing, SIDESignatureFile* psFile)
+{
+	SIDELocation*	psLocation;
+	size			uiLine;
+	size			i;
+
+	for (i = 0; psEditing->bListed && (i < psEditing->psSignature->asOtherUses.NumElements()); i++)
+	{
+		psLocation = psEditing->psSignature->asOtherUses.Get(i);
+		if ((psLocation->uiUsage != CPPUT_Documentation) || (StringInsensitiveCompare(psLocation->szFileName.Text(), psFile->szFileName) != 0))
+		{
+			continue;
+		}
+		uiLine = FindIDETextOffset(psFile->szText, psLocation->iLine, 0);
+		if ((strncmp(&psFile->szText[uiLine], "### [`", 6) == 0) && EditParameterList(psEditing, psFile, uiLine))
+		{
+			psEditing->uiLists++;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The list of the function's parameters in the section whose heading
+// starts at uiSection, up to the next heading: its items (a bullet line
+// and the indented lines after it) written again, each old parameter's
+// in its new place with its new name.  True if it changed; a list naming
+// something that isn't a parameter is left (the site's build reports
+// it).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEChangeSignature::EditParameterList(SIDESignatureEditing* psEditing, SIDESignatureFile* psFile, size uiSection)
+{
+	const char*			szText;
+	CArrayInt			aiItemStarts;
+	CArrayInt			aiItemEnds;
+	CArrayInt			aiItemNames;
+	CChars				szList;
+	SIDENewParameter*	psNew;
+	size				uiLine;
+	size				uiStart;
+	size				uiEnd;
+	size				uiListEnd;
+	size				uiOld;
+	size				i;
+	size				j;
+	int					iOld;
+	bool				bChanged;
+
+	szText = psFile->szText;
+	aiItemStarts.Init();
+	aiItemEnds.Init();
+	aiItemNames.Init();
+	uiListEnd = 0;
+	iOld = 0;
+	uiLine = FindIDENextLine(szText, uiSection);
+	while ((szText[uiLine] != '\0') && (szText[uiLine] != '#') && (iOld >= 0))
+	{
+		if (FindListedParameter(&szText[uiLine], &uiStart, &uiEnd))
+		{
+			uiOld = psEditing->psSignature->aszOldNames.GetIndex(&szText[uiLine + uiStart], uiEnd - uiStart);
+			iOld = (uiOld == ARRAY_ELEMENT_NOT_FOUND) ? -1 : (int)uiOld;
+			aiItemStarts.Add((int)uiLine);
+			aiItemNames.Add(iOld);
+			for (uiLine = FindIDENextLine(szText, uiLine); (szText[uiLine] == ' ') || (szText[uiLine] == '\t'); uiLine = FindIDENextLine(szText, uiLine))
+			{
+			}
+			aiItemEnds.Add((int)uiLine);
+			uiListEnd = uiLine;
+			continue;
+		}
+		if (aiItemStarts.NumElements() > 0)
+		{
+			break;
+		}
+		uiLine = FindIDENextLine(szText, uiLine);
+	}
+
+	bChanged = false;
+	if ((iOld >= 0) && (aiItemStarts.NumElements() > 0))
+	{
+		szList.Init();
+		for (i = 0; i < psEditing->pasNew->NumElements(); i++)
+		{
+			psNew = psEditing->pasNew->Get(i);
+			j = (psNew->iOld < 0) ? ARRAY_ELEMENT_NOT_FOUND : aiItemNames.Find(psNew->iOld);
+			if (j == ARRAY_ELEMENT_NOT_FOUND)
+			{
+				continue;
+			}
+			uiStart = (size)aiItemStarts.GetValue(j);
+			FindListedParameter(&szText[uiStart], &uiLine, &uiEnd);
+			szList.AppendSubString(&szText[uiStart], 0, uiLine);
+			szList.Append(psNew->szName.Empty() ? psEditing->psSignature->aszOldNames.GetText((size)psNew->iOld) : psNew->szName.Text());
+			szList.AppendSubString(&szText[uiStart + uiEnd], 0, (size)aiItemEnds.GetValue(j) - uiStart - uiEnd);
+		}
+		uiStart = (size)aiItemStarts.GetValue(0);
+		bChanged = (szList.Length() != uiListEnd - uiStart) || (strncmp(szList.Text(), &szText[uiStart], szList.Length()) != 0);
+		if (bChanged)
+		{
+			psFile->pcEdits->Replace(uiStart, uiListEnd, szList.Text());
+		}
+		szList.Kill();
+	}
+	aiItemNames.Kill();
+	aiItemEnds.Kill();
+	aiItemStarts.Kill();
+	return bChanged;
 }
 
 
@@ -2845,6 +3032,10 @@ void CIDEChangeSignature::ShowSignatureChangedStatus(SIDESignatureEditing* psEdi
 		if (psEditing->uiPages > 0)
 		{
 			AppendIDECount(szMessage.Append("  "), psEditing->uiPages, " reference in a page.", " references in pages.");
+		}
+		if (psEditing->uiLists > 0)
+		{
+			AppendIDECount(szMessage.Append("  "), psEditing->uiLists, " list of its parameters in a description.", " lists of its parameters in descriptions.");
 		}
 		if (psSignature->uiFamily > 0)
 		{

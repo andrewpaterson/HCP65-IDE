@@ -359,6 +359,11 @@ The refactorings' rulings are mine unless said; most were answers to questions a
   signature.  Where it writes the parameters it is written again with the new types
   ([`CIDEChangeSignature::EditPageReferences`]); a page that can't be opened keeps its reference and the code is
   still changed (2026-12-12).
+- A description's list of a method's parameters, a bullet each (`` - `pCel`: ... ``) under its `###` heading (the
+  website's class pages, which check each is a parameter, in the declaration's order), follows Change Signature: a
+  parameter renamed is renamed there, one moved moves with its lines, one taken out goes; a new one isn't added, as
+  the list is of those worth explaining ([`CIDEChangeSignature::EditParameterList`]).  A list naming something that
+  isn't a parameter is left for the site's build to report (2026-12-19).
 - Change Signature takes a caret inside the function's parentheses, a declaration's or a call's
   ([`CIDESignatures::FindParenthesesName`]), as IntelliJ does (2026-12-12).
 - The script's `changesignature:` list that names no parameter keeps them all (`return=void` changes only what is

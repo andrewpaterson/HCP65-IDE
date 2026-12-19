@@ -161,6 +161,9 @@ protected:
 	bool	ChangesTypes(SIDESignature* psSignature, SIDESignatureChange* psChange);
 	bool	FindPageParameters(const char* szText, SIDELocation* psLocation, size* puiStart, size* puiEnd);
 	void	EditPageReferences(SIDESignatureEditing* psEditing, SIDESignatureFile* psFile);
+	bool	ChangesListed(SIDESignature* psSignature, SIDESignatureChange* psChange);
+	void	EditParameterLists(SIDESignatureEditing* psEditing, SIDESignatureFile* psFile);
+	bool	EditParameterList(SIDESignatureEditing* psEditing, SIDESignatureFile* psFile, size uiSection);
 	void	FindReturnNotes(SIDESignatureEditing* psEditing);
 	void	FindLocalsLeftAssigned(SIDESignatureEditing* psEditing, SIDESignatureSite* psSite, const char* szText);
 	void	FindReturnComment(SIDESignatureEditing* psEditing, SIDESignatureSite* psSite, const char* szText);

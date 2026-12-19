@@ -59,6 +59,23 @@ def MakeDocsDescriptionCopy():
 	return asCopy
 
 
+def MakeDocsParameterListCopy():
+	#MakeDocsDescriptionCopy's copy with CShape::Init given three parameters, each in its description's list under its
+	#### heading (HCP65/Website/tools/class_pages.py: "- `pCel`: ..."), the first over two lines.
+	asCopy = MakeDocsDescriptionCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	for szName, szOld, szNew in (('Shapes.h', 'Init(int iSides);', 'Init(int iSides, bool bRound, int iSize);'),
+								 ('Shapes.cpp', 'Init(int iSides)', 'Init(int iSides, bool bRound, int iSize)')):
+		with open(os.path.join(szFolder, szName), newline='') as cFile:
+			szText = cFile.read()
+		assert szText.count(szOld) == 1
+		with open(os.path.join(szFolder, szName), 'w', newline='') as cFile:
+			cFile.write(szText.replace(szOld, szNew))
+	with open(os.path.join(szFolder, 'Shapes.md'), 'a', newline='') as cFile:
+		cFile.write('\n### [`CShape::Init`]\n\nMakes it.\n\n- `iSides`: how many.\n  More about them.\n- `bRound`: whether round.\n- `iSize`: how big.\n')
+	return asCopy
+
+
 def MakeDocsClassPageCopy():
 	#A copy of Input/Docs as a library, Libraries/Shapes, in a website (Web/mkdocs.yml, an item of the project, listing
 	#its Docs folder at libraries/shapes): Shapes.md beside Shapes.h is CShape's description, and Docs/shapes.md links
@@ -367,6 +384,15 @@ CHECKS = [
 		 r'^3\|A \[`CShape`\] is made by \[`CShape::Init`\] and asked \[`CShape::GetSides`\]\.$', r'^5\|With its sides: \[`CShape::Init\(int, bool\)`\]\.$',
 		 r'^11\|\tvoid\tInit\(int iSides, bool bRound\);$'],
 		[r'^Conflict', r'not changed']),
+	('docs-change-signature-list', dict(MakeDocsParameterListCopy(), **{
+		#A description's list of the parameters follows Change Signature: iSize renamed iLength and moved first, bRound
+		#taken out, iSides's two lines kept whole.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '11:7',
+		'DEBUG': 'edit:renamesearch:---s,edit:changesignature:2=iLength;0,printdisklines:Shapes.md'}),
+		[r'^New signature: void CShape::Init\(int iLength, int iSides\)$',
+		 r"^Status: Changed CShape::Init's signature: .*  1 list of its parameters in a description\.$",
+		 r'^9\|- `iLength`: how big\.$', r'^10\|- `iSides`: how many\.$', r'^11\|  More about them\.$', r'^11 lines$'],
+		[r'bRound`', r'^Conflict', r'not changed']),
 	('docs-rename', dict(MakeDocsCopy(), **{
 		#Rename changes a page's references exactly: CShape::Init's, and not CShape::GetSides's.  With the search for
 		#text occurrences on, the page's reference isn't changed twice.
