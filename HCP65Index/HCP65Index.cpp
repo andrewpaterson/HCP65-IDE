@@ -180,11 +180,12 @@ void CHCP65Index::UnitParsed(const char* szFileName, CParsedUnit* pcUnit)
 //////////////////////////////////////////////////////////////////////////
 static void PrintUsage(void)
 {
-	printf("hcp65index -root <folder> -out <file> [-problems] [-progress] [-config <name>] [-libc65 <directory>] [-threads <n>] [-dumps <folder> [-dumpsfull <text>]] <solution.sln>...\n");
+	printf("hcp65index -root <folder> -out <file> [-relations] [-problems] [-progress] [-config <name>] [-libc65 <directory>] [-threads <n>] [-dumps <folder> [-dumpsfull <text>]] <solution.sln>...\n");
 	printf("  Indexes the solutions' C++ together, as the IDE does (in the build configuration -config names, \"Release|GCC-x64\",\n");
 	printf("  else each solution's first), and writes the\n");
 	printf("  symbol table: one line a symbol, <key> TAB <kind> TAB <file> TAB <line>, the file relative to -root.\n");
 	printf("  Only symbols declared under -root are written.  -problems lists what the units couldn't include.\n");
+	printf("  -relations prints every link between the classes, as -relations alone does (below), from the same index.\n");
 	printf("  -progress prints each unit to stderr as it is indexed: \"hcp65index: indexed 412 of 1830: <file>\".\n");
 	printf("  -dumps writes each unit's preprocessed tokens and syntax tree to the folder as hashes (<file>.dump, its\n");
 	printf("  folders joined by _), and in full those whose names have -dumpsfull's text in them (* for all): a proof that\n");
@@ -338,11 +339,33 @@ static void InitIndex(CWorkspaceIndex* pcIndex, CBuildWorkspace* pcWorkspace, SI
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The solutions indexed into one symbol table for the website's
-// references to code.
+// Every link between the indexed classes printed (CClassRelations), the
+// files relative to szRoot.
 //
 //////////////////////////////////////////////////////////////////////////
-static int IndexSolutions(SIndexingOptions* psOptions, const char* szOut, bool bProblems, const char* szDumps, const char* szDumpsFull)
+static void PrintRelations(CHCP65Index* pcIndex, const char* szRoot)
+{
+	CClassRelations	cRelations;
+	CChars			szOutput;
+
+	cRelations.Init();
+	cRelations.Run(pcIndex);
+	szOutput.Init();
+	cRelations.Print(&szOutput, szRoot);
+	fwrite(szOutput.Text(), 1, szOutput.Length(), stdout);
+	szOutput.Kill();
+	cRelations.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The solutions indexed into one symbol table for the website's
+// references to code, and with bRelations every link between their
+// classes printed from the same index (as -relations alone prints them).
+//
+//////////////////////////////////////////////////////////////////////////
+static int IndexSolutions(SIndexingOptions* psOptions, const char* szOut, bool bProblems, bool bRelations, const char* szDumps, const char* szDumpsFull)
 {
 	CBuildWorkspace		cWorkspace;
 	CHCP65Index			cIndex;
@@ -392,6 +415,10 @@ static int IndexSolutions(SIndexingOptions* psOptions, const char* szOut, bool b
 		}
 		cTable.Kill();
 		aszProblems.Kill();
+		if (bRelations && (iResult == HCP65_INDEX_EXIT_OK))
+		{
+			PrintRelations(&cIndex, psOptions->szRoot);
+		}
 		cIndex.Kill();
 	}
 	cWorkspace.Kill();
@@ -549,9 +576,7 @@ static int RelateClasses(SIndexingOptions* psOptions)
 {
 	CBuildWorkspace		cWorkspace;
 	CHCP65Index			cIndex;
-	CClassRelations		cRelations;
 	CChars				szFolder;
-	CChars				szOutput;
 	int					iResult;
 
 	FindRootFolder(psOptions, &szFolder);
@@ -560,13 +585,7 @@ static int RelateClasses(SIndexingOptions* psOptions)
 	{
 		IndexForRelations(&cIndex, &cWorkspace, psOptions, szFolder.Text());
 
-		cRelations.Init();
-		cRelations.Run(&cIndex);
-		szOutput.Init();
-		cRelations.Print(&szOutput, szFolder.Text());
-		fwrite(szOutput.Text(), 1, szOutput.Length(), stdout);
-		szOutput.Kill();
-		cRelations.Kill();
+		PrintRelations(&cIndex, szFolder.Text());
 		cIndex.Kill();
 	}
 	cWorkspace.Kill();
@@ -1301,9 +1320,9 @@ int __cdecl main(int argc, char* argv[])
 	{
 		iResult = ResolvePages(szTable, szFiles, &aszArguments);
 	}
-	else if (!bUsage && !bRelations && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (sOptions.szRoot != NULL) && (szOut != NULL) && (aszArguments.NumElements() > 0))
+	else if (!bUsage && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (sOptions.szRoot != NULL) && (szOut != NULL) && (aszArguments.NumElements() > 0))
 	{
-		iResult = IndexSolutions(&sOptions, szOut, bProblems, szDumps, szDumpsFull);
+		iResult = IndexSolutions(&sOptions, szOut, bProblems, bRelations, szDumps, szDumpsFull);
 	}
 	else
 	{
