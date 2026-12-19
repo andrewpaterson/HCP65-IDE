@@ -23,6 +23,7 @@ most others link to.
   specificity  shared, over how many classes it is linked to: linked to the centre's neighbours but few others
   adamic-adar  each ring 1 class linking to it counts 1 / log(its links): a link through a hub says less
   importance   adamic-adar, each path weighted by its links' strengths, hubs and the everyday types counting less
+               (the everyday types only from a centre outside their group and folder)
   folder       a control: 1 if it is in the centre's folder, else 0 (do the others only find the centre's folder?)
   random       the base: ring 2 in a random order (the mean of RANDOM_RUNS)
 and each pick is scored by co-change: whether a commit changed both the centre's files and the pick's (its header and
@@ -32,7 +33,7 @@ larger than k are scored at k, or every measure would pick the same classes.  Th
 the centre's folder: what a measure finds beyond it.
 
 With <handcheck.md>, step 0d's sheet: for each of HANDCHECK's classes, its ring 1 by strength and its best
-HANDCHECK_BUDGET ring 2 classes by importance (the user's rules, 2026-12-19: see STRENGTH_WEIGHTS and DOWN), each
+HANDCHECK_BUDGET ring 2 classes by importance (the user's rules, 2026-12-19: see STRENGTH_WEIGHTS, DOWN), each
 with what made its importance, for the user to mark the ones wanted.
 """
 import collections
@@ -59,8 +60,9 @@ HANDCHECK = ['CSpriteMap', 'CImage', 'CTrueTypeFont', 'CGraphLayout', 'CRichFlow
 HANDCHECK_BUDGET = 12
 NAME = re.compile(r'[A-Za-z_]\w*')
 # importance (the user, 2026-12-19): Adamic-Adar, each path weighted by its two links' strengths, a hub counting
-# HUB / its fan-in, and the everyday types (geometric, collections, CChars, Ptr) counting DOWN, as a pick and as a
-# neighbour on the way to one.
+# HUB / its fan-in, and the everyday types (geometric, collections, text, the object system) counting DOWN, as a pick
+# and as a neighbour on the way to one, but only from a centre outside their group and their folder: browsing the
+# object system or the collections doesn't crush them.
 STRENGTH_WEIGHTS = {'strong': 1, 'uses': 0.5, 'body': 0.25}
 DOWN = 0.1
 GEOMETRIC = re.compile(r'^S(Int16|Int32|Int64|Int|UInt32|Size|Float32|Float64|Double|Float)?(Vec[234]|[34]x[34]|'
@@ -74,7 +76,9 @@ COLLECTION_FILES = re.compile(r'/(Array\w*|HashMap\w*|HashSet\w*|HashBlock|Map(B
                               r'CharsMinimal|Variable)|LinkedList\w*|BaseLinkedListBlock|SafeArrayBlock|'
                               r'SafeLinkedListBlock|Tree(Block|Template)|RedBlackTree|QueueTemplate|CircularMemoryList|'
                               r'UnionFind)\.h$')
-EVERYDAY_CLASSES = {'CChars', 'Ptr'}
+OBJECT_CLASSES = {'CConstructable', 'CBaseObject', 'CKillable', 'CEmbeddedObject', 'CObject', 'CUnknown', 'CObjectReader',
+                  'CObjectWriter', 'CPointer', 'Ptr', '_CForceVirtualSuper1', '_CForceVirtualSuper2'}
+TEXT_CLASSES = {'CChars'}
 
 
 class Graph:
@@ -138,30 +142,46 @@ def strength(graph, centre, other):
 
 
 def everyday(graph):
-    """The everyday types importance counts down: geometric types, collections, CChars and Ptr."""
-    return {name for name, path in graph.files.items()
-            if GEOMETRIC.match(name) or name in GEOMETRIC_CLASSES or name in EVERYDAY_CLASSES or
-            (path.startswith(COLLECTION_FOLDERS) and COLLECTION_FILES.search(path))}
+    """The everyday types importance counts down, each to its group: objects, text, geometric or collections."""
+    groups = {}
+    for name, path in graph.files.items():
+        if name in OBJECT_CLASSES:
+            groups[name] = 'objects'
+        elif name in TEXT_CLASSES:
+            groups[name] = 'text'
+        elif GEOMETRIC.match(name) or name in GEOMETRIC_CLASSES:
+            groups[name] = 'geometric'
+        elif path.startswith(COLLECTION_FOLDERS) and COLLECTION_FILES.search(path):
+            groups[name] = 'collections'
+    return groups
+
+
+def counts_down(graph, centre, name, groups):
+    """Whether name counts DOWN to centre: it is everyday, and centre is in neither its group nor its folder."""
+    group = groups.get(name)
+    if group is None or groups.get(centre) == group:
+        return False
+    return os.path.dirname(graph.files[centre]) != os.path.dirname(graph.files[name])
 
 
 def importance_paths(graph, centre, first, name, globals_):
     """Each ring 1 class by which name is reached from centre, with what it adds to name's importance (before name's
     own scaling): 1 / log(its links), times its two links' strengths, HUB / its fan-in if a hub, DOWN if everyday."""
-    down = globals_.get('everyday', set())
+    groups = globals_.get('everyday', {})
     paths = {}
     for via in graph.neighbours(name) & first:
         fan_in = len(graph.into.get(via, {}))
         weight = STRENGTH_WEIGHTS[strength(graph, centre, via)] * STRENGTH_WEIGHTS[strength(graph, via, name)]
         weight *= min(1.0, HUB / fan_in) if fan_in else 1.0
-        weight *= DOWN if via in down else 1.0
+        weight *= DOWN if counts_down(graph, centre, via, groups) else 1.0
         paths[via] = weight / math.log(max(2, len(graph.neighbours(via))))
     return paths
 
 
 def importance(graph, centre, first, name, globals_):
-    """name's importance to centre: its paths' sum, times DOWN if it is everyday."""
+    """name's importance to centre: its paths' sum, times DOWN if it counts down to centre."""
     total = sum(importance_paths(graph, centre, first, name, globals_).values())
-    return total * (DOWN if name in globals_.get('everyday', set()) else 1.0)
+    return total * (DOWN if counts_down(graph, centre, name, globals_.get('everyday', {})) else 1.0)
 
 
 def percentile(values, fraction):
@@ -347,7 +367,8 @@ def measure_report(results, centres, title):
 
 
 def describe_paths(paths, down):
-    """What made a pick's importance, the largest first: each ring 1 class it was reached by and what it added."""
+    """What made a pick's importance, the largest first: each ring 1 class it was reached by and what it added (down:
+    those counted down)."""
     ordered = sorted(paths.items(), key=lambda item: (-item[1], item[0]))
     named = [f'{via}{" (everyday)" if via in down else ""} {value:.2f}' for via, value in ordered[:3]]
     if len(ordered) > 3:
@@ -356,14 +377,15 @@ def describe_paths(paths, down):
 
 
 def handcheck_sheet(graph, globals_):
-    down = globals_.get('everyday', set())
+    groups = globals_.get('everyday', {})
     lines = ['# Class explorer: the hand check (ClassExplorerPlan.txt 0d)', '',
              'For each class: its ring 1 by its strongest link (strong: base, overrides, value, pointer, contains; '
              'uses: its member functions\' declarations; body: its member functions\' bodies only), then the best '
              f'{HANDCHECK_BUDGET} of its ring 2 by importance: Adamic-Adar, each path weighted by its two links\' '
              f'strengths ({", ".join(f"{k} {v}" for k, v in STRENGTH_WEIGHTS.items())}), a hub ({HUB} or more classes '
-             f'link to it) counting {HUB} / its fan-in, and the everyday types (geometric, collections, CChars, Ptr) '
-             f'counting {DOWN}, as a pick and on the way to one.  Mark the ring 2 classes you would want to see '
+             f'link to it) counting {HUB} / its fan-in, and the everyday types (the object system, CChars, geometric types, '
+             f'collections) counting {DOWN}, as a pick and on the way to one, unless the class is in their group or '
+             'their folder.  Mark the ring 2 classes you would want to see '
              'around it.', '']
     for centre in HANDCHECK:
         if centre not in graph.files:
@@ -380,7 +402,8 @@ def handcheck_sheet(graph, globals_):
                   '|---|---|---|']
         for name in pick(scores, HANDCHECK_BUDGET):
             paths = importance_paths(graph, centre, first, name, globals_)
-            mark = ' (everyday: x' + str(DOWN) + ')' if name in down else ''
+            down = {via for via in paths if counts_down(graph, centre, via, groups)}
+            mark = ' (everyday: x' + str(DOWN) + ')' if counts_down(graph, centre, name, groups) else ''
             lines.append(f'| {name}{mark} | {scores[name]:.2f} | {describe_paths(paths, down)} |')
         lines.append('')
     return lines

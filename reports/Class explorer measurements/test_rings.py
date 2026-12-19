@@ -83,12 +83,28 @@ class TestRings(unittest.TestCase):
         self.assertAlmostEqual(1.0, sum(rings.pagerank(self.graph).values()))
 
     def test_everyday(self):
-        self.assertEqual({'CChars'}, rings.everyday(self.graph))
+        self.assertEqual({'CChars': 'text'}, rings.everyday(self.graph))
         graph = rings.read_relations(['class\tSInt32Vec2\tCommonLibraries/Libraries/BaseLib/Int32Vec2.h\t5\t0\n',
                                       'class\tCArrayInt\tCommonLibraries/Libraries/BaseLib/ArrayInt.h\t5\t0\n',
                                       'class\tCLineSegment\tCommonLibraries/Libraries/SupportLib/LineSegment.h\t5\t0\n',
-                                      'class\tCArrayInt\tLogiCim/ArrayInt.h\t5\t0\n'])
-        self.assertEqual({'SInt32Vec2'}, rings.everyday(graph))    # the last CArrayInt isn't BaseLib's
+                                      'class\tCArrayInt\tLogiCim/ArrayInt.h\t5\t0\n',
+                                      'class\tCObject\tCommonLibraries/Libraries/StandardLib/Object.h\t5\t0\n'])
+        self.assertEqual({'SInt32Vec2': 'geometric', 'CObject': 'objects'}, rings.everyday(graph))   # not LogiCim's
+
+    def test_counts_down(self):
+        graph = rings.read_relations(['class\tCObject\tLib/Standard/Object.h\t5\t0\n',
+                                      'class\tCPointer\tLib/Standard/PointerObject.h\t5\t0\n',
+                                      'class\tCArrayObject\tLib/Standard/ArrayObject.h\t5\t0\n',
+                                      'class\tCArrayInt\tLib/Base/ArrayInt.h\t5\t0\n',
+                                      'class\tCSprite\tLib/Support/Sprite.h\t5\t0\n'])
+        groups = {'CObject': 'objects', 'CPointer': 'objects', 'CArrayObject': 'collections',
+                  'CArrayInt': 'collections'}
+        self.assertTrue(rings.counts_down(graph, 'CSprite', 'CObject', groups))
+        self.assertFalse(rings.counts_down(graph, 'CSprite', 'CSprite', groups))      # not everyday
+        self.assertFalse(rings.counts_down(graph, 'CPointer', 'CObject', groups))     # its group
+        self.assertFalse(rings.counts_down(graph, 'CArrayObject', 'CObject', groups)) # its folder
+        self.assertFalse(rings.counts_down(graph, 'CArrayObject', 'CArrayInt', groups))   # its group
+        self.assertTrue(rings.counts_down(graph, 'CObject', 'CArrayInt', groups))
 
     def test_importance(self):
         first, second = rings.rings(self.graph, 'CCel')
@@ -100,8 +116,10 @@ class TestRings(unittest.TestCase):
         first, second = rings.rings(self.graph, 'CImage')
         self.assertAlmostEqual(0.1 * (1 / math.log(5) + 0.5 / math.log(4)),
                                rings.importance(self.graph, 'CImage', first, 'CChars', globals_))   # everyday, x0.1
-        paths = rings.importance_paths(self.graph, 'CImage', first, 'CChars', {'everyday': {'CMap'}})
-        self.assertAlmostEqual(0.1 / math.log(5), paths['CMap'])          # an everyday class on the way, x0.1
+        paths = rings.importance_paths(self.graph, 'CImage', first, 'CChars', {'everyday': {'CFont': 'collections',
+                                                                                         'CMap': 'collections'}})
+        self.assertAlmostEqual(0.1 * 0.5 / math.log(4), paths['CFont'])   # an everyday class on the way, x0.1,
+        self.assertAlmostEqual(1 / math.log(5), paths['CMap'])            # but not one in the centre's folder
 
     def test_importance_hubs(self):
         first, second = rings.rings(self.graph, 'CCel')

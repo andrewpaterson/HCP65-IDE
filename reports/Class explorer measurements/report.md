@@ -1,6 +1,6 @@
 # Class explorer measurements (ClassExplorerPlan.txt 0b, 0c)
 
-3862 classes, 23849 linked pairs (tests' left out); 9275 commits of at most 20 files.
+3862 classes, 23849 linked pairs (tests' left out); 9276 commits of at most 20 files.
 
 ## 0b: the rings
 
@@ -74,7 +74,7 @@ CChars 1276, CConstructable 816, CArrayTemplate 590, CBaseObject 580, Ptr 537, C
 | shared | 24.9% | 23.8% | 21.9% | 19.4% |
 | specificity | 19.8% | 18.1% | 16.0% | 14.0% |
 | adamic-adar | 26.4% | 25.7% | 24.1% | 21.4% |
-| importance | 32.1% | 29.9% | 26.6% | 23.6% |
+| importance | 34.4% | 31.7% | 27.9% | 24.7% |
 | folder | 29.8% | 27.5% | 24.9% | 22.9% |
 | random | 10.4% | 9.7% | 9.0% | 8.0% |
 
@@ -88,7 +88,7 @@ CChars 1276, CConstructable 816, CArrayTemplate 590, CBaseObject 580, Ptr 537, C
 | shared | 25.7% | 24.6% | 22.5% | 20.5% |
 | specificity | 20.1% | 20.1% | 18.6% | 16.9% |
 | adamic-adar | 27.9% | 26.8% | 24.9% | 22.7% |
-| importance | 32.7% | 30.0% | 27.3% | 24.8% |
+| importance | 35.7% | 32.7% | 29.1% | 26.3% |
 | folder | 26.4% | 24.3% | 23.6% | 22.2% |
 | random | 8.7% | 8.4% | 7.7% | 7.1% |
 
@@ -102,7 +102,7 @@ CChars 1276, CConstructable 816, CArrayTemplate 590, CBaseObject 580, Ptr 537, C
 | shared | 24.5% | 23.3% | 21.7% | 20.1% |
 | specificity | 24.9% | 24.5% | 22.9% | 20.8% |
 | adamic-adar | 26.4% | 25.3% | 23.8% | 22.1% |
-| importance | 31.8% | 29.9% | 27.6% | 25.1% |
+| importance | 35.3% | 32.8% | 29.6% | 26.7% |
 | folder | 27.8% | 25.7% | 24.7% | 23.5% |
 | random | 8.9% | 8.8% | 8.4% | 7.7% |
 
@@ -116,6 +116,6 @@ CChars 1276, CConstructable 816, CArrayTemplate 590, CBaseObject 580, Ptr 537, C
 | shared | 3.5% | 3.2% | 2.7% | 2.5% |
 | specificity | 3.9% | 3.8% | 3.2% | 2.7% |
 | adamic-adar | 4.0% | 3.6% | 3.2% | 2.9% |
-| importance | 4.7% | 4.4% | 3.9% | 3.4% |
+| importance | 5.7% | 5.1% | 4.3% | 3.7% |
 | folder | 0.5% | 0.6% | 0.6% | 0.7% |
 | random | 1.5% | 1.6% | 1.3% | 1.2% |
