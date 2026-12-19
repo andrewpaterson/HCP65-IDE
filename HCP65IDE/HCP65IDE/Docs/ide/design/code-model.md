@@ -507,8 +507,9 @@ title is the block's `accTitle:` line (Mermaid's accessible title, which both re
 under.  A mermaid block it can't read fails the site's build at its fence's line, a class diagram's at the line
 breaking its rules.  The IDE's preview draws a class diagram with the same [`CPageDiagrams::MakeClassDiagram`].  SupportLib's [Diagrams](../../libraries/supportlib/diagrams.md) page is the layout's design.
 
-The website's class pages (the site's `DocsPlan.txt` J) are made from what [`CClassPages`] (`hcp65index -classpages`)
-finds in the index for each description, a `Header.md` beside its `Header.h`: the classes the header declares (not
+The website's class pages (the site's `DocsPlan.txt` J) are made from what [`CClassPages`] finds in the index for
+each description (`hcp65index -out <table> -relations -classpages <folder>`: one index run writes the site's symbol
+table, prints the class links and makes the class pages), a `Header.md` beside its `Header.h`: the classes the header declares (not
 nested classes or templates), which are pages and which helpers (a class only its own header's classes use, never a
 base, is a section of the page of the first of them that isn't a helper itself), each one's header comment and its
 `//Design page:` line ([`CClassQuery::ReadComment`]), and its members in the order the header declares them, each

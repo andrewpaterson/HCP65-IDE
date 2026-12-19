@@ -238,12 +238,11 @@ static void PrintUsage(void)
 	printf("  folder's other diagram-*.svg files are deleted.  The text is measured with the fonts in the -fonts folder\n");
 	printf("  (Inter and JetBrains Mono NL, the IDE's Resources).  A mermaid block it can't draw is printed as\n");
 	printf("  <page>:<line>:1: error: <message>, and the exit code is 1.\n");
-	printf("hcp65index -classpages <folder> -fonts <folder> [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] [-progress] <solution.sln>... -pages <Header.md>...\n");
-	printf("  Indexes the solutions as above and prints what the website's class pages are made from (CClassPages, the\n");
+	printf("hcp65index -root <folder> -out <file> [-relations] -classpages <folder> -fonts <folder> [the options above] <solution.sln>... -pages <Header.md>...\n");
+	printf("  Writes the symbol table as above and, from the same index, prints what the website's class pages are made from (CClassPages, the\n");
 	printf("  site's DocsPlan.txt J): for each description (Header.md beside Header.h), the classes its header declares, which\n");
 	printf("  are pages and which helpers, their header comments, design pages and members, one fact a line (page, helper,\n");
-	printf("  comment, design, member, diagram), the files relative to -root (by default the git repository the first\n");
-	printf("  solution is in).  Each page's two ring diagrams are written to the -classpages folder as <class>-out.svg and\n");
+	printf("  comment, design, member, diagram), the files relative to -root.  Each page's two ring diagrams are written to the -classpages folder as <class>-out.svg and\n");
 	printf("  <class>-in.svg, only when they change, measured with the -fonts folder's fonts.  A description whose header\n");
 	printf("  declares no class is printed as <page>:1:1: error: <message>, and the exit code is 1.\n");
 }
@@ -337,45 +336,127 @@ static void InitIndex(CWorkspaceIndex* pcIndex, CBuildWorkspace* pcWorkspace, SI
 }
 
 
+static void FindRootFolder(SIndexingOptions* psOptions, CChars* pszDest);
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Text made for stdout written there.
+//
+//////////////////////////////////////////////////////////////////////////
+static void WriteOutput(CChars* pszOutput)
+{
+	fwrite(pszOutput->Text(), 1, pszOutput->Length(), stdout);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Every link between the indexed classes printed (CClassRelations), the
 // files relative to szRoot.
 //
 //////////////////////////////////////////////////////////////////////////
-static void PrintRelations(CHCP65Index* pcIndex, const char* szRoot)
+static void PrintRelations(CClassRelations* pcRelations, const char* szRoot)
 {
-	CClassRelations	cRelations;
-	CChars			szOutput;
+	CChars	szOutput;
 
-	cRelations.Init();
-	cRelations.Run(pcIndex);
 	szOutput.Init();
-	cRelations.Print(&szOutput, szRoot);
-	fwrite(szOutput.Text(), 1, szOutput.Length(), stdout);
+	pcRelations->Print(&szOutput, szRoot);
+	WriteOutput(&szOutput);
 	szOutput.Kill();
-	cRelations.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the website's class pages are made from printed, for the
+// descriptions paszPages, and each page's two ring diagrams written to
+// szFolder (CClassPages), the files relative to szRoot.  Failed if a
+// description is wrong.
+//
+//////////////////////////////////////////////////////////////////////////
+static int WriteClassPages(CClassRelations* pcRelations, CDiagramFonts* pcFonts, const char* szFolder, CArrayChars* paszPages, const char* szRoot)
+{
+	CClassPages	cPages;
+	CArrayChars	aszWritten;
+	CChars		szOutput;
+	CChars		szErrors;
+	size		uiDrawn;
+	size		i;
+	int			iResult;
+
+	iResult = HCP65_INDEX_EXIT_OK;
+	cPages.Init(pcRelations, pcFonts);
+	szErrors.Init();
+	cPages.Find(paszPages, &szErrors);
+	szOutput.Init();
+	cPages.Print(szRoot, &szOutput);
+	aszWritten.Init();
+	uiDrawn = cPages.Draw(szFolder, &aszWritten);
+	for (i = 0; i < aszWritten.NumElements(); i++)
+	{
+		szOutput.Append("diagram\t");
+		szOutput.Append(aszWritten.GetText(i));
+		szOutput.Append(".svg\n");
+	}
+	WriteOutput(&szOutput);
+	fputs(szErrors.Text(), stdout);
+	printf("hcp65index: %d classes, %d diagrams, %d written.\n", (int)cPages.NumClasses(), (int)uiDrawn, (int)cPages.NumWritten());
+	if (!szErrors.Empty())
+	{
+		iResult = HCP65_INDEX_EXIT_FAILED;
+	}
+	aszWritten.Kill();
+	szOutput.Kill();
+	szErrors.Kill();
+	cPages.Kill();
+	return iResult;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The solutions indexed into one symbol table for the website's
-// references to code, and with bRelations every link between their
-// classes printed from the same index (as -relations alone prints them).
+// references to code, and from the same index, with bRelations every
+// link between their classes printed (as -relations alone prints them),
+// and with szClassPages the class pages' facts printed and their
+// diagrams written there for the descriptions paszPages, measured with
+// szFonts' fonts.
 //
 //////////////////////////////////////////////////////////////////////////
-static int IndexSolutions(SIndexingOptions* psOptions, const char* szOut, bool bProblems, bool bRelations, const char* szDumps, const char* szDumpsFull)
+static int IndexSolutions(SIndexingOptions* psOptions, const char* szOut, bool bProblems, bool bRelations, const char* szDumps, const char* szDumpsFull, const char* szClassPages, const char* szFonts, CArrayChars* paszPages)
 {
 	CBuildWorkspace		cWorkspace;
 	CHCP65Index			cIndex;
 	CSymbolTable		cTable;
+	CClassRelations		cRelations;
+	CDiagramFonts		cFonts;
+	CFileUtil			cFileUtil;
 	CArrayChars			aszProblems;
+	CChars				szRoot;
 	size				i;
 	size				uiIndexed;
 	size				uiToIndex;
 	int					iResult;
 
+	cFonts.Init();
+	if (szClassPages != NULL)
+	{
+		if (!cFonts.LoadFolder(szFonts))
+		{
+			fprintf(stderr, "hcp65index: the diagrams' fonts aren't in %s.\n", szFonts);
+			cFonts.Kill();
+			return HCP65_INDEX_EXIT_FAILED;
+		}
+		cFileUtil.TouchDir(szClassPages);
+		if (!cFileUtil.IsDirectory(szClassPages))
+		{
+			fprintf(stderr, "hcp65index: can't make %s.\n", szClassPages);
+			cFonts.Kill();
+			return HCP65_INDEX_EXIT_FAILED;
+		}
+	}
+	FindRootFolder(psOptions, &szRoot);
 	iResult = OpenSolutions(&cWorkspace, psOptions->paszSolutions);
 
 	if (iResult == HCP65_INDEX_EXIT_OK)
@@ -415,13 +496,25 @@ static int IndexSolutions(SIndexingOptions* psOptions, const char* szOut, bool b
 		}
 		cTable.Kill();
 		aszProblems.Kill();
-		if (bRelations && (iResult == HCP65_INDEX_EXIT_OK))
+		if ((bRelations || (szClassPages != NULL)) && (iResult == HCP65_INDEX_EXIT_OK))
 		{
-			PrintRelations(&cIndex, psOptions->szRoot);
+			cRelations.Init();
+			cRelations.Run(&cIndex);
+			if (bRelations)
+			{
+				PrintRelations(&cRelations, szRoot.Text());
+			}
+			if (szClassPages != NULL)
+			{
+				iResult = WriteClassPages(&cRelations, &cFonts, szClassPages, paszPages, szRoot.Text());
+			}
+			cRelations.Kill();
 		}
 		cIndex.Kill();
 	}
 	cWorkspace.Kill();
+	szRoot.Kill();
+	cFonts.Kill();
 	return iResult;
 }
 
@@ -531,7 +624,7 @@ static int FindClasses(const char* szWords, const char* szShapes, SIndexingOptio
 			}
 		}
 		szOutput.Append((uint32)asMatches.NumElements())->Append((asMatches.NumElements() == 1) ? " class." : " classes.")->AppendNewLine();
-		fwrite(szOutput.Text(), 1, szOutput.Length(), stdout);
+		WriteOutput(&szOutput);
 		szOutput.Kill();
 		CClassQuery::KillMatches(&asMatches);
 		cIndex.Kill();
@@ -576,6 +669,7 @@ static int RelateClasses(SIndexingOptions* psOptions)
 {
 	CBuildWorkspace		cWorkspace;
 	CHCP65Index			cIndex;
+	CClassRelations		cRelations;
 	CChars				szFolder;
 	int					iResult;
 
@@ -585,7 +679,10 @@ static int RelateClasses(SIndexingOptions* psOptions)
 	{
 		IndexForRelations(&cIndex, &cWorkspace, psOptions, szFolder.Text());
 
-		PrintRelations(&cIndex, szFolder.Text());
+		cRelations.Init();
+		cRelations.Run(&cIndex);
+		PrintRelations(&cRelations, szFolder.Text());
+		cRelations.Kill();
 		cIndex.Kill();
 	}
 	cWorkspace.Kill();
@@ -825,7 +922,7 @@ static int AnalyseSolutions(SIndexingOptions* psOptions, const char* szChanged, 
 			szOutput.Append("Read ")->Append(szSolution)->Append(" in ")->Append(cIndex.GetSolutionConfiguration(i) ? cIndex.GetSolutionConfiguration(i) : "no configuration")->AppendNewLine();
 			szSolution.Kill();
 		}
-		fwrite(szOutput.Text(), 1, szOutput.Length(), stdout);
+		WriteOutput(&szOutput);
 		szOutput.Kill();
 		cAnalysis.Kill();
 		cIndex.Kill();
@@ -1017,90 +1114,11 @@ static int DrawDiagrams(const char* szFolder, const char* szFonts, CArrayChars* 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The solutions indexed, and what the class pages of the descriptions
-// (Header.md beside Header.h) are made from printed and their diagrams
-// drawn (CClassPages).
-//
-//////////////////////////////////////////////////////////////////////////
-static int MakeClassPages(const char* szFolder, const char* szFonts, CArrayChars* paszPages, SIndexingOptions* psOptions)
-{
-	CBuildWorkspace		cWorkspace;
-	CHCP65Index			cIndex;
-	CClassRelations		cRelations;
-	CClassPages			cPages;
-	CDiagramFonts		cFonts;
-	CFileUtil			cFileUtil;
-	CArrayChars			aszWritten;
-	CChars				szRoot;
-	CChars				szOutput;
-	CChars				szErrors;
-	size				uiDrawn;
-	size				i;
-	int					iResult;
-
-	cFonts.Init();
-	if (!cFonts.LoadFolder(szFonts))
-	{
-		fprintf(stderr, "hcp65index: the diagrams' fonts aren't in %s.\n", szFonts);
-		cFonts.Kill();
-		return HCP65_INDEX_EXIT_FAILED;
-	}
-	cFileUtil.TouchDir(szFolder);
-	if (!cFileUtil.IsDirectory(szFolder))
-	{
-		fprintf(stderr, "hcp65index: can't make %s.\n", szFolder);
-		cFonts.Kill();
-		return HCP65_INDEX_EXIT_FAILED;
-	}
-	FindRootFolder(psOptions, &szRoot);
-	iResult = OpenSolutions(&cWorkspace, psOptions->paszSolutions);
-	if (iResult == HCP65_INDEX_EXIT_OK)
-	{
-		IndexForRelations(&cIndex, &cWorkspace, psOptions, szRoot.Text());
-
-		cRelations.Init();
-		cRelations.Run(&cIndex);
-		cPages.Init(&cRelations, &cFonts);
-		szErrors.Init();
-		cPages.Find(paszPages, &szErrors);
-		szOutput.Init();
-		cPages.Print(szRoot.Text(), &szOutput);
-		aszWritten.Init();
-		uiDrawn = cPages.Draw(szFolder, &aszWritten);
-		for (i = 0; i < aszWritten.NumElements(); i++)
-		{
-			szOutput.Append("diagram\t");
-			szOutput.Append(aszWritten.GetText(i));
-			szOutput.Append(".svg\n");
-		}
-		fwrite(szOutput.Text(), 1, szOutput.Length(), stdout);
-		fputs(szErrors.Text(), stdout);
-		printf("hcp65index: %d classes, %d diagrams, %d written.\n", (int)cPages.NumClasses(), (int)uiDrawn, (int)cPages.NumWritten());
-		if (!szErrors.Empty())
-		{
-			iResult = HCP65_INDEX_EXIT_FAILED;
-		}
-		aszWritten.Kill();
-		szOutput.Kill();
-		szErrors.Kill();
-		cPages.Kill();
-		cRelations.Kill();
-		cIndex.Kill();
-	}
-	cWorkspace.Kill();
-	szRoot.Kill();
-	cFonts.Kill();
-	return iResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // hcp65index -root <folder> -out <file> [-problems] [-config <name>] [-libc65 <directory>] <solution.sln>...
 // hcp65index -resolve <table> -files <list> <page.md>...
 // hcp65index -examples [-libc65 <directory>] <solution.sln>... -pages <page.md>...
 // hcp65index -diagrams <folder> -fonts <folder> -pages <page.md>...
-// hcp65index -classpages <folder> -fonts <folder> [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] [-progress] <solution.sln>... -pages <Header.md>...
+// hcp65index -root <folder> -out <file> [-relations] -classpages <folder> -fonts <folder> [...] <solution.sln>... -pages <Header.md>...
 //
 //////////////////////////////////////////////////////////////////////////
 int __cdecl main(int argc, char* argv[])
@@ -1278,9 +1296,9 @@ int __cdecl main(int argc, char* argv[])
 
 	if (szClassPages != NULL)
 	{
-		if (!bUsage && (szFonts != NULL) && bPages && (szDiagrams == NULL) && !bRelations && !bAnalyse && !bExamples && (szClasses == NULL) && (szHolds == NULL) && (szChanged == NULL) && (szRepository == NULL) && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
+		if (!bUsage && (szFonts != NULL) && bPages && (szOut != NULL) && (sOptions.szRoot != NULL) && (szDiagrams == NULL) && !bAnalyse && !bExamples && (szClasses == NULL) && (szHolds == NULL) && (szChanged == NULL) && (szRepository == NULL) && (szTable == NULL) && (szFiles == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
 		{
-			iResult = MakeClassPages(szClassPages, szFonts, &aszPages, &sOptions);
+			iResult = IndexSolutions(&sOptions, szOut, bProblems, bRelations, szDumps, szDumpsFull, szClassPages, szFonts, &aszPages);
 		}
 		else
 		{
@@ -1322,7 +1340,7 @@ int __cdecl main(int argc, char* argv[])
 	}
 	else if (!bUsage && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (sOptions.szRoot != NULL) && (szOut != NULL) && (aszArguments.NumElements() > 0))
 	{
-		iResult = IndexSolutions(&sOptions, szOut, bProblems, bRelations, szDumps, szDumpsFull);
+		iResult = IndexSolutions(&sOptions, szOut, bProblems, bRelations, szDumps, szDumpsFull, NULL, NULL, NULL);
 	}
 	else
 	{
