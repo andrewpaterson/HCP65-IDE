@@ -22,6 +22,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/TextNavigation.h"
 #include "SupportLib/PNGWriter.h"
 #include "StandardLib/ClassDefines.h"
+#include "IndexLib/DocsSite.h"
+#include "IndexLib/MarkdownSpans.h"
 #include "IDEContent.h"
 #include "IDERename.h"
 #include "IDEDefinitions.h"
@@ -43,6 +45,9 @@ enum EIDERenamePlace
 	IRP_Index,
 	IRP_Text,
 	IRP_Comment,
+	IRP_Link,		//A link to the class's page, which the website makes from its description: classes/<Class>.md.
+
+	IRP_NumKinds
 };
 
 
@@ -1057,6 +1062,122 @@ bool CIDERename::SearchRenameFiles(const char* szName, bool bComments, bool bTex
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The links in the workspace's documentation pages to the class page the
+// website makes for the class szName (libraries/<library>/classes/
+// <Class>.md, made from its description: CDocsSite::FindClassPage), the
+// class's name in each added to pasPlaces.  False, with the page in
+// pszChanged, if a page's editor doesn't have the text that was read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDERename::FindClassPageLinks(const char* szName, CArrayChars* paszFiles, CArrayIDEPlaces* pasPlaces, CChars* pszChanged)
+{
+	CArrayChars			aszPages;
+	CDocsSite			cSite;
+	CTextFile			cFile;
+	const char*			szText;
+	const char*			szPage;
+	size				uiLength;
+	CMarkdownSpans		cSpans;
+	SMarkdownLink*		psLink;
+	CChars				szEnd;
+	CChars				szPath;
+	CChars				szFile;
+	size				uiFile;
+	size				uiStart;
+	size				uiNameLength;
+	size				i;
+	size				j;
+	bool				bResult;
+	Ptr<CTextArea>		pEditor;
+	SIDEPlace*			psPlace;
+
+	if (mpcContent->GetCodeModel()->GetDocsSite()[0] == '\0')
+	{
+		return true;
+	}
+	cSite.Init();
+	if (!cSite.Read(mpcContent->GetCodeModel()->GetDocsSite()))
+	{
+		cSite.Kill();
+		return true;
+	}
+
+	aszPages.Init();
+	mpcContent->GetCodeModel()->GetPageFiles(&aszPages);
+	uiNameLength = strlen(szName);
+	szEnd.Init("classes/");
+	szEnd.Append(szName);
+	szEnd.Append(".md");
+	szPath.Init();
+	szFile.Init();
+	bResult = true;
+	for (i = 0; (i < aszPages.NumElements()) && bResult; i++)
+	{
+		szPage = aszPages.GetText(i);
+		cFile.Init();
+		if (!mpcContent->GetDocuments()->GetFileText(szPage, &cFile, &szText, &uiLength))
+		{
+			cFile.Kill();
+			continue;
+		}
+		cSpans.Init();
+		cSpans.Scan(szText);
+		cFile.Kill();
+		for (j = 0; (j < cSpans.NumLinks()) && bResult; j++)
+		{
+			psLink = cSpans.GetLink(j);
+			if (psLink->bSnippet)
+			{
+				continue;
+			}
+			CDocsSite::GetLinkPath(psLink->szTarget.Text(), &szPath);
+			if (!szPath.EndsWith(szEnd.Text()) || ((szPath.Length() > szEnd.Length()) && (szPath.GetChar(szPath.Length() - szEnd.Length() - 1) != '/')))
+			{
+				continue;
+			}
+			if (!cSite.ResolveLink(szPage, psLink->szTarget.Text(), &szFile))
+			{
+				continue;
+			}
+
+			//The class's name is before the link's path's .md; its path starts the link's target.
+			uiFile = mpcContent->GetDocuments()->FindEditedFile(paszFiles, szPage);
+			bResult = uiFile != MAX_SIZE;
+			if (bResult)
+			{
+				pEditor = mpcContent->GetDocuments()->FindTab(paszFiles->GetText(uiFile))->GetEditor();
+				bResult = (size)psLink->iLine < pEditor->NumLines();
+			}
+			if (bResult)
+			{
+				uiStart = pEditor->GetLineStart((size)psLink->iLine) + (size)psLink->iColumn + szPath.Length() - 3 - uiNameLength;
+				bResult = (uiStart + uiNameLength <= strlen(pEditor->GetText())) && (strncmp(&pEditor->GetText()[uiStart], szName, uiNameLength) == 0);
+			}
+			if (bResult)
+			{
+				psPlace = pasPlaces->Add();
+				psPlace->uiFile = uiFile;
+				psPlace->uiStart = uiStart;
+				psPlace->uiKind = IRP_Link;
+			}
+			else
+			{
+				pszChanged->Set(szPage);
+			}
+		}
+		cSpans.Kill();
+	}
+	szFile.Kill();
+	szPath.Kill();
+	szEnd.Kill();
+	aszPages.Kill();
+	cSite.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Changes every place psTarget's name is written to szNewName, in each
 // file's editor (opening it if it isn't open), as one edit per file and
 // one undo across them all (Control+Z).  With the searches remembered for its kind (see
@@ -1085,7 +1206,7 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 	bool				bChanged;
 	CChars				szMessage;
 	CChars				szChanged;
-	size				auiPlaces[3];
+	size				auiPlaces[IRP_NumKinds];
 	SIDEPlace*			psPlace;
 	CArrayTextRange		asRanges;
 	STextRange			sRange;
@@ -1172,6 +1293,10 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 	{
 		bChanged = SearchRenameFiles(psTarget->szName.Text(), bComments, bText, psTarget->uiAssembly == IAR_Type, &aszFiles, &asPlaces, &szChanged);
 	}
+	if (bChanged && psTarget->bType)
+	{
+		bChanged = FindClassPageLinks(psTarget->szName.Text(), &aszFiles, &asPlaces, &szChanged);
+	}
 
 	if (!bChanged)
 	{
@@ -1201,6 +1326,7 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 		auiPlaces[IRP_Index] = 0;
 		auiPlaces[IRP_Text] = 0;
 		auiPlaces[IRP_Comment] = 0;
+		auiPlaces[IRP_Link] = 0;
 		mpcContent->GetEdit()->BeginUndoGroup();
 		for (uiFile = 0; uiFile < aszFiles.NumElements(); uiFile++)
 		{
@@ -1253,6 +1379,11 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 			szMessage.Append(", ");
 			szMessage.Append((int)auiPlaces[IRP_Comment]);
 			szMessage.Append(" in comments and strings");
+		}
+		if (auiPlaces[IRP_Link] > 0)
+		{
+			szMessage.Append(", ");
+			AppendIDECount(&szMessage, auiPlaces[IRP_Link], " link to its class page", " links to its class page");
 		}
 		if (uiAssembly > 0)
 		{

@@ -71,7 +71,11 @@ the old name.  Rename's searches, IntelliJ's two ticks, add places the index doe
 
 The ticks are remembered apart for types (on) and for everything else (off): a member's name as text is often
 another thing's (`CPreprocessor::Kill` found 106 unrelated `Kill`s).  A documentation page's references are places
-in the index ([`CPPUT_Documentation`]), so they are renamed as code is, ticks or not.
+in the index ([`CPPUT_Documentation`]), so they are renamed as code is, ticks or not.  So are a class's links to
+the page the website makes for it from its description, `classes/<Class>.md` ([`CIDERename::FindClassPageLinks`]):
+each page's links that end with the old name's page and that the website's map resolves to a description
+([`CDocsSite::FindClassPage`]), the name before `.md` changed and any `#anchor` kept.  The description's own
+`## [`Class`]` heading is a reference, renamed with the rest, so the link still finds it.
 
 **Hand written assembly.**  HCP65 programs call compiled C++ from assembly by the compiler's labels, so Rename also
 changes the solution's `.asm` and `.inc` items ([`HCP65IDE/IDERenameAssembly.h`]): the name where a label has it

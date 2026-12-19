@@ -59,6 +59,33 @@ def MakeDocsDescriptionCopy():
 	return asCopy
 
 
+def MakeDocsClassPageCopy():
+	#A copy of Input/Docs as a library, Libraries/Shapes, in a website (Web/mkdocs.yml, an item of the project, listing
+	#its Docs folder at libraries/shapes): Shapes.md beside Shapes.h is CShape's description, and Docs/shapes.md links
+	#to CShape's class page the website makes from it (classes/CShape.md, HCP65/Website/DocsPlan.txt J) and to a
+	#class page with a longer name.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'Libraries', 'Shapes')
+	shutil.copytree(os.path.join(HERE, 'Input', 'Docs'), szFolder)
+	with open(os.path.join(szFolder, 'Shapes.md'), 'w', newline='') as cFile:
+		cFile.write('## [`CShape`]\n\nA shape.\n')
+	os.mkdir(os.path.join(szFolder, 'Web'))
+	with open(os.path.join(szFolder, 'Web', 'mkdocs.yml'), 'w', newline='') as cFile:
+		cFile.write('site_name: Shapes\nextra:\n  sources:\n    - folder: Shapes/Docs\n      site: libraries/shapes\n      branch: main\n')
+	with open(os.path.join(szFolder, 'Docs', 'shapes.md'), 'a', newline='') as cFile:
+		cFile.write('See [its page](classes/CShape.md#members) and [another](classes/CShapes.md).\n')
+	szProject = os.path.join(szFolder, 'Docs.vcxproj')
+	with open(szProject, 'rb') as cFile:
+		abProject = cFile.read()
+	abItem = b'    <None Include="Docs\\index.md" />\r\n'
+	assert abProject.count(abItem) == 1
+	with open(szProject, 'wb') as cFile:
+		cFile.write(abProject.replace(abItem, b'    <None Include="Shapes.md" />\r\n    <None Include="Web\\mkdocs.yml" />\r\n' + abItem))
+	return {'SOLUTION': os.path.join(szFolder, 'Docs.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml'),
+			'SYSTEM_OPEN': os.path.join(szFolder, 'Open.cmd' if os.name == 'nt' else 'Open.sh')}
+
+
 def MakeDocsPreviewCopy(szUser):
 	#A copy of Input/Docs (MakeDocsCopy) whose workspace's per-user file begins with szUser, between its root's tags,
 	#with {folder} for the copy's folder.
@@ -346,6 +373,14 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '11:7',
 		'DEBUG': 'edit:renamesearch:-t-s,edit:rename:Start,printdisklines:Docs/shapes.md'}),
 		[r'^3\|A \[`CShape`\] is made by \[`CShape::Start`\] and asked \[`CShape::GetSides`\]\.$'], [r'StartStart', r'Rename stopped']),
+	('docs-rename-class-page', dict(MakeDocsClassPageCopy(), **{
+		#Rename of a class changes the links to its class page (classes/CShape.md, made from its description Shapes.md),
+		#its #anchor kept, and not a link to another class's; its description's heading is a reference, renamed too.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '5:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:rename:CFigure,printdisklines:Docs/shapes.md,printdisklines:Shapes.md'}),
+		[r'^Status: Renamed CShape to CFigure: .*, 1 link to its class page in ',
+		 r'^5\|See \[its page\]\(classes/CFigure\.md#members\) and \[another\]\(classes/CShapes\.md\)\.$', r'^1\|## \[`CFigure`\]$'],
+		[r'classes/CShape\.md', r'Rename stopped']),
 	('docs-rename-file', dict(MakeDocsCopy(), **{
 		#Rename File on a page changes the links to it in the other pages: index.md's, its #anchor kept.
 		'WAIT_INDEX': '1', 'OPEN': 'Docs/shapes.md', 'DEBUG': 'edit:renamefile:figures.md,printdiskfile:Docs/index.md'}),

@@ -140,6 +140,7 @@ protected:
 	void	AppendRenamedWith(SIDERenameTarget* psTarget, CChars* pszDest);
 	bool	ApproveRename(void);
 	bool	SearchRenameFiles(const char* szName, bool bComments, bool bText, bool bLayout, CArrayChars* paszFiles, CArrayIDEPlaces* pasPlaces, CChars* pszChanged);
+	bool	FindClassPageLinks(const char* szName, CArrayChars* paszFiles, CArrayIDEPlaces* pasPlaces, CChars* pszChanged);
 	bool	IsParameterTarget(SIDERenameTarget* psTarget);
 	void	FindParameterScopes(SIDERenameTarget* psTarget, CArrayChars* paszFiles, CArrayInt* paiDest);
 	void	FindScopeOccurrences(CArrayChars* paszFiles, CArrayInt* paiScopes, const char* szName, bool bCode, bool bComments, CArrayIDEPlaces* pasDest);
