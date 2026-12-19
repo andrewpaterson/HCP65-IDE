@@ -1,4 +1,4 @@
-Status: in progress 2026-12-19 — step 0 done (stage 2 of DiagramPlan.txt's order): the user chose importance and the two-diagram ring layout (step 3) at the hand check
+Status: in progress 2026-12-19 — step 0 done (stage 2 of DiagramPlan.txt's order): the user chose importance and the two-diagram ring layout (step 3) at the hand check, and set what its lines, labels and centre show
 Next: step 1
 Waiting on the user: whether SFixed (the fixed-point number) counts down as an everyday type (CRasterCamera came into
   CTrueTypeFont's 12 through it alone)
@@ -145,16 +145,39 @@ Rulings (the user, 2026-12-18)
   body: in, a class owning the centre by value before the 24 inspections pointing to it, so CCPPIndex's users keep
   CWorkspaceIndex), then by their share of links among the centre and its ring 1; the rest counted in the centre's
   box ("+51 more users: 9 strong, 15 uses, 27 body").
-  Ring 0 in the middle, that side's everyday classes (importance's relative rule) listed small in its box.  Ring 1 on
-  an ellipse round it (wider than tall, as names are), as large as its boxes need; body-only links dashed.  Ring 2,
-  importance's best 12 reached from the ring 1 shown, just outside the ring 1 class adding most to its importance (a
-  tie to the stronger link), nudged apart round the ring and outwards where they meet.
-  Prototype: reports/Class explorer measurements/radial.py (rings.py's side() chooses ring 1).  CImage out 85 x 36
-  em, in 121 x 60; CCPPIndex out 110 x 62, in 120 x 61.  Drawn as one ring CImage was 473 em wide, and one direction
-  in full 568 em (its 105 users).
-  Not yet: ring 2's arrows in their real direction (the prototype points them all out), lines kept off other
-  boxes, a class reached through many of ring 1 drawn as such (CInspection, the base of CCPPIndex's users, hangs off
-  one of them), and a tall budget (the site's 42 em column).
+  Ring 0 in the middle, the same box on both sides (the user, 2026-12-19): its own fields not drawn as lines on
+  the out side, a type and a name a row, the names in one column; then the out side's everyday classes
+  (importance's relative rule) listed small ("also uses:"); an in diagram adds its own ("also used by:") and count.
+  Ring 1 on an ellipse round it (wider than tall, as names are), as large as its boxes and labels need.  Ring 2,
+  importance's best 12 reached on the diagram's side (out, what ring 1 holds and uses; in, what holds and uses
+  ring 1; its arrows that way), everyday classes left out, just outside the ring 1 class adding most to its
+  importance (a tie to the stronger link), nudged apart round the ring and outwards where they meet.
+  The lines and their labels (the user, 2026-12-19, over CImage, CCPPIndex, CSpriteMap and CW65C816):
+    A field holding a ring 1 class keeps its box and leaves the centre's: its name is on the line, solid, heavy if
+    held by value, as a pointer's if a pointer, a Ptr or a collection of either (StandardLib's CArray, CSet and
+    CIndex hold Ptrs; BaseLib's CArrayTemplate holds values, CArrayTemplatePtr pointers; through typedefs).  On an
+    in diagram the line from a holder names its top 3 fields holding the centre, by value first.
+    A base: a solid line, UML's hollow triangle, no label.  An ancestor further up whose virtuals it only overrides:
+    dashed with the triangle, labelled with up to 3 of the overriding functions.  An everyday class it derives
+    from or overrides keeps its own box and triangle, beyond the 16 (CImage's CObject, CSpriteMap's
+    CEmbeddedObject).  Both heads the same size (13 px).
+    Uses: dashed, labelled with the top 3 member functions whose declarations name it.  Body: dotted, labelled with
+    the top 3 whose bodies name it most.  Box borders dashed and dotted to match.
+    Labels one above the other in the code font, kept close to their line: each slides along it (from six tenths
+    of the way out, nearer and further in turn) until clear of the boxes and the other labels; only if none is
+    free does the drawing grow.
+    The site's drawing has a key to the lines under it (the user: "for the website generated only"); the explorer
+    doesn't.
+  Prototype: reports/Class explorer measurements/radial.py (rings.py's side() chooses ring 1; headers.py reads the
+  labels as text, standing in for the index: CClassQuery's fields, the code model's callers).  With the key:
+  CImage out 103 x 61 em, in 125 x 69; CCPPIndex out 110 x 66, in 103 x 68; CSpriteMap out 86 x 46, in 72 x 38;
+  CW65C816 out 77 x 44, in 86 x 40.  Drawn as one ring CImage was 473 em wide, and one direction in full 568 em
+  (its 105 users).
+  Not yet: lines kept off other boxes (ring 2 crowded away from its ring 1 class crosses others: CImage's
+  channel accessors behind CBaseObject, CSpriteMap's CImageBlitter), a class reached through many of ring 1 drawn as
+  such (CInspection, the base of CCPPIndex's users, hangs off one of them), functions a macro declares
+  (CONSTRUCTABLE's, so CConstructable's line has none: the index sees them), and a tall budget (the site's 42 em
+  column).
 
 4. Staying oriented
 -------------------
