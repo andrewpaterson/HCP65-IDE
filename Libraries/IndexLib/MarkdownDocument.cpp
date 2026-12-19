@@ -83,6 +83,7 @@ void CMarkdownBlock::Init(EMarkdownBlockKind eKind, int iFirstLine, int iLastLin
 	mszFile.Init();
 	maszLines.Init();
 	mpcFlowchart = NULL;
+	mpcClassDiagram = NULL;
 	masRuns.Init();
 	mapcChildren.Init();
 }
@@ -109,6 +110,7 @@ void CMarkdownBlock::Kill(void)
 	}
 	masRuns.Kill();
 	SafeKill(mpcFlowchart);
+	SafeKill(mpcClassDiagram);
 	maszLines.Kill();
 	mszFile.Kill();
 	mszPath.Kill();
@@ -538,6 +540,10 @@ void CMarkdownDocument::PrintBlock(CMarkdownBlock* pcBlock, int iDepth, CChars* 
 		if (pcBlock->mpcFlowchart != NULL)
 		{
 			pszDest->Append(" flowchart");
+		}
+		if (pcBlock->mpcClassDiagram != NULL)
+		{
+			pszDest->Append(" classDiagram");
 		}
 		break;
 	case MBK_Admonition:

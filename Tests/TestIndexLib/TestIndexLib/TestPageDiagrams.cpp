@@ -131,7 +131,7 @@ void TestPageDiagramsDraw(void)
 	AssertTrue(cDiagrams.Init(TEST_PAGE_DIAGRAMS_FOLDER, TEST_PAGE_DIAGRAMS_FONTS));
 	szErrors.Init();
 	cDiagrams.DrawPage("docs/page.md", gszTestDiagramsPage, &szErrors);
-	AssertString("docs/page.md:24:1: error: a mermaid block the site can't draw: only a flowchart of nodes and --> edges is read\n", szErrors.Text());
+	AssertString("docs/page.md:24:1: error: a mermaid block the site can't draw: only a flowchart of nodes and --> edges, and a class diagram, are read\n", szErrors.Text());
 	AssertSize(2, cDiagrams.NumDiagrams());
 	AssertSize(2, cDiagrams.NumWritten());
 	AssertSize(1, cDiagrams.NumErrors());
@@ -198,6 +198,236 @@ void TestPageDiagramsDraw(void)
 }
 
 
+//DiagramPlan.txt's CSpriteMap example, as a page writes it.
+static const char*	gszTestClassDiagram =
+	"classDiagram\n"
+	"    direction TB\n"
+	"    %% SupportLib's maps\n"
+	"    accTitle: The maps\n"
+	"    CObject <|-- CBaseMap\n"
+	"    CBaseMap <|-- CBlockMap\n"
+	"    CBlockMap <|-- CSpriteMap\n"
+	"    <<abstract>> CBaseMap\n"
+	"    class CSpriteMap {\n"
+	"        #CArraySprite masSprites\n"
+	"        +AddSprite(Ptr~CImageCel~ pCel, int32 x, int32 y) bool\n"
+	"        #Ptr~CImage~ mpViewport\n"
+	"        +Draw()*\n"
+	"        +Count() size$\n"
+	"    }\n"
+	"    class IDrawable {\n"
+	"        <<interface>>\n"
+	"    }\n"
+	"    CSpriteMap ..|> IDrawable\n"
+	"    CSpriteMap : +Clear()\n"
+	"    CLabel *-- CSpriteMap : mpSpriteMap\n"
+	"    CCircuitPainter o-- CSpriteMap : mpcSprites\n"
+	"    CMapFontDraw --> CSpriteMap\n"
+	"    CSpriteMap ..> CInt32Rect : clips to\n"
+	"    CSpriteMap -- SSprite\n";
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A class diagram as Mermaid has it: classes declared or named by a
+// relation, members in braces or after a colon, their visibility, a
+// generic's ~ shown as < and >, a method's return type after " : ", * and
+// $ at the end, annotations in and out of braces; each relation's ends,
+// line and label; the direction, the title and comments.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPageDiagramsClassReader(void)
+{
+	CMermaidClassDiagram	cClasses;
+	CChars					szPrinted;
+	CArrayChars				aszLines;
+
+	cClasses.Init();
+	AssertTrue(cClasses.Read(gszTestClassDiagram));
+	szPrinted.Init();
+	cClasses.Print(&szPrinted);
+	AssertString(
+		"classDiagram TB \"The maps\"\n"
+		"class CObject\n"
+		"class CBaseMap <<abstract>>\n"
+		"class CBlockMap\n"
+		"class CSpriteMap\n"
+		"  f masSprites | #CArraySprite masSprites\n"
+		"  m AddSprite | +AddSprite(Ptr<CImageCel> pCel, int32 x, int32 y) : bool\n"
+		"  f mpViewport | #Ptr<CImage> mpViewport\n"
+		"  ma Draw | +Draw()\n"
+		"  ms Count | +Count() : size\n"
+		"  m Clear | +Clear()\n"
+		"class IDrawable <<interface>>\n"
+		"class CLabel\n"
+		"class CCircuitPainter\n"
+		"class CMapFontDraw\n"
+		"class CInt32Rect\n"
+		"class SSprite\n"
+		"CObject <|-- CBaseMap\n"
+		"CBaseMap <|-- CBlockMap\n"
+		"CBlockMap <|-- CSpriteMap\n"
+		"CSpriteMap ..|> IDrawable\n"
+		"CLabel *-- CSpriteMap : mpSpriteMap\n"
+		"CCircuitPainter o-- CSpriteMap : mpcSprites\n"
+		"CMapFontDraw --> CSpriteMap\n"
+		"CSpriteMap ..> CInt32Rect : clips to\n"
+		"CSpriteMap -- SSprite\n", szPrinted.Text());
+	AssertInt(-1, cClasses.GetErrorLine());
+	AssertInt(10, cClasses.GetClass(3)->asMembers.Get(1)->iLine);
+	szPrinted.Kill();
+
+	aszLines.Init();
+	aszLines.Add("%% first");
+	aszLines.Add("  classDiagram");
+	AssertTrue(CMermaidClassDiagram::IsClassDiagram(&aszLines));
+	aszLines.ReInit();
+	aszLines.Add("flowchart LR");
+	AssertFalse(CMermaidClassDiagram::IsClassDiagram(&aszLines));
+	aszLines.Kill();
+	cClasses.Kill();
+}
+
+
+//A class diagram breaking a rule; the line it is on, from 0; and what is said.
+struct STestClassDiagramError
+{
+	const char*	szText;
+	int32		iLine;
+	const char*	szError;
+};
+
+
+static const STestClassDiagramError	gasTestClassDiagramErrors[] =
+{
+	{ "classDiagram\nnote \"a note\"", 1, "notes, namespaces, links, clicks and styles aren't read" },
+	{ "classDiagram\nnamespace Maps {", 1, "notes, namespaces, links, clicks and styles aren't read" },
+	{ "classDiagram\nA => B", 1, "not a line a class diagram has: a class, a member, an annotation or a relation (A <|-- B, A *-- B, A o-- B, A --> B, A ..> B, A ..|> B, A -- B, A .. B)" },
+	{ "classDiagram\n-x", 1, "not a line a class diagram has: a class, a member, an annotation or a relation, starting with a class's name" },
+	{ "classDiagram\nA \"1\" --> \"*\" B", 1, "a relation's cardinality isn't read" },
+	{ "classDiagram\nA --> \"*\" B", 1, "a relation's cardinality isn't read" },
+	{ "classDiagram\nA <|--* B", 1, "a relation with a triangle has nothing at its other end" },
+	{ "classDiagram\nA -->B", 1, "a relation's line is -- or .., an end on either side, then a space" },
+	{ "classDiagram\nA --> B C", 1, "after a relation's classes only \" : \" and its label" },
+	{ "classDiagram\n<<enumeration>> A", 1, "only <<interface>> and <<abstract>> are read" },
+	{ "classDiagram\n<<interface>>", 1, "an annotation outside a class's braces names the class after it" },
+	{ "classDiagram\nclass A {\n<<interface>> A\n}", 2, "an annotation in a class's braces is all its line" },
+	{ "classDiagram\nclass A[\"The A\"]", 1, "after a class's name only a { opening its members: a label, a generic class or a style isn't read" },
+	{ "classDiagram\nclass Square~Shape~", 1, "after a class's name only a { opening its members: a label, a generic class or a style isn't read" },
+	{ "classDiagram\nclass A {\n+int x*\n}", 2, "only a method can be abstract" },
+	{ "classDiagram\nclass A {\n+Draw) int(\n}", 2, "a method is its name, its parameters in brackets, then its return type if it has one" },
+	{ "classDiagram\nclass A {\n+x[4]\n}", 2, "a field is its type and then its name" },
+	{ "classDiagram\n\nclass A {\n+int x", 2, "the class's { has no }" },
+	{ "classDiagram\n%% nothing", 0, "a class diagram with no classes" },
+	{ "classDiagram\nclass 9A", 1, "a class's name is a C++ name" },
+	{ NULL, 0, NULL },
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What strict Mermaid leaves out is an error, at its line: notes,
+// namespaces, cardinality, other annotations, labels and generics on a
+// class, an abstract field, a malformed member, an open brace.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPageDiagramsClassErrors(void)
+{
+	CMermaidClassDiagram			cClasses;
+	const STestClassDiagramError*	psError;
+
+	cClasses.Init();
+	for (psError = gasTestClassDiagramErrors; psError->szText != NULL; psError++)
+	{
+		AssertFalse(cClasses.Read(psError->szText));
+		AssertString(psError->szError, cClasses.GetError());
+		AssertInt(psError->iLine, cClasses.GetErrorLine());
+		AssertSize(0, cClasses.NumClasses());
+	}
+	cClasses.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The diagram a class diagram makes: the first class with members is the
+// centre, its fields before its methods, an abstract method italic, an
+// abstract class's name bold italic under its annotation; a line to a
+// base runs from the base (inheritance solid, realisation dashed), the
+// others from the left class with their ends' marks; a name labels in
+// code, other words in text.  A page's class diagram is drawn; a broken
+// one is an error at its line.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPageDiagramsClassDraw(void)
+{
+	CMermaidClassDiagram	cClasses;
+	CDiagram				cDiagram;
+	CPageDiagrams			cDiagrams;
+	CFileUtil				cFileUtil;
+	CChars					szErrors;
+	CChars					szPage;
+	SDiagramBox*			psBox;
+	SDiagramLine*			psLine;
+
+	cClasses.Init();
+	AssertTrue(cClasses.Read(gszTestClassDiagram));
+	cDiagram.Init();
+	CPageDiagrams::MakeClassDiagram(&cClasses, &cDiagram);
+	AssertSize(10, cDiagram.NumBoxes());
+	AssertSize(9, cDiagram.NumLines());
+	psBox = cDiagram.GetBox(cDiagram.FindBox("CSpriteMap"));
+	AssertInt(DBS_Centre, psBox->uiStyle);
+	AssertSize(9, psBox->asTexts.NumElements());
+	AssertString("#Ptr<CImage> mpViewport", psBox->asTexts.Get(3)->szText.Text());
+	AssertInt(DTK_Separator, psBox->asTexts.Get(4)->uiKind);
+	AssertString("+Draw()", psBox->asTexts.Get(6)->szText.Text());
+	AssertInt(DF_CodeItalic, psBox->asTexts.Get(6)->uiFont);
+	psBox = cDiagram.GetBox(cDiagram.FindBox("CBaseMap"));
+	AssertInt(DBS_Box, psBox->uiStyle);
+	AssertInt(DF_CodeBoldItalic, psBox->asTexts.Get(1)->uiFont);
+
+	psLine = cDiagram.GetLine(0);
+	AssertSize(cDiagram.FindBox("CObject"), psLine->uiFrom);
+	AssertInt(DLS_Base, psLine->uiStyle);
+	AssertInt(DA_HollowTriangle, psLine->uiTail);
+	psLine = cDiagram.GetLine(3);
+	AssertSize(cDiagram.FindBox("IDrawable"), psLine->uiFrom);
+	AssertSize(cDiagram.FindBox("CSpriteMap"), psLine->uiTo);
+	AssertInt(DLS_Overrides, psLine->uiStyle);
+	psLine = cDiagram.GetLine(4);
+	AssertSize(cDiagram.FindBox("CLabel"), psLine->uiFrom);
+	AssertInt(DLS_Holds, psLine->uiStyle);
+	AssertInt(DA_Diamond, psLine->uiTail);
+	AssertInt(DA_None, psLine->uiHead);
+	AssertInt(DF_CodeSmall, psLine->uiLabelFont);
+	AssertInt(DA_HollowDiamond, cDiagram.GetLine(5)->uiTail);
+	AssertInt(DA_Open, cDiagram.GetLine(6)->uiHead);
+	psLine = cDiagram.GetLine(7);
+	AssertInt(DLS_Uses, psLine->uiStyle);
+	AssertInt(DA_Open, psLine->uiHead);
+	AssertInt(DF_TextSmall, psLine->uiLabelFont);
+	AssertInt(DA_None, cDiagram.GetLine(8)->uiHead);
+	cDiagram.Kill();
+	cClasses.Kill();
+
+	cFileUtil.RemoveDir(TEST_PAGE_DIAGRAMS_FOLDER);
+	AssertTrue(cDiagrams.Init(TEST_PAGE_DIAGRAMS_FOLDER, TEST_PAGE_DIAGRAMS_FONTS));
+	szPage.Init("# Maps\n\n```mermaid\n");
+	szPage.Append(gszTestClassDiagram);
+	szPage.Append("```\n\n```mermaid\nclassDiagram\n    A <|-- B\n    note for A \"no\"\n```\n");
+	szErrors.Init();
+	cDiagrams.DrawPage("docs/maps.md", szPage.Text(), &szErrors);
+	AssertString("docs/maps.md:34:1: error: a class diagram the site can't draw: notes, namespaces, links, clicks and styles aren't read\n", szErrors.Text());
+	AssertSize(1, cDiagrams.NumDiagrams());
+	AssertSize(1, cDiagrams.NumWritten());
+	cDiagrams.Kill();
+	szErrors.Kill();
+	szPage.Kill();
+	cFileUtil.RemoveDir(TEST_PAGE_DIAGRAMS_FOLDER);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -209,6 +439,9 @@ void TestPageDiagrams(void)
 	TestPageDiagramsName();
 	TestPageDiagramsTitle();
 	TestPageDiagramsDraw();
+	TestPageDiagramsClassReader();
+	TestPageDiagramsClassErrors();
+	TestPageDiagramsClassDraw();
 
 	TestStatistics();
 }

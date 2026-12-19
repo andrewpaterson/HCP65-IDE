@@ -152,3 +152,11 @@ Paragraph 58 of the tail, so the page scrolls.
 Paragraph 59 of the tail, so the page scrolls.
 
 Paragraph 60 of the tail, so the page scrolls.
+
+```mermaid
+classDiagram
+    CShape <|-- CSquare
+    class CSquare {
+        +GetArea() float
+    }
+```

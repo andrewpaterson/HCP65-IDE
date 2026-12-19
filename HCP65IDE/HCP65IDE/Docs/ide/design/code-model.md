@@ -486,16 +486,24 @@ name ([`CIDECodeModel::FindDocsSite`]).
 [`CMarkdownParser`] reads a page as MkDocs, with the extensions `mkdocs.yml` turns on, does: its blocks (headings,
 paragraphs, lists, tables, code, quotes, admonitions, collapsibles, pictures, rules, the raw HTML the pages use),
 each with its source lines, and its runs and links ([`CMarkdownDocument`]).  A mermaid fence that is a flowchart is
-read too ([`CMermaidFlowchart`]): its nodes, labels and edges.  The parser is IndexLib's (my decision, 2026-12-06),
+read too ([`CMermaidFlowchart`]): its nodes, labels and edges; one that is a class diagram is read as strict Mermaid
+([`CMermaidClassDiagram`], DiagramPlan.txt F1): its classes, their annotations (`<<interface>>`, `<<abstract>>`)
+and members (visibility, a generic written `Ptr~CImage~` shown as `Ptr<CImage>`, a method's return type shown after
+`" : "`, `*` abstract, `$` static), and its relations (inheritance, realisation, composition, aggregation,
+association, dependency and plain links, with labels).  What strict Mermaid leaves out (notes, namespaces,
+cardinality, other annotations, a class's label or generic, styles) is an error at its line, not ignored.  The parser is IndexLib's (my decision, 2026-12-06),
 beside the site's other Markdown code ([`CDocsSite`], [`CReferenceResolver`]), and TestIndexLib parses every page of
 the website's sources with it.
 
 The website's diagrams are drawn from the same parse: [`CPageDiagrams`] (`hcp65index -diagrams`) makes each mermaid
-flowchart a SupportLib [`CDiagram`], lays it out to the site's column and writes it as an SVG named by a hash of the
-block's text with its blanks made single spaces ([`CPageDiagrams::GetName`]), which the site's `tools/diagrams.py`
-computes from the fence alone.  Its title is the block's `accTitle:` line (Mermaid's accessible title, which
-[`CMermaidFlowchart`] reads), else the heading it is under.  A mermaid block it can't read fails the site's build at
-its fence's line.  SupportLib's [Diagrams](../../libraries/supportlib/diagrams.md) page is the layout's design.
+flowchart and class diagram a SupportLib [`CDiagram`], lays it out to the site's column and writes it as an SVG named
+by a hash of the block's text with its blanks made single spaces ([`CPageDiagrams::GetName`]), which the site's
+`tools/diagrams.py` computes from the fence alone.  A class diagram ([`CPageDiagrams::MakeClassDiagram`]) is a class
+box a class, its fields then its methods, the first class with members the centre; a line to a base runs from the
+base, so bases are laid out above, and the diagram is never turned; a label that is a name is in the code font.  Its
+title is the block's `accTitle:` line (Mermaid's accessible title, which both readers read), else the heading it is
+under.  A mermaid block it can't read fails the site's build at its fence's line, a class diagram's at the line
+breaking its rules.  The IDE's preview draws a class diagram with the same [`CPageDiagrams::MakeClassDiagram`].  SupportLib's [Diagrams](../../libraries/supportlib/diagrams.md) page is the layout's design.
 
 ## Speed
 

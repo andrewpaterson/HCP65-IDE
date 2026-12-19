@@ -24,6 +24,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "IndexLib/MarkdownHighlighter.h"
 #include "IndexLib/MermaidFlowchart.h"
+#include "IndexLib/PageDiagrams.h"
 #include "IDEContent.h"
 #include "IDEMarkdownPreview.h"
 
@@ -571,6 +572,10 @@ void CIDEMarkdownPreview::AddBlock(CMarkdownDocument* pcMarkdown, CMarkdownBlock
 		{
 			AddDiagram(pcBlock, pcParent);
 		}
+		else if (pcBlock->mpcClassDiagram != NULL)
+		{
+			AddClassDiagram(pcBlock, pcParent);
+		}
 		else
 		{
 			AddCode(pcBlock, pcParent);
@@ -750,6 +755,19 @@ void CIDEMarkdownPreview::ColourCpp(CRichBlock* pcCode, CArrayChars* paszLines)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A mermaid diagram's direction as a layout's.
+//
+//////////////////////////////////////////////////////////////////////////
+static EGraphDirection GetIDEPreviewDirection(EMermaidDirection eDirection)
+{
+	static const EGraphDirection	aeDirections[] = { GD_TopToBottom, GD_BottomToTop, GD_LeftToRight, GD_RightToLeft };
+
+	return aeDirections[eDirection];
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A mermaid flowchart as a diagram: its nodes, its edges and its
 // direction.  Its source is its text.
 //
@@ -773,21 +791,7 @@ void CIDEMarkdownPreview::AddDiagram(CMarkdownBlock* pcBlock, CRichBlock* pcPare
 		}
 		pcDest->szText.Append(pcBlock->maszLines.Get(i));
 	}
-	switch (pcChart->GetDirection())
-	{
-	case MD_BottomToTop:
-		pcDest->eDirection = GD_BottomToTop;
-		break;
-	case MD_LeftToRight:
-		pcDest->eDirection = GD_LeftToRight;
-		break;
-	case MD_RightToLeft:
-		pcDest->eDirection = GD_RightToLeft;
-		break;
-	default:
-		pcDest->eDirection = GD_TopToBottom;
-		break;
-	}
+	pcDest->eDirection = GetIDEPreviewDirection(pcChart->GetDirection());
 	for (i = 0; i < pcChart->NumNodes(); i++)
 	{
 		psNode = pcChart->GetNode(i);
@@ -798,6 +802,33 @@ void CIDEMarkdownPreview::AddDiagram(CMarkdownBlock* pcBlock, CRichBlock* pcPare
 		psEdge = pcChart->GetEdge(i);
 		pcDest->AddEdge((int32)psEdge->uiFrom, (int32)psEdge->uiTo);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A mermaid class diagram as a diagram the website's pages draw
+// (CPageDiagrams::MakeClassDiagram), bases above.  Its source is its
+// text.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMarkdownPreview::AddClassDiagram(CMarkdownBlock* pcBlock, CRichBlock* pcParent)
+{
+	CRichBlock*	pcDest;
+	size		i;
+
+	pcDest = pcParent->AddChild(RBK_Diagram, pcBlock->miFirstLine, pcBlock->miLastLine);
+	pcDest->szTitle.Set(pcBlock->mszLanguage);
+	for (i = 0; i < pcBlock->maszLines.NumElements(); i++)
+	{
+		if (i > 0)
+		{
+			pcDest->szText.Append('\n');
+		}
+		pcDest->szText.Append(pcBlock->maszLines.Get(i));
+	}
+	pcDest->eDirection = GetIDEPreviewDirection(pcBlock->mpcClassDiagram->GetDirection());
+	CPageDiagrams::MakeClassDiagram(pcBlock->mpcClassDiagram, pcDest->AddDiagram());
 }
 
 

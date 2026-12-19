@@ -26,18 +26,21 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/DiagramFonts.h"
 #include "MarkdownDocument.h"
 #include "MermaidFlowchart.h"
+#include "MermaidClassDiagram.h"
 
 
 #define PAGE_DIAGRAM_PREFIX		"diagram-"
 
 
-//The website's diagrams: each mermaid flowchart in a page drawn as an SVG for its column.  A flowchart is read by
-//CMermaidFlowchart, made a CDiagram (each node a box of its label's lines, each edge a flow line), laid out to the
-//site's width (CDiagramLayout, turned if its direction doesn't fit) and written in a folder as diagram-<hash>.svg,
-//the hash of the block's text with its blanks made single spaces (GetName): the site's build finds a fence's picture
-//from the fence's text alone.  A file is written only when what it holds changes.  A mermaid block that isn't a
-//flowchart it reads is an error, "<page>:<line>:1: error: ...".  Its accTitle:, else the heading it is under, is
-//the SVG's title.
+//The website's diagrams: each mermaid flowchart and class diagram in a page drawn as an SVG for its column.  A
+//flowchart is read by CMermaidFlowchart, made a CDiagram (each node a box of its label's lines, each edge a flow
+//line) and laid out to the site's width (CDiagramLayout, turned if its direction doesn't fit); a class diagram is
+//read by CMermaidClassDiagram, made a CDiagram of class boxes and UML's lines (MakeClassDiagram), and laid out bases
+//above, never turned.  Each is written in a folder as diagram-<hash>.svg, the hash of the block's text with its
+//blanks made single spaces (GetName): the site's build finds a fence's picture from the fence's text alone.  A file
+//is written only when what it holds changes.  A mermaid block that isn't one it reads is an error, "<page>:<line>:1:
+//error: ...", a class diagram's at the line breaking its rules.  Its accTitle:, else the heading it is under, is the
+//SVG's title.
 //Design page: Docs/ide/design/code-model.md
 class CPageDiagrams
 {
@@ -62,6 +65,9 @@ public:
 	static void	GetName(CArrayChars* paszLines, CChars* pszDest);
 	static void	MakeDiagram(CMermaidFlowchart* pcFlowchart, CDiagram* pcDest);
 	static bool	DrawFlowchart(CMermaidFlowchart* pcFlowchart, CDiagramFonts* pcFonts, const char* szTitle, CChars* pszSVG);
+	static void	MakeClassDiagram(CMermaidClassDiagram* pcClasses, CDiagram* pcDest);
+	static bool	DrawClassDiagram(CMermaidClassDiagram* pcClasses, CDiagramFonts* pcFonts, const char* szTitle, CChars* pszSVG);
+	static bool	LayOut(CDiagram* pcDiagram, CDiagramFonts* pcFonts, EMermaidDirection eDirection, bool bTurn);
 
 protected:
 	void		DrawBlocks(const char* szPage, CMarkdownBlock* pcParent, CChars* pszHeading, CChars* pszErrors);

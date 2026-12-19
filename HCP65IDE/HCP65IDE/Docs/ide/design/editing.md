@@ -273,7 +273,8 @@ thread: each block kind to its rich kind; a reference's run in its symbol kind's
 [`CMarkdownHighlighter::GetSymbolHighlight`]) or, unresolved, the theme's failure colour; a page link the site
 hasn't in the failure colour only when there is a site (without one every page link would be red); a ```` ```cpp
 ```` block coloured line by line by [`CMarkdownHighlighter::HighlightCppLine`], as the editor colours it; a mermaid
-flowchart's nodes and edges to a rich diagram.  Each link's target is its index in the document's links, so a press
+flowchart's nodes and edges to a rich diagram, a class diagram to a rich diagram holding the model the website's
+pages draw ([`CPageDiagrams::MakeClassDiagram`]).  Each link's target is its index in the document's links, so a press
 ([`CIDEMarkdownPreviews::LinkPressed`]) finds the parsed link: a reference opens its place
 ([`CIDEDocuments::OpenLocation`], so Back returns), a page opens at its anchor's line (found in the open tab's parse,
 or a parse of the file), an anchor scrolls both sides, anything else is copied.  The view keeps its components when

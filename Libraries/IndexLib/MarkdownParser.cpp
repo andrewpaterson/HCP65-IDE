@@ -1065,16 +1065,32 @@ int CMarkdownParser::ParseFence(CArrayMarkdownLines* pasLines, int iStart, int i
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A mermaid code block's flowchart, read from its lines; none if they
-// aren't a flowchart CMermaidFlowchart reads, and the block stays source.
+// A mermaid code block's flowchart or class diagram, read from its
+// lines; neither if they aren't one CMermaidFlowchart or
+// CMermaidClassDiagram reads, and the block stays source.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMarkdownParser::ReadFlowchart(CMarkdownBlock* pcCode)
 {
-	CMermaidFlowchart*	pcFlowchart;
+	CMermaidFlowchart*		pcFlowchart;
+	CMermaidClassDiagram*	pcClassDiagram;
 
 	if (!pcCode->mszLanguage.Equals("mermaid"))
 	{
+		return;
+	}
+	if (CMermaidClassDiagram::IsClassDiagram(&pcCode->maszLines))
+	{
+		pcClassDiagram = NewMalloc<CMermaidClassDiagram>();
+		pcClassDiagram->Init();
+		if (pcClassDiagram->Read(&pcCode->maszLines))
+		{
+			pcCode->mpcClassDiagram = pcClassDiagram;
+		}
+		else
+		{
+			SafeKill(pcClassDiagram);
+		}
 		return;
 	}
 	pcFlowchart = NewMalloc<CMermaidFlowchart>();
