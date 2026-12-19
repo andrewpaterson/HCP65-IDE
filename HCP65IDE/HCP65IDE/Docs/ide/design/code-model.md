@@ -419,6 +419,27 @@ class is and holds (`base`; `overrides`, to the topmost ancestor declaring virtu
 not in the definition's parameters, which the declaration already linked.  A body place's container is the function,
 not the class, so its class is its key's scope (`CMap::Add(Ptr<CImage>)` is `CMap`'s).  A member called through a
 field (`mcCel.mpcImage->Draw()`) names no class: the field's class was linked where the field is declared.
+Each link also keeps the members making it ([`SClassRelationMember`], [`CClassRelations::GetMembers`]): the fields
+holding the other class, and whether a collection of pointers holds it (a template named `...Ptr`, StandardLib's
+`CArray`, `CSet` and `CIndex`, or a pointer argument, `CHashMapTemplate<CImageCel*, size>`); the member functions
+whose declarations name it (the one declared last at or before the place, as parameters run on over lines) or whose
+bodies do; and the functions overriding its virtual functions.  They are what a class diagram's lines are labelled
+with.
+
+[`CClassRings`] chooses what a class's two ring diagrams show, out (what it derives from, holds and uses) and in
+(what derives from, holds and uses it), and builds them as SupportLib's diagram model, which
+[`CDiagramRingLayout`] lays out: the IDE's class explorer and the website's class pages use the same code.  Its rules
+are the user's, settled class by class over the prototype in `reports/Class explorer measurements`
+(`ClassExplorerPlan.txt` steps 0 and 3).  Ring 1 is a side's links, at most 16, ranked by their kind and then by
+their share of links among the centre and its neighbours; the everyday classes (the object system, text, numbers,
+geometric types and BaseLib's and StandardLib's collections, [`CClassRings::FindGroup`]) are listed in the centre's
+box rather than drawn, unless one is an ancestor, but only for a centre outside their group and folder.  Ring 2 is
+the 12 most important classes a step further on the same side: Adamic-Adar over the paths through ring 1, each
+weighted by its links' strengths, its ring 1 class's share of links among the centre and ring 1, a hub's fan-in and
+the everyday classes counting a tenth ([`CClassRings::GetPathWeight`]).  The centre's box lists its own fields, but
+not those holding a ring 1 class (they label its line), folded after 8.  Over the prototype's five classes
+(CSpriteMap, CImage, CCPPIndex, CW65C816, CTrueTypeFont) it chooses the prototype's boxes; its labels find what the
+prototype's text matching missed, such as the functions a macro declares.
 
 ## Code completion
 

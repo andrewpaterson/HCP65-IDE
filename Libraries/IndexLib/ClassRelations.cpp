@@ -848,7 +848,8 @@ void CClassRelations::AddTypedefLinks(int32 iFrom, int32 iTypedef, EClassRelatio
 // How a field's type holds the class a place names: a pointer if a * or
 // & follows it, or if it is Ptr<>'s argument; in a template if it is
 // another template's argument (*pbPointers if that template holds
-// pointers, IsClassRelationPointerTemplate); else by value.
+// pointers, IsClassRelationPointerTemplate, or the argument is one:
+// CHashMapTemplate<CImageCel*, size>); else by value.
 //
 //////////////////////////////////////////////////////////////////////////
 EClassRelationKind CClassRelations::FindHeldKind(SCPPIndexLocation* psLocation, uint8 uiUsage, bool* pbPointers)
@@ -882,6 +883,8 @@ EClassRelationKind CClassRelations::FindHeldKind(SCPPIndexLocation* psLocation, 
 			return CRK_Pointer;
 		}
 		*pbPointers = IsClassRelationPointerTemplate(&szText[uiAt], uiEnd - uiAt);
+		uiAt = SkipSourceBlanks(szText, uiLine + (size)psLocation->iColumn + (size)psLocation->iLength);
+		*pbPointers = *pbPointers || (szText[uiAt] == '*') || (szText[uiAt] == '&');
 		return CRK_Contains;
 	}
 

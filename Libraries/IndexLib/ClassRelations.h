@@ -137,6 +137,7 @@ public:
 	void			Print(CChars* pszDest, const char* szRoot);
 
 	static const char*	GetKindName(int iKind);
+	static void			KillLines(CArrayClassRelationLines* paaiLines);
 
 protected:
 	void			FindClasses(CWorkspaceIndex* pcWorkspace);
@@ -159,7 +160,6 @@ protected:
 	EClassRelationKind	FindHeldKind(SCPPIndexLocation* psLocation, uint8 uiUsage, bool* pbPointers);
 	const char*		GetText(uint32 uiFile, int32 iLine, size* puiLineStart);
 	static int64	GetLineKey(uint32 uiFile, int32 iLine);
-	static void		KillLines(CArrayClassRelationLines* paaiLines);
 	int64			GetFieldPlace(int32 iField);
 	static int64	GetRelationKey(int32 iFrom, int32 iTo, int iKind);
 };

@@ -31,6 +31,7 @@
     <ClCompile Include="ReferenceResolver.cpp" />
     <ClCompile Include="ClassQuery.cpp" />
     <ClCompile Include="ClassRelations.cpp" />
+    <ClCompile Include="ClassRings.cpp" />
     <ClCompile Include="DocsSite.cpp" />
     <ClCompile Include="MarkdownHighlighter.cpp" />
     <ClCompile Include="PageDiagrams.cpp" />
@@ -52,6 +53,7 @@
     <ClInclude Include="ReferenceResolver.h" />
     <ClInclude Include="ClassQuery.h" />
     <ClInclude Include="ClassRelations.h" />
+    <ClInclude Include="ClassRings.h" />
     <ClInclude Include="DocsSite.h" />
     <ClInclude Include="MarkdownHighlighter.h" />
     <ClInclude Include="PageDiagrams.h" />

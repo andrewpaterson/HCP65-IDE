@@ -1,5 +1,5 @@
-Status: in progress 2026-12-19 — step 0 done (stage 2 of DiagramPlan.txt's order): the user chose importance and the two-diagram ring layout (step 3) at the hand check, and set what its lines, labels and centre show
-Next: step 1
+Status: in progress 2026-12-19 — steps 0 and 3 done, and step 2's IndexLib part (CClassRings chooses what a ring diagram shows; CDiagramRingLayout lays it out): the explorer's popup (step 1) is next
+Next: step 1, the popup, on CClassRings and CDiagramRingLayout (after DiagramPlan.txt's stages 8 to 10)
 
 The class explorer: a navigable local class diagram (plan, 2026-12-18)
 =======================================================================
@@ -135,6 +135,12 @@ Rulings (the user, 2026-12-18)
   ("+12 more", "CObject: 400 derived"); the everyday classes listed in the centre's box, ring 1 at most 16 a side
   (step 3).  The choice
   is IndexLib's (above), so the class pages' diagrams are built by it before the explorer is (DocsPlan.txt J3).
+  Built 2026-12-19: IndexLib's CClassRings (ClassRings.h), from CClassRelations, which now keeps each link's members
+  (the fields holding the class, the functions declaring it, naming it in their bodies or overriding its virtuals)
+  and each class's fields.  TestIndexLib's TestClassRings checks a small workspace's choices and diagrams; over the
+  prototype's five classes it chooses the prototype's boxes, and the labels the prototype's text matching missed
+  (CONSTRUCTABLE's functions) are found.  The rows listing the centre's everyday classes are measured with the
+  diagram fonts when it has them (the prototype's 260 px), else counted (36 characters).
 
 3. The ring layout
 ------------------
@@ -182,7 +188,7 @@ Rulings (the user, 2026-12-18)
   CW65C816 out 68 x 44, in 72 x 45; CTrueTypeFont out 65 x 44 (105 x 70 with its 35 fields all shown), in 67 x 43.  Drawn as one ring CImage was 473 em wide, and one direction in full 568 em
   (its 105 users).
   Built in C++ (the user, 2026-12-19: "SupportLib's layout code is going to need to learn how to layout ring"):
-  CDiagramLayout lays the rings out (DiagramPlan.txt C5) and IndexLib chooses what they show (step 2), so the site's
+  CDiagramRingLayout lays the rings out (DiagramPlan.txt C5) and IndexLib chooses what they show (step 2), so the site's
   SVG and the IDE's CRichFlowchart draw the same diagram; the labels come from the index, and the prototype stays
   in reports/ as the record of the rules.
   Not yet: a class reached through many of ring 1 drawn as such (CInspection, the base of CCPPIndex's users, hangs
