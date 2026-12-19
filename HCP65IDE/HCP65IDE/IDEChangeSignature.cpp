@@ -96,13 +96,7 @@ void SIDENewParameter::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void KillIDENewParameters(CArrayIDENewParameters* pasParameters)
 {
-	size	i;
-
-	for (i = 0; i < pasParameters->NumElements(); i++)
-	{
-		pasParameters->Get(i)->Kill();
-	}
-	pasParameters->Kill();
+	KillIDERecords(pasParameters);
 }
 
 

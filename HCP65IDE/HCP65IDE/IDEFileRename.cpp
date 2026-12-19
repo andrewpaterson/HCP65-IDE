@@ -77,13 +77,7 @@ void SIDEFileRename::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void KillIDEFileRenames(CArrayIDEFileRenames* pasRenames)
 {
-	size	i;
-
-	for (i = 0; i < pasRenames->NumElements(); i++)
-	{
-		pasRenames->Get(i)->Kill();
-	}
-	pasRenames->Kill();
+	KillIDERecords(pasRenames);
 }
 
 
@@ -179,13 +173,7 @@ void FindIDEPageLinks(CIDEContent* pcContent, CArrayIDEPageLinks* pasDest)
 //////////////////////////////////////////////////////////////////////////
 void KillIDEPageLinks(CArrayIDEPageLinks* pasLinks)
 {
-	size	i;
-
-	for (i = 0; i < pasLinks->NumElements(); i++)
-	{
-		pasLinks->Get(i)->Kill();
-	}
-	pasLinks->Kill();
+	KillIDERecords(pasLinks);
 }
 
 
