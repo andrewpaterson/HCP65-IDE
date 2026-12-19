@@ -26,6 +26,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IndexLib/DocsSite.h"
 #include "IndexLib/MarkdownSpans.h"
 #include "StandardLib/ClassDefines.h"
+#include "IndexLib/KillRecords.h"
 #include "IDEContent.h"
 #include "IDEFileRename.h"
 

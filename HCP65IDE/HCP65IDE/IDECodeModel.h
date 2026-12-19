@@ -31,7 +31,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPSyntaxTree.h"
 #include "CppCompilerLib/CPPHighlighter.h"
 #include "IndexLib/WorkspaceIndex.h"
-#include "IndexLib/KillRecords.h"
 #include "IDEProblemList.h"
 #include "IDEOutline.h"
 

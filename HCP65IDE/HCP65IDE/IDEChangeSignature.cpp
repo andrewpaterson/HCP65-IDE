@@ -24,7 +24,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CPPIndex.h"
+#include "BaseLib/TextNavigation.h"
 #include "CppCompilerLib/CPPNameCharacters.h"
+#include "IndexLib/KillRecords.h"
 #include "IDEContent.h"
 #include "IDERename.h"
 #include "IDESafeDelete.h"
@@ -2134,9 +2136,10 @@ bool CIDEChangeSignature::EditParameterList(SIDESignatureEditing* psEditing, SID
 		{
 			uiOld = psEditing->psSignature->aszOldNames.GetIndex(&szText[uiLine + uiStart], uiEnd - uiStart);
 			iOld = (uiOld == ARRAY_ELEMENT_NOT_FOUND) ? -1 : (int)uiOld;
+			//noinspection RepeatedExpression: an item's start and its parameter, one value each to two arrays read side by side.
 			aiItemStarts.Add((int)uiLine);
 			aiItemNames.Add(iOld);
-			for (uiLine = FindIDENextLine(szText, uiLine); (szText[uiLine] == ' ') || (szText[uiLine] == '\t'); uiLine = FindIDENextLine(szText, uiLine))
+			for (uiLine = FindIDENextLine(szText, uiLine); CTextNavigation::IsSpaceOrTab(szText[uiLine]); uiLine = FindIDENextLine(szText, uiLine))
 			{
 			}
 			aiItemEnds.Add((int)uiLine);

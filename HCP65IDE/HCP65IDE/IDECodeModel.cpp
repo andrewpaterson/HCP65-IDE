@@ -33,6 +33,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/NameRow.h"
 #include "InspectionLib/Analysis.h"
 #include "InspectionLib/UnitInspections.h"
+#include "IndexLib/KillRecords.h"
 #include "IDETemplateVariables.h"
 #include "IDECodeModel.h"
 #include "IDEText.h"
