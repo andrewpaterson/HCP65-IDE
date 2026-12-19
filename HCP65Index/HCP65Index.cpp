@@ -255,6 +255,20 @@ static void PrintUsage(void)
 // false if not given).
 //
 //////////////////////////////////////////////////////////////////////////
+//What the symbol table's run writes besides the table (IndexSolutions).
+struct STableOutputs
+{
+	const char*		szOut;			//The table.
+	const char*		szDumps;		//-dumps' folder, or NULL.
+	const char*		szDumpsFull;
+	const char*		szClassPages;	//The class pages' diagrams' folder, or NULL for none.
+	const char*		szFonts;		//The diagrams' fonts.
+	CArrayChars*	paszPages;		//The class descriptions.
+	bool			bProblems;		//Print what couldn't be included.
+	bool			bRelations;		//Print the class links.
+};
+
+
 struct SIndexingOptions
 {
 	CArrayChars*	paszSolutions;
@@ -290,6 +304,22 @@ static int OpenSolutions(CBuildWorkspace* pcWorkspace, CArrayChars* paszSolution
 		}
 	}
 	return iResult;
+}
+
+
+static void FindRootFolder(SIndexingOptions* psOptions, CChars* pszDest);
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The folder the files are named from (FindRootFolder) in pszRoot, Init
+// here, and the solutions added to a new workspace (OpenSolutions).
+//
+//////////////////////////////////////////////////////////////////////////
+static int OpenRootSolutions(CBuildWorkspace* pcWorkspace, SIndexingOptions* psOptions, CChars* pszRoot)
+{
+	FindRootFolder(psOptions, pszRoot);
+	return OpenSolutions(pcWorkspace, psOptions->paszSolutions);
 }
 
 
@@ -334,9 +364,6 @@ static void InitIndex(CWorkspaceIndex* pcIndex, CBuildWorkspace* pcWorkspace, SI
 	szFound.Kill();
 	szDirectory.Kill();
 }
-
-
-static void FindRootFolder(SIndexingOptions* psOptions, CChars* pszDest);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -424,8 +451,9 @@ static int WriteClassPages(CClassRelations* pcRelations, CDiagramFonts* pcFonts,
 // szFonts' fonts.
 //
 //////////////////////////////////////////////////////////////////////////
-static int IndexSolutions(SIndexingOptions* psOptions, const char* szOut, bool bProblems, bool bRelations, const char* szDumps, const char* szDumpsFull, const char* szClassPages, const char* szFonts, CArrayChars* paszPages)
+static int IndexSolutions(SIndexingOptions* psOptions, STableOutputs* psOutputs)
 {
+	const char*			szClassPages;
 	CBuildWorkspace		cWorkspace;
 	CHCP65Index			cIndex;
 	CSymbolTable		cTable;
@@ -439,12 +467,13 @@ static int IndexSolutions(SIndexingOptions* psOptions, const char* szOut, bool b
 	size				uiToIndex;
 	int					iResult;
 
+	szClassPages = psOutputs->szClassPages;
 	cFonts.Init();
 	if (szClassPages != NULL)
 	{
-		if (!cFonts.LoadFolder(szFonts))
+		if (!cFonts.LoadFolder(psOutputs->szFonts))
 		{
-			fprintf(stderr, "hcp65index: the diagrams' fonts aren't in %s.\n", szFonts);
+			fprintf(stderr, "hcp65index: the diagrams' fonts aren't in %s.\n", psOutputs->szFonts);
 			cFonts.Kill();
 			return HCP65_INDEX_EXIT_FAILED;
 		}
@@ -456,14 +485,13 @@ static int IndexSolutions(SIndexingOptions* psOptions, const char* szOut, bool b
 			return HCP65_INDEX_EXIT_FAILED;
 		}
 	}
-	FindRootFolder(psOptions, &szRoot);
-	iResult = OpenSolutions(&cWorkspace, psOptions->paszSolutions);
+	iResult = OpenRootSolutions(&cWorkspace, psOptions, &szRoot);
 
 	if (iResult == HCP65_INDEX_EXIT_OK)
 	{
 		InitIndex(&cIndex, &cWorkspace, psOptions);
 		cIndex.SetProgress(psOptions->szRoot, psOptions->bProgress);
-		cIndex.SetDumps(szDumps, szDumpsFull);
+		cIndex.SetDumps(psOutputs->szDumps, psOutputs->szDumpsFull);
 		cIndex.SetThreads(psOptions->iThreads);
 		if (cIndex.IsMissingSystemDirectories())
 		{
@@ -475,7 +503,7 @@ static int IndexSolutions(SIndexingOptions* psOptions, const char* szOut, bool b
 
 		aszProblems.Init();
 		cIndex.TakeIndexingProblems(&aszProblems);
-		if (bProblems)
+		if (psOutputs->bProblems)
 		{
 			for (i = 0; i < aszProblems.NumElements(); i++)
 			{
@@ -485,9 +513,9 @@ static int IndexSolutions(SIndexingOptions* psOptions, const char* szOut, bool b
 
 		cTable.Init(psOptions->szRoot);
 		cTable.Gather(cIndex.GetIndex());
-		if (!cTable.Write(szOut))
+		if (!cTable.Write(psOutputs->szOut))
 		{
-			fprintf(stderr, "%s:1:1: error: hcp65index can't write the symbol table.\n", szOut);
+			fprintf(stderr, "%s:1:1: error: hcp65index can't write the symbol table.\n", psOutputs->szOut);
 			iResult = HCP65_INDEX_EXIT_FAILED;
 		}
 		else
@@ -496,17 +524,17 @@ static int IndexSolutions(SIndexingOptions* psOptions, const char* szOut, bool b
 		}
 		cTable.Kill();
 		aszProblems.Kill();
-		if ((bRelations || (szClassPages != NULL)) && (iResult == HCP65_INDEX_EXIT_OK))
+		if ((psOutputs->bRelations || (szClassPages != NULL)) && (iResult == HCP65_INDEX_EXIT_OK))
 		{
 			cRelations.Init();
 			cRelations.Run(&cIndex);
-			if (bRelations)
+			if (psOutputs->bRelations)
 			{
 				PrintRelations(&cRelations, szRoot.Text());
 			}
 			if (szClassPages != NULL)
 			{
-				iResult = WriteClassPages(&cRelations, &cFonts, szClassPages, paszPages, szRoot.Text());
+				iResult = WriteClassPages(&cRelations, &cFonts, szClassPages, psOutputs->paszPages, szRoot.Text());
 			}
 			cRelations.Kill();
 		}
@@ -590,8 +618,7 @@ static int FindClasses(const char* szWords, const char* szShapes, SIndexingOptio
 		return HCP65_INDEX_EXIT_USAGE;
 	}
 
-	FindRootFolder(psOptions, &szFolder);
-	iResult = OpenSolutions(&cWorkspace, psOptions->paszSolutions);
+	iResult = OpenRootSolutions(&cWorkspace, psOptions, &szFolder);
 	if (iResult == HCP65_INDEX_EXIT_OK)
 	{
 		InitIndex(&cIndex, &cWorkspace, psOptions);
@@ -673,8 +700,7 @@ static int RelateClasses(SIndexingOptions* psOptions)
 	CChars				szFolder;
 	int					iResult;
 
-	FindRootFolder(psOptions, &szFolder);
-	iResult = OpenSolutions(&cWorkspace, psOptions->paszSolutions);
+	iResult = OpenRootSolutions(&cWorkspace, psOptions, &szFolder);
 	if (iResult == HCP65_INDEX_EXIT_OK)
 	{
 		IndexForRelations(&cIndex, &cWorkspace, psOptions, szFolder.Text());
@@ -856,8 +882,7 @@ static int AnalyseSolutions(SIndexingOptions* psOptions, const char* szChanged, 
 		cChanged.Kill();
 		return HCP65_INDEX_EXIT_FAILED;
 	}
-	FindRootFolder(psOptions, &szFolder);
-	iResult = OpenSolutions(&cWorkspace, psOptions->paszSolutions);
+	iResult = OpenRootSolutions(&cWorkspace, psOptions, &szFolder);
 	if (iResult == HCP65_INDEX_EXIT_OK)
 	{
 		InitIndex(&cIndex, &cWorkspace, psOptions);
@@ -1125,6 +1150,7 @@ int __cdecl main(int argc, char* argv[])
 {
 	CArrayChars			aszArguments;	//The solutions, or with -resolve the pages.
 	SIndexingOptions	sOptions;
+	STableOutputs		sOutputs;
 	uint64				uiAvailable;
 	CArrayChars			aszPages;		//With -examples, after -pages.
 	bool				bExamples;
@@ -1294,11 +1320,22 @@ int __cdecl main(int argc, char* argv[])
 		}
 	}
 
+	sOutputs.szOut = szOut;
+	sOutputs.szDumps = szDumps;
+	sOutputs.szDumpsFull = szDumpsFull;
+	sOutputs.szClassPages = NULL;
+	sOutputs.szFonts = NULL;
+	sOutputs.paszPages = NULL;
+	sOutputs.bProblems = bProblems;
+	sOutputs.bRelations = bRelations;
 	if (szClassPages != NULL)
 	{
 		if (!bUsage && (szFonts != NULL) && bPages && (szOut != NULL) && (sOptions.szRoot != NULL) && (szDiagrams == NULL) && !bAnalyse && !bExamples && (szClasses == NULL) && (szHolds == NULL) && (szChanged == NULL) && (szRepository == NULL) && (szTable == NULL) && (szFiles == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
 		{
-			iResult = IndexSolutions(&sOptions, szOut, bProblems, bRelations, szDumps, szDumpsFull, szClassPages, szFonts, &aszPages);
+			sOutputs.szClassPages = szClassPages;
+			sOutputs.szFonts = szFonts;
+			sOutputs.paszPages = &aszPages;
+			iResult = IndexSolutions(&sOptions, &sOutputs);
 		}
 		else
 		{
@@ -1340,7 +1377,7 @@ int __cdecl main(int argc, char* argv[])
 	}
 	else if (!bUsage && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (sOptions.szRoot != NULL) && (szOut != NULL) && (aszArguments.NumElements() > 0))
 	{
-		iResult = IndexSolutions(&sOptions, szOut, bProblems, bRelations, szDumps, szDumpsFull, NULL, NULL, NULL);
+		iResult = IndexSolutions(&sOptions, &sOutputs);
 	}
 	else
 	{
