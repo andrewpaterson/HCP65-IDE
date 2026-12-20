@@ -55,14 +55,17 @@ window selects a row by its data with [`CIDEResultsPane::SelectResult`], which n
 
 Everything that opens a place goes through [`CIDEDocuments::OpenLocation`] or [`CIDEDocuments::OpenFile`], which
 tell [`CIDENavigationHistory`], so every jump is on Back.  Back and Forward are the session's: a hundred places, a
-move of ten lines or more from where the caret had stayed for a second counting as one.  Places kept by the
-history, Find Usages, Find in Files, Duplicates, the bookmarks and the recent places follow their files' edits:
-[`CIDEDocumentAnchors::DocumentChanged`] calls each one's `#!text AdjustPlaces` (the results windows' through their one
-list, [`CIDEContent::GetResultsWindows`]), and each moves its places with
-[`AdjustIDEPlace`].  When a tab is closed with edits that weren't saved, the places go back to
-where they are in the file on the disk ([`CIDEDocumentAnchors::RestorePlaces`]): the edited text and the file are diffed
-([`MakeIDESavedLines`]) and each place's line is looked up, since an edit that took lines out doesn't say enough to
-be run backwards.  The file is indexed again from the disk too ([`CIDEEditedFiles::ReindexDiscarded`]).
+move of ten lines or more from where the caret had stayed for a second counting as one.
+
+The places kept follow their files' edits: the history's (Back, Forward and the places edited), the results
+windows' (Find Usages, Find in Files, Duplicates, the Hierarchy, Bookmarks, Problems and TODO) and the breakpoints.
+[`CIDEDocumentAnchors::DocumentChanged`] calls each one's `#!text AdjustPlaces` (the results windows' through their
+one list, [`CIDEContent::GetResultsWindows`]), and each moves its places with [`AdjustIDEPlace`].
+
+When a tab is closed with edits that weren't saved, the places go back to where they are in the file on the disk
+([`CIDEDocumentAnchors::RestorePlaces`]).  The edited text and the file are diffed ([`MakeIDESavedLines`]) and each
+place's line is looked up, since an edit that took lines out doesn't say enough to be run backwards.  The file is
+indexed again from the disk too ([`CIDEEditedFiles::ReindexDiscarded`]).
 
 Control+click is the text area's link press ([`CTextArea::SetLinkEvent`]): Control and button one, which used to
 start a selection drag, is the link's, and [`CIDENavigator::LinkPressed`] puts the caret on the name and goes where
@@ -70,17 +73,25 @@ Go to Source would.
 
 ## What a name is
 
-What is shown about a name where it is written is four features, one for each popup: [`CIDELinkInfo`] the link and
-declaration with Control held; [`CIDEQuickDefinition`] Quick Definition; [`CIDEParameterInfo`] Parameter Info and Type
-Info (one popup over the caret's line); and [`CIDEQuickDocumentation`] Quick Documentation and the tool tip over a
-name, which write the same text.  None has a hover or caret event to hear: each one's `Poll` ([`CIDELinkInfo::Poll`],
-[`CIDEQuickDocumentation::Poll`] ...), each window tick, asks the focus where the pointer is and whether Control is
-down, and the editor where its caret is.  The link is an underline layer of the editor's
-([`CTextArea::AddUnderlineLayer`]), and the pointer is [`NC_Hand`] over it ([`CIDELinkInfo::ShowLinkAt`];
-[`CIDELinkInfo::ClearLink`] puts back the editor's [`NC_Text`] I-beam).  The popups are [`CInfoPopup`]s, which
-take no keys, so Escape is heard by the editor ([`CIDEContent::QuickInfoEscapeAction`] hides whichever are shown).
-A tip of the pointer resting on a name, the tool tip or the debugger's data tip, shows only while no other popup is
-open ([`CIDEFeature::CanShowRestingTip`]).
+What is shown about a name where it is written is four features, one for each popup:
+
+- [`CIDELinkInfo`]: the link and declaration with Control held;
+- [`CIDEQuickDefinition`]: Quick Definition;
+- [`CIDEParameterInfo`]: Parameter Info and Type Info (one popup over the caret's line);
+- [`CIDEQuickDocumentation`]: Quick Documentation and the tool tip over a name, which write the same text.
+
+None has a hover or caret event to hear.  The link, Parameter Info and Quick Documentation each have a `Poll`
+([`CIDELinkInfo::Poll`], [`CIDEQuickDocumentation::Poll`] ...) that, each window tick, asks the focus where the
+pointer is and whether Control is down, and the editor where its caret is.  Quick Definition is shown by its
+command.
+
+The link is an underline layer of the editor's ([`CTextArea::AddUnderlineLayer`]), and the pointer is [`NC_Hand`]
+over it ([`CIDELinkInfo::ShowLinkAt`]; [`CIDELinkInfo::ClearLink`] puts back the editor's [`NC_Text`] I-beam).  The
+link's, Parameter Info's and Quick Documentation's popups are [`CInfoPopup`]s, which take no keys, so Escape is heard
+by the editor ([`CIDEContent::QuickInfoEscapeAction`] hides the tool tip, Quick Documentation and Parameter Info,
+whichever are shown).  Quick Definition's is a chooser ([`CIDEChooser`]), which Escape closes.  A tip of the pointer
+resting on a name, the tool tip or the debugger's data tip, shows only while no other popup is open
+([`CIDEFeature::CanShowRestingTip`]).
 
 What is shown is read from the declaring file's text, not from a parse ([`ReadIDESymbolInfo`],
 [`ReadIDEDeclaration`]): a declaration is the statement its name is in, from the end of the statement or block
@@ -110,15 +121,18 @@ popup's scrolling keys go before the editor's own Page Up and Page Down by [`CIn
 [`CIDEOutline`] is what a file declares, in order and nested ([`SIDEOutlineEntry`]: kind, name as written, what
 follows it, whether it is a definition, where its name and all of it are, the entry it is in).  It is gathered in
 the IDE by a walk of the syntax tree the edits thread already has ([`CIDEOutline::Gather`]), not by the index, so
-nothing in CppCompilerLib changed; its entries have no index keys and no access.  [`CIDEOutline::GatherMacros`] adds
-the file's own `#define`s from the preprocessor's places in the same parse ([`SMacroPlace`]), each at the top, but
-not the include guard (the first `#ifndef` with only comments before it, and a `#define` of its name next) or a
-name `##` pasting made (NavigationGapsPlan.txt decision 7).  A `#define` has no body to be in, so
-[`CIDEOutline::FindEntryAt`] passes over macros but for the Structure window and File Structure, which select the
-`#define` the caret is on, as CLion's do; the breadcrumbs, the sticky lines and Next Method don't stop at them.  The
-Structure window's Hide Macros is [`CIDEStructurePane::SetShowMacros`], kept in the settings.  A tab
-keeps it with the change count it was parsed at, and what needs it now (File Structure, Next Method) has the tab
-parsed then and there, as Extend Selection does; what only shows it waits for the thread.
+nothing in CppCompilerLib changed.  Its entries have no index keys and no access.
+
+[`CIDEOutline::GatherMacros`] adds the file's own `#define`s from the preprocessor's places in the same parse
+([`SMacroPlace`]), each at the top level.  It leaves out the include guard (the first `#ifndef` with only comments
+before it, and a `#define` of its name next) and a name `##` pasting made (NavigationGapsPlan.txt decision 7).  A
+`#define` has no body to be in, so [`CIDEOutline::FindEntryAt`] passes over macros, but for the Structure window and
+File Structure, which select the `#define` the caret is on, as CLion's do.  The breadcrumbs, the sticky lines and
+Next Method don't stop at them.  The Structure window's Hide Macros is [`CIDEStructurePane::SetShowMacros`], kept in
+the settings.
+
+A tab keeps its outline with the change count it was parsed at.  What needs the outline now (File Structure, Next
+Method) has the tab parsed then and there, as Extend Selection does; what only shows it waits for the thread.
 
 [`CIDEStructure`] reads it for File Structure, the Structure tool window ([`CIDEStructurePane`]), Next and Previous
 Method (by [`FindIDEStepPlace`], the stepping that changed lines, bookmarks and highlighted usages use too) and Go
@@ -163,14 +177,17 @@ written to the `.hcp65user` two seconds after they change, only where settings a
 ([`CIDEContent::IsKeepingSettings`]), so a check on a solution in the repository leaves no file beside it.
 
 The Switcher, with Select Next and Previous Tab, is [`CIDESwitcher`]: a [`CIDEChooser`] of its own with nothing to
-type in, whose list hears Control let go, listing the open files in [`CIDERecent`]'s order.  The tool windows' keys,
-Hide All Tool Windows and Jump to Last Tool Window are [`CIDEToolWindows`]: "has the keys" is in front with the
-window's focus in the pane, and the last tool window is found as the content ticks ([`CIDEToolWindows::Poll`]), not
-from the dock's active pane event, as the tab that comes to the front as a pane is hidden is the active pane for a
-moment.  What Hide All hid is kept, each with its dock restore place ([`SIDEHiddenToolWindow`]), until it is put
-back.  The restore place says what the window was (docked, floating or auto hidden), and WindowLib puts a hidden pane
-back as that ([`CDockRestorer::Reopen`]), so Hide All hides floating and auto hidden windows too.  The list is kept
-in the workspace's layout file, a `<HiddenByHideAll>` tag of the IDE's own ([`CIDEToolWindows::WriteHidden`] and
+type in, whose list hears Control let go.  It lists the open files in [`CIDERecent`]'s order, then the tool windows.
+
+The tool windows' keys, Hide All Tool Windows and Jump to Last Tool Window are [`CIDEToolWindows`].  "Has the keys"
+is in front with the window's focus in the pane.  The last tool window is found as the content ticks
+([`CIDEToolWindows::Poll`]), not from the dock's active pane event: as a pane is hidden, the tab that comes to the
+front is the active pane for a moment.
+
+What Hide All hid is kept, each with its dock restore place ([`SIDEHiddenToolWindow`]), until it is put back.  The
+restore place says what the window was (docked, floating or auto hidden), and WindowLib puts a hidden pane back as
+that ([`CDockRestorer::Reopen`]), so Hide All hides floating and auto hidden windows too.  The list is kept in the
+workspace's layout file, a `<HiddenByHideAll>` tag of the IDE's own ([`CIDEToolWindows::WriteHidden`] and
 [`CIDEToolWindows::ReadHidden`], through the dock listener's [`CIDEContent::LayoutWriting`] and
 [`CIDEContent::LayoutRead`]).  Building it found a docking bug, fixed in WindowLib ([`CDockRestorer::DockDefault`];
 [Docking](../../libraries/windowlib/docking.md)).
@@ -226,18 +243,19 @@ All, Preview, Navigate with Single Click, Autoscroll from Source and Export ([`C
 Its commands are its own, with no keys.
 
 A row's code is coloured by a scan of its own line ([`FindIDELineColours`]: directives, comments, strings,
-characters, numbers, keywords) as it is added, and its names by the index when its row is first made
-([`CIDEResultsPane::NodeShowing`], from [`CTreeContainer`]'s showing event): each name outside the scan's parts and
+characters, numbers, keywords) as it is added.  Its names are coloured by the index when its row is first made
+([`CIDEResultsPane::NodeShowing`], from [`CTreeContainer`]'s showing event).  Each name outside the scan's parts and
 the text found is looked up at its place ([`CIDECodeModel::FindSymbolKindAt`]) and coloured as the highlighter
 colours its kind ([`GetIDESymbolHighlight`]).  Only the rows seen are looked up: on ModPlay (Release x64, 2026-12-06,
 "Size", 10,000 matches), 32 µs a row on average and 0.44 ms at most, so a screenful is a few milliseconds.  A row of
 a file whose editor has changed since it was indexed keeps the scan's colours, as the index's places are the old
-text's.  Autoscroll from
-Source is told by [`CIDEOccurrences::Poll`] when the active caret has moved to another line.  Typing in the tree
-finds a row ([`CListContainer::SetTypeToFind`], the pattern in a note over the corner, [`CScrollPane::SetNote`]),
-as in Solution Explorer and the Structure tree; Space opens nothing.  The tree makes rows only for what is in view:
-with 20,004 usages, opening every node went from 4800 ms to 1 to 3 ms (Release x64, 2026-11-17), so every file
-starts open.
+text's.
+
+Autoscroll from Source is told by [`CIDEOccurrences::Poll`] when the active caret has moved to another line, or
+another editor has become the active one.  Typing in the tree finds a row ([`CListContainer::SetTypeToFind`], the
+pattern in a note over the corner, [`CScrollPane::SetNote`]), as in Solution Explorer and the Structure tree; Space
+opens nothing.  The tree makes rows only for what is in view: with 20,004 usages, opening every node went from
+4800 ms to 1 to 3 ms (Release x64, 2026-11-17), so every file starts open.
 
 Exclude, Include and Remove are the pane's, as IntelliJ's usage view's, for an owner whose
 [`CIDEResultsSource::ExcludesResults`] says so.  An owner makes its whole tree again from its own list each time, a

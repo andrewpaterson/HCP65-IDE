@@ -68,45 +68,66 @@ edits, Clean Up's, the recent file's, the system program) are read once by the s
   (waiting while the debugger's script or Claude is still running) and closed ([`CIDEWindowTick::SetSnapshot`]).
   IDEChecks.py sets it, three ticks, for every run.
 
+### Pictures
+
 The pictures in the IDE's pages are scripted runs too, drawn by `Checks/IDEImages.py` from `Checks/Input/Pictures`
-(the site's build draws the missing ones; HCP65-IDE's `IDEDocsPlan.txt` part 2).  Two variables only they set:
-`#!text HCP65_IDE_WINDOW_SIZE` makes the window 1920 by 1080 (the checks keep 1280 by 800, as what they scroll to
-depends on it), and `#!text HCP65_IDE_SNAPSHOT_PART` saves only the part of the window that shows the feature, with a
-margin ([`CIDEScript::SaveSnapshot`]): a tool window by its pane's ID, the editor, some of its lines, the open popup,
-the menu bar or the toolbar, or several of them together ([`CIDEScript::FindSnapshotPart`]), each cut to a size from
-its top left where it is larger than what it shows ([`CIDEScript::FindSnapshotPartSized`]).  The parts are named
-rather than measured, so a picture still shows its feature after the layout changes.  A dialog's picture is its own
-window (`#!text HCP65_IDE_DIALOG_SNAPSHOT`), saved once its keys have run (`#!text HCP65_IDE_DIALOG_KEYS`: a name typed,
-members ticked) and it is painted again, just before it is answered; a refactoring's after is that dialog answered OK, so
-the two agree.  A settings page's picture opens Settings on it (`#!text HCP65_IDE_SETTINGS_PAGE`), and the Refactor
-menu's opens the editor's right-click menu and that submenu (`contextsubmenu:Refactor`).  A tool window's picture makes its group taller than the bottom's 180
-pixels with the dock move `size:<pane>:<pixels>` ([`CIDEScript::RunDockSize`]).  The snapshot's countdown is in ticks,
-which come faster than the frame rate paints, so each tick lays out a window whose layout changed (a preview's
-centring, posted to the next tick, waits for its size) and the window is painted once more before it is saved.
+(the site's build draws the missing ones; HCP65-IDE's `IDEDocsPlan.txt` part 2).  Two variables are set only by them:
+
+- `#!text HCP65_IDE_WINDOW_SIZE` makes the window 1920 by 1080.  The checks keep 1280 by 800, as what they scroll to
+  depends on it.
+- `#!text HCP65_IDE_SNAPSHOT_PART` saves only the part of the window that shows the feature, with a margin
+  ([`CIDEScript::SaveSnapshot`]).  A part is a tool window by its pane's ID, the editor, some of its lines, the open
+  popup, the menu bar or the toolbar, or several of them together ([`CIDEScript::FindSnapshotPart`]).  Each can be
+  cut to a size from its top left where it is larger than what it shows ([`CIDEScript::FindSnapshotPartSized`]).
+  The parts are named rather than measured, so a picture still shows its feature after the layout changes.
+
+A dialog's picture is its own window (`#!text HCP65_IDE_DIALOG_SNAPSHOT`).  It is saved once its keys have run
+(`#!text HCP65_IDE_DIALOG_KEYS`: a name typed, members ticked) and it has been painted again, just before it is
+answered.  A refactoring's after picture is that dialog answered OK, so the two agree.
+
+Some pictures need the IDE opened to a place first:
+
+- A settings page's picture opens Settings on that page (`#!text HCP65_IDE_SETTINGS_PAGE`).
+- The Refactor menu's picture opens the editor's right-click menu and that submenu (`contextsubmenu:Refactor`).
+- A tool window's picture makes its group taller than the bottom's 180 pixels with the dock move
+  `size:<pane>:<pixels>` ([`CIDEScript::RunDockSize`]).
+
+The snapshot's countdown is in ticks, which come faster than the frame rate paints.  So each tick lays out a window
+whose layout changed (a preview's centring, posted to the next tick, waits for its size), and the window is painted
+once more before it is saved.
+
+### Steps
 
 [`CIDEScript`] runs the steps (`HCP65_IDE_EDIT`, and the IDE's commands in `HCP65_IDE_DEBUG`).  Each step is a row
-of a table, its name (whole, or a prefix an argument follows), whether it needs a file open, and the function that
-runs it: the IDE's commands are [`CIDEScript::FindCommandStep`]'s, and `HCP65_IDE_EDIT`'s steps
-[`CIDEScript::FindEditStep`]'s, the editor's, the usages', the output tabs' and the rest in turn, with their functions
-in a file for each (`IDEScriptCommands.cpp`, `IDEScriptEdit.cpp`, `IDEScriptUsages.cpp`, `IDEScriptOutput.cpp`,
-`IDEScriptView.cpp`).  A step that needs a file open, given with none, is looked for further on.  Each name has a
-function of its own, given the step's argument (what follows a prefix, empty after a whole name) and the active tab,
-never the whole step: the names a feature has share a worker (`EditPullup` and `EditPushdown` both call
-[`CIDEScript::MoveMembersStep`]), so no function tells names apart by reading the step's letters.  The debugger's
-commands are [`CIDEDebugging::SetDebugScript`]'s, a table of steps with a function each, its windows' among them
-([`CIDEDebugging::FindDebugStep`]), given their argument the same way, so each part's script lives beside the part.
+of a table: its name (whole, or a prefix an argument follows), whether it needs a file open, and the function that
+runs it.  The IDE's commands are [`CIDEScript::FindCommandStep`]'s.  `HCP65_IDE_EDIT`'s steps are
+[`CIDEScript::FindEditStep`]'s: the editor's, the usages', the output tabs' and the rest in turn, with their
+functions in a file for each (`IDEScriptCommands.cpp`, `IDEScriptEdit.cpp`, `IDEScriptUsages.cpp`,
+`IDEScriptOutput.cpp`, `IDEScriptView.cpp`).  A step that needs a file open, given with none, is looked for further
+on; if no other row has it, it does nothing.
+
+Each name has a function of its own.  It is given the step's argument (what follows a prefix, empty after a whole
+name) and the active tab, never the whole step.  The names a feature has share a worker (`EditPullup` and
+`EditPushdown` both call [`CIDEScript::MoveMembersStep`]), so no function tells names apart by reading the step's
+letters.  The debugger's commands are [`CIDEDebugging::SetDebugScript`]'s: a table of steps with a function each,
+its windows' among them ([`CIDEDebugging::FindDebugStep`]), given their argument the same way.  So each part's
+script lives beside the part.
+
 With `HCP65_IDE_STEP_TIMES` each step of `HCP65_IDE_EDIT` and each command prints how long it took (`Step time:
 <microseconds> <step>`, [`CIDEScript::PrintStepTime`]), to measure a feature before and after a change to it.
+
 A step that no table has, or whose argument isn't what it takes (a place that isn't `<line>:<column>`), prints
-`Script step <step>: <what is wrong>` ([`CIDEScript::SayScriptStepProblem`]), and a check fails on that line unless
-it expects it: a mistyped step was passed over in silence, or waited for a stop that never came (CleanupPlan2
+`Script step <step>: <what is wrong>` ([`CIDEScript::SayScriptStepProblem`]).  A check fails on that line unless it
+expects it.  Before, a mistyped step was passed over in silence, or waited for a stop that never came (CleanupPlan2
 question 17).  The debugger's steps with too few parts say `Debug script: [...] isn't ...` the same way.
-A dialog the IDE shows is watched ([`CIDEScript::WatchDialog`]: the script is
-the watcher of the content's dialog look, [`SDialogLook`], which [`CDialog::Show`] tells as each dialog is shown and
-once it has closed, so no feature asks for it, and one shown over another is watched until it closes) and answered
-by the caption of the button named in `HCP65_IDE_DIALOG_ANSWER`, after `HCP65_IDE_DIALOG_KEYS` are typed into it;
-when the keys posted calls to the dialog's window (a button that opens a chooser), it is answered once those have
-run, and what has its focus is printed again then.
+
+A dialog the IDE shows is watched ([`CIDEScript::WatchDialog`]), so no feature asks for it.  The script is the
+watcher of the content's dialog look, [`SDialogLook`], which [`CDialog::Show`] tells as each dialog is shown and
+once it has closed.  A dialog shown over another is watched until it closes, and then the one under it again.
+`HCP65_IDE_DIALOG_KEYS` are typed into the dialog, and then it is answered by the caption of the button named in
+`HCP65_IDE_DIALOG_ANSWER`.  When the keys posted calls to the dialog's window (a button that opens a chooser), it is
+answered once those have run, and what has its focus is printed again then.
+
 Printing is the script's job too: menus, keys, tabs, files on disk, the status line, the Call Stack and each
 debugger window.
 
@@ -131,13 +152,19 @@ process of its own on copies of its own, so the order they run in doesn't matter
 the list before and after (the same names, variables, and expected and forbidden lines) and by a full run.
 
 `-jobs N` runs N checks at once, each its own IDE (CommonLibraries' [`Tests/TestSpeedPlan.txt`] step 2b and 2c).
-Because the checks are apart already, little had to change: each run gets its own snapshot file and its own copy of
-the recent solutions it is given (`RecentForRun`).  The IDE writes that file as it opens and closes solutions, and in
+Because the checks are apart already, little had to change.  Each run gets its own snapshot file and its own copy of
+the recent solutions it is given (`RecentForRun`).  The IDE writes that file as it opens and closes solutions.  In
 one run with twelve jobs an IDE read it while another was writing it, opened nothing and wrote that back, so every
-later check on the default workspace opened nothing.  The checks that build and debug the run's one copy of
-`Input/Debugging` run one after another in a lane for each processor's folder.  Each lane's start empties only its
-own folder (`CleanDebugging` takes the folders).  The two TestBaseLib checks share their copy, so they have a lane
-too (`Lane`).  The lanes start first, beside the others.  The report is in the checks' order, and the kernal's
+later check on the default workspace opened nothing.
+
+Some checks share a folder, so they run one after another in a lane (`Lane`):
+
+- The checks that build and debug the run's one copy of `Input/Debugging` have a lane for each of its folders
+  (`Debugging`, `Debugging65C64`, `DebuggingDriver`, `DebuggingThreads`).  Each lane's start empties only its own
+  folder (`CleanDebugging` takes the folders).
+- The two TestBaseLib checks share their copy, so they have a lane too.
+
+The lanes start first, the longest first, beside the others.  The report is in the checks' order, and the kernal's
 breakpoints file is tidied once at the end.  The plan also gave each worker its own copies of ModPlay and Kernal and
 its own settings folder.  That wasn't needed: a scripted run writes none of them (`WATCHED`), and nothing in them
 changed in the trial runs.
@@ -177,15 +204,19 @@ after each run, and a change fails the check; the user's recent solutions, works
 put back at the end if anything changed them.
 
 The debugger's checks build `Checks/Input/Debugging` (a class, a recursive function, an array, a `char*`, an enum
-and a float) for each processor and debug it in its emulator, each run on a copy of its own beside `Input` (so two
-runs side by side don't empty each other's build: CleanupPlan2 K5): the W65C816's in `HCP65EmulatorRef`, the HCP65
-Emulator drawn into memory, as the startup program of a sparse copy of TestHCP65Lib's boot card (so TestHCP65Lib
-must have run); the 65C64's in the X65C64 Emulator, a console program.  Each run starts from nothing (no build, no
-saved breakpoints or watches: a saved `.hcp65user` would turn a breakpoint the script sets off again).  A scripted
-run writes no `.hcp65user` unless it keeps its settings (`HCP65_IDE_SAVE_LAYOUT`): the checks that read one back set
-it.  The checks
-are written once, `DebuggingChecks(P)`, with what differs between the processors (the solution, the emulator, how a
-pointer and an address print) in a table, and run on both.  See [The Debugger](debugger.md).
+and a float) for each processor and debug it in its emulator:
+
+- the W65C816's in `HCP65EmulatorRef`, the HCP65 Emulator drawn into memory, as the startup program of a sparse copy
+  of TestHCP65Lib's boot card (so TestHCP65Lib must have run);
+- the 65C64's in the X65C64 Emulator, a console program.
+
+Each run works on a copy of its own beside `Input`, so two runs side by side don't empty each other's build
+(CleanupPlan2 K5).  Each run starts from nothing: no build, and no saved breakpoints or watches.  A saved
+`.hcp65user` would turn a breakpoint the script sets off again.  A scripted run writes no `.hcp65user` unless it
+keeps its settings (`HCP65_IDE_SAVE_LAYOUT`); the checks that read one back set it.
+
+The checks are written once, `DebuggingChecks(P)`, with what differs between the processors (the solution, the
+emulator, how a pointer and an address print) in a table, and run on both.  See [The Debugger](debugger.md).
 
 Two checks run TestBaseLib on the HCP65 (TestBaseLibOnHCP65Plan.txt T9): a copy of its solution beside it in
 CommonLibraries (`Tests/IDEChecks-<process>`, so its paths up to the libraries, HCP65 and the base card hold), whose

@@ -29,16 +29,20 @@ that declare the same class have the same symbols, overloads are kept apart by t
 definition is found from its declarator, whatever the parser looked its name up as `#!case TestCppIndexUnits`.
 
 A function's key doesn't depend on how its declaration is spelled: `const` before or after the type, a top level
-`const`, `(void)` or `()`, the parameters' names and defaults.  Without the semantic pass, a call is the overload
-its number of arguments fits; a call that number doesn't decide is a reference of each overload it could be,
-flagged [`CPPIF_AMBIGUOUS`] `#!case TestCppIndexSignatures`.  A constructor defined outside its class
-(`#!text CTank::CTank(int)`) is that overload's definition, though its name finds the class's own name inside the
-class, and the class before the `::` is a use of the class `#!case TestCppIndexConstructorDefinitions`.  A variable
-template's explicit specialisation (`#!text template<> int gmPi<int> = 3;`) is another declaration of the variable
-template, and its use a reference of it `#!case TestCppIndexVariableTemplateSpecialisation`.  A label is a symbol
-of its function (its scope, [stmt.label] 1): the labelled statement declares it, each `goto`, before or after it, is
-a reference, and another function's label of the same name, or a lambda's, is another symbol
-`#!case TestCppIndexLabels`.
+`const`, `(void)` or `()`, the parameters' names and defaults.  Some declarations and uses need rules of their own:
+
+- **Overloads.**  Without the semantic pass, a call is the overload its number of arguments fits.  A call that
+  number doesn't decide is a reference of each overload it could be, flagged [`CPPIF_AMBIGUOUS`]
+  `#!case TestCppIndexSignatures`.
+- **Constructors.**  A constructor defined outside its class (`#!text CTank::CTank(int)`) is that overload's
+  definition, though its name finds the class's own name inside the class.  The class before the `::` is a use of
+  the class `#!case TestCppIndexConstructorDefinitions`.
+- **Variable templates.**  A variable template's explicit specialisation (`#!text template<> int gmPi<int> = 3;`) is
+  another declaration of the variable template, and its use is a reference of it
+  `#!case TestCppIndexVariableTemplateSpecialisation`.
+- **Labels.**  A label is a symbol of its function (its scope, [stmt.label] 1).  The labelled statement declares it,
+  and each `goto`, before or after it, is a reference.  Another function's label of the same name, or a lambda's, is
+  another symbol `#!case TestCppIndexLabels`.
 
 [`CCPPIndex::FindSymbolAt`] gives the symbol whose name is written at a line and column, and nothing between names.
 
@@ -90,22 +94,29 @@ time its name is written, with
 TestCppIndexTemplateInstances TestCppIndexMemberNameStart -->
 
 The class hierarchy is kept from what each file says (a class's bases, a function declared virtual), so it can be
-forgotten with the file ([`CCPPIndex::RemoveFile`]); [`CCPPIndex::FindOverrides`] answers from it.  The overrides of
-a virtual member function are those with its name and parameters up and down its class's hierarchy, siblings too,
-whichever unit (and whichever class of them) said `virtual` or `override`; a function no class made virtual has
-none, nor has one in an unrelated class.  `override` and `final` say a function
-overrides a virtual one; with none virtual above it, they override nothing (an error), so no one of the family
-overrides another `#!case TestCppIndexOverrides`.  A member function's class is read from its key:
-[`FindCPPMemberNameStart`] finds where its name starts, after its class's key and `::`, the `< >` of templates
-skipped, and [`FindCPPKeyNameEnd`] where a name ends, at its parameters' `(` or its template arguments' `<`
-`#!case TestCppIndexMemberNameStart`.  A file that changed is forgotten and indexed again: its old
-places go, the other files' stay and its new ones are found `#!case TestCppIndexRemoveFile`; its bases and virtual
-declarations go with it, so indexed again without them nothing overrides, while another file's are kept
-`#!case TestCppIndexRemoveFileHierarchy`.  [`CCPPIndex::AnyBase`] walks a class and every class above it, along each
-line of bases, asking a test of each: [`CCPPIndex::IsDerivedFrom`] asks whether it is the base given (the overriders
-[`CIDECodeModel::FindOverriders`] finds, for the gutter's marks and Safe Delete), the Analyse command's checks
-whether it is an object or a collection
-`#!case TestCppIndexAnyBase`.
+forgotten with the file ([`CCPPIndex::RemoveFile`]).  [`CCPPIndex::FindOverrides`] answers from it.
+
+The overrides of a virtual member function are those with its name and parameters up and down its class's
+hierarchy, siblings too, whichever unit (and whichever class of them) said `virtual` or `override`.  A function no
+class made virtual has none, nor has one in an unrelated class.  `override` and `final` say a function overrides a
+virtual one.  With none virtual above it, they override nothing (an error), so no one of the family overrides another
+`#!case TestCppIndexOverrides`.
+
+A member function's class is read from its key.  [`FindCPPMemberNameStart`] finds where its name starts, after its
+class's key and `::`, skipping the `< >` of templates.  [`FindCPPKeyNameEnd`] finds where a name ends, at its
+parameters' `(` or its template arguments' `<` `#!case TestCppIndexMemberNameStart`.
+
+A file that changed is forgotten and indexed again.  Its old places go, the other files' stay and its new ones are
+found `#!case TestCppIndexRemoveFile`.  Its bases and virtual declarations go with it, so if it is indexed again
+without them nothing overrides, while another file's are kept `#!case TestCppIndexRemoveFileHierarchy`.
+
+[`CCPPIndex::AnyBase`] walks a class and every class above it, along each line of bases, asking a test of each
+`#!case TestCppIndexAnyBase`:
+
+- [`CCPPIndex::IsDerivedFrom`] asks whether it is the base given.  [`CIDECodeModel::FindOverriders`] uses it to find
+  the overriders, for the gutter's marks and Safe Delete.
+- The Analyse command's checks ask whether it is an object, whether it is a collection, whether its `Kill` releases
+  something, and whether it and its bases are all value classes.
 
 What a name in a template's body names depends on the arguments: `mp->Init()` in `CHolder<M>` is `CFoo::Init` in
 `CHolder<CFoo>` and `CBar::Init` in `CHolder<CBar>`.  It is a reference of each, in whichever unit the instance is,
@@ -120,16 +131,22 @@ member that no instance uses is in no family, nor is the template's own member
 <!-- tests TestCppIndexMacroNames TestCppIndexMacroPlaces TestCppIndexMacroBodies TestCppIndexMacroBodyMacros -->
 
 A macro is one symbol for its name, whatever `#define`s it ([`CCPPIndex::GatherMacros`], from the places the
-preprocessor records, [`SMacroPlace`]): each `#define` a definition, and as references each expansion, each name in
-another `#define`'s body that is a macro there, each `#ifdef`, `#ifndef` and `defined()` test, and each `#undef`, of
-usages [`CPPUT_MacroUse`], [`CPPUT_MacroTest`] and [`CPPUT_MacroUndef`].  A name `##` pasting makes is placed at the
-use of the macro that pasted it, flagged as a name a macro made, the use itself first there
-`#!case TestCppIndexMacroPlaces`.  The macros are gathered before the unit's other names, so where a macro's use
-declares something the macro is the symbol at that place.  A class whose name a macro makes, as BaseLib's
-`ARRAY_BLOCK` made [`CArrayBlock`] and, included again, [`CArrayLargeBlock`], is defined where the macro was used
-([`CPPIF_MACRO`]), so Go to Class and Go to Definition find it; the names a macro's body only uses aren't references
-where the macro is used `#!case TestCppIndexMacroNames`.  What only the configuration or the compiler defines has no
-definition.
+preprocessor records, [`SMacroPlace`]).  Each `#define` is a definition.  These are its references, of usages
+[`CPPUT_MacroUse`], [`CPPUT_MacroTest`] and [`CPPUT_MacroUndef`]:
+
+- each expansion, and each name in another `#define`'s body that is a macro there;
+- each `#ifdef`, `#ifndef` and `defined()` test;
+- each `#undef`.
+
+A name `##` pasting makes is placed at the use of the macro that pasted it, flagged as a name a macro made, with the
+use itself first there `#!case TestCppIndexMacroPlaces`.  The macros are gathered before the unit's other names, so
+where a macro's use declares something, the macro is the symbol at that place.  What only the configuration or the
+compiler defines has no definition.
+
+A class whose name a macro makes is defined where the macro was used ([`CPPIF_MACRO`]), so Go to Class and Go to
+Definition find it.  BaseLib's `ARRAY_BLOCK` once made [`CArrayBlock`] this way and, included again,
+[`CArrayLargeBlock`].  The names a macro's body only uses aren't references where the macro is used
+`#!case TestCppIndexMacroNames`.
 
 A name a macro's body gives its expansions is instead one reference at the body's token in the `#define`
 ([`CPPIF_MACRO_BODY`]), of what the expansion resolved it to, in whichever unit expands it, once however often it is
@@ -159,26 +176,29 @@ includes it and the index is the same on any number of threads, run after run, a
 
 <!-- tests TestCppIndexSuppressions TestCppIndexThreadMarks TestCppIndexThreadResumes TestCppIndexBodies -->
 
-The index also keeps four things for the checks ([Analysis](analysis.md)), merged with the rest of a unit and
-forgotten with its file, so the edits thread keeps them current.  Each `//noinspection` comment
-([`SCPPIndexSuppression`], [`CCPPIndex::GatherSuppressions`]) applies to the outermost declaration or statement whose
-first token is the next after it: the comments between and the blank lines don't matter, and one at the end of a line
-applies to the next line's `#!case TestCppIndexSuppressions`.  Each mark of [`BaseLib/ThreadRole.h`] ([`THREAD_ROLE`],
-[`THREAD_RUNS`], [`THREAD_WAITS`], [`THREAD_ON`] and [`THREAD_RESUMES`], of a thread [`THREAD_NAME`] declares;
-[`SCPPIndexThreadMark`], [`CCPPIndex::GatherThreadMarks`]), for ThreadRole (CommonLibraries' `ThreadSafetyPlan.txt`
-steps 26 and 27), is read from its
-expansion: its thread is the name it pastes onto `SThreadName_`, and it applies, as a
-`//noinspection` comment does, to the declaration after it, passing semicolons and other marks, and is of the first
-name that declaration declares; one in a function's body marks nothing, and is kept as being there for the check to
-report, as is one no declaration follows (a class's `}` does) `#!case TestCppIndexThreadMarks`.  The last
-mark, [`THREAD_RESUMES`], is kept as the others are `#!case TestCppIndexThreadResumes`.
-Each function body ([`CCPPIndexBodies`]) is kept as its tokens, its locals (parameters and variables written alone)
-and literals marked, with its blocks' statements, those that only declare marked, for DuplicatedCode; a body is merged
-once `#!case TestCppIndexBodies`.
-What the checks that need a unit's syntax tree or its semantic pass found in it, made as the unit is gathered, while
-they are there ([`CCPPIndexUnitChecks`], InspectionLib's [`CUnitInspections`], given by
-[`CWorkspaceIndex::SetUnitChecks`]), is kept as findings, each named by its check ([`SCPPIndexFinding`],
-[`CCPPIndexUnit::AddFinding`]), once a place and check.
+The index also keeps four things for the checks ([Analysis](analysis.md)).  They are merged with the rest of a unit
+and forgotten with its file, so the edits thread keeps them current.
+
+- **Suppressions.**  Each `//noinspection` comment ([`SCPPIndexSuppression`], [`CCPPIndex::GatherSuppressions`])
+  applies to the outermost declaration or statement whose first token is the next after it.  The comments between
+  and the blank lines don't matter, and one at the end of a line applies to the next line's
+  `#!case TestCppIndexSuppressions`.
+- **Thread marks.**  Each mark of [`BaseLib/ThreadRole.h`] is kept for ThreadRole (CommonLibraries'
+  `ThreadSafetyPlan.txt` steps 26 and 27): [`THREAD_ROLE`], [`THREAD_RUNS`], [`THREAD_WAITS`], [`THREAD_ON`] and
+  [`THREAD_RESUMES`], each of a thread that [`THREAD_NAME`] declares ([`SCPPIndexThreadMark`],
+  [`CCPPIndex::GatherThreadMarks`]).  The mark is read from its expansion, and its thread is the name it pastes onto
+  `SThreadName_`.  As a `//noinspection` comment does, it applies to the declaration after it, passing semicolons and
+  other marks, and it is of the first name that declaration declares.  A mark in a function's body marks nothing,
+  and is kept as being there for the check to report.  So is a mark no declaration follows (one before a class's `}`)
+  `#!case TestCppIndexThreadMarks`.  The last mark, [`THREAD_RESUMES`], is kept as the others are
+  `#!case TestCppIndexThreadResumes`.
+- **Function bodies.**  Each function body ([`CCPPIndexBodies`]) is kept as its tokens, with its locals (parameters
+  and variables written alone) and literals marked, and with its blocks' statements, those that only declare marked,
+  for DuplicatedCode.  A body is merged once `#!case TestCppIndexBodies`.
+- **Findings.**  Some checks need a unit's syntax tree or its semantic pass.  They run as the unit is gathered, while
+  those are there ([`CCPPIndexUnitChecks`], InspectionLib's [`CUnitInspections`], given by
+  [`CWorkspaceIndex::SetUnitChecks`]).  What they find is kept as findings, each named by its check
+  ([`SCPPIndexFinding`], [`CCPPIndexUnit::AddFinding`]), once for a place and check.
 
 ## The semantic pass
 
@@ -320,17 +340,21 @@ the skipped text as it was written `#!case TestCppParserErrorRecovery`.  The res
 - **Problems.**  What a unit couldn't include is kept once and shown on the Indexing tab ([`CIDEIndexing`]), with
   the time the whole index took.
 
-`hcp65index` makes a [`CWorkspaceIndex`] the same way, without a window, for the website's symbol table; its `-config`
-names the build configuration, else each solution is read with its first.  It frees a project's cached headers as
-soon as that project's jobs are done ([`CWorkspaceIndex::SetForgetFinishedProjects`], [`CProject::ForgetCachedHeaders`]):
-a cached header is keyed by its project's own header files, so no other project's unit can replay it.  Kept to the
-end, over the website's five solutions, they were more than 4 GB, and the index couldn't be made on a machine with
-8 GB; freed, it peaks at 2.4 GB (Release, 2 threads, 2026-12-19).  Over LogiCim's and HCP65 Sculpt's solutions the
-symbol table is the same byte for byte either way, and took 152 s against 148 s by the clock.  The IDE keeps them:
-its edits thread parses a project's files again at any time.  What is left grows with the threads, each a whole unit
-(about 0.34 GB a thread there: 5.7 GB on twelve), so without `-threads` it runs as many as the memory available
-holds ([`CWorkspaceIndex::ThreadsForMemory`], from [`SystemMemoryAvailable`], which a cgroup's limit lowers): 2 GB
-and 0.5 GB a thread, up to twelve, and `-progress` prints how many.
+`hcp65index` makes a [`CWorkspaceIndex`] the same way, without a window, for the website's symbol table.  Its
+`-config` names the build configuration, else each solution is read with its first.
+
+`hcp65index` frees a project's cached headers as soon as that project's jobs are done
+([`CWorkspaceIndex::SetForgetFinishedProjects`], [`CProject::ForgetCachedHeaders`]).  A cached header is keyed by
+its project's own header files, so no other project's unit can replay it.  Kept to the end, over the website's five
+solutions, they were more than 4 GB, and the index couldn't be made on a machine with 8 GB; freed, it peaks at
+2.4 GB (Release, 2 threads, 2026-12-19).  Over LogiCim's and HCP65 Sculpt's solutions the symbol table is the same
+byte for byte either way, and took 152 s against 148 s by the clock.  The IDE keeps them: its edits thread parses a
+project's files again at any time.
+
+What is left grows with the threads, each a whole unit (about 0.34 GB a thread there: 5.7 GB on twelve).  So
+without `-threads` it runs as many threads as the memory available holds ([`CWorkspaceIndex::ThreadsForMemory`],
+from [`SystemMemoryAvailable`], which a cgroup's limit lowers): 2 GB and 0.5 GB a thread, up to twelve.
+`-progress` prints how many.
 
 ## The edits thread
 
@@ -349,20 +373,25 @@ The index is built from the files on disk; an open file with edits is indexed ag
 3. The UI thread takes the results ([`CIDECodeModel::TakeEditedFiles`]) and applies the highlights, outline and
    problems only if the editor hasn't changed since its text was copied.
 
-More than [`IDE_EDITS_ON_WORKERS`] (8) files at once, a refactoring's edit of many, are parsed side by side on worker
-threads of their own, as the workspace is when it is opened
-([`CIDECodeModel::ProcessEditedFilesOnWorkers`]): each file's parse, highlights, problems and gathered places
-([`CIDECodeModel::ParseEditedFile`]) read nothing of the index, and each parse makes its own unit.  The merges are the
-edits thread's, each file's once every file before it is merged, in the order given
-([`CIDECodeModel::MergeEditedFile`]), so the index ends as it would one file at a time (a merge keeps a place two
-units share once, so the order could show); a page is worked out in its place.  A Find Usages straight after
-Move to Namespace of `CChars` (906 uses), which first indexes again every tab the move edited, took 44.4-44.8 s one
-file at a time and takes 7.2 s on the workers, its results the same (TestBaseLib's solution, Release x64, two runs
-each, 2026-12-14; opening indexes the whole workspace in 8 s; CommonLibraries' `ExistingFacilitiesPlan.txt` question
-20).  Edits worked out at once before a query ([`CIDECodeModel::ProcessEditedFiles`] with `bNow`) use the workers
-too, from the UI thread, the edits thread idle.  Each file is still checked twice, once as the index reads
-it (templates as themselves) and once as a build does, since the two check different things.  The checks set the
-number with `HCP65_IDE_EDITS_ON_WORKERS` (`rename-file-then-class-workers` sends every edit to the workers).
+When more than [`IDE_EDITS_ON_WORKERS`] (8) files are given at once, as by a refactoring's edit of many, they are
+parsed side by side on worker threads of their own, as the workspace is when it is opened
+([`CIDECodeModel::ProcessEditedFilesOnWorkers`]).  Each file's parse, highlights, problems and gathered places
+([`CIDECodeModel::ParseEditedFile`]) read nothing of the index, and each parse makes its own unit.  Edits worked out
+at once before a query ([`CIDECodeModel::ProcessEditedFiles`] with `bNow`) use the workers too, from the UI thread,
+with the edits thread idle.
+
+The merges are the edits thread's.  Each file is merged once every file before it is merged, in the order given
+([`CIDECodeModel::MergeEditedFile`]), so the index ends as it would one file at a time.  (A merge keeps a place two
+units share once, so the order could show.)  A page is worked out in its place.
+
+A Find Usages straight after Move to Namespace of `CChars` (906 uses) first indexes again every tab the move edited.
+It took 44.4-44.8 s one file at a time and takes 7.2 s on the workers, its results the same (TestBaseLib's
+solution, Release x64, two runs each, 2026-12-14; opening indexes the whole workspace in 8 s; CommonLibraries'
+`ExistingFacilitiesPlan.txt` question 20).
+
+Each file is still checked twice, once as the index reads it (templates as themselves) and once as a build does,
+since the two check different things.  The checks set the number with `HCP65_IDE_EDITS_ON_WORKERS`
+(`rename-file-then-class-workers` sends every edit to the workers).
 
 An edited tab is indexed again only once the workspace's indexing has finished, and again whenever the index is
 built afresh from the files.  A documentation page edited is resolved again the same way, and parsed for its
@@ -390,18 +419,23 @@ Linux, asked to let a waiting writer in before later readers, as the SRW lock do
 project items' map ([`CWorkspaceIndex::FindProjectFiles`]) is filled outside the index's lock, and only on threads
 the IDE waits for before it forgets it ([`CIDECodeModel::ForgetProjectFiles`]).
 
-Analyse Solution runs on a thread of its own (part C, [`CIDECodeModel::StartAnalysis`]), holding the index shared
+Analyse Solution runs on a thread of its own (part C, [`CIDECodeModel::StartAnalysis`]).  It holds the index shared
 from start to end, so the index it reads doesn't change under it and the UI's queries go on beside it.  A writer
-waiting for the lock would hold up the readers that come after it, so nothing waits for it: no edit is given to be
-indexed while a run goes ([`CIDEEditedFiles`]; highlighting goes on); what wants the index as the editors have it
-([`CIDEEditedFiles::UpdateEditedTabsNow`]) waits for the run in a dialog with Cancel
-([`CIDEBuilding::WaitForAnalysisOnUIThread`]); and what wants only the text's syntax
-([`CIDEEditedFiles::UpdateEditedSyntaxNow`]: Extend Selection, File Structure) parses without indexing.  The edits
-thread's merge waits on a condition variable for the run to end ([`CIDECodeModel::WaitForAnalysisEnd`]), for an edit
-given just before one started.  What writes into the index or remakes the projects the run reads cancels it first:
-[`CIDECodeModel::Reset`], [`CIDECodeModel::StartIndexing`], [`CIDECodeModel::WaitForProjectUsers`] and
-[`CIDECodeModel::ForgetProjectFiles`].  The run reads the open files' texts as copied when it started
-([`CIDEAnalysisTexts`]), as nothing of the UI's may be read from its thread.
+waiting for the lock would hold up the readers that come after it, so nothing waits for the lock:
+
+- No edit is given to be indexed while a run goes ([`CIDEEditedFiles`]); highlighting goes on.
+- What wants the index as the editors have it ([`CIDEEditedFiles::UpdateEditedTabsNow`]) waits for the run in a
+  dialog with Cancel ([`CIDEBuilding::WaitForAnalysisOnUIThread`]).  So do a file closed without saving its edits
+  ([`CIDEEditedFiles::ReindexDiscarded`]) and files changed on the disk ([`CIDEEditedFiles::ReindexFromDisk`]).
+- What wants only the text's syntax ([`CIDEEditedFiles::UpdateEditedSyntaxNow`]: Extend Selection, File Structure)
+  parses without indexing.
+- The edits thread's merge waits on a condition variable for the run to end ([`CIDECodeModel::WaitForAnalysisEnd`]),
+  for an edit given just before a run started.
+
+What writes into the index or remakes the projects the run reads cancels it first: [`CIDECodeModel::Reset`],
+[`CIDECodeModel::StartIndexing`], [`CIDECodeModel::WaitForProjectUsers`] and [`CIDECodeModel::ForgetProjectFiles`].
+The run reads the open files' texts as they were copied when it started ([`CIDEAnalysisTexts`]), as nothing of the
+UI's may be read from its thread.
 
 ## Queries
 
@@ -415,34 +449,46 @@ the project's directories, then the system's), so Rename File and Optimise #incl
 that find the file.
 
 [`CClassRelations`] (`hcp65index -relations`) reads every link from one of the workspace's classes to another out of
-the index's places, for the class explorer.  Each link has a kind, and the kinds have a strength.  Strong: what a
-class is and holds (`base`; `overrides`, to the topmost ancestor declaring virtual a function it overrides; `value`,
-`pointer` and `contains`, by a field's type).  Then `uses`, a member function's declaration in the class.  Weakest,
-`body`: a member function's body names it, as a local's type, a cast, `new`, `sizeof` or the class of a `C::F`, but
-not in the definition's parameters, which the declaration already linked.  A body place's container is the function,
-not the class, so its class is its key's scope (`CMap::Add(Ptr<CImage>)` is `CMap`'s).  A member called through a
-field (`mcCel.mpcImage->Draw()`) names no class: the field's class was linked where the field is declared.
-Each link also keeps the members making it ([`SClassRelationMember`], [`CClassRelations::GetMembers`]): the fields
-holding the other class, and whether a collection of pointers holds it (a template named `...Ptr`, StandardLib's
-`CArray`, `CSet` and `CIndex`, or a pointer argument, `CHashMapTemplate<CImageCel*, size>`); the member functions
-whose declarations name it (the one declared last at or before the place, as parameters run on over lines) or whose
-bodies do; and the functions overriding its virtual functions.  They are what a class diagram's lines are labelled
-with.
+the index's places, for the class explorer.  Each link has a kind, and the kinds have a strength:
 
-[`CClassRings`] chooses what a class's two ring diagrams show, out (what it derives from, holds and uses) and in
-(what derives from, holds and uses it), and builds them as SupportLib's diagram model, which
-[`CDiagramRingLayout`] lays out: the IDE's class explorer and the website's class pages use the same code.  Its rules
-are the user's, settled class by class over the prototype in `reports/Class explorer measurements`
-(`ClassExplorerPlan.txt` steps 0 and 3).  Ring 1 is a side's links, at most 16, ranked by their kind and then by
-their share of links among the centre and its neighbours; the everyday classes (the object system, text, numbers,
-geometric types and BaseLib's and StandardLib's collections, [`CClassRings::FindGroup`]) are listed in the centre's
-box rather than drawn, unless one is an ancestor, but only for a centre outside their group and folder.  Ring 2 is
-the 12 most important classes a step further on the same side: Adamic-Adar over the paths through ring 1, each
-weighted by its links' strengths, its ring 1 class's share of links among the centre and ring 1, a hub's fan-in and
-the everyday classes counting a tenth ([`CClassRings::GetPathWeight`]).  The centre's box lists its own fields, but
-not those holding a ring 1 class (they label its line), folded after 8.  Over the prototype's five classes
-(CSpriteMap, CImage, CCPPIndex, CW65C816, CTrueTypeFont) it chooses the prototype's boxes; its labels find what the
-prototype's text matching missed, such as the functions a macro declares.
+- **Strong:** what a class is and holds.  `base`; `overrides`, to the topmost ancestor declaring virtual a function
+  it overrides; and `value`, `pointer` and `contains`, by a field's type.
+- **Then `uses`:** a member function's declaration in the class names it.
+- **Weakest, `body`:** a member function's body names it, as a local's type, a cast, `new`, `sizeof` or the class of
+  a `C::F`, but not in the definition's parameters, which the declaration already linked.
+
+A body place's container is the function, not the class, so its class is its key's scope (`CMap::Add(Ptr<CImage>)`
+is `CMap`'s).  A member called through a field (`mcCel.mpcImage->Draw()`) names no class: the field's class was
+linked where the field is declared.
+
+Each link also keeps the members making it ([`SClassRelationMember`], [`CClassRelations::GetMembers`]).  They are
+what a class diagram's lines are labelled with:
+
+- the fields holding the other class, and whether a collection of pointers holds it (a template named `...Ptr`,
+  StandardLib's `CArray`, `CSet` and `CIndex`, or a pointer argument, `CHashMapTemplate<CImageCel*, size>`);
+- the member functions whose declarations name it (the one declared last at or before the place, as parameters run
+  on over lines), or whose bodies do;
+- the functions overriding its virtual functions.
+
+[`CClassRings`] chooses what a class's two ring diagrams show: out (what it derives from, holds and uses) and in
+(what derives from, holds and uses it).  It builds them as SupportLib's diagram model, which [`CDiagramRingLayout`]
+lays out, so the IDE's class explorer and the website's class pages use the same code.  Its rules are the user's,
+settled class by class over the prototype in `reports/Class explorer measurements` (`ClassExplorerPlan.txt` steps 0
+and 3):
+
+- **Ring 1** is a side's links, at most 16, ranked by their kind and then by their share of links among the centre
+  and its neighbours.  The everyday classes (the object system, text, numbers, geometric types and BaseLib's and
+  StandardLib's collections, [`CClassRings::FindGroup`]) are listed in the centre's box rather than drawn, unless
+  one is an ancestor.  They count as everyday only for a centre outside their group and folder.
+- **Ring 2** is the 12 most important classes a step further on the same side.  Importance is Adamic-Adar over the
+  paths through ring 1, each path weighted by its links' strengths, its ring 1 class's share of links among the
+  centre and ring 1, a hub's fan-in and the everyday classes counting a tenth ([`CClassRings::GetPathWeight`]).
+- **The centre's box** lists its own fields, folded after 8, but not those holding a ring 1 class of the out side
+  (they label its line).
+
+Over the prototype's five classes (CSpriteMap, CImage, CCPPIndex, CW65C816, CTrueTypeFont) it chooses the
+prototype's boxes.  Its labels find what the prototype's text matching missed, such as the functions a macro
+declares.
 
 ## Code completion
 
@@ -486,64 +532,91 @@ What the workspace doesn't declare is looked up in the website's symbol table
 `mkdocs.yml` that is an item of a project ([`CWorkspaceIndex::FindDocsSite`]), or else one a project's properties
 name ([`CIDECodeModel::FindDocsSite`]).
 
-[`CMarkdownParser`] reads a page as MkDocs, with the extensions `mkdocs.yml` turns on, does: its blocks (headings,
-paragraphs, lists, tables, code, quotes, admonitions, collapsibles, pictures, rules, the raw HTML the pages use),
-each with its source lines, and its runs and links ([`CMarkdownDocument`]).  A mermaid fence that is a flowchart is
-read too ([`CMermaidFlowchart`]): its nodes, labels and edges; one that is a class diagram is read as strict Mermaid
-([`CMermaidClassDiagram`], DiagramPlan.txt F1): its classes, their annotations (`<<interface>>`, `<<abstract>>`)
-and members (visibility, a generic written `Ptr~CImage~` shown as `Ptr<CImage>`, a method's return type shown
-before its name as C++ declares it, `bool AddSprite(...)`, `*` abstract, `$` static and underlined when drawn), and its relations (inheritance, realisation, composition, aggregation,
-association, dependency and plain links, with labels).  What strict Mermaid leaves out (notes, namespaces,
-cardinality, other annotations, a class's label or generic, styles) is an error at its line, not ignored.  The parser is IndexLib's (my decision, 2026-12-06),
-beside the site's other Markdown code ([`CDocsSite`], [`CReferenceResolver`]), and TestIndexLib parses every page of
-the website's sources with it.  A link to a class page, which the website makes as it builds
-(`libraries/<library>/classes/<Class>.md`), finds the description beside the class's header the page is made from
-([`CDocsSite::FindClassPage`]: a `## [`Class`]` section of a `Name.md` beside a `Name.h` in the library's folder).
+[`CMarkdownParser`] reads a page as MkDocs does, with the extensions `mkdocs.yml` turns on.  It reads the page's
+blocks (headings, paragraphs, lists, tables, code, quotes, admonitions, collapsibles, pictures, rules, the raw HTML
+the pages use), each with its source lines, and its runs and links ([`CMarkdownDocument`]).  The parser is
+IndexLib's (my decision, 2026-12-06), beside the site's other Markdown code ([`CDocsSite`], [`CReferenceResolver`]),
+and TestIndexLib parses every page of the website's sources with it.
 
-The website's diagrams are drawn from the same parse: [`CPageDiagrams`] (`hcp65index -diagrams`) makes each mermaid
-flowchart and class diagram a SupportLib [`CDiagram`], lays it out to the site's column and writes it as an SVG named
-by a hash of the block's text with its blanks made single spaces ([`CPageDiagrams::GetName`]), which the site's
-`tools/diagrams.py` computes from the fence alone.  A class diagram ([`CPageDiagrams::MakeClassDiagram`]) is a class
-box a class, its fields then its methods.  Its highlighted box is its subject's ([`CPageDiagrams::FindCentre`]): in
-a class description, the class whose section it is in ([`CPageDiagrams::FindSubject`]: the last `##` or `###`
-heading before it, `[`Class`]` or `[`Class::Member`]`), else the class with the most lines, ties going to the first
-with members (DiagramPlan.txt question 8).  A line to a base runs from the
-base, so bases are laid out above, and the diagram is never turned; a label that is a name is in the code font.  Its
-title is the block's `accTitle:` line (Mermaid's accessible title, which both readers read), else the heading it is
-under.  A mermaid block it can't read fails the site's build at its fence's line, a class diagram's at the line
-breaking its rules.  Given the site's symbol table (`-table`, the folder of `symbols.txt`, `files.txt` and
-`relations.txt`), a class diagram is checked: a box must name a class and a member line's name one of its class's
-members, through [`CReferenceResolver::ResolveSymbol`] as a page's reference is ([`CPageDiagrams::CheckClassNames`]:
-types and parameters stay free text), or the build fails at its line (DiagramPlan.txt F6).  Its boxes are ranked by
-the class explorer's own choice ([`CPageDiagrams::FindMinorBoxes`], decided 2026-12-19): around the subject, a box
-[`CClassRings::Choose`] wouldn't draw on either side (not in ring 1 nor among ring 2's most important, an everyday
-class among them) is drawn lighter, `DBS_Minor` (F5).  The class links come from `relations.txt`
-([`CClassRelations::Read`]: its classes and links, without the index, enough to choose but not to build a ring
-diagram).  The IDE's preview draws a class diagram with the same [`CPageDiagrams::MakeClassDiagram`], unchecked and
-unranked.  SupportLib's [Diagrams](../../libraries/supportlib/diagrams.md) page is the layout's design.
+Two kinds of mermaid fence are read too:
+
+- A flowchart ([`CMermaidFlowchart`]): its nodes, labels and edges.
+- A class diagram, read as strict Mermaid ([`CMermaidClassDiagram`], DiagramPlan.txt F1).  It has classes, their
+  annotations (`<<interface>>`, `<<abstract>>`) and their members.  A member has a visibility; a generic written
+  `Ptr~CImage~` is shown as `Ptr<CImage>`; a method's return type is shown before its name as C++ declares it,
+  `bool AddSprite(...)`; `*` makes it abstract, and `$` static and underlined when drawn.  Its relations are
+  inheritance, realisation, composition, aggregation, association, dependency and plain links, with labels.  What
+  strict Mermaid leaves out (notes, namespaces, cardinality, other annotations, a class's label or generic, styles) is
+  an error at its line, not ignored.
+
+A link to a class page, which the website makes as it builds (`libraries/<library>/classes/<Class>.md`), finds the
+description beside the class's header that the page is made from ([`CDocsSite::FindClassPage`]: a `## [`Class`]`
+section of a `Name.md` beside a `Name.h` in the library's folder).
+
+The website's diagrams are drawn from the same parse.  [`CPageDiagrams`] (`hcp65index -diagrams`) makes each mermaid
+flowchart and class diagram a SupportLib [`CDiagram`], and lays it out to the site's column.  It writes it as an SVG
+named by a hash of the block's text with its blanks made single spaces ([`CPageDiagrams::GetName`]), which the
+site's `tools/diagrams.py` computes from the fence alone.  A mermaid block it can't read fails the site's build at
+its fence's line, and a class diagram fails it at the line breaking its rules.
+
+A class diagram ([`CPageDiagrams::MakeClassDiagram`]) has a class box for each class, with its fields then its
+methods.  A line to a base runs from the base, so bases are laid out above, and the diagram is never turned.  A
+label that is a name is in the code font.  The diagram's title is the block's `accTitle:` line (Mermaid's accessible
+title, which both readers read), else the heading it is under.
+
+The highlighted box is the diagram's subject's ([`CPageDiagrams::FindCentre`]).  In a class description it is the
+class whose section the diagram is in ([`CPageDiagrams::FindSubject`]: the last `##` or `###` heading before it,
+`[`Class`]` or `[`Class::Member`]`).  Elsewhere it is the class with the most lines, ties going to the first with
+members (DiagramPlan.txt question 8).
+
+Given the site's symbol table (`-table`, the folder of `symbols.txt`, `files.txt` and `relations.txt`), a class
+diagram is checked ([`CPageDiagrams::CheckClassNames`]; DiagramPlan.txt F6).  A box must name a class, and a member
+line's name must be one of its class's members, one it inherits too.  Each is resolved through
+[`CReferenceResolver::ResolveSymbol`] as a page's reference is; types and parameters stay free text.  A name that
+fails stops the build at its line.
+
+The boxes are ranked by the class explorer's own choice ([`CPageDiagrams::FindMinorBoxes`], decided 2026-12-19).
+Around the subject, a box that [`CClassRings::Choose`] wouldn't draw on either side is drawn lighter, `DBS_Minor`
+(F5): one not in ring 1 nor among ring 2's most important (an everyday class among them), or one naming no class.
+The class links come from `relations.txt` ([`CClassRelations::Read`]: its classes and links, without the index,
+enough to choose but not to build a ring diagram).
+
+The IDE's preview draws a class diagram with the same [`CPageDiagrams::MakeClassDiagram`], unchecked and unranked.
+SupportLib's [Diagrams](../../libraries/supportlib/diagrams.md) page is the layout's design.
 
 The website's class pages (the site's `DocsPlan.txt` J) are made from what [`CClassPages`] finds in the index for
-each description (`hcp65index -out <table> -relations -classpages <folder>`: one index run writes the site's symbol
-table, prints the class links and makes the class pages), a `Header.md` beside its `Header.h`: the classes the header declares (not
-nested classes or templates), which are pages and which helpers (a class only its own header's classes use, never a
-base, is a section of the page of the first of them that isn't a helper itself), each one's header comment and its
-`//Design page:` line ([`CClassQuery::ReadComment`]), and its members in the order the header declares them, each
-with its access (the last label above it) and its declaration's text up to its `;` or `{`.  Each page's two ring
-diagrams are [`CClassRings`]' with their keys, laid out by [`CDiagramRingLayout`] and written as SVG only when they
-change; a box whose class has a page links to it, a helper's to its section, from the page's place,
-`libraries/<library>/classes/<class>/`, the library being the header's folder's name in lower case.  Each
-member function's line ends with how many other classes call it ([`CountOtherCallerClasses`], an override counting
-the calls of what it overrides; `-` for a field or a house method, [`IsHouseMethod`]), which orders the site's list of
-what the descriptions leave out.  For the page's Javadoc-like members (`DocsPlan.txt` J8) each member function is
-followed by the functions it overrides, nearest first ([`CClassPages::PrintOverridden`], [`GatherOverridden`]: an
-ancestor's function of the same name and parameters that is virtual, or below one that is, as `CSquare::Area` is
-between `CShape`'s virtual `Area` and `CCircle`'s), so a member without a description of its own shows the one it
-overrides; each class has the classes it derives from, nearest first ([`CClassPages::PrintAncestors`]); and each of
-those no description describes is printed once, with its members, so a page lists what it inherits
-([`CClassPages::PrintBases`], its header read with [`CClassRelations::GetFileText`]).  Each of them that is an everyday
-class, by the class diagrams' rule ([`CClassRings::FindGroup`]: the object system, text, numbers, geometric types and
-collections), is named once with its group ([`CClassPages::PrintEveryday`]), and a page folds what it inherits from
-those into one line, below its members' details: a page is about what its own class does.
+each description, a `Header.md` beside its `Header.h`.  One index run, `hcp65index -out <table> -relations
+-classpages <folder>`, writes the site's symbol table, prints the class links and makes the class pages.  For each
+description it finds:
+
+- the classes the header declares (not nested classes or templates), and which are pages and which helpers.  A class
+  only its own header's classes use, never a base, is a helper: a section of the page of the first of them that
+  isn't a helper itself;
+- each class's header comment and its `//Design page:` line ([`CClassQuery::ReadComment`]);
+- its members in the order the header declares them, each with its access (the last label above it) and its
+  declaration's text up to its `;` or `{`.
+
+Each page's two ring diagrams are [`CClassRings`]' with their keys, laid out by [`CDiagramRingLayout`] and written as
+SVG only when they change.  A box whose class has a page links to it, and a helper's box to its section, from the
+page's place, `libraries/<library>/classes/<class>/`.  The library is the header's folder's name in lower case.
+
+Each member function's line ends with how many other classes call it ([`CountOtherCallerClasses`], an override
+counting the calls of what it overrides).  It is `-` for a field, a house method ([`IsHouseMethod`]) or a member of a
+class no description describes.  The count orders the site's list of what the descriptions leave out.
+
+For the page's Javadoc-like members (`DocsPlan.txt` J8):
+
+- Each member function is followed by the functions it overrides, nearest first ([`CClassPages::PrintOverridden`],
+  [`GatherOverridden`]).  Such a function is an ancestor's function of the same name and parameters that is
+  virtual, or below one that is, as `CSquare::Area` is between `CShape`'s virtual `Area` and `CCircle`'s.  So a
+  member without a description of its own shows the one it overrides.
+- Each class has the classes it derives from, nearest first ([`CClassPages::PrintAncestors`]).
+- Each of those ancestors that no description describes is printed once, with its members, so a page lists what it
+  inherits ([`CClassPages::PrintBases`], its header read with [`CClassRelations::GetFileText`]).
+- Each ancestor that is an everyday class, by the class diagrams' rule ([`CClassRings::FindGroup`]: the object
+  system, text, numbers, geometric types and collections), is named once with its group
+  ([`CClassPages::PrintEveryday`]).  A page folds what it inherits from those into one line, below its members'
+  details: a page is about what its own class does.
 
 What a description is written from is asked of the index too (the site's `DocsPlan.txt` J9): `hcp65index -usages`
 ([Finding what a member's description depends on](../analysis.md#finding-what-a-members-description-depends-on))
@@ -571,8 +644,9 @@ indexing threads were slower (8: 318 s, 12: 368 s, 16: 453 s), and stack samples
 for the heap's lock, taking and giving back the 64 KB chunks of each unit's syntax tree.  An indexing thread now
 parses with a workspace of the compiler's ([`CCPP65UnitWorkspace`], [`CWorkspaceIndex::TakeUnitWorkspace`]), which
 keeps a unit's tokens' and tree's memory for the next unit, as the compiler's own parallel builds do; the workspaces
-are freed when the last unit is indexed ([`CWorkspaceIndex::KillUnitWorkspaces`]).  With it 8 threads take 302 s, 12 take 235 s and 16 take 231 s, each
-about 1 GB more at its peak than before (16.1 GB at 12 threads), so the index uses 12.
+are freed when the last unit is indexed ([`CWorkspaceIndex::KillUnitWorkspaces`]).  With it 8 threads take 302 s, 12
+take 235 s and 16 take 231 s, each about 1 GB more at its peak than before (16.1 GB at 12 threads), so the index uses
+12.
 
 What is left is structural: every unit parses and type checks all its headers again (parse about 35% of the time,
 the semantic pass about 45%).  Only a cache of headers across units would cut that.  16 threads took 11.6 s against

@@ -36,16 +36,19 @@ doesn't know, and a name it didn't find.  A name's declaration is marked ([`CPPH
 draw it apart `#!case TestCppHighlighterSource`.  A macro's expansion is coloured at its name and its arguments as
 written, and a string continued over a splice has a span on each line `#!case TestCppHighlighterSplices`.
 
-A span is as long as its token is written, not as the compiler holds it: an identifier's universal character names
+A span is as long as its token is written, not as the compiler holds it.  An identifier's universal character names
 count as they are in the source, over a splice too, and a raw string's backslashes and new lines are its own, with a
-span on each of its lines `#!case TestCppHighlighterRespelledAndRawTokens`.  A skipped group is inactive from the
-line after the directive that starts skipping to the line before the one that stops it, its comments and nested
-conditionals too; blank lines have no span, and a comment after skipped code keeps its own
-`#!case TestCppHighlighterInactiveGroups`.  Namespaces, typedefs, type parameters, built-in types with identifier
-names, and identifiers the parser doesn't look up (attribute names) have their kinds; `override` and `final` are
-keywords where they are specifiers and names elsewhere `#!case TestCppHighlighterNames`.  A header included twice is
-skipped the second time by its include guard, but what its first inclusion compiled isn't shown as skipped: only
-lines no inclusion compiled are `#!case TestCppHighlighterHeaderIncludedTwice`.
+span on each of its lines `#!case TestCppHighlighterRespelledAndRawTokens`.
+
+A skipped group is inactive from the line after the directive that starts skipping to the line before the one that
+stops it, its comments and nested conditionals too.  Blank lines have no span, and a comment after skipped code keeps
+its own `#!case TestCppHighlighterInactiveGroups`.  A header included twice is skipped the second time by its include
+guard, but what its first inclusion compiled isn't shown as skipped: only lines no inclusion compiled are
+`#!case TestCppHighlighterHeaderIncludedTwice`.
+
+Namespaces, typedefs, type parameters, built-in types with identifier names, and identifiers the parser doesn't look
+up (attribute names) have their kinds.  `override` and `final` are keywords where they are specifiers and names
+elsewhere `#!case TestCppHighlighterNames`.
 
 The preprocessor's tables the spans come from are in [the front end's design](../../compiler/design/front-end.md).
 

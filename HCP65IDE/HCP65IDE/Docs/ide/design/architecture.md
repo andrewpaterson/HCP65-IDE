@@ -141,19 +141,25 @@ name is chosen for the workspace, and each solution builds its own solution conf
 user sees is on [Solutions and Workspaces](../solutions.md); the startup solution and project are on
 [Editing](editing.md).
 
-An MSVC or GCC build runs programs, MSBuild or g++ and make, a command at a time ([`CCommandBuild`]), each in a group
-of its own with everything it starts ([`CProcess::SetOwnGroup`]: a job object on Windows, a process group on Linux).
-Cancel asks the group to stop, a Ctrl+C on the program's console or SIGTERM, so MSBuild cancels as Visual Studio's
-Cancel does and make deletes the target it was making; after three seconds it stops what is left outright.  A
-program inherits ignoring Ctrl+C on Windows, so starting a group makes the IDE stop ignoring it first: an IDE (or a
-test) run from a background job, which ignores it, would otherwise start builds that never hear the request.  A build
-that ends by itself leaves what it started running: cl.exe's `mspdbsrv.exe` serves every build on the machine.
-The emulator Start Debugging runs ends with the IDE however the IDE ends ([`CProcess::SetEndsWithThis`]: a job object
-that stops what it holds when the IDE's handle to it closes, or SIGKILL when the starting thread ends on Linux).  It
-closes when the debugger detaches (`--exit-on-detach`), but an IDE that crashed or was killed never detached, and one
-that never attached left it waiting at its first instruction (`--debug-wait`), its card held open.
-MSBuild is run with `/nr:false`, so no worker process from an earlier build does this one's work outside its group
-(`IndexLockPlan.txt` part D).
+An MSVC or GCC build runs programs (MSBuild, or g++ and ar) a command at a time ([`CCommandBuild`]).  Each runs in
+a group of its own with everything it starts ([`CProcess::SetOwnGroup`]: a job object on Windows, a process group on
+Linux).  MSBuild is run with `/nr:false`, so no worker process from an earlier build does this one's work outside its
+group (`IndexLockPlan.txt` part D).
+
+Cancel asks the group to stop, with a Ctrl+C on the program's console or SIGTERM.  So MSBuild cancels as Visual
+Studio's Cancel does, and a tool can delete what it was half way through writing.  After three seconds
+[`CProcess`] stops what is left outright.
+
+A program inherits ignoring Ctrl+C on Windows, so starting a group makes the IDE stop ignoring it first.  Otherwise
+an IDE (or a test) run from a background job, which ignores Ctrl+C, would start builds that never hear the request.
+A build that ends by itself leaves what it started running: cl.exe's `mspdbsrv.exe` serves every build on the
+machine.
+
+The emulator that Start Debugging runs ends with the IDE however the IDE ends ([`CProcess::SetEndsWithThis`]).  On
+Windows a job object stops it when the IDE's handle to the job closes; on Linux it is sent SIGKILL when the thread
+that started it ends.  The emulator closes when the debugger detaches (`--exit-on-detach`).  But an IDE that crashed
+or was killed never detached, and an IDE that never attached left it waiting at its first instruction
+(`--debug-wait`), its card held open.
 
 ## The Claude tab
 

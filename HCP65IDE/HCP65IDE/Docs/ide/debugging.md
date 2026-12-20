@@ -80,18 +80,23 @@ built program has a line for, that file is opened with its line marked.
 
 ## The debugger's windows
 
-Visual Studio's Call Stack, Locals, Autos and Watch windows, docked together beside the editors on the
-right.  Call Stack and Locals are shown when debugging starts; the others from Debug > Windows.  Each
-shows where the emulator stopped, and is empty while it runs.  They need the program built for the
-debugger (a configuration's Debug, see [Building](building.md)) to show everything.  A Release build shows
-its calls; the variables it keeps in memory (objects, arrays and anything whose address is taken); the
-parameters that stay where they were passed (an object passed by value, a parameter whose address is taken);
-and, wherever the optimiser keeps their values, its other variables, parameters and `this`: in a register,
-a pseudo register or the frame, as Visual Studio shows optimised code, and a value the optimiser knows (a
-constant, the address of a variable in the frame) as that value.  A variable is `(optimised away)`, in the
-Call Stack too, where it has no value kept anywhere: before its first value, after its value's last use, or
-in a register a call it made didn't save.  A variable in a register can be
-edited in the innermost call (the register is written), but has no address and can't be watched.
+The IDE has Visual Studio's Call Stack, Locals, Autos and Watch windows, docked together beside the editors on
+the right.  Call Stack and Locals are shown when debugging starts; the others are opened from Debug > Windows.
+Each shows where the emulator stopped, and is empty while it runs.
+
+The windows need the program built for the debugger (a configuration's Debug, see [Building](building.md)) to
+show everything.  A Release build shows:
+
+- its calls;
+- the variables it keeps in memory (objects, arrays and anything whose address is taken);
+- the parameters that stay where they were passed (an object passed by value, a parameter whose address is taken);
+- its other variables, parameters and `this`, wherever the optimiser keeps their values: in a register, a pseudo
+  register or the frame, as Visual Studio shows optimised code.  A value the optimiser knows (a constant, the
+  address of a variable in the frame) is shown as that value.
+
+A variable is `(optimised away)`, in the Call Stack too, where it has no value kept anywhere: before its first
+value, after its value's last use, or in a register that a call it made didn't save.  A variable in a register can
+be edited in the innermost call (the register is written), but it has no address, so it can't be watched.
 
 ### Call Stack
 

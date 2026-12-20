@@ -25,16 +25,20 @@ takes data breakpoints or profiles (`DEBUG_CAN_*`); and it disassembles its own 
 Debug tab ([`CIDEDebugView`]) shows what it was told.  So one debugger serves both processors; the only processor
 knowledge on the IDE's side is what the debug records carry.
 
-[`EmulatorDebugLib/DebugProtocol.h`] (version 17) is a request and reply protocol: each request has an ID, and a
-request that moves the processor (continue, step, step range, step out, reset) is always answered by a stop or
-running message with its ID, so the debugger knows what the processor is doing without guessing.  The IDE starts
-the emulator itself on a shared memory channel named for it (its name starts with the IDE's thread id, which no
-other live thread on the machine has, so IDEs debugging side by side never share one), the emulator holding before its first instruction
-(`--debug-shm`, `--debug-wait`, from [`EmulatorDebugLib/DebugLaunch.h`]) until the IDE has loaded what it loads and
-given the breakpoints; Attach connects to one started with `--debug-tcp`.  The emulator's end, the channel and the
-server, is [`CEmulatorDebugger`], shared by both emulators.  The first request is the hello, with the protocol's
-version: an emulator built from other sources refuses it ([`CDebugClient::IsRefused`]), and the IDE ends it and says
-so ([`CIDEDebugger::Refused`]) rather than wait for a welcome that won't come.
+[`EmulatorDebugLib/DebugProtocol.h`] (version 17) is a request and reply protocol.  Each request has an ID, and a
+request that moves the processor (continue, pause, step, step range, step over, step out, reset) is always answered
+by a stop or running message with its ID.  So the debugger knows what the processor is doing without guessing.
+
+The IDE starts the emulator itself on a shared memory channel named for it.  The name is `HCP65IDE`, then the IDE's
+thread id, which no other live thread on the machine has, then the time and a count, so IDEs debugging side by side
+never share one.  The emulator holds before its first instruction (`--debug-shm`, `--debug-wait`, from
+[`EmulatorDebugLib/DebugLaunch.h`]) until the IDE has loaded what it loads and given the breakpoints.  Attach
+connects to an emulator started with `--debug-tcp`.  The emulator's end, the channel and the server, is
+[`CEmulatorDebugger`], shared by both emulators.
+
+The first request is the hello, with the protocol's version.  An emulator built from other sources refuses it
+([`CDebugClient::IsRefused`]), and the IDE ends it and says so ([`CIDEDebugger::Refused`]) rather than wait for a
+welcome that won't come.
 
 A target with a kernel and user mode has breakpoint **spaces** ("Kernel", "User"); one that runs processes tells of
 each started and ended, stopping before a new one runs so its breakpoints can be given first; one that loads
@@ -43,18 +47,20 @@ modules (the kernal's drivers) tells where each went.  Memory is read in a space
 space, as that process sees it ([`SDebugStopped::uiUserProcess`]).
 
 A computer with more than one processor (a Coprocessor Board's, version 12, [`DEBUG_CAN_PROCESSORS`]) lists them in
-its welcome, the main one first, each with its name and its own breakpoint space, where its breakpoints go and its
-memory is read, and where a data breakpoint watches its memory; a breakpoint in every space is in the main
-processor's only.  The requests that read or move a
-processor name one ([`SDebugProcessorChoice`], and a field of the others); continuing and pausing are the whole
-computer's, any stop stops them all, and the stop says whose it is.  The target has a chosen processor
-([`CDebugTarget::SelectProcessor`]) that its registers, memory and steps follow, so the server's stepping serves
-each processor unchanged, and stepping one runs the others alongside.  What each runs is told as it is loaded
-([`EDebugMessage::DM_ProcessorProgram`]), stopping a run as a module does.  A stop gives every processor's program
-address, and registers say whose they are (version 13), so the IDE can show any processor, not only the one stopped.
-Since version 16 a stop also gives each processor's space and processes, and a computer may have 64 processors and 64
-spaces ([`DEBUG_MAX_PROCESSORS`], [`DEBUG_MAX_SPACES`]), enough to name every processor of an HCP65 Mainboard Full with
-a full set of coprocessors.
+its welcome, the main one first, each with its name and its breakpoint space.  A processor's space is where its
+breakpoints go, where its memory is read, and where a data breakpoint watches its memory.  The main processor's
+spaces are its modes', and a breakpoint in every space is in the main processor's only.
+
+The requests that read or move a processor name one ([`SDebugProcessorChoice`], and a field of the others).
+Continuing and pausing are the whole computer's; any stop stops them all, and the stop says whose it is.  The target
+has a chosen processor ([`CDebugTarget::SelectProcessor`]) that its registers, memory and steps follow.  So the
+server's stepping serves each processor unchanged, and stepping one runs the others alongside.  What each processor
+runs is told as it is loaded ([`EDebugMessage::DM_ProcessorProgram`]), stopping a run as a module does.
+
+A stop gives every processor's program address, and registers say whose they are (version 13), so the IDE can show
+any processor, not only the one stopped.  Since version 16 a stop also gives each processor's space and processes.
+A computer may have 64 processors and 64 spaces ([`DEBUG_MAX_PROCESSORS`], [`DEBUG_MAX_SPACES`]), enough to name
+every processor of an HCP65 Mainboard Full with a full set of coprocessors.
 
 The IDE has a chosen processor ([`CIDEDebugger::ChooseProcessor`], HCP65's `Kernal/CoprocessorPlan.txt` D5): the
 one stopped at each stop, or the one chosen in the Processors window ([`CIDEDebugWindows`], shown once a session
@@ -115,19 +121,26 @@ code starts, or the next line with code.  Whose a table's breakpoints are says w
 
 At a stop the table closest to where it stopped wins ([`CIDEDebugger::GetTableRank`]: the process, then the space,
 then every space), since programs in different processes share addresses.  The kernal is loaded by the boot loader
-from the card, not by the IDE, so its table is only right if the card's `OS.SYS` is the one built:
+from the card, not by the IDE, so its table is only right if the card's `OS.SYS` is the one built.
 [`CIDEDebugging::CheckCardImages`] compares them and says so in the Build tab, and debugging goes on either way.
+
 Source breakpoints and watches are saved in the workspace's `.hcp65user` ([`CIDEUserFile`]); data breakpoints
-aren't.  Any breakpoint can be disabled and enabled again without being removed, as IntelliJ's can: Alt+click on
-it in the glyph column; Disable or Enable Breakpoint (Alt+Enter on its line, or at the Disassembly's caret for one by
-address; [`CIDEBreakpoints::SetSourceEnabled`]); or a data breakpoint's values window menu.  A disabled source
-breakpoint is drawn hollow and saved as `Enabled="false"`; the emulator is given a disabled one marked so, or not
-given a disabled data breakpoint at all.  A source breakpoint follows its file's edits, as the places the open files keep do
-([`CIDEBreakpoints::AdjustPlaces`], told by [`CIDEDocumentAnchors`]): lines put in or taken out above it move it, a
-line joined to the one above takes it along, and its line taken out whole takes it away, kept to be put back if
-an undo returns the text to the state before that edit ([`CIDEBreakpoints::EditorUndoChanged`]).  A session's
-program wasn't built from the edited text, so the addresses it was bound to stay until the next build binds it
-again.
+aren't.  Any breakpoint can be disabled and enabled again without being removed, as IntelliJ's can:
+
+- Alt+click on it in the glyph column;
+- Disable or Enable Breakpoint (Alt+Enter on its line, or at the Disassembly's caret for one by address;
+  [`CIDEBreakpoints::SetSourceEnabled`]);
+- a data breakpoint's values window menu.
+
+A disabled source breakpoint is drawn hollow and saved as `Enabled="false"`.  The emulator is given a disabled one
+marked so, but isn't given a disabled data breakpoint at all.
+
+A source breakpoint follows its file's edits, as the places the open files keep do
+([`CIDEBreakpoints::AdjustPlaces`], told by [`CIDEDocumentAnchors`]).  Lines put in or taken out above it move it,
+and a line joined to the one above takes it along.  Its line taken out whole takes it away, but it is kept to be put
+back if an undo returns the text to the state before that edit ([`CIDEBreakpoints::EditorUndoChanged`]).  A
+session's program wasn't built from the edited text, so the addresses it was bound to stay until the next build
+binds it again.
 
 The line tables are read when a build finishes and when the configuration changes, but never while a session is
 live: the stopped calls, the values' types and the inline-call state point into them, and the emulator runs the
@@ -294,28 +307,35 @@ their own paths and are never watched.  So a run with no data breakpoints costs 
 
 The server keeps the data breakpoints and fills each space's watches from them, adding each byte's alias in another
 space ([`CDebugTarget::GetWatchAlias`]).  The HCP65's alias space is physical main memory, a watch space that isn't a
-breakpoint space ([`CDebugTarget::NumWatchSpaces`]): a process's memory through its remap page, and kernel mode's main
-memory, so the kernal, its copier, a device's DMA and other processes writing a program's buffer stop too
-([`CDebugTarget::GetOtherWatchHit`]; decided 2026-12-04, HCP65's `Kernal/LowBanksPlan.txt`).  The stop names the
-breakpoint's own byte.  Where an alias is moves as the kernal gives banks and starts and ends processes: the target
-says so ([`CDebugTarget::TakeWatchAliasesChanged`]) and the server fills the watches again after the run or step.  A
-watched access that isn't one of its breakpoints' (another process's, or an alias that has moved) only ends the run
-early.  The IDE ([`SIDEDataBreakpoint`]) keeps each one's type and last bytes to say
-what changed.  A value no window had read is read from the emulator while stopped, as the breakpoint is made or as
-the session starts ([`CIDEDebugger::ReadDataValues`]; the user, 2026-12-10), so its first stop says what it changed
-from too.  At the start it waits for them before the run goes on: memory asked for before a run and sent after it
-is dropped ([`CDebugClient::ForgetMemory`]).
+breakpoint space ([`CDebugTarget::NumWatchSpaces`]).  It holds a process's memory through its remap page, and kernel
+mode's main memory.  So the kernal, its copier, a device's DMA and other processes writing a program's buffer stop
+too ([`CDebugTarget::GetOtherWatchHit`]; decided 2026-12-04, HCP65's `Kernal/LowBanksPlan.txt`).  The stop names the
+breakpoint's own byte.
 
-A coprocessor's memory is watched too (HCP65's `Kernal/CoprocessorDebugPlan.txt` D1-D4).  A data breakpoint made
-while a coprocessor is chosen goes in its space only ([`CIDEDebugger::GetDataBreakpointSpace`]), and its
-[`CFastW65C816`]'s watches are that space's.  Its addresses are aliased in physical main memory where its board's
-window puts its 1MB, so the host writing the coprocessor's memory stops too, as the main processor's stop (found by
-its address in whichever space it is: [`CIDEDebugger::AppendDataStop`]).  A coprocessor's watched access stops the
-whole machine as its stop, named in the status ("... on Coprocessor 0").  A step of one processor that another
-stopped is that one's stop, as a run's is; a watched access of another's that is no data breakpoint's is stepped
-past ([`CDebugServer::IsStrayWatch`]).  With no data breakpoint on a coprocessor the board runs as before:
-TestHCP65Lib's `TestHCP65CoprocessorFour` (four coprocessors, 64-bit Release, callgrind, 2026-12-10) ran
-8,843,079,336 host instructions before D1-D4 and 8,843,954,375 after (0.01% more), 8,835,040,021 with P1-P2 too.
+Where an alias is moves as the kernal gives banks and starts and ends processes.  The target says so
+([`CDebugTarget::TakeWatchAliasesChanged`]), and the server fills the watches again after the run or step.  A watched
+access that isn't one of its breakpoints' (another process's, or an alias that has moved) only ends the run early.
+
+The IDE ([`SIDEDataBreakpoint`]) keeps each one's type and last bytes to say what changed.  A value no window had
+read is read from the emulator while stopped, as the breakpoint is made or as the session starts
+([`CIDEDebugger::ReadDataValues`]; the user, 2026-12-10), so its first stop says what it changed from too.  At the
+start the IDE waits for these values before the run goes on: memory asked for before a run and sent after it is
+dropped ([`CDebugClient::ForgetMemory`]).
+
+A coprocessor's memory is watched too (HCP65's `Kernal/CoprocessorDebugPlan.txt` D1-D4):
+
+- A data breakpoint made while a coprocessor is chosen goes in its space only
+  ([`CIDEDebugger::GetDataBreakpointSpace`]), and its [`CFastW65C816`]'s watches are that space's.
+- Its addresses are aliased in physical main memory where its board's window puts its 1MB.  So the host writing the
+  coprocessor's memory stops too, as the main processor's stop, found by its address in whichever space it is
+  ([`CIDEDebugger::AppendDataStop`]).
+- A coprocessor's watched access stops the whole machine as its stop, named in the status ("... on Coprocessor 0").
+- A step of one processor that another stopped is that one's stop, as a run's is.  A watched access of another's
+  that is no data breakpoint's is stepped past ([`CDebugServer::IsStrayWatch`]).
+
+With no data breakpoint on a coprocessor the board runs as before.  TestHCP65Lib's `TestHCP65CoprocessorFour` (four
+coprocessors, 64-bit Release, callgrind, 2026-12-10) ran 8,843,079,336 host instructions before D1-D4 and
+8,843,954,375 after (0.01% more), 8,835,040,021 with P1-P2 too.
 
 ## The emulators
 
@@ -352,27 +372,38 @@ makes the program from the linker's map (`<program>.map`, which the build writes
 by [`CAsm65ProfileRecorder`]; the emulator sends back the counts, and the recorder adds them to the profile by label
 ([`CAsm65ProfileRecorder::AddCounts`]), so the emulator needs no names.
 
-The protocol (since version 11): [`EDebugMessage::DM_Profile`] gives the program and the space and process to count in,
-in parts of a message (a program's lines can be many times a message's size); [`EDebugMessage::DM_EndProfile`]
-asks for the counts; [`EDebugMessage::DM_ProfileCounts`] sends them, in parts.  Since version 14 several programs
-are counted at once, each with an ID ([`SDebugProfileData::uiProfile`]), so a coprocessor's program is counted in its
-space beside the host's (HCP65's `Kernal/CoprocessorDebugPlan.txt` P1).  The server ([`CDebugServer`]) keeps a
-[`CDebugProfiler`] for each in a [`CDebugProfilers`] and gives them to the target ([`CDebugTarget::SetProfilers`]),
-which feeds each instruction to the one counting in its space and process ([`CDebugProfilers::Find`]) and nothing
-else, and runs as fast as before when there is none.  The counts are sent when the process counted ends (before its end is told), on a
-reset, or when asked; a detach throws them away.  A profiled session takes no breakpoints: those there are cleared
-when counting starts, and one set while it counts is refused.
+The protocol has three messages for it (since version 11):
 
-On the HCP65 ([`CHCP65::ProfiledStep`]) the program's process is counted in user mode only, so its kernal calls,
-the interrupts (which enter kernel mode) and the other processes aren't in its counts; a kernal is counted in kernel
+- [`EDebugMessage::DM_Profile`] gives the program and the space and process to count in, in parts of a message (a
+  program's lines can be many times a message's size);
+- [`EDebugMessage::DM_EndProfile`] asks for the counts;
+- [`EDebugMessage::DM_ProfileCounts`] sends them, in parts.
+
+Since version 14 several programs are counted at once, each with an ID ([`SDebugProfileData::uiProfile`]), so a
+coprocessor's program is counted in its space beside the host's (HCP65's `Kernal/CoprocessorDebugPlan.txt` P1).  The
+server ([`CDebugServer`]) keeps a [`CDebugProfiler`] for each in a [`CDebugProfilers`] and gives them to the target
+([`CDebugTarget::SetProfilers`]).  The target feeds each instruction to the one counting in its space and process
+([`CDebugProfilers::Find`]) and to nothing else, and runs as fast as before when there is none.
+
+The counts are sent when the process counted ends (before its end is told), on a reset, or when asked; a detach
+throws them away.  A profiled session takes no breakpoints: those there are cleared when counting starts, and one
+set while it counts is refused.
+
+On the HCP65 ([`CHCP65::ProfiledStep`]) the program's process is counted in user mode only, so its kernal calls, the
+interrupts (which enter kernel mode) and the other processes aren't in its counts.  A kernal is counted in kernel
 mode in every process.  A coprocessor whose space is counted runs an instruction at a time, each described as the
-CPU's are ([`StepW65C816Profiled`], which the flat W65C816 shares), its cycles its own clock's; the others, and the
-CPU while only coprocessors are counted, run as fast as before ([`CHCP65DebugTarget::SetProfilers`]).  The IDE sends the program when its process starts ([`CIDEDebugger::SendProfile`], at the
-process's stop), or from the reset for a kernal or a bare processor's program: a program the IDE loads is reset
-stopped and sent at the reset's stop, then run.  Sent after a reset that ran, it came after the program had started,
-and under load after its first calls: the `profile-65C64` check, whose `main` runs in 549 cycles, once counted the
-second run's `main` 0 times (2026-12-18).  On the flat W65C816 an interrupt's
-entry isn't counted but its handler is; the 65C64 enters an interrupt in the step of the instruction before it.
+CPU's are ([`StepW65C816Profiled`], which the flat W65C816 shares), its cycles its own clock's.  The other
+coprocessors, and the CPU while only coprocessors are counted, run as fast as before
+([`CHCP65DebugTarget::SetProfilers`]).
+
+The IDE sends the program when its process starts ([`CIDEDebugger::SendProfile`], at the process's stop).  A kernal
+or a bare processor's program is sent from the reset: a program the IDE loads is reset stopped and sent at the
+reset's stop, then run.  Sent after a reset that ran, it came after the program had started, and under load after
+its first calls: the `profile-65C64` check, whose `main` runs in 549 cycles, once counted the second run's `main`
+0 times (2026-12-18).
+
+On the flat W65C816 an interrupt's entry isn't counted but its handler is.  The 65C64 enters an interrupt in the
+step of the instruction before it.
 
 A driver (a module) is counted as a kernal is, in kernel mode in every process, but only once the kernal has loaded
 it: at the module's stop ([`CIDEDebugger::SendModuleProfile`]) the program is moved to where it was put
@@ -389,24 +420,28 @@ step of the HCP65 is about 88 host instructions, and a counted instruction about
 pays about 1.7 more for the question ([`CFastW65C816::IsInstructionNext`], [`CDebugProfiler::IsCountedIn`]), 2%.
 
 The coprocessor programs on the run's card are counted in the same session (HCP65's
-`Kernal/CoprocessorDebugPlan.txt` P3): each gets a [`CIDEProfileRun`] of its own, from its `.cop`'s map and line
-table and into its own project's profile file ([`CIDEDebugging::PrepareProcessorProfiles`]).  When a coprocessor is
-given one (its [`DS_Program`] stop) the IDE sends it to be counted in that coprocessor's space under an ID of its own
-([`CIDEDebugger::SendProcessorProfiles`]), so two coprocessors running one program are counted apart and their counts
-both added to its file.  A coprocessor given another program, the same one again, or none, has its count ended alone (version 15:
-[`EDebugMessage::DM_EndProfile`] naming its ID, [`CIDEDebugger::EndProcessorProfiles`], seen by
-[`CDebugClient::NumProgramChanges`]) and its counts kept, the new
-program counted under a free ID ([`CIDEDebugger::FindFreeProfile`]: one whose counts have come); the protocol has 64
-IDs, enough for an HCP65 with a Coprocessor Board in every slot (the user's rulings, 2026-12-10).  The rest come when
-the session is stopped, after the host's ([`CIDEDebugger::EndProfile`] waits for every ID sent,
-[`CIDEDebugger::IsEveryProfileCounted`]).  The Profiler's box
-([`CIDEProfiler::ShowFiles`]) has the files written, the startup program's first and shown; the tabs and the gutter
-notes are the chosen one's (P4).  Showing TestBaseLib's W65C816 profile (from TestBaseLib65 with
-`TEST_PROJECT65_PROFILE`: 13 MB, 3,404 functions, 78,245 lines in 572 files) takes 0.54 s (Reference x64,
-2026-12-15): it took 188 to 297 s, nearly all of it [`CAsmProfile::Read`] giving `sscanf` the rest of the file for
-each line, then 3.3 to 5.1 s, 82% of it [`CIDEProfiler::MakeNotes`] walking every line once for each file (one pass
-now, each file numbered as it is first named; ExistingFacilitiesPlan.txt item 29).  Filling the two tabs doesn't
-show.
+`Kernal/CoprocessorDebugPlan.txt` P3).  Each gets a [`CIDEProfileRun`] of its own, from its `.cop`'s map and line
+table, and is written into its own project's profile file ([`CIDEDebugging::PrepareProcessorProfiles`]):
+
+- When a coprocessor is given a program (its [`DS_Program`] stop), the IDE sends the program to be counted in that
+  coprocessor's space under an ID of its own ([`CIDEDebugger::SendProcessorProfiles`]).  So two coprocessors
+  running one program are counted apart, and their counts are both added to its file.
+- A coprocessor given another program, the same one again, or none, has its count ended alone (version 15:
+  [`EDebugMessage::DM_EndProfile`] naming its ID, [`CIDEDebugger::EndProcessorProfiles`], seen by
+  [`CDebugClient::NumProgramChanges`]), and its counts are kept.  The new program is counted under a free ID
+  ([`CIDEDebugger::FindFreeProfile`]: one whose counts have come).  The protocol has 64 IDs, enough for an HCP65 with
+  a Coprocessor Board in every slot (the user's rulings, 2026-12-10).
+- The rest of the counts come when the session is stopped, after the host's ([`CIDEDebugger::EndProfile`] waits for
+  every ID sent, [`CIDEDebugger::IsEveryProfileCounted`]).
+
+The Profiler's box ([`CIDEProfiler::ShowFiles`]) has the files written, the startup program's first and shown; the
+tabs and the gutter notes are the chosen one's (P4).
+
+Showing TestBaseLib's W65C816 profile (from TestBaseLib65 with `TEST_PROJECT65_PROFILE`: 13 MB, 3,404 functions,
+78,245 lines in 572 files) takes 0.54 s (Reference x64, 2026-12-15).  It took 188 to 297 s, nearly all of it
+[`CAsmProfile::Read`] giving `sscanf` the rest of the file for each line.  Then it took 3.3 to 5.1 s, 82% of it
+[`CIDEProfiler::MakeNotes`] walking every line once for each file.  Now it makes two passes over the lines, each
+file numbered as it is first named (ExistingFacilitiesPlan.txt item 29).  Filling the two tabs doesn't show.
 
 What counting a coprocessor costs (`TestHCP65CoprocessorProfile`'s 100,000 CPU cycles, coprocessor 0 counted and
 coprocessor 1 not, 64-bit Release, callgrind, 2026-12-10): the run's host instructions go from 21.3 million to 48.2

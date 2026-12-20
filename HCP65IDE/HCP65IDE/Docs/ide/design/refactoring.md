@@ -78,24 +78,32 @@ each page's links that end with the old name's page and that the website's map r
 `## [`Class`]` heading is a reference, renamed with the rest, so the link still finds it.
 
 **Hand written assembly.**  HCP65 programs call compiled C++ from assembly by the compiler's labels, so Rename also
-changes the solution's `.asm` and `.inc` items ([`HCP65IDE/IDERenameAssembly.h`]): the name where a label has it
-(`#!text _CFatVolume__Init`); a type's name and length in a parameter list or template argument
-(`#!text PC17CFatInfoSectorCache`, its length and the lengths of the names round it); generated layout constants
-(`#!text SIZEOF_CFatVolume`, `#!text CFatVolume_muiID`); and the name in `;` comments.  How a symbol is named is
-its kind ([`EIDEAssemblyRename`]).  An overloaded function's label is changed only when its mangled parameters fit
-this overload and no other; one that could be another's (a parameter the key names by a typedef the IDE doesn't know
-fits any scalar) is left, and counted on the status line.  The label is read by the compiler's own reader, beside the
-code that writes it ([`CCPPMangler::ReadFunctionLabel`], [`CCPPMangler::SkipTypeCode`]), as the profiler's function
-names are ([`CIDEProfiler::GetFunctionName`]), so every code the compiler writes is read as it means it.  What a return
-type made `void` leaves for the user (a variable now only assigned, a comment that says what it returned) is found
-before the edits and placed through them ([`CIDEChangeSignature::PlaceNotes`]), then shown as lines of the Build tab
-([`CIDEBuilding::ShowNotes`]), which adds them after what is there: the change may be a finding's fix applied from that
-tab, whose other findings must stay.  A function inside
+changes the solution's `.asm` and `.inc` items ([`HCP65IDE/IDERenameAssembly.h`]).  How a symbol is named there is
+its kind ([`EIDEAssemblyRename`]).  Rename changes:
+
+- the name where a label has it (`#!text _CFatVolume__Init`);
+- a type's name and length in a parameter list or template argument (`#!text PC17CFatInfoSectorCache`, its length
+  and the lengths of the names round it);
+- generated layout constants (`#!text SIZEOF_CFatVolume`, `#!text CFatVolume_muiID`);
+- the name in `;` comments.
+
+An overloaded function's label is changed only when its mangled parameters fit this overload and no other.  One
+that could be another's (a parameter the key names by a typedef the IDE doesn't know fits any scalar) is left, and
+counted on the status line.  The label is read by the compiler's own reader, beside the code that writes it
+([`CCPPMangler::ReadFunctionLabel`], [`CCPPMangler::SkipTypeCode`]), as the profiler's function names are
+([`CIDEProfiler::GetFunctionName`]).  So every code the compiler writes is read as it means it.  A function inside
 `extern "C"` is labelled by its name alone (the index flags its declarations).  Rename finds labels as written, for
-either processor.  Change Signature, and Convert Function to Member Function and back, ask the compiler for a
-function's label before and after ([`CIDERefactorUnit::AppendFunctionLabel`], [`CIDERenameAssembly::FindLabels`]),
-for both processors whatever configuration is chosen, and change the assembly from the one to the other
+either processor.
+
+Change Signature, and Convert Function to Member Function and back, ask the compiler for a function's label before
+and after ([`CIDERefactorUnit::AppendFunctionLabel`], [`CIDERenameAssembly::FindLabels`]), for both processors
+whatever configuration is chosen.  They change the assembly from the one to the other
 ([`CIDERenameAssembly::ChangeLabels`]), a feature of its own beside Rename's assembly edits.
+
+What a return type made `void` leaves for the user (a variable now only assigned, a comment that says what it
+returned) is found before the edits and placed through them ([`CIDEChangeSignature::PlaceNotes`]).  The notes are
+then shown as lines of the Build tab ([`CIDEBuilding::ShowNotes`]), which adds them after what is there: the change
+may be a finding's fix applied from that tab, whose other findings must stay.
 
 **A class's files.**  A type with a one letter prefix whose files have its stem is renamed with them when Rename's
 "Rename files" tick is on (below).
@@ -137,13 +145,16 @@ with it; its text search counts the `#define`s in inactive code, which are left 
 **Units that didn't parse.**  The index has no place in code the parser didn't read, so a function such a unit
 defines and calls has no usages there: Safe Delete once took `CCPPTokeniser::Floating`'s declaration and left the
 definition (RefactoringGapsPlan.txt A1).  [`CIDEFeature::FindUnparsedOccurrences`] reads each unit whose last parse
-had errors ([`CWorkspaceIndex::GetUnparsedUnits`]) as text and gives the symbol's name where it is in code and the
-index has no place ([`FindIDECppOccurrences`]; a comment's or a string's isn't one).  Safe Delete adds them to its
-usages ([`SIDESafeDeletion`]'s `uiUnparsed`), so it refuses; Change Signature lists a conflict
-([`CIDEChangeSignature::FindConflicts`]); Rename says on the status line how many it left
-([`CIDERename::RenameSymbol`]), unless its search for text occurrences renamed them.  It finds nothing for a local,
-a parameter or a macro, nor a name that isn't one word.  The name is all that is matched: another symbol of the
-same name in such a unit counts too, which errs towards refusing.
+had errors ([`CWorkspaceIndex::GetUnparsedUnits`]) as text.  It gives the symbol's name where it is in code and the
+index has no place ([`FindIDECppOccurrences`]; a comment's or a string's isn't one).  The refactorings use them:
+
+- Safe Delete adds them to its usages ([`SIDESafeDeletion`]'s `uiUnparsed`), so it refuses.
+- Change Signature lists a conflict ([`CIDEChangeSignature::FindConflicts`]).
+- Rename says on the status line how many it left ([`CIDERename::RenameSymbol`]), unless its search for text
+  occurrences renamed them.
+
+It finds nothing for a local, a parameter or a macro, nor a name that isn't one word.  The name is all that is
+matched: another symbol of the same name in such a unit counts too, which errs towards refusing.
 
 **An enumerator's rows.**  Safe Delete of an enumerator ([`CIDESafeDelete::AddEnumeratorRows`]) looks at each
 later enumerator of its enum that is a bound by its name ([`CUnusedEnumerator::IsBound`], the rule Analyse has),
@@ -155,16 +166,18 @@ value is its place in the enum, so nothing is done if any enumerator is given a 
 leaves the blank after the last of a list taken with the comma before it: `{ 0, 4, 9 }` becomes `{ 0, 4 }`.
 
 **What a deletion leaves unused.**  [`CIDESafeDelete::FindLeftUnused`] asks the index what the ranges taken out
-name without declaring ([`CIDECodeModel::FindSymbolsUsedIn`]) and keeps a function, field or variable whose every
-reference is in those ranges, if nothing outside the solution can name it: a declaration flagged
-[`CPPIF_INTERNAL`] or [`CPPIF_PRIVATE`], or a variable declared only in files something is taken out of.  Not one
-a macro declares, one with an overrider, nor a constructor, destructor or operator.  The command asks about them
-([`CIDESafeDelete::AskLeftUnused`], RefactoringGapsPlan.txt A3 and question 8) before it changes anything: those
-chosen are planned as symbols of their own and their keys and ranges added to the deletion's
-([`CIDESafeDelete::AddLeftUnused`]), so that [`CIDESafeDelete::Delete`] takes all of it out as one edit of each
-file and one undo group, and what is left unused is found again over the larger deletion for the next round.  A
-path with no dialog (a script's step, a finding's fix applied without asking) names them on the status line and
-leaves them; a second Analyse found them before, at minutes a run.
+name without declaring ([`CIDECodeModel::FindSymbolsUsedIn`]).  It keeps a function, field or variable whose every
+reference is in those ranges, if nothing outside the solution can name it: a declaration flagged [`CPPIF_INTERNAL`]
+or [`CPPIF_PRIVATE`], or a variable declared only in files something is taken out of.  It doesn't keep one a macro
+declares, one with an overrider, nor a constructor, destructor or operator.
+
+The command asks about them ([`CIDESafeDelete::AskLeftUnused`], RefactoringGapsPlan.txt A3 and question 8) before
+it changes anything.  Those chosen are planned as symbols of their own, and their keys and ranges are added to the
+deletion's ([`CIDESafeDelete::AddLeftUnused`]).  So [`CIDESafeDelete::Delete`] takes all of it out as one edit of
+each file and one undo group, and what is left unused is found again over the larger deletion for the next round.
+
+A path with no dialog (a script's step, a finding's fix applied without asking) names them on the status line and
+leaves them.  Before, a second Analyse found them, at minutes a run.
 
 ## Refactorings that make and delete files
 
