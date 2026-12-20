@@ -165,6 +165,7 @@
     <ClCompile Include="TestVirtualNearMiss.cpp" />
     <ClCompile Include="TestStaleCommentName.cpp" />
     <ClCompile Include="TestIncludeChecks.cpp" />
+    <ClCompile Include="TestTransientMark.cpp" />
     <ClCompile Include="TestThreadRole.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />

@@ -101,6 +101,7 @@ void TestInconsistentDeclarationParameterName(void);
 void TestVirtualNearMiss(void);
 void TestStaleCommentName(void);
 void TestIncludeChecks(void);
+void TestTransientMark(void);
 void TestThreadRole(void);
 
 
@@ -213,6 +214,7 @@ int __cdecl main(void)
 	TestVirtualNearMiss();
 	TestStaleCommentName();
 	TestIncludeChecks();
+	TestTransientMark();
 	TestThreadRole();
 
 	MemoryKill();

@@ -291,6 +291,9 @@
     <ClCompile Include="TestIncludeChecks.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestTransientMark.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestThreadRole.cpp">
       <Filter>Source</Filter>
     </ClCompile>

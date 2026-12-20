@@ -75,6 +75,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CHouseCalls`] | A call the house writes another way: strcmp, new and delete. |
 | [`CSupersededCall`] | A call of a function the code's own comment says not to call. |
 | [`CObjectRules`] | A Ptr, a Weak or an object held by a class that isn't an object. |
+| [`CTransientMark`] | A UI project's class whose `Class()` chain has no `Transient()`, and a transient class's Save or Load returning only false. |
 | [`CLifecycleInspection`] | Each class with an Init: its Init and Kill bodies and what they call, for the two below. |
 | [`CInitKillMembers`] | A field inited and never killed, inited twice, or killed before a field given its address. |
 | [`CMemberNotInitialised`] | A field an Init never names. |
@@ -1747,6 +1748,28 @@ Measured 2026-12-17: five, each the rule broken: [`SFocusTabStops`]'s four (a st
 [`CFocus::FindTabStops`]'s caller, holding the components Tab moves between) and [`CKeyGiver::mpOwner`] (a
 `#!text CWindow` held by a class embedded in [`CKeymapPage`]).  The plan asked for an Error; there are two tiers, so
 it is a Warning, read first.
+
+## TransientMark
+
+StandardLib's transient objects: the UI is built by code each run and never saved, so each top class of a UI project
+calls `#!text Transient()` first in its `#!text Class()`, and the classes deriving from it call their base's
+`#!text Class()`, inheriting the mark. [`CTransientMark`] reads every body, analysed or not, as a chain goes into the
+libraries ([`CTransientMark::ReadBody`]): each `#!text X::Class` body, whether its tokens hold `#!text Transient (`,
+and the classes whose `#!text Class()` it calls (`#!text Base :: Class ( )`, [`CTransientMark::ReadClass`]). Whether
+a class is transient is its own mark or one of its chain's, memoised ([`CTransientMark::IsTransient`]); a class with
+no `#!text Class()` defined has none. A UI project is one of the names `gaszTransientMarkProjects` lists, its
+project found from the body's file by the workspace ([`CWorkspaceIndex::FindProjectOfFile`]); a program's new
+application project is added there. An unmarked class is reported at its `#!text Class()` only when no class of a UI
+project is above it in its chain ([`CTransientMark::HasUIAbove`]): marking the top one marks the rest. The files are
+those under the root ([`CAnalysis::IsAnalysed`]), a test's included, as no test is an item of a UI project.
+
+The second half answers the clean-up that went with [`CBaseObject::SaveManaged`] and
+[`CBaseObject::LoadManaged`] refusing a transient object: a `#!text Save` or `#!text Load` whose body is
+`#!text { return false; }` and whose function takes a `#!text CObjectWriter*` or `#!text CObjectReader*`
+([`CTransientMark::IsOverride`], the symbol found by the body's name as StubBody finds it) is reported if its class
+is transient. An overloaded name finds no symbol, so a class with a `#!text Save(const char*)` beside its
+`#!text Save(CObjectWriter*)` isn't looked at. Measured 2026-12-20 over HCP65IDE.sln and LogiCim.sln, after the 292
+overrides were removed and every top class marked: none.
 
 ## InitKillMembers and MemberNotInitialised
 
