@@ -49,15 +49,14 @@ struct SMemberUsage
 typedef CArrayTemplate<SMemberUsage>	CArrayMemberUsages;
 
 
-//What hcp65index -usages prints (DocsPlan.txt J9a): the uses of the members a description is about to name, each
-//with the function it is in, so a session reads the code that gives a member's effect its meaning before writing it
-//(J9b's rule).  Members are named as a page's references name them ([`CBaseMap::Activate`], [`CShape::Init(int)`]);
+//What hcp65index -usages prints: the uses of the members a description is about to name, each with the function it
+//is in, so the code that gives a member's effect its meaning is read before the description is written (the IDE's
+//analysis page, "Finding what a member's description depends on").  Members are named as a page's references name them ([`CBaseMap::Activate`], [`CShape::Init(int)`]);
 //a function named without its parameters is every overload of it.  The uses of the functions a function overrides,
 //and of those overriding it, are with its own, as Find Usages has them.  Declarations and definitions aren't uses.
 //Design page: Docs/ide/design/code-model.md
 size		FindMemberSymbols(CCPPIndex* pcIndex, CReferenceResolver* pcResolver, const char* szName, CArrayInt* paiDest);
 void		FindMemberUsages(CCPPIndex* pcIndex, CArrayInt* paiSymbols, CArrayMemberUsages* pasDest);
-void		KillMemberUsages(CArrayMemberUsages* pasUsages);
 const char*	GetMemberUsageName(uint8 uiUsage);
 void		SplitMemberNames(const char* szNames, CArrayChars* paszDest);
 

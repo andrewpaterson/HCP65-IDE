@@ -80,6 +80,7 @@ void SMemberUsage::Kill(void)
 // columns.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a use's place ordered as CompareIDELocations orders the IDE's SIDELocation, which IndexLib can't reach; the fields are each struct's own.
 static int CompareMemberUsages(const void* pv1, const void* pv2)
 {
 	SMemberUsage*	ps1;
@@ -166,6 +167,7 @@ size FindMemberSymbols(CCPPIndex* pcIndex, CReferenceResolver* pcResolver, const
 	for (i = 0; i < uiNamed; i++)
 	{
 		paiDest->AddIfUnique(aiNamed.GetValue(i));
+		//noinspection RepeatedExpression: a symbol by its index in an array of them, as CCPPIndex hands symbols out (FindOverrides' indices).
 		pcSymbol = pcIndex->GetSymbol((size)aiNamed.GetValue(i));
 		aiOverrides.ReInit();
 		if ((pcSymbol->meKind == CPPSK_Function) && pcIndex->FindOverrides(pcSymbol, &aiOverrides))
@@ -226,22 +228,6 @@ void FindMemberUsages(CCPPIndex* pcIndex, CArrayInt* paiSymbols, CArrayMemberUsa
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-void KillMemberUsages(CArrayMemberUsages* pasUsages)
-{
-	size	i;
-
-	for (i = 0; i < pasUsages->NumElements(); i++)
-	{
-		pasUsages->Get(i)->Kill();
-	}
-	pasUsages->Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // How a use is printed: "call", "read", "write", "use" for one nothing
 // more is known of.
 //
@@ -266,8 +252,8 @@ const char* GetMemberUsageName(uint8 uiUsage)
 void SplitMemberNames(const char* szNames, CArrayChars* paszDest)
 {
 	const char*	szStart;
-	const char*	szEnd;
 	const char*	sz;
+	CChars		szName;
 	int			iDepth;
 
 	szStart = szNames;
@@ -284,19 +270,14 @@ void SplitMemberNames(const char* szNames, CArrayChars* paszDest)
 		}
 		else if (((*sz == ',') && (iDepth == 0)) || (*sz == '\0'))
 		{
-			szEnd = sz;
-			while ((szStart < szEnd) && ((*szStart == ' ') || (*szStart == '\t')))
+			szName.Init();
+			szName.AppendSubString(szStart, sz);
+			szName.StripWhitespace();
+			if (!szName.Empty())
 			{
-				szStart++;
+				paszDest->Add(szName.Text());
 			}
-			while ((szEnd > szStart) && ((szEnd[-1] == ' ') || (szEnd[-1] == '\t')))
-			{
-				szEnd--;
-			}
-			if (szEnd > szStart)
-			{
-				paszDest->Add(szStart, 0, (size)(szEnd - szStart));
-			}
+			szName.Kill();
 			if (*sz == '\0')
 			{
 				break;

@@ -4,6 +4,7 @@
 #include "IndexLib/SymbolTable.h"
 #include "IndexLib/ReferenceResolver.h"
 #include "IndexLib/MemberUsages.h"
+#include "BaseLib/ArrayRecords.h"
 #include "TestLib/Assert.h"
 
 
@@ -47,7 +48,7 @@ static void TestMemberUsagesRun(CCPPIndex* pcIndex, CReferenceResolver* pcResolv
 		pszDest->Append((i == 0) ? "" : "\n")->Append(FindPathFileName(psUsage->szFile.Text()))->Append(':')->Append(psUsage->iLine + 1)->Append(": ");
 		pszDest->Append(psUsage->szContainer.Empty() ? "-" : psUsage->szContainer.Text())->Append(' ')->Append(GetMemberUsageName(psUsage->uiUsage))->Append(' ')->Append(psUsage->szSymbol);
 	}
-	KillMemberUsages(&asUsages);
+	KillRecords(&asUsages);
 	aiSymbols.Kill();
 	aszNames.Kill();
 }

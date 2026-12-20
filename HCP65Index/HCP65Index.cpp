@@ -34,6 +34,7 @@ along with Codaphela HCP65Index.  If not, see <http://www.gnu.org/licenses/>.
 #include "IndexLib/PageDiagrams.h"
 #include "IndexLib/ClassQuery.h"
 #include "IndexLib/MemberUsages.h"
+#include "BaseLib/ArrayRecords.h"
 #include "IndexLib/ClassRelations.h"
 #include "IndexLib/ClassPages.h"
 #include "BaseLib/FileUtil.h"
@@ -226,9 +227,8 @@ static void PrintUsage(void)
 	printf("  parameters is all its overloads, and the uses of the functions it overrides or that override it are with its\n");
 	printf("  own.  A member a line, <name>: <n> uses, then each use a line, <file>:<line>: <function it is in> <how> <symbol>,\n");
 	printf("  the file relative to -root (as -analyse's), the function \"-\" for a use in none, how one of call, read, write,\n");
-	printf("  documentation (a page naming it) or use (nothing more known).  Read before describing a member\n");
-	printf("  (HCP65/Website/DocsPlan.txt J9).  A name that\n");
-	printf("  names nothing under -root is an error, and the exit code is 1.\n");
+	printf("  documentation (a page naming it) or use (nothing more known).  Read before describing a member (the\n");
+	printf("  IDE's analysis.md).  A name that names nothing under -root is an error, and the exit code is 1.\n");
 	printf("hcp65index -relations [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] <solution.sln>...\n");
 	printf("  Indexes the solutions as above and writes every link from one of their classes to another (CClassRelations,\n");
 	printf("  for the class explorer's measurements, HCP65IDE's ClassExplorerPlan.txt 0a): each class a line, class TAB\n");
@@ -683,7 +683,8 @@ static int FindClasses(const char* szWords, const char* szShapes, SIndexingOptio
 // <function it is in> <call|read|write|...> <symbol>", the file relative
 // to the root; "-" for a use in no function or class.  A name that
 // names nothing is an error on stderr and the exit code is 1, but the
-// others are still printed (DocsPlan.txt J9a).
+// others are still printed (the IDE's analysis page, "Finding what a
+// member's description depends on").
 //
 //////////////////////////////////////////////////////////////////////////
 static int FindUsages(const char* szNames, SIndexingOptions* psOptions)
@@ -702,7 +703,6 @@ static int FindUsages(const char* szNames, SIndexingOptions* psOptions)
 	CChars				szOutput;
 	size				i;
 	size				j;
-	size				uiUses;
 	int					iResult;
 
 	aszNames.Init();
@@ -732,7 +732,6 @@ static int FindUsages(const char* szNames, SIndexingOptions* psOptions)
 		aszFiles.Init();
 		cResolver.Init(&cTable, &aszFiles);
 		szOutput.Init();
-		uiUses = 0;
 		for (i = 0; i < aszNames.NumElements(); i++)
 		{
 			aiSymbols.Init();
@@ -753,8 +752,7 @@ static int FindUsages(const char* szNames, SIndexingOptions* psOptions)
 					szOutput.Append(psUsage->szContainer.Empty() ? "-" : psUsage->szContainer.Text())->Append(' ');
 					szOutput.Append(GetMemberUsageName(psUsage->uiUsage))->Append(' ')->Append(psUsage->szSymbol)->AppendNewLine();
 				}
-				uiUses += asUsages.NumElements();
-				KillMemberUsages(&asUsages);
+				KillRecords(&asUsages);
 			}
 			aiSymbols.Kill();
 		}
