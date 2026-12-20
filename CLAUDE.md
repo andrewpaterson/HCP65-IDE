@@ -58,6 +58,10 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
   map and marks it active", never "The map, active"), though one that only answers a question may start with what it
   returns ("Whether ...", "How many ..."), and no section leaves its reader to work out what a word stands for from
   another section (J9).
+- A design page is written as a class's description is (J9): plain sentences a reader new to its subject can follow,
+  each verb saying what the code it names does, and a claim the code doesn't settle marked as unsettled.  Its
+  paragraphs are short, one idea each and at most about eight lines; things alike (modifiers, checks, cases) go in a
+  list, and a subject with several ideas gets a heading of its own.
 - Plans beside the code in `HCP65IDE/HCP65IDE`, still being built from: `NextIDEWork.txt` (what's missing),
   `IDEDocsPlan.txt` (the compiler's parts only the IDE uses, written up in the IDE's pages, and the pages' pictures),
   `Navigation.txt` (the IntelliJ navigation gap list), `Refactorings.txt`, `GettersNotConst.txt` (questions for the
