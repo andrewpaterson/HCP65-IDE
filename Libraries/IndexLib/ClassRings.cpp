@@ -1322,7 +1322,8 @@ bool CClassRings::IsGeometricName(const char* szName)
 	for (i = 0; gaszClassRingGeometricNumbers[i] != NULL; i++)
 	{
 		uiLength = StrLen(gaszClassRingGeometricNumbers[i]);
-		if ((memcmp(&szName[1], gaszClassRingGeometricNumbers[i], uiLength) == 0) && IsStringInList(&szName[1 + uiLength], gaszClassRingGeometricShapes))
+		//strncmp, not memcmp: it stops at a name shorter than the number (SVec).
+		if ((strncmp(&szName[1], gaszClassRingGeometricNumbers[i], uiLength) == 0) && IsStringInList(&szName[1 + uiLength], gaszClassRingGeometricShapes))
 		{
 			return true;
 		}
