@@ -53,8 +53,8 @@ EInspectionTier CConstantParameter::GetTier(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The candidates' calls gathered from every body, each argument kept
-// while every call passes the same constant; those with two calls or more,
-// all of them seen, are reported.
+// while every call passes the same constant; those with three calls or more
+// (CONSTANT_PARAMETER_CALLS), all of them seen, are reported.
 //
 //////////////////////////////////////////////////////////////////////////
 void CConstantParameter::Inspect(CAnalysis* pcAnalysis)

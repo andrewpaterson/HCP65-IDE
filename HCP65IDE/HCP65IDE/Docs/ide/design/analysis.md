@@ -53,7 +53,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CNotForNewCode`] | A class Choosing a Container marks "not for new code" used on a changed line. |
 | [`CFacilityCopy`] | A function body near a facility's the facility pages name (step 4b). |
 | [`CChangedLines`] | The lines a change touches, from `git diff -U0` and the files git doesn't track: Print shows only the findings on them ([`CAnalysis::SetChanged`]). |
-| [`CStatementTokens`] | A statement's tokens, its grouping parentheses (and its braces, if asked) left out, each with its index in the body, as the shape checks read them. |
+| [`CStatementTokens`] | A statement's tokens, its grouping parentheses (and its braces, unless asked to keep them) left out, each with its index in the body, as the shape checks read them. |
 | [`CInconsistentDeclarationParameterName`] | A declaration whose parameters are named otherwise than its definition's. |
 | [`CVirtualNearMiss`] | A member function a letter from a base's virtual it doesn't override. |
 | [`CBaseKnowsDerived`] | A base's virtual returning a class derived from it. |
@@ -192,7 +192,7 @@ in an unnamed namespace) can only be called from its own unit.  If nothing in it
 - A function defined `static` in a header is left alone: every unit that includes the header has a copy, and most
   never call it.
 - A reference in a file that isn't a unit counts: a unit may include a `.inl` or a header that calls its static
-  functions (`TimSort.cpp` includes `TimSort.inl` three times, and the calls are there).  A reference in another
+  functions (`TimSort.cpp` includes `TimSort.inl` four times, and the calls are there).  A reference in another
   `.cpp` names that unit's own function of the name.
 - A use the configuration leaves out (`#if`) isn't in the index, so the function is reported.  That is the check's
   known false positive.
@@ -226,23 +226,32 @@ The check:
    the one of most tokens times places is kept (the plan's ranking).
 5. A finding at each place names the first other place in order of file and line, and how many more there are.
 
-Boilerplate is a declaration that sets nothing (`CChars sz;`) or a call with no arguments of a local's function
-(`sz.Init();`, `sz.Kill();`): once locals are renamed every function's is alike.  While literals are free, so is a call
-given literals only ([`CDuplicatedCode::IsLiteralCall`]: `printf("...\n");`): a usage text's lines are then any usage
-text's (ExistingFacilitiesPlan.txt step 6, the commit hook's first runs).  So is a table of values by case: a switch of
-nothing but a local set to a literal (`iWidth = 4;`) and `break;` past their case labels, its default's `return false;`
-among them ([`CDuplicatedCode::IsTableSwitch`]), and each of its lines ([`CDuplicatedCode::IsTableStatement`]).  Every
-such table is any other then.  Only a table's: outside a switch `iCount = 0;` opens a run as much as any statement does,
-and in a switch that does more its `break;`s are part of the copy, as Sound.cpp's sample conversion is the image
-resampler's (2026-12-15: the optimiser's table of remainder widths had been the PNG reader's of samples).  Boilerplate
-doesn't start a run or count towards its
-six statements or a body's 30 tokens, but a run goes on over it: chaining windows into a run steps to the next statement
-that isn't boilerplate ([`CDuplicatedCode::NextCounted`]), so a `break;` in a copied switch doesn't cut the copy in
-two.  Whether each statement is boilerplate is found once per run of the check ([`CDuplicatedCode::FindBoilerplate`]),
-as a table's lines look at the switch they are in.  A literal may be another of its kind, as Find Duplicates' option
-lets it (my decision, question 2, 2026-12-07), but a copy with a place in a test must have the same literals (question
-3, [`CDuplicatedCode::KeepTestsLiterals`]): a test written again with other values is how tests are written.
-[`CDuplicatedCode::SetLiteralsFree`]`(false)` wants them the same everywhere.
+Boilerplate is a statement that can't tell a copy from code that only looks alike, because once the locals are
+renamed every function has it.  It is:
+
+- a declaration that sets nothing (`CChars sz;`), or a call with no arguments of a local's function (`sz.Init();`,
+  `sz.Kill();`);
+- while literals are free, a call given literals only ([`CDuplicatedCode::IsLiteralCall`]: `printf("...\n");`).  A
+  usage text's lines are then any usage text's (ExistingFacilitiesPlan.txt step 6, the commit hook's first runs);
+- while literals are free, a table of values by case.  That is a switch whose statements, past their case labels,
+  are only a local set to a literal, `true` or `false` (`iWidth = 4;`), `break;`, or a literal returned (its
+  default's `return false;`) ([`CDuplicatedCode::IsTableSwitch`]).  Its lines are boilerplate too, but for those
+  returns ([`CDuplicatedCode::IsTableStatement`]).  Every such table is then any other.
+
+Only a table's lines are boilerplate.  Outside a switch, `iCount = 0;` opens a run as much as any statement does.  In
+a switch that does more, its `break;`s are part of the copy, as Sound.cpp's sample conversion is the image
+resampler's (2026-12-15: the optimiser's table of remainder widths had been the PNG reader's of samples).
+
+Boilerplate doesn't start a run, and doesn't count towards a run's six statements or a body's 30 tokens.  But a run
+goes on over it: chaining windows into a run steps to the next statement that isn't boilerplate
+([`CDuplicatedCode::NextCounted`]), so a `break;` in a copied switch doesn't cut the copy in two.
+[`CDuplicatedCode::FindBoilerplate`] finds whether each statement is boilerplate once a run of the check, as a
+table's lines look at the switch they are in.
+
+A literal may be another of its kind, as Find Duplicates' option lets it (my decision, question 2, 2026-12-07).  But
+a copy with a place in a test must have the same literals (question 3, [`CDuplicatedCode::KeepTestsLiterals`]): a
+test written again with other values is how tests are written.  [`CDuplicatedCode::SetLiteralsFree`]`(false)` wants
+them the same everywhere.
 
 Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln):
 
@@ -393,30 +402,41 @@ when such a unit's text has the symbol's name ([`CAnalysis::FindUnparsedNames`],
 [`CAnalysis::IsUnseenName`] takes a function's name from its key), the check leaves the symbol out, and the
 summary's count ([`CAnalysis::NumLeftOut`]) says how many were.
 
-Code the configuration leaves out is the same gap (RefactoringGapsPlan.txt C1: `CCPPPreprocessor::AddNumberDefine`
-has 13 calls, all in a file that is `#ifdef _WIN32` from its first line, and the run read a GCC configuration).
+Code the configuration leaves out is the same gap.  `CCPPPreprocessor::AddNumberDefine` has 13 calls, all in a file
+that is `#ifdef _WIN32` from its first line, and the run read a GCC configuration (RefactoringGapsPlan.txt C1).
+
 The index doesn't keep which lines were left out, so [`CAnalysis::FindConditionalNames`] reads the projects' files
-and takes each name in the code of a line inside an `#if` that isn't an include guard, where the index has no
-place for it ([`CCPPIndex::FindSymbolAt`]): compiled conditional code has places, so what is left is nearly all
-left-out code.  [`CAnalysis::IsNamedUnseen`] asks it second and counts apart
+(without a workspace, the index's files under the root).  It takes each name in the code of a line inside an `#if`
+that isn't an include guard, where the index has no place for it ([`CCPPIndex::FindSymbolAt`]).  Compiled
+conditional code has places, so what is left is nearly all left-out code.
+
+[`CAnalysis::IsNamedUnseen`] asks it second, and counts what it leaves out apart
 ([`CAnalysis::NumLeftOutConditional`]).  It costs a read of every project file, once a run, and only when a check
-has something to report.  `hcp65index -analyse` prints each solution's configuration after the summary
-([`CWorkspaceIndex::GetSolutionConfiguration`]), as the answer depends on it.  A parameter is left out only when the unit has
-its function's name too.  Before 2026-12-12 only the field and enumerator checks did this, without a count:
-`CCPPTokeniser::Floating`, defined and called in `CppTokeniser.cpp`, was reported unused while that unit didn't
-parse, and deleted (RefactoringGapsPlan.txt A1).  UnusedLocal and UnusedStaticFunction don't ask: what they
-report is in one unit, and a unit that didn't parse has nothing reported.
+has something to report.  A parameter is left out only when the unit has its function's name too.  `hcp65index
+-analyse` prints each solution's configuration after the summary ([`CWorkspaceIndex::GetSolutionConfiguration`]),
+as the answer depends on it.
+
+Before 2026-12-12 only the field and enumerator checks did this, without a count.  `CCPPTokeniser::Floating`,
+defined and called in `CppTokeniser.cpp`, was reported unused while that unit didn't parse, and deleted
+(RefactoringGapsPlan.txt A1).  UnusedLocal and UnusedStaticFunction don't ask: what they report is in one unit, and
+a unit that didn't parse has nothing reported.
 
 Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln): at first 6 locals, 11 parameters and no private members
-in HCP65-IDE, and 73, 123 and 11 in CommonLibraries.  A sample of 20 locals and parameters read: 12 real, 2 small (a
-debug overload's parameter, an empty uncalled function's), 5 right as they were (three guards and holders, an
-overload's type, a `Load` contract) and 1 wrong (the counter read in a test); the rules above remove those 6.  All
-11 private members read were real: a stub class whose functions nothing calls, five fields only ever assigned, an
-uncalled function.  After the rules: 5, 11 and 0 in HCP65-IDE; 56, 100 and 11 in CommonLibraries.
+in HCP65-IDE, and 73, 123 and 11 in CommonLibraries.  A sample of 20 locals and parameters read:
+
+- 12 real;
+- 2 small (a debug overload's parameter, an empty uncalled function's);
+- 5 right as they were (three guards and holders, an overload's type, a `Load` contract);
+- 1 wrong (the counter read in a test).
+
+The rules above remove those 6.  All 11 private members read were real: a stub class whose functions nothing calls,
+five fields only ever assigned, an uncalled function.  After the rules: 5, 11 and 0 in HCP65-IDE; 56, 100 and 11 in
+CommonLibraries.
+
 UnusedPrivateMember and UnusedLocal are Warnings (UnusedLocal since 2026-12-07: I promoted it, question 8);
-UnusedParameter is Review.  A reader found one of the parameters
-to be a bug rather than a leftover: [`CTypeParser::Parse`] takes `cOpen`, `cSplit` and `cClose` and passes none of
-them on to the vector parsers.
+UnusedParameter is Review.  A reader found one of the parameters to be a bug rather than a leftover:
+[`CTypeParser::Parse`] took `cOpen`, `cSplit` and `cClose` and passed none of them on to the vector parsers.  It has
+passed them on since CommonLibraries commit 5fd35f1b7 (2026-12-07).
 
 ## UnusedFunction
 
@@ -501,17 +521,23 @@ the readers found, and measured again.  All five are Review.
 
 ConstantParameter: a parameter every call passes the same constant (a literal, `true`, [`NULL`], an enumerator, with
 or without its enum's name), or that every call leaves to its default.  The calls are read from the bodies
-([`CCPPIndexBodies`]), so only a function whose name no other symbol has is judged (a call written with the name is
-then its call), and every reference must be a call the bodies have.  The first run listed 282; samples read 3 and
-then 3 real of 20.  The rules: a library's public function isn't judged (HCP65-IDE and HCP65 call CommonLibraries'
-functions with other values: all 5 wrong in the first sample), only a program's or a static or private one; three
-calls at least; not when a function of the same file has a parameter of the name that varies (the instruction
-encoders' `eStack` and `bSigned`, a family), nor when its partner varies (`iLow` and `iHigh`, `Expected` and
-`Actual`); not when the function's files or its calls' have an `#if` ([`CAnalysis::HasConditional`]: a call may be
-compiled out; a static function's one varying call was); not a test's helper ([`CAnalysis::IsTestFile`]: tests are
-parameterised on purpose).  Left: 7 in HCP65-IDE, 1 in CommonLibraries; of those read, `AppendSignature`'s
-`bQualified`, `AppendBlockLines`' indent and `SceneViewPhrases`' separator are real, and [`FindIDEVisualColumn`]'s
-tab width is `IDE_TAB_WIDTH` at some calls and `4` at others (the macro is expanded before the check sees it).
+([`CCPPIndexBodies`]).  So only a function whose name no other symbol has is judged, as a call written with the name
+is then its call.  Every reference must be a call the bodies have.
+
+The first run listed 282; samples read 3 and then 3 real of 20.  The rules:
+
+- a library's public function isn't judged, only a program's or a static or private one.  HCP65-IDE and HCP65 call
+  CommonLibraries' functions with other values: all 5 in the first sample were wrong;
+- it needs three calls at least;
+- not when a function of the same file has a parameter of the name that varies (the instruction encoders' `eStack`
+  and `bSigned`, a family), nor when its partner varies (`iLow` and `iHigh`, `Expected` and `Actual`);
+- not when the function's files or its calls' have an `#if` ([`CAnalysis::HasConditional`]).  A call may be compiled
+  out: a static function's one varying call was;
+- not a test's helper ([`CAnalysis::IsTestFile`]): tests are parameterised on purpose.
+
+Left: 7 in HCP65-IDE, 1 in CommonLibraries.  Of those read, `AppendSignature`'s `bQualified`, `AppendBlockLines`'
+indent and `SceneViewPhrases`' separator are real.  [`FindIDEVisualColumn`]'s tab width is `IDE_TAB_WIDTH` at some
+calls and `4` at others: the macro is expanded before the check sees it.
 
 ConstantResult: a function that does some work and returns success on every path (`true` or [`TRITRUE`]), so its
 callers' tests of it are dead.  The first run listed 170; of 20 read, 2 real.  The rules: not a callback (its
@@ -679,69 +705,110 @@ HCP65-IDE; 2 in CommonLibraries, both real: [`CNativeSoundMixer`]'s dropped fram
 ## LongParameterList
 
 AnalysisPlan.txt S3 K4 (Fowler's Long Parameter List): a function of eight parameters or more
-([`LONG_PARAMETER_LIST_MINIMUM`]), counted from its key, at its first declaration; the message counts its bools when
-there are two or more.  S6's rules: a virtual family is reported once, at its base ([`CLongParameterList::IsOverride`]:
-a member whose class another member of its family has among its derived classes is left out); a function whose
-parameters are all of one type, each name ending in a digit, is one value written out (a matrix's `f11` to `f33`, a
-determinant's `a1` to `c3`) and is left out.  S6's ranking (Init functions that only copy their parameters lower; two
-or more bools or out parameters, or ten or more, higher) isn't built: findings have no rank, so the bools are named
-in the message instead.  Measured 2026-12-07 (Release): 23 in HCP65-IDE, 136 in CommonLibraries (35 in tests).  Of
-20 read, 11 real (parameters a struct already holds, [`SIRInstruction`] and [`STextParserConfig`]; the float printer's
-format constants in three functions; three bools steering one function), 6 small, 3 right as they are (an `Init`
-taking one value per field, a table row's helper, an inline kernel), none wrong: 85%, 55% strict.  Review.
+([`LONG_PARAMETER_LIST_MINIMUM`]), counted from its key, reported at its first declaration (or its definition if it
+has none).  The message counts its bools when there are two or more.  S6's rules:
+
+- a virtual family is reported once, at its base ([`CLongParameterList::IsOverride`]).  A member is left out when
+  another member of its family has a class among whose derived classes is the member's class;
+- a function whose parameters are all of one type, each name ending in a digit, is one value written out (a
+  matrix's `f11` to `f33`, a determinant's `a1` to `c3`), and is left out.
+
+S6's ranking isn't built: Init functions that only copy their parameters lower; two or more bools or out
+parameters, or ten or more, higher.  Findings have no rank, so the message names the bools instead.
+
+Measured 2026-12-07 (Release): 23 in HCP65-IDE, 136 in CommonLibraries (35 in tests).  Of 20 read, none was wrong:
+
+- 11 real: parameters a struct already holds ([`SIRInstruction`] and [`STextParserConfig`]); the float printer's
+  format constants in three functions; three bools steering one function;
+- 6 small;
+- 3 right as they are: an `Init` taking one value per field, a table row's helper, an inline kernel.
+
+That is 85%, 55% strict.  Review.
 
 ## HiddenArgumentMember
 
-AnalysisPlan.txt S3 K3 (Fowler's Temporary Field, as a hidden argument): within one block of a body, a member saved to a local, set and put back
-after a call ([`CHiddenArgumentMember::IsSaved`], [`CHiddenArgumentMember::IsRestored`]), or set to `true`, 1 or 0
-and reset to the opposite after a call with no other write between ([`CHiddenArgumentMember::IsSet`]).  Only the
-body's own class's members ([`CHiddenArgumentMember::FindField`]): another object's, set round a call, is a test's
-setup.  Left out: a member every read of which is in an `if`'s condition, a guard against re-entrancy or an update's
-events ([`CHiddenArgumentMember::IsGuard`]; a mention in `Class()` isn't a read); one no other function reads (dead),
-or more than [`HIDDEN_ARGUMENT_MOST_READERS`] do (the class's state, [`CHiddenArgumentMember::IsFewReaders`]); one
-set so in [`HIDDEN_ARGUMENT_CONTEXT_FUNCTIONS`] functions of its class or more (a parser's scope, its context); and a
-function saving [`HIDDEN_ARGUMENT_SNAPSHOT_MEMBERS`] members or more (a snapshot round a nested parse).  One finding
-per function, at its first member's statement ([`CHiddenArgumentMember::Report`], after every body is read, as the
-context rule counts across them).  Measured 2026-12-07 (Release): before the last four rules 37 in HCP65-IDE and 82
-in CommonLibraries, of 20 read none real; after, 4 and 9.  Of those 13, 6 real (one or two readers a call or two
-down: the parser's `mbMemberName` and `mbLambdaDeclarator`, [`CVcxProject`]'s reading file and folder,
-DuplicatedCode's `mbLiteralsFree`), 7 right as they are (a visitor's context, whose callbacks' signature is fixed;
-a modal flag another class reads through a getter; a value reset round a nested call): 46%.  Review.
+AnalysisPlan.txt S3 K3 (Fowler's Temporary Field, as a hidden argument).  Within one block of a body, it finds a
+member that is either:
+
+- saved to a local, set, and put back after a call ([`CHiddenArgumentMember::IsSaved`],
+  [`CHiddenArgumentMember::IsRestored`]);
+- or set to `true`, 1 or 0, and reset to the opposite after a call, with no other write between
+  ([`CHiddenArgumentMember::IsSet`]).
+
+Only the body's own class's members count ([`CHiddenArgumentMember::FindField`]): another object's member, set round
+a call, is a test's setup.  Left out:
+
+- a member every read of which is in an `if`'s condition: a guard against re-entrancy or an update's events
+  ([`CHiddenArgumentMember::IsGuard`]; a mention in `Class()` isn't a read);
+- one no other function reads (it is dead), or more than [`HIDDEN_ARGUMENT_MOST_READERS`] do (it is the class's
+  state, [`CHiddenArgumentMember::IsFewReaders`]);
+- one set so in [`HIDDEN_ARGUMENT_CONTEXT_FUNCTIONS`] functions of its class or more (a parser's scope, its context);
+- a function setting [`HIDDEN_ARGUMENT_SNAPSHOT_MEMBERS`] members or more so (a snapshot round a nested parse).
+
+There is one finding per function, at its first member's statement.  [`CHiddenArgumentMember::Report`] makes them
+after every body is read, as the context rule counts across them.
+
+Measured 2026-12-07 (Release): before the last four rules, 37 in HCP65-IDE and 82 in CommonLibraries, and of 20 read
+none was real; after, 4 and 9.  Of those 13, 46% were real:
+
+- 6 real, with one or two readers a call or two down: the parser's `mbMemberName` and `mbLambdaDeclarator`,
+  [`CVcxProject`]'s reading file and folder, DuplicatedCode's `mbLiteralsFree`;
+- 7 right as they are: a visitor's context, whose callbacks' signature is fixed; a modal flag another class reads
+  through a getter; a value reset round a nested call.
+
+Review.
 
 ## DataClump
 
-AnalysisPlan.txt S3 K4 (a data clump): the parameters of every function's definition, as "type name", each three
-of a function's ([`CDataClump::AddFunction`]) gathering the functions passed it, by identity
-([`CDataClump::GetIdentity`]: a virtual's name, so its overrides count once; another's scope and name, so its
-overloads do), each slot keeping the function that has the three, not its identity's first overload.  Threes passed
-to [`DATA_CLUMP_MINIMUM_FUNCTIONS`] or more join into a clump when passed to the same functions
-([`CDataClump::FindClumps`]); clumps are reported largest first, each only if three of its functions are in none
-reported already, so a function's parameters make one finding, not one for each three of them.  Left out: a buffer's
-plumbing (a name ending in Size, Length, Count, Stride, Data, Address, Buffer, Bytes: [`CDataClump::IsPlumbing`]);
-an output, a pointer or reference not to const named Dest, Out, Status or Result ([`CDataClump::IsOutput`]); three
-of one type named as a value's components, or one letter and a number (r, g, b; psA, psB, psC; x1, y2:
-[`CDataClump::IsComponents`]); a test's function; a clump whose functions' names begin with one word of four
-letters or more ([`CDataClump::IsOneName`]: each class's `Init` in a family, [`LoadBMP`] and [`LoadPNG`]); and fewer than
-[`DATA_CLUMP_HELPERS_PARAMETERS`] parameters between fewer than [`DATA_CLUMP_HELPERS_FUNCTIONS`] functions all of one
-class or one file ([`CDataClump::IsHelpers`]: a context handed down its own helpers).  Measured 2026-12-07 (Release):
-first 103 in HCP65-IDE and 497 in CommonLibraries; with S6's rules and the first three above, 46 and 188, a sample
-of 20 of which was 5 real, 2 small, 12 right as they are, 1 wrong (35%); with the helpers and tests rules, 28 and
-138, which leave out 8 of those 12 and keep the 5 real ones: [`SIDELocation`]'s file, line and column passed to 9
-of [`CIDECodeModel`]'s queries, the float printer's 12 format parameters, the undo log's step key.  Review.
+AnalysisPlan.txt S3 K4 (a data clump).  The check reads the parameters of every function's definition, as "type
+name".  Each three of a function's parameters ([`CDataClump::AddFunction`]) gathers the functions passed it, by
+identity ([`CDataClump::GetIdentity`]).  A virtual's identity is its name, so its overrides count once; another's is
+its scope and name, so its overloads do.  Each slot keeps the function that has the three, not its identity's first
+overload.
+
+Threes passed to [`DATA_CLUMP_MINIMUM_FUNCTIONS`] functions or more join into a clump when they are passed to the same
+functions ([`CDataClump::FindClumps`]).  Clumps are reported largest first, each only if three of its functions are
+in none reported already.  So a function's parameters make one finding, not one for each three of them.  Left out:
+
+- a buffer's plumbing: a name whose stem ends in Size, Length, Len, Count, Stride, Data, Address, Buffer or Bytes
+  ([`CDataClump::IsPlumbing`]);
+- an output: a pointer or reference not to const, whose name's stem starts Dest, Out, Status or Result
+  ([`CDataClump::IsOutput`]);
+- three of one type named as a value's components, or by one letter and a number (r, g, b; psA, psB, psC; x1, y2:
+  [`CDataClump::IsComponents`]);
+- a test's function (its name starts `Test` or `Assert`);
+- a clump whose functions all have one name, or whose names begin with one word of four letters or more
+  ([`CDataClump::IsOneName`]: each class's `Init` in a family, [`LoadBMP`] and [`LoadPNG`]);
+- fewer than [`DATA_CLUMP_HELPERS_PARAMETERS`] parameters between fewer than [`DATA_CLUMP_HELPERS_FUNCTIONS`]
+  functions, all of one class or one file ([`CDataClump::IsHelpers`]: a context handed down its own helpers).
+
+Measured 2026-12-07 (Release): first 103 in HCP65-IDE and 497 in CommonLibraries.  With S6's rules and the first
+three above, 46 and 188.  A sample of 20 of those was 5 real, 2 small, 12 right as they are and 1 wrong (35%).  With
+the helpers and tests rules, 28 and 138: they leave out 8 of those 12 and keep the 5 real ones.  They include
+[`SIDELocation`]'s file, line and column passed to 9 of [`CIDECodeModel`]'s queries, the float printer's 12 format
+parameters, and the undo log's step key.  Review.
 
 ## StringDispatch
 
-AnalysisPlan.txt S2 (a table written as code): an if-else chain is one statement of its block, so each statement
+AnalysisPlan.txt S2 (a table written as code).  An if-else chain is one statement of its block, so each statement
 starting `if` is read rung by rung ([`CStringDispatch::InspectStatement`]).  A rung's condition compares a subject
 with one string literal ([`CStringDispatch::MatchCompare`]: `StringCompare(s, "x") == 0`, `!strcmp(s, "x")`, the
-literal first, `s.Equals("x")`); its branch, braced or not, is one statement, `return constant;` or `target =
-constant;` ([`CStringDispatch::MatchConstantStatement`]), a constant being a literal, a negative number or a name
-not a local's ([`CStringDispatch::IsConstant`]).  Every rung, and the last `else` if there is one, must have the same
-subject and target; [`STRING_DISPATCH_MINIMUM_RUNGS`] rungs or more are reported, at the first `if`.  S6's rules:
-separate ifs aren't joined, a branch doing more or setting another target ends it, and a subject naming an argument
-(`szArg`, `argv[i]`) is a command line's, left out.  Measured 2026-12-07 (Release): 1 in HCP65-IDE, 2 in
-CommonLibraries, all real ([`CVcxItem::TypeOf`]'s item kinds, the character encodings' names, the Gerber layer
-functions).  The prototype's other ladders set different targets in different branches.  Review.
+literal first, `s.Equals("x")`).  Its branch, braced or not, is one statement, `return constant;` or `target =
+constant;` ([`CStringDispatch::MatchConstantStatement`]).  A constant is a literal, a negative number or a name not
+a local's ([`CStringDispatch::IsConstant`]).
+
+Every rung, and the last `else` if there is one, must have the same subject and target.  A chain of
+[`STRING_DISPATCH_MINIMUM_RUNGS`] rungs or more is reported, at the first `if`.  S6's rules:
+
+- separate ifs aren't joined;
+- a rung whose branch does more or sets another target, or that compares another subject, makes the whole chain
+  not a ladder, and it isn't reported;
+- a subject naming an argument (`szArg`, `argv[i]`: its text has `arg` in it, in any case) is a command line's, and
+  is left out.
+
+Measured 2026-12-07 (Release): 1 in HCP65-IDE, 2 in CommonLibraries, all real ([`CVcxItem::TypeOf`]'s item kinds,
+the character encodings' names, the Gerber layer functions).  The prototype's other ladders set different targets
+in different branches.  Review.
 
 ## NearDuplicate
 
@@ -776,16 +843,24 @@ case each.
 
 Measured 2026-12-08 (Release, hcp65index on HCP65IDE.sln and CommonLibraries' test solutions, which hold some of
 HCP65-IDE's and HCP65's libraries too): 375 and 5,066 at first, 3,254 of those in tests.  Tests left out: 236 and
-1,982.  Two samples of 20 read (TP a merge worth making; weak real but small; idiom right as it is; tool wrong): 4,
-8, 8, 0 in HCP65-IDE and 4, 11, 5, 0 in CommonLibraries.  The readers agreed what separates them: where what differs
-is only which function is called or which field is set (the Codabase's session wrappers, Kill's and Class()'s lists,
-the script steps, the scene writer's chunks), a merge needs a callback and isn't worth it; the real ones differ in
-literals, arguments or a few statements.  Families left out (step 3): 172 and 1,091, and the samples' 24 left are 6
-real and 16 small (92%, 25% strictly).  What it found includes [`CIDEConvertEnum::Refuse`] building again the
-refusal text [`KeepIDERefusal`] builds, a file name's characters checked in a copy of the IDE's file-name loop (both call BaseLib's [`FindPathFileName`] now),
-InputLib's chord criteria printed by two copies of one switch, and the assembler's number attribute reading written
-again from [`CMarkupTag::GetInt64Attribute`].  Its time is lost in the indexing's: hcp65index over CommonLibraries'
-solutions takes 67 s with it alone, as with DuplicatedCode alone.  Review.
+1,982.  Two samples of 20 were read, each finding judged TP (a merge worth making), weak (real but small), idiom
+(right as it is) or tool (wrong): 4, 8, 8, 0 in HCP65-IDE and 4, 11, 5, 0 in CommonLibraries.
+
+The readers agreed what separates them.  Where what differs is only which function is called or which field is set
+(the Codabase's session wrappers, Kill's and Class()'s lists, the script steps, the scene writer's chunks), a merge
+needs a callback and isn't worth it.  The real ones differ in literals, arguments or a few statements.  Families left
+out (step 3): 172 and 1,091, and the samples' 24 left are 6 real and 16 small (92%, 25% strictly).
+
+What it found includes:
+
+- [`CIDEConvertEnum::Refuse`] building again the refusal text [`KeepIDERefusal`] builds;
+- a file name's characters checked in a copy of the IDE's file-name loop (both call BaseLib's [`FindPathFileName`]
+  now);
+- InputLib's chord criteria printed by two copies of one switch;
+- the assembler's number attribute reading written again from [`CMarkupTag::GetInt64Attribute`].
+
+Its time is lost in the indexing's: hcp65index over CommonLibraries' solutions takes 67 s with it alone, as with
+DuplicatedCode alone.  Review.
 
 Step 4's rules measured 2026-12-17 (HCP65IDE.sln and HCP65Emulator.sln with `-root` above the checkouts): they take
 out 5 pairs, 10 findings. Four are false: the clock's [`HCP65ClockIsTimeRegister`] and the assembler's
@@ -824,19 +899,28 @@ helper for the same job). Review.
 ## RepeatedExpression
 
 The plan's fragment below DuplicatedCode's six statements, scored by size times places (the cheap form of idiom
-mining). [`CRepeatedExpression`] takes each body's statements with none inside them, and each two of them one after
-the other in a block, of [`REPEATED_EXPRESSION_MINIMUM_TOKENS`] tokens or more, leaving out tests' and
-DuplicatedCode's boilerplate ([`CRepeatedExpression::AddFragments`]), and a statement that is one call whose
-arguments are all variables ([`CRepeatedExpression::IsCallOfVariables`]: a name the house gives a variable, lower case
-first, or `this`, with `&`, `*`, members and empty calls; ruled 2026-12-17, step 13f's f1): written again it is the
-call itself, nothing to write once, where a literal or a constant passed again is a value. Each is hashed with its locals named by the
-order they are first used ([`CRepeatedExpression::Normalise`]: a = b + a is c = d + c, not c = c + d), literals as
-they are; the same hash and tokens make a group, a place overlapping another of its group (two pairs of three
-statements alike) not counted ([`CRepeatedExpression::AddGroup`]). The groups are reported most tokens times places
-first ([`CRepeatedExpression::ReportGroups`]): a place in or beside one already reported is left out, so a copied
-block is reported once, through its largest repeated part; what is left is reported when it is still
-[`REPEATED_EXPRESSION_MINIMUM_PLACES`] places in two bodies or more and no more than
-[`REPEATED_EXPRESSION_MOST_PLACES`]. One finding a group, at its first place in file and line order.
+mining).  [`CRepeatedExpression`] takes each body's statements with none inside them, and each two of them one after
+the other in a block, of [`REPEATED_EXPRESSION_MINIMUM_TOKENS`] tokens or more
+([`CRepeatedExpression::AddFragments`]).  It leaves out:
+
+- tests' bodies;
+- the boilerplate DuplicatedCode leaves out whatever the literals: a declaration that sets nothing, or a call with
+  no arguments of a local's function;
+- a statement on its own that is one call whose arguments are all variables
+  ([`CRepeatedExpression::IsCallOfVariables`]; ruled 2026-12-17, step 13f's f1).  A variable is a name the house
+  gives a variable, lower case first, or `this`, with `&`, `*`, members and empty calls.  Written again, such a
+  statement is the call itself, with nothing to write once, where a literal or a constant passed again is a value.
+
+Each fragment is hashed with its locals named by the order they are first used ([`CRepeatedExpression::Normalise`]:
+a = b + a is c = d + c, not c = c + d), and its literals as they are.  The same hash and tokens make a group.  A
+place overlapping another of its group (two pairs of three statements alike) isn't counted
+([`CRepeatedExpression::AddGroup`]).
+
+The groups are reported most tokens times places first ([`CRepeatedExpression::ReportGroups`]).  A place in or
+beside one already reported is left out, so a copied block is reported once, through its largest repeated part.
+What is left is reported when it is still [`REPEATED_EXPRESSION_MINIMUM_PLACES`] places in two bodies or more, and
+no more than [`REPEATED_EXPRESSION_MOST_PLACES`].  There is one finding a group, at its first place in file and line
+order.
 
 Measured 2026-12-08 (Release, as NearDuplicate): 332 and 745 groups at first. Two samples of 20 read: 8, 6, 3, 3
 (TP, weak, idiom, tool) in HCP65-IDE; 7, 4, 9, 0 in CommonLibraries. The tool errors were overlapping places in one
@@ -851,28 +935,41 @@ Codabase's reads written again beside [`CCodabase::StoredGetIndex`], and a resul
 ## RepeatedPattern
 
 R3 of the plan: the same calls in the same order in several functions, a helper not written (Engler's deviant
-behaviour the other way round: what is common is the finding). [`CRepeatedPattern`] lists each body's calls in order,
-a name followed by its (, not a keyword, a `__builtin` nor a name ending ToString (a value written into a message:
-messages are written alike everywhere), with the innermost statement holding each, leaving out tests'
-([`CRepeatedPattern::AddCalls`]). Each [`REPEATED_PATTERN_CALLS`] calls one after another make a place
-([`CRepeatedPattern::AddPlaces`]) when [`REPEATED_PATTERN_MINIMUM_RARE`] of them or more aren't common (a function
-called in more than [`REPEATED_PATTERN_COMMON_PERMILLE`] thousandths of the bodies, and more than
-[`REPEATED_PATTERN_COMMON_MINIMUM`]: Init, Append, Kill), they call [`REPEATED_PATTERN_MINIMUM_NAMES`] different
-functions or more, and they are in one block, no further apart than [`REPEATED_PATTERN_MOST_STATEMENTS`] statements
-([`CRepeatedPattern::AreClose`]). Places calling the same names make a pattern; one in
-[`REPEATED_PATTERN_MINIMUM_BODIES`] bodies or more is reported, most bodies first, one place a body and none
-overlapping a place already reported ([`CRepeatedPattern::FindPatterns`]). One finding a pattern, at its first place.
+behaviour the other way round: what is common is the finding).  [`CRepeatedPattern`] lists each body's calls in
+order, with the innermost statement holding each, leaving out tests' bodies ([`CRepeatedPattern::AddCalls`]).  A
+call is a name followed by its `(`, but not:
 
-Measured 2026-12-08 (Release, as NearDuplicate): 63 and 192 at first. A sample of 20 read: 4, 5, 10, 1 (TP, weak,
-idiom, tool); the idioms were one function called four times and the compiler's builtins. With three names or more
-and no builtins, 49 and 138; a second sample of 20: 6, 4, 9, 1; the idioms an error logged with its ToString calls,
-a loop's NumElements and Get, and a call in another's arguments read as the step after it; and the tool error a
-fourth call far from the other three. With ToString calls left out and the calls in one block, 34 and 85, and of
-that sample 11 left: 5 real, 2 small, 3 idiom, 1 wrong (64%, 45% strictly). What it found includes the test of
-whether the active tab's editor has the focus written out in [`CIDEBreakpoints::FindCaretBreakpoint`] and four
-other functions, a directory entry written back to its sector in both [`CFatFile::FlushCacheUpdateAccess`] and
-[`CFatVolume::UpdateDirectoryEntry`], and [`CNumber::One`]'s single-digit setters written again for each digit.
-Review.
+- a keyword;
+- a `__builtin`;
+- a name ending ToString: it writes a value into a message, and messages are written alike everywhere.
+
+Each [`REPEATED_PATTERN_CALLS`] calls one after another make a place ([`CRepeatedPattern::AddPlaces`]) when:
+
+- [`REPEATED_PATTERN_MINIMUM_RARE`] of them or more aren't common.  A common function is one called in more than
+  [`REPEATED_PATTERN_COMMON_PERMILLE`] thousandths of the bodies, and in more than
+  [`REPEATED_PATTERN_COMMON_MINIMUM`]: Init, Append, Kill;
+- they call [`REPEATED_PATTERN_MINIMUM_NAMES`] different functions or more;
+- they are in one block, no further apart than [`REPEATED_PATTERN_MOST_STATEMENTS`] statements
+  ([`CRepeatedPattern::AreClose`]).
+
+Places calling the same names make a pattern.  A pattern in [`REPEATED_PATTERN_MINIMUM_BODIES`] bodies or more is
+reported, most bodies first, with one place a body and none overlapping a place already reported
+([`CRepeatedPattern::FindPatterns`]).  There is one finding a pattern, at its first place.
+
+Measured 2026-12-08 (Release, as NearDuplicate), each sample's findings counted as TP, weak, idiom and tool:
+
+- at first, 63 and 192.  A sample of 20 read: 4, 5, 10, 1.  The idioms were one function called four times and the
+  compiler's builtins;
+- with three names or more and no builtins, 49 and 138.  A second sample of 20: 6, 4, 9, 1.  The idioms were an
+  error logged with its ToString calls, a loop's NumElements and Get, and a call in another's arguments read as the
+  step after it.  The tool error was a fourth call far from the other three;
+- with ToString calls left out and the calls in one block, 34 and 85.  Of that sample 11 were left: 5 real, 2 small,
+  3 idiom, 1 wrong (64%, 45% strictly).
+
+What it found includes the test of whether the active tab's editor has the focus, written out in
+[`CIDEBreakpoints::FindCaretBreakpoint`] and four other functions.  It found a directory entry written back to its
+sector in both [`CFatFile::FlushCacheUpdateAccess`] and [`CFatVolume::UpdateDirectoryEntry`], and
+[`CNumber::One`]'s single-digit setters written again for each digit.  Review.
 
 ## HandLoop
 
@@ -898,18 +995,22 @@ includes the IDE's own [`SkipIDEBlanksBack`], SkipBlanksBack written again. Revi
 ## WordInList
 
 CommonLibraries' `ExistingFacilitiesPlan.txt` step 4a's first finding, the survey's b1: a loop looking for a text in
-a fixed list of texts, the commonest shape the survey found written again (39 in the IDE and the compiler). Its
-variants (a list ended by a NULL or counted, the index declared in the loop or not, compares written three ways, a
-return or a break, braces or none, a row's field) are too many for [`CHandLoop`]'s table, so [`CWordInList`] reads
-the loop's structure instead. Each body's for statements of 80 tokens or fewer are gathered by
-[`CStatementTokens::Gather`] with their grouping parentheses and braces left out, then [`CWordInList::MatchLoop`]
-wants `for ( i = ... ; ... ; i ++ )` (or `++ i`, or `int i =`), then one `if`, its condition a compare and nothing
-after its leaving. [`CWordInList::MatchCompare`] takes `compare ( a , b ) == 0`, `0 == compare ( a , b )` and `!
-compare ( a , b )`, the compare `StringCompare` or `strcmp`, or one ignoring letters' case; one side must be the list's
-text at the index ([`CWordInList::IsIndexed`]: `list [ i ]`, or `rows [ i ] . name` for a table) and the other must not
-use the index (two lists compared side by side aren't a look-up). Not tests', nor the helpers' own bodies. The finding
-names the helper: [`FindStringInListIgnoreCase`] for a compare ignoring case, [`FindStringInTable`] for a row's field,
-else [`FindStringInList`].
+a fixed list of texts.  It is the commonest shape the survey found written again (39 in the IDE and the compiler).
+Its variants are too many for [`CHandLoop`]'s table: a list ended by a NULL or counted, the index declared in the
+loop or not, compares written three ways, a return or a break, braces or none, a row's field.  So [`CWordInList`]
+reads the loop's structure instead.
+
+[`CStatementTokens::Gather`] gathers each body's for statements of 80 tokens or fewer, with their grouping
+parentheses and braces left out.  [`CWordInList::MatchLoop`] then wants `for ( i = ... ; ... ; i ++ )` (or `++ i`,
+or `int i =`), then one `if`, its condition a compare, and nothing after the `return` or `break` that leaves.
+
+[`CWordInList::MatchCompare`] takes `compare ( a , b ) == 0`, `0 == compare ( a , b )` and `! compare ( a , b )`.
+The compare is `StringCompare` or `strcmp`, or one ignoring letters' case.  One side must be the list's text at the
+index ([`CWordInList::IsIndexed`]: `list [ i ]`, or `rows [ i ] . name` for a table).  The other must not use the
+index: two lists compared side by side aren't a look-up.
+
+Tests' bodies and the helpers' own aren't read.  The finding names the helper: [`FindStringInListIgnoreCase`] for a
+compare ignoring case, [`FindStringInTable`] for a row's field, else [`FindStringInList`].
 
 The tokens can't say a row's field is a pointer: VulkanLib's HasVulkanValidation compares a layer's name, an array in
 Vulkan's struct, which [`FindStringInTable`] can't read, and is kept out with `//noinspection WordInList`.
@@ -922,17 +1023,21 @@ Review.
 ## CharacterTest
 
 Step 4a's second finding, the survey's b2: a test for a name's character with its ranges written out, `(c >= 'a') &&
-(c <= 'z') || (c >= 'A') && (c <= 'Z') || (c == '_')`, the digits' range with them or not. The survey found it 24
-times, and two helpers both libraries could reach (IndexLib's IsSourceNameChar and the compiler's
-[`IsIdentifierCharacter`], which takes `$` too), so question 21 gave BaseLib [`IsAsciiNameStart`] and
-[`IsAsciiNameCharacter`] in [`BaseLib/StringHelper.h`], deleted the copies and changed the places to call them; the
-finding names them. [`CCharacterTest`] gathers each statement of [`CHARACTER_TEST_MOST_TOKENS`] tokens or fewer with
-its braces ([`CStatementTokens::Gather`]), finds `S >= 'a' && S <= 'z'`, walks back to where S starts (a stop token or
-an unmatched bracket, [`CCharacterTest::FindSubjectStart`]), then wants the same S tested for `'A'` to `'Z'` and for
-`'_'`, and for the digits' range if it is there ([`CCharacterTest::FindTerm`]). Each term must be joined to the others
-by `||` ([`CCharacterTest::IsJoined`]) and all of them be in one condition, no `{`, `}` or `;` between them
-([`CCharacterTest::IsOneCondition`]): two ifs testing the letters and the `_` apart aren't one test. Reported once, at
-the innermost statement holding it ([`CCharacterTest::AddFound`]). Not tests', nor the helpers' own bodies.
+(c <= 'z') || (c >= 'A') && (c <= 'Z') || (c == '_')`, the digits' range with them or not.  The survey found it 24
+times, and two helpers both libraries could reach: IndexLib's IsSourceNameChar and the compiler's
+[`IsIdentifierCharacter`], which takes `$` too.  So question 21 gave BaseLib [`IsAsciiNameStart`] and
+[`IsAsciiNameCharacter`] in [`BaseLib/StringHelper.h`], deleted the copies and changed the places to call them.  The
+finding names them.
+
+[`CCharacterTest`] gathers each statement of [`CHARACTER_TEST_MOST_TOKENS`] tokens or fewer, with its braces
+([`CStatementTokens::Gather`]).  It finds `S >= 'a' && S <= 'z'`, and walks back to where S starts: a stop token or
+an unmatched bracket ([`CCharacterTest::FindSubjectStart`]).  It then wants the same S tested for `'A'` to `'Z'` and
+for `'_'`, and for the digits' range if it is there ([`CCharacterTest::FindTerm`]).
+
+Each term must be joined to the others by `||` ([`CCharacterTest::IsJoined`]).  All of them must be in one
+condition, with no `{`, `}` or `;` between them ([`CCharacterTest::IsOneCondition`]): two ifs testing the letters
+and the `_` apart aren't one test.  A test is reported once, at the innermost statement holding it
+([`CCharacterTest::AddFound`]).  Tests' bodies and the helpers' own aren't read.
 
 A `(` after `return`, `case`, `else`, `do` or `throw` groups, as one after an operator does, so
 [`CStatementTokens::Gather`] leaves it out: before that a `return` of the test wasn't found.
@@ -976,15 +1081,21 @@ question 22. Review.
 ## ListByHand
 
 Step 4a's fifth finding, the survey's a1: a linked list walked by hand, a for or while loop stepping a pointer along a
-field of what it points at (`#!text p = p->psNext`), where a [`CArrayTemplatePtr`] does it if the list is only added
-to and a [`CLinkedListTemplate`] if elements leave its middle. [`CListByHand`] reads each body's raw tokens for
-`p = p -> f`, not itself after a `.` or `->` and not followed by `(`, `->`, `.` or `[` ([`CListByHand::InspectBody`]),
-inside a for or while statement ([`CListByHand::FindLoop`]). The field's name must say it is the next or previous
-element, Next or Prev in it ([`CListByHand::IsSiblingField`]): the first run found 18, 11 of them climbing a parent
-chain (mpcParent in 110 loops, mpcOuter, mpOwner, mpParentMenu) or stepping into an array, and a parent chain is a
-tree's, which no list replaces. Fields are told apart by name only (the body index interns a token by its text), so
-one finding covers every field of that name, at its first walk in the files' order ([`CListByHand::IsEarlier`]), with
-how many loops walk it. Not tests', nor BaseLib's own containers.
+field of what it points at (`#!text p = p->psNext`).  A [`CArrayTemplatePtr`] does it if the list is only added to,
+and a [`CLinkedListTemplate`] if elements leave its middle.
+
+[`CListByHand`] reads each body's raw tokens for `p = p -> f`, not itself after a `.` or `->` and not followed by
+`(`, `->`, `.` or `[` ([`CListByHand::InspectBody`]).  It must be inside a for or while statement, and is placed at
+the innermost one ([`CListByHand::FindLoop`]).  Tests' bodies aren't read, nor any in BaseLib, whose own containers
+are there.
+
+The field's name must say it is the next or previous element: Next or Prev in it, or starting `next` or `prev`
+([`CListByHand::IsSiblingField`]).  The first run found 18, 11 of them climbing a parent chain (mpcParent in 110
+loops, mpcOuter, mpOwner, mpParentMenu) or stepping into an array.  A parent chain is a tree's, which no list
+replaces.
+
+Fields are told apart by name only, as the body index interns a token by its text.  So one finding covers every
+field of that name, at its first walk in the files' order ([`CListByHand::IsEarlier`]), with how many loops walk it.
 
 Measured 2026-12-14 (Release x64, the two solutions), after the name rule: 7 found. Six are chains hanging off a map's
 entry, the next of the same key: the compiler's functions of one name, types of one kind and base, an enum's types, a
@@ -997,14 +1108,22 @@ out too. Review.
 
 Step 7's first check, clang-tidy's readability-inconsistent-declaration-parameter-name: a function's declaration
 naming its parameters otherwise than its definition does, one renamed and the other left (an agent's edit to one of
-them). [`CInconsistentDeclarationParameterName`] reads both parameter lists from the files, as the index keeps no
-names for a declaration's parameters ([`CInconsistentDeclarationParameterName::ReadParameterList`], from the ( after
-the name to its ), across lines, comments left out). Each parameter's name is its last word, if a word of a type
-comes before it, its default value and array bounds left out, or a function pointer's word after its (*
-([`CInconsistentDeclarationParameterName::ReadParameterName`]). The names are compared by position: a parameter
-one of them leaves unnamed, a list whose count differs and a macro's declaration aren't compared, nor names differing
-only in their prefix or case (iLen and uiLen, pcinterruptVector). One finding a declaration, at it, naming the names
-that differ and the definition's.
+them).  [`CInconsistentDeclarationParameterName`] reads both parameter lists from the files, as the index keeps no
+names for a declaration's parameters.  [`CInconsistentDeclarationParameterName::ReadParameterList`] reads from the
+`(` after the name to its `)`, across lines, with comments left out.
+
+[`CInconsistentDeclarationParameterName::ReadParameterName`] takes each parameter's name, without its default value
+and array bounds.  It is its last word, if a word of a type comes before it, or a function pointer's word after its
+`(*` or `(&`.
+
+The names are compared by position.  These aren't compared:
+
+- a parameter one of them leaves unnamed;
+- a list whose count differs;
+- a macro's declaration;
+- names differing only in their prefix or case (iLen and uiLen, pcinterruptVector).
+
+There is one finding a declaration, at it, naming the names that differ and the definition's.
 
 Measured 2026-12-08 (Release, as NearDuplicate): 1 and 331. Of 20 read, none misread: 3 real, where the header's name
 is wrong ([`CFileHeader::IsWriterVersion`]'s copied from IsEngineVersion beside it, [`CIndexTreeNode::SetDeletedNode`]'s
@@ -1069,13 +1188,13 @@ the index's mutex held, so they ask [`CWorkspaceIndex::FindNeedsHeld`].
 
 clang-tidy's misc-header-include-cycle. [`CHeaderIncludeCycle`] takes each analysed header of the projects' (whether a
 unit #includes it or not) and looks for its shortest way round back to itself through the graph
-([`CHeaderIncludeCycle::FindCycle`], breadth first; a <> #include isn't followed). A cycle is reported once, at the
-#include of the header that found it that goes on round it ([`CHeaderIncludeCycle::Report`]); a header that #includes
-itself has a message of its own.
+([`CHeaderIncludeCycle::FindCycle`], breadth first; a <> #include isn't followed). A cycle is reported once, at
+the #include of the header that found it that goes on round it ([`CHeaderIncludeCycle::Report`]); a header
+that #includes itself has a message of its own.
 
 Measured 2026-12-08 (Release): none in HCP65-IDE; 3 in CommonLibraries, all real and all a header that #includes
-itself ([`BaseLib/IntAndPointer.h`], `InputLib/InputCategory.h`, `JavaParserLib/JavaSyntaxMemory.h`). No two headers
-#include each other. Review.
+itself ([`BaseLib/IntAndPointer.h`], `InputLib/InputCategory.h`, `JavaParserLib/JavaSyntaxMemory.h`). No two
+headers #include each other. Review.
 
 ## LayerViolation
 
@@ -1083,10 +1202,10 @@ The plan's rule, an #include of a project the including project doesn't referenc
 `.vcxproj` references another (only the programs' do), so every #include between libraries would break it. Question 24
 (2026-12-08) settled on the layers the #includes themselves make. [`CLayerViolation::FindEdges`] reads every project
 file's #includes and keeps, for each project that #includes another's file ([`CWorkspaceIndex::FindProjectOfFile`]),
-one edge with its first #include and how many there are; <> #includes and files of no project aren't edges. Then, while
-any edge is in a cycle (its far project reaches its near one, [`CLayerViolation::FindPath`]), the one with the fewest
-#includes is reported, with the way back round, and taken out: the fewest #includes to move to give the projects an
-order.
+one edge with its first #include and how many there are; <> #includes and files of no project aren't edges. Then,
+while any edge is in a cycle (its far project reaches its near one, [`CLayerViolation::FindPath`]), the one with the
+fewest #includes is reported, with the way back round, and taken out: the fewest #includes to move to give the
+projects an order.
 
 Measured 2026-12-08 (Release): none in HCP65-IDE or CommonLibraries, whose libraries are layered (BaseLib, then
 StandardLib and ThreadLib, then the rest; a grep of their #includes agrees). It stays to catch a cycle as it is
@@ -1094,19 +1213,26 @@ written. Review.
 
 ## IncludeHygiene
 
-clang-tidy's misc-include-cleaner and misc-definitions-in-headers. [`CIncludeHygiene`] asks for every file's needs once
-([`CWorkspaceIndex::FindNeedsHeld`]: each thing a file names and the file that declares it) and, for each analysed
-file of the projects', credits each need to the #include that brings it first ([`CIncludeGraph::FindProvider`]), or,
-for a thing of no project's (the compiler's headers), to each #include that reaches a <> one
-([`CIncludeGraph::ReachesOpaque`]). An #include with no credit, whose header has no macro the file uses
-([`CIncludeGraph::FindUsedMacro`]), is reported ([`CIncludeHygiene::InspectIncludes`]): these are Optimise #includes'
-parts, so the command and the check agree. Not a <> one; one inside an #if; one that finds nothing; a source file's of
-its own header; any in a header that is only #includes and its guard ([`CIncludeHygiene::IsUmbrellaHeader`]: it
-gathers others for its #includers) or that its solution's settings name an exported header; nor any in the solution's
-test data ([`CWorkspaceIndex::IsExported`], [`CWorkspaceIndex::IsTestData`]; IncludesPlan.txt B3, B4). A name a
-macro's body gives its expansions is a need of the macro's file (C2), and one the file only writes (a macro never
-expanded, code an #if leaves out) keeps the #include that brings it, as in Optimise #includes. An #include in a header that its #includers needed is still reported:
-Optimise #includes removes it and gives them their own.
+clang-tidy's misc-include-cleaner and misc-definitions-in-headers.  [`CIncludeHygiene`] asks for every file's needs
+once ([`CWorkspaceIndex::FindNeedsHeld`]): each thing a file names, and the file that declares it.  For each analysed
+file of the projects', it credits each need to the #include that brings it first ([`CIncludeGraph::FindProvider`]).
+A thing of no project's (the compiler's headers) is credited to each #include that reaches a <> one
+([`CIncludeGraph::ReachesOpaque`]).
+
+[`CIncludeHygiene::InspectIncludes`] reports an #include with no credit, whose header has no macro the file uses
+([`CIncludeGraph::FindUsedMacro`]), nor a macro used in the body of one the file uses.  These are the parts of
+Optimise #includes, so the command and the check agree.  It doesn't report:
+
+- a <> #include, one inside an #if, or one that finds nothing;
+- code #included as text (inside braces, or an .inl);
+- a source file's #include of its own header;
+- any in a header that is only #includes and its guard ([`CIncludeHygiene::IsUmbrellaHeader`]: it gathers others
+  for its #includers), or that its solution's settings name an exported header ([`CWorkspaceIndex::IsExported`]);
+- any in the solution's test data ([`CWorkspaceIndex::IsTestData`]; IncludesPlan.txt B3, B4).
+
+A name a macro's body gives its expansions is a need of the macro's file (C2).  A name the file only writes (a macro
+never expanded, code an #if leaves out) keeps the #include that brings it, as in Optimise #includes.  An #include in
+a header that its #includers needed is still reported: Optimise #includes removes it and gives them their own.
 
 The command and the check part ways at the command's last step: it compiles the file, and the units that include
 it, without the #include, and puts back one that was needed after all.  The check makes no such trial (a compile
@@ -1135,31 +1261,48 @@ umbrella header's, since left out. Review.
 
 The thread checks of CommonLibraries' [`StandardLib/ThreadSafetyPlan.txt`] step 26 (the IDE's F1, a job waiting for
 its own thread, and F6, a field filled on the window's thread and read on the edits thread).  All three take each
-function's threads from [`CThreadModel`], built from the [`BaseLib/ThreadRole.h`] marks the index keeps
-([`SCPPIndexThreadMark`]): the threads are the [`THREAD_ROLE`] objects' names and Window.  A function given to a
-marked object's Run or Start (on [`CJobs`] or a class derived from it, or [`CNativeThread`]), or to a
-[`THREAD_RUNS`] function, starts on its thread; Wait and Join, and a [`THREAD_WAITS`] function, wait for it
-([`CThreadModel::ReadCall`]).  A pool passed on through a `CJobs*` parameter or assigned to a field is followed
-([`CThreadModel::Flow`]).  The threads spread from the starts along the index's calls, not into other starts, and a
-function no start reaches is the window's, with what it calls ([`CThreadModel::Infer`]).  A virtual's call goes to its
-overrides in derived classes, unless there are more than [`THREAD_MODEL_MAX_OVERRIDES`] ([`CBaseObject`]'s Free has
-hundreds).  A call in a template's body that calls another function at the same place depends on the template's
-parameters (the index joins the instantiations: [`OMalloc`]'s Init called every class's) and isn't read
-([`CThreadModel::IsDependentCall`]).  A test's functions, and those only tests call, aren't the window's: a test is its
-own program ([`CThreadModel::FindTestOnly`]).
+function's threads from [`CThreadModel`].  It is built from the [`BaseLib/ThreadRole.h`] marks the index keeps
+([`SCPPIndexThreadMark`]): the threads are the [`THREAD_ROLE`] objects' names and Window.
 
-[`CThreadRoleInspection`] reports, for each start, the shortest path from it to a wait for its own thread
-([`CThreadModel::FindPath`]), once, at the first call leaving the thread's own code; a mark in a body or before no
-declaration; and a [`THREAD_ON`] function running on a thread it leaves out, with the path.  [`CSharedPool`] reports a
-pool waited for from two threads, each wait waiting for the other's jobs too, at its [`THREAD_ROLE`] declaration with
-a path to a wait from each.  [`CLockConsistency`] follows each function's references in order: a lock field's Lock
-or LockShared holds it, its Unlock lets it go, unless another Unlock of it comes before the next Lock (one leaving
-early in a branch).  A field read or written (assigned, or the object of a `.` call not named as a getter's) on two
-threads, written on at least one, with no lock held at both, is reported at its declaration, naming both places
-(RacerD's rule); only for a class that has a lock field, or a base with one, or whose field is used under a lock
-(RacerD's too: my decision, 2026-12-08).  A field used on one thread is reported if it is under a lock in three places
-or more and without it in a third as many or fewer (Engler's N of M).  Init, Kill, constructors and destructors are
-left out.
+[`CThreadModel::ReadCall`] reads each call:
+
+- a function given to a marked object's Run or Start (on [`CJobs`] or a class derived from it, or [`CNativeThread`]),
+  or to a [`THREAD_RUNS`] function, starts on its thread;
+- Wait and Join, and a [`THREAD_WAITS`] function, wait for it;
+- a virtual's call goes to its overrides in derived classes, unless there are more than
+  [`THREAD_MODEL_MAX_OVERRIDES`] ([`CBaseObject`]'s Free has hundreds);
+- a call in a template's body that calls another function at the same place depends on the template's parameters,
+  and isn't read ([`CThreadModel::IsDependentCall`]).  The index joins the instantiations: [`OMalloc`]'s Init
+  called every class's.
+
+A pool passed on through a `CJobs*` parameter or assigned to a field is followed ([`CThreadModel::Flow`]).  The
+threads spread from the starts along the index's calls, not into other starts ([`CThreadModel::Infer`]).  A function
+no start reaches is the window's, and so is what it calls.  A test's functions, and those only tests call, aren't
+the window's: a test is its own program ([`CThreadModel::FindTestOnly`]).
+
+[`CThreadRoleInspection`] reports:
+
+- for each start, the shortest path from it to a wait for its own thread ([`CThreadModel::FindPath`]), once.  It is
+  reported at the first call leaving the thread's own code, or at the wait if the path never leaves it;
+- a mark in a body, or before no declaration;
+- a [`THREAD_ON`] function running on a thread its mark leaves out, with the path.
+
+[`CSharedPool`] reports a pool waited for from two threads, each wait waiting for the other's jobs too.  It is
+reported at the pool's [`THREAD_ROLE`] declaration, with a path to a wait from each.
+
+[`CLockConsistency`] follows each function's references in order.  A lock field's Lock or LockShared holds it, and
+its Unlock lets it go, unless another Unlock of it comes before the next Lock (one leaving early in a branch).  It
+reports:
+
+- a field used on two threads, written on at least one, with no lock held at both (RacerD's rule).  Written is
+  assigned, or the object of a `.` call not named as a getter's.  It is reported at the field's declaration, naming
+  both places.  This is only for a field of a class that has a lock field, or a base with one, or whose field is
+  used under a lock (RacerD's too: my decision, 2026-12-08);
+- a field used on one thread, if it is under a lock in three places or more and without it in a third as many or
+  fewer (Engler's N of M).
+
+A use in Init, Kill, a constructor or a destructor doesn't count, nor a use of a lock, a thread object or a pointer
+to a pool.
 
 Order (the plan's step 27): [`CThreadModel::Order`] works out, at each place in a function and for each thread it
 runs on, the threads that are quiet there, not started or waited for and not given work since.  A function's starts,
@@ -1179,28 +1322,43 @@ for the only thread the function runs on is ThreadRole's.  A condition variable'
 wait for a thread.
 
 Measured 2026-12-08 (Release): ThreadRole and SharedPool find nothing at HEAD in the IDE, the emulator, Sculpt or
-LogiCim; daddfae~1 reports F1, CIDEExpressionTyper::Job waiting for Edits through SetHeaderText and
-WaitForEditedFiles.  LockConsistency found 290 in the IDE and 199 in the emulator at first: the template calls left
-63 and 81 (the dialogs had been put on Edits through [`OMalloc`]); the classes without a lock 6 and 24; the early Unlock
-21; a call through a pointer not being a write 19; and the tests 15.  987f092~1 reports F6 (mcProjectFiles and
-mbProjectFiles).  Of the 21 left at HEAD, 18 are kept safe by order, the reader's thread waited for or not yet started
-(W13's shape, suppressed saying why: the IDE's edited files and edits jobs, the emulator's runner settings and the
-video board, changed by the window only in a reset with the runner paused); 2 are real (the emulator's sound mixer
-reading the audio board's rate while it is reset, and its screen reading the video board's frame count without the
-frame lock; both fixed since, HCP65 cc57361); and 1 wrong (a query's own field read before the index's lock is
-taken).  Review.
+LogiCim.  daddfae~1 reports F1, CIDEExpressionTyper::Job waiting for Edits through SetHeaderText and
+WaitForEditedFiles.
+
+LockConsistency found 290 in the IDE and 199 in the emulator at first.  Then:
+
+- the template calls left 63 and 81 (the dialogs had been put on Edits through [`OMalloc`]);
+- the classes without a lock 6 and 24;
+- the early Unlock 21;
+- a call through a pointer not being a write 19;
+- and the tests 15.
+
+987f092~1 reports F6 (mcProjectFiles and mbProjectFiles).  Of the 21 left at HEAD:
+
+- 18 are kept safe by order, the reader's thread waited for or not yet started (W13's shape, suppressed saying why):
+  the IDE's edited files and edits jobs, the emulator's runner settings and the video board, changed by the window
+  only in a reset with the runner paused;
+- 2 are real: the emulator's sound mixer reading the audio board's rate while it is reset, and its screen reading
+  the video board's frame count without the frame lock.  Both are fixed since (HCP65 cc57361);
+- 1 is wrong: a query's own field read before the index's lock is taken.
+
+Review.
 
 Measured again 2026-12-08 with order and the wait under a lock (Release), every LockConsistency suppression taken out
-for the run: 6 of the 18 kept safe by order are found ordered (the runner's three settings, set before it starts; the
-IDE's edited files, edits job and edits delay, written after a wait for the edits thread or before it is given work)
-and their suppressions are gone.  The IDE's two of a record handed to the edits thread stay suppressed, as does the
-wrong one.  A device's [`CHCP65Device::mpcHCP65`] came out once [`OMalloc`]'s call of Init was read
-([`CThreadModel::AddInitCalls`]: the call is made from OMalloc's place to the Init of the class in its `<>`), so the
-app's Init is seen to run before the runner starts; nothing else changed.  The video board's nine stay suppressed, for
-another reason: the processor writes the board's registers through [`CHCP65Device::Write`], which has more overrides
-than are followed, so [`CHCP65Registers::Write`] reads as the window's (left so: my decision, 2026-12-08).  A race
-planted in the emulator (a key press writing the board's line) was found, after a fix: a wait for Window had read as
-Window quiet.
+for the run.  6 of the 18 kept safe by order are found ordered, and their suppressions are gone: the runner's three
+settings, set before it starts; the IDE's edited files, edits job and edits delay, written after a wait for the edits
+thread or before it is given work.  The IDE's two of a record handed to the edits thread stay suppressed, as does the
+wrong one.
+
+A device's [`CHCP65Device::mpcHCP65`] came out once [`OMalloc`]'s call of Init was read
+([`CThreadModel::AddInitCalls`]: the call is made from OMalloc's place to the Init of the class in its `<>`).  So the
+app's Init is seen to run before the runner starts; nothing else changed.
+
+The video board's nine stay suppressed, for another reason.  The processor writes the board's registers through
+[`CHCP65Device::Write`], which has more overrides than are followed, so [`CHCP65Registers::Write`] reads as the
+window's (left so: my decision, 2026-12-08).  A race planted in the emulator (a key press writing the board's line)
+was found, after a fix: a wait for Window had read as Window quiet.
+
 987f092~1 still reports F6.  The wait under a lock finds nothing in the four programs; one planted in the IDE (the
 index's lock held over a wait for the edits thread) was found.  Sculpt and LogiCim report nothing.
 
@@ -1267,30 +1425,39 @@ BaseLib. A run without changed lines, the IDE's Analyse Solution among them, cou
 
 The website's class pages (the site's `DocsPlan.txt` J, question 12, decided 2026-12-19): a method is important to a
 reader of its class's page when another class calls it ([`CountOtherCallerClasses`], IndexLib's
-`MethodCallers.h`; measured against the pages' own references, 98% of the methods they name are called by another
-class).  [`CUndescribedMethod`] reports the commit that makes a method so: for each member function, the calls of it
-and of every ancestor's function it overrides ([`GatherOverridden`]: virtual, or below one that is) from classes other than its own
-([`FindCallerClass`]: the class of the member function the call is in); if there are some and all are on changed
-lines, and it is a public method ([`FindMemberAccess`]) of a class with a description ([`CUndescribedMethod::FindDescription`]:
-`Name.md` beside the `Name.h` that defines it, a reference to the class on a `## [`` line) that has no `### [``
-line naming it ([`CUndescribedMethod::HasHeading`]), each of those calls in an analysed file is a finding.  The
-house's methods ([`IsHouseMethod`]) are left out.  Like NotForNewCode, a run without changed lines counts 0.  Review.
-The site's `class_pages.py -left` lists what the descriptions leave out in the same order: by class, the methods most
-other classes call first.
+`MethodCallers.h`).  Measured against the pages' own references, 98% of the methods they name are called by another
+class.  [`CUndescribedMethod`] reports the commit that makes a method so.
+
+For each member function, it gathers the calls of it, and of every ancestor's function it overrides, from classes
+other than its own.  [`GatherOverridden`] finds the functions it overrides (virtual, or below one that is), and
+[`FindCallerClass`] the class of the member function a call is in.  The calls are findings when:
+
+- there are some, and all are on changed lines;
+- the function is a public method ([`FindMemberAccess`]) of a class with a description
+  ([`CUndescribedMethod::FindDescription`]: `Name.md` beside the `Name.h` that defines it, a reference to the class
+  on a `## [`` line);
+- the description has no `### [`` line naming it ([`CUndescribedMethod::HasHeading`]).
+
+Each of those calls in an analysed file is a finding.  The house's methods ([`IsHouseMethod`]) are left out.  Like
+NotForNewCode, a run without changed lines counts 0.  Review.  The site's `class_pages.py -left` lists what the
+descriptions leave out in the same order: by class, the methods most other classes call first.
 
 ## FacilityCopy
 
-Step 4b ([`CFacilityCopy`]): a body that is a facility written again. The facilities are what the Existing Facilities
-page and Choosing a Container name, read from the index: a symbol with a place of usage `CPPUT_Documentation` in one of
-the two pages ([`CFacilityCopy::IsFacilityPage`]) is named, but a class's place that is only the first name of a
+Step 4b ([`CFacilityCopy`]): a body that is a facility written again.  The facilities are what the Existing Facilities
+page and Choosing a Container name, read from the index.  A symbol with a place of usage `CPPUT_Documentation` in one
+of the two pages ([`CFacilityCopy::IsFacilityPage`]) is named.  But a class's place that is only the first name of a
 member's reference ([`CShape::Init`] makes one for CShape) isn't: the place after it on its line, past the `::`, says
-so. A function named is a facility; a class named makes all its members facilities. [`CNearDuplicates::SetAgainst`]
-marks their bodies, and [`CNearDuplicates`] then compares every other body with them only, never two others, and
-keeps a copy the same but for its locals, which NearDuplicate leaves to DuplicatedCode. A family's pair is kept too:
-a copy calling its own helpers where the facility calls its own differs only in names. A body in the facility's folder
-(its library) or class ([`CFacilityCopy::IsSibling`]) is the library's own sibling (FindFirstClearBit beside
-FindFirstSetBit, CUTF16's beside CUTF8's), not a copy: two bodies alike in one library are NearDuplicate's. That took
-30 of the 53 findings left after the first commits, all inside BaseLib. Each body reports the facility's most like it, and how many others are near.
+so.  A function named is a facility; a class named makes all its members facilities.
+
+[`CNearDuplicates::SetAgainst`] marks their bodies.  [`CNearDuplicates`] then compares every other body with them
+only, never two others.  It keeps a copy the same but for its locals, which NearDuplicate leaves to DuplicatedCode.
+A family's pair is kept too: a copy calling its own helpers where the facility calls its own differs only in names.
+
+A body in the facility's folder (its library) or class ([`CFacilityCopy::IsSibling`]) is the library's own sibling
+(FindFirstClearBit beside FindFirstSetBit, CUTF16's beside CUTF8's), not a copy: two bodies alike in one library are
+NearDuplicate's.  That took 30 of the 53 findings left after the first commits, all inside BaseLib.  Each body
+reports the facility's body most like it, and how many others are near.
 
 Names are compared as written. The plan first made every field name any field and every type any type, so a copy
 over other fields would still be found; over both solutions that gave 494 findings, nearly all a loop searching an
@@ -1320,16 +1487,21 @@ declaration's line, and reads each of its calls' lines back from the call's name
 casts are counted where the code is analysed, so a library's container used by the analysed code is reported at the
 first cast.
 
-Measured 2026-12-17 (as BaseKnowsDerived): 13, by reading each cast's line 4 real
-([`CIDERefactorUnit::FindAncestor`], 33 casts to 11 classes; [`CHCP65Mainboard::FindBoard`] and
-[`CHCP65Mainboard::GetBoard`]; the kernal tests' [`TestKernalBoard`], 88 casts) and 9 a container's own business:
-an array's object at a position, a pointer's object, a tree's node of the tree's kind, a token after its kind is
-tested. So the function must take a key ([`CLookupDowncast::IsKeyedLookup`]): not nothing, and not one integer. That
-leaves 5, the 4 real and [`CMapUnknownUnknown`]'s Get (weak: a map of objects). Narrowed again as the user ruled
-(2026-12-17), to leave the map out: a lookup whose own class is the class it returns, or derives from it, is a
-collection of its own kind ([`CLookupDowncast::IsOwnKind`]; StandardLib's maps and arrays are `#!text CUnknown`s holding
-them), and its users' casts are its business. With the tests left out too (`#!text TestKernalBoard` is a test's), 3, all
-real: [`CIDERefactorUnit::FindAncestor`], [`CHCP65Mainboard::FindBoard`] and [`CHCP65Mainboard::GetBoard`]. Review.
+Measured 2026-12-17 (as BaseKnowsDerived): 13.  Reading each cast's line:
+
+- 4 were real: [`CIDERefactorUnit::FindAncestor`], 33 casts to 11 classes; [`CHCP65Mainboard::FindBoard`] and
+  [`CHCP65Mainboard::GetBoard`]; the kernal tests' [`TestKernalBoard`], 88 casts;
+- 9 were a container's own business: an array's object at a position, a pointer's object, a tree's node of the
+  tree's kind, a token after its kind is tested.
+
+So the function must take a key ([`CLookupDowncast::IsKeyedLookup`]): not nothing, and not one integer.  That leaves
+5, the 4 real and [`CMapUnknownUnknown`]'s Get (weak: a map of objects).
+
+It was narrowed again as the user ruled (2026-12-17), to leave the map out.  A lookup whose own class is the class it
+returns, or derives from it, is a collection of its own kind ([`CLookupDowncast::IsOwnKind`]; StandardLib's maps and
+arrays are `#!text CUnknown`s holding them).  Its users' casts are its business.  With the tests left out too
+(`#!text TestKernalBoard` is a test's), 3, all real: [`CIDERefactorUnit::FindAncestor`],
+[`CHCP65Mainboard::FindBoard`] and [`CHCP65Mainboard::GetBoard`].  Review.
 
 ## PlanReference
 
@@ -1342,16 +1514,22 @@ comment, not a string's text) and reports a comment line's first word ending `Pl
 ([`CWorkspaceIndex::IsPageFile`]): a design page's decisions cite their plans as their record, and a page's text isn't
 comments (ruled 2026-12-17).
 
-Step 13g's g3 (ruled 2026-12-17) added two. A plan named without `.txt` (`#!text CleanupPlan3 G9`): only a plan the
-projects have as an item ([`CPlanReference::FindPlans`], from [`CAnalysis::GetItem`], the workspace's project files),
-and only with a step, question or item after it ([`CPlanReference::IsItemAfter`]: the word, or a label such as
-`#!text T4` or `#!text E1a`), so a plan's name used as a word isn't one. And a test's comments, which were left out.
-The comment walk then had to know a string whose line ends in `\` goes on (C++ translation phase 2): a test's input text,
-spliced onto lines of its own, had read as comments.  Measured 2026-12-17 over the two solutions: 1 to 353, 61 of
-them in tests, 255 without `.txt` (228 `#!text CleanupPlan3`); 20 sampled were all citations. All 353 were reworded
-by hand 2026-12-18 (ruled 2026-12-18): a label alone dropped where the comment said what and why, a reason kept as
-what was so before, a ruling as the user's; 31 more in the same comments or files with it (a plan's name ending a
-line, its label on the next; HCP65's own plans, which aren't items of these solutions). Then 0.
+Step 13g's g3 (ruled 2026-12-17) added two:
+
+- a plan named without `.txt` (`#!text CleanupPlan3 G9`).  Only a plan the projects have as an item counts
+  ([`CPlanReference::FindPlans`], from [`CAnalysis::GetItem`], the workspace's project files).  It also needs a
+  step, question or item after it ([`CPlanReference::IsItemAfter`]: the word, or a label such as `#!text T4` or
+  `#!text E1a`), so a plan's name used as a word isn't one;
+- a test's comments, which were left out before.
+
+The comment walk then had to know that a string whose line ends in `\` goes on (C++ translation phase 2).  A test's
+input text, spliced onto lines of its own, had read as comments.
+
+Measured 2026-12-17 over the two solutions: 1 to 353, 61 of them in tests, 255 without `.txt` (228
+`#!text CleanupPlan3`); 20 sampled were all citations.  All 353 were reworded by hand 2026-12-18 (ruled 2026-12-18):
+a label alone dropped where the comment said what and why, a reason kept as what was so before, a ruling as the
+user's.  31 more were reworded in the same comments or files with them: a plan's name ending a line, its label on the
+next; HCP65's own plans, which aren't items of these solutions.  Then 0.
 
 Measured 2026-12-17 (as BaseKnowsDerived): 445, HCP65-IDE 208, CommonLibraries 129, HCP65 108 (the plan's script,
 over every tracked file rather than the two solutions', counted 472); its first run found the new checks' own
@@ -1460,16 +1638,23 @@ field and join every group. A class with [`CLASS_COHESION_FEWEST_GROUPS`] (3) gr
 [`CLASS_COHESION_FEWEST_IN_GROUP`] (3) or more, the second largest [`CLASS_COHESION_FEWEST_IN_SECOND`] (5) or more, is
 reported, its largest groups named: one job with small trios beside it isn't jobs to split (ruled 2026-12-17).
 
-Measured 2026-12-17 (as BaseKnowsDerived). LargeClass: 49, from [`CIDEScript`] (407) down; [`CHCP65`] has 89, and
-its line names the 8 members forwarding to `#!text mpcMain`, the plan's own count. Others forward a job whole too:
-[`CCPP65Builder`] 20 to `#!text mcProgram`, [`CImage`] 27 to `#!text mcChannels`. ClassCohesion: 21 (the plan's
-script 7, with its own reading of the code). Read by their groups' names, as the script's were: 8 plausible splits
-([`CIDEScript`]'s 39 groups, [`CIDECodeModel`]'s edits thread and its queries, [`CIDEDebugging`], [`CIDESolutions`],
-[`CDockManager`]'s theme, [`CCodabase`]'s locks, [`CIRModule`]'s spaces, [`CCommand`]'s contexts and keys), 7 weak,
-and 6 false: one job and a few accessor trios (`#!text AddX`, `#!text NumX`, `#!text GetX` over one collection), as
-[`CKicadSchemFile`] and [`CCPPUnit`] are. Leaving out a class whose second group has under five takes out those 6 and
-[`CDockManager`], 14 left (step 13f's f3). It does not find [`CHCP65`], as the plan's script didn't: its jobs share the
-mode's state. Review.
+Measured 2026-12-17 (as BaseKnowsDerived).  LargeClass: 49, from [`CIDEScript`] (407) down.  [`CHCP65`] has 89, and
+its line counts the 8 members forwarding to `#!text mpcMain`, the plan's own count, naming the first
+[`LARGE_CLASS_NAMED_FORWARDS`] (6) of them.  Others forward a job whole too: [`CCPP65Builder`] 20 to
+`#!text mcProgram`, [`CImage`] 27 to `#!text mcChannels`.
+
+ClassCohesion: 21 (the plan's script 7, with its own reading of the code).  Read by their groups' names, as the
+script's were:
+
+- 8 plausible splits: [`CIDEScript`]'s 39 groups, [`CIDECodeModel`]'s edits thread and its queries,
+  [`CIDEDebugging`], [`CIDESolutions`], [`CDockManager`]'s theme, [`CCodabase`]'s locks, [`CIRModule`]'s spaces,
+  [`CCommand`]'s contexts and keys;
+- 7 weak;
+- 6 false: one job and a few accessor trios (`#!text AddX`, `#!text NumX`, `#!text GetX` over one collection), as
+  [`CKicadSchemFile`] and [`CCPPUnit`] are.
+
+Leaving out a class whose second group has under five takes out those 6 and [`CDockManager`], 14 left (step 13f's
+f3).  It does not find [`CHCP65`], as the plan's script didn't: its jobs share the mode's state.  Review.
 
 ## MemberPrefix
 
@@ -1512,43 +1697,65 @@ Warning.
 ## HouseCalls and SupersededCall
 
 The plan's step 8: the calls the house rules name (CommonLibraries' CLAUDE.md), and those the code itself says are
-superseded. [`CHouseCalls`] reads each analysed body's tokens for the table's calls (`gasHouseCalls`): a C function's
-name followed by `(`, not after `.` or `->`; `#!text new` not followed by `(` (a place: [`NewMalloc`] runs a
-constructor where it allocated), and `#!text delete`, neither after `#!text operator`
-([`CHouseCalls::MatchCall`]). The house's own functions for them ([`StringCompare`], [`NewMalloc`], [`SafeKill`]) are
-left out. One finding a body and call, at its first statement, with the count. Measured 2026-12-17 over the IDE's and
-the emulator's solutions: 174 functions, every one calling `#!text strcmp`; there is no `#!text new`,
-`#!text delete`, `#!text stricmp` or `#!text strcasecmp`. A sample of eleven read, all real. The user ruled (r2,
-2026-12-17) the calls changed first, then a Warning: the 351 calls in 84 files call [`StringCompare`] now, but for one
-that orders text, kept with a `//noinspection` (StringCompare compares signed chars, so a byte over 127 sorts before
-`#!text a` where `#!text strcmp`'s unsigned order is UTF-8's). A Warning.
+superseded.  [`CHouseCalls`] reads each analysed body's tokens for the table's calls (`gasHouseCalls`)
+([`CHouseCalls::MatchCall`]):
+
+- a C function's name followed by `(`, not after `.` or `->`;
+- `#!text new` not followed by `(` (a placement new: [`NewMalloc`] runs a constructor where it allocated);
+- `#!text delete`.
+
+Neither `#!text new` nor `#!text delete` counts after `#!text operator`.  The house's own functions for them
+([`StringCompare`], [`NewMalloc`], [`SafeKill`]) are left out.  There is one finding a body and call, at its first
+statement, with the count.
+
+Measured 2026-12-17 over the IDE's and the emulator's solutions: 174 functions, every one calling `#!text strcmp`;
+there is no `#!text new`, `#!text delete`, `#!text stricmp` or `#!text strcasecmp`.  A sample of eleven read, all
+real.  The user ruled (r2, 2026-12-17) the calls changed first, then a Warning.  The 351 calls in 84 files call
+[`StringCompare`] now, but for one that orders text, kept with a `//noinspection`.  StringCompare compares signed
+chars, so a byte over 127 sorts before `#!text a`, where `#!text strcmp`'s unsigned order is UTF-8's.  A Warning.
 
 [`CSupersededCall`] looks for the marks a function's own declaration carries ([`CSupersededCall::FindMark`]):
-`#!text [[deprecated]]` before its name, or a comment on its line, just above it, or above the declarations grouped
-with it, saying "use X instead", "do not use this" (or these), "not for new code" or "superseded by"
-([`CSupersededCall::IsMark`]); else its definition's comment. Then each function calling it, from the index's call
-places, once, outside its class, and not one of the same name: a file class's own `#!text Write` forwards to the file
-it wraps, implementing what the comment speaks of. A mention in a comment of `#!text [[deprecated]]` doesn't count
-(the attribute's own warnings, [`CCPPAttributes::WarnDeprecated`], were the first run's false ones). The plan's table
-of superseded functions mined from the history isn't built: what it would hold needs the user's word first (Step 0's
-S5). Measured then: 43, from two comments only: [`CMarkupTag::GetAttribute`]'s "Do not use this method.  I can't
-remember why." (26 calls) and [`CFileBasic`]'s Write and Read, "Generally you shouldn't use these.  Use WriteData
-instead." (17). The first had a reason after all (r3, 2026-12-17): it gave any attribute's data as text, unchecked, a
-JSON number's too. It is gone, its 53 calls in InputLib and the IDE calling [`CMarkupTag::GetStringAttribute`]. The
-second now names ReadData for Read. Review.
+
+- `#!text [[deprecated]]` before its name;
+- or a comment on its line, just above it, or above the declarations grouped with it, saying "use X instead", "do
+  not use this" (or "don't", "shouldn't" or "should not"; "this" or "these"), "not for new code" or "superseded by"
+  ([`CSupersededCall::IsMark`]);
+- else its definition's comment.
+
+It then reports each function calling a marked one, from the index's call places, once.  The caller must be outside
+the function's class, and not of the same name: a file class's own `#!text Write` forwards to the file it wraps,
+implementing what the comment speaks of.  A mention of `#!text [[deprecated]]` in a comment doesn't count: the
+attribute's own warnings, [`CCPPAttributes::WarnDeprecated`], were the first run's false ones.
+
+The plan's table of superseded functions mined from the history isn't built: what it would hold needs the user's
+word first (Step 0's S5).  Measured then: 43, from two comments only:
+
+- [`CMarkupTag::GetAttribute`]'s "Do not use this method.  I can't remember why." (26 calls).  It had a reason after
+  all (r3, 2026-12-17): it gave any attribute's data as text, unchecked, a JSON number's too.  It is gone, its 53
+  calls in InputLib and the IDE calling [`CMarkupTag::GetStringAttribute`];
+- [`CFileBasic`]'s Write and Read, "Generally you shouldn't use these.  Use WriteData instead." (17).  Their
+  comment now names ReadData for Read.
+
+Review.
 
 ## ObjectRules
 
 The plan's step 8's object rules (StandardLib's objects): a class holding a `#!text Ptr`, a `#!text Weak` or an
-object must be an object. [`CObjectRules`] reads each field's declaration (MemberPrefix's reader,
-[`CMemberPrefix::ReadDeclaration`]): a `#!text Ptr<>` or `#!text Weak<>` by value, or a class deriving from
-[`CEmbeddedObject`] (a [`CObject`], a collection) by value or in an array, found as MemberPrefix finds a field's
-type ([`CSymbolInspection::FindType`]). A pointer to an object is a plain pointer and isn't one. Its class must
-derive from [`CEmbeddedObject`] too ([`CSymbolInspection::DerivesFrom`], over [`CCPPIndex::AnyBase`]). The other half
-of the rule, an object's `#!text Ptr` missing from its `#!text Class()`, is ClassFieldsMissing's. Measured
-2026-12-17: five, each the rule broken: [`SFocusTabStops`]'s four (a struct on the stack of
+object must be an object.  [`CObjectRules`] reads each field's declaration with MemberPrefix's reader
+([`CMemberPrefix::ReadDeclaration`]).  The field holds what only an object may when it is:
+
+- a `#!text Ptr<>` or `#!text Weak<>` by value;
+- or a class deriving from [`CEmbeddedObject`] (a [`CObject`], a collection), by value or in an array.  The class is
+  found from the field's scope out, as MemberPrefix finds a field's type ([`CSymbolInspection::FindType`]), but
+  through typedefs and usings to what they name too ([`CSymbolInspection::FindDeclaredClass`]).
+
+A pointer to an object is a plain pointer and isn't one.  The field's class must derive from [`CEmbeddedObject`] too
+([`CSymbolInspection::DerivesFrom`], over [`CCPPIndex::AnyBase`]).  The other half of the rule, an object's
+`#!text Ptr` missing from its `#!text Class()`, is ClassFieldsMissing's.
+
+Measured 2026-12-17: five, each the rule broken: [`SFocusTabStops`]'s four (a struct on the stack of
 [`CFocus::FindTabStops`]'s caller, holding the components Tab moves between) and [`CKeyGiver::mpOwner`] (a
-`#!text CWindow` held by a class embedded in [`CKeymapPage`]). The plan asked for an Error; there are two tiers, so
+`#!text CWindow` held by a class embedded in [`CKeymapPage`]).  The plan asked for an Error; there are two tiers, so
 it is a Warning, read first.
 
 ## InitKillMembers and MemberNotInitialised
@@ -1559,42 +1766,59 @@ every overload, and the class's own member functions those call, at any depth, b
 ([`CLifecycleInspection::FindReached`]); a field is named in a body if a token is its name and the class has a
 field of that name.
 
-[`CInitKillMembers`] reads each `#!text Init`'s `#!text mcField.Init(`. A field whose type's `#!text Kill` releases
-something, which nothing `#!text Kill` reaches names, is leaked. A `#!text Kill` releases something if its body calls a
-function or deletes ([`CInitKillMembers::IsReleasing`]), or if the analysed code has no body for it. An empty one
-(`#!text CRectangle`'s) or one only setting fields (`#!text CSpinLock`'s) needs no call. The field type's own
-`#!text Kill` decides; failing that, the first a base declares. A field inited twice in `#!text Init`'s own block
-(block 0, every time it runs) leaks the first. The plan asked for `#!text Kill` in the reverse of `#!text Init`'s
-order. Measured 2026-12-17, that was 98 findings, nearly all independent containers whose order doesn't matter. So it
-is narrowed to the order that does matter: `#!text Kill` killing a field before another whose `#!text Init` was given
-its address (`#!text mcB.Init(&mcA)`), which may still use it. Measured then: 8. They are
-[`CKeyboardKeyList::Init`], which inits `#!text masKeys` while its `#!text Kill` kills `#!text maszKeys` (a leak);
-`#!text COrderedInputChordCriteria`, whose `#!text Kill` only calls its base's; two of `#!text CWinRefWindow`'s
-fields; and four killed before the field given their address ([`CDurableFile::Kill`], [`CCPPUnit::Kill`]). Review.
+[`CInitKillMembers`] reads each `#!text Init`'s `#!text mcField.Init(`, in a class with a `#!text Kill`.  It reports:
+
+- a field leaked: one whose type's `#!text Kill` releases something, which nothing `#!text Kill` reaches names.  A
+  `#!text Kill` releases something if its body calls a function or deletes ([`CInitKillMembers::IsReleasing`]), or
+  if the analysed code has no body for it.  An empty one (`#!text CRectangle`'s) or one only setting fields
+  (`#!text CSpinLock`'s) needs no call.  The field type's own `#!text Kill` decides; failing that, the first a base
+  declares;
+- a field inited twice in `#!text Init`'s own block (block 0, every time it runs), which leaks the first;
+- `#!text Kill` killing a field before another whose `#!text Init` was given its address (`#!text mcB.Init(&mcA)`),
+  which may still use it.
+
+The plan asked for `#!text Kill` in the reverse of `#!text Init`'s order.  Measured 2026-12-17, that was 98
+findings, nearly all independent containers whose order doesn't matter.  So it is narrowed to the order that does
+matter, the last rule above.  Measured then: 8.  They are:
+
+- [`CKeyboardKeyList::Init`], which inits `#!text masKeys` while its `#!text Kill` kills `#!text maszKeys` (a leak);
+- `#!text COrderedInputChordCriteria`, whose `#!text Kill` only calls its base's;
+- two of `#!text CWinRefWindow`'s fields;
+- four killed before the field given their address ([`CDurableFile::Kill`], [`CCPPUnit::Kill`]).
+
+Review.
 
 [`CMemberNotInitialised`] lists each class's fields once (the index keeps no list of a class's members): the first
-by the class's key, the rest linked by symbol index. It reports each `#!text Init` whose reach never names one.
-[`NewMalloc`] zeroes a heap object's memory, so such a field is zero there. It holds garbage in an object on the
-stack, embedded in one that isn't, or inited again after `#!text Kill`. Left out ([`CMemberNotInitialised::IsSettable`]):
-a static, a `#!text constexpr`, a constant, a reference, a field with its own initialiser, an array (a buffer its
-counts guard, as the UART's FIFOs are) and a `#!text Ptr` or `#!text Weak` (their constructors set them); and an
-`#!text Init` that clears the object with `#!text memset(this, ...)`. Measured then: 216 at first, 101 with arrays and
-`#!text Ptr`s left out. Among them is [`CBaseParser`]'s `#!text Init`, which is given a logger and doesn't keep it, while
-`#!text mpcLogger` is used later. Many are fields another function inits later (`#!text CDockState`'s
-`#!text mcTree`). Review.
+by the class's key, the rest linked by symbol index.  It reports each `#!text Init` whose reach never names one.
+[`NewMalloc`] zeroes a heap object's memory, so such a field is zero there.  It holds garbage in an object on the
+stack, embedded in one that isn't, or inited again after `#!text Kill`.  Left out
+([`CMemberNotInitialised::IsSettable`]):
+
+- a static, a `#!text constexpr`, a constant, a reference, or a field with its own initialiser;
+- an array (a buffer its counts guard, as the UART's FIFOs are);
+- a `#!text Ptr` or `#!text Weak` (their constructors set them);
+- every field of an `#!text Init` that clears the object with `#!text memset`, `#!text memset_fast` or
+  `#!text memcpy` given `#!text this`.
+
+Measured then: 216 at first, 101 with arrays and `#!text Ptr`s left out.  Among them is [`CBaseParser`]'s
+`#!text Init`, which is given a logger and doesn't keep it, while `#!text mpcLogger` is used later.  Many are fields
+another function inits later (`#!text CDockState`'s `#!text mcTree`).  Review.
 
 ## ByValueParameter
 
-The plan's step 8's copies where a reference does (Tran: 1.39 times as common in AI code). [`CByValueParameter`]
+The plan's step 8's copies where a reference does (Tran: 1.39 times as common in AI code).  [`CByValueParameter`]
 reads each analysed definition's parameter list from its text ([`CByValueParameter::InspectBody`]), from the
-function's name's `(` to its `)`, over eight lines at most. A parameter whose type is one word (no pointer,
-reference, array or template, `#!text const` dropped) is a copy worth saying if it is a [`CChars`] or a struct (an
-`#!text S` name) of more than four fields ([`CClassFields`] counts them). A `#!text CChars` has no copy constructor,
-so its copy shares its caller's buffer. One the body changes is worse than this check says, and isn't reported:
-changed is assigned, incremented, its address taken, a field of it assigned, or a member called that doesn't only
-read ([`CByValueParameter::IsChanged`]). The structs passed by value here are small (`#!text SIRReference`, one
-`#!text uint32`; `#!text SInt32Vec2`), so none has more than four fields. Measured 2026-12-17: 15, every one a
-`#!text CChars`: [`CString`]'s nine, [`CArrayChars`]'s `#!text Add`, [`CDiskFile`]'s `#!text Init` and the rest. Review.
+function's name's `(` to its `)`, over eight lines at most.  A parameter whose type is one word (no pointer,
+reference, array or template, `#!text const` dropped) is a copy worth saying if it is a [`CChars`], or a struct (an
+`#!text S` name) of more than four fields ([`CClassFields`] counts them).
+
+A `#!text CChars` has no copy constructor, so its copy shares its caller's buffer.  One the body changes is worse
+than this check says, and isn't reported.  Changed is assigned, incremented, its address taken, a field of it
+assigned, or a member called that doesn't only read ([`CByValueParameter::IsChanged`]).
+
+The structs passed by value here are small (`#!text SIRReference`, one `#!text uint32`; `#!text SInt32Vec2`), so none
+has more than four fields.  Measured 2026-12-17: 15, every one a `#!text CChars`: [`CString`]'s nine,
+[`CArrayChars`]'s `#!text Add`, [`CDiskFile`]'s `#!text Init` and the rest.  Review.
 
 ## NamingConvention and ParameterPrefix
 
@@ -1606,33 +1830,48 @@ S though declared `#!text class` ([`CMemberPrefix::IsValueClass`]: it, every cla
 derived from it named S, as BaseLib's `#!text SFloat32Vec3` from `#!text SVec3<float32, float64>`), and its prefix
 is then `#!text s`. A type is reported where it is defined, so a `//noinspection` goes there. A Warning.
 
-[`CParameterPrefix`] is the parameters' half, a check of its own as the two have different tiers: a parameter's prefix,
-its lower case letters before a capital ([`CMemberPrefix::ReadLowerPrefix`]), is one of the forms MemberPrefix gives
-its type, without the `#!text m`. Its declaration is read from the `(` or `,` before it, a reference read as the type
-it refers to. A parameter with no prefix (`#!text x`, `#!text index`) isn't looked at. An axis, `#!text x`, `#!text y`
-or `#!text z`, read as the prefix stays in the name, capitalised: `#!text x1` a float's is `#!text fX1` and `#!text
-xStart` an int's `#!text iXStart`, as the house writes `#!text iX1` and `#!text fX` (25 and 107 of them); without it
-`#!text x1` and `#!text y1` would both be `#!text f1`. So does any letter with only digits after it, a label
-([`CMemberPrefix::IsDigits`]): Fix All made BaseLib's `#!text det3x3`'s third row `#!text c1`..`#!text c3` into
-`#!text f1`..`#!text f3` and refused its first two, which would have clashed with it; they are `#!text fA1`..`#!text fC3`
-now. A `#!text char*` may be `#!text pc` as well as `#!text sz` ([`CParameterPrefix::AddOneCharForm`], the user
-2026-12-18): one char read or written through it (TextParser's opening quote, a Markdown fence's char, the assembler's
-index register), which step 15's renames had made `#!text sz`, five of them, now `#!text pc` again; a finding still
-names `#!text sz`. A Warning since 2026-12-17, once its findings were renamed.
+[`CParameterPrefix`] is the parameters' half, a check of its own as the two have different tiers.  A parameter's
+prefix must be one of the forms MemberPrefix gives its type, without the `#!text m`.  The prefix is its lower case
+letters before a capital, a digit or `_` ([`CMemberPrefix::ReadLowerPrefix`]).  Its declaration is read from the
+`(` or `,` before it, a reference read as the type it refers to.  A parameter with no prefix (`#!text x`,
+`#!text index`) isn't looked at.
 
-Measured 2026-12-17 over the IDE's and the emulator's solutions. Types: 71 of 2,133 classes, 9 of 1,087 structs and 7
-of 420 enums differed; after digits were allowed, 41 findings. 33 were BaseLib's value types (ruled allowed); then
-[`Ptr`], `#!text Weak` and `#!text Void`, the object system's names, kept with a `//noinspection` saying why;
-`#!text TRISTATE`; `#!text timsort` and `#!text timsort_run`, renamed `#!text STimSort` and `#!text STimSortRun` in an anonymous
-namespace (the file is compiled twice with different fields, which broke the one definition rule: GCC's `-Wodr`
-warning); `#!text CCornerEdgesMap` and `#!text TCoprocPointer`, renamed [`SCornerEdgesMap`] and [`CCoprocPointer`].
-Parameters: 2,825 of 82,126 with a prefix differ (3.4%), each group ruled as the table has it: `#!text p` for a
-pointer to a value class is `#!text ps` (894, BaseLib's vector maths' `#!text pV`); `#!text i` for an unsigned type is
-`#!text ui` (346); `#!text pv` for a byte pointer is `#!text pui` (322); `#!text sz` for a [`CChars`] pointer is
-`#!text psz` (167); `#!text arg` for a `#!text void*` is `#!text pv` (98). All renamed (the plan's step 15), most by
-the IDE's Fix All of the check ([`CIDEFindingFixes::FixAllAtCaret`], the `analyse-fix-all` check), solution by solution: BaseLib and
-TestLib 2,284, CommonLibraries' other libraries 485, LogiCim's 76, ProceduralLib's 6; the few it refused, as their
-new names clashed with another name of their function, by hand.
+An axis, `#!text x`, `#!text y` or `#!text z`, read as the prefix stays in the name, capitalised.  `#!text x1` a
+float's is `#!text fX1`, and `#!text xStart` an int's `#!text iXStart`, as the house writes `#!text iX1` and
+`#!text fX` (25 and 107 of them).  Without it `#!text x1` and `#!text y1` would both be `#!text f1`.
+
+So does any letter with only digits after it, a label ([`CMemberPrefix::IsDigits`]).  Fix All made BaseLib's
+`#!text det3x3`'s third row `#!text c1`..`#!text c3` into `#!text f1`..`#!text f3`, and refused its first two, which
+would have clashed with it.  They are `#!text fA1`..`#!text fC3` now.
+
+A `#!text char*` may be `#!text pc` as well as `#!text sz` ([`CParameterPrefix::AddOneCharForm`], the user
+2026-12-18): one char read or written through it.  TextParser's opening quote, a Markdown fence's char and the
+assembler's index register are such; step 15's renames had made five of them `#!text sz`, and they are `#!text pc`
+again.  A finding still names `#!text sz`.  A Warning since 2026-12-17, once its findings were renamed.
+
+Measured 2026-12-17 over the IDE's and the emulator's solutions.  Types: 71 of 2,133 classes, 9 of 1,087 structs and
+7 of 420 enums differed; after digits were allowed, 41 findings:
+
+- 33 were BaseLib's value types (ruled allowed);
+- [`Ptr`], `#!text Weak` and `#!text Void`, the object system's names, are kept with a `//noinspection` saying why;
+- `#!text TRISTATE`;
+- `#!text timsort` and `#!text timsort_run` were renamed `#!text STimSort` and `#!text STimSortRun` in an anonymous
+  namespace.  The file is compiled twice with different fields, which broke the one definition rule (GCC's `-Wodr`
+  warning);
+- `#!text CCornerEdgesMap` and `#!text TCoprocPointer` were renamed [`SCornerEdgesMap`] and [`CCoprocPointer`].
+
+Parameters: 2,825 of 82,126 with a prefix differ (3.4%), each group ruled as the table has it:
+
+- `#!text p` for a pointer to a value class is `#!text ps` (894, BaseLib's vector maths' `#!text pV`);
+- `#!text i` for an unsigned type is `#!text ui` (346);
+- `#!text pv` for a byte pointer is `#!text pui` (322);
+- `#!text sz` for a [`CChars`] pointer is `#!text psz` (167);
+- `#!text arg` for a `#!text void*` is `#!text pv` (98).
+
+All were renamed (the plan's step 15), most by the IDE's Fix All of the check ([`CIDEFindingFixes::FixAllAtCaret`],
+the `analyse-fix-all` check), solution by solution: BaseLib and TestLib 2,284, CommonLibraries' other libraries 485,
+LogiCim's 76, ProceduralLib's 6.  The few it refused, as their new names clashed with another name of their
+function, were renamed by hand.
 
 ## CoChange
 
@@ -1683,15 +1922,17 @@ end by design. Review.
 
 The plan's step 10: the slips and the unsafe buffer calls the analysers of others find (clang-tidy's
 `#!text bugprone-*`, PVS-Studio's V501 and V512, the MS linter's C6281 and C6386, IntelliJ's "constant conditions"), which
-the emulator's review found by hand. Each is a [`CBodyPattern`]: the analysed bodies' tokens walked one at a time
-([`CBodyPattern::InspectToken`], or [`CBodyPattern::InspectBody`] for the whole body), with no tree. An operand is found
-in the tokens: back from its last token over brackets, members and prefix operators to the first
-([`CBodyPattern::FindOperandStart`]), and forward again ([`CBodyPattern::FindOperandEnd`]); an operator is binary only
-after an operand's end ([`CBodyPattern::GetRank`] gives C++'s precedence), and a `)` ends an operand only if it doesn't
-end a C cast ([`CBodyPattern::IsCastClose`]: its `(` isn't a call's, it holds only a type's words, and an operand
-follows), so `#!text (T*)&x == p` takes `&` as an address, not as a bitwise and. Operands are compared token for token
-([`CBodyPattern::IsSame`]). A statement is reported once, at the innermost statement holding the token, and not in code
-an `#if` may change.
+the emulator's review found by hand.  Each is a [`CBodyPattern`]: the analysed bodies' tokens walked one at a time
+([`CBodyPattern::InspectToken`], or [`CBodyPattern::InspectBody`] for the whole body), with no tree.
+
+An operand is found in the tokens: back from its last token over brackets, members and prefix operators to the first
+([`CBodyPattern::FindOperandStart`]), and forward again ([`CBodyPattern::FindOperandEnd`]).  An operator is binary
+only after an operand's end ([`CBodyPattern::GetRank`] gives C++'s precedence).  A `)` ends an operand only if it
+doesn't end a C cast ([`CBodyPattern::IsCastClose`]: its `(` isn't a call's, it holds only a type's words, and an
+operand follows).  So `#!text (T*)&x == p` takes `&` as an address, not as a bitwise and.
+
+Operands are compared token for token ([`CBodyPattern::IsSame`]).  A finding is made once a statement, at the
+innermost statement holding the token, and not in code an `#if` may change.
 
 The slips: SelfAssignment, RedundantExpression, IdenticalBranches, AssignmentInCondition, BitwiseLogicalMix,
 SimplifyBooleanReturn, NoEffectStatement and SuspiciousMemset. The unsafe buffers: UnboundedFormat (a copy of a
@@ -1700,56 +1941,92 @@ AllocationSizeArithmetic (a factor counts as a constant when it is a literal, a 
 in an if's, a while's or an assert's condition anywhere in the function counts as tested) and SizeofPointer (a pointer
 known by the house's prefix, as the index's tokens don't carry types).
 
-Measured 2026-12-17 over the IDE's and the emulator's solutions: SelfAssignment 1, [`SVec4`]'s constructor from a
-three part vector and a `#!text w` setting `#!text w = w`, the member left unset; RedundantExpression 1,
-`#!text bInSpecifier || bInSpecifier` in RedirectPrintf (`#!text bInUnformatted` was meant); IdenticalBranches 1,
-TextParser's integer suffix (the `#!text mbOutsideText` branch and its else read the same); BitwiseLogicalMix, AssignmentInCondition, NoEffectStatement, SuspiciousMemset, TerminatorRoom and SizeofPointer
-none; SimplifyBooleanReturn 121, all real, of the `#!text if (...) { return false; } return true;` form;
-UnboundedFormat 27 (`#!text strcpy` of a parameter into a fixed field, `#!text sprintf` with `%s`), all real;
-AllocationSizeArithmetic 10, the image readers' and the oscilloscope's width times height. Those are real by the
-definition, though the image readers bound the size where they read the header, in another function
-(PNGReader's `#!text PNG_MAX_PIXELS`), which the check doesn't follow. Before the casts were known, BitwiseLogicalMix
-gave 9 and every one was `#!text (T*)&x`; before NaN tests were allowed, RedundantExpression gave 10, 8 of them
-`#!text f != f`; before declarations were known, NoEffectStatement gave 215, all `#!text T** pp;`. Review.
+Measured 2026-12-17 over the IDE's and the emulator's solutions:
+
+- SelfAssignment 1: [`SVec4`]'s constructor from a three part vector and a `#!text w`, setting `#!text w = w`, the
+  member left unset;
+- RedundantExpression 1: `#!text bInSpecifier || bInSpecifier` in RedirectPrintf (`#!text bInUnformatted` was
+  meant);
+- IdenticalBranches 1: TextParser's integer suffix (the `#!text mbOutsideText` branch and its else read the same);
+- BitwiseLogicalMix, AssignmentInCondition, NoEffectStatement, SuspiciousMemset, TerminatorRoom and SizeofPointer:
+  none;
+- SimplifyBooleanReturn 121, all real, of the `#!text if (...) { return false; } return true;` form;
+- UnboundedFormat 27, all real: `#!text strcpy` of a parameter into a fixed field, `#!text sprintf` with `%s`;
+- AllocationSizeArithmetic 10: the image readers' and the oscilloscope's width times height.  Those are real by the
+  definition, though the image readers bound the size where they read the header, in another function (PNGReader's
+  `#!text PNG_MAX_PIXELS`), which the check doesn't follow.
+
+Earlier forms gave more.  Before the casts were known, BitwiseLogicalMix gave 9, and every one was
+`#!text (T*)&x`.  Before NaN tests were allowed, RedundantExpression gave 10, 8 of them `#!text f != f`.  Before
+declarations were known, NoEffectStatement gave 215, all `#!text T** pp;`.  Review.
 
 The rest of the step: StubBody, ShadowedName, CheckAfterUse, IntegerDivisionToFloat, UnnecessaryCast,
-RedundantCondition and SwappedArguments, and over the tests' files TautologicalAssert and TestWithoutAssert. The index
-knows more than the tokens for some: StubBody and TestWithoutAssert find a body's function by its name
-([`CAnalysis::FindBodyFunctions`]: virtual, overridden, its address taken, its parameters), ShadowedName and
-SwappedArguments read the functions' parameters' names from the index's parameters (only a definition's have their
-function). A body's tokens are the preprocessor's: TestLib's Assert macros are calls of `#!text PrivateAssert...`
-there (`#!text AssertTrue(a)` is `#!text PrivateAssertBool(true, a, ...)`), `#!text BeginTests` is
-`#!text PrivateBeginTests`, and `#!text SafeKill(p)` is `#!text if (p) { p->Kill(); free(p); p = __null; }`, so the
-checks read those. A test is what a suite's runner calls between BeginTests and TestStatistics, taking no parameters; a
-function named `#!text Test...` that only a test calls is a helper. IntegerDivisionToFloat reads types from the house's
-prefixes, as the tokens carry none.
+RedundantCondition and SwappedArguments, and over the tests' files TautologicalAssert and TestWithoutAssert.  The
+index knows more than the tokens for some:
 
-Measured 2026-12-17 over the two solutions: StubBody 30, about 12 placeholders (WinHCP65Screen's six empty drawing
-functions on Windows, [`CXMLFile`]'s `#!text Write` returning false, [`CTextRun`]'s `#!text Load`, FatDebug's
-`#!text PrintBiosParameterBlock`), the rest hooks left empty on purpose (StandardLib's `#!text LogObjectAllocation`,
-LeakDetector's) and constant answers (`#!text IsNative`); RedundantCondition 1, a real bug: [`CImage`]'s colour order
-tests one condition for `#!text CCO_GBR`, `#!text CCO_RBG` and `#!text CCO_GRB`, so the last two were never returned
-(fixed, with the three slips, in CommonLibraries' a33eebcb0); TestWithoutAssert 1, a timing helper the runner calls;
-CheckAfterUse, ShadowedName, IntegerDivisionToFloat, UnnecessaryCast, SwappedArguments and TautologicalAssert none:
-the house declares its locals at a body's top, and its names say their types.  CheckAfterUse reads an if's test, not a
-while's: a loop moves its pointer, and the test guards its later turns (its last three were such). Before the macros' expansions were known, TautologicalAssert gave 74 (a test's own
-`#!text AssertTemplate`, which computes its actual) and TestWithoutAssert 832; before a declaration had to start a
-statement, ShadowedName gave 168 (`#!text x * fInv;` read as `#!text T* p;`); before SafeKill's `#!text p = __null`
-was read, CheckAfterUse gave 104; before arguments had to be one object's and house-named, SwappedArguments gave 17
-(MD5's rotated `#!text a, b, c, d`). Review.
+- StubBody and TestWithoutAssert find a body's function by its name ([`CAnalysis::FindBodyFunctions`]: virtual,
+  overridden, its address taken, its parameters);
+- ShadowedName and SwappedArguments read the functions' parameters' names from the index's parameters (only a
+  definition's have their function).
+
+A body's tokens are the preprocessor's, so the checks read the macros' expansions:
+
+- TestLib's Assert macros are calls of `#!text PrivateAssert...` there: `#!text AssertTrue(a)` is
+  `#!text Validate(PrivateAssertBool(true, a, ...))`;
+- `#!text BeginTests` is `#!text PrivateBeginTests`;
+- `#!text SafeKill(p)` is `#!text if (p) { p->Kill(); free(p); p = __null; }`.
+
+A test is what a suite's runner calls between BeginTests and TestStatistics, taking no parameters; a function named
+`#!text Test...` that only a test calls is a helper.  IntegerDivisionToFloat reads types from the house's prefixes,
+as the tokens carry none.
+
+Measured 2026-12-17 over the two solutions:
+
+- StubBody 30.  About 12 are placeholders: WinHCP65Screen's six empty drawing functions on Windows, [`CXMLFile`]'s
+  `#!text Write` returning false, [`CTextRun`]'s `#!text Load`, FatDebug's `#!text PrintBiosParameterBlock`.  The
+  rest are hooks left empty on purpose (StandardLib's `#!text LogObjectAllocation`, LeakDetector's) and constant
+  answers (`#!text IsNative`);
+- RedundantCondition 1, a real bug: [`CImage`]'s colour order tests one condition for `#!text CCO_GBR`,
+  `#!text CCO_RBG` and `#!text CCO_GRB`, so the last two were never returned.  It was fixed, with the three slips, in
+  CommonLibraries' a33eebcb0;
+- TestWithoutAssert 1, a timing helper the runner calls;
+- CheckAfterUse, ShadowedName, IntegerDivisionToFloat, UnnecessaryCast, SwappedArguments and TautologicalAssert:
+  none.  The house declares its locals at a body's top, and its names say their types.
+
+CheckAfterUse reads an if's test, not a while's: a loop moves its pointer, and the test guards its later turns (its
+last three findings were such).
+
+Earlier forms gave more:
+
+- before the macros' expansions were known, TautologicalAssert gave 74 (a test's own `#!text AssertTemplate`, which
+  computes its actual) and TestWithoutAssert 832;
+- before a declaration had to start a statement, ShadowedName gave 168 (`#!text x * fInv;` read as `#!text T* p;`);
+- before SafeKill's `#!text p = __null` was read, CheckAfterUse gave 104;
+- before arguments had to be one object's and house-named, SwappedArguments gave 17 (MD5's rotated
+  `#!text a, b, c, d`).
+
+Review.
 
 ## IntegerWidth
 
-The compiler warns of what is right where an int is 32 bits and wrong with the W65C816's 16 bit one: a constant that
-doesn't fit, arithmetic widened after it may have wrapped, a shift by the width or more, a loop counter narrower than
-its bound, a comparison always true or false ([`CCPPWarnings`]).  A build gave them all; the IDE's check, as you type,
-and the Analyse command gave only the comparison, because the others were the front end's, which writes the IR, and the
-check never writes IR (AnalysisPlan.txt step 11).  They are the type checker's now ([`CCPP65TypeChecker`], and
-[`CCPPCheck::WarnInitialiser`] for an initialiser or a return), so the build and the check give the same, and only for
-a target whose int is narrower than the host's ([`CCPPWarnings::IsChecked`]): an HCP65 configuration, since the
-command checks the chosen configuration only (question 6; the compiler's
-[diagnostics](../../compiler/reference/diagnostics.md) page has the test).  A product made narrow
-and converted wide (NarrowMultiply) stays the build's: it needs the optimiser's value ranges (ruled 2026-12-18, t1).
+The compiler warns of what is right where an int is 32 bits and wrong with the W65C816's 16 bit one
+([`CCPPWarnings`]):
+
+- a constant that doesn't fit;
+- arithmetic widened after it may have wrapped;
+- a shift by the width or more;
+- a loop counter narrower than its bound;
+- a comparison always true or false.
+
+A build gave them all.  The IDE's check, as you type, and the Analyse command gave only the comparison.  The others
+were the front end's, which writes the IR, and the check never writes IR (AnalysisPlan.txt step 11).
+
+They are the type checker's now ([`CCPP65TypeChecker`], and [`CCPPCheck::WarnInitialiser`] for an initialiser or a
+return), so the build and the check give the same.  They are given only for a target other than the host's
+([`CCPPWarnings::IsChecked`]): an HCP65 one, whose int is 16 bits.  The command checks the chosen configuration only,
+so that is an HCP65 configuration (question 6; the compiler's [diagnostics](../../compiler/reference/diagnostics.md)
+page has the test).  A product made narrow and converted wide (NarrowMultiply) stays the build's: it needs the
+optimiser's value ranges (ruled 2026-12-18, t1).
 
 The index keeps no unit's check, so the warnings are taken as each unit is gathered ([`CIntegerWidth::CheckUnit`], one
 of [`CUnitInspections`]) and kept as its findings; [`CIntegerWidth`] reports them, with the compiler's wording, as
@@ -1773,17 +2050,20 @@ return, goto and its label, and a try's handlers, reached from where the try sta
 aren't split.  A block ending in an if's or a loop's condition names it and its true and false successors.  A body
 with a statement the parser skipped isn't checked.
 
-[`CFlowAnalysis`] is Møller and Schwartzbach's lattice of sets, a word of bits a block, since BaseLib's `CArrayBit` has
-no union or intersection: Solve runs a worklist to the fixed point, Report runs each reached block once more for the
-check to report from, and a block nothing reaches is never run.  A derived check gives the entry's state, what an
-element does, the end of the body, and what a condition's way out says (`Edge`).  A backward one (liveness) starts at
-the exit and goes against the edges, each block's elements last first, and reports only from blocks the entry
-reaches.  [`CLocalFlow`] gives its bits to a
-function's locals: the declarators of the body (not a lambda's) whose symbol is a variable, not static, extern or
-thread_local.  What a local is (a scalar, a class, an array, a reference) is read from its declaration, typedefs
-followed: the index's check isn't kept, so no expression's type is there by the time the unit is gathered.  It runs
-on each unit as it is gathered ([`CUnitInspections::CheckFunction`]), each function the unit defines in a file not
-indexed before, its findings kept in the index as IntegerWidth's are.
+[`CFlowAnalysis`] is Møller and Schwartzbach's lattice of sets, its own words of bits for each block, since BaseLib's
+`CArrayBit` has no union or intersection.  Solve runs a worklist to the fixed point.  Report runs each reached block
+once more, for the check to report from; a block nothing reaches is never run.  A derived check gives the entry's
+state, what an element does, the end of the body, and what a condition's way out says (`Edge`).  A backward one
+(liveness) starts at the exit and goes against the edges, each block's elements last first, and reports only from
+blocks the entry reaches.
+
+[`CLocalFlow`] gives its bits to a function's locals: the declarators of the body (not a lambda's) whose symbol is a
+variable, not static, extern or thread_local, and the parameters, for a flow that keeps them.  What a local is (a
+scalar, a class, an array, a reference) is read from its declaration, typedefs followed.  The index's check isn't
+kept, so no expression's type is there by the time the unit is gathered.
+
+The flows run on each unit as it is gathered ([`CUnitInspections::CheckFunction`]), over each function the unit
+defines in a file not indexed before.  Their findings are kept in the index, as IntegerWidth's are.
 
 UninitialisedLocal (Review): a scalar local declared with no initialiser and read on a path that never set it, found
 once at its first such read.  Assigning it, taking its address, or passing it to a reference that isn't const (in
@@ -1792,167 +2072,239 @@ the declaration the call resolved to; one not resolved is taken to set it) sets 
 fMin`).
 
 A local set under a condition and read under it again is set where it is read (step 16, 2026-12-18).  GCC's
-`-Wmaybe-uninitialized` weighs a use's guard against its definitions' guards; this is the simpler form of that, ESP's
-property simulation (Das, Lerner and Seigle, PLDI 2002): the facts kept apart for each value of a few conditions.
-[`CFlowConditions`] splits a function's conditions at `!`, `&&` and `||` into atoms ([`SFlowAtom`]): a local tested
-for not 0 (`if (b)`, `p != NULL`), or compared with a literal or an enumerator (`x == 0`, `e != T_True`, `f > 64`);
-`!=`, `>=` and `<=` are `==`, `<` and `>` negated, so `if (x == 0)` and `if (x != 0)` are one atom.  Only a scalar no
-address, reference or lambda reaches is one ([`CLocalFlow::FindConditionLocals`]), and not a counter (stepped with
-`++` or `+=`).  It keeps at most [`LOCAL_FLOW_CONDITIONS`] atoms (3), those two conditions or more make or whose
-local a literal is assigned to (a flag: `bFound = false; ... bFound = true;`), first in the body first.  The state is
-then 2^K worlds, each the check's bits and a bit for whether a path is in it, so [`CFlowAnalysis`]'s union and Solve
-are unchanged: a condition's way out drops the worlds it contradicts, a write to an atom's local forgets it (each
-pair of worlds differing only in it joined), and a literal written works it out (`b = true`, `x = 0` for `x == 0`),
-moving every world to the atom's value.  [`CLocalFlow`] gives the check each world a path is in as though it were the
-state (`Walk`, `EntryWorld`, `EdgeWorld`, `EndWorld`), so a check doesn't change for it.  Only a may flow forward has
-worlds: an empty one, all 0, is nothing on every path, which union wants and intersection doesn't.
+`-Wmaybe-uninitialized` weighs a use's guard against its definitions' guards.  This is the simpler form of that,
+ESP's property simulation (Das, Lerner and Seigle, PLDI 2002): the facts kept apart for each value of a few
+conditions.
+
+[`CFlowConditions`] splits a function's conditions at `!`, `&&` and `||` into atoms ([`SFlowAtom`]).  An atom is a
+local tested for not 0 (`if (b)`, `p != NULL`), or compared with a literal or an enumerator (`x == 0`,
+`e != T_True`, `f > 64`).  `!=`, `>=` and `<=` are `==`, `<` and `>` negated, so `if (x == 0)` and `if (x != 0)` are
+one atom.  Its local must be a scalar no address, reference or lambda reaches ([`CLocalFlow::FindConditionLocals`]),
+and not a counter (stepped with `++` or `+=`).
+
+It keeps at most [`LOCAL_FLOW_CONDITIONS`] atoms (3), first in the body first: those two conditions or more make, or
+whose local a literal is assigned to (a flag: `bFound = false; ... bFound = true;`).  The state is then 2^K worlds,
+each the check's bits and a bit for whether a path is in it, so [`CFlowAnalysis`]'s union and Solve are unchanged:
+
+- a condition's way out drops the worlds it contradicts;
+- a write to an atom's local forgets the atom, joining each pair of worlds that differ only in it;
+- a literal written works the atom out (`b = true`, `x = 0` for `x == 0`), moving every world to the atom's value.
+
+[`CLocalFlow`] gives the check each world a path is in as though it were the state (`Walk`, `EntryWorld`,
+`EdgeWorld`, `EndWorld`), so a check doesn't change for it.  Only a may flow forward has worlds: an empty one, all 0,
+is nothing on every path, which union wants and intersection doesn't.
 
 Measured 2026-12-18 over the IDE's and the emulator's solutions (Release x64): 41 to 22.  The 19 gone are a condition
 repeated (SNESControllerDraw's `fUnit > 64`, HCP65KernalBuilder's and IDETemplateInterface's `bResult`,
-FontReader's `tResult == TRITRUE`) or a flag (FatDebug's `bFirst`), many a flag the code sets with a literal
+FontReader's `tResult == TRITRUE`) or a flag (FatDebug's `bFirst`).  Many are a flag the code sets with a literal
 before a call that may set it (`psBreakpoint = NULL`, `tReturn = TRIERROR`, `psRecord = NULL`, then `if (... !=
-NULL)`); each one read was so.  The 22 left: MeshUnwrap's 14 (a loop that must run once, inside one whose test
-already said so, and a first pass a sentinel marks: `fBestArea < 0`), which need values (v2: left), two
-conditions one implies, worked out from values: ModPlayer's 2 (`bLeft = (iLeft != 0) || !bRight`, so one of the two
-holds) and MeshBoxEditor's 2 (set under `bLeftRight`, read under `bFrontBack`, both from `miZSegments > 1`);
-TextParser's, CPPGlobals' and ChangeHistory's (a field's, a call's and a loop's value); and `TestLib/Assert.cpp`'s,
-which is so.  It costs a fifth more in the checks within a function (callgrind, over TestBaseLib.sln: 1.405 G
-instructions to 1.681 G), a tenth of a second of that solution's 95 s run; four conditions found no more than three.
+NULL)`); each one read was so.  The 22 left:
 
-KillPaths (Review): a local object the house's way (a class with a member Kill, its own or a base's) Init on a path to
-a return or the end of the function and not Killed; Killed twice on a path; used after its Kill.  A local passed,
-bound, assigned, returned or whose address is taken is handed on, and isn't followed further.  A member function with
-Kill in its name (`CreateAndKill`, `DumpKill`) Kills it, a call through what its Init returns (`sz.Init()->...`) is
-its, and a Read or Load of one that isn't Init Inits it (`ReadString`).  An Init whose result is tested (`if
-(!o.Init()) return false;`) leaves nothing to Kill on the way it failed, nor does a Read that was to Init it.  A class
-whose Kill is `{}` (a rectangle's) isn't followed: its Kill is found in the class, or outside it in the unit's tokens
-(a header's template's body isn't parsed), once a unit.  It follows the same conditions as UninitialisedLocal (a
-local Init under `#!text if (iUses > 0)` and Killed under it again, or with a flag set beside its Init, isn't left
-Init): 75 to 71 over the IDE's and the emulator's solutions, the 4 gone two flags, a name tested before a return and
-a path that couldn't be taken.
+- MeshUnwrap's 14: a loop that must run once, inside one whose test already said so, and a first pass a sentinel
+  marks (`fBestArea < 0`).  They need values (v2: left);
+- two conditions one implies, worked out from values: ModPlayer's 2 (`bLeft = (iLeft != 0) || !bRight`, so one of
+  the two holds) and MeshBoxEditor's 2 (set under `bLeftRight`, read under `bFrontBack`, both from
+  `miZSegments > 1`);
+- TextParser's, CPPGlobals' and ChangeHistory's: a field's, a call's and a loop's value;
+- `TestLib/Assert.cpp`'s, which is so.
 
-DeadStore (a Warning) a value stored to a scalar local, by `=` or an initialiser, that no path from it reads: each sets
-the local again or leaves first (liveness, backward).  An assignment nested in an expression (`if ((e = F()) != 0)`)
-isn't reported, nor is a literal or an enumerator stored (a reset: 0, NULL, false), nor a local whose address is
-taken, that is passed to a reference a call may set, or that a lambda names.
+It costs a fifth more in the checks within a function (callgrind, over TestBaseLib.sln: 1.405 G instructions to
+1.681 G), a tenth of a second of that solution's 95 s run.  Four conditions found no more than three.
+
+KillPaths (Review) follows a local object the house's way: a class with a member Kill, its own or a base's.  It
+reports a local:
+
+- Init on a path to a return or the end of the function, and not Killed;
+- Killed twice on a path;
+- used after its Kill.
+
+A local passed, bound, assigned, returned or whose address is taken is handed on, and isn't followed further.  A
+member function with Kill in its name (`CreateAndKill`, `DumpKill`) Kills it.  A call through what its Init returns
+(`sz.Init()->...`) is its call.  A Read or Load of one that isn't Init Inits it (`ReadString`).  An Init whose result
+is tested (`if (!o.Init()) return false;`) leaves nothing to Kill on the way it failed, nor does a Read that was to
+Init it.
+
+A class whose Kill is `{}` (a rectangle's) isn't followed.  Its Kill is found in the class, or outside it in the
+unit's tokens (a header's template's body isn't parsed), once a unit.
+
+It follows the same conditions as UninitialisedLocal: a local Init under `#!text if (iUses > 0)` and Killed under it
+again, or with a flag set beside its Init, isn't left Init.  That took it from 75 to 71 over the IDE's and the
+emulator's solutions.  The 4 gone were two flags, a name tested before a return and a path that couldn't be taken.
+
+DeadStore (a Warning) a value stored to a scalar local, by `=` or an initialiser, that no path from it reads: each
+sets the local again or leaves first (liveness, backward).  An assignment nested in an expression
+(`if ((e = F()) != 0)`) isn't reported, nor is a literal or an enumerator stored (a reset: 0, NULL, false), nor a
+local whose address is taken, that is passed to a reference a call may set, or that a lambda names.
 
 Measured 2026-12-18 over the IDE's and the emulator's solutions (4,767 files, Release x64): UninitialisedLocal 41,
-KillPaths 75 (64 leaving at a return, 4 at the end, 5 used after a Kill, 2 Killed twice), with no cost to be seen
-(840 s of processor time against 825 s without them, back to back).  KillPaths was 164 before a Kill in a name, a
-tested Init, a Read and empty Kills were followed: 58 were `CInt32Rect`'s, whose Kill is `{}`.  Most of what is left
-is a leak on an error path (FatDebug's `RETURN_ON_FAT_FAILURE`, a `CTextParser`'s positions, a `CXMLFile`), and one is
-a use after a Kill (`InputDevicesReader.cpp`'s log line reads the string it just killed).  `CHuffmanDecoder`'s 11 lose
-nothing (its Kill zeroes a count).  The rest, and most of UninitialisedLocal's, are two conditions alike: a local set
-under `bFirst` and read under `!bFirst`, or Init under `uiUses == 0` and used under `uiUses > 0`; MeshUnwrap's 14 are
-these.  UninitialisedLocal's real ones are few: `TestLib/Assert.cpp`'s `bResult` is unset if neither text has a line.
-Both stay Review.  DeadStore: 25, and each of a sample of 7 is so: a result never tested (`GuidClass.cpp`'s and
+KillPaths 75 (64 leaving at a return, 4 at the end, 5 used after a Kill, 2 Killed twice).  There was no cost to be
+seen: 840 s of processor time against 825 s without them, back to back.
+
+KillPaths was 164 before a Kill in a name, a tested Init, a Read and empty Kills were followed: 58 were
+`CInt32Rect`'s, whose Kill is `{}`.  Of what is left:
+
+- most is a leak on an error path (FatDebug's `RETURN_ON_FAT_FAILURE`, a `CTextParser`'s positions, a `CXMLFile`);
+- one is a use after a Kill: `InputDevicesReader.cpp`'s log line reads the string it just killed;
+- `CHuffmanDecoder`'s 11 lose nothing (its Kill zeroes a count);
+- the rest, and most of UninitialisedLocal's, are two conditions alike: a local set under `bFirst` and read under
+  `!bFirst`, or Init under `uiUses == 0` and used under `uiUses > 0`.  MeshUnwrap's 14 are these.
+
+UninitialisedLocal's real ones are few: `TestLib/Assert.cpp`'s `bResult` is unset if neither text has a line.  Both
+stay Review.
+
+DeadStore: 25, and each of a sample of 7 is so: a result never tested (`GuidClass.cpp`'s and
 `NamedIndexedData.cpp`'s `bResult`, `CalculatorParser.cpp`'s `tResult`), a pointer got twice, a value worked out and
-never used (`IDECodeModel.cpp`'s `uiLength`, which g++ warns of too).  A Warning since 2026-12-18 (ruled then), the
-25 answered first: 4 results now tested ([`CGuidClass::Init(char8*)`]'s, [`CIndexTreeFile::InitRoot`]'s `Write`, and
-[`CNamedIndexedData`]'s two second `Get`s), 18 stores taken out, and 3 kept with a reason (`BC7.cpp`'s best error so
-far, as each mode before it keeps it; `IROptimiserCounters.cpp`'s phi got again after `AddPhi`, so it never points
-at freed memory).  Then 0.
+never used (`IDECodeModel.cpp`'s `uiLength`, which g++ warns of too).  It is a Warning since 2026-12-18 (ruled then),
+the 25 answered first:
+
+- 4 results are now tested: [`CGuidClass::Init(char8*)`]'s, [`CIndexTreeFile::InitRoot`]'s `Write`, and
+  [`CNamedIndexedData`]'s two second `Get`s;
+- 18 stores were taken out;
+- 3 are kept with a reason: `BC7.cpp`'s best error so far, as each mode before it keeps it;
+  `IROptimiserCounters.cpp`'s phi got again after `AddPhi`, so it never points at freed memory.
+
+Then 0.
 
 SwallowedError and IgnoredResult (Review) are rules mined from the callers (Engler's deviant behaviour: a belief held
-in N of M places, the few breaking it reported), not flows. [`CCallOutcomes`] reads every body of the index once, as
-[`CUnusedResult`] does, and sorts each call statement and each if whose condition is a call or its `!`: ignored,
-failed and returning false (`if (!F(...)) return false;`, or a block ending so), failed and returning true, failed and
-doing something else, or tested that it worked. They are counted by the function each call resolved to (the plan's
-step 17): the bodies keep tokens, not what a name resolved to, but the index keeps each call's name as a `CPPUT_Call`
-usage, so [`CCallOutcomes::Resolve`] joins a call to the usages of its name inside its statement's span (the index's
-calls sorted by place, [`CCallOutcomes::AddPlaces`]), the one in its order when the statement calls two functions of
-the name (`#!text if (a.Read()) b.Read();`). The parser's `Accept(token)` and a visitor's `Accept(this)` are two
-rules now. A call the index didn't resolve is counted by its name and argument count (`#!text F/1`), with the others
-of its name: a call in a macro's body (indexed at the `#define`, not the use: `M_Pointer`'s, `SafeFree`'s), in a
-template no instance resolved, of the C library, in code the configuration doesn't compile (Windows'), and the
-statements calling two functions of the name that can't be told apart. [`CCallOutcomeInspection`] reports each site
-breaking its function's rule in the code analysed. SwallowedError's rule needs three failures returning false at least, at most one
-in four returning true, and as few ifs testing that the call worked: a question (`Contains`, `Exists`, `ClipToCanvas`)
-is tested both ways or its failures return true, and its false isn't an error. Done first within a function alone (a
-bool function whose failed calls return false but one), it found 24, nearly all questions; mined, 1. IgnoredResult's
-needs ten tests at least (five until the user ruled it raised, 2026-12-18) and at most one ignored in nine (Amann:
-mined rules need high support).
+in N of M places, the few breaking it reported), not flows.  [`CCallOutcomes`] reads every body of the index once,
+as [`CUnusedResult`] does.  It sorts each call statement, and each if whose condition is a call or its `!`, as:
 
-Measured 2026-12-18 over the IDE's and the emulator's solutions (Release x64): SwallowedError 1 (`RLEBitmapDecoder`'s
-pad byte, whose failed read returns true); IgnoredResult 10, about four of them real (`FileWriter::WriteString`
-ignores `WriteSize` and returns true, two `ReadData` calls unchecked, `CWinRefCanvas::CopyCanvas` calls `IsLent()` for
-nothing), the rest names shared (the data orderer's `Get` and `HasKey`, a visitor's `Accept`).  Both Review: a mined
-rule is shown to the user before it is enforced, since the majority it is mined from is the agents' habit; the user
-confirmed both 2026-12-18.  Ten tests, not five: 9, the four real ones kept and the data orderer's `HasKey` gone.  The names shared stay, as a shared name
-has many callers (the parser's `Accept`, 63 tests of 65): only what a call resolved to tells them apart, which the
-bodies don't keep.
+- ignored;
+- failed and returning false (`if (!F(...)) return false;`, or a block ending so);
+- failed and returning true;
+- failed and doing something else;
+- or tested that it worked.
+
+They are counted by the function each call resolved to (the plan's step 17).  The bodies keep tokens, not what a
+name resolved to, but the index keeps each call's name as a `CPPUT_Call` usage.  So [`CCallOutcomes::Resolve`] joins
+a call to the usages of its name inside its statement's span (the index's calls sorted by place,
+[`CCallOutcomes::AddPlaces`]).  When the statement calls two functions of the name (`#!text if (a.Read()) b.Read();`),
+it takes the one in its order.  The parser's `Accept(token)` and a visitor's `Accept(this)` are two rules now.
+
+A call the index didn't resolve is counted by its name and argument count (`#!text F/1`), with the others of its
+name.  Those are:
+
+- a call in a macro's body (indexed at the `#define`, not the use: `M_Pointer`'s, `SafeFree`'s);
+- one in a template no instance resolved;
+- one of the C library;
+- one in code the configuration doesn't compile (Windows');
+- the statements calling two functions of the name that can't be told apart.
+
+[`CCallOutcomeInspection`] reports each site breaking its function's rule in the code analysed.  SwallowedError's
+rule needs three failures returning false at least, at most one in four returning true, and as few ifs testing that
+the call worked.  A question (`Contains`, `Exists`, `ClipToCanvas`) is tested both ways or its failures return true,
+and its false isn't an error.  Done first within a function alone (a bool function whose failed calls return false
+but one), it found 24, nearly all questions; mined, 1.  IgnoredResult's rule needs ten tests at least (five until the
+user ruled it raised, 2026-12-18) and at most one ignored in nine (Amann: mined rules need high support).
+
+Measured 2026-12-18 over the IDE's and the emulator's solutions (Release x64):
+
+- SwallowedError 1: `RLEBitmapDecoder`'s pad byte, whose failed read returns true;
+- IgnoredResult 10, about four of them real: `FileWriter::WriteString` ignores `WriteSize` and returns true, two
+  `ReadData` calls are unchecked, `CWinRefCanvas::CopyCanvas` calls `IsLent()` for nothing.  The rest are names
+  shared (the data orderer's `Get` and `HasKey`, a visitor's `Accept`).
+
+Both are Review: a mined rule is shown to the user before it is enforced, since the majority it is mined from is the
+agents' habit.  The user confirmed both 2026-12-18.  With ten tests, not five: 9, the four real ones kept and the
+data orderer's `HasKey` gone.  The names shared stayed, as a shared name has many callers (the parser's `Accept`, 63
+tests of 65): only what a call resolved to tells them apart, which the bodies don't keep.
+
 Counted by the function each call resolved to (step 17, 2026-12-18, Release x64, the IDE's and the emulator's
-solutions): of the analysed code's 92,166 call sites, 86,964 resolve to one function, 84 to more than one and 5,118 to
-none (most are field declarations' `M_Pointer` and the like, and the C library's). IgnoredResult 5 to 4: the data
-orderer's `Get` and a visitor's `Accept(this)` gone, both names shared; `WinRefScreen`'s frame hash written unchecked
-found (12 of `CFileBasic::WriteData`'s 13 calls test it). SwallowedError 1. The join costs 3.8 MB (236,810 calls'
-places) and 161 million instructions over TestBaseLib.sln for the two checks (359 to 520 million, callgrind).
+solutions): of the analysed code's 92,166 call sites, 86,964 resolve to one function, 84 to more than one and 5,118
+to none.  Most of those are field declarations' `M_Pointer` and the like, and the C library's.  IgnoredResult went
+from 5 to 4: the data orderer's `Get` and a visitor's `Accept(this)` are gone, both names shared, and
+`WinRefScreen`'s frame hash written unchecked is found (12 of `CFileBasic::WriteData`'s 13 calls test it).
+SwallowedError 1.  The join costs 3.8 MB (236,810 calls' places) and 161 million instructions over TestBaseLib.sln
+for the two checks (359 to 520 million, callgrind).
+
 A virtual function's calls are counted with its whole family's, the base's and every override's, under the family's
-lowest symbol ([`CCallOutcomes::FindFamily`], through [`CCPPIndex::FindOverrides`]): a caller through the base can't
-tell which body runs, so the rule is the family's (the user, 2026-12-18).  Over the IDE's and the emulator's solutions
-the findings are the same (IgnoredResult 3, SwallowedError 1); the two checks cost 4.7% more over TestBaseLib.sln
-(1,034 to 1,082 million instructions, callgrind, Release x64).
+lowest symbol ([`CCallOutcomes::FindFamily`], through [`CCPPIndex::FindOverrides`]).  A caller through the base
+can't tell which body runs, so the rule is the family's (the user, 2026-12-18).  Over the IDE's and the emulator's
+solutions the findings are the same (IgnoredResult 3, SwallowedError 1).  The two checks cost 4.7% more over
+TestBaseLib.sln (1,034 to 1,082 million instructions, callgrind, Release x64).
 
 UnguardedParameter (Review) is Infer Pulse's manifest rule: a use with no test first is latent, and reported only
-where a caller passes the value that breaks it. [`CUnguardedParameterFlow`] follows a function's pointer and number
-parameters (a may flow: untested at the entry; a condition naming one, an assignment or `&` ends it) and keeps each
-one's first dereference or division as a latent finding of the unit; [`CUnguardedParameterFlow::FindPasses`] keeps
-each call passing NULL or 0 to a function the pass resolved it to. Both are keyed by the function's first
-declaration's place and its parameter count ([`CUnguardedParameterFlow::FunctionKey`]), which every unit sees alike,
-and kept as findings whose text is the key and what was found; [`CUnguardedParameter`] matches them in the index
-(its [`CInspection::AddUnitFinding`], which [`CUnitInspections::ReportFindings`] gives each unit finding to, reports
-a use some call passes NULL).
+where a caller passes the value that breaks it.
+
+- [`CUnguardedParameterFlow`] follows a function's pointer and integer parameters (not a float's) in a may flow:
+  untested at the entry, until a condition naming one, an assignment or `&` ends it.  It keeps each one's first
+  dereference (`*p`, `p->m`, `p[i]`) or division by it (`/`, `%`) as a latent finding of the unit.
+- [`CUnguardedParameterFlow::FindPasses`] keeps each call passing NULL or 0 to a function the pass resolved it to.
+
+Both are keyed by the function's first declaration's place and its parameter count
+([`CUnguardedParameterFlow::FunctionKey`]), which every unit sees alike.  They are kept as findings whose text is the
+key and what was found.  [`CUnguardedParameter`] matches them in the index: its [`CInspection::AddUnitFinding`],
+which [`CUnitInspections::ReportFindings`] gives each unit finding to, reports a use some call passes NULL (a
+pointer's) or 0 (an integer's).
+
 Keyed by the called name and argument count, as [`CCallOutcomes`] keys calls, it found 465 over the IDE's and the
-emulator's solutions, nearly all an `Init(NULL)` of one class matched to another's `Init`; by declaration, 17. Of
-those, most were used inside a condition on another parameter (`if (bTextured)` round `psUVs[i]`, `if (ppcBegin)`
-round `*ppcEnd`, a loop to `uiLength` round `puiBytes[i]`), which the calls passing NULL pass false or 0: a flow that
-merges paths can't tell them apart, so a use another parameter's condition controls (an if's branches, a loop's body,
-the right of `&&` and `||`, a `?:`'s arms) isn't kept. A name assigned from parameters stands for them in a
-condition: `if (mpcImage)` after `mpcImage = pcImage` tests `pcImage`. Measured 2026-12-18 (Release x64): 0. The
-code here was written against its callers; the check is for code that wasn't.
+emulator's solutions, nearly all an `Init(NULL)` of one class matched to another's `Init`.  Keyed by declaration, it
+found 17.  Most of those were used inside a condition on another parameter (`if (bTextured)` round `psUVs[i]`,
+`if (ppcBegin)` round `*ppcEnd`, a loop to `uiLength` round `puiBytes[i]`), which the calls passing NULL pass false
+or 0.  A flow that merges paths can't tell them apart, so a use another parameter's condition controls (an if's
+branches, a loop's body, the right of `&&` and `||`, a `?:`'s arms) isn't kept.
+
+A name assigned from parameters stands for them in a condition: `if (mpcImage)` after `mpcImage = pcImage` tests
+`pcImage`.  Measured 2026-12-18 (Release x64): 0.  The code here was written against its callers; the check is for
+code that wasn't.
 
 UnboundedIndex (Review) needs no flow for the loop form, the one Nogueira's 60% counts first: a for loop's head is the
 bound ([`SUnboundedLoop`]: the counter, what bounds it, whether that takes something off, the start and the step).
-[`CUnboundedIndex`] reports `i - k` where the start is below k, which is before any array's start, and `i + k` only
-where the condition counts the array itself (`i < a.NumElements()` round `a[i + 1]` or `a.Get(i + 1)`, a member
-function whose name starts Get): an array one longer than its loop's bound is the house's way (`aiOffsets[i + 1]`, a
-sentinel's; `aszArguments[i + 1]`, a copy shifted by one; a string's terminator). Reported first for any array, it
-found 51 over the IDE's and the emulator's solutions, nearly all of those; once the condition had to count the array,
-27, most of them pairs and triples (`i += 2` reading `i + 1`, within the record); with the step, and only Get calls
-(`InsertAt(x, i + 1)` writes at the end, which is allowed), 2. Neither is a fault: `CModSong::GetSample` counts from
-1, and `IDESymbolInfo.cpp`'s `i - 1` is under a condition that implies `i > 0`. A condition naming the counter round
-the access, or before it in the body (`if (i == 0) return true;`), tests it, and `&a[i + 1]` reads nothing.
+[`CUnboundedIndex`] reports, in a loop counting up:
+
+- `i - k` where the start is below k, which is before any array's start;
+- `i + k` only where the condition counts the array itself (`i < a.NumElements()` round `a[i + 1]` or
+  `a.Get(i + 1)`, a member function whose name starts Get), the bound takes nothing off, and the step is k or less.
+
+An array one longer than its loop's bound is the house's way (`aiOffsets[i + 1]`, a sentinel's;
+`aszArguments[i + 1]`, a copy shifted by one; a string's terminator).  A condition naming the counter round the
+access, or before it in the body (`if (i == 0) return true;`), tests it, and `&a[i + 1]` reads nothing.
+
+Reported first for any array, it found 51 over the IDE's and the emulator's solutions, nearly all of those.  Once
+the condition had to count the array, it found 27, most of them pairs and triples (`i += 2` reading `i + 1`, within
+the record).  With the step, and only Get calls (`InsertAt(x, i + 1)` writes at the end, which is allowed), it found
+2.  Neither is a fault: `CModSong::GetSample` counts from 1, and `IDESymbolInfo.cpp`'s `i - 1` is under a condition
+that implies `i > 0`.
 
 ## On a change's lines
 
 CommonLibraries' `ExistingFacilitiesPlan.txt` step 5: the findings a change must answer, a handful, not the thousands
-a whole run lists. [`CChangedLines`] reads `git diff -U0 -b` (each file's `+++ b/` path and its hunks' new lines; a hunk
-that only removes touches the line above it, a deleted file none) and the files `git ls-files --others
---exclude-standard` lists, which are changed whole. Paths are made absolute with the platform's separators and compared
-with letters' case aside on Windows, so a finding's file, relative or absolute, finds its lines.
-[`CAnalysis::SetChanged`] gives them to the run: every check still runs over every file (the unused checks and the
-duplicates need the whole solution to judge one line), and [`CAnalysis::Print`] shows only the findings on changed
-lines, then says how many. The diff ignores changes in the amount of white space (`-b`): house style aligns a block's
-declarations in one tab column, so a longer type added to a block realigns every line of it, and without `-b` the
-first background run showed an old CMapStringInt in such a block as new code. `hcp65index -analyse -changed <commit>` takes the diff of the working tree against the
-commit in the repository the first solution is in.
+a whole run lists.  `hcp65index -analyse -changed <commit>` takes the diff of the working tree against the commit, in
+the repository the first solution is in.  It runs `git diff -U0` with `--ignore-space-change` (`-b`), and
+`git ls-files --others --exclude-standard` for the files git doesn't track, which are changed whole.
+
+[`CChangedLines`] reads the diff: each file's `+++ b/` path and its hunks' new lines.  A hunk that only removes
+touches the line above it, and a deleted file touches none.  Paths are made absolute with the platform's separators
+and compared with letters' case aside on Windows, so a finding's file, relative or absolute, finds its lines.
+
+[`CAnalysis::SetChanged`] gives them to the run.  Every check still runs over every file: the unused checks and the
+duplicates need the whole solution to judge one line.  [`CAnalysis::Print`] shows only the findings on changed lines,
+then says how many.
+
+The diff ignores changes in the amount of white space (`-b`).  House style aligns a block's declarations in one tab
+column, so a longer type added to a block realigns every line of it.  Without `-b` the first background run showed an
+old CMapStringInt in such a block as new code.
 
 Measured 2026-12-14 (Release x64): `-changed HEAD` over HCP65IDE.sln and LogiCim.sln, step 4a uncommitted, took 6 min
-7 s and 7.7 GB, as a whole run does, and gave 20 findings on the changed lines, which the commits answered (a third copy
-of [`CAnalysis::FindInnermostStatement`], messages built twice, a FindStringInList test written out 22 times that
+7 s and 7.7 GB, as a whole run does, and gave 20 findings on the changed lines, which the commits answered (a third
+copy of [`CAnalysis::FindInnermostStatement`], messages built twice, a FindStringInList test written out 22 times that
 became [`IsStringInList`]). One wasn't the change's: DuplicatedCode counts a usage text's printf lines as copies, and
 a line added inside such a run is shown.
 
-The git hook (CommonLibraries' `analysis_hook.py`, the plan's question 23) runs it on each commit in the background, so
-a commit doesn't wait six minutes: `-changed <commit>~1..<commit>` (a range: the commit's lines, no untracked files)
-with `-repository` the committing repository and `-root` the folder above the checkouts, over the IDE's and LogiCim's
-solutions, for every repository (CommonLibraries has no solution of its own; those two take in all but a few of its
-libraries, and HCP65's assembler and compiler). Runs take a lock in `../build/Analysis` and run a copy of `hcp65index`
-there, so the next build of it isn't blocked; a run that gets the lock takes every commit of its repository waiting with
-it, from the earliest's parent to the latest, and the others' files point to its. The files read are the working tree's,
-not the commit's: a line another session has changed since is a few out, which a reader sees at once. The findings are
-in `.git/analysis`, the last 20 kept, and the next commit prints the count of each run finished since the last (once
-each, `reported.list`), which is how the committing session hears of them.
+The git hook (CommonLibraries' `analysis_hook.py`, the plan's question 23) runs it on each commit in the background,
+so a commit doesn't wait six minutes.  It runs `-changed <commit>~1..<commit>` (a range: the commit's lines, no
+untracked files), with `-repository` the committing repository and `-root` the folder above the checkouts.  It runs
+over the IDE's and LogiCim's solutions for CommonLibraries, HCP65, HCP65-IDE and LogiCim, and over SFT65's own
+solutions for SFT65.  CommonLibraries has no solution of its own; the IDE's and LogiCim's take in all but a few of its
+libraries, and HCP65's assembler and compiler.
+
+Runs take a lock in `../build/Analysis` and run a copy of `hcp65index` there, so the next build of it isn't blocked.
+A run that gets the lock takes every commit of its repository waiting with it, from the earliest's parent to the
+latest, and the others' files point to its.  The files read are the working tree's, not the commit's: a line another
+session has changed since is a few out, which a reader sees at once.
+
+The findings are in `.git/analysis`, the last 20 kept.  The next commit prints the count of each run finished since
+the last (once each, `reported.list`), which is how the committing session hears of them.
 
 ## Threads
 
@@ -1964,16 +2316,16 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
 
 - IncludeHygiene's other half (a thing reached through another header's #include, IWYU's "include what you use") isn't
   reported, as Optimise #includes doesn't add those #includes.  The 743 unused #includes it finds aren't removed.
-- UninitialisedLocal follows a few conditions over locals (step 16), not a field's, a call's or a value worked out
-  (a loop that must run once, a sentinel's first pass: `fBestArea < 0`), nor more than [`LOCAL_FLOW_CONDITIONS`] of
-  them in a function.  A callee isn't summarised: what a call does
-  to a local passed to it is read from its parameter's declaration only.  UnboundedIndex sees for loops counting up
-  only, not while loops or ones counting down, and not an index worked out before its use (`#!text j = i + 1;
-  a[j]`).  UnguardedParameter matches a call to an overload by its parameter count, so two overloads of one name with as many
-  parameters share their callers; a use under an early return on another parameter (`#!text if (!bTextured) return;`)
-  is still kept, as only branches and loop bodies are seen as controlled.  SwallowedError's and IgnoredResult's rules are by the function a
-  call resolved to, so an override and the function it overrides are two rules (their keys differ), and a call the
-  index didn't resolve (about 6 in 100) is counted by its name.
+- UninitialisedLocal follows a few conditions over locals (step 16), not a field's, a call's or a value worked out (a
+  loop that must run once, a sentinel's first pass: `fBestArea < 0`), nor more than [`LOCAL_FLOW_CONDITIONS`] of them
+  in a function.  A callee isn't summarised: what a call does to a local passed to it is read from its parameter's
+  declaration only.  UnboundedIndex sees for loops counting up only, not while loops or ones counting down, and not an
+  index worked out before its use (`#!text j = i + 1; a[j]`).  UnguardedParameter matches a call to an overload by its
+  parameter count, so two overloads of one name with as many parameters share their callers; a use under an early
+  return on another parameter (`#!text if (!bTextured) return;`) is still kept, as only branches and loop bodies are
+  seen as controlled.  SwallowedError's and IgnoredResult's rules are by the function a call resolved to, so an
+  override and the function it overrides are two rules (their keys differ), and a call the index didn't resolve (about
+  6 in 100) is counted by its name.
 - NamingConvention's table is read from the code and waits on the user's word before it can be a Warning; HouseCalls
   waits on it to be one.
 - The thread checks: a lock held by a caller isn't seen in its callee (the locks are a function's own); order is taken

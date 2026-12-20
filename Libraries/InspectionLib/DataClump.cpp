@@ -29,7 +29,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 //The stems of a buffer's plumbing: a pointer's size or stride, its data, an address.
 static const char*	gaszDataClumpPlumbing[] = { "Size", "Length", "Len", "Count", "Stride", "Data", "Address", "Buffer", "Bytes", NULL };
 
-//Component names: three of one type named so are one value's parts.
+//The stems of an output's name (IsOutput): where a function writes isn't one of the values it is given.
 static const char*	gaszDataClumpOutputs[] = { "Dest", "Out", "Status", "Result", NULL };
 
 

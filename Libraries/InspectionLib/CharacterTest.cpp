@@ -30,7 +30,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 //The tokens a subject doesn't reach back past.
 static const char* gaszCharacterTestStops[] = { "||", "&&", "!", "=", "==", "!=", ",", ";", "?", ":", "{", "}", "<", ">", "<=", ">=", "return", "if", "while", "for", "else", NULL };
 
-//The helpers' own bodies, and IsCPPNameStart's family, which are the ranges and more on purpose.
+//The helpers' own bodies, which are the ranges and more on purpose.
 static const char* gaszCharacterTestHelpers[] = { "IsAsciiNameStart", "IsAsciiNameCharacter", NULL };
 
 
