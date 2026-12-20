@@ -714,7 +714,7 @@ Ptr<CImage> CIDEIcons::BeginIcon(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImageCel> CIDEIcons::FinishIcon(Ptr<CImage> pImage, CColourFormatHelper* pcFormat)
 {
-	pImage = CImageColourConverter::ConvertColour(pImage, pcFormat->meOrder);
+	pImage = CImageColourConverter::ConvertColour(LT_Transient, pImage, pcFormat->meOrder);
 	return OMalloc<CImageCel>(pImage);
 }
 

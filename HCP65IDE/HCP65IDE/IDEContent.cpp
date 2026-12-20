@@ -176,13 +176,13 @@ Ptr<CFont> GenerateIDEFont(const char* szFontFilename, const char* szName, float
 
 	cColour.Init(1.0f, 1.0f, 1.0f);
 	cFactory.Init(&cTrueTypeFont, fPixelSize, eTurn);
-	pDescription = cFactory.Describe((char*)szName, (char*)IDE_FONT_CHARACTERS);
-	pImage = cFactory.Rasterise(pDescription, &cColour);
+	pDescription = cFactory.Describe(LT_Transient, (char*)szName, (char*)IDE_FONT_CHARACTERS);
+	pImage = cFactory.Rasterise(LT_Transient, pDescription, &cColour);
 	if (pImage.IsNotNull())
 	{
 		if (pImage->GetColourOrder() != eOrder)
 		{
-			pImage = CImageColourConverter::ConvertColour(pImage, eOrder);
+			pImage = CImageColourConverter::ConvertColour(LT_Transient, pImage, eOrder);
 		}
 		pFont = OMalloc<CFont>(pDescription, pImage);
 	}
