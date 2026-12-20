@@ -10,7 +10,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 
 | Part | Is |
 |---|---|
-| InspectionLib (`HCP65-IDE/Libraries/InspectionLib`) | The checks and their run.  It depends on CppCompilerLib's index and BaseLib only (AnalysisPlan.txt question 1), so the IDE, `hcp65index` and the inspections to come share it. |
+| InspectionLib (`HCP65-IDE/Libraries/InspectionLib`) | The checks and their run.  It depends on CppCompilerLib's index and BaseLib only, so the IDE, `hcp65index` and the inspections to come share it. |
 | [`CInspection`] | A check: its name (the one a `//noinspection` comment gives), its tier, and [`CInspection::Inspect`], which adds its findings to the run. |
 | [`CAnalysis`] | One run: every check over an index ([`CAnalysis::Run`]), its findings in the files under a root, those a comment suppresses taken out, printed with a summary ([`CAnalysis::Print`]). |
 | [`CUnusedStaticFunction`] | The first check. |
@@ -114,13 +114,13 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 
 ## The run
 
-What is analysed is the open solutions' files under the repository the first solution is in, or under its folder if
-it isn't in a repository (question 11, 2026-12-07).  On the command line `-root` can name another folder.  The index
-is the code model's, in the chosen build configuration only (question 6).  A finding's file must be under the root,
-so system headers and other repositories' code are left out, and not in a `#!text ThirdParty` folder
-([`CAnalysis::IsThirdParty`], ruled 2026-12-17: UnusedField found 1,908 and UnusedEnumerator 106 there, in code the
-house doesn't change); [`CAnalysis::AddFinding`] drops both.  [`CAnalysis::IsAnalysed`] takes `/` and `\` as the same
-separator: on Windows the index's files have `\` and a repository's root `/`.
+What is analysed is the open solutions' files under the repository the first solution is in, or under its folder if it
+isn't in a repository.  On the command line `-root` can name another folder.  The index is the code model's, in the
+chosen build configuration only.  A finding's file must be under the root, so system headers and other repositories'
+code are left out, and not in a `#!text ThirdParty` folder ([`CAnalysis::IsThirdParty`]: UnusedField found 1,908 and
+UnusedEnumerator 106 there, in code the house doesn't change); [`CAnalysis::AddFinding`] drops both.
+[`CAnalysis::IsAnalysed`] takes `/` and `\` as the same separator: on Windows the index's files have `\` and a
+repository's root `/`.
 
 Each check adds its findings.  They are sorted by file, line, column and check, because the index's order differs
 from run to run, and then the suppressed ones are taken out.  The rest are printed Warnings first, then Review:
@@ -143,27 +143,26 @@ The summary follows.  It gives:
 The last run's counts are a file beside the first solution, its extension replaced by `.analysis`
 ([`CAnalysis::GetCountsFile`]): a line a check, its name, a tab and its count ([`CAnalysis::ReadCounts`],
 [`CAnalysis::WriteCounts`]).  The IDE and `hcp65index` both read it before printing and write it after, so a terminal
-run and an IDE run compare with each other (step 1 question b, 2026-12-07).  Every repository's `.gitignore` has
-`*.analysis`.
+run and an IDE run compare with each other.  Every repository's `.gitignore` has `*.analysis`.
 
-`hcp65index -analyse`'s exit code is 0 whatever it finds, and 1 only if the solutions couldn't be read (question
-12): the findings are a list of work to do, not a failure.
+`hcp65index -analyse`'s exit code is 0 whatever it finds, and 1 only if the solutions couldn't be read: the findings
+are a list of work to do, not a failure.
 
 ## Tiers
 
 A check is a Warning once its precision has been measured on this code, by reading a sample of its findings.  A new
 check comes in as Review, and is promoted when its false positives are gone (AnalysisPlan.txt Step 0, S1).  A
 library's public function the open solution doesn't call will be Review, not a Warning, because the other solutions
-that use the library can't all be known (question 13).
+that use the library can't all be known.
 
 ## Suppression
 
-A `//noinspection Name` comment keeps a finding out of the next run.  It applies to the declaration or statement
-whose first token follows it: a finding anywhere in that span, from its first token to its last, is suppressed.  So
-a comment on its own line covers what comes below it, even with other comments between them, and a comment at a
-line's end covers the next line's declaration, not its own line's.  Several names are separated by commas
-(`//noinspection UnusedLocal, UnusedStaticFunction`).  This is IntelliJ IDEA's comment (question 3, decided
-2026-11-29).  The summary counts the suppressions, so a run shows how many findings were silenced.
+A `//noinspection Name` comment keeps a finding out of the next run.  It applies to the declaration or statement whose
+first token follows it: a finding anywhere in that span, from its first token to its last, is suppressed.  So a
+comment on its own line covers what comes below it, even with other comments between them, and a comment at a line's
+end covers the next line's declaration, not its own line's.  Several names are separated by commas
+(`//noinspection UnusedLocal, UnusedStaticFunction`).  This is IntelliJ IDEA's comment.  The summary counts the
+suppressions, so a run shows how many findings were silenced.
 
 A finding of a pair, DuplicatedCode's or NearDuplicate's naming the only other copy, keeps that copy's place
 ([`CAnalysis::SetFindingPair`]), and a comment at either place keeps both out: what isn't a copy one way isn't the other
@@ -175,9 +174,9 @@ The comments come from the preprocessor's list of them ([`CSourceFile::GetCommen
 that start `noinspection` ([`SCPPIndexSuppression`]: the file, the names, and the span of the outermost syntax node
 whose first token is the first after the comment; [`CCPPIndex::GatherSuppressions`], CommonLibraries commit
 48d041497), so they are merged, removed with their file and kept current by the IDE's edits thread like the rest of
-the index: a comment just typed and not saved counts once it is indexed (step 1 question c, 2026-12-07).  What the
-index keeps of the comments, and their test, are on [The Code Model](code-model.md#what-the-checks-read).
-[`CAnalysis::IsSuppressed`] matches a finding's file, check name and place against them.
+the index: a comment just typed and not saved counts once it is indexed.  What the index keeps of the comments, and
+their test, are on [The Code Model](code-model.md#what-the-checks-read).  [`CAnalysis::IsSuppressed`] matches a
+finding's file, check name and place against them.
 
 ## UnusedStaticFunction
 
@@ -248,10 +247,9 @@ goes on over it: chaining windows into a run steps to the next statement that is
 [`CDuplicatedCode::FindBoilerplate`] finds whether each statement is boilerplate once a run of the check, as a
 table's lines look at the switch they are in.
 
-A literal may be another of its kind, as Find Duplicates' option lets it (my decision, question 2, 2026-12-07).  But
-a copy with a place in a test must have the same literals (question 3, [`CDuplicatedCode::KeepTestsLiterals`]): a
-test written again with other values is how tests are written.  [`CDuplicatedCode::SetLiteralsFree`]`(false)` wants
-them the same everywhere.
+A literal may be another of its kind, as Find Duplicates' option lets it.  But a copy with a place in a test must have
+the same literals ([`CDuplicatedCode::KeepTestsLiterals`]): a test written again with other values is how tests are
+written.  [`CDuplicatedCode::SetLiteralsFree`]`(false)` wants them the same everywhere.
 
 Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln):
 
@@ -263,12 +261,12 @@ Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln):
   (`sz.Kill(); ...; return b;`).  Those left out too: 84, 20 of 20 real.
 - In CommonLibraries (`-root`): 920, 19 of 20 real; the other a run of read-and-check pairs.  Many are functions
   written once per type (BaseLib's vectors), which a template would be.
-- With literals of a kind and tests' the same (questions 2 and 3): 169 in HCP65-IDE and 2,489 in CommonLibraries,
-  929 of those in tests (their literals the same), 676 in BaseLib (the vectors' functions, which differ by type), 247
-  in TestLib: 238 of them its word lists (`#!text Words.cpp`, a run of `#!text pasz->Add("...")` calls, each six a
-  copy of the next), the rest its asserts, one for each type, whose shared body is now written once (the plan's 13g's
-  g1, 2026-12-17: `#!text FailedValues`).
-- So it is a Warning (question 1: kept one).  What it found includes a highlight switch written in both the IDE and CppCompilerLib, the
+- With literals of a kind and tests' the same: 169 in HCP65-IDE and 2,489 in CommonLibraries, 929 of those in tests
+  (their literals the same), 676 in BaseLib (the vectors' functions, which differ by type), 247 in TestLib: 238 of
+  them its word lists (`#!text Words.cpp`, a run of `#!text pasz->Add("...")` calls, each six a copy of the next), the
+  rest its asserts, one for each type, whose shared body is now written once (the plan's 13g's g1, 2026-12-17:
+  `#!text FailedValues`).
+- So it stays a Warning.  What it found includes a highlight switch written in both the IDE and CppCompilerLib, the
   refactorings' "Can't ..." status lines, and the statement counter this step had copied into CppCompilerLib (now
   shared).
 
@@ -293,12 +291,12 @@ set is one to keep or remove.  Sets of characters are compared only within one f
 the same punctuation share no knowledge), but a helper other files can call is named to every folder's places: that
 is how BaseLib's [`CTextNavigation::IsWhitespace`] is found written out across the IDE.
 
-Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln): 79 findings in HCP65-IDE, 38 in CommonLibraries.  A
-sample of 20 read: 14 real, 4 real but small, 2 matched wrongly (a `//` test, `c == '/' && d == '/'`, taken as a
-test of `c`; the rule about the other operator came from them).  None was right as it was.  The most: `' ', '\t',
-'\n', '\r'` written out about 30 times where [`CTextNavigation::IsWhitespace`] is; "a variable, field or
-parameter" ([`CPPSK_Variable`], [`CPPSK_Field`], [`CPPSK_Parameter`]) 7 times; a type checker's error path repeating the
-operators [`CCPP65Types::Operation`] allows.  A Warning since 2026-12-07: I promoted it after the sample (18 of 20 read real).
+Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln): 79 findings in HCP65-IDE, 38 in CommonLibraries.  A sample
+of 20 read: 14 real, 4 real but small, 2 matched wrongly (a `//` test, `c == '/' && d == '/'`, taken as a test of `c`;
+the rule about the other operator came from them).  None was right as it was.  The most: `' ', '\t', '\n', '\r'`
+written out about 30 times where [`CTextNavigation::IsWhitespace`] is; "a variable, field or parameter"
+([`CPPSK_Variable`], [`CPPSK_Field`], [`CPPSK_Parameter`]) 7 times; a type checker's error path repeating the
+operators [`CCPP65Types::Operation`] allows.  A Warning, promoted after the sample (18 of 20 read real).
 
 Not done: near sets (one value more or less; S6 found none of those read was drift), tables (array initialisers are
 outside bodies, which the index keeps only for functions), and helpers that skip a set in a loop
@@ -319,10 +317,10 @@ left 19; of the 12 sampled enums still reported, 6 are real (the FAT types' cons
 dock side's geometry, the 65C64's register widths) and 5 small, and the one right as it is is [`ETristate`], a result.
 The size of an enum doesn't separate them (enums of 4 values were both).  Review.
 
-A result's type is left out (my decision, question 5, 2026-12-07): an enum more functions return than fields, locals,
-parameters, globals and aliases declare together (the index's [`CPPUT_Function`] places against the others).
-[`ETristate`] is returned 533 times against 320; of the other enums listed, the most returned, [`EDockSide`], is 14
-against 63.  Left: 1 and 18.  Its own files stay those of its file's name (question 6: other files count).
+A result's type is left out: an enum more functions return than fields, locals, parameters, globals and aliases
+declare together (the index's [`CPPUT_Function`] places against the others).  [`ETristate`] is returned 533 times
+against 320; of the other enums listed, the most returned, [`EDockSide`], is 14 against 63.  Left: 1 and 18.  Its own
+files stay those of its file's name: functions in other files count against it.
 
 Not done: an enum's own files are only those of its file's name, so functions of it written elsewhere
 (`DockPane.cpp` for [`EDockPaneState`]) count against it.
@@ -372,28 +370,27 @@ reader found the first version reporting such a counter.
   does its work as it is made, assigned and destroyed.  The index keeps a destructor's name as its class's, so a class
   with two definitions has one; the local's class is the class named as a local's type on its line, nearest before
   its name.
-- **UnusedParameter**: a parameter whose container is a function (a parameter of a declaration that isn't a
-  definition has its class or none) and that has no reference.  Not when something else sets the signature: a
-  virtual function or an override ([`CCPPIndex::FindOverrides`]); a function whose address is taken (a reference that
-  isn't a call); `main`; an overload with as many parameters (`CObjectsGuard(const void*)` beside
-  `CObjectsGuard(const CObjects*)`: the type picks it); a member whose name and parameters another class has and
-  whose same parameter, by position, that class's definition uses (a template's or a macro's contract,
-  `Load(CFileReader*)`); a function type's parameter, `void (M::*)(int x, int y)` (its name is in the function's
-  key).  The shared-signature rule was narrowed to "and uses it" on 2026-12-07 (my decision, question 9): a parameter no
-  class with the signature uses is reported in each.  It changed no count (12 and 116): every shared signature it
-  hid has a class that uses the parameter, so [`CClasses::Init`] is still hidden, as seven other `Init(CObjects*)`
-  use theirs.
+- **UnusedParameter**: a parameter whose container is a function (a parameter of a declaration that isn't a definition
+  has its class or none) and that has no reference.  Not when something else sets the signature: a virtual function or
+  an override ([`CCPPIndex::FindOverrides`]); a function whose address is taken (a reference that isn't a call);
+  `main`; an overload with as many parameters (`CObjectsGuard(const void*)` beside `CObjectsGuard(const CObjects*)`:
+  the type picks it); a member whose name and parameters another class has and whose same parameter, by position, that
+  class's definition uses (a template's or a macro's contract, `Load(CFileReader*)`); a function type's parameter,
+  `void (M::*)(int x, int y)` (its name is in the function's key).  The shared-signature rule is narrowed to "and uses
+  it": a parameter no class with the signature uses is reported in each.  It changed no count (12 and 116): every
+  shared signature it hid has a class that uses the parameter, so [`CClasses::Init`] is still hidden, as seven other
+  `Init(CObjects*)` use theirs.
 - **UnusedPrivateMember**: a member the index flags [`CPPIF_PRIVATE`] where its class declares it (CommonLibraries,
   2026-12-07; [`CCPPAccess::DeclaredAccess`], a friend isn't a member): a function nothing calls but its own body,
   a field (or static member) nothing reads.  Not a constructor, destructor or operator (made private to forbid
   them), nor a virtual function or an override.  Only the class and its friends can use it, and they are in the
   solution, so it is a Warning.
 
-A documentation page's reference isn't a use, but Safe Delete refuses on it.  So the unused checks' findings
-(the function checks, UnusedPrivateMember, UnusedField and UnusedEnumerator) end with
-[`CAnalysis::AppendPages`]: "It is named only in front-end.md:124 and 1 more place: change the page with it."
-(RefactoringGapsPlan.txt C2, question 1: `InvalidCPPNameCharacter` and `IRI_Memcpy` were reported unused and Safe
-Delete refused both, rightly for the second, which a page says is kept on purpose).
+A documentation page's reference isn't a use, but Safe Delete refuses on it.  So the unused checks' findings (the
+function checks, UnusedPrivateMember, UnusedField and UnusedEnumerator) end with [`CAnalysis::AppendPages`]: "It is
+named only in front-end.md:124 and 1 more place: change the page with it."  (RefactoringGapsPlan.txt C2:
+`InvalidCPPNameCharacter` and `IRI_Memcpy` were reported unused and Safe Delete refused both, rightly for the second,
+which a page says is kept on purpose).
 
 A unit that didn't parse has no places in the index, so what it uses looks unused.  The checks that report a
 symbol unused (UnusedFunction and UnusedLibraryFunction, UnusedPrivateMember, UnusedParameter, UnusedField,
@@ -433,16 +430,15 @@ The rules above remove those 6.  All 11 private members read were real: a stub c
 five fields only ever assigned, an uncalled function.  After the rules: 5, 11 and 0 in HCP65-IDE; 56, 100 and 11 in
 CommonLibraries.
 
-UnusedPrivateMember and UnusedLocal are Warnings (UnusedLocal since 2026-12-07: I promoted it, question 8);
-UnusedParameter is Review.  A reader found one of the parameters to be a bug rather than a leftover:
-[`CTypeParser::Parse`] took `cOpen`, `cSplit` and `cClose` and passed none of them on to the vector parsers.  It has
-passed them on since CommonLibraries commit 5fd35f1b7 (2026-12-07).
+UnusedPrivateMember and UnusedLocal are Warnings; UnusedParameter is Review.  A reader found one of the parameters to
+be a bug rather than a leftover: [`CTypeParser::Parse`] took `cOpen`, `cSplit` and `cClose` and passed none of them on
+to the vector parsers.  It has passed them on since CommonLibraries commit 5fd35f1b7 (2026-12-07).
 
 ## UnusedFunction
 
-AnalysisPlan.txt question 13: a program's function nothing in the solution calls is dead; a library's may be another
-solution's to call, so is UnusedLibraryFunction's, said as "nothing in this solution calls it".  A program's files
-are the C and C++ items of the projects that aren't static libraries ([`CWorkspaceIndex::GetProgramFiles`], as
+A program's function nothing in the solution calls is dead; a library's may be another solution's to call, so is
+UnusedLibraryFunction's, said as "nothing in this solution calls it".  A program's files are the C and C++ items of
+the projects that aren't static libraries ([`CWorkspaceIndex::GetProgramFiles`], as
 [`CBuildWorkspaceSolution::IsApplication`] tells them apart); the IDE and `hcp65index` give them to the run
 ([`CAnalysis::AddProgramFile`]).  A function is judged at its first declaration, else its definition.  A static or
 private one is UnusedStaticFunction's or UnusedPrivateMember's; a virtual function or an override; a constructor,
@@ -467,13 +463,13 @@ members are used (the vectors' `Vec2`, `Vec3` and `Vec4` functions, `PutKeyShort
 trigonometry).  None of the ten had a caller in HCP65, HCP65-IDE, LogiCim or HCP65-Sculpt either.  Both checks are
 Review.
 
-A family is reported once (my decision, question 11, 2026-12-07): UnusedLibraryFunction's functions of one scope whose
-names are the same without their type words (`Int`, `Short`, `Long`, `Float`, `Double`, `Vec`, `Size` and the like) and
-digits are one finding at the first of them, naming each; a family with one unused function is reported as itself.
-The family is the name's alone, not the parameters', so overloads are one too.  A later run than the one above found 826
-in CommonLibraries (where that one found 798); by family they became 603, 42 of them families (the vectors'
-[`Float64Vec2Lerp`] to [`Float64Vec4Lerp`], [`CIndexAccess`]'s [`CIndexAccess::PutKeyShort`] and
-[`CIndexAccess::PutKeyLong`]).  A free family can span files: [`SwapInt16`] and [`Float64Vec2Swap`] are one.
+A family is reported once: UnusedLibraryFunction's functions of one scope whose names are the same without their type
+words (`Int`, `Short`, `Long`, `Float`, `Double`, `Vec`, `Size` and the like) and digits are one finding at the first
+of them, naming each; a family with one unused function is reported as itself.  The family is the name's alone, not
+the parameters', so overloads are one too.  A later run than the one above found 826 in CommonLibraries (where that
+one found 798); by family they became 603, 42 of them families (the vectors' [`Float64Vec2Lerp`] to
+[`Float64Vec4Lerp`], [`CIndexAccess`]'s [`CIndexAccess::PutKeyShort`] and [`CIndexAccess::PutKeyLong`]).  A free
+family can span files: [`SwapInt16`] and [`Float64Vec2Swap`] are one.
 
 Not done: names in global initialisers, and a second configuration's calls.
 
@@ -561,9 +557,8 @@ supports tells those apart.  Tests' are left out.  Left: 1 and 51.
 
 A library's virtuals and abstract classes stay in both checks, in Review, judged against the open solution: their
 findings say so ("a library's virtual, but in this solution ...", "a library's abstract class and in this solution
-only ..."), as UnusedLibraryFunction's do.  The user ruled it (question 13, 2026-12-07): a library's users can never
-all be known, as some aren't in a repository or on this computer, so indexing every repository together wouldn't
-settle it either.
+only ..."), as UnusedLibraryFunction's do.  A library's users can never all be known, as some aren't in a repository
+or on this computer, so indexing every repository together wouldn't settle it either.
 
 TemplateOneInstantiation: a class template of a program's files only written with one set of arguments, read from
 each reference's line.  A reference in another template is left out (its arguments may be that template's
@@ -580,14 +575,13 @@ one file aren't reported: all 14 found were a function and a template the index 
 them tests' helpers each test file declares for itself (`StartCapturingLog` in 6 files), and the Linux sockets'
 [`SocketHandle`].
 
-The user ruled that shared test helpers have a header (question 14, 2026-12-07), so the findings were work: the
-helpers of TestGerberLib, TestSupportLib, TestStandardLib, TestWindowLib and TestCppCompilerLib went into headers
-beside their definitions (`TestMenu.h`, `TestObjectFreeOrdering.h`, `TestCPPW65C816.h` and the rest), and
-[`SocketHandle`] into [`BaseLib/Socket_Linux.h`].  Four were wrong: each of TestBaseLib, TestThreadLib and
-TestStandardLib has its own `TestMutex.cpp` (and `TestSafeArrayBlock`, `TestSafeLinkedListBlock`,
-`TestIndexTreeMemory`), each declared by its own main, and the index, given all the solutions, gives them one key.  A
-function defined in two files is such a pair, not one function declared twice, and is left out
-([`CRedundantDeclaration::IsDefinedTwice`]).  None left in either.
+Shared test helpers have a header, so the findings were work: the helpers of TestGerberLib, TestSupportLib,
+TestStandardLib, TestWindowLib and TestCppCompilerLib went into headers beside their definitions (`TestMenu.h`,
+`TestObjectFreeOrdering.h`, `TestCPPW65C816.h` and the rest), and [`SocketHandle`] into [`BaseLib/Socket_Linux.h`].
+Four were wrong: each of TestBaseLib, TestThreadLib and TestStandardLib has its own `TestMutex.cpp` (and
+`TestSafeArrayBlock`, `TestSafeLinkedListBlock`, `TestIndexTreeMemory`), each declared by its own main, and the index,
+given all the solutions, gives them one key.  A function defined in two files is such a pair, not one function
+declared twice, and is left out ([`CRedundantDeclaration::IsDefinedTwice`]).  None left in either.
 
 ## UnreachableCode
 
@@ -634,8 +628,8 @@ partition filter, and [`CWinInput`]'s `mbNotInitialised`.  Review: a tuning swit
 
 AnalysisPlan.txt S1 (the unused checks widened, 7 of the review rows): a public or protected field nothing reads,
 written or not (a private one is UnusedPrivateMember's).  A library's field may be read by a program the solution
-doesn't have, so as with UnusedLibraryFunction its finding says "in this solution" and stays in Review (question 13,
-2026-12-07).  The first run found 191; reading them gave the rules that leave out:
+doesn't have, so as with UnusedLibraryFunction its finding says "in this solution" and stays in Review.  The first run
+found 191; reading them gave the rules that leave out:
 
 - a class whose code isn't all in the solution: a member function declared and not defined (not a virtual, which may
   be pure).  X11Lib's headers are included by solutions that don't compile its `.cpp` files: 34 of the first run's.
@@ -653,12 +647,12 @@ the last two rules, one is read only in HCP65-IDE (right "in this solution"), an
 ## UnusedEnumerator
 
 AnalysisPlan.txt S1 (the unused checks widened): the enumerators nothing names.  An enum's are one finding, at the
-first, naming them and counting the enum's (as UnusedLibraryFunction reports a family once, question 11); a
-library's says "in this solution".  An enumerator's enum is found from its key (`EMode::M_Fast`): its declaration's
-container isn't the enum.  The finding ends with the arrays a bound of the enum sizes
-([`CUnusedEnumerator::AppendSizedArrays`]: the bound's reference written `Name[Bound]` with `=` or `{` after it,
-read from the file's line), as an enumerator's row there must go with it; Safe Delete takes it
-(RefactoringGapsPlan.txt A2: `CPPCC_ReportedAgain` went and `gaszCPPCompileCounts` kept its row).  Left out:
+first, naming them and counting the enum's (as UnusedLibraryFunction reports a family once); a library's says "in this
+solution".  An enumerator's enum is found from its key (`EMode::M_Fast`): its declaration's container isn't the enum.
+The finding ends with the arrays a bound of the enum sizes ([`CUnusedEnumerator::AppendSizedArrays`]: the bound's
+reference written `Name[Bound]` with `=` or `{` after it, read from the file's line), as an enumerator's row there
+must go with it; Safe Delete takes it (RefactoringGapsPlan.txt A2: `CPPCC_ReportedAgain` went and
+`gaszCPPCompileCounts` kept its row).  Left out:
 
 - an enum something casts a value to ([`CPPUT_TypeInExpression`]): its values come as numbers, from a file, a
   protocol or a table ([`EThemeColour`]'s colours, [`ESoundSpeaker`]'s channels).
@@ -907,9 +901,9 @@ the other in a block, of [`REPEATED_EXPRESSION_MINIMUM_TOKENS`] tokens or more
 - the boilerplate DuplicatedCode leaves out whatever the literals: a declaration that sets nothing, or a call with
   no arguments of a local's function;
 - a statement on its own that is one call whose arguments are all variables
-  ([`CRepeatedExpression::IsCallOfVariables`]; ruled 2026-12-17, step 13f's f1).  A variable is a name the house
-  gives a variable, lower case first, or `this`, with `&`, `*`, members and empty calls.  Written again, such a
-  statement is the call itself, with nothing to write once, where a literal or a constant passed again is a value.
+  ([`CRepeatedExpression::IsCallOfVariables`]; step 13f's f1).  A variable is a name the house gives a variable, lower
+  case first, or `this`, with `&`, `*`, members and empty calls.  Written again, such a statement is the call itself,
+  with nothing to write once, where a literal or a constant passed again is a value.
 
 Each fragment is hashed with its locals named by the order they are first used ([`CRepeatedExpression::Normalise`]:
 a = b + a is c = d + c, not c = c + d), and its literals as they are.  The same hash and tokens make a group.  A
@@ -1015,19 +1009,19 @@ compare ignoring case, [`FindStringInTable`] for a row's field, else [`FindStrin
 The tokens can't say a row's field is a pointer: VulkanLib's HasVulkanValidation compares a layer's name, an array in
 Vulkan's struct, which [`FindStringInTable`] can't read, and is kept out with `//noinspection WordInList`.
 
-Measured 2026-12-14 (Release x64, HCP65IDE.sln and LogiCim.sln under D:/gameengine, after question 6 had changed the
-IDE's and the compiler's 45): 17 found, all real, 16 changed to the helpers (BaseLib, EmulatorDebugLib, KicadLib,
+Measured 2026-12-14 (Release x64, HCP65IDE.sln and LogiCim.sln under D:/gameengine, after the IDE's and the compiler's
+45 had been changed): 17 found, all real, 16 changed to the helpers (BaseLib, EmulatorDebugLib, KicadLib,
 MicroprocessorLib, WindowLib, Assembler65Lib, KicadImporterLib, LogicimLib and LogiCim) and the one above kept out.
 Review.
 
 ## CharacterTest
 
-Step 4a's second finding, the survey's b2: a test for a name's character with its ranges written out, `(c >= 'a') &&
-(c <= 'z') || (c >= 'A') && (c <= 'Z') || (c == '_')`, the digits' range with them or not.  The survey found it 24
-times, and two helpers both libraries could reach: IndexLib's IsSourceNameChar and the compiler's
-[`IsIdentifierCharacter`], which takes `$` too.  So question 21 gave BaseLib [`IsAsciiNameStart`] and
-[`IsAsciiNameCharacter`] in [`BaseLib/StringHelper.h`], deleted the copies and changed the places to call them.  The
-finding names them.
+Step 4a's second finding, the survey's b2: a test for a name's character with its ranges written out,
+`(c >= 'a') && (c <= 'z') || (c >= 'A') && (c <= 'Z') || (c == '_')`, the digits' range with them or not.  The survey
+found it 24 times, and two helpers both libraries could reach: IndexLib's IsSourceNameChar and the compiler's
+[`IsIdentifierCharacter`], which takes `$` too.  So BaseLib was given [`IsAsciiNameStart`] and
+[`IsAsciiNameCharacter`] in [`BaseLib/StringHelper.h`], the copies were deleted and the places changed to call them.
+The finding names them.
 
 [`CCharacterTest`] gathers each statement of [`CHARACTER_TEST_MOST_TOKENS`] tokens or fewer, with its braces
 ([`CStatementTokens::Gather`]).  It finds `S >= 'a' && S <= 'z'`, and walks back to where S starts: a stop token or
@@ -1042,9 +1036,9 @@ and the `_` apart aren't one test.  A test is reported once, at the innermost st
 A `(` after `return`, `case`, `else`, `do` or `throw` groups, as one after an operator does, so
 [`CStatementTokens::Gather`] leaves it out: before that a `return` of the test wasn't found.
 
-Measured 2026-12-14 (Release x64, HCP65IDE.sln and LogiCim.sln, after question 21 had changed 31 places): 9 found, 8
-real and changed (BaseLib's [`CTextNavigation`], the compiler's [`IsCPPNameStart`], its IR parser and source files,
-StandardLib's text comparison, TemplateLib's formatter, HCP65's assembler tokeniser and IR65 places), and
+Measured 2026-12-14 (Release x64, HCP65IDE.sln and LogiCim.sln, after 31 places had been changed to call them): 9
+found, 8 real and changed (BaseLib's [`CTextNavigation`], the compiler's [`IsCPPNameStart`], its IR parser and source
+files, StandardLib's text comparison, TemplateLib's formatter, HCP65's assembler tokeniser and IR65 places), and
 XMLIdentifier's, whose letters and `_` are tested in two ifs, which made [`CCharacterTest::IsOneCondition`]. Review.
 
 ## MallocObject
@@ -1072,11 +1066,11 @@ local [`CArrayTemplate`] counts its elements and frees itself (Choosing a Contai
 name must be freed after it ([`CScratchArray::IsFreedHere`]) and not handed on, returned or copied into something else
 ([`CScratchArray::IsHandedOn`]), as an array given to its caller is.
 
-Measured 2026-12-14 (Release x64, the two solutions): 58 found, against the survey's 11: 49 are in libraries the survey
-didn't read, mostly SupportLib's image resamplers, sound, TrueType and mesh editors, buffers of a size known before the
-loop that fills them. InspectionLib's own two, HandLoop's shapes and RepeatedPattern's calls by body, were fields kept
-across a check's functions and are CArrayTemplates now. Whether the rest are changed is `ExistingFacilitiesPlan.txt`'s
-question 22. Review.
+Measured 2026-12-14 (Release x64, the two solutions): 58 found, against the survey's 11: 49 are in libraries the
+survey didn't read, mostly SupportLib's image resamplers, sound, TrueType and mesh editors, buffers of a size known
+before the loop that fills them. InspectionLib's own two, HandLoop's shapes and RepeatedPattern's calls by body, were
+fields kept across a check's functions and are CArrayTemplates now. The rest are left as they are: the finding stays,
+shown on a change's lines. Review.
 
 ## ListByHand
 
@@ -1199,13 +1193,12 @@ headers #include each other. Review.
 ## LayerViolation
 
 The plan's rule, an #include of a project the including project doesn't reference, can't be read here: no library's
-`.vcxproj` references another (only the programs' do), so every #include between libraries would break it. Question 24
-(2026-12-08) settled on the layers the #includes themselves make. [`CLayerViolation::FindEdges`] reads every project
-file's #includes and keeps, for each project that #includes another's file ([`CWorkspaceIndex::FindProjectOfFile`]),
-one edge with its first #include and how many there are; <> #includes and files of no project aren't edges. Then,
-while any edge is in a cycle (its far project reaches its near one, [`CLayerViolation::FindPath`]), the one with the
-fewest #includes is reported, with the way back round, and taken out: the fewest #includes to move to give the
-projects an order.
+`.vcxproj` references another (only the programs' do), so every #include between libraries would break it. So the
+layers are the ones the #includes themselves make. [`CLayerViolation::FindEdges`] reads every project file's #includes
+and keeps, for each project that #includes another's file ([`CWorkspaceIndex::FindProjectOfFile`]), one edge with its
+first #include and how many there are; <> #includes and files of no project aren't edges. Then, while any edge is in a
+cycle (its far project reaches its near one, [`CLayerViolation::FindPath`]), the one with the fewest #includes is
+reported, with the way back round, and taken out: the fewest #includes to move to give the projects an order.
 
 Measured 2026-12-08 (Release): none in HCP65-IDE or CommonLibraries, whose libraries are layered (BaseLib, then
 StandardLib and ThreadLib, then the rest; a grep of their #includes agrees). It stays to catch a cycle as it is
@@ -1296,8 +1289,8 @@ reports:
 
 - a field used on two threads, written on at least one, with no lock held at both (RacerD's rule).  Written is
   assigned, or the object of a `.` call not named as a getter's.  It is reported at the field's declaration, naming
-  both places.  This is only for a field of a class that has a lock field, or a base with one, or whose field is
-  used under a lock (RacerD's too: my decision, 2026-12-08);
+  both places.  This is only for a field of a class that has a lock field, or a base with one, or whose field is used
+  under a lock (RacerD's too);
 - a field used on one thread, if it is under a lock in three places or more and without it in a third as many or
   fewer (Engler's N of M).
 
@@ -1356,8 +1349,8 @@ app's Init is seen to run before the runner starts; nothing else changed.
 
 The video board's nine stay suppressed, for another reason.  The processor writes the board's registers through
 [`CHCP65Device::Write`], which has more overrides than are followed, so [`CHCP65Registers::Write`] reads as the
-window's (left so: my decision, 2026-12-08).  A race planted in the emulator (a key press writing the board's line)
-was found, after a fix: a wait for Window had read as Window quiet.
+window's (left so).  A race planted in the emulator (a key press writing the board's line) was found, after a fix: a
+wait for Window had read as Window quiet.
 
 987f092~1 still reports F6.  The wait under a lock finds nothing in the four programs; one planted in the IDE (the
 index's lock held over a wait for the edits thread) was found.  Sculpt and LogiCim report nothing.
@@ -1423,10 +1416,10 @@ BaseLib. A run without changed lines, the IDE's Analyse Solution among them, cou
 
 ## UndescribedMethod
 
-The website's class pages (the site's `DocsPlan.txt` J, question 12, decided 2026-12-19): a method is important to a
-reader of its class's page when another class calls it ([`CountOtherCallerClasses`], IndexLib's
-`MethodCallers.h`).  Measured against the pages' own references, 98% of the methods they name are called by another
-class.  [`CUndescribedMethod`] reports the commit that makes a method so.
+The website's class pages (the site's `DocsPlan.txt` J): a method is important to a reader of its class's page when
+another class calls it ([`CountOtherCallerClasses`], IndexLib's `MethodCallers.h`).  Measured against the pages' own
+references, 98% of the methods they name are called by another class.  [`CUndescribedMethod`] reports the commit that
+makes a method so.
 
 For each member function, it gathers the calls of it, and of every ancestor's function it overrides, from classes
 other than its own.  [`GatherOverridden`] finds the functions it overrides (virtual, or below one that is), and
@@ -1459,10 +1452,10 @@ A body in the facility's folder (its library) or class ([`CFacilityCopy::IsSibli
 NearDuplicate's.  That took 30 of the 53 findings left after the first commits, all inside BaseLib.  Each body
 reports the facility's body most like it, and how many others are near.
 
-Names are compared as written. The plan first made every field name any field and every type any type, so a copy
-over other fields would still be found; over both solutions that gave 494 findings, nearly all a loop searching an
-array beside [`CArrayChars::GetIndex`], because a facility is such a loop and the types were what said it could be
-called instead. As written it gave 66, the true ones first (ExistingFacilitiesPlan.txt question 25). Review.
+Names are compared as written. The plan first made every field name any field and every type any type, so a copy over
+other fields would still be found; over both solutions that gave 494 findings, nearly all a loop searching an array
+beside [`CArrayChars::GetIndex`], because a facility is such a loop and the types were what said it could be called
+instead. As written it gave 66, the true ones first. Review.
 
 ## BaseKnowsDerived
 
@@ -1497,11 +1490,11 @@ Measured 2026-12-17 (as BaseKnowsDerived): 13.  Reading each cast's line:
 So the function must take a key ([`CLookupDowncast::IsKeyedLookup`]): not nothing, and not one integer.  That leaves
 5, the 4 real and [`CMapUnknownUnknown`]'s Get (weak: a map of objects).
 
-It was narrowed again as the user ruled (2026-12-17), to leave the map out.  A lookup whose own class is the class it
-returns, or derives from it, is a collection of its own kind ([`CLookupDowncast::IsOwnKind`]; StandardLib's maps and
-arrays are `#!text CUnknown`s holding them).  Its users' casts are its business.  With the tests left out too
-(`#!text TestKernalBoard` is a test's), 3, all real: [`CIDERefactorUnit::FindAncestor`],
-[`CHCP65Mainboard::FindBoard`] and [`CHCP65Mainboard::GetBoard`].  Review.
+It was narrowed again to leave the map out.  A lookup whose own class is the class it returns, or derives from it, is
+a collection of its own kind ([`CLookupDowncast::IsOwnKind`]; StandardLib's maps and arrays are `#!text CUnknown`s
+holding them).  Its users' casts are its business.  With the tests left out too (`#!text TestKernalBoard` is a
+test's), 3, all real: [`CIDERefactorUnit::FindAncestor`], [`CHCP65Mainboard::FindBoard`] and
+[`CHCP65Mainboard::GetBoard`].  Review.
 
 ## PlanReference
 
@@ -1509,12 +1502,11 @@ The plan's Step 0c, E8: comments citing a plan's step (`#!text MultiprocessingPl
 how the code came to be, read by whoever was building it; a reader of the code later hasn't read it, and once the plan
 is finished it is deleted or kept only as a record. [`CPlanReference`] reads each analysed file's comments through
 [`CCommentInspection`] (StaleCommentName's walk, moved there for it: the `//` comments and each line of a block
-comment, not a string's text) and reports a comment line's first word ending `Plan`, then digits or none, then
-`.txt` ([`CPlanReference::FindPlanName`]). Every one is reported, with a step or not (ruled 2026-12-17). Not a page's
-([`CWorkspaceIndex::IsPageFile`]): a design page's decisions cite their plans as their record, and a page's text isn't
-comments (ruled 2026-12-17).
+comment, not a string's text) and reports a comment line's first word ending `Plan`, then digits or none, then `.txt`
+([`CPlanReference::FindPlanName`]). Every one is reported, with a step or not. Not a page's
+([`CWorkspaceIndex::IsPageFile`]): a design page cites its plans as its record, and a page's text isn't comments.
 
-Step 13g's g3 (ruled 2026-12-17) added two:
+Step 13g's g3 added two:
 
 - a plan named without `.txt` (`#!text CleanupPlan3 G9`).  Only a plan the projects have as an item counts
   ([`CPlanReference::FindPlans`], from [`CAnalysis::GetItem`], the workspace's project files).  It also needs a
@@ -1526,15 +1518,15 @@ The comment walk then had to know that a string whose line ends in `\` goes on (
 input text, spliced onto lines of its own, had read as comments.
 
 Measured 2026-12-17 over the two solutions: 1 to 353, 61 of them in tests, 255 without `.txt` (228
-`#!text CleanupPlan3`); 20 sampled were all citations.  All 353 were reworded by hand 2026-12-18 (ruled 2026-12-18):
-a label alone dropped where the comment said what and why, a reason kept as what was so before, a ruling as the
-user's.  31 more were reworded in the same comments or files with them: a plan's name ending a line, its label on the
-next; HCP65's own plans, which aren't items of these solutions.  Then 0.
+`#!text CleanupPlan3`); 20 sampled were all citations.  All 353 were reworded by hand 2026-12-18: a label alone
+dropped where the comment said what and why, a reason kept as what was so before, a ruling as the user's.  31 more
+were reworded in the same comments or files with them: a plan's name ending a line, its label on the next; HCP65's own
+plans, which aren't items of these solutions.  Then 0.
 
-Measured 2026-12-17 (as BaseKnowsDerived): 445, HCP65-IDE 208, CommonLibraries 129, HCP65 108 (the plan's script,
-over every tracked file rather than the two solutions', counted 472); its first run found the new checks' own
-headers citing the plan, which were reworded. Step 13e reworded 385 of the 390 left by then, a repository at a time.
-A Warning since 2026-12-18 (ruled then, once the code cited none).
+Measured 2026-12-17 (as BaseKnowsDerived): 445, HCP65-IDE 208, CommonLibraries 129, HCP65 108 (the plan's script, over
+every tracked file rather than the two solutions', counted 472); its first run found the new checks' own headers
+citing the plan, which were reworded. Step 13e reworded 385 of the 390 left by then, a repository at a time.  A
+Warning since 2026-12-18, once the code cited none.
 
 ## ClassFieldsMissing
 
@@ -1543,8 +1535,8 @@ system records a heap from on what each [`Ptr`] points at, walks it and saves it
 [`CClassFieldsMissing`] takes each field whose declaration starts `#!text Ptr<` or `#!text Weak<`
 ([`CClassFieldsMissing::ReadManagedType`]), of a class whose `Class()` the index has defined, and reports one with no
 place in `Class()`'s body: a place's container ([`SCPPIndexLocation`]'s `iContainer`) is the function it is in, and a
-field named as a macro's argument (`#!text M_Pointer(mpX)`) is in it too. Managed fields only (ruled 2026-12-17): an
-unmanaged field left out of `Class()` ([`U_Pointer`], [`U_Data`]) isn't reported.
+field named as a macro's argument (`#!text M_Pointer(mpX)`) is in it too. Managed fields only: an unmanaged field left
+out of `Class()` ([`U_Pointer`], [`U_Data`]) isn't reported.
 
 Measured 2026-12-17 (as BaseKnowsDerived): 0. It looked at 1,176 managed fields, 1,171 of them in classes with a
 `Class()`, and every one is named. It stays as a guard, to catch one as it is written. Review.
@@ -1560,18 +1552,18 @@ Each switch gives its case bodies, split at its top level's `case` and `default`
 adding none ([`CRepeatedBranch::InspectSwitch`]). Two bodies are the same when they are token for token, a name or a
 local any name and a literal any of its kind, keywords and punctuation as written ([`CRepeatedBranch::GetShape`]).
 
-The narrowed rule (ruled 2026-12-17): [`REPEATED_BRANCH_FEWEST_BODIES`] (4) the same one after another, each calling
-something (a table that sets values is right as it is), of [`REPEATED_BRANCH_FEWEST_IF`] (3) statements or more for
-an if's (two are mostly a guard's) or [`REPEATED_BRANCH_FEWEST_CASE`] (2) for a case's, not counting a jump out: a
-break, a continue, or a return of nothing or of a constant ([`CRepeatedBranch::IsJump`]), so a dispatch whose cases
-each call one function and return true is left alone. A statement is reported once, at its longest run.
+The narrowed rule: [`REPEATED_BRANCH_FEWEST_BODIES`] (4) the same one after another, each calling something (a table
+that sets values is right as it is), of [`REPEATED_BRANCH_FEWEST_IF`] (3) statements or more for an if's (two are
+mostly a guard's) or [`REPEATED_BRANCH_FEWEST_CASE`] (2) for a case's, not counting a jump out: a break, a continue,
+or a return of nothing or of a constant ([`CRepeatedBranch::IsJump`]), so a dispatch whose cases each call one
+function and return true is left alone. A statement is reported once, at its longest run.
 
 Nor is a run whose bodies differ only in literals and in what a call standing as a statement calls, its function or
-the object it is called on (ruled 2026-12-17, step 13f's f7; [`CRepeatedBranch::DifferInActionsOnly`]): each branch
-does its own thing, as fields printed one by one, a label and a getter each. A call whose value is used (assigned,
-returned, tested or passed on) still differs as a name, and the run is reported: one job given what differs. Each
-body's tokens are copied as it is added ([`CRepeatedBranch::AddBodyTokens`]): a run of ifs is gathered a statement at
-a time, and before f7 its bodies were read out of the last statement gathered.
+the object it is called on (step 13f's f7; [`CRepeatedBranch::DifferInActionsOnly`]): each branch does its own thing,
+as fields printed one by one, a label and a getter each. A call whose value is used (assigned, returned, tested or
+passed on) still differs as a name, and the run is reported: one job given what differs. Each body's tokens are copied
+as it is added ([`CRepeatedBranch::AddBodyTokens`]): a run of ifs is gathered a statement at a time, and before f7 its
+bodies were read out of the last statement gathered.
 
 Measured 2026-12-17 (as BaseKnowsDerived): 15 at first, 7 of them dispatch switches (`#!text case X: Call(X);
 return true;`) that counted the return as a statement, and a switch with two runs reported twice; with the jumps left
@@ -1606,9 +1598,8 @@ of [`CHCP65EmulatorRunner`] and [`CHCP65DebugTarget`] (Reset, IsStopped, Run). R
 The plan's Step 0's long and complex functions (SlopCodeBench's erosion): an agent adds to a function rather than
 splitting it. [`CLongFunction`] counts a body's lines between its braces as its last statement's last line less its
 definition's ([`CAnalysis::GetLastStatementLine`], which IsConditional shares), and reports one over
-[`LONG_FUNCTION_MOST_LINES`] (150, ruled 2026-12-17) unless it is a table: fewer branches (`if`, `for`, `while`,
-`case`, `&&` and `||` tokens) than one for each [`LONG_FUNCTION_LINES_A_BRANCH`] (10) lines, mostly rows of data,
-read one at a time.
+[`LONG_FUNCTION_MOST_LINES`] (150) unless it is a table: fewer branches (`if`, `for`, `while`, `case`, `&&` and `||`
+tokens) than one for each [`LONG_FUNCTION_LINES_A_BRANCH`] (10) lines, mostly rows of data, read one at a time.
 
 Measured 2026-12-17 (as BaseKnowsDerived): 115, CommonLibraries 57, HCP65-IDE 46 and HCP65 12 (the plan's script,
 over every tracked file and before tables were left out, counted 136 over 150 lines). The longest are
@@ -1623,10 +1614,10 @@ watches, profiling, fill mode, contention, the clock). Both checks read a class'
 the index has a class of that name.
 
 [`CLargeClass`] reports a class of [`LARGE_CLASS_FEWEST_MEMBERS`] (80) bodies or more at its declaration. Its
-forwarding line was ForwardingCluster (ruled 2026-12-17: a line of this finding, not a check): the members whose whole
-body is `#!text field->Member(...);`, with or without a return ([`CLargeClass::FindForwardedField`]), counted by
-field, and the field most forward to named when [`LARGE_CLASS_FEWEST_FORWARDS`] (5) or more do. A field is a name
-written as one in the house style ([`CAnalysis::IsFieldName`], which HiddenArgumentMember shares).
+forwarding line was ForwardingCluster, made a line of this finding rather than a check: the members whose whole body
+is `#!text field->Member(...);`, with or without a return ([`CLargeClass::FindForwardedField`]), counted by field, and
+the field most forward to named when [`LARGE_CLASS_FEWEST_FORWARDS`] (5) or more do. A field is a name written as one
+in the house style ([`CAnalysis::IsFieldName`], which HiddenArgumentMember shares).
 
 [`CClassCohesion`] is LCOM4 (Hitz and Montazeri): a class of [`CLASS_COHESION_FEWEST_MEMBERS`] (40) bodies or more,
 its functions by name (overloads are one) joined when they use a field in common or one calls the other (a name and a
@@ -1636,7 +1627,7 @@ starting and ending the object (a name starting `#!text Init`, `#!text Kill`, `#
 `#!text Free`, `#!text Save`, `#!text Load`, `#!text Clear`, `#!text Dump` or `#!text Validate`), which use every
 field and join every group. A class with [`CLASS_COHESION_FEWEST_GROUPS`] (3) groups or more of
 [`CLASS_COHESION_FEWEST_IN_GROUP`] (3) or more, the second largest [`CLASS_COHESION_FEWEST_IN_SECOND`] (5) or more, is
-reported, its largest groups named: one job with small trios beside it isn't jobs to split (ruled 2026-12-17).
+reported, its largest groups named: one job with small trios beside it isn't jobs to split.
 
 Measured 2026-12-17 (as BaseKnowsDerived).  LargeClass: 49, from [`CIDEScript`] (407) down.  [`CHCP65`] has 89, and
 its line counts the 8 members forwarding to `#!text mpcMain`, the plan's own count, naming the first
@@ -1658,12 +1649,12 @@ f3).  It does not find [`CHCP65`], as the plan's script didn't: its jobs share t
 
 ## MemberPrefix
 
-The plan's step 8, the house rules (CommonLibraries' CLAUDE.md: a member's prefix follows its type), with the table its
-question 5 read from the code and settled on 2026-11-29. The index keeps no types, so [`CMemberPrefix`] reads a
-field's declaration from its line, as OptionalCollaborator does ([`CMemberPrefix::ReadDeclaration`]): its type's words
-(less `#!text const`, `#!text static` and the others that don't change a prefix), the pointers before the name, and
-the `[]` and a bit-field's width after it. A function pointer, a reference and fields declared together aren't read.
-The prefix is the lower case letters between the `#!text m` and the first capital ([`CMemberPrefix::ReadPrefix`]).
+The plan's step 8, the house rules (CommonLibraries' CLAUDE.md: a member's prefix follows its type), with a table read
+from the code. The index keeps no types, so [`CMemberPrefix`] reads a field's declaration from its line, as
+OptionalCollaborator does ([`CMemberPrefix::ReadDeclaration`]): its type's words (less `#!text const`, `#!text static`
+and the others that don't change a prefix), the pointers before the name, and the `[]` and a bit-field's width after
+it. A function pointer, a reference and fields declared together aren't read.  The prefix is the lower case letters
+between the `#!text m` and the first capital ([`CMemberPrefix::ReadPrefix`]).
 
 The letters come first from the integer and float names, built-in and BaseLib's (`#!text uint32` is
 `#!text ui`; a one-bit bit-field may be `#!text b`) ([`CMemberPrefix::GetPrimitiveLetters`]), then from the index:
@@ -1685,14 +1676,13 @@ taken in: text classes, unions, an `#!text a` for each dimension, `#!text pa`, U
 `#!text mcValue` (7, [`CCTInt`] and its like), a struct pointer as `#!text pc` (3).
 
 The plan's step 18 (2026-12-18) renamed the 51 fields the full run then found, each to the prefix the finding gives
-(renames only, so no layout changes): CommonLibraries' 47 and HCP65's 4, with the IDE's Fix All, solution by
-solution, then a whole-word search for what a solution doesn't compile (the Windows and 65C64 [`CDiskFile`]s).
-One [`CImageCelMask`]'s `Class()` declares (its mask), whose name only [`CClass::GetField`] looks up; nothing writes
-a field's name. Fix All renamed the old names in every comment and string of the workspace at first: a finding's
-fix searched comments whatever Rename's settings said, meant for a parameter, whose search is its own function's.
-Only a parameter's fix does now ([`CIDERename::RenameSymbol`]). The user ruled (x1, 2026-12-18) MemberPrefix a
-Warning after the renames, as ParameterPrefix became, so a new field's prefix is answered at its commit. A
-Warning.
+(renames only, so no layout changes): CommonLibraries' 47 and HCP65's 4, with the IDE's Fix All, solution by solution,
+then a whole-word search for what a solution doesn't compile (the Windows and 65C64 [`CDiskFile`]s).  One
+[`CImageCelMask`]'s `Class()` declares (its mask), whose name only [`CClass::GetField`] looks up; nothing writes a
+field's name. Fix All renamed the old names in every comment and string of the workspace at first: a finding's fix
+searched comments whatever Rename's settings said, meant for a parameter, whose search is its own function's.  Only a
+parameter's fix does now ([`CIDERename::RenameSymbol`]). MemberPrefix became a Warning after the renames, as
+ParameterPrefix did, so a new field's prefix is answered at its commit. A Warning.
 
 ## HouseCalls and SupersededCall
 
@@ -1710,9 +1700,9 @@ statement, with the count.
 
 Measured 2026-12-17 over the IDE's and the emulator's solutions: 174 functions, every one calling `#!text strcmp`;
 there is no `#!text new`, `#!text delete`, `#!text stricmp` or `#!text strcasecmp`.  A sample of eleven read, all
-real.  The user ruled (r2, 2026-12-17) the calls changed first, then a Warning.  The 351 calls in 84 files call
-[`StringCompare`] now, but for one that orders text, kept with a `//noinspection`.  StringCompare compares signed
-chars, so a byte over 127 sorts before `#!text a`, where `#!text strcmp`'s unsigned order is UTF-8's.  A Warning.
+real.  The calls were changed first, then the check made a Warning.  The 351 calls in 84 files call [`StringCompare`]
+now, but for one that orders text, kept with a `//noinspection`.  StringCompare compares signed chars, so a byte over
+127 sorts before `#!text a`, where `#!text strcmp`'s unsigned order is UTF-8's.  A Warning.
 
 [`CSupersededCall`] looks for the marks a function's own declaration carries ([`CSupersededCall::FindMark`]):
 
@@ -1727,12 +1717,12 @@ the function's class, and not of the same name: a file class's own `#!text Write
 implementing what the comment speaks of.  A mention of `#!text [[deprecated]]` in a comment doesn't count: the
 attribute's own warnings, [`CCPPAttributes::WarnDeprecated`], were the first run's false ones.
 
-The plan's table of superseded functions mined from the history isn't built: what it would hold needs the user's
-word first (Step 0's S5).  Measured then: 43, from two comments only:
+The plan's table of superseded functions mined from the history isn't built: what it would hold isn't confirmed yet
+(Step 0's S5).  Measured then: 43, from two comments only:
 
 - [`CMarkupTag::GetAttribute`]'s "Do not use this method.  I can't remember why." (26 calls).  It had a reason after
-  all (r3, 2026-12-17): it gave any attribute's data as text, unchecked, a JSON number's too.  It is gone, its 53
-  calls in InputLib and the IDE calling [`CMarkupTag::GetStringAttribute`];
+  all: it gave any attribute's data as text, unchecked, a JSON number's too.  It is gone, its 53 calls in InputLib and
+  the IDE calling [`CMarkupTag::GetStringAttribute`];
 - [`CFileBasic`]'s Write and Read, "Generally you shouldn't use these.  Use WriteData instead." (17).  Their
   comment now names ReadData for Read.
 
@@ -1822,13 +1812,13 @@ has more than four fields.  Measured 2026-12-17: 15, every one a `#!text CChars`
 
 ## NamingConvention and ParameterPrefix
 
-The plan's step 8's names beyond members (Naturalize). The table was read from the code, then confirmed by the user
-group by group (2026-12-17, the plan's S5, decision 8). [`CNamingConvention`] derives from [`CMemberPrefix`]: a
-class's name starts C, a struct's S and an enum's E, by the keyword its definition is written with
-([`CNamingConvention::GetTypeLetter`]), then a capital or a digit (`#!text S65C64Operand`). A value class may be named
-S though declared `#!text class` ([`CMemberPrefix::IsValueClass`]: it, every class it derives from and every class
-derived from it named S, as BaseLib's `#!text SFloat32Vec3` from `#!text SVec3<float32, float64>`), and its prefix
-is then `#!text s`. A type is reported where it is defined, so a `//noinspection` goes there. A Warning.
+The plan's step 8's names beyond members (Naturalize). The table is the code's own usage, read from it group by group
+(the plan's S5). [`CNamingConvention`] derives from [`CMemberPrefix`]: a class's name starts C, a struct's S and an
+enum's E, by the keyword its definition is written with ([`CNamingConvention::GetTypeLetter`]), then a capital or a
+digit (`#!text S65C64Operand`). A value class may be named S though declared `#!text class`
+([`CMemberPrefix::IsValueClass`]: it, every class it derives from and every class derived from it named S, as
+BaseLib's `#!text SFloat32Vec3` from `#!text SVec3<float32, float64>`), and its prefix is then `#!text s`. A type is
+reported where it is defined, so a `//noinspection` goes there. A Warning.
 
 [`CParameterPrefix`] is the parameters' half, a check of its own as the two have different tiers.  A parameter's
 prefix must be one of the forms MemberPrefix gives its type, without the `#!text m`.  The prefix is its lower case
@@ -1844,15 +1834,15 @@ So does any letter with only digits after it, a label ([`CMemberPrefix::IsDigits
 `#!text det3x3`'s third row `#!text c1`..`#!text c3` into `#!text f1`..`#!text f3`, and refused its first two, which
 would have clashed with it.  They are `#!text fA1`..`#!text fC3` now.
 
-A `#!text char*` may be `#!text pc` as well as `#!text sz` ([`CParameterPrefix::AddOneCharForm`], the user
-2026-12-18): one char read or written through it.  TextParser's opening quote, a Markdown fence's char and the
-assembler's index register are such; step 15's renames had made five of them `#!text sz`, and they are `#!text pc`
-again.  A finding still names `#!text sz`.  A Warning since 2026-12-17, once its findings were renamed.
+A `#!text char*` may be `#!text pc` as well as `#!text sz` ([`CParameterPrefix::AddOneCharForm`]): one char read or
+written through it.  TextParser's opening quote, a Markdown fence's char and the assembler's index register are such;
+step 15's renames had made five of them `#!text sz`, and they are `#!text pc` again.  A finding still names
+`#!text sz`.  A Warning since 2026-12-17, once its findings were renamed.
 
 Measured 2026-12-17 over the IDE's and the emulator's solutions.  Types: 71 of 2,133 classes, 9 of 1,087 structs and
 7 of 420 enums differed; after digits were allowed, 41 findings:
 
-- 33 were BaseLib's value types (ruled allowed);
+- 33 were BaseLib's value types, which are allowed;
 - [`Ptr`], `#!text Weak` and `#!text Void`, the object system's names, are kept with a `//noinspection` saying why;
 - `#!text TRISTATE`;
 - `#!text timsort` and `#!text timsort_run` were renamed `#!text STimSort` and `#!text STimSortRun` in an anonymous
@@ -1860,7 +1850,7 @@ Measured 2026-12-17 over the IDE's and the emulator's solutions.  Types: 71 of 2
   warning);
 - `#!text CCornerEdgesMap` and `#!text TCoprocPointer` were renamed [`SCornerEdgesMap`] and [`CCoprocPointer`].
 
-Parameters: 2,825 of 82,126 with a prefix differ (3.4%), each group ruled as the table has it:
+Parameters: 2,825 of 82,126 with a prefix differ (3.4%), each group as the table has it:
 
 - `#!text p` for a pointer to a value class is `#!text ps` (894, BaseLib's vector maths' `#!text pV`);
 - `#!text i` for an unsigned type is `#!text ui` (346);
@@ -2024,9 +2014,9 @@ were the front end's, which writes the IR, and the check never writes IR (Analys
 They are the type checker's now ([`CCPP65TypeChecker`], and [`CCPPCheck::WarnInitialiser`] for an initialiser or a
 return), so the build and the check give the same.  They are given only for a target other than the host's
 ([`CCPPWarnings::IsChecked`]): an HCP65 one, whose int is 16 bits.  The command checks the chosen configuration only,
-so that is an HCP65 configuration (question 6; the compiler's [diagnostics](../../compiler/reference/diagnostics.md)
-page has the test).  A product made narrow and converted wide (NarrowMultiply) stays the build's: it needs the
-optimiser's value ranges (ruled 2026-12-18, t1).
+so that is an HCP65 configuration (the compiler's [diagnostics](../../compiler/reference/diagnostics.md) page has the
+test).  A product made narrow and converted wide (NarrowMultiply) stays the build's: it needs the optimiser's value
+ranges.
 
 The index keeps no unit's check, so the warnings are taken as each unit is gathered ([`CIntegerWidth::CheckUnit`], one
 of [`CUnitInspections`]) and kept as its findings; [`CIntegerWidth`] reports them, with the compiler's wording, as
@@ -2042,13 +2032,13 @@ solutions in their host configurations: none.
 
 ## The checks within a function
 
-AnalysisPlan.txt's B3, step 12: a control-flow graph over the typed syntax tree, ruled 2026-12-18 (question 2's (a),
-t2) over the IR's blocks, which host code never has (it is only checked), and whose places are the lowered code's.
-[`CFlowGraph`] makes a body's blocks: block 0 the entry, 1 the exit; an element a whole expression statement, a
-declarator, a condition, a for's increment, a return; edges for if, the loops, switch and its cases, break, continue,
-return, goto and its label, and a try's handlers, reached from where the try starts and ends.  `&&`, `||` and `?:`
-aren't split.  A block ending in an if's or a loop's condition names it and its true and false successors.  A body
-with a statement the parser skipped isn't checked.
+AnalysisPlan.txt's B3, step 12: a control-flow graph over the typed syntax tree, rather than over the IR's blocks,
+which host code never has (it is only checked), and whose places are the lowered code's.  [`CFlowGraph`] makes a
+body's blocks: block 0 the entry, 1 the exit; an element a whole expression statement, a declarator, a condition, a
+for's increment, a return; edges for if, the loops, switch and its cases, break, continue, return, goto and its label,
+and a try's handlers, reached from where the try starts and ends.  `&&`, `||` and `?:` aren't split.  A block ending
+in an if's or a loop's condition names it and its true and false successors.  A body with a statement the parser
+skipped isn't checked.
 
 [`CFlowAnalysis`] is Møller and Schwartzbach's lattice of sets, its own words of bits for each block, since BaseLib's
 `CArrayBit` has no union or intersection.  Solve runs a worklist to the fixed point.  Report runs each reached block
@@ -2100,8 +2090,8 @@ FontReader's `tResult == TRITRUE`) or a flag (FatDebug's `bFirst`).  Many are a 
 before a call that may set it (`psBreakpoint = NULL`, `tReturn = TRIERROR`, `psRecord = NULL`, then `if (... !=
 NULL)`); each one read was so.  The 22 left:
 
-- MeshUnwrap's 14: a loop that must run once, inside one whose test already said so, and a first pass a sentinel
-  marks (`fBestArea < 0`).  They need values (v2: left);
+- MeshUnwrap's 14: a loop that must run once, inside one whose test already said so, and a first pass a sentinel marks
+  (`fBestArea < 0`).  They need values, and are left;
 - two conditions one implies, worked out from values: ModPlayer's 2 (`bLeft = (iLeft != 0) || !bRight`, so one of
   the two holds) and MeshBoxEditor's 2 (set under `bLeftRight`, read under `bFrontBack`, both from
   `miZSegments > 1`);
@@ -2152,10 +2142,9 @@ KillPaths was 164 before a Kill in a name, a tested Init, a Read and empty Kills
 UninitialisedLocal's real ones are few: `TestLib/Assert.cpp`'s `bResult` is unset if neither text has a line.  Both
 stay Review.
 
-DeadStore: 25, and each of a sample of 7 is so: a result never tested (`GuidClass.cpp`'s and
-`NamedIndexedData.cpp`'s `bResult`, `CalculatorParser.cpp`'s `tResult`), a pointer got twice, a value worked out and
-never used (`IDECodeModel.cpp`'s `uiLength`, which g++ warns of too).  It is a Warning since 2026-12-18 (ruled then),
-the 25 answered first:
+DeadStore: 25, and each of a sample of 7 is so: a result never tested (`GuidClass.cpp`'s and `NamedIndexedData.cpp`'s
+`bResult`, `CalculatorParser.cpp`'s `tResult`), a pointer got twice, a value worked out and never used
+(`IDECodeModel.cpp`'s `uiLength`, which g++ warns of too).  It is a Warning since 2026-12-18, the 25 answered first:
 
 - 4 results are now tested: [`CGuidClass::Init(char8*)`]'s, [`CIndexTreeFile::InitRoot`]'s `Write`, and
   [`CNamedIndexedData`]'s two second `Get`s;
@@ -2190,12 +2179,12 @@ name.  Those are:
 - one in code the configuration doesn't compile (Windows');
 - the statements calling two functions of the name that can't be told apart.
 
-[`CCallOutcomeInspection`] reports each site breaking its function's rule in the code analysed.  SwallowedError's
-rule needs three failures returning false at least, at most one in four returning true, and as few ifs testing that
-the call worked.  A question (`Contains`, `Exists`, `ClipToCanvas`) is tested both ways or its failures return true,
-and its false isn't an error.  Done first within a function alone (a bool function whose failed calls return false
-but one), it found 24, nearly all questions; mined, 1.  IgnoredResult's rule needs ten tests at least (five until the
-user ruled it raised, 2026-12-18) and at most one ignored in nine (Amann: mined rules need high support).
+[`CCallOutcomeInspection`] reports each site breaking its function's rule in the code analysed.  SwallowedError's rule
+needs three failures returning false at least, at most one in four returning true, and as few ifs testing that the
+call worked.  A question (`Contains`, `Exists`, `ClipToCanvas`) is tested both ways or its failures return true, and
+its false isn't an error.  Done first within a function alone (a bool function whose failed calls return false but
+one), it found 24, nearly all questions; mined, 1.  IgnoredResult's rule needs ten tests at least (raised from five)
+and at most one ignored in nine (Amann: mined rules need high support).
 
 Measured 2026-12-18 over the IDE's and the emulator's solutions (Release x64):
 
@@ -2205,9 +2194,9 @@ Measured 2026-12-18 over the IDE's and the emulator's solutions (Release x64):
   shared (the data orderer's `Get` and `HasKey`, a visitor's `Accept`).
 
 Both are Review: a mined rule is shown to the user before it is enforced, since the majority it is mined from is the
-agents' habit.  The user confirmed both 2026-12-18.  With ten tests, not five: 9, the four real ones kept and the
-data orderer's `HasKey` gone.  The names shared stayed, as a shared name has many callers (the parser's `Accept`, 63
-tests of 65): only what a call resolved to tells them apart, which the bodies don't keep.
+agents' habit.  With ten tests, not five: 9, the four real ones kept and the data orderer's `HasKey` gone.  The names
+shared stayed, as a shared name has many callers (the parser's `Accept`, 63 tests of 65): only what a call resolved to
+tells them apart, which the bodies don't keep.
 
 Counted by the function each call resolved to (step 17, 2026-12-18, Release x64, the IDE's and the emulator's
 solutions): of the analysed code's 92,166 call sites, 86,964 resolve to one function, 84 to more than one and 5,118
@@ -2218,10 +2207,10 @@ SwallowedError 1.  The join costs 3.8 MB (236,810 calls' places) and 161 million
 for the two checks (359 to 520 million, callgrind).
 
 A virtual function's calls are counted with its whole family's, the base's and every override's, under the family's
-lowest symbol ([`CCallOutcomes::FindFamily`], through [`CCPPIndex::FindOverrides`]).  A caller through the base
-can't tell which body runs, so the rule is the family's (the user, 2026-12-18).  Over the IDE's and the emulator's
-solutions the findings are the same (IgnoredResult 3, SwallowedError 1).  The two checks cost 4.7% more over
-TestBaseLib.sln (1,034 to 1,082 million instructions, callgrind, Release x64).
+lowest symbol ([`CCallOutcomes::FindFamily`], through [`CCPPIndex::FindOverrides`]).  A caller through the base can't
+tell which body runs, so the rule is the family's.  Over the IDE's and the emulator's solutions the findings are the
+same (IgnoredResult 3, SwallowedError 1).  The two checks cost 4.7% more over TestBaseLib.sln (1,034 to 1,082 million
+instructions, callgrind, Release x64).
 
 UnguardedParameter (Review) is Infer Pulse's manifest rule: a use with no test first is latent, and reported only
 where a caller passes the value that breaks it.
@@ -2291,12 +2280,12 @@ copy of [`CAnalysis::FindInnermostStatement`], messages built twice, a FindStrin
 became [`IsStringInList`]). One wasn't the change's: DuplicatedCode counts a usage text's printf lines as copies, and
 a line added inside such a run is shown.
 
-The git hook (CommonLibraries' `analysis_hook.py`, the plan's question 23) runs it on each commit in the background,
-so a commit doesn't wait six minutes.  It runs `-changed <commit>~1..<commit>` (a range: the commit's lines, no
-untracked files), with `-repository` the committing repository and `-root` the folder above the checkouts.  It runs
-over the IDE's and LogiCim's solutions for CommonLibraries, HCP65, HCP65-IDE and LogiCim, and over SFT65's own
-solutions for SFT65.  CommonLibraries has no solution of its own; the IDE's and LogiCim's take in all but a few of its
-libraries, and HCP65's assembler and compiler.
+The git hook (CommonLibraries' `analysis_hook.py`) runs it on each commit in the background, so a commit doesn't wait
+six minutes.  It runs `-changed <commit>~1..<commit>` (a range: the commit's lines, no untracked files), with
+`-repository` the committing repository and `-root` the folder above the checkouts.  It runs over the IDE's and
+LogiCim's solutions for CommonLibraries, HCP65, HCP65-IDE and LogiCim, and over SFT65's own solutions for SFT65.
+CommonLibraries has no solution of its own; the IDE's and LogiCim's take in all but a few of its libraries, and
+HCP65's assembler and compiler.
 
 Runs take a lock in `../build/Analysis` and run a copy of `hcp65index` there, so the next build of it isn't blocked.
 A run that gets the lock takes every commit of its repository waiting with it, from the earliest's parent to the
@@ -2326,8 +2315,6 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
   seen as controlled.  SwallowedError's and IgnoredResult's rules are by the function a call resolved to, so an
   override and the function it overrides are two rules (their keys differ), and a call the index didn't resolve (about
   6 in 100) is counted by its name.
-- NamingConvention's table is read from the code and waits on the user's word before it can be a Warning; HouseCalls
-  waits on it to be one.
 - The thread checks: a lock held by a caller isn't seen in its callee (the locks are a function's own); order is taken
   in order of line, so a loop isn't seen (a write above a start in a loop reads as before it), and a thread is its
   name, not its object; a record handed to a thread isn't followed; a virtual's call reaches every override it has

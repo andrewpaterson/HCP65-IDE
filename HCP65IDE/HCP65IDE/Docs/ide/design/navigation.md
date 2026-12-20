@@ -7,11 +7,11 @@ model](code-model.md).  Every feature copies IntelliJ IDEA's, and each is a clas
 [`CIDEContent`]'s getters, with its commands named in the keymap ("Navigate.GoToImplementation") so their keys can
 be changed.
 
-Most of it was built from one plan, NavigationPlan.txt (2026-11-20 and 21, kept beside the code as the record),
-which I asked for "with a focus on keeping code reusable".  It was arranged by what the features share,
-twelve shared pieces built once each with their first user, and the features thin users of them.  Find Usages' tool
-window, the Go to dialog and Find in Files came before it; the plan made them users of the same pieces.
-[`HCP65IDE/Navigation.txt`] lists what IntelliJ has that the IDE hasn't: a list to choose from, not to finish.
+Most of it was built from one plan, NavigationPlan.txt (2026-11-20 and 21, kept beside the code as the record), whose
+aim was code kept reusable.  It was arranged by what the features share, twelve shared pieces built once each with
+their first user, and the features thin users of them.  Find Usages' tool window, the Go to dialog and Find in Files
+came before it; the plan made them users of the same pieces.  [`HCP65IDE/Navigation.txt`] lists what IntelliJ has that
+the IDE hasn't: a list to choose from, not to finish.
 
 ## The symbol at the caret
 
@@ -95,14 +95,15 @@ resting on a name, the tool tip or the debugger's data tip, shows only while no 
 ([`CIDEFeature::CanShowRestingTip`]).
 
 What is shown is read from the declaring file's text, not from a parse ([`ReadIDESymbolInfo`],
-[`ReadIDEDeclaration`]): a declaration is the statement its name is in, from the end of the statement or block
-before it to its body or semicolon; a parameter's is between the commas round it.  That needs nothing but the text
-and is quick enough to do as the pointer moves.  The comment ([`ReadIDEComment`]) is the `//` lines directly over
-the definition, or a `/* */` comment ending directly over it, or the `//` or `/* */` after it on its line (a Doxygen
-`<` after the marks taken off), else the declaration's, without the marks, a block comment's stars down its side or a
-banner's rules; no markup is read from it (my decision, 2026-12-06: no Doxygen, and comments aren't Markdown).  [`ReadIDESymbolDocumentation`] adds the documentation pages that name the symbol, from
-the index's places of usage [`CPPUT_Documentation`], at most eight.  Twenty lookups of three symbols' documentation
-took 3 to 6 ms together (Release x64, the ModPlay workspace, files not open, 2026-11-26), so nothing is cached.
+[`ReadIDEDeclaration`]): a declaration is the statement its name is in, from the end of the statement or block before
+it to its body or semicolon; a parameter's is between the commas round it.  That needs nothing but the text and is
+quick enough to do as the pointer moves.  The comment ([`ReadIDEComment`]) is the `//` lines directly over the
+definition, or a `/* */` comment ending directly over it, or the `//` or `/* */` after it on its line (a Doxygen `<`
+after the marks taken off), else the declaration's, without the marks, a block comment's stars down its side or a
+banner's rules; no markup is read from it (no Doxygen; comments aren't Markdown).  [`ReadIDESymbolDocumentation`] adds
+the documentation pages that name the symbol, from the index's places of usage [`CPPUT_Documentation`], at most eight.
+Twenty lookups of three symbols' documentation took 3 to 6 ms together (Release x64, the ModPlay workspace, files not
+open, 2026-11-26), so nothing is cached.
 
 Parameter Info finds the call from the text before the caret ([`FindIDECall`]: the innermost open bracket after a name
 that isn't a statement's), and lists the functions of that name that [`CIDECodeModel::FindSiblingFunctions`] gives,
@@ -112,8 +113,8 @@ call that resolves to the base's function itself (`p->Set(1)` on a `CDerived*`) 
 gives a name's declared type as it is written; for an expression it is the checked parse.
 
 Type Info and Go to Type Declaration on an expression parse and check the file at each press, and only where the
-symbol at the caret gives nothing: 47 ms in BaseLib's CalculatorParser.cpp, 1.7 s in IDEUsages.cpp (2026-11-21),
-over the plan's 100 ms rule.  The wait is accepted rather than leaving the feature out or parsing on a thread.
+symbol at the caret gives nothing: 47 ms in BaseLib's CalculatorParser.cpp, 1.7 s in IDEUsages.cpp (2026-11-21), over
+the plan's 100 ms rule.  The wait is kept rather than leaving the feature out or parsing on a thread.
 
 A macro's name the index hasn't (in code a configuration leaves out) falls back to [`CIDEConvertMacro::FindDefine`],
 which reads the files' text: a place the name is written is its `#define`'s if `# define` is all before it on its
@@ -132,11 +133,10 @@ nothing in CppCompilerLib changed.  Its entries have no index keys and no access
 
 [`CIDEOutline::GatherMacros`] adds the file's own `#define`s from the preprocessor's places in the same parse
 ([`SMacroPlace`]), each at the top level.  It leaves out the include guard (the first `#ifndef` with only comments
-before it, and a `#define` of its name next) and a name `##` pasting made (NavigationGapsPlan.txt decision 7).  A
-`#define` has no body to be in, so [`CIDEOutline::FindEntryAt`] passes over macros, but for the Structure window and
-File Structure, which select the `#define` the caret is on, as CLion's do.  The breadcrumbs, the sticky lines and
-Next Method don't stop at them.  The Structure window's Hide Macros is [`CIDEStructurePane::SetShowMacros`], kept in
-the settings.
+before it, and a `#define` of its name next) and a name `##` pasting made.  A `#define` has no body to be in, so
+[`CIDEOutline::FindEntryAt`] passes over macros, but for the Structure window and File Structure, which select the
+`#define` the caret is on, as CLion's do.  The breadcrumbs, the sticky lines and Next Method don't stop at them.  The
+Structure window's Hide Macros is [`CIDEStructurePane::SetShowMacros`], kept in the settings.
 
 A tab keeps its outline with the change count it was parsed at.  What needs the outline now (File Structure, Next
 Method) has the tab parsed then and there, as Extend Selection does; what only shows it waits for the thread.
@@ -412,25 +412,23 @@ can run before the layout settles: print the breadcrumbs first.
 
 From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
 
-- A navigation bar and Go to Test (ruled out); commands that split the editor and the count of usages over a
-  declaration (won't do, 2026-12-06); Select In doesn't offer the file manager (my decision, 2026-12-06: nothing
-  outside the IDE is run).
+- Not built, and not to be: a navigation bar and Go to Test; commands that split the editor and the count of usages
+  over a declaration; the file manager in Select In, as nothing outside the IDE is run.
 - A macro has no hierarchy, in CLion either.
-- Type Info on an expression waits for a checked parse (1.7 s in a large file); a parse on a thread would remove
-  it, which is won't do (I kept the wait, 2026-12-06).
-- Quick Documentation reads no markup in a comment (by decision, 2026-12-06).
+- Type Info on an expression waits for a checked parse (1.7 s in a large file); a parse on a thread would remove it,
+  and isn't to be built: the wait is kept.
+- Quick Documentation reads no markup in a comment, and isn't meant to.
 - Go to's recent actions are the IDE's and its recent classes and symbols the workspace's, each tab its own, as
-  IntelliJ's (I checked it, 2026-12-06).
+  IntelliJ's are (checked against IntelliJ).
 - The Duplicates window has one results pane, without [`CIDEResultsTabs`]' tabs and pin; Extract Method's
   duplicates are looked for in the selection's file only.
 - Duplicates and Indexing have no tool window keys of their own (their View commands can be given some).  Panes
   that shared a floating window in a split come back as tabs of one group.
 - The TODO colour can't be changed (the IDE has no colour settings).  A TODO row's code is coloured by a scan of its
   own line, so the rest of a `/* */` comment begun on an earlier line isn't coloured as a comment there.
-- Not moved onto shared code (as decided): the refactorings' own "function the caret is in" and unit caches; the
-  lists of who follows edits, who is stepped through and who has settings, still named where they are called.  Of
-  the refactorings only the usages popup's callers use the shared pieces; each of the rest moves when it is next
-  changed.
+- Not moved onto shared code: the refactorings' own "function the caret is in" and unit caches; the lists of who
+  follows edits, who is stepped through and who has settings, still named where they are called.  Of the refactorings
+  only the usages popup's callers use the shared pieces; each of the rest moves when it is next changed.
 - Not run: the IDE on Windows, and a real pointer beyond the checks' script.  The MSVC build of the navigation work
   (its project files were edited by hand) has been tried since: `HCP65IDE.sln` built with MSBuild under Wine on
   2026-11-29 and 2026-11-30, no errors.

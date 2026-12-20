@@ -478,9 +478,8 @@ what a class diagram's lines are labelled with:
 
 [`CClassRings`] chooses what a class's two ring diagrams show: out (what it derives from, holds and uses) and in
 (what derives from, holds and uses it).  It builds them as SupportLib's diagram model, which [`CDiagramRingLayout`]
-lays out, so the IDE's class explorer and the website's class pages use the same code.  Its rules are the user's,
-settled class by class over the prototype in `reports/Class explorer measurements` (`ClassExplorerPlan.txt` steps 0
-and 3):
+lays out, so the IDE's class explorer and the website's class pages use the same code.  Its rules were worked out
+class by class over the prototype in `reports/Class explorer measurements` (`ClassExplorerPlan.txt` steps 0 and 3):
 
 - **Ring 1** is a side's links, at most 16, ranked by their kind and then by their share of links among the centre
   and its neighbours.  The everyday classes (the object system, text, numbers, geometric types and BaseLib's and
@@ -540,9 +539,9 @@ name ([`CIDECodeModel::FindDocsSite`]).
 
 [`CMarkdownParser`] reads a page as MkDocs does, with the extensions `mkdocs.yml` turns on.  It reads the page's
 blocks (headings, paragraphs, lists, tables, code, quotes, admonitions, collapsibles, pictures, rules, the raw HTML
-the pages use), each with its source lines, and its runs and links ([`CMarkdownDocument`]).  The parser is
-IndexLib's (my decision, 2026-12-06), beside the site's other Markdown code ([`CDocsSite`], [`CReferenceResolver`]),
-and TestIndexLib parses every page of the website's sources with it.
+the pages use), each with its source lines, and its runs and links ([`CMarkdownDocument`]).  The parser is IndexLib's,
+beside the site's other Markdown code ([`CDocsSite`], [`CReferenceResolver`]), and TestIndexLib parses every page of
+the website's sources with it.
 
 Two kinds of mermaid fence are read too:
 
@@ -573,7 +572,7 @@ title, which both readers read), else the heading it is under.
 The highlighted box is the diagram's subject's ([`CPageDiagrams::FindCentre`]).  In a class description it is the
 class whose section the diagram is in ([`CPageDiagrams::FindSubject`]: the last `##` or `###` heading before it,
 `[`Class`]` or `[`Class::Member`]`).  Elsewhere it is the class with the most lines, ties going to the first with
-members (DiagramPlan.txt question 8).
+members.
 
 Given the site's symbol table (`-table`, the folder of `symbols.txt`, `files.txt` and `relations.txt`), a class
 diagram is checked ([`CPageDiagrams::CheckClassNames`]; DiagramPlan.txt F6).  A box must name a class, and a member
@@ -581,11 +580,11 @@ line's name must be one of its class's members, one it inherits too.  Each is re
 [`CReferenceResolver::ResolveSymbol`] as a page's reference is; types and parameters stay free text.  A name that
 fails stops the build at its line.
 
-The boxes are ranked by the class explorer's own choice ([`CPageDiagrams::FindMinorBoxes`], decided 2026-12-19).
-Around the subject, a box that [`CClassRings::Choose`] wouldn't draw on either side is drawn lighter, `DBS_Minor`
-(F5): one not in ring 1 nor among ring 2's most important (an everyday class among them), or one naming no class.
-The class links come from `relations.txt` ([`CClassRelations::Read`]: its classes and links, without the index,
-enough to choose but not to build a ring diagram).
+The boxes are ranked by the class explorer's own choice ([`CPageDiagrams::FindMinorBoxes`]).  Around the subject, a
+box that [`CClassRings::Choose`] wouldn't draw on either side is drawn lighter, `DBS_Minor` (F5): one not in ring 1
+nor among ring 2's most important (an everyday class among them), or one naming no class.  The class links come from
+`relations.txt` ([`CClassRelations::Read`]: its classes and links, without the index, enough to choose but not to
+build a ring diagram).
 
 The IDE's preview draws a class diagram with the same [`CPageDiagrams::MakeClassDiagram`], unchecked and unranked.
 SupportLib's [Diagrams](../../libraries/supportlib/diagrams.md) page is the layout's design.
@@ -671,5 +670,5 @@ is on.
 - A partial specialisation isn't checked as itself, and a template's value parameter is 1 in the check
   (`M maItems[N]` is an array of 1).
 - The index over MCP for Claude (`DocsPlan.txt` H4): Claude's tools on the index (find definition, find usages, the
-  pages that cover a symbol) are to be served by the running IDE only, whose index is live and has the unsaved edits
-  (`DocsPlan.txt` decision 18).
+  pages that cover a symbol) are to be served by the running IDE only, whose index is live and has the unsaved
+  edits.

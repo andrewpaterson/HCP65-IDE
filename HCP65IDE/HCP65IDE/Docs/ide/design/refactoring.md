@@ -5,10 +5,10 @@ the index, and the types of expressions from the compiler's own type checker, ne
 refactoring does is on the [Refactoring](../refactoring/index.md) pages; this page is how they are built, and
 why.
 
-The intent (2026-11-14): the IDE refactors C++ as IntelliJ IDEA refactors Java, each refactoring whole,
-with its dialog, its preview and its conflicts, and templates planned for from the start rather than left as a
-limit.  Every refactoring the plan named is built: IntelliJ's, and C++ ones IntelliJ hasn't (declarations and
-definitions, `#include`s, macros, templates, namespaces, pointers and references).
+The IDE refactors C++ as IntelliJ IDEA refactors Java, each refactoring whole, with its dialog, its preview and its
+conflicts, and templates planned for from the start rather than left as a limit.  Every refactoring the plan named is
+built: IntelliJ's, and C++ ones IntelliJ hasn't (declarations and definitions, `#include`s, macros, templates,
+namespaces, pointers and references).
 
 ## The building blocks
 
@@ -139,11 +139,11 @@ keeps its header's name.  Rename File offers the same files as a file's related 
 ([`CCPPPreprocessor`]: `CPPPreprocessor_Linux.cpp`).
 
 **Macros.**  Rename refuses a macro with no `#define` (the configuration's or the compiler's: to
-[`CIDECodeModel::FindRenameTarget`] the index's symbol has no definition), and [`CIDERename::FindNameProblem`] a
-new name another macro has.  Every `#define` of the name is renamed: one symbol for each name (NavigationGapsPlan.txt
-decision 1).  Safe Delete takes a macro's ranges from the index's places ([`CIDESafeDelete::PlanMacro`]): each
-`#define` and `#undef` the whole directive with its continuation lines, then a statement's comment and blank lines
-with it; its text search counts the `#define`s in inactive code, which are left (decision 8).
+[`CIDECodeModel::FindRenameTarget`] the index's symbol has no definition), and [`CIDERename::FindNameProblem`] a new
+name another macro has.  Every `#define` of the name is renamed: one symbol for each name.  Safe Delete takes a
+macro's ranges from the index's places ([`CIDESafeDelete::PlanMacro`]): each `#define` and `#undef` the whole
+directive with its continuation lines, then a statement's comment and blank lines with it; its text search counts the
+`#define`s in inactive code, which are left.
 
 **Units that didn't parse.**  The index has no place in code the parser didn't read, so a function such a unit
 defines and calls has no usages there: Safe Delete once took `CCPPTokeniser::Floating`'s declaration and left the
@@ -174,10 +174,10 @@ reference is in those ranges, if nothing outside the solution can name it: a dec
 or [`CPPIF_PRIVATE`], or a variable declared only in files something is taken out of.  It doesn't keep one a macro
 declares, one with an overrider, nor a constructor, destructor or operator.
 
-The command asks about them ([`CIDESafeDelete::AskLeftUnused`], RefactoringGapsPlan.txt A3 and question 8) before
-it changes anything.  Those chosen are planned as symbols of their own, and their keys and ranges are added to the
-deletion's ([`CIDESafeDelete::AddLeftUnused`]).  So [`CIDESafeDelete::Delete`] takes all of it out as one edit of
-each file and one undo group, and what is left unused is found again over the larger deletion for the next round.
+The command asks about them ([`CIDESafeDelete::AskLeftUnused`], RefactoringGapsPlan.txt A3) before it changes
+anything.  Those chosen are planned as symbols of their own, and their keys and ranges are added to the deletion's
+([`CIDESafeDelete::AddLeftUnused`]).  So [`CIDESafeDelete::Delete`] takes all of it out as one edit of each file and
+one undo group, and what is left unused is found again over the larger deletion for the next round.
 
 A path with no dialog (a script's step, a finding's fix applied without asking) names them on the status line and
 leaves them.  Before, a second Analyse found them, at minutes a run.
@@ -194,9 +194,9 @@ are written from the [file templates](../templates.md), so they come out as the 
 
 ## Templates
 
-Templates are a large part of this code (2026-11-14), and a name in a template's body is one of three
-kinds: one that doesn't depend on the arguments (`muiUsedElements`), one that depends only on the template's own
-shape (`mcArray.Add(x)` where `mcArray` is a `CArrayTemplate<M>`), and one only an instance decides (`pv->Init()`).
+Templates are a large part of this code, and a name in a template's body is one of three kinds: one that doesn't
+depend on the arguments (`muiUsedElements`), one that depends only on the template's own shape (`mcArray.Add(x)` where
+`mcArray` is a `CArrayTemplate<M>`), and one only an instance decides (`pv->Init()`).
 
 - **Every instance is evidence.**  A name only an instance decides is a reference of what it resolves to in each
   instance, in whichever unit the instance is.  Each instance's resolution is kept
@@ -378,7 +378,6 @@ From the plan's last state (`HCP65IDE/Refactorings.txt`, 2026-11-16):
   call's other arguments (CCL's overload resolution, [`CCPPBinder::Resolve`]), so a false error there can hide a real
   one the change brings in the same call.  g++'s `#!text NULL`, `#!text __null`, unknown to the tokeniser until
   2026-12-09, was such a false error, and hid 57 forward declarations that didn't compile (IncludesPlan.txt H7).  Left
-  (question 9 of 2026-12-09): the calls that needed it are right since, and overload resolution is the compiler's
-  riskiest code.
+  so: the calls that needed it are right since, and overload resolution is the compiler's riskiest code.
 - **Rename**: no preview of the non-code places it finds, and files outside the workspace's projects (plans, notes)
   aren't searched.

@@ -325,19 +325,18 @@ their own paths and are never watched.  So a run with no data breakpoints costs 
 The server keeps the data breakpoints and fills each space's watches from them, adding each byte's alias in another
 space ([`CDebugTarget::GetWatchAlias`]).  The HCP65's alias space is physical main memory, a watch space that isn't a
 breakpoint space ([`CDebugTarget::NumWatchSpaces`]).  It holds a process's memory through its remap page, and kernel
-mode's main memory.  So the kernal, its copier, a device's DMA and other processes writing a program's buffer stop
-too ([`CDebugTarget::GetOtherWatchHit`]; decided 2026-12-04, HCP65's `Kernal/LowBanksPlan.txt`).  The stop names the
-breakpoint's own byte.
+mode's main memory.  So the kernal, its copier, a device's DMA and other processes writing a program's buffer stop too
+([`CDebugTarget::GetOtherWatchHit`]; HCP65's `Kernal/LowBanksPlan.txt`).  The stop names the breakpoint's own byte.
 
 Where an alias is moves as the kernal gives banks and starts and ends processes.  The target says so
 ([`CDebugTarget::TakeWatchAliasesChanged`]), and the server fills the watches again after the run or step.  A watched
 access that isn't one of its breakpoints' (another process's, or an alias that has moved) only ends the run early.
 
-The IDE ([`SIDEDataBreakpoint`]) keeps each one's type and last bytes to say what changed.  A value no window had
-read is read from the emulator while stopped, as the breakpoint is made or as the session starts
-([`CIDEDebugger::ReadDataValues`]; the user, 2026-12-10), so its first stop says what it changed from too.  At the
-start the IDE waits for these values before the run goes on: memory asked for before a run and sent after it is
-dropped ([`CDebugClient::ForgetMemory`]).
+The IDE ([`SIDEDataBreakpoint`]) keeps each one's type and last bytes to say what changed.  A value no window had read
+is read from the emulator while stopped, as the breakpoint is made or as the session starts
+([`CIDEDebugger::ReadDataValues`]), so its first stop says what it changed from too.  At the start the IDE waits for
+these values before the run goes on: memory asked for before a run and sent after it is dropped
+([`CDebugClient::ForgetMemory`]).
 
 A coprocessor's memory is watched too (HCP65's `Kernal/CoprocessorDebugPlan.txt` D1-D4):
 
@@ -431,7 +430,7 @@ it: at the module's stop ([`CIDEDebugger::SendModuleProfile`]) the program is mo
 counted as the driver's runtime.  Its map is at the link's addresses
 (from `__text_start`) and its line table from the module's start, so [`CIDEProfileRun::Prepare`] first moves the
 line table to the map's.  Nothing it does ends the run, so it ends when stopped, as a kernal's does
-(NextIDEWork.txt item 17 question 18).
+(NextIDEWork.txt item 17).
 
 What it costs, measured with callgrind on TestHCP65Lib's profiled card program (64-bit Release, 2026-12-07): a
 step of the HCP65 is about 88 host instructions, and a counted instruction about 147 more (describing it, then
@@ -449,7 +448,7 @@ table, and is written into its own project's profile file ([`CIDEDebugging::Prep
   [`EDebugMessage::DM_EndProfile`] naming its ID, [`CIDEDebugger::EndProcessorProfiles`], seen by
   [`CDebugClient::NumProgramChanges`]), and its counts are kept.  The new program is counted under a free ID
   ([`CIDEDebugger::FindFreeProfile`]: one whose counts have come).  The protocol has 64 IDs, enough for an HCP65 with
-  a Coprocessor Board in every slot (the user's rulings, 2026-12-10).
+  a Coprocessor Board in every slot.
 - The rest of the counts come when the session is stopped, after the host's ([`CIDEDebugger::EndProfile`] waits for
   every ID sent, [`CIDEDebugger::IsEveryProfileCounted`]).
 
@@ -471,7 +470,7 @@ costs what it did (the four-coprocessor measure above, which counts none).
 Profile builds first ([`CIDEDebugging::StartProfiling`]): the build's end ([`CIDEBuilding::FinishBuild`]) tells
 debugging ([`CIDEDebugging::BuildFinished`]), which starts the profiled session on the next tick if it succeeded, so
 the session's lines follow the build's in the Build tab.  Start Debugging builds nothing first; Profile copies
-IntelliJ IDEA's, which builds before it launches (NextIDEWork.txt item 17 question 16).
+IntelliJ IDEA's, which builds before it launches (NextIDEWork.txt item 17).
 
 When the session ends the IDE adds the counts to the configuration's profile file ([`CIDEProfileRun`]) and shows
 it in the Profiler ([`CIDEProfiler`]): two [`CTreeTable`]s, the functions and the call tree, read from the file as
@@ -493,10 +492,10 @@ map and the profile have, and the debug records' names are by address, not label
 
 ## Not done
 
-- Function calls in watch expressions (decided against, 2026-11-23).
+- Function calls in watch expressions, which aren't to be built.
 - Writes that aren't the processor's in the X65C64 Emulator: its drive and host file commands don't stop a data
-  breakpoint (decided, 2026-11-24).  In the HCP65 Emulator the kernal's, a device's DMA and other programs' writes
-  do ([Data breakpoints](#data-breakpoints)).
+  breakpoint, and aren't meant to.  In the HCP65 Emulator the kernal's, a device's DMA and other programs' writes do
+  ([Data breakpoints](#data-breakpoints)).
 - Dragging a selection into a Watch (Add Watch and QuickWatch take the selection instead); the Call Stack has no
   Copy and no Show External Code, and no keys (Visual Studio's Control+Alt+C is Introduce Constant here).
 - A caller's variable kept in a 65C64 pseudo register unit its callee saved: the walker skips memory saves, and the

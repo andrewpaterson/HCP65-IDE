@@ -103,10 +103,10 @@ thread puts them in [`SIDEEditedFile::asSyntaxRanges`]; the tab converts them on
 own ranges (inside a string or a comment the parser has no nodes).  Lines and columns rather than bytes, as the
 highlights are, so a file's carriage returns don't matter.
 
-When the ranges are behind the text, the tab raises [`CIDEEditorTab::GetSyntaxBehindEvent`] and the documents work
-the edited tabs out there and then ([`CIDEEditedFiles::UpdateEditedTabsNow`]), on the UI thread, as Find Usages does:
-my choice was to parse on demand rather than fall back to the text's ranges.  A header gives only what its
-includer's parse reached.
+When the ranges are behind the text, the tab raises [`CIDEEditorTab::GetSyntaxBehindEvent`] and the documents work the
+edited tabs out there and then ([`CIDEEditedFiles::UpdateEditedTabsNow`]), on the UI thread, as Find Usages does: the
+file is parsed on demand rather than falling back to the text's ranges.  A header gives only what its includer's parse
+reached.
 
 ## The clipboard history
 
@@ -129,11 +129,11 @@ Area](../../libraries/windowlib/text-area.md#undo).
 
 ## File and code templates
 
-Every file the IDE makes and every piece of code its generators write comes from a template, as IntelliJ IDEA's
-File and Code Templates: my intent was "templates always", so new files come out consistent.  Built from
-CodeTemplates.txt in five steps on 2026-11-16 (the plan is kept beside the code as the record).  Before it, a
-refactoring that made a file copied the old file's licence comment, guard form and blank lines; that inference is
-gone, and only what a template can't know (the class's text, its includes) is taken from the code.
+Every file the IDE makes and every piece of code its generators write comes from a template, as IntelliJ IDEA's File
+and Code Templates, so new files come out consistent.  Built from CodeTemplates.txt in five steps on 2026-11-16 (the
+plan is kept beside the code as the record).  Before it, a refactoring that made a file copied the old file's licence
+comment, guard form and blank lines; that inference is gone, and only what a template can't know (the class's text,
+its includes) is taken from the code.
 
 ### TemplateLib
 
@@ -335,9 +335,9 @@ copy it is tested in TestWindowLib, not by the checks.
 
 ## Not done
 
-- Selection: multiple carets (not chosen); the status line doesn't say "Parsing..." before an on-demand parse (it
-  would only show after it); the guard for ranges still behind after that parse (a tab whose project has gone)
-  isn't checked; Alt+drag isn't checked in the IDE (the window manager may take it), only in TestWindowLib.
+- Selection: multiple carets (not planned); the status line doesn't say "Parsing..." before an on-demand parse (it
+  would only show after it); the guard for ranges still behind after that parse (a tab whose project has gone) isn't
+  checked; Alt+drag isn't checked in the IDE (the window manager may take it), only in TestWindowLib.
 - Caret usages: an edited tab after the index is rebuilt from the files isn't checked.
 - Reformat Code: no Optimise #includes with it (IntelliJ's tick), as [`CIDEIncludes`] works on the active file
   only; no Settings page (nothing in the house style turned out to vary but the banner, which is a template); it
@@ -347,7 +347,7 @@ copy it is tested in TestWindowLib, not by the checks.
   `${NAMESPACES_OPEN}` and `${NAMESPACES_CLOSE}` are empty; of the variables the plan listed, `${SOLUTION_NAME}`,
   `${BASE_CLASS}`, `${BASE_INCLUDE}` and `${FORWARD_DECLARATIONS}` aren't set (a refactoring hands a template only
   `${INCLUDES}` and `${BODY}`); no Live Templates; no Other tab.
-- The startup project: MSVC has no default run of it.  What an application is, the first application as the
-  default, an HCP65 build building only the startup project and GCC running it haven't been reviewed by the user.
+- The startup project: MSVC has no default run of it.  What an application is, the first application as the default,
+  an HCP65 build building only the startup project and GCC running it aren't confirmed yet.
 - The Markdown preview: ```` ```asm ```` blocks are plain, as the IDE doesn't colour assembly; keeping the caret's
   line in view with scroll sync off isn't checked.

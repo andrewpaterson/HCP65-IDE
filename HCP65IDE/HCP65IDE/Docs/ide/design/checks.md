@@ -119,8 +119,8 @@ With `HCP65_IDE_STEP_TIMES` each step of `HCP65_IDE_EDIT` and each command print
 
 A step that no table has, or whose argument isn't what it takes (a place that isn't `<line>:<column>`), prints
 `Script step <step>: <what is wrong>` ([`CIDEScript::SayScriptStepProblem`]).  A check fails on that line unless it
-expects it.  Before, a mistyped step was passed over in silence, or waited for a stop that never came (CleanupPlan2
-question 17).  The debugger's steps with too few parts say `Debug script: [...] isn't ...` the same way.
+expects it.  Before, a mistyped step was passed over in silence, or waited for a stop that never came.  The debugger's
+steps with too few parts say `Debug script: [...] isn't ...` the same way.
 
 A dialog the IDE shows is watched ([`CIDEScript::WatchDialog`]), so no feature asks for it.  The script is the
 watcher of the content's dialog look, [`SDialogLook`], which [`CDialog::Show`] tells as each dialog is shown and
@@ -146,9 +146,9 @@ did when the command ran from the poll.
 `Checks/IDEChecksAreas`, a module for each area of the IDE (the refactorings that move, rename, introduce and the
 rest; navigation; usages; the editor; building and running; the debugger; and the rest), each with its `CHECKS` and
 the `Make...Copy` fixtures only it uses; `IDEChecks.CHECKS` is them joined, so a run goes area by area.  They were one
-list of 7,000 lines, and what a check used was thousands of lines from it (CleanupPlan2 K4, question 18).  The areas
-take the constants and shared fixtures with `from IDEChecks import *`; run as a program, `IDEChecks.py` puts itself
-in `sys.modules` as `IDEChecks` before importing them, so they use it, not a second copy of it.  Each check runs in a
+list of 7,000 lines, and what a check used was thousands of lines from it (CleanupPlan2 K4).  The areas take the
+constants and shared fixtures with `from IDEChecks import *`; run as a program, `IDEChecks.py` puts itself in
+`sys.modules` as `IDEChecks` before importing them, so they use it, not a second copy of it.  Each check runs in a
 process of its own on copies of its own, so the order they run in doesn't matter: the split was checked by comparing
 the list before and after (the same names, variables, and expected and forbidden lines) and by a full run.
 
