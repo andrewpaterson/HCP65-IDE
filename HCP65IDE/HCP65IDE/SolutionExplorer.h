@@ -97,9 +97,6 @@ public:
 	void					Class(void) override;
 	void					Free(void) override;
 
-	bool					Save(CObjectWriter* pcFile) override;
-	bool					Load(CObjectReader* pcFile) override;
-
 	void					SetBoldColours(Ptr<CFontColours> pBoldColours);
 	void					ShowWorkspace(CBuildWorkspace* pcWorkspace);
 	Ptr<CTreeContainer>		GetTree(void) const;

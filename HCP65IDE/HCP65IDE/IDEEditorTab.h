@@ -132,9 +132,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	void				SetDockPane(Ptr<CDockPane> pPane);
 	void				SetHighlights(CArrayHighlights* pacHighlights, CIDETodo* pcTodo);
 	void				Recolour(CIDETodo* pcTodo);

@@ -60,10 +60,6 @@ void CIDEResultsSearch::Free(void)
 }
 
 
-bool CIDEResultsSearch::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEResultsSearch::Load(CObjectReader* pcFile) { return false; }
-
-
 void CIDEResultsTabsOwner::ResultsSearchChosen(Ptr<CIDEResultsSearch> pSearch) {}
 
 

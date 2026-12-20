@@ -1043,10 +1043,6 @@ void CIDEUsagesSearch::Free(void)
 }
 
 
-bool CIDEUsagesSearch::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEUsagesSearch::Load(CObjectReader* pcFile) { return false; }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // What was found is the search's, in place of what it had: psFound is

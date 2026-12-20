@@ -81,8 +81,6 @@ public:
 	void				Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CBuildWorkspace* pcWorkspace, const char* szSelected);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	bool				Show(void);
 	void				ApplyEdits(const char* szEdits);

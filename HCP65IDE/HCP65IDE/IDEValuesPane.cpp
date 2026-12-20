@@ -132,10 +132,6 @@ void CIDEValuesPane::Free(void)
 }
 
 
-bool CIDEValuesPane::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEValuesPane::Load(CObjectReader* pcFile) { return false; }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // The values at the top, as they are now.  At a new stop what was shown

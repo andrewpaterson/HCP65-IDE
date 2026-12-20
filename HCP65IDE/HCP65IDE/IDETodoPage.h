@@ -49,8 +49,6 @@ public:
 	void			Init(CIDEContent* pcContent, Ptr<CDialog> pDialog);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	const char*		GetTitle(void) const override;
 	Ptr<CComponent>	GetBody(void) const override;

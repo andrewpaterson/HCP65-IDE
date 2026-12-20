@@ -56,9 +56,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	void				Update(CIDEDebugger* pcDebugger, bool bKeepCaret);
 	bool				GetCaretAddress(uint32* puiAddress);
 	bool				SetCaretAddress(uint32 uiAddress);

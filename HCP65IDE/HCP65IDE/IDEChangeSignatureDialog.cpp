@@ -184,14 +184,6 @@ void CIDEChangeSignatureDialog::StopListening(Ptr<CButton> pButton)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEChangeSignatureDialog::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEChangeSignatureDialog::Load(CObjectReader* pcFile) { return false; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 Ptr<CButton> CIDEChangeSignatureDialog::CreateButton(const char* szCaption)
 {
 	Ptr<CButton>	pButton;

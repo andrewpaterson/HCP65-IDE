@@ -113,10 +113,6 @@ void CIDEHierarchySearch::Free(void)
 }
 
 
-bool CIDEHierarchySearch::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEHierarchySearch::Load(CObjectReader* pcFile) { return false; }
-
-
 void CIDEHierarchySearch::ClearNodes(void)
 {
 	SIDEHierarchyNode*	psNode;

@@ -135,14 +135,6 @@ void CIDEFileTemplatesPage::Free(void)
 	mcTemplates.Kill();
 	CSettingsPage::Free();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEFileTemplatesPage::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEFileTemplatesPage::Load(CObjectReader* pcFile) { return false; }
 const char* CIDEFileTemplatesPage::GetTitle(void) const { return "File and Code Templates"; }
 char* CIDEFileTemplatesPage::GetKeepProblem(void) { return mszKeepProblem.Text(); }
 Ptr<CComponent> CIDEFileTemplatesPage::GetBody(void) const { return mpBody; }

@@ -344,10 +344,6 @@ void CIDESolutionPage::ApplyEdits(const char* szEdits)
 	}
 	aszEdits.Kill();
 }
-
-
-bool CIDESolutionPage::Save(CObjectWriter* pcFile) { return false; }
-bool CIDESolutionPage::Load(CObjectReader* pcFile) { return false; }
 const char* CIDESolutionPage::GetTitle(void) const { return "Solution"; }
 Ptr<CComponent> CIDESolutionPage::GetBody(void) const { return mpBody; }
 Ptr<CComponent> CIDESolutionPage::GetFirstEditor(void) const { return mpSolution; }

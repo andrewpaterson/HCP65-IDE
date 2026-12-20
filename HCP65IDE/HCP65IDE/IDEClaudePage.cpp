@@ -217,10 +217,6 @@ void CIDEClaudePage::ChooseFolder(void)
 	}
 	mpChooser = NULL;
 }
-
-
-bool CIDEClaudePage::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEClaudePage::Load(CObjectReader* pcFile) { return false; }
 const char* CIDEClaudePage::GetTitle(void) const { return "Claude"; }
 Ptr<CComponent> CIDEClaudePage::GetBody(void) const { return mpBody; }
 Ptr<CComponent> CIDEClaudePage::GetFirstEditor(void) const { return mpDirectory; }

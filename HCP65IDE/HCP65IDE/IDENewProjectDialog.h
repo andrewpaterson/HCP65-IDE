@@ -83,8 +83,6 @@ public:
 	void				Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CArrayChars* paszHCP65, CArrayChars* paszYours, const char* szTemplate, const char* szLocation, Ptr<CImageCel> pFolderIcon, Ptr<CImageCel> pFileIcon);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	bool				Show(void);
 	void				ApplyEdits(const char* szEdits);

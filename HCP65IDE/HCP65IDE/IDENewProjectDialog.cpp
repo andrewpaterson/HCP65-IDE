@@ -162,14 +162,6 @@ void CIDENewProjectDialog::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDENewProjectDialog::Save(CObjectWriter* pcFile) { return false; }
-bool CIDENewProjectDialog::Load(CObjectReader* pcFile) { return false; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The templates on the left; on the right the chosen one's description,
 // the name, the location with its chooser, the folder to be made, the git
 // box and why Create won't do.

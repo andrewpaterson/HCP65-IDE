@@ -222,10 +222,6 @@ void CIDETodoPage::ApplyEdits(const char* szEdits)
 	szText.Kill();
 	TextChanged();
 }
-
-
-bool CIDETodoPage::Save(CObjectWriter* pcFile) { return false; }
-bool CIDETodoPage::Load(CObjectReader* pcFile) { return false; }
 const char* CIDETodoPage::GetTitle(void) const { return "TODO"; }
 Ptr<CComponent> CIDETodoPage::GetBody(void) const { return mpBody; }
 Ptr<CComponent> CIDETodoPage::GetFirstEditor(void) const { return mpPatterns; }

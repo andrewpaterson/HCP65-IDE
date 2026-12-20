@@ -194,10 +194,6 @@ void CIDEEditorPage::ApplyEdits(const char* szEdits)
 	}
 	aszEdits.Kill();
 }
-
-
-bool CIDEEditorPage::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEEditorPage::Load(CObjectReader* pcFile) { return false; }
 const char* CIDEEditorPage::GetTitle(void) const { return "Editor"; }
 Ptr<CComponent> CIDEEditorPage::GetBody(void) const { return mpBody; }
 Ptr<CComponent> CIDEEditorPage::GetFirstEditor(void) const { return mpBreadcrumbs; }

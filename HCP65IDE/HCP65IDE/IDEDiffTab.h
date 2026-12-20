@@ -75,9 +75,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	void				SetDockPane(Ptr<CDockPane> pPane);
 	Ptr<CDockPane>		GetDockPane(void) const;
 	Ptr<CDiffView>		GetView(void) const;

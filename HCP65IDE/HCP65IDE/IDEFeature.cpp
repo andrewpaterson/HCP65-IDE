@@ -37,10 +37,6 @@ void CIDEFeature::Free(void)
 }
 
 
-bool CIDEFeature::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEFeature::Load(CObjectReader* pcFile) { return false; }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether a file is open and the caret is on a symbol: what most of the

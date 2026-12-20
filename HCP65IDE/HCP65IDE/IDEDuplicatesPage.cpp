@@ -145,10 +145,6 @@ void CIDEDuplicatesPage::ApplyEdits(const char* szEdits)
 	}
 	aszEdits.Kill();
 }
-
-
-bool CIDEDuplicatesPage::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEDuplicatesPage::Load(CObjectReader* pcFile) { return false; }
 const char* CIDEDuplicatesPage::GetTitle(void) const { return "Find Duplicates"; }
 Ptr<CComponent> CIDEDuplicatesPage::GetBody(void) const { return mpBody; }
 Ptr<CComponent> CIDEDuplicatesPage::GetFirstEditor(void) const { return mpStatements; }

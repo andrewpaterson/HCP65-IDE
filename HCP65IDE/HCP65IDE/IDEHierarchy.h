@@ -98,8 +98,6 @@ public:
 	void	Init(Ptr<CIDEResultsPane> pPane);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void				ClearNodes(void);
 	SIDEHierarchyNode*	AddNode(int32 iParent, const char* szKey, uint8 uiKind);

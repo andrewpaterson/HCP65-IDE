@@ -127,10 +127,6 @@ void CIDERefactoringPage::ApplyEdits(const char* szEdits)
 	}
 	aszEdits.Kill();
 }
-
-
-bool CIDERefactoringPage::Save(CObjectWriter* pcFile) { return false; }
-bool CIDERefactoringPage::Load(CObjectReader* pcFile) { return false; }
 const char* CIDERefactoringPage::GetTitle(void) const { return "Refactoring"; }
 Ptr<CComponent> CIDERefactoringPage::GetBody(void) const { return mpBody; }
 Ptr<CComponent> CIDERefactoringPage::GetFirstEditor(void) const { return mpUnits; }

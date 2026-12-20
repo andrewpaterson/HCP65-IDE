@@ -276,14 +276,6 @@ void CIDEBuildConfigurationsDialog::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEBuildConfigurationsDialog::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEBuildConfigurationsDialog::Load(CObjectReader* pcFile) { return false; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The list and its buttons on the left; on the right the name, the
 // toolchain and the project whose own options show, then the page, which
 // scrolls: the whole program's options and the project's own, of the

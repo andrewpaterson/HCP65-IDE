@@ -102,10 +102,6 @@ void CIDEFindSearch::Free(void)
 }
 
 
-bool CIDEFindSearch::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEFindSearch::Load(CObjectReader* pcFile) { return false; }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 //

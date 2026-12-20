@@ -71,8 +71,6 @@ public:
 	void								Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont> pChangedFont, CIDEDebugStop* pcStop, bool bWatch);
 	void								Class(void) override;
 	void								Free(void) override;
-	bool								Save(CObjectWriter* pcFile) override;
-	bool								Load(CObjectReader* pcFile) override;
 
 	void								Show(CIDEDebugRoots* pcRoots);
 	void								Poll(void);
