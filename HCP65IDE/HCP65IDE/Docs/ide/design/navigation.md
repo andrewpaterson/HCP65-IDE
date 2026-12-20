@@ -38,7 +38,8 @@ What the index knows and doesn't decides how a feature is made:
 A "go to" ends in [`CIDENavigator::GoToTargets`]: no target, and the status line says so; one, and it is gone to;
 several, and a chooser under the caret lists them with a preview.  Go to Implementation, Super Method, Type
 Declaration, Related Symbol, Control+click, the gutter's override marks and the usages popup all end there.  Go to
-Source keeps its own rule for the one place it wants.
+Source keeps its own rule for the one place it wants.  Build is on Control+F9 so that Go to Type Declaration can have
+Control+Shift+B.
 
 The chooser is WindowLib's [`CChooserPopup`] (a filter field or none, a list, a preview, a button), each row made
 by [`AddNameRow`] as the Go to dialog's are: the icon, the name with its matched characters, where it is, dimmer.
@@ -69,7 +70,7 @@ indexed again from the disk too ([`CIDEEditedFiles::ReindexDiscarded`]).
 
 Control+click is the text area's link press ([`CTextArea::SetLinkEvent`]): Control and button one, which used to
 start a selection drag, is the link's, and [`CIDENavigator::LinkPressed`] puts the caret on the name and goes where
-Go to Source would.
+Go to Source would.  There is no middle click to go to a declaration.
 
 ## What a name is
 
@@ -103,14 +104,20 @@ banner's rules; no markup is read from it (my decision, 2026-12-06: no Doxygen, 
 the index's places of usage [`CPPUT_Documentation`], at most eight.  Twenty lookups of three symbols' documentation
 took 3 to 6 ms together (Release x64, the ModPlay workspace, files not open, 2026-11-26), so nothing is cached.
 
-Parameter Info finds the call from the text before the caret ([`FindIDECall`]: the innermost open bracket after a
-name that isn't a statement's), and lists the functions of that name that [`CIDECodeModel::FindSiblingFunctions`]
-gives, then those [`CIDECodeModel::FindUsingFunctions`] gives: every function of the name in a scope that one of the
-class's using-declarations names, found by the index's references of usage [`CPPUT_Alias`] whose container is the class.
-A call that resolves to the base's function itself (`p->Set(1)` on a `CDerived*`) lists the base's only.  Type Info gives a name's declared type as it is written; for an expression it is the checked parse.  A
-macro's name the index hasn't (in code a configuration leaves out) falls back to [`CIDEConvertMacro::FindDefine`], which reads the files' text:
-a place the name is written is its `#define`'s if `# define` is all before it on its line.  A name that isn't a
-macro costs 2 to 3 ms over the IDE's 190 files (2026-11-21), so the pointer asks it too.
+Parameter Info finds the call from the text before the caret ([`FindIDECall`]: the innermost open bracket after a name
+that isn't a statement's), and lists the functions of that name that [`CIDECodeModel::FindSiblingFunctions`] gives,
+then those [`CIDECodeModel::FindUsingFunctions`] gives: every function of the name in a scope that one of the class's
+using-declarations names, found by the index's references of usage [`CPPUT_Alias`] whose container is the class.  A
+call that resolves to the base's function itself (`p->Set(1)` on a `CDerived*`) lists the base's only.  Type Info
+gives a name's declared type as it is written; for an expression it is the checked parse.
+
+Type Info and Go to Type Declaration on an expression parse and check the file at each press, and only where the
+symbol at the caret gives nothing: 47 ms in BaseLib's CalculatorParser.cpp, 1.7 s in IDEUsages.cpp (2026-11-21),
+over the plan's 100 ms rule.  The wait is accepted rather than leaving the feature out or parsing on a thread.
+
+A macro's name the index hasn't (in code a configuration leaves out) falls back to [`CIDEConvertMacro::FindDefine`],
+which reads the files' text: a place the name is written is its `#define`'s if `# define` is all before it on its
+line.  A name that isn't a macro costs 2 to 3 ms over the IDE's 190 files (2026-11-21), so the pointer asks it too.
 
 Quick Documentation's press on a place or a page is acted on at the next tick: a press on a popup that can't have
 the keys takes them from the editor ([`CFocus::GetPressEvent`] is heard, not an action of the popup's).  The
@@ -163,7 +170,8 @@ tab's last check found ([`CIDEEditorTab::GetProblems`], the ones it underlines),
 file's ends: its errors, or its warnings when it has none, as IntelliJ's default.  A problem is a place of no width,
 so the caret on one steps to the next.
 
-The bookmarks, the recent files and Go to's recent classes and symbols are parts ([`CIDEUserPart`]) of the
+Show Bookmarks has no key, as Shift+F11 is Step Out: the Bookmarks tool window is the list.  The bookmarks, the
+recent files and Go to's recent classes and symbols are parts ([`CIDEUserPart`]) of the
 workspace's `.hcp65user` ([`CIDEUserFile`]), which several features write a part of.
 
 ## Between files
@@ -198,7 +206,10 @@ workspace's layout file, a `<HiddenByHideAll>` tag of the IDE's own ([`CIDEToolW
 repository, else from the folder of the open solution it is in, else in full, with the platform's separator.  The
 repository is found with GitLib's [`FindGitRoot`], and the folder each path's folder is shown from is kept
 (`mcShownFrom`), so a list of results asks git once a folder; the solutions changing forget them.  It doesn't ask
-[`CGitRepositories::FindRepository`], which would add the repository to the git status polling.
+[`CGitRepositories::FindRepository`], which would add the repository to the git status polling.  The root is found
+from git, not set in Settings, so it needs nothing set up and follows any checkout; nothing gives it to every
+program (CMake has one helper, `CODAPHELA_ROOT` in `CommonLibraries/CMake/Codaphela.cmake`, Python none).  A file
+built into `build/`, outside every repository and solution, is shown in full.
 
 Everything that shows a path calls it: the Go to and chooser previews through [`CIDELocationPreview`]; Find in
 Files through its searcher ([`CFindInFilesSearcher::FindPreviewShownTitle`]); the Switcher's, choosers' and Find
@@ -282,7 +293,8 @@ is found, as the index can be built again before the tree is regrouped.  Its tre
 [`CIDEScope`] is shared with Find in Files: made for where the IDE is when something is looked for
 ([`CIDEScope::Capture`]: the active file, its project, the open files, the directory), so what was found stays the
 same whatever is opened after, and its kind can change without looking again ([`CIDEScope::SetScope`]).  The index
-is of the whole workspace: a scope leaves usages out, it doesn't look in less.
+is of the whole workspace: a scope leaves usages out, it doesn't look in less.  Find Usages finds no text
+occurrences.
 
 This Class ([`FindIDECaretClass`]) is the class the caret is in, captured with the rest.  It is read from the outline
 last parsed and the index as they are, never making the edits thread's work happen now: the scopes are listed each
@@ -364,12 +376,13 @@ preview and the results panes' preview).
 
 ## The Go to dialog
 
-Go to Class, File, Symbol and Action is WindowLib's [`CGoToDialog`], a native window, not a popup; its searcher
+Go to Class, File, Symbol and Action is WindowLib's [`CGoToDialog`], a native window, not a popup, with no All tab,
+no Shift Shift and no Text tab; key chords take Alt for Control+Alt+Shift+N.  Its searcher
 ([`CGoToSearcher`]) is [`CIDENavigator`] ([`CIDENavigator::GoToSearch`]).  Names are matched by BaseLib's
 [`CNameMatcher`]: camel humps ("CTA" finds CTextArea), `*` or a space letting the next character be anywhere, and
 paths by folder pieces ([`CNameMatcher::MatchPath`]: "wl/tf" finds WindowLib/TextField.h).  Classes and symbols
 come from [`CIDECodeModel::FindGoToSymbols`], which leaves out locals (their keys have an `@`); files from the code
-model's list of the projects' files.
+model's list of the projects' files, so only the solutions' files are found.
 
 A modal dialog doesn't run its owner's commands, so [`CGoToDialog::AddTab`] copies the keys of the command that
 opens each tab into the dialog's own command set: pressed in the dialog, Control+N, Control+Shift+N and
@@ -395,68 +408,6 @@ A scripted run only exits when `#!text HCP65_IDE_SNAPSHOT` is set.  The script's
 `#!text edit:tap:`) has a fixed list of keys.  A scripted click needs its line in view, and a first pointer step
 can run before the layout settles: print the breadcrumbs first.
 
-## Decisions
-
-- Go to (2026-11-06): Class on Control+N, File on Control+Shift+N, Symbol on Control+Alt+Shift+N, with
-  Alt added to key chords for it; no All tab, no Shift Shift, no Text tab; the solutions' files only; a dialog in
-  its own window, not a popup.  The same keys pressed in the dialog change its tab (2026-11-11).
-- Find in Files (2026-11-11): scopes In Solution, In Project (the active file's) and Directory; rows with
-  the found text left and the file darker right, each row sized by its own contents, not a table; the code
-  previewed under the rows; a button that lists every result in the Find tool window.
-- Find Usages' tool window (2026-11-12): the preview right of the tree, on a new [`CSplitContainer`];
-  Enter opens a usage and F4 goes to the declaration whatever row is selected; Space doesn't open a usage as Enter
-  does; a tab for each search, which can be pinned; the scopes Solution, Startup Solution, Project, Current File,
-  Open Files and Directory, one list with Find in Files, chosen in a settings dialog and on the toolbar,
-  remembered, honoured by Find Usages and Find All References but not the usages popup or Rename; Include
-  Declarations for Alt+F7, while Shift+F12 always has them; no text occurrences.  The session widened the Space
-  ruling to "typed characters go to the editor"; I corrected it on 2026-11-20 and it was taken out.
-- Navigation.txt stays a list: "Keep this as a list; we're not closing all the gaps" (2026-11-12).
-- NavigationPlan.txt's decisions (2026-11-20): the stages in the order A, B, D, C, E, F, G, H; Build
-  moved to Control+F9 so Go to Type Declaration has Control+Shift+B (confirmed 2026-11-26); Show Bookmarks has no
-  key (Shift+F11 is Step Out), the tool window is the list; no middle click to go to a declaration; Control+click
-  goes to it, taking Control and button one from the selection drag; typing finds a row in every tree, the results
-  trees too; marks on the scroll bar; no Go to Test; no count of usages over declarations; breadcrumbs and sticky
-  lines both, each with an off setting; an Actions tab in Go to; bookmarks and recent files kept with the
-  workspace, Back, Forward and the places edited the session's; one Hierarchy window with tabs; no commands to
-  split the editor until asked; no navigation bar; of the refactorings, only the usages popup's callers moved onto
-  the shared pieces, the rest when each is next changed.  I said to build all of it ("Implement everything
-  from 1 through to 66").
-- Quick Documentation and the tool tip over a name were put off "later if at all" (2026-11-20), then asked for and
-  built as [`HCP65IDE/NextIDEWork.txt`]'s item 11 (2026-11-26).
-- The follow-ups (2026-11-21): Call Hierarchy's "via" callers always shown and marked, only what the
-  function overrides followed; Type Hierarchy's "also:" note on the class and any class over it with more than one
-  base (replaced 2026-12-06: the class view follows every base, [`HCP65IDE/NavigationGapsPlan.txt`] stage K); tool window keys Alt+2 Bookmarks, 3 Find Usages, 4 Run, 5 Debug, 6 Build, 9 Find, each hiding its window
-  when pressed there, Alt+7 and Alt+8 toggling too, Alt+1 as it was, Hide All on Control+Shift+F12 for the session,
-  Jump to Last Tool Window with no key.  Hide All left floating and auto hidden windows then, as a floating one
-  hidden would come back docked (told to me); NavigationGapsPlan.txt stage D changed that.
-- Tool windows (my decisions, 2026-12-06, NavigationGapsPlan.txt stage D): Alt+0 for Claude, View commands with no key
-  for Duplicates and Indexing, Jump to Last Tool Window still with no key; Hide All hides floating and auto hidden
-  windows too and puts them back so; what it hid survives a restart (IntelliJ's), kept with the workspace's layout.
-- Type Info and Go to Type Declaration on an expression parse and check the file each press: 47 ms in BaseLib's
-  CalculatorParser.cpp, 1.7 s in IDEUsages.cpp (2026-11-21), over the plan's 100 ms rule; I chose "accept
-  the wait" over leaving it out or parsing on a thread.  It runs only where the symbol at the caret gives nothing.
-- A symbol's declaration and comment are read from its file's text, not a parse: no unit cache was needed.
-- Find Duplicates (2026-11-16, asked for as "Look for duplicates of selected text / function"): Find
-  Duplicates... on the Edit menu after Find in Files, on Control+Alt+Shift+D; expressions too, as IntelliJ's, a
-  selected expression found inside any statement and a run of statements as a run of statements; a selection looked
-  for whole, a function's whole body first and then runs of its statements, longest first, the smallest a setting
-  (3 statements and 20 tokens to begin with); literals must match unless the dialog's tick, remembered in Settings,
-  lets them differ within their kind.
-- NavigationGapsPlan.txt (my decisions, 2026-12-06): Next and Previous Highlighted Error on F2 and Shift+F2, IntelliJ's;
-  Next and Previous Bookmark moving to Alt+F2 and Alt+Shift+F2; errors first, warnings only in a file with none.
-- The TODO window (my decisions, 2026-12-06, NavigationGapsPlan.txt stage E): the patterns editable on a Settings
-  page, TODO and FIXME to start with; no key (View opens it); the editor colours the items in a colour of their
-  own over the comment's.  The IDE has no colour settings yet, so the colour is fixed, as the other highlight
-  colours are.
-
-- How paths are shown (my decision, 2026-12-07, [`HCP65IDE/NextIDEWork.txt`] item 18): from the folder above the
-  file's repository (`CommonLibraries/Libraries/BaseLib/Calculator.cpp`, not the full path); found from git, not set
-  in Settings, so it needs nothing set up and follows any checkout; a file in no repository from its solution's
-  folder if it is in it, else in full; everywhere a path is shown but the Find in Files Directory box, Copy Path and
-  the compiler's output in the Build tab; the platform's separator.  Nothing provides the root to every program:
-  CMake has one helper (`CODAPHELA_ROOT` in `CommonLibraries/CMake/Codaphela.cmake`), Python none.  A file built
-  into `build/`, outside every repository and solution, is shown in full.
-
 ## Not done
 
 From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
@@ -477,7 +428,9 @@ From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
 - The TODO colour can't be changed (the IDE has no colour settings).  A TODO row's code is coloured by a scan of its
   own line, so the rest of a `/* */` comment begun on an earlier line isn't coloured as a comment there.
 - Not moved onto shared code (as decided): the refactorings' own "function the caret is in" and unit caches; the
-  lists of who follows edits, who is stepped through and who has settings, still named where they are called.
+  lists of who follows edits, who is stepped through and who has settings, still named where they are called.  Of
+  the refactorings only the usages popup's callers use the shared pieces; each of the rest moves when it is next
+  changed.
 - Not run: the IDE on Windows, and a real pointer beyond the checks' script.  The MSVC build of the navigation work
   (its project files were edited by hand) has been tried since: `HCP65IDE.sln` built with MSBuild under Wine on
   2026-11-29 and 2026-11-30, no errors.

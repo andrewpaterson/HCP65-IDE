@@ -28,8 +28,10 @@ it is declared (`#!text @File.cpp:12:5`); and a macro's `#` and its name (`#!tex
 that declare the same class have the same symbols, overloads are kept apart by their parameter types, and a
 definition is found from its declarator, whatever the parser looked its name up as `#!case TestCppIndexUnits`.
 
-A function's key doesn't depend on how its declaration is spelled: `const` before or after the type, a top level
-`const`, `(void)` or `()`, the parameters' names and defaults.  Some declarations and uses need rules of their own:
+A function is keyed by its signature, not by its first declaration's place, so a signature's types need normalising
+(typedefs, where `const` is written).  Its key doesn't depend on how its declaration is spelled: `const` before or
+after the type, a top level `const`, `(void)` or `()`, the parameters' names and defaults.  Some declarations and
+uses need rules of their own:
 
 - **Overloads.**  Without the semantic pass, a call is the overload its number of arguments fits.  A call that
   number doesn't decide is a reference of each overload it could be, flagged [`CPPIF_AMBIGUOUS`]
@@ -212,9 +214,13 @@ compiler's own type checker over the unit, checking only (no code made; for the 
 configuration is a 65's) and going on past what it can't type, and gives each such name the symbol and overload it
 resolved to.  So members named through objects (`pc->Init(1)`, `c.miCount`) are references, a call is the one
 overload its argument types pick, and a statement it can't type doesn't stop the others: the names in it are still
-resolved where they can be `#!case TestCppIndexSemanticPass`.  A name in a template's body can resolve to something
-different in each instance, and each is kept.  The index also checks each template as itself
-([`CCPPSemanticPass::SetTemplatesAsThemselves`]), so the names in a template nothing instantiates are in it too.
+resolved where they can be `#!case TestCppIndexSemanticPass`.  The type checker is the front end the 65C64 and
+W65C816 back ends share, not a checker of the IDE's own, so anything the front end gets wrong shows in both the IDE
+and the build.
+
+A name in a template's body can resolve to something different in each instance, and each is kept.  The index also
+checks each template as itself ([`CCPPSemanticPass::SetTemplatesAsThemselves`]), so the names in a template nothing
+instantiates are in it too.
 
 It checks every function of the unit, called or not, as [the front end's design](../../compiler/design/front-end.md)
 says of the check.  What it is shown to check as the compiler does:
@@ -656,29 +662,6 @@ Checking each template as itself in the index was measured on 2026-11-15 on HCP6
 Debug|HCP65C816, a Release x64 IDE, three runs each): 25.1 to 25.3 s without, 26.7 to 27.0 s with, about 6% more.  It
 is on.
 
-## Decisions
-
-- The index and the semantic pass live in CppCompilerLib; the IDE only drives them and shows what they find
-  (2026-11-04).
-- A symbol is the same across units by its qualified name and signature, a local by its declaring place (2026-11-04):
-  I chose the signature over the first declaration's place, knowing a signature's types need
-  normalising (typedefs, where `const` is written).
-- The semantic pass reuses the compiler's type checker, the front end the 65C64 and W65C816 back ends share, rather
-  than a checker of its own (2026-11-06), so anything the front end gets wrong shows in both the IDE and
-  the build.
-- The indexing setup is a library, IndexLib's [`CWorkspaceIndex`], which [`CIDECodeModel`] derives from, so the IDE
-  and `hcp65index` index a workspace identically (2026-11-24; `HCP65/Website/DocsPlan.txt` decision 20).
-- Templates are checked as themselves in the index: 6% more time (above), turned on (2026-11-15, after I
-  asked for it to be measured).
-- 12 indexing threads (2026-12-13, above; 8 from 2026-11-06 until the threads stopped waiting for the heap).
-  `hcp65index` runs fewer if the memory available doesn't hold twelve (2026-12-19, after I asked for it to choose
-  them from the machine's memory).
-- A 65 configuration is indexed as `hcp65build` compiles it: none of the host's headers or MSVC's defines, the
-  target's own defines from the code the build uses (2026-11-26).
-- Claude's tools on the index (find definition, find usages, the pages that cover a symbol) are to be served by the
-  running IDE only, whose index is live and has the unsaved edits (2026-11-24; `DocsPlan.txt` decision
-  18).  Not built yet.
-
 ## Not done
 
 - A cache of parsed headers across units, the one large cut left in indexing time.
@@ -687,4 +670,6 @@ is on.
   Macro don't see it (Safe Delete counts the `#define`s from the text and leaves them).
 - A partial specialisation isn't checked as itself, and a template's value parameter is 1 in the check
   (`M maItems[N]` is an array of 1).
-- The index over MCP for Claude (`DocsPlan.txt` H4).
+- The index over MCP for Claude (`DocsPlan.txt` H4): Claude's tools on the index (find definition, find usages, the
+  pages that cover a symbol) are to be served by the running IDE only, whose index is live and has the unsaved edits
+  (`DocsPlan.txt` decision 18).

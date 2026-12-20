@@ -12,7 +12,8 @@ a StandardLib [`CObject`], and each feature a [`CIDEFeature`], held by the conte
 the content when it is made (`Init(CIDEContent*)`) and keeps it as a plain pointer, not held: the content holds it.
 [`CIDEFeature`] is that pointer and what every feature would otherwise write for itself: it saves nothing (its `Save`
 and `Load` are false), and it answers the two enabled checks most commands have, [`CIDEFeature::IsSymbolAtCaret`] and
-[`CIDEFeature::HasActiveTab`].  Each feature still has its own `Init`, which sets the pointer.
+[`CIDEFeature::HasActiveTab`].  Each feature still has its own `Init`, which sets the pointer.  [`CIDEFeature`] is
+no more than that: the content still makes, holds and names each feature.
 
 One class per feature, in its own `IDE*.cpp`: [`CIDERename`], [`CIDEUsages`], [`CIDEDocuments`], [`CIDENavigator`],
 [`CIDEFindInFiles`], [`CIDEBuilding`], [`CIDEDebugging`], [`CIDEGitStatus`], [`CIDEAskClaude`]: 67 in all, among
@@ -43,7 +44,8 @@ pane's ([`CIDEResultsPane`], which Find and Bookmarks add commands to); a tab of
 that its owner adds commands to; the diff tabs share one ([`CIDEDiffs::GetDiffMenu`]); and a document tab's is the
 dock's with the IDE's items added ([`CIDEContent::DocumentMenuCreated`]).  A menu item has its own click event
 ([`CMenuItem::GetClickEvent`]), so nothing in the content dispatches on which item was clicked.  View is made each
-time it opens, from the dock's tool windows ([`CIDEContent::ViewMenuOpening`]).
+time it opens, from the dock's tool windows ([`CIDEContent::ViewMenuOpening`]), so a new tool window needs no menu
+code.
 
 A command that shows a dialog doesn't show it from the key press: it is added posted ([`CCommandSet::AddPosted`]), so
 its run is made at the window's next tick, after the input has been handled.  [`CIDEContent::Setup`] tells the set the
@@ -107,9 +109,10 @@ there.
 
 ## Solutions and projects
 
-The projects are Visual Studio's, read by VisualStudioLib: [`CVcxSolution`] for a `.sln` (its projects and solution
-configurations), [`CVcxProject`] for a `.vcxproj` and its `.filters` (items, filters, configurations, include
-directories and defines, with `$(...)` macros expanded).  A `.sln`'s paths can differ in case from the disk's, so a
+The projects are Visual Studio's `.sln` and `.vcxproj` files; the IDE keeps no project model of its own beside
+them.  VisualStudioLib reads them: [`CVcxSolution`] for a `.sln` (its projects and solution configurations),
+[`CVcxProject`] for a `.vcxproj` and its `.filters` (items, filters, configurations, include directories and
+defines, with `$(...)` macros expanded).  A `.sln`'s paths can differ in case from the disk's, so a
 path is found on disk whatever its case ([`ResolveVcxPath`]).  The IDE writes a project only where it changes
 something, as text, changing only the `Include` values it means to: an item renamed ([`CVcxProject::RenameItem`])
 or added beside another ([`CVcxProject::AddItemBeside`]).  The rest of the file stays as Visual Studio wrote it.
@@ -191,27 +194,6 @@ the startup solution's folder, its repository, or a folder chosen).  That folder
   no width, and a press in its scroll pane hits nothing.
 - **The checks** run a stand-in script in Claude Code's place (`#!text HCP65_IDE_CLAUDE_EXECUTABLE`,
   [`SetClaudeExecutable`]), so they cost nothing ([Checks](checks.md)).
-
-## Decisions
-
-- One class per feature, behind [`CIDEContent`]'s getters (2026-11-06, my cleanup): the private state the
-  content had of other features moved to them (the build to [`CIDEBuilding`], git to [`CIDEGitStatus`], diffs to
-  [`CIDEDiffs`], the configuration to [`CIDEConfigurations`]), each feature has its own dialogs, and the `friend`
-  lines went but [`CIDEScript`]'s.  Built 2026-11-06 (HCP65-IDE a0679e5 to 831c5f8).
-- The features share a base, [`CIDEFeature`] (2026-11-29, my cleanup of the IDE's code): the content's
-  pointer, the `Save` and `Load` each wrote returning false, and the caret checks fifteen commands had each written.
-  It is no more than that: the content still makes, holds and names each feature.
-- A menu item has its own click event, and each class adds and handles its own menu items (2026-11-06),
-  so the content's one click handler and its 25 or so menu members went (CommonLibraries ebf5fc141, HCP65-IDE
-  831c5f8).
-- View is made from the dock's tool windows (2026-11-06), so a new tool window needs no menu code.
-- A command that shows a dialog is added posted (2026-11-28, CleanupPlan2 P): the 46 functions that only
-  posted the real one, and Solution Explorer's and the diffs' chains that ran a queued command by its name, went.
-- Solution Explorer belongs to [`CIDESolutions`] (2026-11-06): its making, docking, menu and refreshes
-  (HCP65-IDE d5d919c).
-- Commands are named strings, not enumerators, so menus, keymaps and scripts name them the same way.
-- The `.sln` and `.vcxproj` files are the projects (2026-11-03 and 04): the IDE never keeps a project
-  model of its own beside them.
 
 ## Not done
 

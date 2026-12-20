@@ -62,6 +62,8 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
   each verb saying what the code it names does, and a claim the code doesn't settle marked as unsettled.  Its
   paragraphs are short, one idea each and at most about eight lines; things alike (modifiers, checks, cases) go in a
   list, and a subject with several ideas gets a heading of its own.
+  It has no Decisions section: a decision is said where its subject is, as what the code does and why (the user:
+  "it reads really strangely", 2026-12-20).
 - Plans beside the code in `HCP65IDE/HCP65IDE`, still being built from: `NextIDEWork.txt` (what's missing),
   `IDEDocsPlan.txt` (the compiler's parts only the IDE uses, written up in the IDE's pages, and the pages' pictures),
   `Navigation.txt` (the IntelliJ navigation gap list), `Refactorings.txt`, `GettersNotConst.txt` (questions for the

@@ -67,24 +67,28 @@ history up to HCP65-IDE a8a62b0).  Most of it is in the libraries, so every text
 | Extend and Shrink | [`CTextEditing::ExtendSelection`], [`CTextEditing::ShrinkSelection`], [`CTextSelectionRanges`] | Control+W and Control+Shift+W, over the text's ranges and those a view adds. |
 | Syntax ranges | [`CCPPHighlighter::FindSyntaxRanges`], [`CIDEEditorTab`] | The IDE's: below. |
 | Box engine | [`CTextEditing::BoxSelect`], [`STextBox`] | Rows between two corners; typing, paste and cut act on every row as one edit. |
-| Box input and drawing | [`CIC_StartDragBox`], [`CTextAreaShapes::AddBox`] | Alt+Shift with the arrows, Home, End or button one; a rectangle on each row. |
+| Box input and drawing | [`CIC_StartDragBox`], [`CTextAreaShapes::AddBox`] | Visual Studio's box selection: Alt+Shift with the arrows, Home, End or button one; a rectangle on each row. |
 
 Two reviews the same day tidied what the steps had left: the input has one drag with a kind
 ([`CTextEditingInput`]), the text area's own pass-throughs went ([`CTextArea::GetEditing`] is called instead), the
-line commands act on a box's lines ([`CTextEditing::SelectBoxLines`]), and a selection's drag held still past the
-view's edge goes on scrolling ([`CFocus::RepeatDrag`]).  The Edit menu has Extend Selection and Shrink Selection
+line commands (back tab, delete line, duplicate and cut line) act on a box's lines ([`CTextEditing::SelectBoxLines`]),
+and a selection's drag held still past the view's edge goes on scrolling ([`CFocus::RepeatDrag`]).  Enter and
+deleting a word end a box at its caret corner.  The Edit menu has Extend Selection and Shrink Selection
 after Select All.
 
 ### Usages at the caret
 
-[`CIDECaretUsages`] is polled from the IDE's tick.  Once the active editor's caret has stayed 300 ms on a symbol,
-and the index has the tab's text ([`CIDEEditorTab::IsIndexCurrent`]), it finds the symbol as every command does
-([`CIDEDocuments::FindSymbolPlace`]) and its places in this file only ([`CIDECodeModel::FindFileReferences`], not
-the overrides'), and gives them to the editor; declarations and definitions are drawn in the write colour.  Moving
-the caret within them keeps them; moving off, another tab or an edit clears them.  The index has a tab's text when
-the change count the edits thread last merged ([`CIDEEditorTab::Indexed`], from [`CIDEEditedFiles::TakeEditedFiles`])
-is the editor's; while the solution is indexing nothing is looked up.  A selection hides them and shows the
-selected text's own occurrences.
+As in IntelliJ, the occurrences the editor marks are both the selected text's matches and the usages of the symbol at
+the caret, from the index.
+
+[`CIDECaretUsages`] is polled from the IDE's tick.  Once the active editor's caret has stayed 300 ms on a symbol, and
+the index has the tab's text ([`CIDEEditorTab::IsIndexCurrent`]), it finds the symbol as every command does
+([`CIDEDocuments::FindSymbolPlace`]) and its places in this file only ([`CIDECodeModel::FindFileReferences`], not the
+overrides'), and gives them to the editor; declarations and definitions are drawn in the write colour.  Moving the
+caret within them keeps them; moving off, another tab or an edit clears them.  The index has a tab's text when the
+change count the edits thread last merged ([`CIDEEditorTab::Indexed`], from [`CIDEEditedFiles::TakeEditedFiles`]) is
+the editor's; while the solution is indexing nothing is looked up.  A selection hides them and shows the selected
+text's own occurrences.
 
 ### Extend Selection's syntax
 
@@ -107,7 +111,8 @@ includer's parse reached.
 ## The clipboard history
 
 The history, its dialog and Paste from History are WindowLib's
-([Input](../../libraries/windowlib/input.md#clipboard-history-and-paste-from-history)).  The IDE's part is
+([Input](../../libraries/windowlib/input.md#clipboard-history-and-paste-from-history)), as close to IntelliJ's as
+possible.  The IDE's part is
 [`CIDEPasteHistory`], the history's [`CClipboardChooser`]: it shows WindowLib's [`CPasteHistoryDialog`] over
 whichever window asked (the IDE's, or a dialog whose field had the keys), its preview in the code font; the script
 watches it, as it does every dialog ([`CIDEScript::WatchDialog`]), so a check can answer it.  Every text in the IDE cuts and copies into
@@ -132,7 +137,8 @@ gone, and only what a template can't know (the class's text, its includes) is ta
 
 ### TemplateLib
 
-The engine is a library of its own, HCP65-IDE's TemplateLib, on BaseLib only, tested by TestTemplateLib.  It is a
+The engine is a library of its own, HCP65-IDE's TemplateLib, on BaseLib only, tested by TestTemplateLib.  Live
+Templates would be a feature of their own and aren't built, but TemplateLib is the engine they would use.  It is a
 subset of Apache Velocity, so a template written for IntelliJ or CLion works here and the other way:
 
 - [`CTemplateText::Parse`] parses a template once into nodes ([`STemplateNode`]: text, references with method
@@ -168,16 +174,17 @@ a scheme's away ([`CIDEFileTemplates::Remove`]) gives the one under it back, as 
   and class's names, the guard, the project, the directory, the dates, the author (Settings' field, else git's
   user.name) and the project's licence.
 - A project's licence is kept in a file of the IDE's beside its `.vcxproj`, `#!text <Project>.hcp65project`
-  ([`SProjectProperties`], IndexLib's), as the `.vcxproj.user` is the user's own: LGPL 3
-  unless set, chosen in the project's Properties.  The checks' projects have `#!text Licence="None"`, as their
-  files have no licence comment.
+  ([`SProjectProperties`], IndexLib's), as the `.vcxproj.user` is the user's own: LGPL 3 unless set, chosen in the
+  project's Properties.  The File Header picks the licence by this setting, with `${PROJECT_NAME}` in it.  Every
+  project is meant to be LGPL (the AGPL on GitHub was chosen by mistake).  The checks' projects have
+  `#!text Licence="None"`, as their files have no licence comment.
 - The refactorings that make files (Move Class, Copy Class, Extract Superclass, Interface and Class) write them
   from C++ Header and C++ Source ([`CIDEMoveClass::AppendNewFileText`]); the generators write from the Code tab
   (Definition Banner, New Function Body, Getter and Setter Body, Template Interface Comment).
 - The built-in templates write, byte for byte, what the IDE wrote before there were templates: every check passed
   unchanged when the generators moved onto them, which was the proof that nothing changed.
-- [`CIDEFileTemplatesPage`] is the Settings page; [`CIDENewFile`] is New (Alt+Insert, File, New) and Save File as
-  Template.  New's files are added to the project and its filters ([`CVcxProject::AddItem`]) and to a
+- [`CIDEFileTemplatesPage`] is the Settings page; [`CIDENewFile`] is New (Alt+Insert, not Control+Shift+A; File, New)
+  and Save File as Template.  New's files are added to the project and its filters ([`CVcxProject::AddItem`]) and to a
   CMakeLists.txt that lists the files beside them, staged in git and opened, and one undo takes them away
   ([`CIDEMoveClass::BeginCreating`]'s machinery: the undo log keeps where New put them, for the redo).
 
@@ -205,7 +212,8 @@ kind; NewProjectPlan.txt).
   are put on it ([`CBuildWorkspace::ApplyRunConfiguration`]), and a file that isn't built yet is named with the
   solution that builds it ([`FindBuildingSolution`]).
 - The checks make every template and build it, and debug-coprocessor debugs a made project.  new-project-wraps
-  resizes the dialog (its scripted edits' `size:`, run once it is drawn) and checks the description's rows.
+  resizes the dialog (its scripted edits' `size:`, run once it is drawn) and checks the description's rows.  No IDE
+  check makes a project from a template of the user's own, as TestBuildLib's tests make one.
 
 ## Reformat Code
 
@@ -260,23 +268,24 @@ script's `#!text printstartup` and `#!text printworkspace`).
 
 ## The Markdown preview
 
-A documentation page's tab ([Documentation Pages](../documentation.md#the-preview)) has a
-[`CIDEMarkdownPreview`]: a grid of a toolbar (a stretch, then the three layouts' buttons, at the right) over a
-[`CSplitContainer`] of the editor's scroll pane and a [`CRichView`] (WindowLib's [Rich
-View](../../libraries/windowlib/rich-view.md)).  [`CIDEEditorTab::MakePreview`] puts it in the tab's holder in the
-editor's place.  Editor Only hides the split's second side; Preview Only swaps the sides and hides the editor.
-[`CIDEMarkdownPreviews`], a feature and a part of the workspace's user file ([`CIDEUserPart`]), makes one for each
-page tab opened, owns the View commands, keeps each page's layout (`#!text <PreviewLayout File="..."
-Layout="..."/>`), and takes the link presses.
+A documentation page's tab ([Documentation Pages](../documentation.md#the-preview)) has a [`CIDEMarkdownPreview`]: a
+grid of a toolbar (a stretch, then the three layouts' buttons, at the right) over a [`CSplitContainer`] of the
+editor's scroll pane and a [`CRichView`] (WindowLib's [Rich View](../../libraries/windowlib/rich-view.md)).
+[`CIDEEditorTab::MakePreview`] puts it in the tab's holder in the editor's place.  Editor Only hides the split's
+second side; Preview Only swaps the sides and hides the editor.  [`CIDEMarkdownPreviews`], a feature and a part of the
+workspace's user file ([`CIDEUserPart`]), makes one for each page tab opened, owns the View commands, keeps each
+page's layout (`#!text <PreviewLayout File="..." Layout="..."/>`), and takes the link presses.  A page opens in Editor
+and Preview, IntelliJ's default, and then in the layout it was left in.
 
 The page is parsed on the edits thread, with its colouring ([`CIDECodeModel::ParsePage`], [The Code
-Model](code-model.md#the-edits-thread)), and the [`CMarkdownDocument`] is handed to the preview with the change count
-it was made at.  The preview turns it into a [`CRichDocument`] ([`CIDEMarkdownPreview::MakeRichDocument`]) on the UI
-thread: each block kind to its rich kind; a reference's run in its symbol kind's highlight colour (the editor's own,
-[`CMarkdownHighlighter::GetSymbolHighlight`]) or, unresolved, the theme's failure colour; a page link the site
-hasn't in the failure colour only when there is a site (without one every page link would be red); a ```` ```cpp
-```` block coloured line by line by [`CMarkdownHighlighter::HighlightCppLine`], as the editor colours it; a mermaid
-flowchart's nodes and edges to a rich diagram, a class diagram to a rich diagram holding the model the website's
+Model](code-model.md#the-edits-thread)), by IndexLib's parser, and the [`CMarkdownDocument`] is handed to the preview
+with the change count it was made at.  The preview turns it into a [`CRichDocument`]
+([`CIDEMarkdownPreview::MakeRichDocument`]) on the UI thread: each block kind to its rich kind; a reference's run in
+its symbol kind's highlight colour (the editor's own, [`CMarkdownHighlighter::GetSymbolHighlight`]) or, unresolved,
+the theme's failure colour; a page link the site hasn't in the failure colour only when there is a site (without one
+every page link would be red); a ```` ```cpp ```` block coloured line by line by
+[`CMarkdownHighlighter::HighlightCppLine`], as the editor colours it; a mermaid flowchart's nodes and edges to a rich
+diagram, laid out by SupportLib's [`CGraphLayout`], a class diagram to a rich diagram holding the model the website's
 pages draw ([`CPageDiagrams::MakeClassDiagram`]).  Each link's target is its index in the document's links, so a press
 ([`CIDEMarkdownPreviews::LinkPressed`]) finds the parsed link: a reference opens its place
 ([`CIDEDocuments::OpenLocation`], so Back returns), a page opens at its anchor's line (found in the open tab's parse,
@@ -290,7 +299,7 @@ answer to it isn't taken as a new scroll and the two don't chase each other.  Th
 the editor's top line; an edit after it keeps the caret's line in view, scrolling as little as it can.  A view that
 isn't laid out yet can't place a line, so those scrolls wait ([`CIDEMarkdownPreview::Poll`], from the content's tick).
 
-Find in Preview Only searches the preview (my decision 9 below): [`CIDEFindBar`] keeps whether it is searching
+Find in Preview Only searches the preview: [`CIDEFindBar`] keeps whether it is searching
 the preview, and then runs its search over the rich view's text areas in page order ([`CRichView::GetTextArea`]), each
 match a range in its area and its area's index beside it.  Each area that has matches gets its own layer of highlights,
 made the first time; the layers are forgotten when the view makes its components again ([`CRichView::NumBuilds`]), which
@@ -298,9 +307,9 @@ is also the change count [`CIDEFindBar::Update`] searches again on.  The matches
 ([`CIDEFindBar::ShowPreviewMarks`]), a mark for each line of an area with one, at the area's place in the view's body;
 as a new width wraps the text again, the marks are placed again whenever the body's height changes, or once a match's
 area is laid out.  The current match is selected in its area, whose [`CTextArea::ShowCaret`] scrolls the preview's pane
-to it.  Replace and Replace All do nothing there and In Selection is taken out of the bar's row
-([`CIDEFindBar::ShowInSelection`]); the bar checks the layout at each tick, so it changes over to the editor and
-back.
+to it.  Replace and Replace All do nothing there, F3 with no bar open opens it on the preview, and In Selection is
+taken out of the bar's row ([`CIDEFindBar::ShowInSelection`]), shown only where it applies: in the editor it is
+always shown, selection or not.  The bar checks the layout at each tick, so it changes over to the editor and back.
 
 The preview's family is Inter at 14 pixels (its italic `InterVariable-Italic.ttf`), with the symbols the pages use
 (bullets, dashes, quotes, arrows) added to its characters; its code family is the editor's.
@@ -324,38 +333,6 @@ Two things met building the selection: two presses within 4 pixels in quick succ
 test presses somewhere else first; and the scripted IDE has no keyboard device to hold Control, so dragging text to
 copy it is tested in TestWindowLib, not by the checks.
 
-## Decisions
-
-- Selection (2026-11-12): Extend and Shrink Selection, box selection, and the pointer's extras; not
-  multiple carets.  Extend Selection parses on demand when the syntax ranges are behind.  Box selection is Visual
-  Studio's (Shift+Alt with the arrows or a drag, every line edited).  The occurrences are both the selected text's
-  matches and, as IntelliJ's, the usages of the symbol at the caret from the index.
-- How a box and the line commands meet was left to the session (2026-11-12): back tab, delete line, duplicate and
-  cut line act on the box's lines; enter and deleting a word end the box at its caret corner.
-- Clipboard history (2026-11-12): "as close to IntelliJ as possible"; the rest is [Input's
-  decisions](../../libraries/windowlib/input.md#decisions).
-- Templates (2026-11-16): every file a refactoring makes is written from them, always.  Not Live
-  Templates, which are a feature of their own; the engine is the one they would use.  T1: the File Header picks the
-  licence by a project setting with `${PROJECT_NAME}` in it, every project meant to be LGPL (the AGPL was chosen by
-  mistake on GitHub).  T2: the second scheme is the workspace's, not the solution's.  T3: Velocity's syntax, the
-  IDE's own string functions as methods.  T4: `${AUTHOR}` from a Settings field, else git's user.name.  T5: New on
-  Alt+Insert, not Control+Shift+A.
-- The startup project (2026-11-11): I asked for one ("we have a startup solution but not a startup project
-  within a solution - shouldn't that be a thing?") and for the run configuration side to be built properly.  What
-  an application is, the first application as the default, an HCP65 build building only it and GCC running it were
-  the session's choices, which I haven't reviewed.
-
-- The Markdown preview (my decisions, 2026-12-06, `MarkdownPreviewPlan.txt`): the parser is IndexLib's; selection is within
-  one block; the raw HTML the pages use is rendered, other HTML shown as its source; the mermaid flowchart is drawn, its
-  layout SupportLib's [`CGraphLayout`]; a page opens in Editor and Preview, IntelliJ's default, and keeps the layout it
-  was left in, in the workspace's `.hcp65user`; scroll sync both ways; the IDE's dark colours; an external link is
-  copied, nothing outside the IDE run.  After it was built: Find in Preview Only searches the preview (decision 9).
-  Replace not offered there, and F3 with no bar open opening it on the preview were the session's choices; In Selection
-  shown only where it applies, and always in the editor, selection or not, mine.
-
-- New Project (my decision, 2026-12-10): no IDE check makes a project from a template of your own; won't do, as
-  TestBuildLib's tests make one.
-
 ## Not done
 
 - Selection: multiple carets (not chosen); the status line doesn't say "Parsing..." before an on-demand parse (it
@@ -370,6 +347,7 @@ copy it is tested in TestWindowLib, not by the checks.
   `${NAMESPACES_OPEN}` and `${NAMESPACES_CLOSE}` are empty; of the variables the plan listed, `${SOLUTION_NAME}`,
   `${BASE_CLASS}`, `${BASE_INCLUDE}` and `${FORWARD_DECLARATIONS}` aren't set (a refactoring hands a template only
   `${INCLUDES}` and `${BODY}`); no Live Templates; no Other tab.
-- The startup project: MSVC has no default run of it.
+- The startup project: MSVC has no default run of it.  What an application is, the first application as the
+  default, an HCP65 build building only the startup project and GCC running it haven't been reviewed by the user.
 - The Markdown preview: ```` ```asm ```` blocks are plain, as the IDE doesn't colour assembly; keeping the caret's
   line in view with scroll sync off isn't checked.

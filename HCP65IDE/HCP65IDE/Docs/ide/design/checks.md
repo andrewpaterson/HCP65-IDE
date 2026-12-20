@@ -23,12 +23,13 @@ screen instead of X11 or Windows (see
 `HCP65IDE_Windows.cpp` (Windows), `HCP65IDE_Linux.cpp` (X11) and `HCP65IDERef.cpp`, only make their window factory and
 native input and call the shared [`StartIDE`], [`RunIDE`] and [`StopIDE`] ([`HCP65IDE/IDEMain.cpp`]); the CMake
 build makes them from one library, `HCP65IDELib`, and the Visual Studio solution has a Reference|x64 configuration
-for it.  So the checks:
+for it.  `HCP65IDERef`'s `main` is `__cdecl`, so Reference|x64 builds on Windows and the checks run there with no
+window too.  So the checks:
 
 - need no display, and nothing the person at the machine types or clicks can reach them;
 - run beside the user's own IDE, or a second run of the checks, without fighting over the focus;
 - see the reference screen's input devices ([`CWinRefInput`]: the standard keyboard and mouse, never pressed), as a
-  real platform has them;
+  real platform has them, rather than a program with no native input guarding against that everywhere;
 - can check every present against what was drawn (`HCP65_IDE_VERIFY_PRESENT`), as well as every partial paint and
   every layout (`HCP65_IDE_VERIFY_REDRAW`, `HCP65_IDE_VERIFY_LAYOUT`), failing the check that showed one.
 
@@ -152,6 +153,7 @@ process of its own on copies of its own, so the order they run in doesn't matter
 the list before and after (the same names, variables, and expected and forbidden lines) and by a full run.
 
 `-jobs N` runs N checks at once, each its own IDE (CommonLibraries' [`Tests/TestSpeedPlan.txt`] step 2b and 2c).
+N is 1 unless given, so a run without it is one check after another.
 Because the checks are apart already, little had to change.  Each run gets its own snapshot file and its own copy of
 the recent solutions it is given (`RecentForRun`).  The IDE writes that file as it opens and closes solutions.  In
 one run with twelve jobs an IDE read it while another was writing it, opened nothing and wrote that back, so every
@@ -232,25 +234,9 @@ The Claude tab's checks run a stand-in for Claude Code (`Checks/Input/Claude/cla
 
 A scripted run takes no native input, so what only real input can test (dragging a docked pane, a press in a
 component's empty box) is tried on the unscripted IDE in an X server of its own, Xephyr, driven through XTest:
-nothing reaches the user's desktop, and nothing on it reaches the IDE.  It is a recipe, not a check
-(`HCP65-IDE/CLAUDE.md`): the script keyboard covers most keyboard bugs, and found the editor's Control+End not
-scrolling that way (2026-11-12).
-
-## Decisions
-
-- The checks run on the reference screen by default, with the windowed IDE's smoke checks after (2026-11-12, built
-  2026-11-12 and 13).
-- The reference screen gives a program the standard keyboard and mouse, never pressed, rather than a program with
-  no native input guarding against it everywhere (2026-11-12).
-- HCP65IDERef's `main` is `__cdecl` so Reference|x64 builds on Windows and the checks run there with no window too
-  (2026-11-16).
-- The checks that only need BaseLib's calculator files open a solution of just those (2026-11-19, CommonLibraries'
-  [`Tests/TestSpeedPlan.txt`] step 2).
-- Real input is tried in Xephyr, with my leave each time, never on my display (2026-11-08).
-- The debugger's checks are written once for both processors (2026-11-24).
-- The checks are split by the IDE's areas, a module each (2026-12-03, CleanupPlan2 question 18).
-- The checks can run side by side, `-jobs N`.  It is 1 unless given, so a run is as before (2026-12-06:
-  TestSpeedPlan step 2b and 2c, which had waited for me).
+nothing reaches the user's desktop, and nothing on it reaches the IDE.  It is never tried on the user's display.  It
+is a recipe, not a check (`HCP65-IDE/CLAUDE.md`): the script keyboard
+covers most keyboard bugs, and found the editor's Control+End not scrolling that way (2026-11-12).
 
 ## Not done
 

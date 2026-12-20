@@ -17,6 +17,10 @@ page is how it is put together, from the compiler to the windows.
 The walker, values and watches are libraries, not the IDE's, so the compiler's tests use the same code: a compiled
 program is run on the fast emulator, stopped, walked and its variables read with nothing of the IDE's.
 
+The plans this was built from were `DebuggerPlan.txt` (last changed in HCP65-IDE f8523d8), `Debugger65C64Plan.txt`
+(04f4dfe), `DebuggerGapsPlan.txt` (e4c9499), `DebuggerFPlan.txt` (8788ce5) and `DebuggerFixesPlan.txt` (e874819),
+in `HCP65IDE/HCP65IDE`.
+
 ## The emulator and the protocol
 
 The IDE knows nothing of a processor.  The emulator says what it is in its welcome: its registers (with their
@@ -193,10 +197,12 @@ for its caller, its return address) is a fixed distance from it, whatever the co
 function's records say is how to find the frame address once its body runs: a register plus an offset (V after
 `#!text cpy V, S`, D after `#!text tcd`, S itself), the address held at a register plus an offset (the W65C816's
 aligned frame, S kept in the frame), or "follow S" (frameless code: the walker follows the instructions from the
-function's start).  In a prologue or epilogue the walker always follows the instructions.  The directives are in
+function's start).  So a frame is never described by V or D alone.  In a prologue or epilogue the walker always
+follows the instructions.  The directives are in
 [Debug Records](../../compiler/reference/debug.md#frames).
 
-One walker interprets the rules for both processors.  [`CAsm65StackWalker`] has the records, the walk, the rules,
+One walker interprets the rules for both processors: a base class and a class derived from it for each processor,
+not composition.  [`CAsm65StackWalker`] has the records, the walk, the rules,
 the saved registers and the return; a processor's part ([`CAsmW65C816StackWalker`], [`CAsm65C64StackWalker`]) gives
 only what the rules can't: how to follow its instructions, how its calls push their return, its address widths.
 The W65C816's frame kinds were rewritten as rules (records version 4) with every walk unchanged frame for frame.
@@ -228,17 +234,20 @@ no records needed), and turns typed text into a write ([`SCPP65DebugWrite`]: mem
 lives in CppCompilerLib because the vtable layout and the records' reader are there.  The processor's address width
 and `int` size come from the records, which say which processor they are for.
 
-[`CCPP65DebugWatch`] evaluates watch expressions with a small grammar of its own, not [`CCPPParser`]: the parser
-needs a unit's declarations to tell a cast from an expression, and its type checker has the host's sizes.  It binds
-names as it goes: locals in scope at the line, `this`'s members, statics, globals, enumerators.  A type an
-expression needs that no unit described (a `bool`, a pointer to a class) is added to the records
-([`CAsmDebugRecords::FindTypeIndex`]).  Autos' rule and the Call Stack's text are its too
-([`CCPP65DebugWatch::Autos`], [`CCPP65DebugValues::AppendCall`]).
+[`CCPP65DebugWatch`] evaluates watch expressions with a small grammar of its own, not [`CCPPParser`]: the parser needs
+a unit's declarations to tell a cast from an expression, and its type checker has the host's sizes.  It binds names as
+it goes: locals in scope at the line, `this`'s members, statics, globals, enumerators.  A type an expression needs
+that no unit described (a `bool`, a pointer to a class) is added to the records ([`CAsmDebugRecords::FindTypeIndex`]).
+Autos' rule and the Call Stack's text are its too ([`CCPP65DebugWatch::Autos`], [`CCPP65DebugValues::AppendCall`]).
 
-The windows ([`CIDEDebugWindows`]) are docked together beside the editors on the right, not with the Debug tab, and
-hidden until shown; Call Stack and Locals are shown when debugging starts.  Locals, Autos, Watch 1 to 4, QuickWatch
-and a data tip are each a [`CIDEValuesPane`], one tree of values on WindowLib's [`CTreeTable`] (Name | Value |
-Type):
+A watch calls no function: a call runs the program inside a stop, can hit a breakpoint, change memory or never return,
+and the kernal's single COP save area makes it unsafe there.
+
+The windows are Visual Studio's, not IntelliJ's single Debug window: Call Stack, Locals, Autos and Watch 1-4 are
+separate, as the Debug menu and keys already were.  They ([`CIDEDebugWindows`]) are docked together beside the editors
+on the right, not with the Debug tab, and hidden until shown; Call Stack and Locals are shown when debugging starts.
+Locals, Autos, Watch 1 to 4, QuickWatch and a data tip are each a [`CIDEValuesPane`], one tree of values on
+WindowLib's [`CTreeTable`] (Name | Value | Type):
 
 - children are read when a value is opened (until then one empty child, so its chevron shows);
 - which values are open, and which is selected, are kept by path ("cSquare/CShape") from one showing to the next;
@@ -281,7 +290,12 @@ promotion takes a variable out of its slot ([`SIRDebugValue`], kept beside a blo
 [IR and Optimiser Design](../../compiler/design/ir.md)); [`CIRDebugPlaces`] works out which value each variable
 holds before each instruction, live values only; each back end says where that value is (a register, a pseudo
 register, the frame, or a constant) and the front end writes it as address ranges.  Outside its ranges a variable
-is "(optimised away)".
+is "(optimised away)".  The IR has full markers, not a single-value subset.
+
+Release describes variables on both processors, and every register a function saves, not only those a walk needs.
+A parameter is described where it was passed in memory, which needs no copy, and `this` is left to the markers
+rather than a copy that would cost Release code.  The values the optimiser knows (constants, addresses in the frame)
+are shown, as Visual Studio does.
 
 Two rules hold for all of it:
 
@@ -297,6 +311,9 @@ instruction.  One marker pass for both kinds and places made only where a value 
 instructions against 447.4 G; the clock 6.5%), and the debug file 22% bigger.
 
 ## Data breakpoints
+
+A data breakpoint stops on writes, with reads as an option.  In the X65C64 Emulator it watches the processor's
+accesses only; in the HCP65 Emulator other writers stop it too, through the aliases below.
 
 The simulators watch memory with [`CDataWatches`] (a read set and a write set of [`CBreakpoints`] bitmaps, any
 number of addresses).  The W65C816's reads and writes go through bank tables that leave out the banks a watch is
@@ -329,6 +346,7 @@ A coprocessor's memory is watched too (HCP65's `Kernal/CoprocessorDebugPlan.txt`
 - Its addresses are aliased in physical main memory where its board's window puts its 1MB.  So the host writing the
   coprocessor's memory stops too, as the main processor's stop, found by its address in whichever space it is
   ([`CIDEDebugger::AppendDataStop`]).
+- A data breakpoint in the main processor's memory stops on the host's accesses only, not a coprocessor's.
 - A coprocessor's watched access stops the whole machine as its stop, named in the status ("... on Coprocessor 0").
 - A step of one processor that another stopped is that one's stop, as a run's is.  A watched access of another's
   that is no data breakpoint's is stepped past ([`CDebugServer::IsStrayWatch`]).
@@ -349,7 +367,8 @@ flat 2MB with its console and host file device, what the 65C64's compiler tests 
 timers.  Console input is a register the program writes to take the next byte ([`CAsm65Memory::SetConsoleInput`]),
 so a debugger reading memory changes nothing; the IDE starts it with no input, so [`stdin`] reads end of file.  A
 65C64 program lists Libc65's [`Libc65/Start65C64.asm`] as a source, as a W65C816 program lists
-[`UserLib/UserStart.asm`]; it is the compiler's own startup, and a test keeps the two the same.
+[`UserLib/UserStart.asm`]; it is the compiler's own startup, and a test keeps the two the same.  BuildLib adds
+nothing.
 
 Each toolchain has a default emulator ([`CIDEDebugging::SetDefaultEmulator`]): the HCP65 Emulator for W65C816
 configurations, the X65C64 Emulator for 65C64 ones, from the shared build folders on Linux.  `HCP65_IDE_EMULATOR`
@@ -471,70 +490,6 @@ map and the profile have, and the debug records' names are by address, not label
 | TestMicroprocessorLib | Each simulator's data watches. |
 | TestHCP65Lib | The kernal's Walk (each of a program's kernal calls walked up to `main`), data breakpoints in kernel and user space, and in physical memory: the copier's, the kernal's and the SD card's DMA writes (LowWatch); a card program profiled in its process (Profile); a coprocessor's watched writes, its own and the host's through the window, and a step of one stopped by the CPU's (`TestHCP65CoprocessorDataWatches`); a coprocessor's program counted in its space and not its neighbour's (`TestHCP65CoprocessorProfile`); the threads read from a slot table, their states and saved registers (`TestHCP65DebugThreads`), and from the kernal's own at a stack overflow's stop (Threads). |
 | The IDE's checks | The `debug-*` and `profile*` checks, written once and run on both processors ([The IDE Checks](checks.md)). |
-
-## Decisions
-
-- Visual Studio's windows, not IntelliJ's single Debug window: separate Call Stack, Locals, Autos and Watch 1-4,
-  Name | Value | Type, values edited in place, as the Debug menu and keys already were (2026-11-23).
-- No function calls in watches: a call runs the program inside a stop, can hit a breakpoint, change memory or never
-  return, and the kernal's single COP save area makes it unsafe there (2026-11-23; asked again with F on
-  2026-11-24 and left unbuilt).
-- The W65C816 first, the 65C64 after; data tips as a late step; the call stack through the kernal's COP and IRQ
-  stubs in the first version, since the kernal and a program are debugged together (2026-11-23).
-- Debug builds: first unoptimised, then, once the kernal and boot loader were measured not to fit and ModPlay not
-  to keep up, re-decided as "Middle + per-project -O0": the optimiser on with every named variable kept in its
-  slot, and a per-project tick for no optimisation at all (2026-11-23).
-- The file is `<program>.debug`, replacing `.lines`; values can be edited; format suffixes and Hexadecimal Display
-  as Visual Studio's; watches kept per workspace beside the breakpoints (Claude's choices of 2026-11-23, not asked).
-- The frame model for both processors, the W65C816's records rewritten in it with its walks unchanged ("That sounds
-  good, move both to it please", 2026-11-24).  It came from my correction: "Reconsider this plan in terms
-  of release builds (you're focusing on V as the only frame again, which it needn't be)".  A frame is never
-  described by V or D alone.
-- Release variables on both processors, and every register a function saves described, not only those a walk needs
-  (2026-11-24).
-- One walker base interpreting the rules, a derived class per processor, not composition ("Those choices are fine",
-  2026-11-24).
-- The 65C64 is debugged on a flat 65C64 console emulator in the HCP65 repository, X65C64-Emulator; the same day
-  HCP65/W65C64 became HCP65/X65C64-Proposal and Kicad/W65C64 Kicad/X65C64, "to keep the 65C64 near the end
-  alphabetically" (2026-11-24).
-- A 65C64 program lists its startup, Libc65's `Start65C64.asm`, as a W65C816 program lists `UserStart.asm`;
-  BuildLib adds nothing (2026-11-24).
-- Release describes a parameter where it was passed in memory, which needs no copy ("describe parameters that were
-  already passed in memory, which needs no copy", 2026-11-24).
-- `this` in Release left to the markers rather than a copy that costs Release code ("Leave it until F1",
-  2026-11-24); the markers then gave it.
-- The every-step walk check on for every test program that doesn't compare generated code, both processors (2026-11-24).
-- A missing function is a build error; `StubMissing="true"` for a configuration that wants stubs ("Your
-  recommendation", 2026-11-24).
-- No console input in the IDE for now ("none for now", 2026-11-24).
-- After the first version: data breakpoints, then optimised code's variables, then inlined frames ("F5, F1, F2
-  (Recommended)", 2026-11-24); calls in watches not built.
-- Optimised code's variables as location ranges from debug value markers ("Location ranges (Recommended)"), with
-  full markers in the IR rather than a single-value subset ("We're going to do full markers"), 2026-11-24.
-- A caller's variable in a register its callee didn't save shows "(optimised away)", the same text as a variable
-  that is nowhere: no new wording and no guessing (2026-11-24).
-- A Call Stack row per inlined level, "[inlined]", each selectable as a call ("A row per inlined level
-  (Recommended)", 2026-11-24).
-- Data breakpoints stop on writes, with reads as an option ("Writes and an option for reads."), cost nothing while
-  none is set, watch the processor's accesses only ("CPU writes only"), and one on a local stays set until removed
-  or debugging stops ("Stays until removed (Recommended)"), all 2026-11-24.
-- The values the optimiser knows (constants, addresses in the frame) are shown, as Visual Studio does; Step Into at
-  an inlined call enters it running nothing; the markers' cost measured, then cut, before more was built on them
-  (2026-11-24).
-- Debug information never changes code, and a value is never shown where it might be wrong (the rules of the plan
-  for the later items, 2026-11-24).
-- A data breakpoint on a coprocessor's memory watches the chosen coprocessor only; one in the main processor's
-  memory stops on the host's accesses only, not a coprocessor's; and a coprocessor's stay across its reset or
-  reload (HCP65's `Kernal/CoprocessorDebugPlan.txt` Q1, Q4, Q5, 2026-12-10).
-- One Profile counts the host and every coprocessor program on the card, each into its own project's profile file;
-  the Profiler has a box of the run's profiles, the startup program's first (Q2, Q3, 2026-12-10).
-- A data breakpoint's first stop says what the value changed from, read when the breakpoint is made; a coprocessor
-  given another program while counted has its first count ended and the new one counted; and a run counts every
-  coprocessor a machine can have (2026-12-10).
-
-The plans this was built from were `DebuggerPlan.txt` (last changed in HCP65-IDE f8523d8), `Debugger65C64Plan.txt`
-(04f4dfe), `DebuggerGapsPlan.txt` (e4c9499), `DebuggerFPlan.txt` (8788ce5) and `DebuggerFixesPlan.txt` (e874819),
-in `HCP65IDE/HCP65IDE`.
 
 ## Not done
 

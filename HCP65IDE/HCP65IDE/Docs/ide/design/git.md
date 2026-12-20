@@ -65,8 +65,8 @@ A diff is a document tab of its own ([`CIDEDiffTab`]) showing WindowLib's [`CDif
 at a revision git knows or the file as it is (its editor's text if open, else the disk's).  [`CIDEDiffs`] opens
 them: Compare with HEAD, a branch, a revision, or another file.  A tab follows its sides: 400 ms after an edit in a
 side's editor it is made again ([`CIDEDiffTab::NeedsRefresh`]), and a revision is read again when its repository's
-last commit changes ([`CIDEDiffs::RefreshMovedDiffs`]).  The view itself, and its decisions, are on [The Diff
-View](../../libraries/windowlib/diff-view.md).
+last commit changes ([`CIDEDiffs::RefreshMovedDiffs`]).  The view itself, unaligned and read only as
+IntelliJ's default view is, is on [The Diff View](../../libraries/windowlib/diff-view.md).
 
 ## What the IDE writes to git
 
@@ -81,14 +81,6 @@ TestGitLib parses statuses as git writes them, compares lines, and makes a real 
 folder to run git on: paths, statuses, the repositories a solution's files are in, commands, and `git mv`.  The IDE's
 checks `git-and-diffs`, `git-change-popup-closes` and `git-dialogs` drive the statuses, bars, popup and diffs ([The
 IDE Checks](checks.md)).
-
-## Decisions
-
-- GitLib lives in HCP65-IDE/Libraries, and runs the git command line only ([`CProcess`]): no libgit2 and no reader
-  of `.git` of its own, for now (2026-11-05).
-- The first features were the status colours with the branch, and the gutter's change bars (2026-11-05);
-  diffs followed the same day, unaligned and read-only as IntelliJ's default (see the diff view's page).
-- Rename File uses `git mv` for a tracked file (decided with Rename File, 2026-11-13).
 
 ## Not done
 

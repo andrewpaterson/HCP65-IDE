@@ -2,8 +2,8 @@
 
 Every refactoring is built on the [code model](code-model.md): what a name is and where it is written comes from
 the index, and the types of expressions from the compiler's own type checker, never from the text.  What each
-refactoring does is on the [Refactoring](../refactoring/index.md) pages; this page is how they are built, and the
-rulings that shaped them.
+refactoring does is on the [Refactoring](../refactoring/index.md) pages; this page is how they are built, and
+why.
 
 The intent (2026-11-14): the IDE refactors C++ as IntelliJ IDEA refactors Java, each refactoring whole,
 with its dialog, its preview and its conflicts, and templates planned for from the start rather than left as a
@@ -39,6 +39,9 @@ it in the header).  Flow over a selection (which variables it reads, changes and
 exits) is worked out from the syntax and [`CCPPSemanticPass::FindChanges`] by Extract Method
 ([`CIDEExtractMethod`], [`CIDEExitFinder`]), not from the compiler's liveness, which is the IR's and which a check
 doesn't make.
+
+The dialogs of Change Signature, Pull Members Up, Push Members Down and the Extracts are made of WindowLib's editable
+table, [`CTable`].
 
 ## Rename
 
@@ -182,12 +185,12 @@ leaves them.  Before, a second Analyse found them, at minutes a run.
 ## Refactorings that make and delete files
 
 Move Class, Move to File, Copy Class, Extract Superclass, Interface and Class make files; Safe Delete deletes a
-class's files when nothing else is left in them.  A file made is an item of every project the old one is an item
-of, beside it ([`CVcxProject::AddItemBeside`]), a line of a `CMakeLists.txt` that lists the old one, staged in git
+class's files when nothing else is left in them.  A file made is an item of every project the old one is an item of,
+beside it ([`CVcxProject::AddItemBeside`]), a line of a `CMakeLists.txt` that lists the old one, staged in git
 ([`CGitRepository::Add`]), and a step of the undo log ([`CUndoLog::Created`]), so undo takes it away again (off the
-disk, out of the projects, unstaged) and redo makes it again with its text.  A file deleted is the same the other
-way round ([`CUndoLog::Deleted`]).  New files are written from the [file templates](../templates.md), so they come
-out as the New commands make them.
+disk, out of the projects, unstaged) and redo makes it again with its text.  A file deleted is the same the other way
+round ([`CUndoLog::Deleted`]).  Safe Delete deletes a class's emptied files outright, not to a recycle bin.  New files
+are written from the [file templates](../templates.md), so they come out as the New commands make them.
 
 ## Templates
 
@@ -201,7 +204,9 @@ shape (`mcArray.Add(x)` where `mcArray` is a `CArrayTemplate<M>`), and one only 
   in `CHolder<M>`.
 - **Families.**  That `mp->Init()` ties together every class `CHolder` is instantiated with: an interface nobody
   wrote.  [`CCPPIndex::FindFamily`] gives the members that share such a place, and Rename, Change Signature and
-  Make Member Function const change the family together, as a virtual function's overrides are.  Write Template's
+  Make Member Function const change the family together, as a virtual function's overrides are.  A family is
+  renamed all together or not at all: renaming one alone leaves the template not compiling for the others, so there
+  is no choice to offer.  Write Template's
   Interface ([`CIDETemplateInterface`]) writes the family down, as a comment or an abstract class.
 - **The template as itself.**  The type checker checks a template's body once with each type parameter a
   placeholder class written as its own name ([`CCPPInstantiator::PlaceholderClass`],
@@ -212,7 +217,9 @@ shape (`mcArray.Add(x)` where `mcArray` is a `CArrayTemplate<M>`), and one only 
   `#!text template<class M> void CArray<M>::Add(...)` in the header, never in a `.cpp`.
 - **Classes a macro made.**  BaseLib's arrays and strings were families of classes made by including one text with
   different macros: templates in what they did, macros in what they were, with no source of their own.  They were
-  made real templates instead of teaching the refactorings about them (below).
+  made real templates instead of teaching the refactorings about them: `CArrayBlockBase<SIZE>`,
+  `CArrayTemplateBase<M, BLOCK>`, `CCharsBase<STRING, TEXT>` and the rest, their old names kept by classes deriving
+  from them (`CommonLibraries/Libraries/BaseLib/ArrayTemplatesPlan.txt`).
 
 ## Undo
 
@@ -265,8 +272,47 @@ anything changes, and [`CIDEIncludes::Optimise`] makes it and checks it (Include
   `File>Include`, a file's entries replaced each run.  It is there for IncludeHygiene
   ([`CWorkspaceIndex::IsNeededInclude`]; RefactoringGapsPlan.txt C3), and the Solution page keeps it when it writes
   the file.
+- **Order.**  Optimise #includes sorts too (there is no Sort #includes): `<>` first, then each library's, the lowest
+  library first ([`COrderer`] orders them), then the file's own directory's.  Forward declarations go after the
+  `#include`s, in `.cpp` files too.  It shows the other files it would give an `#include` before changing them.
+- **The workspace.**  It runs over the real solutions opened as one workspace, not a merged solution, so each
+  project's include path is read with its own solution's folder.
 - Solution Explorer's command ([`CIDEIncludes::OptimiseExplorerSelection`]) does the headers first, so the files that
   include them see their new `#include`s, and closes again the files it opened and didn't change.
+
+## What they write
+
+Most of what each refactoring writes is on its own page.  These parts are not:
+
+- **Change Signature**, making a function return nothing, rewrites its bodies' returns itself
+  ([`CIDESignatures::ReadSiteReturns`] reads them, [`CIDEChangeSignature::EditSiteReturns`] writes them), and only
+  names the variables left assigned and the comments that say what it returned: those are the user's.  What a
+  return gave stays where it is in the text and only what is around it is edited, so a call's new arguments inside
+  it don't overlap.
+- **Change Signature** leaves a call whose arguments come out as they were unedited
+  ([`CIDEChangeSignature::AppendCallArguments`]) unless the function is renamed too: its file must be indexed again
+  for Rename to find the call under the declaration's new parameters.
+- **Change Signature** writes a page's reference again where it writes the parameters
+  ([`CIDEChangeSignature::EditPageReferences`]); a page that can't be opened keeps its reference and the code is
+  still changed.  A reference that names the function isn't a conflict: it names the function, not its signature.
+- **Change Signature** keeps a description's list of a method's parameters in step: a bullet each
+  (`` - `pCel`: ... ``) under its `###` heading, which the website's class pages check is a parameter, in the
+  declaration's order.  A parameter renamed is renamed there, one moved moves with its lines, one taken out goes;
+  a new one isn't added, as the list is of those worth explaining ([`CIDEChangeSignature::EditParameterList`]).  A
+  list naming something that isn't a parameter is left for the site's build to report.
+- **The script's `changesignature:` step**: a list that names no parameter keeps them all (`return=void` changes only
+  what is returned), and `-` takes them all out.
+- **Inline Variable** has no dialog, and one undo takes it back.  Inline Function inlines a call on `&cOther` as
+  `cOther.Kind()`.
+- **A member added to a class** goes in the column the class keeps for virtual and static.
+- **Extract Class** leaves the members it extracts public.  An extracted interface has no virtual destructor.
+- **Convert Macro** keeps the one-line form, the macro's name and its brackets; renaming is a separate step of the
+  user's.
+- **Convert Pointer to Reference** doesn't rename; a reference is named as the object it refers to.  A field may be
+  made a pointer, but a pointer field is never made a reference: the classes here set fields in `Init`.
+- **Write Template's Interface**'s class form offers, unticked, to make the classes used with it derive from it; the
+  name is `C<Template>Interface`.
+- **Copy Class** has no key (F5 is Start Debugging here) and is on Alt+Insert's New menu.
 
 ## What they refuse
 
@@ -277,6 +323,11 @@ anything changes, and [`CIDEIncludes::Optimise`] makes it and checks it (Include
   `#define` or a use in code a configuration leaves out.  A use `##` pasting makes is placed at the use of the macro
   that pasted it and flagged: Rename refuses the macro, Safe Delete counts it as a use, and Inline Macro won't take
   out the `#define`.
+- **What a macro makes part of** is read as it is written: a parameter with `= NULL`, a call's argument that is a
+  macro's use, a `return NULL;` ([`CIDERefactorUnit::GetArgumentRange`], [`CIDERefactorUnit::GetEnclosedRange`]:
+  what is between the tokens either side, when the node's own first or last token isn't written in the file).  So
+  Change Signature takes such a declaration and call.  A parameter's name made by a macro still refuses: its uses
+  in the body can't be found.
 - **Files outside the solution.**  A place in a file the workspace's projects don't have can't be changed; Rename
   refuses the symbol.
 - **What can't be told apart**: a call the parser can't tell the overload of, an assembly label that fits more than
@@ -285,134 +336,11 @@ anything changes, and [`CIDEIncludes::Optimise`] makes it and checks it (Include
   Function const and static, the function and member function conversions, Introduce Typedef and the template
   refactorings check the changed files with [`CIDEFileEdits::CountNewErrors`] (Convert Macro with its own list of
   files, [`CIDEConvertMacro::FindErrors`]) and change nothing if there would be an error the files haven't now.  The
-  check is the IDE's, not a build: a net, not a proof.
+  check is the IDE's, not a build: a net, not a proof.  The checker is made stricter rather than a build run after a
+  refactoring, as the user can build after refactoring: a type used before it is declared is an error in every kind
+  of declaration ([`CCPPCheck::ReportUndeclaredTypes`]).
 - **Code an `#if` leaves out**, and files only another configuration builds, aren't in the index: Rename's text
   search finds them, as unsure.
-
-## Decisions
-
-The refactorings' rulings are mine unless said; most were answers to questions asked while building them
-(2026-11-14 to 16).
-
-**The plan**
-
-- No half-measures (2026-11-14): "The aim is to make the HCP65 fully useful".  Each refactoring is IntelliJ's
-  whole, built in checked steps, and the work is not ordered by what is cheapest.
-- Templates are planned for from the start (2026-11-14), not a limit: every refactoring says what it does in one.
-- A template family is renamed all together or not at all (2026-11-15): renaming one alone leaves the template not
-  compiling for the others, so there is no choice to offer.
-- Classes a macro makes become real templates rather than the refactorings learning them (2026-11-15):
-  `CArrayBlockBase<SIZE>`, `CArrayTemplateBase<M, BLOCK>`, `CCharsBase<STRING, TEXT>` and the rest, their old names
-  kept by classes deriving from them (`CommonLibraries/Libraries/BaseLib/ArrayTemplatesPlan.txt`, done 2026-11-15).
-- Show Context Actions (Alt+Enter) was put at the top of the queue (2026-11-15); every refactoring added since has
-  an `AddContextActions`.
-- Commit the IDE's changes before trialling a refactoring on real code (2026-11-13).
-- The IDE's checker is made stricter rather than a build run after a refactoring (2026-11-15: "the user can
-  recompile after they refactor"): a type used before it is declared is an error in every kind of declaration
-  ([`CCPPCheck::ReportUndeclaredTypes`]).
-- Templates are checked as themselves in the index too, once measured at 6% (2026-11-15;
-  [Speed](code-model.md#speed)).
-- WindowLib got an editable table ([`CTable`], 2026-11-15) before the refactorings went on, and the dialogs of
-  Change Signature, Pull Members Up, Push Members Down and the Extracts are made of it.
-
-**Rename and Rename File**
-
-- An editor right-click menu with Rename... (greyed where nothing can be renamed) and a Refactor menu (2026-11-06).
-- Rename's two searches, as IntelliJ's (2026-11-13, the comments one asked for by me).
-- Rename File (2026-11-13): a tracked file is renamed with `git mv`; the files it edits are saved; it is undoable,
-  the whole refactoring one group; a type's files are the stem rule's only (`PreprocessorHeaderCache.cpp` keeps its
-  name though it has `CPreprocessor`'s members).
-- Change Signature's labels are changed for both processors, whatever configuration is chosen (2026-11-15).
-
-**What they write**
-
-- Locals are declared at the top of the function, lined up with the others, always (2026-11-15).
-- Constants are `#define`s, as the code's are; Introduce Constant has a tick to replace every occurrence in the
-  file, off, and doesn't offer the header (2026-11-15).
-- Introduce Variable's suggested names follow the code's prefixes (2026-11-16: no change).  Replacing every
-  occurrence warns in Problems Detected where something in the expression changes between them (2026-11-15).
-- Introduce Field has "assign it in Init" as a choice (2026-11-16); there are Init functions here, not
-  constructors.
-- Introduce Parameter may replace a parameter the expression is the only use of (2026-11-16).
-- Introduce Typedef in a header can name the type in the files that include it, a tick, off, the files shown first
-  (2026-11-15); a class template's typedefs go together at its top (2026-11-16).
-- A new definition goes after the definition of the function declared before it, under a banner like its
-  (2026-11-16: no change); Move Definition into Class keeps one statement of up to 60 characters on the
-  declaration's line (2026-11-16: no change).
-- Extract Method passes what it changes by pointer, a tick on by default (2026-11-15), a plain pointer with no
-  `const`, named with a `p` before its name; the new function is protected, with a Static tick where it uses
-  nothing of the object; it finds duplicates of the selection in its file and offers to replace them (2026-11-15).
-- Inline (Ctrl+Alt+N) is one command for variables and functions (2026-11-16); Inline Variable has no dialog, undo
-  is one key (2026-11-15); a constant of a file or class can be inlined (2026-11-15).  Inline Function gives a
-  changed parameter a variable and takes a call out of an expression (2026-11-15); a call on `&cOther` inlines as
-  `cOther.Kind()` (2026-11-16).
-- A pulled-up field goes after the base class's last field (2026-11-15); a function that comes to override one is
-  marked `override` (2026-11-15); a member added to a class goes in the column the class keeps for virtual and
-  static (2026-11-15).
-- Extract Class writes an empty `Init` and a call of it; its members stay public (2026-11-15).  An extracted
-  interface has no virtual destructor (2026-11-15).
-- Encapsulate Field's getter is `const`, and both accessors are one line each at the bottom of the class's `.cpp`
-  (2026-11-15).
-- Change Signature leaves a kept parameter one name everywhere, and Unify Parameter Names does only that
-  (2026-11-15).
-- Change Signature, making a function return nothing, rewrites its bodies' returns itself
-  ([`CIDESignatures::ReadSiteReturns`] reads them, [`CIDEChangeSignature::EditSiteReturns`] writes them), and only
-  names the variables left assigned and the comments that say what it returned: those are the user's
-  (2026-12-12).  What a return gave stays where it is in the text and only what is around it is edited, so a
-  call's new arguments inside it don't overlap.
-- A call keeps its layout through Change Signature, and one whose arguments come out as they were isn't edited
-  ([`CIDEChangeSignature::AppendCallArguments`]) unless the function is renamed too: its file must be indexed
-  again for Rename to find the call under the declaration's new parameters (2026-12-12).
-- What a macro makes part of is read as it is written: a parameter with `= NULL`, a call's argument that is a
-  macro's use, a `return NULL;` ([`CIDERefactorUnit::GetArgumentRange`], [`CIDERefactorUnit::GetEnclosedRange`]:
-  what is between the tokens either side, when the node's own first or last token isn't written in the file).
-  Before, such a declaration refused Change Signature and such a call was "named without being called"
-  (2026-12-12).  A parameter's name made by a macro still refuses: its uses in the body can't be found.
-- A page's reference to a function isn't a conflict to Change Signature: it names the function, not its
-  signature.  Where it writes the parameters it is written again with the new types
-  ([`CIDEChangeSignature::EditPageReferences`]); a page that can't be opened keeps its reference and the code is
-  still changed (2026-12-12).
-- A description's list of a method's parameters, a bullet each (`` - `pCel`: ... ``) under its `###` heading (the
-  website's class pages, which check each is a parameter, in the declaration's order), follows Change Signature: a
-  parameter renamed is renamed there, one moved moves with its lines, one taken out goes; a new one isn't added, as
-  the list is of those worth explaining ([`CIDEChangeSignature::EditParameterList`]).  A list naming something that
-  isn't a parameter is left for the site's build to report (2026-12-19).
-- Change Signature takes a caret inside the function's parentheses, a declaration's or a call's
-  ([`CIDESignatures::FindParenthesesName`]), as IntelliJ does (2026-12-12).
-- The script's `changesignature:` list that names no parameter keeps them all (`return=void` changes only what is
-  returned); `-` takes them all out (2026-12-12: an empty list used to, which made every `return=void` a request
-  for `(void)`).
-- Undo takes away the files a refactoring made (2026-11-15), and they are staged in git when made (2026-11-15).
-  Safe Delete deletes a class's emptied files outright, not to a recycle bin (2026-11-15).
-- Optimise #includes sorts, and Sort #includes is gone (2026-11-15): `<>` first, then each library's, the lowest
-  library first (StandardLib's [`COrderer`] orders them), then the file's own directory's; it shows the other files
-  it would give an `#include` before changing them (2026-11-15).  Forward declarations go after the `#include`s, in
-  `.cpp` files too (2026-11-16).
-- Convert Macro keeps the one-line form, the macro's name and its brackets (2026-11-15); renaming is a separate
-  step of the user's.
-- Convert Pointer to Reference doesn't rename; a reference is named as the object it refers to; a field may be made
-  a pointer, but a pointer field is never made a reference: the classes here set fields in `Init` (2026-11-15).
-- Extract Template Parameter on a class keeps the old name as a class deriving from the template with only its
-  constructors, not a typedef, so its forward declarations stay valid; the compiler warns where the instance is
-  written out under that class ([`CCPPCheck::ReportNamedInstances`]) (2026-11-15).  Remove Template Parameter folds
-  such a class back (2026-11-15).
-- Convert Enum to Enum Class writes the casts its values need, with a tick to refuse instead (2026-11-16).
-- Write Template's Interface's class form offers, unticked, to make the classes used with it derive from it; the
-  name is `C<Template>Interface` (2026-11-16).
-- Move to Namespace is a command of its own, not F6's (2026-11-16); uses are qualified by default (2026-11-16); a
-  new namespace block is in the house style (2026-11-16); a class's old namespace's functions that take it are
-  offered to move with it, ticked (2026-11-16).
-- Copy Class has no key (F5 is Start Debugging here) and is on Alt+Insert's New menu; the class's name in comments
-  in the copy is the new one (2026-11-16).
-- Generate Definition has CLion's Ctrl+Shift+D; the others have no keys, Alt+Enter offering them (2026-11-15).
-- Move to File's field completes over the solution's headers, and a button opens a chooser of the solution's files
-  (2026-11-15).
-- Errors are compared, not counted (2026-12-09, IncludesPlan.txt H3 and H11): the run of 2026-12-08 made changes whose
-  new errors were hidden by the ones they took away.  Every refactoring that checks what it would leave does it so.
-- Optimise #includes over the real solutions opened as one workspace, not a merged solution (2026-12-09, H6), so each
-  project's include path is read with its own solution's folder.
-- New files are written from file and code templates, as IntelliJ's and CLion's (2026-11-16); built
-  (`HCP65IDE/CodeTemplates.txt`).
 
 ## Not done
 
