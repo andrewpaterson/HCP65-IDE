@@ -545,6 +545,15 @@ class, by the class diagrams' rule ([`CClassRings::FindGroup`]: the object syste
 collections), is named once with its group ([`CClassPages::PrintEveryday`]), and a page folds what it inherits from
 those into one line, below its members' details: a page is about what its own class does.
 
+What a description is written from is asked of the index too (the site's `DocsPlan.txt` J9): `hcp65index -usages`
+([Finding what a member's description depends on](../analysis.md#finding-what-a-members-description-depends-on))
+resolves each name as a page's reference is ([`CReferenceResolver::ResolveSymbol`]), widens a function named without
+its parameters to every overload of its class's ([`FindMemberSymbols`]: the index's keys up to their parameters), adds
+the functions it overrides and those overriding it ([`CCPPIndex::FindOverrides`], as Find Usages does), and lists
+each one's places that aren't declarations, with how each uses it (the place's [`ECPPUsageType`]) and the function or
+class definition it is in, the place's container ([`FindMemberUsages`]).  The container is what makes it worth
+having: each use names the next body to read.
+
 ## Speed
 
 Measured 2026-11-06 on the 782 units of HCP65Kernal with 8 threads, a Linux Release build with frame pointers, by

@@ -32,6 +32,7 @@
     <ClCompile Include="ClassQuery.cpp" />
     <ClCompile Include="ClassRelations.cpp" />
     <ClCompile Include="ClassPages.cpp" />
+    <ClCompile Include="MemberUsages.cpp" />
     <ClCompile Include="MethodCallers.cpp" />
     <ClCompile Include="ClassRings.cpp" />
     <ClCompile Include="DocsSite.cpp" />
@@ -57,6 +58,7 @@
     <ClInclude Include="ClassQuery.h" />
     <ClInclude Include="ClassRelations.h" />
     <ClInclude Include="ClassPages.h" />
+    <ClInclude Include="MemberUsages.h" />
     <ClInclude Include="MethodCallers.h" />
     <ClInclude Include="ClassRings.h" />
     <ClInclude Include="DocsSite.h" />

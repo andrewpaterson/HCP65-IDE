@@ -33,6 +33,7 @@ along with Codaphela HCP65Index.  If not, see <http://www.gnu.org/licenses/>.
 #include "IndexLib/PageExamples.h"
 #include "IndexLib/PageDiagrams.h"
 #include "IndexLib/ClassQuery.h"
+#include "IndexLib/MemberUsages.h"
 #include "IndexLib/ClassRelations.h"
 #include "IndexLib/ClassPages.h"
 #include "BaseLib/FileUtil.h"
@@ -219,6 +220,15 @@ static void PrintUsage(void)
 	printf("  letters' case aside; - for any), and whose fields have each of -holds' shapes: pointer, count (an integer),\n");
 	printf("  self (a pointer to its own class).  Each class a line, <file>:<line>: <key> (what matched), the file relative\n");
 	printf("  to -root (as -analyse's), then its header comment, or \"(no comment)\".\n");
+	printf("hcp65index -usages <members> [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] [-progress] <solution.sln>...\n");
+	printf("  Indexes the solutions as above and lists the uses of each member named (MemberUsages.h), commas between them,\n");
+	printf("  each named as a page's reference names it (CBaseMap::Activate, CShape::Init(int)); a function without its\n");
+	printf("  parameters is all its overloads, and the uses of the functions it overrides or that override it are with its\n");
+	printf("  own.  A member a line, <name>: <n> uses, then each use a line, <file>:<line>: <function it is in> <how> <symbol>,\n");
+	printf("  the file relative to -root (as -analyse's), the function \"-\" for a use in none, how one of call, read, write,\n");
+	printf("  documentation (a page naming it) or use (nothing more known).  Read before describing a member\n");
+	printf("  (HCP65/Website/DocsPlan.txt J9).  A name that\n");
+	printf("  names nothing under -root is an error, and the exit code is 1.\n");
 	printf("hcp65index -relations [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] <solution.sln>...\n");
 	printf("  Indexes the solutions as above and writes every link from one of their classes to another (CClassRelations,\n");
 	printf("  for the class explorer's measurements, HCP65IDE's ClassExplorerPlan.txt 0a): each class a line, class TAB\n");
@@ -662,6 +672,102 @@ static int FindClasses(const char* szWords, const char* szShapes, SIndexingOptio
 	cWorkspace.Kill();
 	szFolder.Kill();
 	cQuery.Kill();
+	return iResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// -usages: each member szNames names (as a page's references name them,
+// commas between them) and its uses, a line each, "<file>:<line>:
+// <function it is in> <call|read|write|...> <symbol>", the file relative
+// to the root; "-" for a use in no function or class.  A name that
+// names nothing is an error on stderr and the exit code is 1, but the
+// others are still printed (DocsPlan.txt J9a).
+//
+//////////////////////////////////////////////////////////////////////////
+static int FindUsages(const char* szNames, SIndexingOptions* psOptions)
+{
+	CBuildWorkspace		cWorkspace;
+	CHCP65Index			cIndex;
+	CSymbolTable		cTable;
+	CReferenceResolver	cResolver;
+	CArrayChars			aszNames;
+	CArrayChars			aszFiles;
+	CArrayChars			aszProblems;
+	CArrayInt			aiSymbols;
+	CArrayMemberUsages	asUsages;
+	SMemberUsage*		psUsage;
+	CChars				szFolder;
+	CChars				szOutput;
+	size				i;
+	size				j;
+	size				uiUses;
+	int					iResult;
+
+	aszNames.Init();
+	SplitMemberNames(szNames, &aszNames);
+	if (aszNames.NumElements() == 0)
+	{
+		fprintf(stderr, "hcp65index: -usages needs the members' names, commas between them: CBaseMap::Activate,CBaseMap::mbActive\n");
+		aszNames.Kill();
+		return HCP65_INDEX_EXIT_USAGE;
+	}
+
+	iResult = OpenRootSolutions(&cWorkspace, psOptions, &szFolder);
+	if (iResult == HCP65_INDEX_EXIT_OK)
+	{
+		InitIndex(&cIndex, &cWorkspace, psOptions);
+		cIndex.SetProgress(szFolder.Text(), psOptions->bProgress);
+		cIndex.SetDumps(NULL, NULL);
+		cIndex.SetThreads(psOptions->iThreads);
+		cIndex.StartIndexing();
+		cIndex.WaitForIndexing();
+		aszProblems.Init();
+		cIndex.TakeIndexingProblems(&aszProblems);
+		aszProblems.Kill();
+
+		cTable.Init(szFolder.Text());
+		cTable.Gather(cIndex.GetIndex());
+		aszFiles.Init();
+		cResolver.Init(&cTable, &aszFiles);
+		szOutput.Init();
+		uiUses = 0;
+		for (i = 0; i < aszNames.NumElements(); i++)
+		{
+			aiSymbols.Init();
+			if (FindMemberSymbols(cIndex.GetIndex(), &cResolver, aszNames.GetText(i), &aiSymbols) == 0)
+			{
+				fprintf(stderr, "hcp65index: %s names no symbol the solutions declare under %s.\n", aszNames.GetText(i), szFolder.Text());
+				iResult = HCP65_INDEX_EXIT_FAILED;
+			}
+			else
+			{
+				asUsages.Init();
+				FindMemberUsages(cIndex.GetIndex(), &aiSymbols, &asUsages);
+				szOutput.Append(aszNames.GetText(i))->Append(": ")->Append((uint32)asUsages.NumElements())->Append((asUsages.NumElements() == 1) ? " use" : " uses")->AppendNewLine();
+				for (j = 0; j < asUsages.NumElements(); j++)
+				{
+					psUsage = asUsages.Get(j);
+					szOutput.Append(cIndex.Shown(psUsage->szFile.Text()))->Append(':')->Append(psUsage->iLine + 1)->Append(": ");
+					szOutput.Append(psUsage->szContainer.Empty() ? "-" : psUsage->szContainer.Text())->Append(' ');
+					szOutput.Append(GetMemberUsageName(psUsage->uiUsage))->Append(' ')->Append(psUsage->szSymbol)->AppendNewLine();
+				}
+				uiUses += asUsages.NumElements();
+				KillMemberUsages(&asUsages);
+			}
+			aiSymbols.Kill();
+		}
+		WriteOutput(&szOutput);
+		szOutput.Kill();
+		cResolver.Kill();
+		aszFiles.Kill();
+		cTable.Kill();
+		cIndex.Kill();
+	}
+	cWorkspace.Kill();
+	szFolder.Kill();
+	aszNames.Kill();
 	return iResult;
 }
 
@@ -1172,6 +1278,7 @@ int __cdecl main(int argc, char* argv[])
 	const char*			szDumps;
 	const char*			szDumpsFull;
 	const char*			szClasses;
+	const char*			szUsages;
 	const char*			szDiagrams;
 	const char*			szClassPages;
 	const char*			szFonts;
@@ -1197,6 +1304,7 @@ int __cdecl main(int argc, char* argv[])
 	szDumps = NULL;
 	szDumpsFull = NULL;
 	szClasses = NULL;
+	szUsages = NULL;
 	szDiagrams = NULL;
 	szClassPages = NULL;
 	szFonts = NULL;
@@ -1284,6 +1392,10 @@ int __cdecl main(int argc, char* argv[])
 		{
 			szClasses = argv[++i];
 		}
+		else if ((StringCompare(argv[i], "-usages") == 0) && (i + 1 < argc))
+		{
+			szUsages = argv[++i];
+		}
 		else if ((StringCompare(argv[i], "-classpages") == 0) && (i + 1 < argc))
 		{
 			szClassPages = argv[++i];
@@ -1368,6 +1480,18 @@ int __cdecl main(int argc, char* argv[])
 		if (!bUsage && (szDiagrams != NULL) && (szFonts != NULL) && bPages && !bRelations && !bAnalyse && !bExamples && (szClasses == NULL) && (szHolds == NULL) && (szChanged == NULL) && (szRepository == NULL) && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (sOptions.szRoot == NULL) && (aszArguments.NumElements() == 0))
 		{
 			iResult = DrawDiagrams(szDiagrams, szFonts, szTableFolder, &aszPages);
+		}
+		else
+		{
+			PrintUsage();
+			iResult = HCP65_INDEX_EXIT_USAGE;
+		}
+	}
+	else if (szUsages != NULL)
+	{
+		if (!bUsage && !bRelations && (szClasses == NULL) && (szHolds == NULL) && (szChanged == NULL) && (szRepository == NULL) && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
+		{
+			iResult = FindUsages(szUsages, &sOptions);
 		}
 		else
 		{

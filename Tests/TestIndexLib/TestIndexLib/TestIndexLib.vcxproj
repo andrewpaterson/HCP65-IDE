@@ -76,6 +76,7 @@
     <ClCompile Include="TestSymbolTable.cpp" />
     <ClCompile Include="TestReferences.cpp" />
     <ClCompile Include="TestClassQuery.cpp" />
+    <ClCompile Include="TestMemberUsages.cpp" />
     <ClCompile Include="TestClassRelations.cpp" />
     <ClCompile Include="TestClassPages.cpp" />
     <ClCompile Include="TestClassRings.cpp" />

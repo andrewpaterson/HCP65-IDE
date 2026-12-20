@@ -17,6 +17,7 @@ void TestMarkdownParser(void);
 void TestWorkspaceIncludes(void);
 void TestSourceText(void);
 void TestClassQuery(void);
+void TestMemberUsages(void);
 void TestClassRelations(void);
 void TestClassRings(void);
 void TestClassPages(void);
@@ -48,6 +49,7 @@ int __cdecl main(void)
 	TestWorkspaceIncludes();
 	TestSourceText();
 	TestClassQuery();
+	TestMemberUsages();
 	TestClassRelations();
 	TestClassRings();
 	TestClassPages();

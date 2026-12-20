@@ -308,3 +308,37 @@ Libraries\BaseLib\RedBlackTree.h:34: SRedBlackNode (holds a pointer psParent, a 
 
 The [Existing Facilities](../libraries/facilities.md) page is the other thing to read first: it is an index by what
 a facility does, where the query finds what the classes say of themselves.
+
+## Finding what a member's description depends on
+
+Before a member's description is written (its section in the class's page, DocsPlan.txt J9), `hcp65index -usages`
+lists the uses of the members it will name, each with the function it is in, so the code that gives the member's
+effect its meaning is what gets read ([`FindMemberSymbols`], [`FindMemberUsages`]):
+
+```text
+hcp65index -usages <members> [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] [-progress] <solution.sln>...
+```
+
+The members are separated by commas and named as a page's references name them: [`CBaseMap::Activate`],
+`CShape::Init(int)`.  A function named without its parameters is all its overloads, and the uses of the functions it
+overrides, or that override it, are listed with its own, as Find Usages lists them.  Each member is a line,
+`<name>: <n> uses`, then each use a line, `<file>:<line>: <function it is in> <how> <symbol>`, the file relative to the
+root, the function `-` for a use in none, and how one of `call`, `read`, `write`, `documentation` (a page naming it) or
+`use` (nothing more is known).  Declarations aren't uses.  A name that names nothing under the root is an error, and
+the exit code is 1.  The solutions are indexed once for all the names, about half a minute for TestSupportLib's:
+
+```text
+hcp65index -usages CBaseMap::mbActive,CBaseMap::IsActive Tests/TestSupportLib/TestSupportLib.sln
+CBaseMap::mbActive: 6 uses
+Libraries/SupportLib/BaseMap.cpp:32: CBaseMap::Init() write CBaseMap::mbActive
+Libraries/SupportLib/BaseMap.cpp:86: CBaseMap::Activate() write CBaseMap::mbActive
+Libraries/SupportLib/BaseMap.cpp:108: CBaseMap::IsActive() const read CBaseMap::mbActive
+    ...
+CBaseMap::IsActive: 5 uses
+Libraries/SupportLib/Maps.cpp:259: CMaps::Blit(bool, CInt32Rect*) call CBaseMap::IsActive() const
+    ...
+```
+
+That is the chain a description of [`CBaseMap::Activate`] needs: the flag it sets is read only by IsActive, and
+IsActive by [`CMaps::Blit`], which draws only the active maps.  So Activate marks the map to be drawn; it shows
+nothing itself.
