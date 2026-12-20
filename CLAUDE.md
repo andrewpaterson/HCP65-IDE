@@ -46,6 +46,14 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
   before changing what it covers.
 - A design page's main classes name it in their headers, one line above the class, `//Design page: Docs/...`
   (`DocsPlan.txt` G1); a new design page adds it to its own.
+- A class's description, `Name.md` beside `Name.h` (a `##` section a class, a `###` section a member), is made into
+  its class page on the website; `../HCP65/Website/DocsPlan.txt` J8 is their standard, and only the classes the user
+  names as stable are described.  Before writing or changing a member's description, read its body, then ask the index
+  for the uses of what it touches, the fields it writes and the members it calls or is called by (`hcp65index -usages
+  <members> <solution.sln>`; `HCP65IDE/HCP65IDE/Docs/ide/analysis.md`, "Finding what a member's description depends
+  on"), and read those bodies too, as far as the effect the text will describe.  Each verb says what the member's own
+  body does (sets, adds, returns, frees); an effect elsewhere is named as the code that has it ("CMaps::Blit draws
+  it").  A claim the code doesn't settle is marked as unsettled, not written as fact (J9).
 - Plans beside the code in `HCP65IDE/HCP65IDE`, still being built from: `NextIDEWork.txt` (what's missing),
   `IDEDocsPlan.txt` (the compiler's parts only the IDE uses, written up in the IDE's pages, and the pages' pictures),
   `Navigation.txt` (the IntelliJ navigation gap list), `Refactorings.txt`, `GettersNotConst.txt` (questions for the
