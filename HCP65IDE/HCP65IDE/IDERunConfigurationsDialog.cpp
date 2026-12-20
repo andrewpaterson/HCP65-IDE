@@ -109,6 +109,7 @@ void CIDERunConfigurationsDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook,
 //////////////////////////////////////////////////////////////////////////
 void CIDERunConfigurationsDialog::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpDialog);
 	M_Pointer(mpList);
 	M_Pointer(mpScrollPane);

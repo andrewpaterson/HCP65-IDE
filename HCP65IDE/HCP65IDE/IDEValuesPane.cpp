@@ -83,6 +83,7 @@ void CIDEValuesPane::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CF
 //////////////////////////////////////////////////////////////////////////
 void CIDEValuesPane::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpTable);
 	M_Pointer(mpMenu);
 	M_Pointer(mpChangedFont);

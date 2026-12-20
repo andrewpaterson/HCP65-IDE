@@ -27,6 +27,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 void CIDEFeature::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_Pointer(mpcContent);
 }
 

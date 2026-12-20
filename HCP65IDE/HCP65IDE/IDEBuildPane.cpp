@@ -78,6 +78,7 @@ void CIDEBuildPane::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFo
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuildPane::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_UInt32(msProgress);
 	U_Bool(mbMessageColours);
 	U_UInt32(msError);

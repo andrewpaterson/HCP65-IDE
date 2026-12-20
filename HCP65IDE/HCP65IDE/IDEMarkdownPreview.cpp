@@ -111,6 +111,7 @@ void CIDEMarkdownPreview::Init(CIDEContent* pcContent, Ptr<CTextArea> pEditor, P
 //////////////////////////////////////////////////////////////////////////
 void CIDEMarkdownPreview::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_Pointer(mpcContent);
 	M_Pointer(mpEditor);
 	M_Pointer(mpEditorPane);

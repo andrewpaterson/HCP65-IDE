@@ -88,6 +88,7 @@ void CIDEDebugView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFo
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugView::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpPanel);
 	M_Pointer(mpRegisters);
 	M_Pointer(mpRegistersPane);

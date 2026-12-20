@@ -73,6 +73,7 @@ void CSolutionExplorer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 //////////////////////////////////////////////////////////////////////////
 void CSolutionExplorer::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpTree);
 	M_Pointer(mpScrollPane);
 	M_Pointer(mpFolderIcon);

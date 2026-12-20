@@ -342,6 +342,7 @@ void CIDEApp::SetDefaultEmulator(const char* szPlatform, const char* szVariable,
 //////////////////////////////////////////////////////////////////////////
 void CIDEApp::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpWindow);
 	M_Pointer(mpContent);
 	M_Pointer(mpInput);

@@ -46,6 +46,7 @@ void CIDEResultsSearch::InitSearch(Ptr<CIDEResultsPane> pPane)
 
 void CIDEResultsSearch::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpPane);
 	M_Pointer(mpTab);
 	U_String(mszName);

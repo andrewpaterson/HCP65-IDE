@@ -135,6 +135,7 @@ void CIDEClaudePane::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CF
 //////////////////////////////////////////////////////////////////////////
 void CIDEClaudePane::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_UInt32(msText);
 	M_Pointer(mpWindow);
 	U_String(mszDirectory);

@@ -229,6 +229,7 @@ void CIDEContent::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEContent::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpWindow);
 	M_Pointer(mpWhite);
 	M_Pointer(mpTurnedWhite);

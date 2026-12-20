@@ -108,6 +108,7 @@ void CIDEChangeSignatureDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, C
 //////////////////////////////////////////////////////////////////////////
 void CIDEChangeSignatureDialog::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpDialog);
 	M_Pointer(mpFunction);
 	M_Pointer(mpReturn);

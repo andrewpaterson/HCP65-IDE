@@ -155,6 +155,7 @@ void CIDEEditorTab::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFo
 //////////////////////////////////////////////////////////////////////////
 void CIDEEditorTab::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpWindow);
 	M_Pointer(mpCodeEditor);
 	M_Pointer(mpEditor);

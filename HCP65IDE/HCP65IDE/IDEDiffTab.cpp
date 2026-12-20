@@ -101,6 +101,7 @@ void CIDEDiffTab::Init(Ptr<CDiffView> pView, const char* szLeftFile, const char*
 //////////////////////////////////////////////////////////////////////////
 void CIDEDiffTab::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpView);
 	M_Pointer(mpDockPane);
 	U_Unknown(CIDEDiffSide, mcLeft);
