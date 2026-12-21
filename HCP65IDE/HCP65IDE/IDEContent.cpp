@@ -176,8 +176,8 @@ Ptr<CFont> GenerateIDEFont(const char* szFontFilename, const char* szName, float
 
 	cColour.Init(1.0f, 1.0f, 1.0f);
 	cFactory.Init(&cTrueTypeFont, fPixelSize, eTurn);
-	pDescription = cFactory.Describe(LT_Transient, (char*)szName, (char*)IDE_FONT_CHARACTERS);
-	pImage = cFactory.Rasterise(LT_Transient, pDescription, &cColour);
+	pDescription = cFactory.Describe((char*)szName, (char*)IDE_FONT_CHARACTERS);
+	pImage = cFactory.Rasterise(pDescription, &cColour);
 	if (pImage.IsNotNull())
 	{
 		if (pImage->GetColourOrder() != eOrder)
