@@ -10,10 +10,12 @@ each reaches the others, and what they share, through the content's getters.
 `main`s; `HCP65IDERef.cpp` is the reference build, drawn into memory for the [checks](checks.md)).  The content is
 a StandardLib [`CObject`], and each feature a [`CIDEFeature`], held by the content in a [`Ptr`].  A feature is given
 the content when it is made (`Init(CIDEContent*)`) and keeps it as a plain pointer, not held: the content holds it.
-[`CIDEFeature`] is that pointer and what every feature would otherwise write for itself: it saves nothing (its `Save`
-and `Load` are false), and it answers the two enabled checks most commands have, [`CIDEFeature::IsSymbolAtCaret`] and
-[`CIDEFeature::HasActiveTab`].  Each feature still has its own `Init`, which sets the pointer.  [`CIDEFeature`] is
-no more than that: the content still makes, holds and names each feature.
+[`CIDEFeature`] is that pointer and what every feature would otherwise write for itself.  It is transient (its
+`Class` calls `Transient`), so no feature is ever saved.  It answers the two enabled checks most commands have,
+[`CIDEFeature::IsSymbolAtCaret`] and [`CIDEFeature::HasActiveTab`].  It makes a feature's tabs and its menu in the
+content's window and theme ([`CIDEFeature::CreateTabs`], [`CIDEFeature::CreateMenu`]).  Each feature still has its own
+`Init`, which sets the pointer.  [`CIDEFeature`] is no more than that: the content still makes, holds and names each
+feature.
 
 One class per feature, in its own `IDE*.cpp`: [`CIDERename`], [`CIDEUsages`], [`CIDEDocuments`], [`CIDENavigator`],
 [`CIDEFindInFiles`], [`CIDEBuilding`], [`CIDEDebugging`], [`CIDEGitStatus`], [`CIDEAskClaude`]: 67 in all, among

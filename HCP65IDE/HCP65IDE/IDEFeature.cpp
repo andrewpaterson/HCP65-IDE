@@ -213,3 +213,30 @@ bool CIDEFeature::CanShowRestingTip(bool bOwnShown)
 {
 	return mpcContent->GetWindow()->NumPopups() == (size)(bOwnShown ? 1 : 0);
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pTabs, the feature's field, made a tabbed container in the content's
+// window and theme that fills its space: held by the feature from the
+// start.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFeature::CreateTabs(Ptr<CTabbedContainer>& pTabs)
+{
+	OTMallocHeld<CTabbedContainer>(pTabs, mpcContent->GetWindow(), mpcContent->GetTheme());
+	pTabs->SetAlignment(CSH_Stretch, CSV_Stretch);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pMenu, the feature's field, made an empty menu in the content's window
+// and theme, held by the feature from the start: the caller adds its
+// items.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFeature::CreateMenu(Ptr<CMenuContainer>& pMenu)
+{
+	OTMallocHeld<CMenuContainer>(pMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
+}

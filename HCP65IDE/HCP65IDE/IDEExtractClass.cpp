@@ -1502,7 +1502,7 @@ bool CIDEExtractClass::ShowExtract(int iKind)
 	//The members in a table, as Pull Members Up's: a tick for each that goes and, for a superclass, a second for
 	//each function that stays in the class and is only declared, abstract, in the superclass (IntelliJ's column).
 	mpDialog->AddDivider("Members");
-	pMembers = OTMalloc<CTable>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme);
+	pMembers = mpDialog->CreateTable();
 	pMembers->AddColumn("Extract", TCK_Tick, 0);
 	pMembers->AddColumn("Member", TCK_Text, 1);
 	pMembers->SetColumnEditable(1, false);

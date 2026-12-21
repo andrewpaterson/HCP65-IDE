@@ -219,9 +219,7 @@ Ptr<CComponent> CIDENewProjectDialog::CreateBody(void)
 	pForm->AddRow(NULL, mpError);
 
 	//What is left over goes under the rows, which keeps them at the top.
-	pRight = OTMalloc<CGridContainer>(pWindow);
-	pRight->AddComponent(pForm, 0, 0, 1, 1, 1, 0);
-	pRight->AddComponent(OTMalloc<CFillContainer>(pWindow), 0, 1, 1, 1, 1, 1);
+	pRight = mpDialog->CreateAtTop(pForm);
 
 	pBody = OTMalloc<CGridContainer>(pWindow);
 	pBody->AddComponent(mpScrollPane, 0, 0, 1, 1, 0, 1);

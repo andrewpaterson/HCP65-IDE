@@ -21,6 +21,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_FEATURE_H__
 #define __IDE_FEATURE_H__
 #include "StandardLib/Object.h"
+#include "WindowLib/MenuContainer.h"
+#include "WindowLib/TabbedContainer.h"
 #include "IDECodeModel.h"
 
 
@@ -61,6 +63,10 @@ public:
 	bool	HasActiveTab(void);
 	size	FindUnparsedOccurrences(const char* szKey, CArrayIDELocations* pasDest, CChars* pszUnits);
 	bool	CanShowRestingTip(bool bOwnShown);
+
+protected:
+	void	CreateTabs(Ptr<CTabbedContainer>& pTabs);
+	void	CreateMenu(Ptr<CMenuContainer>& pMenu);
 };
 
 

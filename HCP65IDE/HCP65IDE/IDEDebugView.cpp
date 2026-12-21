@@ -73,8 +73,7 @@ void CIDEDebugView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFo
 	mpDisassemblyPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	mpRegistersPane->SetDesiredSize(IDE_DEBUG_REGISTERS_WIDTH, -1);
-	OTMallocHeld<CGridContainer>(mpPanel, pWindow);
-	mpPanel->SetAlignment(CSH_Stretch, CSV_Stretch);
+	OTMallocHeld<CGridContainer>(mpPanel, pWindow, CSH_Stretch, CSV_Stretch);
 	mpPanel->AddComponent(mpDisassemblyPane, 0, 0, 1, 1, 1, 1);
 	mpPanel->AddComponent(mpRegistersPane, 1, 0, 1, 1, 0, 1);
 

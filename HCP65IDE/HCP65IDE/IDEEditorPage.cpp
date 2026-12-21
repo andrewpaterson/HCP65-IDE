@@ -63,8 +63,7 @@ void CIDEEditorPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	OTMallocHeld<CCheckBox>(mpWheelZoom, pWindow, psLook->pcTheme, "Change the font size with Control+Mouse Wheel", pSettings->IsWheelZoom());
 	mpWheelZoom->SetAlignment(CSH_Left, CSV_Center);
 
-	OTMallocHeld<CForm>(mpBody, pWindow, psLook);
-	mpBody->SetRowGap(SETTINGS_PAGE_ROW_GAP);
+	CreateForm(mpBody, pWindow, psLook);
 	mpBody->AddRow(NULL, mpBreadcrumbs);
 	mpBody->AddRow(NULL, mpStickyLines);
 	mpBody->AddRow(NULL, mpToolTips);

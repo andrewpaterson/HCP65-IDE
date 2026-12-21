@@ -168,7 +168,7 @@ void CIDEResultsPane::Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, 
 	AddCommand("Results.CollapseAll", "Collapse All", ITI_CollapseAll, &CIDEResultsPane::CollapseAll, &CIDEResultsPane::HasResults, NULL);
 
 	//The tree's context menu.  Its keys are the tree's own actions above: the commands only show them.
-	OTMallocHeld<CMenuContainer>(mpMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
+	CreateMenu(mpMenu);
 	mpMenu->AddItem(CreateCommand("Results.JumpToSource", "Jump to Source", "F4", ITI_Count, &CIDEResultsPane::JumpToSource, &CIDEResultsPane::HasSelectedRow, NULL));
 	mpMenu->AddItem(CreateCommand("Results.Copy", "Copy", "Control+C", ITI_Count, &CIDEResultsPane::CopySelectedRow, &CIDEResultsPane::HasSelectedRow, NULL));
 	if (mpcSource->ExcludesResults())

@@ -63,8 +63,7 @@ void CIDEClaudePage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpBrowse->GetClickEvent()->Add(this, &CIDEClaudePage::BrowseClicked);
 	mpChooser = NULL;
 
-	OTMallocHeld<CForm>(mpBody, pWindow, psLook);
-	mpBody->SetRowGap(SETTINGS_PAGE_ROW_GAP);
+	CreateForm(mpBody, pWindow, psLook);
 	mpBody->AddRow("Claude Code is started in:", mpDirectory);
 	iFolderRow = mpBody->AddRow("Folder:", mpFolder);
 	mpBody->AddPair(iFolderRow, NULL, mpBrowse);

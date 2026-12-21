@@ -144,8 +144,7 @@ void CIDESolutionPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 		mpSolution->SetEnabled(false);
 	}
 
-	OTMallocHeld<CForm>(mpBody, pWindow, psLook);
-	mpBody->SetRowGap(SETTINGS_PAGE_ROW_GAP);
+	CreateForm(mpBody, pWindow, psLook);
 	mpBody->AddRow("Solution:", mpSolution);
 	mpBody->AddRow(NULL, mpBody->CreateLabel("Files, ; between, relative to the solution's folder (*, ?, a folder ending in /):", true));
 	mpBody->AddRow("Test data, left as it is:", mpTestData);

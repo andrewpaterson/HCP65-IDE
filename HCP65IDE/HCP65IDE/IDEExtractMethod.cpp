@@ -1524,7 +1524,7 @@ bool CIDEExtractMethod::ChooseDuplicates(CArrayIDEExtractDuplicates* papsDuplica
 																								  " other places in the file are written the same.  Make them calls too?");
 	mpDialog->GetForm()->AddText(szText.Text(), false);
 	szText.Kill();
-	pTable = OTMalloc<CTable>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme);
+	pTable = mpDialog->CreateTable();
 	pTable->AddColumn("Replace", TCK_Tick, 0);
 	pTable->AddColumn("Where", TCK_Text, 1);
 	pTable->SetColumnEditable(1, false);

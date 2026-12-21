@@ -62,8 +62,7 @@ void CIDEDuplicatesPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpLiterals->SetAlignment(CSH_Left, CSV_Center);
 	mpLiterals->SetTicked(pDuplicates->IsLiteralsFree());
 
-	OTMallocHeld<CForm>(mpBody, pWindow, psLook);
-	mpBody->SetRowGap(SETTINGS_PAGE_ROW_GAP);
+	CreateForm(mpBody, pWindow, psLook);
 	mpBody->AddRow(NULL, mpBody->CreateLabel("Smallest run of a function's statements listed:", false));
 	mpBody->AddRow("Statements (and those inside them):", mpStatements);
 	mpBody->AddRow("Tokens:", mpTokens);

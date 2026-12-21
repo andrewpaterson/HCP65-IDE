@@ -1839,7 +1839,7 @@ void CIDEMoveNamespace::ShowMove(void)
 	{
 		//Its old namespace's functions that take it, which calls find through it: ticked to go with it (question 63).
 		mpDialog->AddDivider("Functions that take it");
-		pTakers = OTMalloc<CTable>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme);
+		pTakers = mpDialog->CreateTable();
 		pTakers->AddColumn("Move", TCK_Tick, 0);
 		pTakers->AddColumn("Function", TCK_Text, 1);
 		pTakers->SetColumnEditable(IDE_NAMESPACE_COLUMN_NAME, false);

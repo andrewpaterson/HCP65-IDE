@@ -63,8 +63,7 @@ void CIDEBuildPane::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFo
 	msWarning = 0;
 	OTMallocHeld<CProgressBar>(mpProgress, pWindow, pTheme->GetColour(TC_Separator), msProgress, IDE_BUILD_PROGRESS_HEIGHT);
 	mpProgress->SetAlignment(CSH_Stretch, CSV_Bottom);
-	OTMallocHeld<CGridContainer>(mpPanel, pWindow);
-	mpPanel->SetAlignment(CSH_Stretch, CSV_Stretch);
+	OTMallocHeld<CGridContainer>(mpPanel, pWindow, CSH_Stretch, CSV_Stretch);
 	mpPanel->AddComponent(mpPane, 0, 0, 1, 1, 1, 1);
 	mpPanel->AddComponent(mpProgress, 0, 1, 1, 1, 1, 0);
 

@@ -172,7 +172,7 @@ void CIDEProfiler::CreatePane(SDockPlace* psPlace)
 	mpFunctions->AddColumn("Total Cycles", IDE_PROFILER_NUMBER_WIDTH);
 	mpFunctions->AddColumn("Calls", IDE_PROFILER_NUMBER_WIDTH);
 	mpFunctions->GetTree()->GetActivationEvent()->Add(this, &CIDEProfiler::FunctionActivated);
-	OTMallocHeld<CMenuContainer>(mpMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
+	CreateMenu(mpMenu);
 	mpMenu->GetOpeningEvent()->Add(this, &CIDEProfiler::MenuOpening);
 	mpMenu->GetItemClickEvent()->Add(this, &CIDEProfiler::MenuItemClicked);
 	mpFunctions->SetContextMenu(mpMenu);
@@ -185,8 +185,7 @@ void CIDEProfiler::CreatePane(SDockPlace* psPlace)
 	mpCallTree->GetTree()->SetActivationToggles(false);
 	mpCallTree->GetTree()->GetActivationEvent()->Add(this, &CIDEProfiler::CallTreeActivated);
 
-	OTMallocHeld<CTabbedContainer>(mpTabs, mpcContent->GetWindow(), mpcContent->GetTheme());
-	mpTabs->SetAlignment(CSH_Stretch, CSV_Stretch);
+	CreateTabs(mpTabs);
 	mpFunctionsTab = mpTabs->AddTab("Functions", mpFunctions);
 	mpCallTreeTab = mpTabs->AddTab("Call Tree", mpCallTree);
 	mpTabs->Select(mpFunctionsTab);

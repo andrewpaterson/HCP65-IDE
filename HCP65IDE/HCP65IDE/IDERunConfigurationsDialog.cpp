@@ -209,7 +209,6 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 	Ptr<CGridContainer>	pRight;
 	Ptr<CGridContainer>	pLoad;
 	Ptr<CLabel>			pAt;
-	Ptr<CFillContainer>	pGap;
 	SInsets				sInsets;
 
 	pWindow = mpDialog->GetWindow();
@@ -224,22 +223,10 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpScrollPane->SetDesiredSize(IDE_RUN_DIALOG_LIST_WIDTH, -1);
 
-	OTMallocHeld<CButton>(mpAdd, pWindow, psLook->pcTheme, "Add");
-	mpAdd->SetAlignment(CSH_Left, CSV_Center);
-	OTMallocHeld<CButton>(mpRemove, pWindow, psLook->pcTheme, "Remove");
-	mpRemove->SetAlignment(CSH_Left, CSV_Center);
-	pButtons = OTMalloc<CGridContainer>(pWindow);
-	pButtons->SetAlignment(CSH_Stretch, CSV_Top);
-	pButtons->AddComponent(mpAdd, 0, 0);
-	pButtons->AddGap(1, 0, IDE_RUN_DIALOG_GAP / 2, 1);
-	pButtons->AddComponent(mpRemove, 2, 0);
-	pButtons->AddComponent(OTMalloc<CFillContainer>(pWindow), 3, 0, 1, 1, 1, 0);  //Keeps the buttons on the left.
-
-	pLeft = OTMalloc<CGridContainer>(pWindow);
-	pLeft->SetAlignment(CSH_Stretch, CSV_Stretch);
-	pLeft->AddComponent(mpScrollPane, 0, 0, 1, 1, 1, 1);
-	pLeft->AddGap(0, 1, 1, IDE_RUN_DIALOG_GAP / 2);
-	pLeft->AddComponent(pButtons, 0, 2, 1, 1, 1, 0);
+	mpAdd = mpDialog->CreateButton("Add");
+	mpRemove = mpDialog->CreateButton("Remove");
+	pButtons = mpDialog->CreateButtonRow(IDE_RUN_DIALOG_GAP / 2, mpAdd, mpRemove);
+	pLeft = mpDialog->CreateAboveButtons(mpScrollPane, pButtons, IDE_RUN_DIALOG_GAP / 2);
 
 	mpName = mpDialog->CreateField();
 	OTMallocHeld<CComboBox>(mpBuildConfiguration, pWindow, psLook->pcTheme);
@@ -286,10 +273,7 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 	pForm->AddRow(NULL, mpError);
 
 	//What is left over goes under the rows, which keeps them at the top.
-	pRight = OTMalloc<CGridContainer>(pWindow);
-	pRight->AddComponent(pForm, 0, 0, 1, 1, 1, 0);
-	pGap = OTMalloc<CFillContainer>(pWindow);
-	pRight->AddComponent(pGap, 0, 1, 1, 1, 1, 1);
+	pRight = mpDialog->CreateAtTop(pForm);
 
 	pBody = OTMalloc<CGridContainer>(pWindow);
 	pBody->AddComponent(pLeft, 0, 0, 1, 1, 0, 1);

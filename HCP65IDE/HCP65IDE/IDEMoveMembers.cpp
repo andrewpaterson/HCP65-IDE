@@ -2712,7 +2712,7 @@ bool CIDEMoveMembers::ShowDialog(SIDEMembersMove* psMove)
 		}
 	}
 	mpDialog->AddDivider("Members");
-	pMembers = OTMalloc<CTable>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme);
+	pMembers = mpDialog->CreateTable();
 	pMembers->AddColumn("Move", TCK_Tick, 0);
 	pMembers->AddColumn("Member", TCK_Text, 1);
 	pMembers->AddColumn(psMove->bUp ? "Make abstract" : "Keep abstract", TCK_Tick, 0);

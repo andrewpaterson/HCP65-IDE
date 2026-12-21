@@ -118,8 +118,7 @@ void CIDEClaudePane::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CF
 	pRequestRow->AddComponent(mpStopButton, 2, 0, 1, 1, 0, 1);
 	pRequestRow->AddComponent(mpNewButton, 3, 0, 1, 1, 0, 1);
 
-	OTMallocHeld<CGridContainer>(mpPanel, pWindow);
-	mpPanel->SetAlignment(CSH_Stretch, CSV_Stretch);
+	OTMallocHeld<CGridContainer>(mpPanel, pWindow, CSH_Stretch, CSV_Stretch);
 	mpPanel->AddComponent(mpStatus, 0, 0, 1, 1, 1, 0);
 	mpPanel->AddComponent(mpConversationPane, 0, 1, 1, 1, 1, 1);
 	mpPanel->AddComponent(pLine, 0, 2, 1, 1, 1, 0);

@@ -70,7 +70,6 @@ public:
 
 protected:
 	Ptr<CComponent>		CreateBody(void);
-	Ptr<CButton>		CreateButton(const char* szCaption);
 	void				StopListening(Ptr<CTextField> pField);
 	void				StopListening(Ptr<CButton> pButton);
 	void				ShowTable(void);

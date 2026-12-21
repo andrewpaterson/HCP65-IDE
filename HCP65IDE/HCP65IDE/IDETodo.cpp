@@ -152,8 +152,7 @@ void CIDETodo::CreatePane(SDockPlace* psPlace)
 	mpProjectPane->AddViewCommands();
 	OTMallocHeld<CIDEResultsPane>(mpFilePane, mpcContent, this, "TODO items", false);
 	mpFilePane->AddViewCommands();
-	OTMallocHeld<CTabbedContainer>(mpTabs, mpcContent->GetWindow(), mpcContent->GetTheme());
-	mpTabs->SetAlignment(CSH_Stretch, CSV_Stretch);
+	CreateTabs(mpTabs);
 	mpProjectTab = mpTabs->AddTab("Project", mpProjectPane->GetComponent());
 	mpFileTab = mpTabs->AddTab("Current File", mpFilePane->GetComponent());
 	mpTabs->Select(mpProjectTab);

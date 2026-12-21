@@ -182,20 +182,6 @@ void CIDEChangeSignatureDialog::StopListening(Ptr<CButton> pButton)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CButton> CIDEChangeSignatureDialog::CreateButton(const char* szCaption)
-{
-	Ptr<CButton>	pButton;
-
-	pButton = OTMalloc<CButton>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, szCaption);
-	pButton->SetAlignment(CSH_Left, CSV_Center);
-	return pButton;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The function's name and what it returns across the top; the
 // parameters' table with its buttons under it; the signature as it would
 // be, and what is wrong with it, across the bottom.
@@ -228,26 +214,12 @@ Ptr<CComponent> CIDEChangeSignatureDialog::CreateBody(void)
 	mpTable->AddColumn("Value in calls", TCK_Text, 2);
 	mpTable->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	mpAdd = CreateButton("Add");
-	mpRemove = CreateButton("Remove");
-	mpUp = CreateButton("Up");
-	mpDown = CreateButton("Down");
-	pButtons = OTMalloc<CGridContainer>(pWindow);
-	pButtons->SetAlignment(CSH_Stretch, CSV_Top);
-	pButtons->AddComponent(mpAdd, 0, 0);
-	pButtons->AddGap(1, 0, IDE_SIGNATURE_DIALOG_GAP / 2, 1);
-	pButtons->AddComponent(mpRemove, 2, 0);
-	pButtons->AddGap(3, 0, IDE_SIGNATURE_DIALOG_GAP / 2, 1);
-	pButtons->AddComponent(mpUp, 4, 0);
-	pButtons->AddGap(5, 0, IDE_SIGNATURE_DIALOG_GAP / 2, 1);
-	pButtons->AddComponent(mpDown, 6, 0);
-	pButtons->AddComponent(OTMalloc<CFillContainer>(pWindow), 7, 0, 1, 1, 1, 0);  //Keeps the buttons on the left.
-
-	pMiddle = OTMalloc<CGridContainer>(pWindow);
-	pMiddle->SetAlignment(CSH_Stretch, CSV_Stretch);
-	pMiddle->AddComponent(mpTable, 0, 0, 1, 1, 1, 1);
-	pMiddle->AddGap(0, 1, 1, IDE_SIGNATURE_DIALOG_GAP / 2);
-	pMiddle->AddComponent(pButtons, 0, 2, 1, 1, 1, 0);
+	mpAdd = mpDialog->CreateButton("Add");
+	mpRemove = mpDialog->CreateButton("Remove");
+	mpUp = mpDialog->CreateButton("Up");
+	mpDown = mpDialog->CreateButton("Down");
+	pButtons = mpDialog->CreateButtonRow(IDE_SIGNATURE_DIALOG_GAP / 2, mpAdd, mpRemove, mpUp, mpDown);
+	pMiddle = mpDialog->CreateAboveButtons(mpTable, pButtons, IDE_SIGNATURE_DIALOG_GAP / 2);
 
 	mpPreview = mpDialog->GetForm()->CreateLabel("", true);
 	mpError = mpDialog->GetForm()->CreateLabel("", false);
