@@ -272,17 +272,38 @@ def DebuggingChecks(P):
 #libraries, HCP65's and the base card hold) with its own copy of TestBaseLib's main, which runs TestDate only, the
 #smallest test; the other files are TestBaseLib's, where they are.  Its build, its card (TestHCP65Lib's SDCard.img, so
 #TestHCP65Lib must have been run, with TESTBASE.EXE and the kernal put on it) and its shared run configuration,
-#TestBaseLib HCP65 (INIT runs TESTBASE.EXE in place of the shell), are TestBaseLibHCP65's, but for the boot loader the
-#run configuration loads: TestHCP65Lib's, as the kernal on its card is.  A debugged run loads it over the emulator's own
-#(a run without the debugger boots that, which is TestHCP65Lib's too); Boot's solution's, which nothing here builds,
-#once left behind by a change to the kernal, booted the card's newer kernal under the debugger to a crash, and no
-#program ever started.  Made just before a check that uses it, as it is a folder in HCP65, and gone when the run ends.
+#TestBaseLib HCP65 (INIT runs TESTBASE.EXE in place of the shell), are TestBaseLibHCP65's.
+#
+#The boot loader the run configuration loads is built for the check, as the kernal on the card is (the Kernal
+#solution's): hcp65build builds a copy of Boot's solution beside it (HCP65/IDEChecks-Boot-<process>), and the run
+#configuration loads that copy's Boot.rom.  Start Debugging and Start Without Debugging both load it over the
+#emulator's own.  A Boot.rom left behind by a change to the kernal boots the newer kernal to a crash, and no program
+#ever starts.  Boot's own solution's had been left behind that way when nothing built it, and so had TestHCP65Lib's
+#Output/Boot.rom, which a run of its parts side by side (the sweep's) leaves as it was.  The copies are made just
+#before a check that uses them, as they are folders in HCP65, and are gone when the run ends.
 TESTBASELIB = os.path.join(ROOT, 'HCP65', 'Tests', 'TestBaseLibHCP65')
 TESTBASELIB_MAIN = os.path.join(ROOT, 'CommonLibraries', 'Tests', 'TestBaseLib', 'TestBaseLib', 'TestBaseLib.cpp')
 TESTBASELIB_COPY = os.path.join(os.path.dirname(TESTBASELIB), 'IDEChecks-%d' % os.getpid())
 TESTBASELIB_RUN = os.path.join('.run', 'TestBaseLib HCP65.hcp65run')
 TESTBASELIB_BOOT = '<Load File="..\\..\\Boot\\Output\\HCP65C816\\Release\\Boot.rom"'
-TESTBASELIB_TEST_BOOT = '<Load File="..\\..\\HCP65-Emulator\\TestHCP65Lib\\TestHCP65Lib\\Output\\Boot.rom"'
+TESTBASELIB_BOOT_COPY = os.path.join(ROOT, 'HCP65', 'IDEChecks-Boot-%d' % os.getpid())
+TESTBASELIB_COPY_BOOT = '<Load File="..\\..\\%s\\Output\\HCP65C816\\Release\\Boot.rom"' % os.path.basename(TESTBASELIB_BOOT_COPY)
+if os.name == 'nt':
+	HCP65BUILD = os.path.join(HERE, '..', 'x64', 'Release', 'hcp65build.exe')
+else:
+	HCP65BUILD = os.path.join(ROOT, 'build', 'HCP65IDERelease', 'hcp65build')
+
+
+def BuildTestBaseLibBoot():
+	#The copy of Boot's solution built by hcp65build, as the kernal's is: its Boot.rom is the one the TestBaseLib copy's
+	#run configuration loads.
+	shutil.rmtree(TESTBASELIB_BOOT_COPY, True)
+	atexit.register(shutil.rmtree, TESTBASELIB_BOOT_COPY, True)
+	shutil.copytree(os.path.join(ROOT, 'HCP65', 'Boot'), TESTBASELIB_BOOT_COPY, ignore=shutil.ignore_patterns('Output', 'Listing'))
+	cBuild = subprocess.run([HCP65BUILD, os.path.join(TESTBASELIB_BOOT_COPY, 'HCP65Boot.sln'), '-config', 'Release|HCP65C816'],
+							stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+	if cBuild.returncode != 0:
+		raise Exception('hcp65build could not build the copy of Boot\'s solution:\n' + cBuild.stdout)
 
 
 def PrepareTestBaseLib():
@@ -304,7 +325,8 @@ def PrepareTestBaseLib():
 	szText = open(szRun, newline='', encoding='utf-8').read()
 	if TESTBASELIB_BOOT not in szText:
 		raise Exception(szRun + ' has no ' + TESTBASELIB_BOOT)
-	open(szRun, 'w', newline='', encoding='utf-8').write(szText.replace(TESTBASELIB_BOOT, TESTBASELIB_TEST_BOOT))
+	open(szRun, 'w', newline='', encoding='utf-8').write(szText.replace(TESTBASELIB_BOOT, TESTBASELIB_COPY_BOOT))
+	BuildTestBaseLibBoot()
 
 
 def MakeTestBaseLib(szDebug):
