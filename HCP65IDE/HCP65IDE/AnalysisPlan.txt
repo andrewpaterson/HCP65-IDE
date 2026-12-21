@@ -1,4 +1,4 @@
-Status: in progress 2026-12-17 — steps 0, 0b and 1-9 built (step 8, the house rules, with its follow-ups r1-r11, r8's renames in steps 15 and 18, and step 9's CoChange and ClassShape's FeatureEnvy done 2026-12-17); step 13a (Step 0c's checks measured) done 2026-12-17; steps 13b (Step 0c's index checks, and its follow-ups b1-b4), 13c and 13d (Step 0c's other checks) done 2026-12-17; step 13e (the plan citations) done; step 13f (its follow-ups f1-f7) done 2026-12-17; step 13g's g3 and g4 done 2026-12-17; step 10 done 2026-12-17 (21 checks); step 15 done 2026-12-17 (ParameterPrefix a Warning); step 13g's g1 done 2026-12-17; step 14 ended 2026-12-18 without a table; questions after them answered 2026-12-18 (t1-t6); t6 and t4 done 2026-12-18; step 11 (t1) done 2026-12-18; t5 done 2026-12-18 (353 citations reworded); u1-u3 done 2026-12-18; step 16 (u4) planned 2026-12-18, done 2026-12-18 (UninitialisedLocal 41 to 22, KillPaths 75 to 71); rulings w1-w2 2026-12-18, step 17 (w2) planned; step 17 (w2) done 2026-12-18 (calls counted by the function they resolve to); step 18 (MemberPrefix's 51 renames) planned 2026-12-18, x1 ruled (a Warning after), done 2026-12-18 (MemberPrefix 0, a Warning); step 12 (t2) done 2026-12-18: the graph and all of B3's checks (UninitialisedLocal, KillPaths, DeadStore, SwallowedError, IgnoredResult, UnguardedParameter, UnboundedIndex), each Review
+Status: built through step 18 (checked 2026-12-21).  Steps 0, 0b and 1-18 were built 2026-12-07 to 2026-12-18 (step 14 ended without a table), and every ruling since (step 1's a-c, 13a's eleven, r1-r11, s1-s7, t1-t6, u1-u4, v1-v2, w1-w2, x1, f1-f7, g1-g4) is built or recorded as kept.  The last full run (2026-12-18, the IDE's and the emulator's solutions) gave 1,680 warnings and 6,525 for review over 4,794 files.  Left: the gaps in Docs/ide/design/analysis.md's What isn't done, the inspections (Later, below), and the two plans of their own (differential testing of the compilers, mutation testing).  No step is planned next.
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -237,7 +237,7 @@ S2. Every fault and pattern, and where the command catches it.
     A caller's pointer kept in a member (Sandoval's shallow copy)  NEW StoredBorrowedPointer (Review, extrapolation:
       an Init(char*) keeping the pointer).
     Returning a local's address; a missing return (FormAI; Chen)  the compiler's, if it warns: not found by grep
-      (to find out).
+      (to find out).  Found 2026-12-21: CCL warns of neither, and no InspectionLib check finds them.
     Size arithmetic for allocations (Blain)  NEW AllocationSizeArithmetic: malloc(a * b) with no overflow test.
     Big local arrays, unbounded recursion (Nogueira)  NEW LargeStackArray (a 65 configuration: its stack is small),
       UnboundedRecursion (Review).
@@ -753,7 +753,7 @@ Order (step 13 of "Order of work"):
     f5. EndsWithIDEPath and IsSameWorkspaceFile's path fold merged by hand into one helper.
     f6. Design pages keep their plan citations as their decisions' record: PlanReference skips Markdown pages.
     f7. RepeatedBranch leaves out a run whose branches differ only in the function each calls (W65C816Meta's 2).
-  g. Follow-ups to f, ruled 2026-12-17 (not built yet):
+  g. Follow-ups to f, ruled 2026-12-17 (g1, g3 and g4 built 2026-12-17; g2 kept as built):
     g1. TestLib's typed asserts (247 DuplicatedCode findings since f4): their shared body written once, a template or
         a helper taking what differs, the typed Assert functions kept as thin wrappers; every suite run after.
         Done 2026-12-17: FailedValues<T>, the failure written by the type's To...String, each typed assert a compare
@@ -764,6 +764,7 @@ Order (step 13 of "Order of work"):
         item word) and citations in test files; measured before any are reworded.  Measured 2026-12-17: 353, 228
         of them CleanupPlan3; all to be reworded (t5).
     g4. HCP65User.h's 4 citations (13e) reworded once that file has no other session's uncommitted changes.
+        Done 2026-12-17 (HCP65 c2d27133): they name the kernal's design page.
 
 
 What the IDE has already (checked 2026-11-29; corrected 2026-12-07, Step 0's S6)
@@ -1373,8 +1374,9 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      MemberNotInitialised (101, arrays and Ptr/Weak left out), ByValueParameter (15, all CChars), NamingConvention (a
      class not C, a struct not S, an enum not E, 41; a parameter's prefix against its type, 2,825 of 82,126 prefixed:
      the table is read from the code, for the user to settle before it is a Warning).  The design page's sections are
-     the measurements.  Real faults found and left for the user: CKeyboardKeyList's masKeys never killed,
-     CBaseParser::Init not keeping its logger, COrderedInputChordCriteria::Kill.
+     the measurements.  Real faults found and left for me: CKeyboardKeyList's masKeys never killed,
+     CBaseParser::Init not keeping its logger, COrderedInputChordCriteria::Kill.  All three fixed 2026-12-17
+     (CommonLibraries ef6c95c30, c6bf177c2 and e078c7d2d), each with a test.
      Its follow-ups, the user's rulings on its questions (2026-12-17, asked one at a time), built 2026-12-17 but r8's
      parameter renames (step 15):
      r1. ThirdParty: no check reports findings in a ThirdParty folder (UnusedField's 1,908 and UnusedEnumerator's 106
@@ -1472,7 +1474,7 @@ TestInspectionLib: code each check must flag and code like it that it must not),
       a Warning.  The hook's runs leave theirs for it (TimSort's port's names, CMarkupTag::GetAttribute's szName).
       Done 2026-12-17: every finding over the IDE's, the emulator's, LogiCim's and HCP65-Sculpt's solutions renamed
       (Fix All solution by solution; the refused few, clashes, by hand), and ParameterPrefix is a Warning.
-      The user's rulings after r1-r11 (2026-12-17, asked one at a time), not built:
+      The user's rulings after r1-r11 (2026-12-17, asked one at a time), all built 2026-12-17 (below):
       s1. Step 15 is next, when the user says to start it.
       s2. TRISTATE is renamed ETristate (223 files), a commit of its own, every suite run after.
       s3. Channels' char* mpvUserData and mpvDataCache are mpui, as r5's byte pointers.
@@ -1482,7 +1484,12 @@ TestInspectionLib: code each check must flag and code like it that it must not),
           IndexedDataEvictedList) is fixed.
       s6. TimSort's port's parameters are renamed with the rest in step 15.
       s7. results-coloured-rows-edited's failure under load (it passes alone) is found and fixed.
-      The user's rulings after steps 10, 13g's g1 and 15 (2026-12-18, asked one at a time), not built:
+      Built: s2 (CommonLibraries 0d822378b, HCP65 8cb0f10a, HCP65-IDE c57b1eca), s3 (CommonLibraries bf4291ad4),
+      s4 and s7 (HCP65-IDE 55278901: the check deletes the breakpoints the .hcp65user files give it; the edits thread
+      holds back until the rows show), s5 (CommonLibraries 22d5fc24c: LifeCycle.h includes Killable.h), s1 and s6
+      with step 15.
+      The user's rulings after steps 10, 13g's g1 and 15 (2026-12-18, asked one at a time), all built 2026-12-18
+      (t1 as step 11, t2 as step 12, t3 ending step 14, t4-t6 below):
       t1. Step 11: ConversionOverflow, WideningArithmetic, ShiftCount and LoopCounterWidth move to CCPP65TypeChecker,
           so a 65 configuration shows them as you type and in the command; NarrowMultiply stays in the build only
           (it needs the optimiser's value ranges).  CCL work; every compiler suite run after.
@@ -1589,12 +1596,14 @@ TestInspectionLib: code each check must flag and code like it that it must not),
       path that can't happen (eResult = FAT_INVALID_FILENAME, then if (eResult == FAT_SUCCESS)).  That one's leak is
       real all the same: RETURN_ON_FAT_FAILURE at 3066 and 3096 returns with the query's sectors locked, but every
       path that gets there passed &sQuery to QueryFirstEntry, which KillPaths takes as handing it on.  Reported to
-      the user, not fixed here.  Tests: TestKillPathsConditions (the condition repeated and a flag not found; the
+      me, not fixed here.  Fixed 2026-12-18 (CommonLibraries fc9345e21): each failure breaks out to the query's
+      Kill.  Tests: TestKillPathsConditions (the condition repeated and a flag not found; the
       local written between, and a result tested again on the way out, found); without the conditions all of the
       first three are found.  TestInspectionLib 985 passed.  Step 16 done.
       The user's rulings after step 16 (2026-12-18, asked one at a time):
         w1. UninitialisedLocal stays Review: 1 of its 22 is real (Assert.cpp:251), 14 are MeshUnwrap's (v2) and 7
-            need values, fields or calls.
+            need values, fields or calls.  Assert.cpp's fixed 2026-12-18 (CommonLibraries 96b39c308b: bResult
+            set before the loop).
         w2. The call a body makes resolved, for IgnoredResult's and SwallowedError's rules: planned as step 17,
             its cost measured before it is built.
   17. Calls counted by the function they resolve to (w2, planned 2026-12-18, built 2026-12-18): CCallOutcomes counts a
@@ -1685,17 +1694,20 @@ inspections with R4, and -changes for hcp65index; R5's hcp65index -similar; D's 
 Duplicates, Add #include, Add Kill, Fix All in Scope); E's agent loop; M's counts and replay.  2026-11-29's order for
 them is in git (HCP65-IDE 682ebed).
 
-To find out before steps can be written:
-  - What the solution's fingerprints cost in memory and time, on the ModPlay workspace, and what they add to
-    indexing; how many groups R1 finds there, and how many are only the same shape (the Kill bodies).
-  - The member prefix table, from the code base's own members (question 5 has the count).
-  - How many findings each of the command's checks gives on HCP65-IDE and CommonLibraries, and how many of a sample
-    are real (finding 5).
-  - Whether the command can run the front end's 16 bit warnings without making code, before B2.
-  - How many findings each of Step 0's new checks gives here, which sets its tier and its place in the order.
-  - Whether CCL warns of a missing return and of returning a local's address (not found by grep, 2026-12-07).
-  - SupersededCall's table of superseded functions (HandLoop's table was mined 2026-12-08: step 6).
-  - Which of LayerViolation's edges the projects' references allow (from the .vcxproj files).
+To find out before steps can be written (each answered, checked 2026-12-21):
+  - What the solution's fingerprints cost, and how many groups R1 finds: step 2 (30 MB for the bodies, 0.05 s a
+    run, over HCP65-IDE and CommonLibraries rather than the ModPlay workspace).
+  - The member prefix table: question 5, step 8's r8, and step 18 (MemberPrefix 0, a Warning).
+  - How many findings each check gives and how many of a sample are real: measured as each went in (the steps
+    above, and the design page's section for each).
+  - Whether the command can run the front end's 16 bit warnings without making code: yes, step 11 (the type
+    checker's, reported as IntegerWidth).
+  - How many findings each of Step 0's new checks gives: Step 0b's S6 and step 13a.
+  - Whether CCL warns of a missing return and of returning a local's address: it doesn't (2026-12-21), and no
+    check finds them.
+  - SupersededCall's table: written entries only, one added by the commit that replaces a function (step 14, t3).
+  - LayerViolation's edges: no library's .vcxproj references another, so an #include closing a cycle between
+    libraries instead (question 24, step 7).
 For the inspections, later:
   - Which 16 bit warnings the Current File tab shows today (run a 65 file with each of the five).
   - What a local inspection pass adds to a pause in typing (the check is 47 ms in a BaseLib file and 1.7 s in
@@ -1708,7 +1720,8 @@ Questions for me
 
 Asked one at a time, the recommended option first.  Questions 1 to 10 were answered for the inspections
 (2026-11-29); what each means for the Analyse command is noted under it (2026-12-07).  11 and 12 are the command's,
-answered 2026-12-07, and 13, found by Step 0, the same day.
+answered 2026-12-07, and 13, found by Step 0, the same day.  The questions after them were asked with their steps
+and are answered there (step 1's a-c, 13a's eleven, r1-r11, s1-s7, t1-t6, u1-u4, v1-v2, w1-w2, x1); none is open.
 
   1. Where the inspections live (see "Where the code lives" in A).  (a) One library beside IndexLib
      (InspectionLib), its per-file part depending only on CCL and BaseLib, the compiler's own warnings staying in
