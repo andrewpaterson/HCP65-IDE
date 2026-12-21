@@ -44,6 +44,29 @@ static const char* gaszBuildToolchainNames[BT_NumToolchains] = { "W65C816", "65C
 static const char* gaszBuildToolchainPlatforms[BT_NumToolchains] = { VCX_PLATFORM_HCP65C816, VCX_PLATFORM_HCP65C64, NULL, VCX_PLATFORM_GCC_X64 };
 
 
+//Every platform of the toolchains' configurations, each toolchain's own first (gaszBuildToolchainPlatforms), and the
+//machine its programs run on, as the compiler's define says (NULL for none): the W65C816 builds for the HCP65 and for
+//the SFT board.  Only the define tells the machines apart in the build; what else a machine's programs are built with
+//(the SFT board's ROM) is in the property sheets their projects import.
+struct SBuildPlatform
+{
+	const char*		szName;
+	EBuildToolchain	eToolchain;
+	const char*		szDefine;
+};
+
+static const SBuildPlatform gasBuildPlatforms[] =
+{
+	{ VCX_PLATFORM_HCP65C816,	BT_W65C816,	BUILD_DEFINE_HCP65 },
+	{ VCX_PLATFORM_HCP65C64,	BT_65C64,	BUILD_DEFINE_HCP65 },
+	{ VCX_PLATFORM_GCC_X64,		BT_GCC,		NULL },
+	{ VCX_PLATFORM_SFT65C816,	BT_W65C816,	BUILD_DEFINE_SFT65 },
+};
+
+
+static const SBuildPlatform* FindBuildPlatform(const char* szPlatform);
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -273,20 +296,77 @@ const char* CBuildConfiguration::GetToolchainPlatform(EBuildToolchain eToolchain
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The toolchain whose configurations' platform is szPlatform ("GCC-x64").
+// The toolchain whose configurations' platform is szPlatform ("GCC-x64",
+// "SFT65C816").
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBuildConfiguration::FindToolchainOfPlatform(const char* szPlatform, EBuildToolchain* peToolchain)
 {
-	size	i;
+	const SBuildPlatform*	psPlatform;
 
-	i = FindStringInList(szPlatform, gaszBuildToolchainPlatforms, BT_NumToolchains);
-	if (i == ARRAY_ELEMENT_NOT_FOUND)
+	psPlatform = FindBuildPlatform(szPlatform);
+	if (psPlatform == NULL)
 	{
 		return false;
 	}
-	*peToolchain = (EBuildToolchain)i;
+	*peToolchain = psPlatform->eToolchain;
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The toolchains' platform called szPlatform; NULL if it is none of them
+// (MSVC's "x64").
+//
+//////////////////////////////////////////////////////////////////////////
+static const SBuildPlatform* FindBuildPlatform(const char* szPlatform)
+{
+	size	i;
+
+	for (i = 0; szPlatform && (i < sizeof(gasBuildPlatforms) / sizeof(SBuildPlatform)); i++)
+	{
+		if (StringCompare(gasBuildPlatforms[i].szName, szPlatform) == 0)
+		{
+			return &gasBuildPlatforms[i];
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The toolchain's platform it is built for: its name's (SFT65C816 of
+// Debug|SFT65C816) if that is one, else its toolchain's own; NULL for an
+// MSVC configuration.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CBuildConfiguration::GetPlatform(void) const
+{
+	const SBuildPlatform*	psPlatform;
+
+	psPlatform = FindBuildPlatform(FindVcxPlatform(mszName.Text()));
+	if ((psPlatform != NULL) && (psPlatform->eToolchain == meToolchain))
+	{
+		return psPlatform->szName;
+	}
+	return GetToolchainPlatform(meToolchain);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The define the compiler gives the code it builds for the machine its
+// platform's programs run on ("__SFT65__=1"); NULL for none (GCC, MSVC).
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CBuildConfiguration::GetMachineDefine(void) const
+{
+	const SBuildPlatform*	psPlatform;
+
+	psPlatform = FindBuildPlatform(GetPlatform());
+	return psPlatform ? psPlatform->szDefine : NULL;
 }
 
 
@@ -1165,7 +1245,8 @@ bool CBuildConfiguration::IsOnCard(void) const
 // The configuration of a project that this one builds, given the one its
 // solution configuration asks for (szName, "Release|x64").  A toolchain
 // with a platform of its own builds the project's configuration of that
-// name on its platform (Release|GCC-x64) if the project has one, whichever
+// name on its own platform (Release|GCC-x64, Release|SFT65C816:
+// GetPlatform) if the project has one, whichever
 // was asked for; else the one asked for; else, asked for its own that the
 // project hasn't, the one it would be built like.  NULL if there is none.
 //
@@ -1178,7 +1259,7 @@ CVcxConfiguration* CBuildConfiguration::FindProjectConfiguration(CVcxProject* pc
 	CChars				szOther;
 
 	pcConfiguration = pcProject->FindConfiguration(szName);
-	szPlatform = GetToolchainPlatform(meToolchain);
+	szPlatform = GetPlatform();
 	szBar = strchr(szName, '|');
 	if (!szPlatform || !szBar || (pcConfiguration && pcConfiguration->IsToolchain()))
 	{

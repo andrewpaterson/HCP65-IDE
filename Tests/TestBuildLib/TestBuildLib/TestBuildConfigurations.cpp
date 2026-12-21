@@ -4,6 +4,7 @@
 #include "BuildLib/BuildConfigurations.h"
 #include "BuildLib/RunConfiguration.h"
 #include "BuildLib/GCCBuild.h"
+#include "BuildLib/HCP65Build.h"
 #include "TestLib/Assert.h"
 
 
@@ -317,6 +318,129 @@ void TestBuildConfigurationsOldNames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// SFT65C816 is a platform of the W65C816's beside HCP65C816: a solution
+// listing both has a W65C816 configuration of each, its own platform
+// each's, built into its own folder, and each builds its project's group
+// for its platform.  Only the HCP65's platforms define __HCP65__, only the
+// SFT board's __SFT65__.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildConfigurationsMachines(void)
+{
+	CVcxSolution			cSolution;
+	CBuildConfigurations	cConfigurations;
+	CBuildConfiguration*	pcHCP65;
+	CBuildConfiguration*	pcSFT;
+	CHCP65Build				cBuild;
+	CArrayBuildProjects		asProjects;
+	CFileUtil				cFileUtil;
+	CTextFile				cFile;
+	CChars					szDirectory;
+	CChars					szError;
+	EBuildToolchain			eToolchain;
+
+	cFileUtil.TouchDir("Output" _FS_ "Machines");
+	cFile.Init("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+		"<Project DefaultTargets=\"Build\" ToolsVersion=\"16.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\n"
+		"  <ItemGroup Label=\"ProjectConfigurations\">\n"
+		"    <ProjectConfiguration Include=\"Debug|Win32\">\n"
+		"      <Configuration>Debug</Configuration>\n"
+		"      <Platform>Win32</Platform>\n"
+		"    </ProjectConfiguration>\n"
+		"  </ItemGroup>\n"
+		"  <PropertyGroup Label=\"Globals\">\n"
+		"    <ProjectGuid>{5D1E7A3B-4C2F-4B8E-9A6D-3E2F1A0B9C8D}</ProjectGuid>\n"
+		"  </PropertyGroup>\n"
+		"  <ItemDefinitionGroup Condition=\"'$(Platform)'=='HCP65C816'\">\n"
+		"    <HCP65Link>\n"
+		"      <Executable>Board.exe</Executable>\n"
+		"      <Entry>_main</Entry>\n"
+		"    </HCP65Link>\n"
+		"  </ItemDefinitionGroup>\n"
+		"  <ItemDefinitionGroup Condition=\"'$(Platform)'=='SFT65C816'\">\n"
+		"    <HCP65Link>\n"
+		"      <Image>Board.rom</Image>\n"
+		"      <Size>0x80000</Size>\n"
+		"    </HCP65Link>\n"
+		"  </ItemDefinitionGroup>\n"
+		"  <ItemGroup>\n"
+		"    <ClCompile Include=\"Board.cpp\" />\n"
+		"  </ItemGroup>\n"
+		"</Project>\n");
+	AssertTrue(cFile.Write("Output" _FS_ "Machines" _FS_ "Board.vcxproj"));
+	cFile.Kill();
+	cFile.Init("Microsoft Visual Studio Solution File, Format Version 12.00\n"
+		"Project(\"{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}\") = \"Board\", \"Board.vcxproj\", \"{5D1E7A3B-4C2F-4B8E-9A6D-3E2F1A0B9C8D}\"\n"
+		"EndProject\n"
+		"Global\n"
+		"\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\n"
+		"\t\tDebug|HCP65C816 = Debug|HCP65C816\n"
+		"\t\tDebug|SFT65C816 = Debug|SFT65C816\n"
+		"\tEndGlobalSection\n"
+		"\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\n"
+		"\t\t{5D1E7A3B-4C2F-4B8E-9A6D-3E2F1A0B9C8D}.Debug|HCP65C816.ActiveCfg = Debug|HCP65C816\n"
+		"\t\t{5D1E7A3B-4C2F-4B8E-9A6D-3E2F1A0B9C8D}.Debug|HCP65C816.Build.0 = Debug|HCP65C816\n"
+		"\t\t{5D1E7A3B-4C2F-4B8E-9A6D-3E2F1A0B9C8D}.Debug|SFT65C816.ActiveCfg = Debug|SFT65C816\n"
+		"\t\t{5D1E7A3B-4C2F-4B8E-9A6D-3E2F1A0B9C8D}.Debug|SFT65C816.Build.0 = Debug|SFT65C816\n"
+		"\tEndGlobalSection\n"
+		"EndGlobal\n");
+	AssertTrue(cFile.Write("Output" _FS_ "Machines" _FS_ "Machines.sln"));
+	cFile.Kill();
+
+	AssertTrue(CBuildConfiguration::FindToolchainOfPlatform("SFT65C816", &eToolchain));
+	AssertInt(BT_W65C816, eToolchain);
+	AssertString("HCP65C816", CBuildConfiguration::GetToolchainPlatform(BT_W65C816));
+
+	cSolution.Init();
+	AssertTrue(cSolution.Read("Output" _FS_ "Machines" _FS_ "Machines.sln"));
+	cConfigurations.Init();
+	cConfigurations.AddDefaults(&cSolution);
+	AssertSize(2, cConfigurations.NumConfigurations());
+	pcHCP65 = cConfigurations.GetConfiguration(0);
+	pcSFT = cConfigurations.GetConfiguration(1);
+	AssertBuildConfiguration("Debug|HCP65C816", BT_W65C816, "Debug|HCP65C816", pcHCP65);
+	AssertBuildConfiguration("Debug|SFT65C816", BT_W65C816, "Debug|SFT65C816", pcSFT);
+	AssertString("HCP65C816", pcHCP65->GetPlatform());
+	AssertString("SFT65C816", pcSFT->GetPlatform());
+	AssertString("__HCP65__=1", pcHCP65->GetMachineDefine());
+	AssertString("__SFT65__=1", pcSFT->GetMachineDefine());
+	AssertTrue(pcSFT->Is("Debug", "SFT65C816"));
+	AssertFalse(pcSFT->Is("Debug", "HCP65C816"));
+
+	//Each builds the project's configuration of its own platform, and reads its group: the SFT board's is a ROM.
+	asProjects.Init();
+	szError.Init();
+	cBuild.Init(&cSolution, pcSFT, "Output" _FS_ "Machines");
+	cBuild.GetProjects(&asProjects);
+	AssertSize(1, asProjects.NumElements());
+	AssertString("Debug|SFT65C816", asProjects.Get(0)->pcConfiguration->GetName());
+	AssertTrue(pcSFT->ReadProject(asProjects.Get(0)->pcConfiguration, &szError));
+	AssertTrue(pcSFT->HasImage());
+	AssertFalse(pcSFT->HasExecutable());
+	szDirectory.Init();
+	CBuild::GetDirectory("Output" _FS_ "Machines", pcSFT, "Output", &szDirectory);
+	AssertTrue(szDirectory.EndsWith("Output" _FS_ "SFT65C816" _FS_ "Debug"));
+	szDirectory.Kill();
+	cBuild.Kill();
+	cBuild.Init(&cSolution, pcHCP65, "Output" _FS_ "Machines");
+	cBuild.GetProjects(&asProjects);
+	AssertSize(1, asProjects.NumElements());
+	AssertString("Debug|HCP65C816", asProjects.Get(0)->pcConfiguration->GetName());
+	AssertTrue(pcHCP65->ReadProject(asProjects.Get(0)->pcConfiguration, &szError));
+	AssertTrue(pcHCP65->HasExecutable());
+	AssertFalse(pcHCP65->HasImage());
+	cBuild.Kill();
+	szError.Kill();
+	asProjects.Kill();
+
+	cConfigurations.Kill();
+	cSolution.Kill();
+	cFileUtil.RemoveDir("Output" _FS_ "Machines");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildConfigurations(void)
@@ -328,6 +452,7 @@ void TestBuildConfigurations(void)
 	TestBuildConfigurationsOldNames();
 	TestBuildConfigurationsListed();
 	TestBuildConfigurationsPlatforms();
+	TestBuildConfigurationsMachines();
 
 	TestStatistics();
 }

@@ -27,11 +27,12 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 
 
 //The platforms of the configurations Visual Studio doesn't build: GCC's, and the HCP65 compiler's for its two
-//processors.  A project has such a configuration ("Release|GCC-x64") when a group of its own or of a property sheet it
+//processors, the W65C816's for two machines (the HCP65 and the SFT board).  A project has such a configuration ("Release|GCC-x64") when a group of its own or of a property sheet it
 //imports is for one; it isn't among its <ProjectConfigurations>, so Visual Studio never sees it.
 #define VCX_PLATFORM_GCC_X64	"GCC-x64"
 #define VCX_PLATFORM_HCP65C816	"HCP65C816"
 #define VCX_PLATFORM_HCP65C64	"HCP65C64"
+#define VCX_PLATFORM_SFT65C816	"SFT65C816"
 
 
 //Where a tool's setting was set for a configuration: the file (the project's or a property sheet's, its full path),

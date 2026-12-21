@@ -199,7 +199,7 @@ const char* GetVcxToolchainBasePlatform(const char* szPlatform)
 	{
 		return "x64";
 	}
-	if ((StringCompare(szPlatform, VCX_PLATFORM_HCP65C816) == 0) || (StringCompare(szPlatform, VCX_PLATFORM_HCP65C64) == 0))
+	if ((StringCompare(szPlatform, VCX_PLATFORM_HCP65C816) == 0) || (StringCompare(szPlatform, VCX_PLATFORM_HCP65C64) == 0) || (StringCompare(szPlatform, VCX_PLATFORM_SFT65C816) == 0))
 	{
 		return "Win32";
 	}

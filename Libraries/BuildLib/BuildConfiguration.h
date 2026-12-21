@@ -57,6 +57,11 @@ class CVcxConfiguration;
 #define BUILD_CONFIGURATION_USE_PROFILE	"UseProfile"
 
 
+//The defines the compiler gives a program for the machine it runs on (CBuildConfiguration::GetMachineDefine).
+#define BUILD_DEFINE_HCP65			"__HCP65__=1"
+#define BUILD_DEFINE_SFT65			"__SFT65__=1"
+
+
 //What a configuration is built with: the HCP65 compiler for one of its processors, or a compiler for this computer.
 enum EBuildToolchain
 {
@@ -278,6 +283,8 @@ public:
 	char*			GetKeepCard(void);
 	void			GetConfigurationName(CChars* pszDest);
 	void			GetPlatformName(CChars* pszDest);
+	const char*		GetPlatform(void) const;
+	const char*		GetMachineDefine(void) const;
 	bool			Is(const char* szConfiguration, const char* szPlatform);
 
 	static const char*	GetToolchainName(EBuildToolchain eToolchain);
