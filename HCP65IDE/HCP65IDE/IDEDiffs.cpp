@@ -185,7 +185,7 @@ bool CIDEDiffs::ShowCompareWithBranchDialog(void)
 
 	bResult = false;
 	szChosen.Init();
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Compare with Branch");
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Compare with Branch");
 	pcBox = &mpDialog->AddComboBox("Branch", aszItems, aszBranches.NumElements(), iSelected);
 	if (mpDialog->Show(IDE_DIFF_DIALOG_WIDTH) && (pcBox->GetSelectedText() != NULL))
 	{
@@ -220,7 +220,7 @@ bool CIDEDiffs::ShowCompareWithRevisionDialog(void)
 		return false;
 	}
 	szChosen.Init();
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Compare with Revision");
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Compare with Revision");
 	pcField = &mpDialog->AddTextField("Revision", "HEAD~1");
 	if (mpDialog->Show(IDE_DIFF_DIALOG_WIDTH))
 	{
@@ -262,7 +262,7 @@ bool CIDEDiffs::ShowCompareWithFileDialog(void)
 	}
 	bResult = false;
 	szChosen.Init();
-	OMallocHeld<CFileChooser>(mpFileChooser, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Compare with File", false, pTab->GetFileName(), asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
+	OTMallocHeld<CFileChooser>(mpFileChooser, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Compare with File", false, pTab->GetFileName(), asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
 	if (mpFileChooser->Show())
 	{
 		szChosen.Append(mpFileChooser->GetChosen());
@@ -301,7 +301,7 @@ Ptr<CIDEDiffTab> CIDEDiffs::CreateDiffTab(const char* szLeftFile, const char* sz
 	Ptr<CDiffView>	pView;
 	int				iSide;
 
-	pView = OMalloc<CDiffView>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(mpcContent->GetTheme()->GetColour(TC_Icon)), mpcContent->GetCodeFamily());
+	pView = OTMalloc<CDiffView>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(mpcContent->GetTheme()->GetColour(TC_Icon)), mpcContent->GetCodeFamily());
 	pView->SetAlignment(CSH_Stretch, CSV_Stretch);
 	for (iSide = 0; iSide < 2; iSide++)
 	{
@@ -309,7 +309,7 @@ Ptr<CIDEDiffTab> CIDEDiffs::CreateDiffTab(const char* szLeftFile, const char* sz
 		pView->GetEditor((ETextDiffSide)iSide)->GetTextArea()->SetColour(mpcContent->GetTheme()->GetColour(TC_Text));
 	}
 	pView->SetContextMenu(GetDiffMenu());
-	return OMalloc<CIDEDiffTab>(pView, szLeftFile, szLeftRevision, mpcContent->GetCodeModel()->FindProjectOfFile(szLeftFile), szRightFile, szRightRevision, mpcContent->GetCodeModel()->FindProjectOfFile(szRightFile));
+	return OTMalloc<CIDEDiffTab>(pView, szLeftFile, szLeftRevision, mpcContent->GetCodeModel()->FindProjectOfFile(szLeftFile), szRightFile, szRightRevision, mpcContent->GetCodeModel()->FindProjectOfFile(szRightFile));
 }
 
 
@@ -327,7 +327,7 @@ Ptr<CMenuContainer> CIDEDiffs::GetDiffMenu(void)
 	if (mpDiffMenu.IsNull())
 	{
 		pCommands = mpcContent->GetCommands();
-		OMallocHeld<CMenuContainer>(mpDiffMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
+		OTMallocHeld<CMenuContainer>(mpDiffMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 		mpDiffMenu->AddItem(pCommands->Find("Window.NextDifference"));
 		mpDiffMenu->AddItem(pCommands->Find("Window.PreviousDifference"));
 		mpDiffMenu->AddSeparator();
@@ -839,7 +839,7 @@ Ptr<CMenuContainer> CIDEDiffs::CreateGitMenu(void)
 	Ptr<CCommandSet>	pCommands;
 
 	pCommands = mpcContent->GetCommands();
-	OMallocHeld<CMenuContainer>(mpGitMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CMenuContainer>(mpGitMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpGitMenu->AddItem(pCommands->Find("Git.CompareWithHead"));
 	mpGitMenu->AddItem(pCommands->Find("Git.CompareWithBranch"));
 	mpGitMenu->AddItem(pCommands->Find("Git.CompareWithRevision"));

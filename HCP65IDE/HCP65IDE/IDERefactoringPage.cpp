@@ -46,11 +46,11 @@ void CIDERefactoringPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 
 	szNumber.Init();
 	szNumber.Append((uint32)pcContent->GetIncludes()->GetUnitsChecked());
-	OMallocHeld<CTextField>(mpUnits, pWindow, psLook->pcTheme, szNumber.Text());
+	OTMallocHeld<CTextField>(mpUnits, pWindow, psLook->pcTheme, szNumber.Text());
 	mpUnits->SetAlignment(CSH_Stretch, CSV_Center);
 	szNumber.Kill();
 
-	OMallocHeld<CForm>(mpBody, pWindow, psLook);
+	OTMallocHeld<CForm>(mpBody, pWindow, psLook);
 	mpBody->SetRowGap(SETTINGS_PAGE_ROW_GAP);
 	mpBody->AddRow(NULL, mpBody->CreateLabel("Optimise #includes checks a header's change in the units that #include it:", false));
 	mpBody->AddRow("Units checked, the nearest first (0: all):", mpUnits);

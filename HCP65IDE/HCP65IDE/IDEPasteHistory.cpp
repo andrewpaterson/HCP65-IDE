@@ -76,7 +76,7 @@ bool CIDEPasteHistory::ChooseContent(Ptr<CWindow> pOwner, Ptr<CClipboardHistory>
 
 	if (mpDialog.IsNull())
 	{
-		OMallocHeld<CPasteHistoryDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), mpcContent->GetCodeFamily());
+		OTMallocHeld<CPasteHistoryDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), mpcContent->GetCodeFamily());
 	}
 	bChosen = mpDialog->ChooseContent(pOwner, pHistory, pszDest);
 	return bChosen;

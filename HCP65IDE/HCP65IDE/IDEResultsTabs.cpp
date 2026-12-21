@@ -76,7 +76,7 @@ void CIDEResultsTabs::Init(CIDEContent* pcContent, CIDEResultsTabsOwner* pcOwner
 	mpcOwner = pcOwner;
 	maSearches.Init();
 	mszEmptyName.Init(szEmptyName);
-	OMallocHeld<CTabbedContainer>(mpTabs, pcContent->GetWindow(), pcContent->GetTheme());
+	OTMallocHeld<CTabbedContainer>(mpTabs, pcContent->GetWindow(), pcContent->GetTheme());
 	mpTabs->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpTabs->SetHideSingleTab(true);
 	mpTabs->GetSelectionEvent()->Add(this, &CIDEResultsTabs::TabSelected);

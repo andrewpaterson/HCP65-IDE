@@ -48,7 +48,7 @@ void CIDELinkInfo::Init(CIDEContent* pcContent)
 	msAsked.Init();
 	msAsked.uiPosition = MAX_SIZE;
 	mbLinkHeld = false;
-	OMallocHeld<CInfoPopup>(mpLinkPopup, pcContent->GetWindow(), pcContent->GetTheme(), pcContent->GetCodeFamily());
+	OTMallocHeld<CInfoPopup>(mpLinkPopup, pcContent->GetWindow(), pcContent->GetTheme(), pcContent->GetCodeFamily());
 	PostInit();
 }
 

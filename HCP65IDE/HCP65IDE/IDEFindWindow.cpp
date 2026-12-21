@@ -151,7 +151,7 @@ void CIDEFindWindow::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindWindow::CreatePane(SDockPlace* psPlace)
 {
-	OMallocHeld<CIDEResultsTabs>(mpTabs, mpcContent, this, "Find");
+	OTMallocHeld<CIDEResultsTabs>(mpTabs, mpcContent, this, "Find");
 	mpSearch = AsIDEFindSearch(mpTabs->AddSearch());
 	mpTool = mpcContent->GetDock()->AddPane(IDE_FIND_ID, "Find", NULL, mpTabs->GetComponent(), DPK_Tool, psPlace);
 }
@@ -170,7 +170,7 @@ Ptr<CIDEResultsSearch> CIDEFindWindow::CreateResultsSearch(void)
 	Ptr<CIDEResultsPane>	pPane;
 	Ptr<CCommand>			pCommand;
 
-	pPane = OMalloc<CIDEResultsPane>(mpcContent, this, "matches", true);
+	pPane = OTMalloc<CIDEResultsPane>(mpcContent, this, "matches", true);
 	pPane->AddToolbarSeparator();
 	pCommand = pPane->GetCommands()->Add("Find.ReplaceAll", "Replace All", "", mpcContent->GetToolIcon(ITI_ReplaceAll), this, &CIDEFindWindow::ReplaceAllClicked);
 	pCommand->SetEnabledCheck(this, &CIDEFindWindow::CanReplaceFound);
@@ -184,7 +184,7 @@ Ptr<CIDEResultsSearch> CIDEFindWindow::CreateResultsSearch(void)
 	pPane->AddToolbarSeparator();
 	pPane->AddViewCommands();
 	mpTabs->AddPinCommand(pPane);
-	return OMalloc<CIDEFindSearch>(pPane);
+	return OTMalloc<CIDEFindSearch>(pPane);
 }
 
 
@@ -912,7 +912,7 @@ size CIDEFindWindow::ReplaceAllFound(bool bAsk)
 	{
 		szQuestion.Init();
 		AppendReplaceQuestion(&szQuestion);
-		OMallocHeld<CMessageDialog>(mpReplaceDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Replace in Files", szQuestion.Text());
+		OTMallocHeld<CMessageDialog>(mpReplaceDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Replace in Files", szQuestion.Text());
 		szQuestion.Kill();
 		mpReplaceDialog->GetDialog()->SetOKCaption("Replace");
 		bReplace = mpReplaceDialog->Show();

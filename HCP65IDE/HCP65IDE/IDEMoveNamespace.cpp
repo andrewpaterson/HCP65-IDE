@@ -1824,9 +1824,9 @@ void CIDEMoveNamespace::ShowMove(void)
 	szTitle.Init("Move ");
 	GetIDEScopedName(sMove.szKey.Text(), &szTitle);
 	szTitle.Append(" to Namespace");
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle.Text());
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle.Text());
 	szTitle.Kill();
-	OMallocHeld<CCompletionField>(mpNamespaceField, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, sMove.szNamespace.Text());
+	OTMallocHeld<CCompletionField>(mpNamespaceField, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, sMove.szNamespace.Text());
 	mpNamespaceField->SetColumns(10);
 	mpNamespaceField->SetAlignment(CSH_Stretch, CSV_Center);
 	mpDialog->AddEditor("Namespace (empty for the global one):", mpNamespaceField);
@@ -1839,7 +1839,7 @@ void CIDEMoveNamespace::ShowMove(void)
 	{
 		//Its old namespace's functions that take it, which calls find through it: ticked to go with it (question 63).
 		mpDialog->AddDivider("Functions that take it");
-		pTakers = OMalloc<CTable>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme);
+		pTakers = OTMalloc<CTable>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme);
 		pTakers->AddColumn("Move", TCK_Tick, 0);
 		pTakers->AddColumn("Function", TCK_Text, 1);
 		pTakers->SetColumnEditable(IDE_NAMESPACE_COLUMN_NAME, false);

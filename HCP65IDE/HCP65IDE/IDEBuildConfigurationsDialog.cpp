@@ -113,7 +113,7 @@ void CIDEBuildConfigurationsDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLoo
 
 	szTitle.Init("Build Configurations: ");
 	szTitle.Append(pcSolution->GetName());
-	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, szTitle.Text());
+	OTMallocHeld<CDialog>(mpDialog, pOwner, psLook, szTitle.Text());
 	szTitle.Kill();
 	mpDialog->SetResizable(IDE_BUILD_DIALOG_WIDTH / 2, IDE_BUILD_DIALOG_HEIGHT / 2);
 	//The body is made first: it makes the component that has the keys when the dialog opens.
@@ -302,30 +302,30 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 	psLook = mpDialog->GetLook();
 
 	sInsets.Init(0, 0);
-	OMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
-	mpList->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
+	OTMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
+	mpList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
-	OMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
+	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
 	mpScrollPane->SetContent(mpList);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpScrollPane->SetDesiredSize(IDE_BUILD_DIALOG_LIST_WIDTH, -1);
 
-	OMallocHeld<CButton>(mpAdd, pWindow, psLook->pcTheme, "Add");
+	OTMallocHeld<CButton>(mpAdd, pWindow, psLook->pcTheme, "Add");
 	mpAdd->SetAlignment(CSH_Left, CSV_Center);
-	OMallocHeld<CButton>(mpRemove, pWindow, psLook->pcTheme, "Remove");
+	OTMallocHeld<CButton>(mpRemove, pWindow, psLook->pcTheme, "Remove");
 	mpRemove->SetAlignment(CSH_Left, CSV_Center);
-	OMallocHeld<CButton>(mpCleanUp, pWindow, psLook->pcTheme, IDE_BUILD_DIALOG_CLEAN_UP);
+	OTMallocHeld<CButton>(mpCleanUp, pWindow, psLook->pcTheme, IDE_BUILD_DIALOG_CLEAN_UP);
 	mpCleanUp->SetAlignment(CSH_Left, CSV_Center);
-	pButtons = OMalloc<CGridContainer>(pWindow);
+	pButtons = OTMalloc<CGridContainer>(pWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Top);
 	pButtons->AddComponent(mpAdd, 0, 0);
 	pButtons->AddGap(1, 0, IDE_BUILD_DIALOG_GAP / 2, 1);
 	pButtons->AddComponent(mpRemove, 2, 0);
 	pButtons->AddGap(3, 0, IDE_BUILD_DIALOG_GAP / 2, 1);
 	pButtons->AddComponent(mpCleanUp, 4, 0);
-	pButtons->AddComponent(OMalloc<CFillContainer>(pWindow), 5, 0, 1, 1, 1, 0);  //Keeps the buttons on the left.
+	pButtons->AddComponent(OTMalloc<CFillContainer>(pWindow), 5, 0, 1, 1, 1, 0);  //Keeps the buttons on the left.
 
-	pLeft = OMalloc<CGridContainer>(pWindow);
+	pLeft = OTMalloc<CGridContainer>(pWindow);
 	pLeft->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pLeft->AddComponent(mpScrollPane, 0, 0, 1, 1, 1, 1);
 	pLeft->AddGap(0, 1, 1, IDE_BUILD_DIALOG_GAP / 2);
@@ -333,12 +333,12 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 
 	mpName = mpDialog->CreateField();
 	mpToolchain = mpDialog->GetForm()->CreateLabel("", false);
-	OMallocHeld<CComboBox>(mpProject, pWindow, psLook->pcTheme);
+	OTMallocHeld<CComboBox>(mpProject, pWindow, psLook->pcTheme);
 	mpProject->SetAlignment(CSH_Stretch, CSV_Center);
 	mpNote = mpDialog->GetForm()->CreateLabel("", true);
 	mpError = mpDialog->GetForm()->CreateLabel("", false);
 
-	pHead = OMalloc<CForm>(pWindow, psLook);
+	pHead = OTMalloc<CForm>(pWindow, psLook);
 	pHead->AddRow("Name", mpName);
 	pHead->AddRow("Toolchain", mpToolchain);
 	pHead->AddRow("Project", mpProject);
@@ -348,7 +348,7 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 	//with none.
 	for (iKind = 0; iKind <= BOK_NumKinds; iKind++)
 	{
-		pForm = OMalloc<CGridContainer>(pWindow);
+		pForm = OTMalloc<CGridContainer>(pWindow);
 		pForm->SetAlignment(CSH_Stretch, CSV_Top);
 		maForms.Add(pForm);
 		if (iKind < BOK_NumKinds)
@@ -368,12 +368,12 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 			pForm->SetDesiredSize(-1, pForm->GetRequiredSize().y);
 		}
 	}
-	OMallocHeld<CScrollPane>(mpFormPane, pWindow, psLook->pcTheme);
+	OTMallocHeld<CScrollPane>(mpFormPane, pWindow, psLook->pcTheme);
 	mpFormPane->SetContent(maForms.Get(BOK_NumKinds));
 	mpFormPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpFormPane->SetBesideBar(true);  //Nothing under the vertical bar: it would hide the drop-downs' arrows.
 
-	pRight = OMalloc<CGridContainer>(pWindow);
+	pRight = OTMalloc<CGridContainer>(pWindow);
 	pRight->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pRight->AddComponent(pHead, 0, 0, 1, 1, 1, 0);
 	pRight->AddGap(0, 1, 1, IDE_BUILD_DIALOG_GAP);
@@ -382,7 +382,7 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 	pRight->AddComponent(mpNote, 0, 4, 1, 1, 1, 0);
 	pRight->AddComponent(mpError, 0, 5, 1, 1, 1, 0);
 
-	pBody = OMalloc<CGridContainer>(pWindow);
+	pBody = OTMalloc<CGridContainer>(pWindow);
 	pBody->AddComponent(pLeft, 0, 0, 1, 1, 0, 1);
 	pBody->AddGap(1, 0, IDE_BUILD_DIALOG_GAP, 1);
 	pBody->AddComponent(pRight, 2, 0, 1, 1, 1, 1);
@@ -435,7 +435,7 @@ void CIDEBuildConfigurationsDialog::AddOptionRows(Ptr<CGridContainer> pPage, int
 		maiEditors.Add(-1);
 		maiTotals.Add(-1);
 		maiOptionSections.Add(-1);
-		pPlace = OMalloc<CComboBox>(pWindow, psLook->pcTheme);
+		pPlace = OTMalloc<CComboBox>(pWindow, psLook->pcTheme);
 		pPlace->SetAlignment(CSH_Stretch, CSV_Center);
 		pPlace->SetDesiredSize(IDE_BUILD_DIALOG_PLACE_WIDTH, -1);
 		maPlaces.Add(pPlace);
@@ -454,12 +454,12 @@ void CIDEBuildConfigurationsDialog::AddOptionRows(Ptr<CGridContainer> pPage, int
 			szSection = psOption->szSection;
 			if (szSection != NULL)
 			{
-				pButton = OMalloc<CButton>(pWindow, psLook->pcTheme, szSection);
+				pButton = OTMalloc<CButton>(pWindow, psLook->pcTheme, szSection);
 				pButton->SetAlignment(CSH_Left, CSV_Center);
 				AddPageRow(pPage, piPageRow, pButton, psLook->pcTheme->GetMetric(TM_DialogRowGap));
 				maSectionButtons.Add(pButton);
 			}
-			pSection = OMalloc<CForm>(pWindow, psLook);
+			pSection = OTMalloc<CForm>(pWindow, psLook);
 			pSection->SetLabelWidth(IDE_BUILD_DIALOG_LABEL_WIDTH);
 			if (szSection != NULL)
 			{
@@ -511,7 +511,7 @@ void CIDEBuildConfigurationsDialog::AddOptionRow(Ptr<CForm> pForm, size uiOption
 	psOption = GetBuildOption(uiOption);
 	if (psOption->bBoolean)
 	{
-		pCheck = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, psOption->szLabel);
+		pCheck = OTMalloc<CCheckBox>(pWindow, psLook->pcTheme, psOption->szLabel);
 		pCheck->SetAlignment(CSH_Left, CSV_Center);
 		maiEditors.SetValue(uiOption, (int)maChecks.NumElements());
 		maChecks.Add(pCheck);
@@ -520,7 +520,7 @@ void CIDEBuildConfigurationsDialog::AddOptionRow(Ptr<CForm> pForm, size uiOption
 	}
 	else if (psOption->szChoices != NULL)
 	{
-		pChoice = OMalloc<CComboBox>(pWindow, psLook->pcTheme);
+		pChoice = OTMalloc<CComboBox>(pWindow, psLook->pcTheme);
 		pChoice->SetAlignment(CSH_Stretch, CSV_Center);
 		maiEditors.SetValue(uiOption, (int)maChoices.NumElements());
 		maChoices.Add(pChoice);
@@ -665,7 +665,7 @@ void CIDEBuildConfigurationsDialog::ShowList(void)
 	mpList->RemoveAllComponents();
 	for (i = 0; i < masEntries.NumElements(); i++)
 	{
-		pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), masEntries.Get(i)->mszName.Text());
+		pLabel = OTMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), masEntries.Get(i)->mszName.Text());
 		pLabel->SetAlignment(CSH_Left, CSV_Center);
 		mpList->AddItem(pLabel);
 	}

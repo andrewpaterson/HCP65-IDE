@@ -188,13 +188,13 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 	int						iWidth;
 	int						iHeight;
 
-	pTick = OMalloc<CIDEWindowTick>();
+	pTick = OTMalloc<CIDEWindowTick>();
 	if (getenv("HCP65_IDE_SNAPSHOT") != NULL)
 	{
 		pTick->SetSnapshot(getenv("HCP65_IDE_SNAPSHOT"), (getenv("HCP65_IDE_SNAPSHOT_TICKS") != NULL) ? atoi(getenv("HCP65_IDE_SNAPSHOT_TICKS")) : 30);
 	}
-	pBackground = OMalloc<CClearCanvasDraw>(0);  //Coloured once the content has made the theme.
-	OMallocHeld<CWindow>(mpWindow, "HCP65 IDE", pcNativeFactory, pTick, pBackground, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
+	pBackground = OTMalloc<CClearCanvasDraw>(0);  //Coloured once the content has made the theme.
+	OTMallocHeld<CWindow>(mpWindow, "HCP65 IDE", pcNativeFactory, pTick, pBackground, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
 
 	//Only what changed is drawn.  HCP65_IDE_VERIFY_REDRAW checks every partial paint against drawing all of the window
 	//and logs where they differ, for finding a component that changes without being invalidated.
@@ -220,7 +220,7 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 		mpWindow->GetClipboard()->SetDetached(true);
 	}
 
-	OMallocHeld<CIDEContent>(mpContent);
+	OTMallocHeld<CIDEContent>(mpContent);
 	//A scripted run doesn't save the window layout (or the open solution) for the next time, unless HCP65_IDE_SAVE_LAYOUT
 	//says to: a check that saves it is checking that.
 	mpContent->SetKeepSettings(!IsIDEScriptedRun() || (getenv("HCP65_IDE_SAVE_LAYOUT") != NULL));
@@ -257,7 +257,7 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 		mpWindow->SetWindowSize(iWidth, iHeight);
 		mpContent->GetScript()->RunStartup(paszSolutions);
 
-		OMallocHeld<CInput>(mpInput, (CNativeInput*)NULL);
+		OTMallocHeld<CInput>(mpInput, (CNativeInput*)NULL);
 		mbValid = mpInput->Read((char*)szInputDirectory);
 		//A scripted run has the platform's keyboard and mouse but takes no input from them: what is typed while its window
 		//has the focus would go into the files it edits, and a check saves them.
@@ -269,7 +269,7 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 		{
 			mpInput->AddNativeInput(pcNativeInput);
 		}
-		OMallocHeld<CWindowInputSource>(mpInputSource, mpInput);
+		OTMallocHeld<CWindowInputSource>(mpInputSource, mpInput);
 		mcComponentInput.Init(&mpInputSource, &mpWindow);
 		mbInputs = true;
 		mcComponentInput.AddKeyboards();

@@ -77,7 +77,7 @@ void CIDERunConfigurationsDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook,
 		}
 	}
 
-	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Run Configurations");
+	OTMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Run Configurations");
 	mpDialog->SetResizable(IDE_RUN_DIALOG_WIDTH / 2, IDE_RUN_DIALOG_HEIGHT / 2);
 	//The body is made first: it makes the component that has the keys when the dialog opens.
 	pBody = CreateBody();
@@ -216,33 +216,33 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 	psLook = mpDialog->GetLook();
 
 	sInsets.Init(0, 0);
-	OMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
-	mpList->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
+	OTMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
+	mpList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
-	OMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
+	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
 	mpScrollPane->SetContent(mpList);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpScrollPane->SetDesiredSize(IDE_RUN_DIALOG_LIST_WIDTH, -1);
 
-	OMallocHeld<CButton>(mpAdd, pWindow, psLook->pcTheme, "Add");
+	OTMallocHeld<CButton>(mpAdd, pWindow, psLook->pcTheme, "Add");
 	mpAdd->SetAlignment(CSH_Left, CSV_Center);
-	OMallocHeld<CButton>(mpRemove, pWindow, psLook->pcTheme, "Remove");
+	OTMallocHeld<CButton>(mpRemove, pWindow, psLook->pcTheme, "Remove");
 	mpRemove->SetAlignment(CSH_Left, CSV_Center);
-	pButtons = OMalloc<CGridContainer>(pWindow);
+	pButtons = OTMalloc<CGridContainer>(pWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Top);
 	pButtons->AddComponent(mpAdd, 0, 0);
 	pButtons->AddGap(1, 0, IDE_RUN_DIALOG_GAP / 2, 1);
 	pButtons->AddComponent(mpRemove, 2, 0);
-	pButtons->AddComponent(OMalloc<CFillContainer>(pWindow), 3, 0, 1, 1, 1, 0);  //Keeps the buttons on the left.
+	pButtons->AddComponent(OTMalloc<CFillContainer>(pWindow), 3, 0, 1, 1, 1, 0);  //Keeps the buttons on the left.
 
-	pLeft = OMalloc<CGridContainer>(pWindow);
+	pLeft = OTMalloc<CGridContainer>(pWindow);
 	pLeft->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pLeft->AddComponent(mpScrollPane, 0, 0, 1, 1, 1, 1);
 	pLeft->AddGap(0, 1, 1, IDE_RUN_DIALOG_GAP / 2);
 	pLeft->AddComponent(pButtons, 0, 2, 1, 1, 1, 0);
 
 	mpName = mpDialog->CreateField();
-	OMallocHeld<CComboBox>(mpBuildConfiguration, pWindow, psLook->pcTheme);
+	OTMallocHeld<CComboBox>(mpBuildConfiguration, pWindow, psLook->pcTheme);
 	mpBuildConfiguration->SetAlignment(CSH_Stretch, CSV_Center);
 	mpBuildConfiguration->AddItems(&maszBuildConfigurations);
 	mpTool = mpDialog->CreateField();
@@ -251,29 +251,29 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 
 	//The file loaded first and its address, on one row.
 	mpLoadFile = mpDialog->CreateField();
-	OMallocHeld<CTextField>(mpLoadAddress, pWindow, psLook->pcTheme, "");
+	OTMallocHeld<CTextField>(mpLoadAddress, pWindow, psLook->pcTheme, "");
 	mpLoadAddress->SetColumns(8);
 	mpLoadAddress->SetAlignment(CSH_Left, CSV_Center);
 	pAt = mpDialog->GetForm()->CreateLabel(" At ", false);
-	pLoad = OMalloc<CGridContainer>(pWindow);
+	pLoad = OTMalloc<CGridContainer>(pWindow);
 	pLoad->SetAlignment(CSH_Stretch, CSV_Center);
 	pLoad->AddComponent(mpLoadFile, 0, 0, 1, 1, 1, 0);
 	pLoad->AddComponent(pAt, 1, 0);
 	pLoad->AddComponent(mpLoadAddress, 2, 0);
 
 	//The card by name, and under it what its file says.
-	OMallocHeld<CComboBox>(mpCard, pWindow, psLook->pcTheme);
+	OTMallocHeld<CComboBox>(mpCard, pWindow, psLook->pcTheme);
 	mpCard->SetAlignment(CSH_Stretch, CSV_Center);
 	mpCard->AddItem(IDE_RUN_DIALOG_NO_CARD);
-	OMallocHeld<CGridContainer>(mpCardPrograms, pWindow);
+	OTMallocHeld<CGridContainer>(mpCardPrograms, pWindow);
 	mpCardPrograms->SetAlignment(CSH_Stretch, CSV_Top);
-	OMallocHeld<CComboBox>(mpStored, pWindow, psLook->pcTheme);
+	OTMallocHeld<CComboBox>(mpStored, pWindow, psLook->pcTheme);
 	mpStored->SetAlignment(CSH_Stretch, CSV_Center);
 	mpStored->AddItem(IDE_RUN_DIALOG_PRIVATE);
 
 	mpError = mpDialog->GetForm()->CreateLabel("", false);
 
-	pForm = OMalloc<CForm>(pWindow, psLook);
+	pForm = OTMalloc<CForm>(pWindow, psLook);
 	pForm->AddRow("Name", mpName);
 	pForm->AddRow("Build configuration", mpBuildConfiguration);
 	pForm->AddRow("Tool", mpTool);
@@ -286,12 +286,12 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 	pForm->AddRow(NULL, mpError);
 
 	//What is left over goes under the rows, which keeps them at the top.
-	pRight = OMalloc<CGridContainer>(pWindow);
+	pRight = OTMalloc<CGridContainer>(pWindow);
 	pRight->AddComponent(pForm, 0, 0, 1, 1, 1, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
+	pGap = OTMalloc<CFillContainer>(pWindow);
 	pRight->AddComponent(pGap, 0, 1, 1, 1, 1, 1);
 
-	pBody = OMalloc<CGridContainer>(pWindow);
+	pBody = OTMalloc<CGridContainer>(pWindow);
 	pBody->AddComponent(pLeft, 0, 0, 1, 1, 0, 1);
 	pBody->AddGap(1, 0, IDE_RUN_DIALOG_GAP, 1);
 	pBody->AddComponent(pRight, 2, 0, 1, 1, 1, 1);
@@ -313,7 +313,7 @@ void CIDERunConfigurationsDialog::ShowList(void)
 	mpList->RemoveAllComponents();
 	for (i = 0; i < masEdited.NumElements(); i++)
 	{
-		pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), masEdited.Get(i)->GetName());
+		pLabel = OTMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), masEdited.Get(i)->GetName());
 		pLabel->SetAlignment(CSH_Left, CSV_Center);
 		mpList->AddItem(pLabel);
 	}

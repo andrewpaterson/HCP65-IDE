@@ -889,7 +889,7 @@ void CIDEExternalChanges::AskAboutConflict(const char* szFileName)
 
 		szMessage.Init(FindPathFileName(pTab->GetFileName()));
 		szMessage.Append(" has changed on disk, and its tab has changes that aren't saved.");
-		OMallocHeld<CMessageDialog>(mpConflictDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "File Changed on Disk", szMessage.Text());
+		OTMallocHeld<CMessageDialog>(mpConflictDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "File Changed on Disk", szMessage.Text());
 		szMessage.Kill();
 		mpConflictDialog->GetDialog()->SetOKCaption("Load Disk Changes");
 		mpConflictDialog->GetDialog()->AddExtraButton("Keep My Changes");

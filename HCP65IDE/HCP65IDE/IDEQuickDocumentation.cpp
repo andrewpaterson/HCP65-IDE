@@ -60,10 +60,10 @@ void CIDEQuickDocumentation::Init(CIDEContent* pcContent)
 	msRestPointer.Init(0, 0);
 	miRestTime = 0;
 	mbRestDone = false;
-	OMallocHeld<CInfoPopup>(mpDocumentation, pcContent->GetWindow(), pcContent->GetTheme(), pcContent->GetCodeFamily());
+	OTMallocHeld<CInfoPopup>(mpDocumentation, pcContent->GetWindow(), pcContent->GetTheme(), pcContent->GetCodeFamily());
 	mpDocumentation->SetTakesPointer(true);
 	mpDocumentation->GetPressEvent()->Add(this, &CIDEQuickDocumentation::DocumentationPressed);
-	OMallocHeld<CInfoPopup>(mpTip, pcContent->GetWindow(), pcContent->GetTheme(), pcContent->GetCodeFamily());
+	OTMallocHeld<CInfoPopup>(mpTip, pcContent->GetWindow(), pcContent->GetTheme(), pcContent->GetCodeFamily());
 	PostInit();
 }
 

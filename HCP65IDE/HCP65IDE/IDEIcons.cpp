@@ -701,7 +701,7 @@ Ptr<CImage> CIDEIcons::BeginIcon(void)
 {
 	Ptr<CImage>		pImage;
 
-	pImage = OMalloc<CImage>(16, 16, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OTMalloc<CImage>(16, 16, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	pImage->Black();
 	return pImage;
 }
@@ -715,7 +715,7 @@ Ptr<CImage> CIDEIcons::BeginIcon(void)
 Ptr<CImageCel> CIDEIcons::FinishIcon(Ptr<CImage> pImage, CColourFormatHelper* pcFormat)
 {
 	pImage = CImageColourConverter::ConvertColour(LT_Transient, pImage, pcFormat->meOrder);
-	return OMalloc<CImageCel>(pImage);
+	return OTMalloc<CImageCel>(pImage);
 }
 
 

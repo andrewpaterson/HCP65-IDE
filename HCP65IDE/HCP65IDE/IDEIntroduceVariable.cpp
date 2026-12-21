@@ -2576,7 +2576,7 @@ bool CIDEIntroduceVariable::ShowIntroduce(int iKind)
 		{
 			if (mpChooser.IsNull())
 			{
-				OMallocHeld<CMenuContainer>(mpChooser, mpcContent->GetWindow(), mpcContent->GetTheme());
+				OTMallocHeld<CMenuContainer>(mpChooser, mpcContent->GetWindow(), mpcContent->GetTheme());
 				mpChooser->GetItemClickEvent()->Add(this, &CIDEIntroduceVariable::ChooserClicked);
 			}
 			mpChooser->RemoveAllItems();
@@ -2613,7 +2613,7 @@ bool CIDEIntroduceVariable::ShowIntroduce(int iKind)
 		return false;
 	}
 
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), (miKind == IDE_INTRODUCE_FIELD) ? "Introduce Field" :
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), (miKind == IDE_INTRODUCE_FIELD) ? "Introduce Field" :
 						((miKind == IDE_INTRODUCE_CONSTANT) ? "Introduce Constant" : ((miKind == IDE_INTRODUCE_PARAMETER) ? "Introduce Parameter" : "Introduce Variable")));
 	szText.Init();
 	AppendSuggestedName(&msShown, miKind, &szText);

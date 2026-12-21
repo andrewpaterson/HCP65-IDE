@@ -767,14 +767,14 @@ void CIDEAskClaude::ShowRequest(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEAskClaude::CreatePane(SDockPlace* psPlace)
 {
-	OMallocHeld<CIDEClaudePane>(mpClaudePane, mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(mpcContent->GetTheme()->GetColour(TC_Icon)), mpcContent->GetCodeFamily());
+	OTMallocHeld<CIDEClaudePane>(mpClaudePane, mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(mpcContent->GetTheme()->GetColour(TC_Icon)), mpcContent->GetCodeFamily());
 	mpClaudePane->GetSendButton()->GetClickEvent()->Add(this, &CIDEAskClaude::ClaudeSendClicked);
 	mpClaudePane->GetStopButton()->GetClickEvent()->Add(this, &CIDEAskClaude::ClaudeStopClicked);
 	mpClaudePane->GetNewButton()->GetClickEvent()->Add(this, &CIDEAskClaude::ClaudeNewClicked);
 	//Enter sends the request as Send does, and Shift+Enter starts a line in it, as IntelliJ IDEA's chat.
 	mpClaudePane->GetRequestArea()->SetEnterEvent(true);
 	mpClaudePane->GetRequestArea()->GetEnterEvent()->Add(this, &CIDEAskClaude::ClaudeSendClicked);
-	OMallocHeld<CIDEOutputMenu>(mpClaudeMenu, mpcContent, mpClaudePane->GetConversationArea());
+	OTMallocHeld<CIDEOutputMenu>(mpClaudeMenu, mpcContent, mpClaudePane->GetConversationArea());
 	mpClaudeMenu->AddSeparator();
 	mpClaudeMenu->AddOwnCommand("Claude.Stop", "Stop", "", this, &CIDEAskClaude::ClaudeStopClicked)->SetEnabledCheck(this, &CIDEAskClaude::IsClaudeRunning);
 	mpClaudeMenu->AddOwnCommand("Claude.NewConversation", "New Conversation", "", this, &CIDEAskClaude::ClaudeNewClicked);

@@ -215,7 +215,7 @@ void CIDECloseGuard::AskToSave(void)
 		return;
 	}
 
-	OMallocHeld<CMessageDialog>(mpSaveDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Save Changes", "Save changes to the following files?");
+	OTMallocHeld<CMessageDialog>(mpSaveDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Save Changes", "Save changes to the following files?");
 	for (i = 0; i < maszSaveFiles.NumElements(); i++)
 	{
 		szName.Init();

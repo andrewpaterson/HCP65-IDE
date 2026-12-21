@@ -2542,7 +2542,7 @@ bool CIDEConvertMacro::ShowConvert(void)
 
 	szMessage.Init("Convert Macro ");
 	szMessage.Append(sMacro.szName);
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
 	szMessage.Clear();
 	if (sMacro.bPossible)
 	{
@@ -2624,7 +2624,7 @@ bool CIDEConvertMacro::ShowInline(bool* pbMacro)
 	}
 	szMessage.Init("Inline Macro ");
 	szMessage.Append(sMacro.szName);
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
 	szMessage.Kill();
 	aszModes[IDE_MACRO_INLINE_ALL] = "All uses, and take the #define out";
 	aszModes[IDE_MACRO_INLINE_THIS] = "This use only";

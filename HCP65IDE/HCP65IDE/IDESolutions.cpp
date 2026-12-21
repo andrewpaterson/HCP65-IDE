@@ -129,7 +129,7 @@ bool CIDESolutions::ShowOpenSolutionDialog(void)
 	bool	bResult;
 
 	bResult = false;
-	OMallocHeld<CFileChooser>(mpFileChooser, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Open Project/Solution", false, GetStartupFile(), asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
+	OTMallocHeld<CFileChooser>(mpFileChooser, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Open Project/Solution", false, GetStartupFile(), asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
 	if (mpFileChooser->Show())
 	{
 		szChosen.Init(mpFileChooser->GetChosen());
@@ -163,7 +163,7 @@ bool CIDESolutions::ShowAddSolutionDialog(void)
 	bool	bResult;
 
 	bResult = false;
-	OMallocHeld<CFileChooser>(mpFileChooser, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Add Solution", false, GetStartupFile(), asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
+	OTMallocHeld<CFileChooser>(mpFileChooser, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Add Solution", false, GetStartupFile(), asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
 	if (mpFileChooser->Show())
 	{
 		szChosen.Init(mpFileChooser->GetChosen());
@@ -618,7 +618,7 @@ bool CIDESolutions::ShowProjectProperties(void)
 
 	szText.Init(pcProject->GetName());
 	szText.Append(" Properties");
-	pDialog = OMallocHeldByRoot<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), szText.Text());
+	pDialog = OTMallocHeldByRoot<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), szText.Text());
 	pLicence = pDialog->AddComboBox("Licence of its new files:", aszLicences, 3, iSelected);
 	pDocsSite = pDialog->AddTextField("Its pages' website (mkdocs.yml):", szDocsSite.Text());
 	bResult = pDialog->Show(420);
@@ -1030,7 +1030,7 @@ void CIDESolutions::OpenQueuedSolution(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDESolutions::CreateExplorerPane(SDockPlace* psPlace)
 {
-	OMallocHeld<CSolutionExplorer>(mpExplorer, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CSolutionExplorer>(mpExplorer, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpExplorer->SetBoldColours(mpcContent->GetBoldColours());
 	mpExplorer->GetTree()->GetActivationEvent()->Add(this, &CIDESolutions::ExplorerActivated);
 	mpExplorer->GetTree()->SetContextMenu(CreateExplorerMenu());
@@ -1047,7 +1047,7 @@ void CIDESolutions::CreateExplorerPane(SDockPlace* psPlace)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMenuContainer> CIDESolutions::CreateExplorerMenu(void)
 {
-	OMallocHeld<CMenuContainer>(mpExplorerMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CMenuContainer>(mpExplorerMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.SetStartupSolution"));
 	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.SetStartupProject"));
 	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.RemoveSolution"));
@@ -1314,7 +1314,7 @@ void CIDESolutions::AddFileItems(Ptr<CMenuContainer> pFile)
 	pFile->AddItem(pCommands->Find("File.OpenSolution"));
 	pFile->AddItem(pCommands->Find("File.AddSolution"));
 	pFile->AddItem(pCommands->Find("File.CloseSolution"));
-	OMallocHeld<CMenuContainer>(mpRecentMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CMenuContainer>(mpRecentMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 	pFile->AddItem("Recent Solutions", NULL, mpRecentMenu);
 	pFile->AddItem(pCommands->Find("File.ClearRecentSolutions"));
 	ShowRecentMenu();

@@ -47,8 +47,8 @@ void CIDEBreadcrumbs::Init(CIDEContent* pcContent, CIDEEditorTab* pcTab)
 	miShownEntry = -1;
 
 	//The strip is as high as a crumb whether or not it has any, so the code doesn't move as the caret does.
-	pMeasure = OMalloc<CButton>(pcContent->GetWindow(), pcContent->GetTheme(), BL_Flat, Ptr<CImageCel>(), "Crumb");
-	OMallocHeld<CGridContainer>(mpRow, pcContent->GetWindow());
+	pMeasure = OTMalloc<CButton>(pcContent->GetWindow(), pcContent->GetTheme(), BL_Flat, Ptr<CImageCel>(), "Crumb");
+	OTMallocHeld<CGridContainer>(mpRow, pcContent->GetWindow());
 	mpRow->SetAlignment(CSH_Stretch, CSV_Center);
 	mpRow->SetDesiredSize(-1, pMeasure->GetDesiredSize().y);
 	PostInit();
@@ -148,12 +148,12 @@ void CIDEBreadcrumbs::Update(void)
 		psEntry = pcOutline->Get((size)aiChain.GetValue(i));
 		if (i > 0)
 		{
-			pBetween = OMalloc<CLabel>(mpcContent->GetWindow(), mpcContent->GetDimFont(), ">");
+			pBetween = OTMalloc<CLabel>(mpcContent->GetWindow(), mpcContent->GetDimFont(), ">");
 			pBetween->SetAlignment(CSH_Left, CSV_Center);
 			mpRow->AddComponent(pBetween, iGridColumn, 0);
 			iGridColumn++;
 		}
-		pButton = OMalloc<CButton>(mpcContent->GetWindow(), mpcContent->GetTheme(), BL_Flat, Ptr<CImageCel>(), psEntry->szName.Text());
+		pButton = OTMalloc<CButton>(mpcContent->GetWindow(), mpcContent->GetTheme(), BL_Flat, Ptr<CImageCel>(), psEntry->szName.Text());
 		pButton->SetAlignment(CSH_Left, CSV_Center);
 		pButton->GetClickEvent()->Add(this, &CIDEBreadcrumbs::CrumbClicked);
 		mpRow->AddComponent(pButton, iGridColumn, 0);
@@ -164,7 +164,7 @@ void CIDEBreadcrumbs::Update(void)
 	aiChain.Kill();
 
 	//What is left of the strip, so the crumbs stay at its left.
-	pFiller = OMalloc<CFillContainer>(mpcContent->GetWindow());
+	pFiller = OTMalloc<CFillContainer>(mpcContent->GetWindow());
 	mpRow->AddComponent(pFiller, iGridColumn, 0, 1, 1, 1, 0);
 }
 
@@ -270,28 +270,28 @@ void CIDEStickyLines::Init(CIDEContent* pcContent, CIDEEditorTab* pcTab)
 	mbShown = false;
 
 	//The lines, in the code's font over the editor's colour, with a line under them to part them from the code.
-	OMallocHeld<CTextArea>(mpText, pcContent->GetWindow(), pcContent->GetTheme(), pcContent->GetCodeFamily(), "");
+	OTMallocHeld<CTextArea>(mpText, pcContent->GetWindow(), pcContent->GetTheme(), pcContent->GetCodeFamily(), "");
 	mpText->SetEditable(false);
 	mpText->SetSelectable(false);
 	mpText->SetTiledText(true);
 	mpText->SetColour(pcContent->GetTheme()->GetColour(TC_Text));
 	mpText->SetAlignment(CSH_Stretch, CSV_Top);
-	OMallocHeld<CFillContainer>(mpGap, pcContent->GetWindow());
+	OTMallocHeld<CFillContainer>(mpGap, pcContent->GetWindow());
 	mpGap->SetDesiredSize(0, 1);
-	pLine = OMalloc<CCanvas>(pcContent->GetWindow(), OMalloc<CClearCanvasDraw>(pcContent->GetTheme()->GetColour(TC_Separator)));
+	pLine = OTMalloc<CCanvas>(pcContent->GetWindow(), OTMalloc<CClearCanvasDraw>(pcContent->GetTheme()->GetColour(TC_Separator)));
 	pLine->SetDesiredSize(-1, 1);
 	pLine->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	OMallocHeld<CGridContainer>(mpRows, pcContent->GetWindow());
+	OTMallocHeld<CGridContainer>(mpRows, pcContent->GetWindow());
 	mpRows->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpRows->AddComponent(mpGap, 0, 0);
 	mpRows->AddComponent(mpText, 1, 0, 1, 1, 1, 1);
 	mpRows->AddComponent(pLine, 0, 1, 2, 1, 1, 0);
 	mpRows->AddInputAction(CIC_ActivateComponent, this, &CIDEStickyLines::Pressed);
 
-	pBackground = OMalloc<CCanvas>(pcContent->GetWindow(), OMalloc<CClearCanvasDraw>(pcContent->GetTheme()->GetColour(TC_Editor)));
+	pBackground = OTMalloc<CCanvas>(pcContent->GetWindow(), OTMalloc<CClearCanvasDraw>(pcContent->GetTheme()->GetColour(TC_Editor)));
 	pBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
-	OMallocHeld<CFillContainer>(mpPanel, pcContent->GetWindow());
+	OTMallocHeld<CFillContainer>(mpPanel, pcContent->GetWindow());
 	mpPanel->SetAlignment(CSH_Stretch, CSV_Top);
 	mpPanel->AddComponent(pBackground);
 	mpPanel->AddComponent(mpRows);

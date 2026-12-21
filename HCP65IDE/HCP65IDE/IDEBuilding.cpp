@@ -509,7 +509,7 @@ void CIDEBuilding::WaitForAnalysisOnUIThread(void)
 	{
 		return;
 	}
-	OMallocHeld<CProgressDialog>(mpAnalysisWait, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Analyse Solution", "Waiting for Analyse Solution to finish: the index can't change while it runs.");
+	OTMallocHeld<CProgressDialog>(mpAnalysisWait, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Analyse Solution", "Waiting for Analyse Solution to finish: the index can't change while it runs.");
 	mpAnalysisWait->SetTicker(this, &CIDEBuilding::AnalysisWaitTick);
 	AnalysisWaitTick();
 	bFinished = mpAnalysisWait->Show();
@@ -655,7 +655,7 @@ void CIDEBuilding::AskToStopDebugging(void)
 {
 	bool	bStop;
 
-	OMallocHeld<CMessageDialog>(mpStopDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Build", "Do you want to stop debugging?");
+	OTMallocHeld<CMessageDialog>(mpStopDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Build", "Do you want to stop debugging?");
 	mpStopDialog->GetDialog()->SetOKCaption("Stop Debugging");
 	bStop = mpStopDialog->Show();
 	mpStopDialog = NULL;
@@ -978,10 +978,10 @@ Ptr<CDockPane> CIDEBuilding::GetBuildTool(void) const { return mpBuildTool; }
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::CreatePane(SDockPlace* psPlace)
 {
-	OMallocHeld<CIDEBuildPane>(mpBuildPane, mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetCodeFamily(), mpcContent->GetTheme()->GetColour(TC_Text));
+	OTMallocHeld<CIDEBuildPane>(mpBuildPane, mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetCodeFamily(), mpcContent->GetTheme()->GetColour(TC_Text));
 	mpBuildPane->SetMessageColours(mpcContent->GetTheme()->GetColour(TC_Failure), mpcContent->GetTheme()->GetColour(TC_Warning));
-	OMallocHeld<CIDEMessageOutput>(mpMessages, mpcContent, mpBuildPane, "build messages");
-	OMallocHeld<CIDEFindingFixes>(mpFixes, mpcContent);
+	OTMallocHeld<CIDEMessageOutput>(mpMessages, mpcContent, mpBuildPane, "build messages");
+	OTMallocHeld<CIDEFindingFixes>(mpFixes, mpcContent);
 	mpFixes->AddMenuItems(mpMessages->GetMenu());
 	mpBuildTool = mpcContent->GetDock()->AddPane(IDE_BUILD_ID, "Build", NULL, mpBuildPane->GetComponent(), DPK_Tool, psPlace);
 }
@@ -1052,7 +1052,7 @@ void CIDEBuilding::ShowEditDialog(void)
 	{
 		return;
 	}
-	OMallocHeld<CIDEBuildConfigurationsDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), &pcSolution->mcSolution, pcSolution->GetStartupProjectName(), mpcContent->GetBuildConfigurations()->GetConfigurationName());
+	OTMallocHeld<CIDEBuildConfigurationsDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), &pcSolution->mcSolution, pcSolution->GetStartupProjectName(), mpcContent->GetBuildConfigurations()->GetConfigurationName());
 	if (mpcContent->GetScript()->GetVariables()->szBuildEdits != NULL)
 	{
 		mpDialog->ApplyEdits(mpcContent->GetScript()->GetVariables()->szBuildEdits);
@@ -1326,7 +1326,7 @@ void CIDEBuilding::ShowCleanUpDialog(void)
 		return;
 	}
 
-	OMallocHeld<CDialog>(mpCleanUp, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Clean Up Configurations");
+	OTMallocHeld<CDialog>(mpCleanUp, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Clean Up Configurations");
 	mpCleanUp->AddDivider("Not built by any open solution; another solution may build one");
 	szLabel.Init();
 	for (i = 0; i < aszFiles.NumElements(); i++)

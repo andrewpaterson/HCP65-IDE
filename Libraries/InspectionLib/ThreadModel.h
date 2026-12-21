@@ -147,9 +147,10 @@ typedef CArrayTemplate<SThreadModelEvent>		CArrayThreadModelEvents;
 //was given.  The calls are the index's: a virtual's call calls its overrides, if it has no more than
 //THREAD_MODEL_MAX_OVERRIDES.
 //A call's object and arguments are found by their places on the line: the object right before the call's . or ->, a
-//pool or function argument right after its ( or (&.  OMalloc<Class>(...) and ONMalloc call Class's Init in their
-//template, a call the index joins for every class and so isn't read: the model calls it from OMalloc's place, the Init
-//of the class named in its <> or of the nearest base that has one (step 27, question 5).
+//pool or function argument right after its ( or (&.  An object allocator (OPMalloc<Class>(...), OTNMalloc and the rest
+//but the NoI ones, IsObjectMalloc) calls Class's Init in its template, a call the index joins for every class and so
+//isn't read: the model calls it from the allocator's place, the Init of the class named in its <> or of the nearest
+//base that has one (step 27, question 5).
 //Order (step 27): at each place in a function, the threads that are quiet there, for each thread the function runs on:
 //not started yet, or waited for and not given work since.  A start (or a THREAD_RUNS or THREAD_RESUMES call) makes its
 //thread running, a wait (or a THREAD_WAITS call) quiet, and a call does what its function's last start or wait does,
@@ -173,7 +174,7 @@ protected:
 	CArrayInt64					maiWaitedFor;		//The threads each function waits for itself.
 	CArrayInt					maiOverrideStart;	//Each function called: its overrides' count in maiOverrides, -1 before.
 	CArrayInt					maiOverrides;		//A count, then the overrides in the called's class's derived classes.
-	CArrayInt					maiInits;			//Each class's Init functions, then -1, from maiFirstInits (OMalloc).
+	CArrayInt					maiInits;			//Each class's Init functions, then -1, from maiFirstInits (IsObjectMalloc).
 	CArrayInt					maiFirstInits;		//Each class's first in maiInits, -1 for none.
 	CArrayThreadModelReferences	masReferences;		//In order of function, file, line and column.
 	CArrayThreadModelCalls		masCalls;			//In order of caller.

@@ -330,7 +330,7 @@ void CIDERecent::BeginChooser(EIDERecentChooser eChooser, const char* szTitle, b
 {
 	if (mpChooser.IsNull())
 	{
-		OMallocHeld<CIDEChooser>(mpChooser, mpcContent);
+		OTMallocHeld<CIDEChooser>(mpChooser, mpcContent);
 		mpChooser->GetChosenEvent()->Add(this, &CIDERecent::Chosen);
 		mpChooser->GetButtonClickEvent()->Add(this, &CIDERecent::ButtonClicked);
 	}

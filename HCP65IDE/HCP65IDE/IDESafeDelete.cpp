@@ -935,10 +935,10 @@ void CIDESafeDelete::AskLeftUnused(SIDESafeDeletion* psDeletion)
 			szMessage.Append(" with what was chosen before");
 		}
 		szMessage.Append(".  Delete ")->Append((aszAsked.NumElements() == 1) ? "it" : "them")->Append(" too?");
-		OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Unused Symbols");
+		OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Unused Symbols");
 		mpDialog->GetForm()->AddText(szMessage.Text(), false);
 		szMessage.Kill();
-		pBoxes = OMalloc<CArray<CCheckBox>>();
+		pBoxes = OTMalloc<CArray<CCheckBox>>();
 		for (i = 0; i < aszAsked.NumElements(); i++)
 		{
 			szMessage.Init();
@@ -2198,7 +2198,7 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 	szMessage.Init("Delete '");
 	szMessage.Append(sDeletion.szName);
 	szMessage.Append("'?");
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Safe Delete");
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Safe Delete");
 	mpDialog->GetForm()->AddText(szMessage.Text(), false);
 	if (sDeletion.uiInactive > 0)
 	{
@@ -2263,7 +2263,7 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 		szMessage.Append("' has ");
 		AppendUsages(&sDeletion, &szMessage);
 		szMessage.Append(".");
-		OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Usages Detected");
+		OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Usages Detected");
 		mpDialog->GetForm()->AddText(szMessage.Text(), false);
 		mpDialog->AddExtraButton("View Usages");
 		mpDialog->SetOKCaption("Delete Anyway");

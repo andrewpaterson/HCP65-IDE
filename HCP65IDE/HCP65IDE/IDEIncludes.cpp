@@ -1557,11 +1557,11 @@ void CIDEIncludes::OrderLibraries(CArrayChars* paszLibraries, CArrayChars* paszL
 	}
 
 	cGraph.Init(mpcContent->GetCodeModel(), &mpcContent->GetDocuments());
-	pOrderer = OMalloc<COrderer>();
-	pLibraries = OMalloc<CArray<CString>>();
+	pOrderer = OTMalloc<COrderer>();
+	pLibraries = OTMalloc<CArray<CString>>();
 	for (i = 0; i < paszLibraries->NumElements(); i++)
 	{
-		pLibrary = OMalloc<CString>(paszLibraries->GetText(i));
+		pLibrary = OTMalloc<CString>(paszLibraries->GetText(i));
 		pLibraries->Add(pLibrary);
 		pOrderer->AddFulfilment(pLibrary, paszLibraries->GetText(i));
 	}
@@ -1583,8 +1583,8 @@ void CIDEIncludes::OrderLibraries(CArrayChars* paszLibraries, CArrayChars* paszL
 		}
 		aiReached.Kill();
 	}
-	pOrdered = OMalloc<CArray<CBaseObject>>();
-	pUnordered = OMalloc<CArray<CBaseObject>>();
+	pOrdered = OTMalloc<CArray<CBaseObject>>();
+	pUnordered = OTMalloc<CArray<CBaseObject>>();
 	pOrderer->Order(pOrdered, pUnordered);
 	for (uiPass = 0; uiPass < 2; uiPass++)
 	{

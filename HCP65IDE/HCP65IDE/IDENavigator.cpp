@@ -279,7 +279,7 @@ Ptr<CMenuContainer> CIDENavigator::CreateNavigateMenu(void)
 	Ptr<CCommandSet>	pCommands;
 
 	pCommands = mpcContent->GetCommands();
-	OMallocHeld<CMenuContainer>(mpNavigateMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CMenuContainer>(mpNavigateMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpcContent->GetNavigationHistory()->AddNavigateItems(mpNavigateMenu);
 	mpNavigateMenu->AddItem(pCommands->Find("Navigate.GoToClass"));
 	mpNavigateMenu->AddItem(pCommands->Find("Navigate.GoToFile"));
@@ -673,7 +673,7 @@ bool CIDENavigator::CreateGoTo(size uiTab)
 {
 	size	i;
 
-	OMallocHeld<CGoToDialog>(mpGoTo, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Go To", this, mpcContent->GetMatchFont());
+	OTMallocHeld<CGoToDialog>(mpGoTo, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Go To", this, mpcContent->GetMatchFont());
 	mpGoTo->AddTab("Classes", mpcContent->GetCommands()->Find("Navigate.GoToClass"));
 	mpGoTo->AddTab("Files", mpcContent->GetCommands()->Find("Navigate.GoToFile"));
 	mpGoTo->AddTab("Symbols", mpcContent->GetCommands()->Find("Navigate.GoToSymbol"));
@@ -681,7 +681,7 @@ bool CIDENavigator::CreateGoTo(size uiTab)
 
 	//The selected result's code under the results, as a chooser previews its places.
 	mpGoTo->AddPreview(mpcContent->GetDimFont(), mpcContent->GetCodeFamily());
-	OMallocHeld<CIDELocationPreview>(mpGoToPreview, mpcContent, mpGoTo->GetPreview());
+	OTMallocHeld<CIDELocationPreview>(mpGoToPreview, mpcContent, mpGoTo->GetPreview());
 	mpGoTo->GetSelectedEvent()->Add(this, &CIDENavigator::GoToSelected);
 	miGoToFileIcon = -1;
 	for (i = 0; i < mpcContent->NumFileTypeIcons(); i++)
@@ -1257,7 +1257,7 @@ bool CIDENavigator::GoToTargets(const char* szWhat, const char* szOf, CArrayIDET
 		szText.Append((uint32)uiTargets);
 		if (mpTargets.IsNull())
 		{
-			OMallocHeld<CIDEChooser>(mpTargets, mpcContent);
+			OTMallocHeld<CIDEChooser>(mpTargets, mpcContent);
 		}
 		mpTargets->Begin(szText.Text(), true, true, NULL);
 		szText.Kill();
@@ -1572,7 +1572,7 @@ bool CIDENavigator::GoToRelatedSymbol(void)
 	{
 		if (mpTargets.IsNull())
 		{
-			OMallocHeld<CIDEChooser>(mpTargets, mpcContent);
+			OTMallocHeld<CIDEChooser>(mpTargets, mpcContent);
 		}
 		mpTargets->Begin(bSymbol ? szName.Text() : FindPathFileName(pTab->GetFileName()), true, true, NULL);
 		mpTargets->SetSelectName(true);
@@ -1713,7 +1713,7 @@ bool CIDENavigator::ShowGoToLine(void)
 	}
 	if (mpPrompt.IsNull())
 	{
-		OMallocHeld<CPromptPopup>(mpPrompt, mpcContent->GetWindow(), mpcContent->GetDialogLook());
+		OTMallocHeld<CPromptPopup>(mpPrompt, mpcContent->GetWindow(), mpcContent->GetDialogLook());
 		mpPrompt->GetAcceptedEvent()->Add(this, &CIDENavigator::LineAccepted);
 	}
 	szPlace.Init();

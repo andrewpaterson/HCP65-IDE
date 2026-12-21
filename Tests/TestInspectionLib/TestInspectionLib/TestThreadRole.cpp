@@ -442,10 +442,14 @@ main(): leaves running Runner; on Window, quiet at entry Runner, Edits\n", sz.Te
 
 //////////////////////////////////////////////////////////////////////////
 //
-// OMalloc<Class>(...) and ONMalloc call the class's Init, or its nearest
-// base's (step 27, question 5): an object made from main before the runner
-// starts has its Init run with the runner quiet (CApp, CNamed, CDerived
-// through CBase); one made from a menu hasn't (CLate).
+// Each object allocator (OPMalloc<Class>(...), OTNMalloc, OLMallocHeldIn
+// and the rest) calls the class's Init, or its nearest base's (step 27,
+// question 5), as the model knows them by name: an object made from main
+// before the runner starts has its Init run with the runner quiet (one
+// class for each allocator, CDerived through CBase); one made from a menu
+// hasn't (CLate), and OPMallocNoI calls no Init (CNever).  Each allocator
+// makes two classes, so the index joins its Init calls and only the name
+// says which runs.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestThreadModelObjectMalloc(void)
@@ -456,8 +460,23 @@ void TestThreadModelObjectMalloc(void)
 
 	cText.Init(NULL, "ThreadRole");
 	cText.Add("Malloc.cpp", THREAD_ROLE_PRELUDE "\
-template <class SpecificClass, typename ... Args> SpecificClass* OMalloc(Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
-template <class SpecificClass, typename ... Args> SpecificClass* ONMalloc(const char* szName, Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+enum ELifetime { LT_Persistent, LT_Transient };\n\
+template <class SpecificClass, typename ... Args> SpecificClass* OPMalloc(Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+template <class SpecificClass, typename ... Args> SpecificClass* OPMallocHeld(void* pvHolder, Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+template <class SpecificClass, typename ... Args> SpecificClass* OPMallocHeldIn(void* pvHolder, Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+template <class SpecificClass, typename ... Args> SpecificClass* OPMallocHeldByRoot(Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+template <class SpecificClass, typename ... Args> SpecificClass* OPNMalloc(const char* szName, Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+template <class SpecificClass, typename ... Args> SpecificClass* OTMalloc(Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+template <class SpecificClass, typename ... Args> SpecificClass* OTMallocHeld(void* pvHolder, Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+template <class SpecificClass, typename ... Args> SpecificClass* OTMallocHeldIn(void* pvHolder, Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+template <class SpecificClass, typename ... Args> SpecificClass* OTMallocHeldByRoot(Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+template <class SpecificClass, typename ... Args> SpecificClass* OTNMalloc(const char* szName, Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+template <class SpecificClass, typename ... Args> SpecificClass* OLMalloc(ELifetime eLifetime, Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+template <class SpecificClass, typename ... Args> SpecificClass* OLMallocHeld(ELifetime eLifetime, void* pvHolder, Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+template <class SpecificClass, typename ... Args> SpecificClass* OLMallocHeldIn(ELifetime eLifetime, void* pvHolder, Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+template <class SpecificClass, typename ... Args> SpecificClass* OLMallocHeldByRoot(ELifetime eLifetime, Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+template <class SpecificClass, typename ... Args> SpecificClass* OLNMalloc(ELifetime eLifetime, const char* szName, Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+template <class SpecificClass> SpecificClass* OPMallocNoI(void) { return new SpecificClass(); }\n\
 THREAD_NAME(Runner);\n\
 class CRunner\n\
 {\n\
@@ -469,28 +488,108 @@ public:\n\
 };\n\
 void RunnerThread(void* pvData) { }\n\
 void CRunner::Begin(void) { mcThread.Start(RunnerThread, this); }\n\
-class CApp { public: void Init(void); };\n\
-class CNamed { public: void Init(int i); };\n\
 class CBase { public: void Init(int i); };\n\
 class CDerived : public CBase { };\n\
 class CLate { public: void Init(void); };\n\
-void CApp::Init(void) { }\n\
-void CNamed::Init(int i) { }\n\
+class CNever { public: void Init(void); };\n\
 void CBase::Init(int i) { }\n\
 void CLate::Init(void) { }\n\
-void Menu(void) { OMalloc<CLate>(); }\n\
-int main(void) { CRunner cRunner; OMalloc<CApp>(); ONMalloc<CNamed>(\"Named\", 1); OMalloc<CDerived>(2); cRunner.Begin(); return 0; }\n");
+void CNever::Init(void) { }\n\
+class CPMalloc { public: void Init(void); };\n\
+void CPMalloc::Init(void) { }\n\
+class CPMallocHeld { public: void Init(void); };\n\
+void CPMallocHeld::Init(void) { }\n\
+class CPMallocHeldIn { public: void Init(void); };\n\
+void CPMallocHeldIn::Init(void) { }\n\
+class CPMallocHeldByRoot { public: void Init(void); };\n\
+void CPMallocHeldByRoot::Init(void) { }\n\
+class CPNMalloc { public: void Init(void); };\n\
+void CPNMalloc::Init(void) { }\n\
+class CTMalloc { public: void Init(void); };\n\
+void CTMalloc::Init(void) { }\n\
+class CTMallocHeld { public: void Init(void); };\n\
+void CTMallocHeld::Init(void) { }\n\
+class CTMallocHeldIn { public: void Init(void); };\n\
+void CTMallocHeldIn::Init(void) { }\n\
+class CTMallocHeldByRoot { public: void Init(void); };\n\
+void CTMallocHeldByRoot::Init(void) { }\n\
+class CTNMalloc { public: void Init(void); };\n\
+void CTNMalloc::Init(void) { }\n\
+class CLMalloc { public: void Init(void); };\n\
+void CLMalloc::Init(void) { }\n\
+class CLMallocHeld { public: void Init(void); };\n\
+void CLMallocHeld::Init(void) { }\n\
+class CLMallocHeldIn { public: void Init(void); };\n\
+void CLMallocHeldIn::Init(void) { }\n\
+class CLMallocHeldByRoot { public: void Init(void); };\n\
+void CLMallocHeldByRoot::Init(void) { }\n\
+class CLNMalloc { public: void Init(void); };\n\
+void CLNMalloc::Init(void) { }\n\
+void Menu(void)\n\
+{\n\
+	OPMalloc<CLate>();\n\
+	OPMallocHeld<CLate>(0);\n\
+	OPMallocHeldIn<CLate>(0);\n\
+	OPMallocHeldByRoot<CLate>();\n\
+	OPNMalloc<CLate>(\"Named\");\n\
+	OTMalloc<CLate>();\n\
+	OTMallocHeld<CLate>(0);\n\
+	OTMallocHeldIn<CLate>(0);\n\
+	OTMallocHeldByRoot<CLate>();\n\
+	OTNMalloc<CLate>(\"Named\");\n\
+	OLMalloc<CLate>(LT_Transient);\n\
+	OLMallocHeld<CLate>(LT_Transient, 0);\n\
+	OLMallocHeldIn<CLate>(LT_Transient, 0);\n\
+	OLMallocHeldByRoot<CLate>(LT_Transient);\n\
+	OLNMalloc<CLate>(LT_Transient, \"Named\");\n\
+}\n\
+int main(void)\n\
+{\n\
+	CRunner cRunner;\n\
+	OPMalloc<CPMalloc>();\n\
+	OPMallocHeld<CPMallocHeld>(0);\n\
+	OPMallocHeldIn<CPMallocHeldIn>(0);\n\
+	OPMallocHeldByRoot<CPMallocHeldByRoot>();\n\
+	OPNMalloc<CPNMalloc>(\"Named\");\n\
+	OTMalloc<CTMalloc>();\n\
+	OTMallocHeld<CTMallocHeld>(0);\n\
+	OTMallocHeldIn<CTMallocHeldIn>(0);\n\
+	OTMallocHeldByRoot<CTMallocHeldByRoot>();\n\
+	OTNMalloc<CTNMalloc>(\"Named\");\n\
+	OLMalloc<CLMalloc>(LT_Transient);\n\
+	OLMallocHeld<CLMallocHeld>(LT_Transient, 0);\n\
+	OLMallocHeldIn<CLMallocHeldIn>(LT_Transient, 0);\n\
+	OLMallocHeldByRoot<CLMallocHeldByRoot>(LT_Transient);\n\
+	OLNMalloc<CLNMalloc>(LT_Transient, \"Named\");\n\
+	OPMalloc<CDerived>(2);\n\
+	OPMallocNoI<CNever>();\n\
+	cRunner.Begin();\n\
+	return 0;\n\
+}\n");
 
 	cModel.Init(&cText.mcIndex);
 	cModel.Build();
 	sz.Init();
 	cModel.PrintOrder(&sz);
 	AssertString("\
-CApp::Init(): on Window, quiet at entry Runner\n\
 CBase::Init(int): on Window, quiet at entry Runner\n\
-CNamed::Init(int): on Window, quiet at entry Runner\n\
+CLMalloc::Init(): on Window, quiet at entry Runner\n\
+CLMallocHeld::Init(): on Window, quiet at entry Runner\n\
+CLMallocHeldByRoot::Init(): on Window, quiet at entry Runner\n\
+CLMallocHeldIn::Init(): on Window, quiet at entry Runner\n\
+CLNMalloc::Init(): on Window, quiet at entry Runner\n\
+CPMalloc::Init(): on Window, quiet at entry Runner\n\
+CPMallocHeld::Init(): on Window, quiet at entry Runner\n\
+CPMallocHeldByRoot::Init(): on Window, quiet at entry Runner\n\
+CPMallocHeldIn::Init(): on Window, quiet at entry Runner\n\
+CPNMalloc::Init(): on Window, quiet at entry Runner\n\
 CRunner::Begin(): leaves running Runner; on Window, quiet at entry Runner\n\
-ONMalloc(char const*, Args&&...): on Window, quiet at entry Runner\n\
+CTMalloc::Init(): on Window, quiet at entry Runner\n\
+CTMallocHeld::Init(): on Window, quiet at entry Runner\n\
+CTMallocHeldByRoot::Init(): on Window, quiet at entry Runner\n\
+CTMallocHeldIn::Init(): on Window, quiet at entry Runner\n\
+CTNMalloc::Init(): on Window, quiet at entry Runner\n\
+OPMallocNoI(): on Window, quiet at entry Runner\n\
 main(): leaves running Runner; on Window, quiet at entry Runner\n", sz.Text());
 	sz.Kill();
 	cModel.Kill();

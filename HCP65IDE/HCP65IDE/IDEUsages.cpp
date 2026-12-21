@@ -461,7 +461,7 @@ void CIDEUsages::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEUsages::CreatePane(SDockPlace* psPlace)
 {
-	OMallocHeld<CIDEResultsTabs>(mpTabs, mpcContent, this, "Find Usages");
+	OTMallocHeld<CIDEResultsTabs>(mpTabs, mpcContent, this, "Find Usages");
 	mpSearch = AsIDEUsagesSearch(mpTabs->AddSearch());
 	mpUsagesTool = mpcContent->GetDock()->AddPane(IDE_USAGES_ID, "Find Usages", NULL, mpTabs->GetComponent(), DPK_Tool, psPlace);
 }
@@ -658,7 +658,7 @@ bool CIDEUsages::ShowUsagesPopup(void)
 
 	if (mpPopup.IsNull())
 	{
-		OMallocHeld<CIDEChooser>(mpPopup, mpcContent);
+		OTMallocHeld<CIDEChooser>(mpPopup, mpcContent);
 		mpPopup->GetButtonClickEvent()->Add(this, &CIDEUsages::PopupFindWindow);
 	}
 	uiUsages = msPopupFound.asUsages.NumElements();
@@ -1070,7 +1070,7 @@ Ptr<CIDEResultsSearch> CIDEUsages::CreateResultsSearch(void)
 {
 	Ptr<CIDEResultsPane>	pPane;
 
-	pPane = OMalloc<CIDEResultsPane>(mpcContent, this, "usages", false);
+	pPane = OTMalloc<CIDEResultsPane>(mpcContent, this, "usages", false);
 	pPane->AddToolbarSeparator();
 	AddPaneCommand(pPane, "Usages.GroupByType", "Group by Usage Type", ITI_GroupByType, &CIDEUsages::ToggleByType, &CIDEUsages::IsByType);
 	AddPaneCommand(pPane, "Usages.GroupByProject", "Group by Project", ITI_GroupByProject, &CIDEUsages::ToggleByProject, &CIDEUsages::IsByProject);
@@ -1081,7 +1081,7 @@ Ptr<CIDEResultsSearch> CIDEUsages::CreateResultsSearch(void)
 	pPane->AddViewCommands();
 	mpTabs->AddPinCommand(pPane);
 	pPane->AddToolbarCommand(pPane->GetCommands()->Add("Usages.Scope", "Scope", "", mpcContent->GetToolIcon(ITI_Settings), this, &CIDEUsages::OpenScopeMenu), ITI_Settings);
-	return OMalloc<CIDEUsagesSearch>(pPane);
+	return OTMalloc<CIDEUsagesSearch>(pPane);
 }
 
 
@@ -1206,7 +1206,7 @@ bool CIDEUsages::ShowSettings(void)
 		cFileUtil.RemoveLastFromPath(&szDirectory);
 	}
 
-	OMallocHeld<CDialog>(mpSettingsDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Find Usages Settings");
+	OTMallocHeld<CDialog>(mpSettingsDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Find Usages Settings");
 	pScope = mpSettingsDialog->AddComboBox("Scope:", aszScopes, uiScopes, iSelected);
 	pDirectory = mpSettingsDialog->AddTextField("Directory:", szDirectory.Text());
 	pDeclarations = mpSettingsDialog->AddCheckBox("Include declarations", mbDeclarations);
@@ -1260,7 +1260,7 @@ void CIDEUsages::OpenScopeMenu(void)
 
 	if (mpScopeMenu.IsNull())
 	{
-		OMallocHeld<CMenuContainer>(mpScopeMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
+		OTMallocHeld<CMenuContainer>(mpScopeMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 		mpScopeMenu->GetItemClickEvent()->Add(this, &CIDEUsages::ScopeMenuClicked);
 	}
 	mpScopeMenu->RemoveAllItems();

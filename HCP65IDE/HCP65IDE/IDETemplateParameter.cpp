@@ -1082,7 +1082,7 @@ bool CIDETemplateParameter::ShowExtract(void)
 		return false;
 	}
 	szMessage.Append("Extract Template Parameter from ")->Append(sExtraction.szType);
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
 	szMessage.Kill();
 	pName = mpDialog->AddTextField("The parameter's name:", sExtraction.szSuggested.Text());
 	if (sExtraction.bClass)

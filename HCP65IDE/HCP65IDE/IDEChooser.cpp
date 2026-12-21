@@ -144,7 +144,7 @@ void CIDEChooser::Begin(const char* szTitle, bool bFilter, bool bPreview, const 
 	mbSelectName = false;
 	mbGoesToChosen = true;
 
-	OMallocHeld<CChooserPopup>(mpPopup, mpcContent->GetWindow(), mpcContent->GetDialogLook(), mpcContent->GetMatchFont());
+	OTMallocHeld<CChooserPopup>(mpPopup, mpcContent->GetWindow(), mpcContent->GetDialogLook(), mpcContent->GetMatchFont());
 	mpPopup->SetTitle(szTitle);
 	mpPopup->SetOpensAbove(false);
 	if (bFilter)
@@ -154,7 +154,7 @@ void CIDEChooser::Begin(const char* szTitle, bool bFilter, bool bPreview, const 
 	if (bPreview)
 	{
 		mpPopup->AddPreview(mpcContent->GetDimFont(), mpcContent->GetCodeFamily());
-		OMallocHeld<CIDELocationPreview>(mpPreview, mpcContent, mpPopup->GetPreview());
+		OTMallocHeld<CIDELocationPreview>(mpPreview, mpcContent, mpPopup->GetPreview());
 	}
 	if (szButton)
 	{

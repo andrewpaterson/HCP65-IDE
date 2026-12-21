@@ -74,7 +74,7 @@ void CIDEChangeSignatureDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, C
 		miSelected = psSignature->iCaretParameter;
 	}
 
-	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Change Signature");
+	OTMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Change Signature");
 	mpDialog->SetResizable(IDE_SIGNATURE_DIALOG_WIDTH / 2, IDE_SIGNATURE_DIALOG_HEIGHT / 2);
 	//The body is made first: it makes the component that has the keys when the dialog opens.
 	pBody = CreateBody();
@@ -188,7 +188,7 @@ Ptr<CButton> CIDEChangeSignatureDialog::CreateButton(const char* szCaption)
 {
 	Ptr<CButton>	pButton;
 
-	pButton = OMalloc<CButton>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, szCaption);
+	pButton = OTMalloc<CButton>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, szCaption);
 	pButton->SetAlignment(CSH_Left, CSV_Center);
 	return pButton;
 }
@@ -216,12 +216,12 @@ Ptr<CComponent> CIDEChangeSignatureDialog::CreateBody(void)
 
 	mpFunction = mpDialog->CreateField();
 	mpReturn = mpDialog->CreateField();
-	pTop = OMalloc<CForm>(pWindow, psLook);
+	pTop = OTMalloc<CForm>(pWindow, psLook);
 	pTop->AddRow("Name", mpFunction);
 	pTop->AddRow("Return type", mpReturn);
 
 	//The parameters: a row each, edited where they are.
-	OMallocHeld<CTable>(mpTable, pWindow, psLook->pcTheme);
+	OTMallocHeld<CTable>(mpTable, pWindow, psLook->pcTheme);
 	mpTable->AddColumn("Type", TCK_Text, 3);
 	mpTable->AddColumn("Name", TCK_Text, 2);
 	mpTable->AddColumn("Default value", TCK_Text, 2);
@@ -232,7 +232,7 @@ Ptr<CComponent> CIDEChangeSignatureDialog::CreateBody(void)
 	mpRemove = CreateButton("Remove");
 	mpUp = CreateButton("Up");
 	mpDown = CreateButton("Down");
-	pButtons = OMalloc<CGridContainer>(pWindow);
+	pButtons = OTMalloc<CGridContainer>(pWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Top);
 	pButtons->AddComponent(mpAdd, 0, 0);
 	pButtons->AddGap(1, 0, IDE_SIGNATURE_DIALOG_GAP / 2, 1);
@@ -241,9 +241,9 @@ Ptr<CComponent> CIDEChangeSignatureDialog::CreateBody(void)
 	pButtons->AddComponent(mpUp, 4, 0);
 	pButtons->AddGap(5, 0, IDE_SIGNATURE_DIALOG_GAP / 2, 1);
 	pButtons->AddComponent(mpDown, 6, 0);
-	pButtons->AddComponent(OMalloc<CFillContainer>(pWindow), 7, 0, 1, 1, 1, 0);  //Keeps the buttons on the left.
+	pButtons->AddComponent(OTMalloc<CFillContainer>(pWindow), 7, 0, 1, 1, 1, 0);  //Keeps the buttons on the left.
 
-	pMiddle = OMalloc<CGridContainer>(pWindow);
+	pMiddle = OTMalloc<CGridContainer>(pWindow);
 	pMiddle->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pMiddle->AddComponent(mpTable, 0, 0, 1, 1, 1, 1);
 	pMiddle->AddGap(0, 1, 1, IDE_SIGNATURE_DIALOG_GAP / 2);
@@ -251,11 +251,11 @@ Ptr<CComponent> CIDEChangeSignatureDialog::CreateBody(void)
 
 	mpPreview = mpDialog->GetForm()->CreateLabel("", true);
 	mpError = mpDialog->GetForm()->CreateLabel("", false);
-	pBottom = OMalloc<CForm>(pWindow, psLook);
+	pBottom = OTMalloc<CForm>(pWindow, psLook);
 	pBottom->AddRow(NULL, mpPreview);
 	pBottom->AddRow(NULL, mpError);
 
-	pBody = OMalloc<CGridContainer>(pWindow);
+	pBody = OTMalloc<CGridContainer>(pWindow);
 	pBody->AddComponent(pTop, 0, 0, 1, 1, 1, 0);
 	pBody->AddGap(0, 1, 1, IDE_SIGNATURE_DIALOG_GAP);
 	pBody->AddComponent(pMiddle, 0, 2, 1, 1, 1, 1);

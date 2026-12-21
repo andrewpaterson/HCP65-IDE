@@ -85,7 +85,7 @@ void CIDEStructure::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CIDEStructure::CreatePane(SDockPlace* psPlace)
 {
-	OMallocHeld<CIDEStructurePane>(mpPane, mpcContent);
+	OTMallocHeld<CIDEStructurePane>(mpPane, mpcContent);
 	mpTool = mpcContent->GetDock()->AddPane(IDE_STRUCTURE_ID, "Structure", NULL, mpPane->GetComponent(), DPK_Tool, psPlace);
 }
 
@@ -341,7 +341,7 @@ bool CIDEStructure::OpenOutlineChooser(Ptr<CIDEEditorTab> pTab, CIDEOutline* pcO
 
 	if (mpChooser.IsNull())
 	{
-		OMallocHeld<CIDEChooser>(mpChooser, mpcContent);
+		OTMallocHeld<CIDEChooser>(mpChooser, mpcContent);
 	}
 	mpChooser->Begin(szTitle, true, false, NULL);
 	mpChooser->SetSelectName(false);

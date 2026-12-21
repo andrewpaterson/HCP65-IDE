@@ -98,7 +98,7 @@ void CIDESolutionPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	masItems.Init();
 	miShown = -1;
 
-	OMallocHeld<CComboBox>(mpSolution, pWindow, psLook->pcTheme);
+	OTMallocHeld<CComboBox>(mpSolution, pWindow, psLook->pcTheme);
 	mpSolution->SetAlignment(CSH_Left, CSV_Center);
 	pcWorkspace = pcContent->GetWorkspace();
 	uiNumSolutions = pcWorkspace ? pcWorkspace->NumSolutions() : 0;
@@ -127,11 +127,11 @@ void CIDESolutionPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	}
 	sSettings.Kill();
 
-	OMallocHeld<CTextField>(mpTestData, pWindow, psLook->pcTheme, "");
+	OTMallocHeld<CTextField>(mpTestData, pWindow, psLook->pcTheme, "");
 	mpTestData->SetAlignment(CSH_Stretch, CSV_Center);
-	OMallocHeld<CTextField>(mpExported, pWindow, psLook->pcTheme, "");
+	OTMallocHeld<CTextField>(mpExported, pWindow, psLook->pcTheme, "");
 	mpExported->SetAlignment(CSH_Stretch, CSV_Center);
-	OMallocHeld<CTextField>(mpNeeded, pWindow, psLook->pcTheme, "");
+	OTMallocHeld<CTextField>(mpNeeded, pWindow, psLook->pcTheme, "");
 	mpNeeded->SetAlignment(CSH_Stretch, CSV_Center);
 	if (masItems.NumElements() > 0)
 	{
@@ -144,7 +144,7 @@ void CIDESolutionPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 		mpSolution->SetEnabled(false);
 	}
 
-	OMallocHeld<CForm>(mpBody, pWindow, psLook);
+	OTMallocHeld<CForm>(mpBody, pWindow, psLook);
 	mpBody->SetRowGap(SETTINGS_PAGE_ROW_GAP);
 	mpBody->AddRow("Solution:", mpSolution);
 	mpBody->AddRow(NULL, mpBody->CreateLabel("Files, ; between, relative to the solution's folder (*, ?, a folder ending in /):", true));

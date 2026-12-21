@@ -518,7 +518,7 @@ void CThreadModel::ReadCalls(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each class's Init functions (Class::Init, every overload), for the
-// calls OMalloc makes.
+// calls an object allocator makes (IsObjectMalloc).
 //
 //////////////////////////////////////////////////////////////////////////
 void CThreadModel::FindInits(void)
@@ -581,23 +581,39 @@ void CThreadModel::FindInits(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// OMalloc or ONMalloc, StandardLib's: a free function template that makes
-// an object and calls its Init.
+// One of StandardLib's object allocators, a free function template that
+// makes an object and calls its Init, known by its name: O, then P, T or L
+// (persistent, transient, or the lifetime given), then N or nothing (named),
+// then Malloc and anything after it (OPMalloc, OTNMalloc, OLMallocHeldIn),
+// but not a name ending NoI, which makes an object without calling Init.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CThreadModel::IsObjectMalloc(CCPPIndexSymbol* pcFunction)
 {
 	const char*	szKey;
+	size		uiName;
+	size		uiOpen;
+	size		uiMalloc;
 
 	szKey = pcFunction->mszKey.Text();
-	return (strncmp(szKey, "OMalloc(", 8) == 0) || (strncmp(szKey, "ONMalloc(", 9) == 0);
+	uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
+	if ((uiName != 0) || (szKey[0] != 'O') || (strchr("PTL", szKey[1]) == NULL) || (szKey[1] == '\0'))
+	{
+		return false;
+	}
+	uiMalloc = (szKey[2] == 'N') ? 3 : 2;
+	if ((uiOpen < uiMalloc + 6) || (strncmp(&szKey[uiMalloc], "Malloc", 6) != 0))
+	{
+		return false;
+	}
+	return (uiOpen < uiMalloc + 9) || (strncmp(&szKey[uiOpen - 3], "NoI", 3) != 0);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The class named right after a call's <, past the namespaces and classes
-// qualifying it: OMalloc<CApp>(), OMalloc<NS::CApp>().  -1 if there is
+// qualifying it: OPMalloc<CApp>(), OTMalloc<NS::CApp>().  -1 if there is
 // none.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -652,7 +668,7 @@ int32 CThreadModel::FindTemplateArgument(size uiReference)
 //////////////////////////////////////////////////////////////////////////
 //
 // iCaller calls the class's Init functions at the place, or those of the
-// nearest base that has one, as OMalloc does.
+// nearest base that has one, as an object allocator does.
 //
 //////////////////////////////////////////////////////////////////////////
 void CThreadModel::AddInitCalls(int32 iCaller, int32 iClass, SThreadModelReference* psPlace)
@@ -686,7 +702,7 @@ void CThreadModel::AddInitCalls(int32 iCaller, int32 iClass, SThreadModelReferen
 //
 // A call in a template's body that calls another function at the same
 // place: the index joins a template's instantiations, so a call that
-// depends on its parameters (pObject->Init in OMalloc) calls every
+// depends on its parameters (pObject->Init in OLMalloc) calls every
 // class's function there.  Which one runs isn't known: it isn't read.
 //
 //////////////////////////////////////////////////////////////////////////

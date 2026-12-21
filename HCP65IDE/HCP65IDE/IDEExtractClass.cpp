@@ -1489,7 +1489,7 @@ bool CIDEExtractClass::ShowExtract(int iKind)
 		return false;
 	}
 	szMessage.Insert(0, (iKind == IDE_EXTRACT_SUPERCLASS) ? "Extract Superclass from " : ((iKind == IDE_EXTRACT_INTERFACE) ? "Extract Interface from " : "Extract Class from "));
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
 	szMessage.Kill();
 	mpsShown = &sMove;
 	miShownKind = iKind;
@@ -1502,7 +1502,7 @@ bool CIDEExtractClass::ShowExtract(int iKind)
 	//The members in a table, as Pull Members Up's: a tick for each that goes and, for a superclass, a second for
 	//each function that stays in the class and is only declared, abstract, in the superclass (IntelliJ's column).
 	mpDialog->AddDivider("Members");
-	pMembers = OMalloc<CTable>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme);
+	pMembers = OTMalloc<CTable>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme);
 	pMembers->AddColumn("Extract", TCK_Tick, 0);
 	pMembers->AddColumn("Member", TCK_Text, 1);
 	pMembers->SetColumnEditable(1, false);

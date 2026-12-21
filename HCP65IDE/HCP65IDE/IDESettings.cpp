@@ -507,22 +507,22 @@ void CIDESettings::ShowDialog(void)
 	bool			bOK;
 
 	pWindow = mpcContent->GetWindow();
-	OMallocHeld<CSettingsDialog>(mpDialog, pWindow, mpcContent->GetDialogLook());
-	OMallocHeld<CKeymapPage>(mpKeymapPage, mpDialog->GetDialog(), mpcContent->GetCommands(), pWindow->GetComponentInput(), gasIDEKeymapGroups, sizeof(gasIDEKeymapGroups) / sizeof(gasIDEKeymapGroups[0]), this);
+	OTMallocHeld<CSettingsDialog>(mpDialog, pWindow, mpcContent->GetDialogLook());
+	OTMallocHeld<CKeymapPage>(mpKeymapPage, mpDialog->GetDialog(), mpcContent->GetCommands(), pWindow->GetComponentInput(), gasIDEKeymapGroups, sizeof(gasIDEKeymapGroups) / sizeof(gasIDEKeymapGroups[0]), this);
 	mpDialog->AddPage(mpKeymapPage);
-	OMallocHeld<CIDEFileTemplatesPage>(mpTemplatesPage, mpcContent, mpDialog->GetDialog());
+	OTMallocHeld<CIDEFileTemplatesPage>(mpTemplatesPage, mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpTemplatesPage);
-	OMallocHeld<CIDEDuplicatesPage>(mpDuplicatesPage, mpcContent, mpDialog->GetDialog());
+	OTMallocHeld<CIDEDuplicatesPage>(mpDuplicatesPage, mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpDuplicatesPage);
-	OMallocHeld<CIDERefactoringPage>(mpRefactoringPage, mpcContent, mpDialog->GetDialog());
+	OTMallocHeld<CIDERefactoringPage>(mpRefactoringPage, mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpRefactoringPage);
-	OMallocHeld<CIDESolutionPage>(mpSolutionPage, mpcContent, mpDialog->GetDialog());
+	OTMallocHeld<CIDESolutionPage>(mpSolutionPage, mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpSolutionPage);
-	OMallocHeld<CIDEClaudePage>(mpClaudePage, mpcContent, mpDialog->GetDialog());
+	OTMallocHeld<CIDEClaudePage>(mpClaudePage, mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpClaudePage);
-	OMallocHeld<CIDEEditorPage>(mpEditorPage, mpcContent, mpDialog->GetDialog());
+	OTMallocHeld<CIDEEditorPage>(mpEditorPage, mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpEditorPage);
-	OMallocHeld<CIDETodoPage>(mpTodoPage, mpcContent, mpDialog->GetDialog());
+	OTMallocHeld<CIDETodoPage>(mpTodoPage, mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpTodoPage);
 	if (mpcContent->GetScript()->GetVariables()->szKeymapEdits != NULL)
 	{

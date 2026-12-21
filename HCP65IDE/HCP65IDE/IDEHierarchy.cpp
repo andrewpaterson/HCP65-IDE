@@ -269,7 +269,7 @@ bool CIDEHierarchy::HasEditor(void) { return HasActiveTab(); }
 //////////////////////////////////////////////////////////////////////////
 void CIDEHierarchy::CreatePane(SDockPlace* psPlace)
 {
-	OMallocHeld<CIDEResultsTabs>(mpTabs, mpcContent, this, "Hierarchy");
+	OTMallocHeld<CIDEResultsTabs>(mpTabs, mpcContent, this, "Hierarchy");
 	mpTabs->AddSearch();
 	mpTool = mpcContent->GetDock()->AddPane(IDE_HIERARCHY_ID, "Hierarchy", NULL, mpTabs->GetComponent(), DPK_Tool, psPlace);
 }
@@ -288,7 +288,7 @@ Ptr<CIDEResultsSearch> CIDEHierarchy::CreateResultsSearch(void)
 	Ptr<CIDEResultsPane>	pPane;
 	Ptr<CCommand>			pCommand;
 
-	pPane = OMalloc<CIDEResultsPane>(mpcContent, this, "rows", true);
+	pPane = OTMalloc<CIDEResultsPane>(mpcContent, this, "rows", true);
 	pPane->GetTree()->SetActivationToggles(false);
 	pPane->GetTree()->GetExpandedEvent()->Add(this, &CIDEHierarchy::NodeExpanded);
 	pPane->GetTree()->GetActivationEvent()->Add(this, &CIDEHierarchy::RowActivated);
@@ -304,7 +304,7 @@ Ptr<CIDEResultsSearch> CIDEHierarchy::CreateResultsSearch(void)
 	pPane->AddToolbarSeparator();
 	pPane->AddViewCommands();
 	mpTabs->AddPinCommand(pPane);
-	return OMalloc<CIDEHierarchySearch>(pPane);
+	return OTMalloc<CIDEHierarchySearch>(pPane);
 }
 
 
@@ -1335,7 +1335,7 @@ void CIDEHierarchy::OpenScopeMenu(void)
 	}
 	if (mpScopeMenu.IsNull())
 	{
-		OMallocHeld<CMenuContainer>(mpScopeMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
+		OTMallocHeld<CMenuContainer>(mpScopeMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 		mpScopeMenu->GetItemClickEvent()->Add(this, &CIDEHierarchy::ScopeMenuClicked);
 	}
 	mpScopeMenu->RemoveAllItems();

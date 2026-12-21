@@ -51,18 +51,18 @@ void CIDEDuplicatesPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 
 	szNumber.Init();
 	szNumber.Append((uint32)pDuplicates->GetMinimumStatements());
-	OMallocHeld<CTextField>(mpStatements, pWindow, psLook->pcTheme, szNumber.Text());
+	OTMallocHeld<CTextField>(mpStatements, pWindow, psLook->pcTheme, szNumber.Text());
 	mpStatements->SetAlignment(CSH_Stretch, CSV_Center);
 	szNumber.Clear();
 	szNumber.Append((uint32)pDuplicates->GetMinimumTokens());
-	OMallocHeld<CTextField>(mpTokens, pWindow, psLook->pcTheme, szNumber.Text());
+	OTMallocHeld<CTextField>(mpTokens, pWindow, psLook->pcTheme, szNumber.Text());
 	mpTokens->SetAlignment(CSH_Stretch, CSV_Center);
 	szNumber.Kill();
-	OMallocHeld<CCheckBox>(mpLiterals, pWindow, psLook->pcTheme, "Literals may differ");
+	OTMallocHeld<CCheckBox>(mpLiterals, pWindow, psLook->pcTheme, "Literals may differ");
 	mpLiterals->SetAlignment(CSH_Left, CSV_Center);
 	mpLiterals->SetTicked(pDuplicates->IsLiteralsFree());
 
-	OMallocHeld<CForm>(mpBody, pWindow, psLook);
+	OTMallocHeld<CForm>(mpBody, pWindow, psLook);
 	mpBody->SetRowGap(SETTINGS_PAGE_ROW_GAP);
 	mpBody->AddRow(NULL, mpBody->CreateLabel("Smallest run of a function's statements listed:", false));
 	mpBody->AddRow("Statements (and those inside them):", mpStatements);

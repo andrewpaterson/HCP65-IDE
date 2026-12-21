@@ -214,7 +214,7 @@ void CIDECompletion::MakePopup(void)
 	{
 		return;
 	}
-	OMallocHeld<CChooserPopup>(mpPopup, mpcContent->GetWindow(), mpcContent->GetDialogLook(), mpcContent->GetMatchFont());
+	OTMallocHeld<CChooserPopup>(mpPopup, mpcContent->GetWindow(), mpcContent->GetDialogLook(), mpcContent->GetMatchFont());
 	mpPopup->SetDriven(true);
 	mpPopup->SetSortMatches(true);
 	mpPopup->SetShorterFirst(false);  //They are added nearest in scope first.

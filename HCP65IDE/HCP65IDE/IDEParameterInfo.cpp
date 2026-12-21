@@ -52,7 +52,7 @@ void CIDEParameterInfo::Init(CIDEContent* pcContent)
 	muiInfoArgument = 0;
 	masOverloads.Init();
 	maiBold.Init();
-	OMallocHeld<CInfoPopup>(mpInfoPopup, pcContent->GetWindow(), pcContent->GetTheme(), pcContent->GetCodeFamily());
+	OTMallocHeld<CInfoPopup>(mpInfoPopup, pcContent->GetWindow(), pcContent->GetTheme(), pcContent->GetCodeFamily());
 	PostInit();
 }
 

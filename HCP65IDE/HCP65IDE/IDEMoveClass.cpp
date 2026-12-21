@@ -3186,18 +3186,18 @@ bool CIDEMoveClass::ShowFunctionMove(SIDEFunctionMove* psMove)
 	szMessage.Init("Move ");
 	szMessage.Append(psMove->szName);
 	szMessage.Append(" to File");
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
 	szMessage.Kill();
 	mpsFunctionMove = psMove;
 
 	//The header's field, which completes, and the button beside it that opens the chooser.
-	pRow = OMalloc<CGridContainer>(mpDialog->GetWindow());
+	pRow = OTMalloc<CGridContainer>(mpDialog->GetWindow());
 	pRow->SetAlignment(CSH_Stretch, CSV_Center);
-	OMallocHeld<CCompletionField>(mpHeaderField, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, "");
+	OTMallocHeld<CCompletionField>(mpHeaderField, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, "");
 	mpHeaderField->SetColumns(10);
 	mpHeaderField->SetAlignment(CSH_Stretch, CSV_Center);
 	pRow->AddComponent(mpHeaderField, 0, 0, 1, 1, 1, 0);
-	OMallocHeld<CButton>(mpChooseButton, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, "...");
+	OTMallocHeld<CButton>(mpChooseButton, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, "...");
 	mpChooseButton->SetAlignment(CSH_Right, CSV_Center);
 	pRow->AddComponent(mpChooseButton, 1, 0);
 	mpDialog->AddEditor("To header:", pRow);
@@ -3480,7 +3480,7 @@ bool CIDEMoveClass::ShowCopy(void)
 
 	szMessage.Init("Copy ");
 	szMessage.Append(sMove.szName);
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
 	szMessage.Kill();
 	mpsMove = &sMove;
 	szName.Init();
@@ -3555,7 +3555,7 @@ bool CIDEMoveClass::ShowMove(void)
 	szMessage.Init("Move ");
 	szMessage.Append(sMove.szName);
 	szMessage.Append(" to Its Own Files");
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
 	szMessage.Kill();
 	mpsMove = &sMove;
 	mpNameField = mpDialog->AddTextField(sMove.szSource.Empty() ? "Header (.h):" : "Files (.h and .cpp):", sMove.szStem.Text());

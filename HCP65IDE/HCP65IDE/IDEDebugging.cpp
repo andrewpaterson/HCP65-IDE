@@ -66,7 +66,7 @@ void CIDEDebugging::Init(CIDEContent* pcContent)
 	mcDebugger.SetPaths(&mpcContent->GetPaths());
 	mpcContent->GetBreakpoints()->SetDebugger(&mcDebugger);
 	mcStop.Init(&mcDebugger);
-	OMallocHeld<CIDEDebugWindows>(mpWindows, pcContent, &mcStop);
+	OTMallocHeld<CIDEDebugWindows>(mpWindows, pcContent, &mcStop);
 	maszDefaultEmulatorPlatforms.Init();
 	maszDefaultEmulators.Init();
 	maszDefaultEmulatorDirectories.Init();
@@ -208,7 +208,7 @@ Ptr<CMenuContainer> CIDEDebugging::CreateDebugMenu(void)
 	Ptr<CCommandSet>	pCommands;
 	size				i;
 
-	OMallocHeld<CMenuContainer>(mpDebugMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CMenuContainer>(mpDebugMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 	pCommands = mpcContent->GetCommands();
 	for (i = 0; gaszDebugMenu[i]; i++)
 	{
@@ -1338,7 +1338,7 @@ bool CIDEDebugging::ShowAddressDialog(const char* szTitle, const char* szLabel, 
 	bool		bResult;
 
 	bResult = false;
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle);
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle);
 	pcField = &mpDialog->AddTextField(szLabel, szDefault);
 	if (mpDialog->Show(IDE_DEBUG_DIALOG_WIDTH))
 	{
@@ -2430,7 +2430,7 @@ Ptr<CDockPane> CIDEDebugging::GetTool(void) const { return mpDebugTool; }
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::CreatePane(SDockPlace* psPlace)
 {
-	OMallocHeld<CIDEDebugView>(mpDebugView, mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetCodeFamily(), mpcContent->GetTheme()->GetColour(TC_Text));
+	OTMallocHeld<CIDEDebugView>(mpDebugView, mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetCodeFamily(), mpcContent->GetTheme()->GetColour(TC_Text));
 	mpDebugTool = mpcContent->GetDock()->AddPane(IDE_DEBUG_ID, "Debug", NULL, mpDebugView->GetComponent(), DPK_Tool, psPlace);
 	mpWindows->CreatePanes(psPlace);
 }

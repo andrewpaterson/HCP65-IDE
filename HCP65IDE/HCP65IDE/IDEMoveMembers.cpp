@@ -2688,7 +2688,7 @@ bool CIDEMoveMembers::ShowDialog(SIDEMembersMove* psMove)
 
 	szTitle.Init(psMove->bUp ? "Pull Members Up from " : "Push Members Down from ");
 	GetIDEScopedName(psMove->sClass.szKey.Text(), &szTitle);
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle.Text());
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle.Text());
 	szTitle.Kill();
 
 	apcTargets.Init();
@@ -2712,7 +2712,7 @@ bool CIDEMoveMembers::ShowDialog(SIDEMembersMove* psMove)
 		}
 	}
 	mpDialog->AddDivider("Members");
-	pMembers = OMalloc<CTable>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme);
+	pMembers = OTMalloc<CTable>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme);
 	pMembers->AddColumn("Move", TCK_Tick, 0);
 	pMembers->AddColumn("Member", TCK_Text, 1);
 	pMembers->AddColumn(psMove->bUp ? "Make abstract" : "Keep abstract", TCK_Tick, 0);

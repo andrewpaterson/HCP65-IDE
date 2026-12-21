@@ -150,7 +150,7 @@ Ptr<CButton> CIDEFileTemplatesPage::CreateButton(Ptr<CGridContainer> pButtons, i
 {
 	Ptr<CButton>	pButton;
 
-	pButton = OMalloc<CButton>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, szCaption);
+	pButton = OTMalloc<CButton>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, szCaption);
 	pButton->SetAlignment(CSH_Left, CSV_Center);
 	pButtons->AddComponent(pButton, iColumn, 0);
 	pButtons->AddGap(iColumn + 1, 0, IDE_TEMPLATES_PAGE_GAP, 1);
@@ -184,66 +184,66 @@ Ptr<CComponent> CIDEFileTemplatesPage::CreateBody(void)
 	psLook = mpDialog->GetLook();
 
 	//The template chosen's rows, whose CreateLabel makes the page's labels.
-	pRows = OMalloc<CForm>(pWindow, psLook);
+	pRows = OTMalloc<CForm>(pWindow, psLook);
 	pRows->SetRowGap(SETTINGS_PAGE_ROW_GAP);
 
 	//Scheme and author.
-	OMallocHeld<CComboBox>(mpScheme, pWindow, psLook->pcTheme);
+	OTMallocHeld<CComboBox>(mpScheme, pWindow, psLook->pcTheme);
 	mpScheme->AddItem("Default");
 	mpScheme->AddItem("Workspace");
 	mpScheme->Select((int32)(meScheme == ITS_Workspace ? 1 : 0));
 	mpScheme->SetAlignment(CSH_Left, CSV_Center);
-	OMallocHeld<CTextField>(mpAuthor, pWindow, psLook->pcTheme, mcTemplates.GetAuthor());
+	OTMallocHeld<CTextField>(mpAuthor, pWindow, psLook->pcTheme, mcTemplates.GetAuthor());
 	mpAuthor->SetAlignment(CSH_Stretch, CSV_Center);
-	pTop = OMalloc<CForm>(pWindow, psLook);
+	pTop = OTMalloc<CForm>(pWindow, psLook);
 	iRow = pTop->AddRow("Scheme:", mpScheme);
 	pTop->AddPair(iRow, "Author (empty for git's user.name):", mpAuthor);
 
 	//The tabs choose the list's templates: their pages are empty.
-	OMallocHeld<CTabbedContainer>(mpTabs, pWindow, psLook->pcTheme);
+	OTMallocHeld<CTabbedContainer>(mpTabs, pWindow, psLook->pcTheme);
 	mpTabs->SetAlignment(CSH_Stretch, CSV_Top);
 	for (i = 0; i < 3; i++)
 	{
-		pGap = OMalloc<CFillContainer>(pWindow);
+		pGap = OTMalloc<CFillContainer>(pWindow);
 		pGap->SetDesiredSize(1, 1);
 		mpTabs->AddTab(CIDEFileTemplates::GetTabName(aeTabs[i]), pGap);
 	}
 
 	//The list and its buttons.
 	sInsets.Init(0, 0);
-	OMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
-	mpList->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
+	OTMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
+	mpList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
-	OMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
+	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
 	mpScrollPane->SetContent(mpList);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpScrollPane->SetDesiredSize(IDE_TEMPLATES_PAGE_LIST, 1);
-	pButtons = OMalloc<CGridContainer>(pWindow);
+	pButtons = OTMalloc<CGridContainer>(pWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Top);
 	mpAdd = CreateButton(pButtons, 0, "Add");
 	mpRemove = CreateButton(pButtons, 2, "Remove");
 	mpCopy = CreateButton(pButtons, 4, "Copy");
 	mpReset = CreateButton(pButtons, 6, "Reset");
-	pButtons->AddComponent(OMalloc<CFillContainer>(pWindow), 7, 0, 1, 1, 1, 0);
-	pLeft = OMalloc<CGridContainer>(pWindow);
+	pButtons->AddComponent(OTMalloc<CFillContainer>(pWindow), 7, 0, 1, 1, 1, 0);
+	pLeft = OTMalloc<CGridContainer>(pWindow);
 	pLeft->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pLeft->AddComponent(mpScrollPane, 0, 0, 1, 1, 1, 1);
 	pLeft->AddGap(0, 1, 1, IDE_TEMPLATES_PAGE_GAP);
 	pLeft->AddComponent(pButtons, 0, 2, 1, 1, 1, 0);
 
 	//The template chosen.
-	OMallocHeld<CTextField>(mpName, pWindow, psLook->pcTheme, "");
+	OTMallocHeld<CTextField>(mpName, pWindow, psLook->pcTheme, "");
 	mpName->SetAlignment(CSH_Stretch, CSV_Center);
-	OMallocHeld<CTextField>(mpExtension, pWindow, psLook->pcTheme, "");
+	OTMallocHeld<CTextField>(mpExtension, pWindow, psLook->pcTheme, "");
 	mpExtension->SetAlignment(CSH_Stretch, CSV_Center);
-	OMallocHeld<CTextField>(mpFileName, pWindow, psLook->pcTheme, "");
+	OTMallocHeld<CTextField>(mpFileName, pWindow, psLook->pcTheme, "");
 	mpFileName->SetAlignment(CSH_Stretch, CSV_Center);
-	OMallocHeld<CCodeEditor>(mpEditor, pWindow, psLook->pcTheme, mpcContent->GetCodeFamily(), "");
+	OTMallocHeld<CCodeEditor>(mpEditor, pWindow, psLook->pcTheme, mpcContent->GetCodeFamily(), "");
 	mpEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpError = pRows->CreateLabel("", false);
-	OMallocHeld<CLabel>(mpVariables, pWindow, mpcContent->GetDimFont(), "");
+	OTMallocHeld<CLabel>(mpVariables, pWindow, mpcContent->GetDimFont(), "");
 	mpVariables->SetAlignment(CSH_Left, CSV_Top);
-	pRight = OMalloc<CGridContainer>(pWindow);
+	pRight = OTMalloc<CGridContainer>(pWindow);
 	pRight->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pRows->AddRow("Name:", mpName);
 	pRows->AddRow("Extension:", mpExtension);
@@ -255,7 +255,7 @@ Ptr<CComponent> CIDEFileTemplatesPage::CreateBody(void)
 	pRight->AddComponent(mpVariables, 0, 4, 1, 1, 1, 0);
 
 	mpStatus = pRows->CreateLabel("", false);
-	pBody = OMalloc<CGridContainer>(pWindow);
+	pBody = OTMalloc<CGridContainer>(pWindow);
 	pBody->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pBody->AddComponent(pTop, 0, 0, 3, 1, 1, 0);
 	pBody->AddGap(0, 1, 1, IDE_TEMPLATES_PAGE_GAP);
@@ -330,7 +330,7 @@ void CIDEFileTemplatesPage::ShowList(const char* szSelect, bool bTemplate)
 			szCaption.Append(" (.")->Append(psTemplate->szExtension)->Append(')');
 		}
 		pFont = IsChanged(psTemplate) ? mpcContent->GetFontColours()->GetFont(mpDialog->GetLook()->pcTheme->GetColour(TC_Accent)) : mpDialog->GetLook()->pcTheme->GetFont();
-		pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), pFont, szCaption.Text());
+		pLabel = OTMalloc<CLabel>(mpDialog->GetWindow(), pFont, szCaption.Text());
 		pLabel->SetAlignment(CSH_Left, CSV_Center);
 		mpList->AddItem(pLabel);
 		szCaption.Kill();

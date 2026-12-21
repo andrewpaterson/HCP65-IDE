@@ -184,7 +184,7 @@ Ptr<CFont> GenerateIDEFont(const char* szFontFilename, const char* szName, float
 		{
 			pImage = CImageColourConverter::ConvertColour(LT_Transient, pImage, eOrder);
 		}
-		pFont = OMalloc<CFont>(pDescription, pImage);
+		pFont = OTMalloc<CFont>(pDescription, pImage);
 	}
 	cFactory.Kill();
 	cTrueTypeFont.Kill();
@@ -461,11 +461,11 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	{
 		return false;
 	}
-	OMallocHeld<CFontColours>(mpFontColours, mpWhite);
+	OTMallocHeld<CFontColours>(mpFontColours, mpWhite);
 	mpBoldWhite = GenerateIDEFont(szUIFont, "Inter 13px Bold", 13.0f, pWindow->GetColourOrder(), FT_Upright, IDE_BOLD_WEIGHT);
 	if (mpBoldWhite.IsNotNull())
 	{
-		OMallocHeld<CFontColours>(mpBoldColours, mpBoldWhite);
+		OTMallocHeld<CFontColours>(mpBoldColours, mpBoldWhite);
 	}
 	mpTheme = CJewelTheme::CreateDarkTheme(pWindow, mpFontColours);
 	pWindow->GetColourFormat(&cFormat);
@@ -478,14 +478,14 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpFolderIcon = CJewelImageGenerator::CreateFolder(mpTheme->GetColour(TC_Icon), &cFormat);
 	mpFileIcon = CJewelImageGenerator::CreateFile(mpTheme->GetColour(TC_Icon), &cFormat);
 
-	OMallocHeld<CFontFamily>(mpCodeFamily, "JetBrains Mono", IDE_FONT_CHARACTERS, (float32)IDE_CODE_FONT_SIZE, pWindow->GetColourOrder());
+	OTMallocHeld<CFontFamily>(mpCodeFamily, "JetBrains Mono", IDE_FONT_CHARACTERS, (float32)IDE_CODE_FONT_SIZE, pWindow->GetColourOrder());
 	if (!mpCodeFamily->SetFace(FS_Regular, szCodeFont))
 	{
 		return gcLogger.Error2(__METHOD__, " Could not load the code font [", szCodeFont, "].", NULL);
 	}
 
 	//A page's preview: the interface's font and its italic.
-	OMallocHeld<CFontFamily>(mpPreviewFamily, "Inter", IDE_PREVIEW_FONT_CHARACTERS, (float32)IDE_PREVIEW_FONT_SIZE, pWindow->GetColourOrder());
+	OTMallocHeld<CFontFamily>(mpPreviewFamily, "Inter", IDE_PREVIEW_FONT_CHARACTERS, (float32)IDE_PREVIEW_FONT_SIZE, pWindow->GetColourOrder());
 	if (!mpPreviewFamily->SetFace(FS_Regular, szUIFont) || !mpPreviewFamily->SetFace(FS_Bold, szUIFont, IDE_BOLD_WEIGHT) ||
 		!mpPreviewFamily->SetFace(FS_Italic, szUIItalicFont) || !mpPreviewFamily->SetFace(FS_BoldItalic, szUIItalicFont, IDE_BOLD_WEIGHT))
 	{
@@ -497,12 +497,12 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpTurnedWhite = GenerateIDEFont(szUIFont, "Inter 13px Turned", 13.0f, pWindow->GetColourOrder(), FT_Clockwise);
 	if (mpTurnedWhite.IsNotNull())
 	{
-		OMallocHeld<CFontColours>(mpTurnedColours, mpTurnedWhite);
-		OMallocHeld<CDockManager>(mpDock, pWindow, mpTheme, mpTurnedColours->GetFont(mpTheme->GetColour(TC_Text)));
+		OTMallocHeld<CFontColours>(mpTurnedColours, mpTurnedWhite);
+		OTMallocHeld<CDockManager>(mpDock, pWindow, mpTheme, mpTurnedColours->GetFont(mpTheme->GetColour(TC_Text)));
 	}
 	else
 	{
-		OMallocHeld<CDockManager>(mpDock, pWindow, mpTheme, Ptr<CFont>());
+		OTMallocHeld<CDockManager>(mpDock, pWindow, mpTheme, Ptr<CFont>());
 	}
 	mpDock->SetListener(this);
 	for (i = 0; i < SFK_Count; i++)
@@ -523,82 +523,82 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpMatchFont = (mpBoldColours.IsNotNull() ? mpBoldColours : mpFontColours)->GetFont(mpTheme->GetColour(TC_BrightText));
 
 	//The features split out of the content, before the panes and menus they make.
-	OMallocHeld<CIDEScript>(mpScript, this);
+	OTMallocHeld<CIDEScript>(mpScript, this);
 	msDialogLook.pcWatcher = &mpScript;  //Every dialog the IDE shows is the script's to watch for a check.
-	OMallocHeld<CIDECloseGuard>(mpCloseGuard, this);
-	OMallocHeld<CIDEEdit>(mpEdit, this);
-	OMallocHeld<CIDENavigator>(mpNavigator, this);
-	OMallocHeld<CIDEStructure>(mpStructure, this);
-	OMallocHeld<CIDERename>(mpRename, this);
-	OMallocHeld<CIDEFileRename>(mpFileRename, this);
-	OMallocHeld<CIDESafeDelete>(mpSafeDelete, this);
-	OMallocHeld<CIDEIntroduceVariable>(mpIntroduceVariable, this);
-	OMallocHeld<CIDESignatures>(mpSignatures, this);
-	OMallocHeld<CIDERenameAssembly>(mpRenameAssembly, this);
-	OMallocHeld<CIDEChangeSignature>(mpChangeSignature, this);
-	OMallocHeld<CIDEConflicts>(mpConflicts, this);
-	OMallocHeld<CIDEDefinitions>(mpDefinitions, this);
-	OMallocHeld<CIDEMoveMembers>(mpMoveMembers, this);
-	OMallocHeld<CIDEMoveClass>(mpMoveClass, this);
-	OMallocHeld<CIDENewFile>(mpNewFile, this);
-	OMallocHeld<CIDENewProject>(mpNewProject, this);
-	OMallocHeld<CIDEMoveNamespace>(mpMoveNamespace, this);
-	OMallocHeld<CIDEInlineVariable>(mpInlineVariable, this);
-	OMallocHeld<CIDEIntroduceTypedef>(mpIntroduceTypedef, this);
-	OMallocHeld<CIDESolutionFileChooser>(mpSolutionFileChooser, this);
-	OMallocHeld<CIDEExtractMethod>(mpExtractMethod, this);
-	OMallocHeld<CIDEInlineFunction>(mpInlineFunction, this);
-	OMallocHeld<CIDEExtractClass>(mpExtractClass, this);
-	OMallocHeld<CIDEEncapsulateField>(mpEncapsulateField, this);
-	OMallocHeld<CIDEIncludes>(mpIncludes, this);
-	OMallocHeld<CIDEConvertMacro>(mpConvertMacro, this);
-	OMallocHeld<CIDEConvertPointer>(mpConvertPointer, this);
-	OMallocHeld<CIDEConvertEnum>(mpConvertEnum, this);
-	OMallocHeld<CIDETemplateInterface>(mpTemplateInterface, this);
-	OMallocHeld<CIDEMemberQualifier>(mpMemberQualifier, this);
-	OMallocHeld<CIDEConvertMember>(mpConvertMember, this);
-	OMallocHeld<CIDETemplateParameter>(mpTemplateParameter, this);
-	OMallocHeld<CIDEContextActions>(mpContextActions, this);
-	OMallocHeld<CIDEUsages>(mpUsages, this);
-	OMallocHeld<CIDEFindInFiles>(mpFindInFiles, this);
-	OMallocHeld<CIDEFindWindow>(mpFindWindow, this);
-	OMallocHeld<CIDEFind>(mpFind, this);
-	OMallocHeld<CIDEUserFile>(mpUserFile, this);
-	OMallocHeld<CIDEBookmarks>(mpBookmarks, this);
-	OMallocHeld<CIDEMarks>(mpMarks, this);
-	OMallocHeld<CIDERecent>(mpRecent, this);
-	OMallocHeld<CIDESwitcher>(mpSwitcher, this);
-	OMallocHeld<CIDELinkInfo>(mpLinkInfo, this);
-	OMallocHeld<CIDEParameterInfo>(mpParameterInfo, this);
-	OMallocHeld<CIDEQuickDefinition>(mpQuickDefinition, this);
-	OMallocHeld<CIDEQuickDocumentation>(mpQuickDocumentation, this);
-	OMallocHeld<CIDEEditorSettings>(mpEditorSettings, this);
-	OMallocHeld<CIDEPaths>(mpPaths, this);
+	OTMallocHeld<CIDECloseGuard>(mpCloseGuard, this);
+	OTMallocHeld<CIDEEdit>(mpEdit, this);
+	OTMallocHeld<CIDENavigator>(mpNavigator, this);
+	OTMallocHeld<CIDEStructure>(mpStructure, this);
+	OTMallocHeld<CIDERename>(mpRename, this);
+	OTMallocHeld<CIDEFileRename>(mpFileRename, this);
+	OTMallocHeld<CIDESafeDelete>(mpSafeDelete, this);
+	OTMallocHeld<CIDEIntroduceVariable>(mpIntroduceVariable, this);
+	OTMallocHeld<CIDESignatures>(mpSignatures, this);
+	OTMallocHeld<CIDERenameAssembly>(mpRenameAssembly, this);
+	OTMallocHeld<CIDEChangeSignature>(mpChangeSignature, this);
+	OTMallocHeld<CIDEConflicts>(mpConflicts, this);
+	OTMallocHeld<CIDEDefinitions>(mpDefinitions, this);
+	OTMallocHeld<CIDEMoveMembers>(mpMoveMembers, this);
+	OTMallocHeld<CIDEMoveClass>(mpMoveClass, this);
+	OTMallocHeld<CIDENewFile>(mpNewFile, this);
+	OTMallocHeld<CIDENewProject>(mpNewProject, this);
+	OTMallocHeld<CIDEMoveNamespace>(mpMoveNamespace, this);
+	OTMallocHeld<CIDEInlineVariable>(mpInlineVariable, this);
+	OTMallocHeld<CIDEIntroduceTypedef>(mpIntroduceTypedef, this);
+	OTMallocHeld<CIDESolutionFileChooser>(mpSolutionFileChooser, this);
+	OTMallocHeld<CIDEExtractMethod>(mpExtractMethod, this);
+	OTMallocHeld<CIDEInlineFunction>(mpInlineFunction, this);
+	OTMallocHeld<CIDEExtractClass>(mpExtractClass, this);
+	OTMallocHeld<CIDEEncapsulateField>(mpEncapsulateField, this);
+	OTMallocHeld<CIDEIncludes>(mpIncludes, this);
+	OTMallocHeld<CIDEConvertMacro>(mpConvertMacro, this);
+	OTMallocHeld<CIDEConvertPointer>(mpConvertPointer, this);
+	OTMallocHeld<CIDEConvertEnum>(mpConvertEnum, this);
+	OTMallocHeld<CIDETemplateInterface>(mpTemplateInterface, this);
+	OTMallocHeld<CIDEMemberQualifier>(mpMemberQualifier, this);
+	OTMallocHeld<CIDEConvertMember>(mpConvertMember, this);
+	OTMallocHeld<CIDETemplateParameter>(mpTemplateParameter, this);
+	OTMallocHeld<CIDEContextActions>(mpContextActions, this);
+	OTMallocHeld<CIDEUsages>(mpUsages, this);
+	OTMallocHeld<CIDEFindInFiles>(mpFindInFiles, this);
+	OTMallocHeld<CIDEFindWindow>(mpFindWindow, this);
+	OTMallocHeld<CIDEFind>(mpFind, this);
+	OTMallocHeld<CIDEUserFile>(mpUserFile, this);
+	OTMallocHeld<CIDEBookmarks>(mpBookmarks, this);
+	OTMallocHeld<CIDEMarks>(mpMarks, this);
+	OTMallocHeld<CIDERecent>(mpRecent, this);
+	OTMallocHeld<CIDESwitcher>(mpSwitcher, this);
+	OTMallocHeld<CIDELinkInfo>(mpLinkInfo, this);
+	OTMallocHeld<CIDEParameterInfo>(mpParameterInfo, this);
+	OTMallocHeld<CIDEQuickDefinition>(mpQuickDefinition, this);
+	OTMallocHeld<CIDEQuickDocumentation>(mpQuickDocumentation, this);
+	OTMallocHeld<CIDEEditorSettings>(mpEditorSettings, this);
+	OTMallocHeld<CIDEPaths>(mpPaths, this);
 	mcFileTemplates.SetPaths(&mpPaths);
-	OMallocHeld<CIDECompletion>(mpCompletion, this);
-	OMallocHeld<CIDEHierarchy>(mpHierarchy, this);
-	OMallocHeld<CIDEToolWindows>(mpToolWindows, this);
-	OMallocHeld<CIDEDuplicates>(mpDuplicates, this);
-	OMallocHeld<CIDEReformat>(mpReformat, this);
-	OMallocHeld<CIDEOccurrences>(mpOccurrences, this);
-	OMallocHeld<CIDENavigationHistory>(mpNavigationHistory, this);
-	OMallocHeld<CIDECaretUsages>(mpCaretUsages, this);
-	OMallocHeld<CIDEPasteHistory>(mpPasteHistory, this);
-	OMallocHeld<CIDEIndexing>(mpIndexing, this);
-	OMallocHeld<CIDEProblems>(mpProblems, this);
-	OMallocHeld<CIDETodo>(mpTodo, this);
-	OMallocHeld<CIDEProfiler>(mpProfiler, this);
-	OMallocHeld<CIDEDocumentAnchors>(mpDocumentAnchors, this);
-	OMallocHeld<CIDEMarkdownPreviews>(mpMarkdownPreviews, this);
-	OMallocHeld<CIDEEditedFiles>(mpEditedFiles, this);
-	OMallocHeld<CIDEDocuments>(mpDocuments, this);
-	OMallocHeld<CIDESolutions>(mpSolutions, this);
-	OMallocHeld<CIDEBuilding>(mpBuilding, this);
-	OMallocHeld<CIDEConfigurations>(mpBuildConfigurations, this);
-	OMallocHeld<CIDERunning>(mpRunning, this);
-	OMallocHeld<CIDESettings>(mpSettings, this);
-	OMallocHeld<CIDEBreakpoints>(mpBreakpoints, this);
-	OMallocHeld<CIDEDebugging>(mpDebugging, this);
+	OTMallocHeld<CIDECompletion>(mpCompletion, this);
+	OTMallocHeld<CIDEHierarchy>(mpHierarchy, this);
+	OTMallocHeld<CIDEToolWindows>(mpToolWindows, this);
+	OTMallocHeld<CIDEDuplicates>(mpDuplicates, this);
+	OTMallocHeld<CIDEReformat>(mpReformat, this);
+	OTMallocHeld<CIDEOccurrences>(mpOccurrences, this);
+	OTMallocHeld<CIDENavigationHistory>(mpNavigationHistory, this);
+	OTMallocHeld<CIDECaretUsages>(mpCaretUsages, this);
+	OTMallocHeld<CIDEPasteHistory>(mpPasteHistory, this);
+	OTMallocHeld<CIDEIndexing>(mpIndexing, this);
+	OTMallocHeld<CIDEProblems>(mpProblems, this);
+	OTMallocHeld<CIDETodo>(mpTodo, this);
+	OTMallocHeld<CIDEProfiler>(mpProfiler, this);
+	OTMallocHeld<CIDEDocumentAnchors>(mpDocumentAnchors, this);
+	OTMallocHeld<CIDEMarkdownPreviews>(mpMarkdownPreviews, this);
+	OTMallocHeld<CIDEEditedFiles>(mpEditedFiles, this);
+	OTMallocHeld<CIDEDocuments>(mpDocuments, this);
+	OTMallocHeld<CIDESolutions>(mpSolutions, this);
+	OTMallocHeld<CIDEBuilding>(mpBuilding, this);
+	OTMallocHeld<CIDEConfigurations>(mpBuildConfigurations, this);
+	OTMallocHeld<CIDERunning>(mpRunning, this);
+	OTMallocHeld<CIDESettings>(mpSettings, this);
+	OTMallocHeld<CIDEBreakpoints>(mpBreakpoints, this);
+	OTMallocHeld<CIDEDebugging>(mpDebugging, this);
 
 	//What is kept in the workspace's per-user file, in the order it is written.
 	mpUserFile->AddPart(&mpBreakpoints);
@@ -607,13 +607,13 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpUserFile->AddPart(&mpRecent);
 	mpUserFile->AddPart(&mpNavigator);
 	mpUserFile->AddPart(&mpMarkdownPreviews);
-	OMallocHeld<CIDEGitStatus>(mpGitStatus, this);
-	OMallocHeld<CIDEExternalChanges>(mpExternalChanges, this);
-	OMallocHeld<CIDEDiffs>(mpDiffs, this);
-	OMallocHeld<CIDEAskClaude>(mpAskClaude, this);
+	OTMallocHeld<CIDEGitStatus>(mpGitStatus, this);
+	OTMallocHeld<CIDEExternalChanges>(mpExternalChanges, this);
+	OTMallocHeld<CIDEDiffs>(mpDiffs, this);
+	OTMallocHeld<CIDEAskClaude>(mpAskClaude, this);
 
 	//What the keys, menus and toolbar run (see CCommandSet), before the menus and toolbar are made from them.
-	OMallocHeld<CCommandSet>(mpCommands);
+	OTMallocHeld<CCommandSet>(mpCommands);
 	pWindow->SetCommands(mpCommands);
 	mpCommands->SetPostWindow(pWindow);  //A command that shows a dialog runs at the window's next tick (AddPosted).
 	AddCommands();
@@ -650,7 +650,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 
 	//The toolbar: the configuration and the platform, as Visual Studio has them, then Run, Debug and Profile, as
 	//IntelliJ IDEA has them.
-	pToolbar = OMalloc<CToolbar>(pWindow, mpTheme, false);
+	pToolbar = OTMalloc<CToolbar>(pWindow, mpTheme, false);
 	pToolbar->Append(mpBuildConfigurations->CreateConfigurationBox());
 	pToolbar->Append(mpBuildConfigurations->CreatePlatformBox());
 	mpRunning->CreateStartButton(pToolbar);
@@ -661,7 +661,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	pToolbar->AddStretch();
 	pToolbar->Append(mpGitStatus->CreateBranchLabel());
 
-	pMain = OMalloc<CGridContainer>(pWindow);
+	pMain = OTMalloc<CGridContainer>(pWindow);
 	pMain->AddComponent(CreateMenuBar(), 0, 0, 1, 1, 1, 0);
 	CreateEditorMenu();
 	pWindow->SetTextMenu(mpTheme);  //Cut, Copy, Paste and Select All on text without a menu of its own: Build's, Indexing's.
@@ -669,13 +669,13 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	pMain->AddComponent(mpDock->GetArea(), 0, 2, 1, 1, 1, 1);
 
 	//The status line along the bottom, as IntelliJ IDEA's: messages, and the progress on the right.
-	OMallocHeld<CStatusBar>(mpStatusBar, pWindow, mpTheme, mpFontColours->GetFont(mpTheme->GetColour(TC_Icon)));
+	OTMallocHeld<CStatusBar>(mpStatusBar, pWindow, mpTheme, mpFontColours->GetFont(mpTheme->GetColour(TC_Icon)));
 	mpStatusBar->AddMessageField();
 	mpProgressLabel = mpStatusBar->AddField(-1);
 	pMain->AddComponent(mpStatusBar, 0, 3, 1, 1, 1, 0);
 	mpSettings->AddZoomWheel(pMain);
 	pWindow->SetContainer(pMain);
-	pWindow->SetToolTips(OMalloc<CToolTips>(pWindow, mpTheme));
+	pWindow->SetToolTips(OTMalloc<CToolTips>(pWindow, mpTheme));
 	pWindow->GetActivationEvent()->Add(&mpGitStatus, &CIDEGitStatus::WindowActivated);
 	pWindow->GetActivationEvent()->Add(&mpExternalChanges, &CIDEExternalChanges::WindowActivated);
 
@@ -700,7 +700,7 @@ Ptr<CMenuBar> CIDEContent::CreateMenuBar(void)
 	Ptr<CMenuContainer>	pFile;
 	Ptr<CMenuContainer>	pWindowMenu;
 
-	OMallocHeld<CMenuBar>(mpMenuBar, mpWindow, mpTheme);
+	OTMallocHeld<CMenuBar>(mpMenuBar, mpWindow, mpTheme);
 	pFile = mpMenuBar->CreateMenu("File");
 	mpSolutions->AddFileItems(pFile);
 	mpDocuments->AddFileItems(pFile);
@@ -711,7 +711,7 @@ Ptr<CMenuBar> CIDEContent::CreateMenuBar(void)
 	pFile->AddSeparator();
 	pFile->AddItem(mpCommands->Find("File.Exit"));
 
-	OMallocHeld<CMenuContainer>(mpViewMenu, mpWindow, mpTheme);
+	OTMallocHeld<CMenuContainer>(mpViewMenu, mpWindow, mpTheme);
 	mpViewMenu->GetOpeningEvent()->Add(this, &CIDEContent::ViewMenuOpening);
 	mpViewMenu->GetItemClickEvent()->Add(this, &CIDEContent::ViewItemClicked);
 
@@ -1423,7 +1423,7 @@ CSolutionExplorer* CIDEContent::GetExplorer(void) { return &mpSolutions->GetExpl
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMenuContainer> CIDEContent::CreateEditorMenu(void)
 {
-	OMallocHeld<CMenuContainer>(mpEditorMenu, mpWindow, mpTheme);
+	OTMallocHeld<CMenuContainer>(mpEditorMenu, mpWindow, mpTheme);
 	mpNavigator->AddEditorItems(mpEditorMenu);
 	mpUsages->AddEditorItems(mpEditorMenu);
 	mpEditorMenu->AddSeparator();

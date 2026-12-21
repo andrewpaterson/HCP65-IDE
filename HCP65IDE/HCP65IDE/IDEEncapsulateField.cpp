@@ -937,7 +937,7 @@ bool CIDEEncapsulateField::ShowEncapsulate(void)
 		return false;
 	}
 	szMessage.Insert(0, "Encapsulate ");
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
 	szMessage.Kill();
 	pGetter = mpDialog->AddCheckBox("Getter", sEncapsulation.bGetter);
 	pGetterName = mpDialog->AddTextField("Its name:", sEncapsulation.szGetter.Text());

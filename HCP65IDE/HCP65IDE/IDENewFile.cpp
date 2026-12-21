@@ -65,8 +65,8 @@ void CIDENewFile::Init(CIDEContent* pcContent)
 	mpcContent = pcContent;
 	maszTemplates.Init();
 	mszClicked.Init();
-	OMallocHeld<CMenuContainer>(mpFileMenu, pcContent->GetWindow(), pcContent->GetTheme());
-	OMallocHeld<CMenuContainer>(mpPopupMenu, pcContent->GetWindow(), pcContent->GetTheme());
+	OTMallocHeld<CMenuContainer>(mpFileMenu, pcContent->GetWindow(), pcContent->GetTheme());
+	OTMallocHeld<CMenuContainer>(mpPopupMenu, pcContent->GetWindow(), pcContent->GetTheme());
 	mpFileMenu->GetOpeningEvent()->Add(this, &CIDENewFile::FileMenuOpening);
 	mpPopupMenu->GetOpeningEvent()->Add(this, &CIDENewFile::PopupMenuOpening);
 	mpFileMenu->GetItemClickEvent()->Add(this, &CIDENewFile::ItemClicked);
@@ -539,7 +539,7 @@ bool CIDENewFile::ShowNewDialog(const char* szTemplate)
 
 	szTitle.Set("New ");
 	szTitle.Append(szTemplate);
-	pDialog = OMallocHeldByRoot<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle.Text());
+	pDialog = OTMallocHeldByRoot<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle.Text());
 	szTitle.Kill();
 	pName = pDialog->AddTextField("Name:", "");
 	for (i = 0; (i < aszMissing.NumElements()) && (i < IDE_NEW_MAXIMUM_FIELDS); i++)
@@ -758,7 +758,7 @@ bool CIDENewFile::SaveAsTemplateCommand(void)
 	szFile = FindPathFileName(pTab->GetFileName());
 	szName.Init();
 	szName.AppendSubString(szFile, FindPathStemEnd(szFile));
-	pDialog = OMallocHeldByRoot<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Save File as Template");
+	pDialog = OTMallocHeldByRoot<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Save File as Template");
 	pName = pDialog->AddTextField("Template name:", szName.Text());
 	pDialog->SetOKCaption("Save");
 	bResult = pDialog->Show(420);

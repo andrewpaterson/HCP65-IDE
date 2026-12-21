@@ -486,15 +486,15 @@ bool CIDEGitStatus::ShowChange(Ptr<CIDEEditorTab> pTab, size uiLine)
 	uiLines = (msChange.eType == GLC_Removed) ? (msChange.uiBaseEndLine - msChange.uiBaseStartLine) : (msChange.uiEndLine - msChange.uiStartLine);
 	AppendIDECount(&szSummary, uiLines, " line ", " lines ");
 	szSummary.Append((msChange.eType == GLC_Added) ? "added" : ((msChange.eType == GLC_Removed) ? "removed" : "changed"));
-	pGrid = OMalloc<CGridContainer>(pWindow);
+	pGrid = OTMalloc<CGridContainer>(pWindow);
 	pGrid->SetSizedByContent(true);
-	pLabel = OMalloc<CLabel>(pWindow, mpcContent->GetFontColours()->GetFont(mpcContent->GetTheme()->GetColour(TC_Icon)), szSummary.Text());
+	pLabel = OTMalloc<CLabel>(pWindow, mpcContent->GetFontColours()->GetFont(mpcContent->GetTheme()->GetColour(TC_Icon)), szSummary.Text());
 	pLabel->SetAlignment(CSH_Left, CSV_Center);
 	szSummary.Kill();
-	OMallocHeld<CButton>(mpShowDiffButton, pWindow, mpcContent->GetTheme(), "Show Diff");
+	OTMallocHeld<CButton>(mpShowDiffButton, pWindow, mpcContent->GetTheme(), "Show Diff");
 	mpShowDiffButton->SetAlignment(CSH_Right, CSV_Center);
 	mpShowDiffButton->GetClickEvent()->Add(this, &CIDEGitStatus::ShowDiffClicked);
-	OMallocHeld<CButton>(mpRollbackButton, pWindow, mpcContent->GetTheme(), "Rollback");
+	OTMallocHeld<CButton>(mpRollbackButton, pWindow, mpcContent->GetTheme(), "Rollback");
 	mpRollbackButton->SetAlignment(CSH_Right, CSV_Center);
 	mpRollbackButton->GetClickEvent()->Add(this, &CIDEGitStatus::RollbackClicked);
 	pGrid->AddComponent(pLabel, 0, 0, 1, 1, 1, 0);
@@ -509,7 +509,7 @@ bool CIDEGitStatus::ShowChange(Ptr<CIDEEditorTab> pTab, size uiLine)
 		szOld.Init();
 		AppendBaseLines(pTab, msChange.uiBaseStartLine, msChange.uiBaseEndLine, &szOld);
 		szOld.RemoveLastCharacter();
-		pOld = OMalloc<CTextArea>(pWindow, mpcContent->GetTheme(), mpcContent->GetCodeFamily(), szOld.Text());
+		pOld = OTMalloc<CTextArea>(pWindow, mpcContent->GetTheme(), mpcContent->GetCodeFamily(), szOld.Text());
 		szOld.Kill();
 		pOld->SetTiledText(true);
 		pOld->SetColour(mpcContent->GetTheme()->GetColour(TC_Text));
@@ -518,7 +518,7 @@ bool CIDEGitStatus::ShowChange(Ptr<CIDEEditorTab> pTab, size uiLine)
 		uiLines = msChange.uiBaseEndLine - msChange.uiBaseStartLine;
 		pOld->AddLineBackground(0, uiLines, Set32BitColour((uint8)0x48, (uint8)0x4A, (uint8)0x4A));
 		iWidth = pOld->GetDesiredSize().x;
-		pPane = OMalloc<CScrollPane>(pWindow, mpcContent->GetTheme());
+		pPane = OTMalloc<CScrollPane>(pWindow, mpcContent->GetTheme());
 		pPane->SetContent(pOld);
 		pPane->SetDesiredSize((iWidth < IDE_CHANGE_POPUP_WIDTH) ? IDE_CHANGE_POPUP_WIDTH : ((iWidth > IDE_CHANGE_POPUP_MAX_WIDTH) ? IDE_CHANGE_POPUP_MAX_WIDTH : iWidth), (uiLines > IDE_CHANGE_POPUP_ROWS ? IDE_CHANGE_POPUP_ROWS : (int32)uiLines) * iRow);
 		pPane->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -793,7 +793,7 @@ void CIDEGitStatus::ShowQueuedChange(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CLabel> CIDEGitStatus::CreateBranchLabel(void)
 {
-	OMallocHeld<CLabel>(mpBranchLabel, mpcContent->GetWindow(), mpcContent->GetFontColours()->GetFont(mpcContent->GetTheme()->GetColour(TC_Icon)), "");
+	OTMallocHeld<CLabel>(mpBranchLabel, mpcContent->GetWindow(), mpcContent->GetFontColours()->GetFont(mpcContent->GetTheme()->GetColour(TC_Icon)), "");
 	mpBranchLabel->SetAlignment(CSH_Right, CSV_Center);
 	mpBranchLabel->SetToolTip("The Git branch checked out");
 	return mpBranchLabel;

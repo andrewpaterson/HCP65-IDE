@@ -47,23 +47,23 @@ void CIDEEditorPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	pWindow = pDialog->GetWindow();
 	psLook = pDialog->GetLook();
 
-	OMallocHeld<CCheckBox>(mpBreadcrumbs, pWindow, psLook->pcTheme, "Show breadcrumbs: what the caret is in, under the code", pcContent->GetEditorSettings()->IsBreadcrumbs());
+	OTMallocHeld<CCheckBox>(mpBreadcrumbs, pWindow, psLook->pcTheme, "Show breadcrumbs: what the caret is in, under the code", pcContent->GetEditorSettings()->IsBreadcrumbs());
 	mpBreadcrumbs->SetAlignment(CSH_Left, CSV_Center);
-	OMallocHeld<CCheckBox>(mpStickyLines, pWindow, psLook->pcTheme, "Show sticky lines: the first lines of what the top of the view is in", pcContent->GetEditorSettings()->IsStickyLines());
+	OTMallocHeld<CCheckBox>(mpStickyLines, pWindow, psLook->pcTheme, "Show sticky lines: the first lines of what the top of the view is in", pcContent->GetEditorSettings()->IsStickyLines());
 	mpStickyLines->SetAlignment(CSH_Left, CSV_Center);
-	OMallocHeld<CCheckBox>(mpToolTips, pWindow, psLook->pcTheme, "Show what a name is when the pointer rests on it", pcContent->GetEditorSettings()->IsNameToolTips());
+	OTMallocHeld<CCheckBox>(mpToolTips, pWindow, psLook->pcTheme, "Show what a name is when the pointer rests on it", pcContent->GetEditorSettings()->IsNameToolTips());
 	mpToolTips->SetAlignment(CSH_Left, CSV_Center);
-	OMallocHeld<CCheckBox>(mpPreviewScrollSync, pWindow, psLook->pcTheme, "Scroll a page's preview with its editor, and its editor with its preview", pcContent->GetEditorSettings()->IsPreviewScrollSync());
+	OTMallocHeld<CCheckBox>(mpPreviewScrollSync, pWindow, psLook->pcTheme, "Scroll a page's preview with its editor, and its editor with its preview", pcContent->GetEditorSettings()->IsPreviewScrollSync());
 	mpPreviewScrollSync->SetAlignment(CSH_Left, CSV_Center);
-	OMallocHeld<CCheckBox>(mpKeyRepeat, pWindow, psLook->pcTheme, "Repeat held keys: the caret's moves, Page Up and Down, deleting and typing", pSettings->IsKeyRepeat());
+	OTMallocHeld<CCheckBox>(mpKeyRepeat, pWindow, psLook->pcTheme, "Repeat held keys: the caret's moves, Page Up and Down, deleting and typing", pSettings->IsKeyRepeat());
 	mpKeyRepeat->SetAlignment(CSH_Left, CSV_Center);
 	mpRepeatDelay = CreateNumberField(pSettings->GetKeyRepeatDelay());
 	mpRepeatRate = CreateNumberField(pSettings->GetKeyRepeatRate());
 	mpFontSize = CreateNumberField(pSettings->GetCodeFontSize());
-	OMallocHeld<CCheckBox>(mpWheelZoom, pWindow, psLook->pcTheme, "Change the font size with Control+Mouse Wheel", pSettings->IsWheelZoom());
+	OTMallocHeld<CCheckBox>(mpWheelZoom, pWindow, psLook->pcTheme, "Change the font size with Control+Mouse Wheel", pSettings->IsWheelZoom());
 	mpWheelZoom->SetAlignment(CSH_Left, CSV_Center);
 
-	OMallocHeld<CForm>(mpBody, pWindow, psLook);
+	OTMallocHeld<CForm>(mpBody, pWindow, psLook);
 	mpBody->SetRowGap(SETTINGS_PAGE_ROW_GAP);
 	mpBody->AddRow(NULL, mpBreadcrumbs);
 	mpBody->AddRow(NULL, mpStickyLines);
@@ -117,7 +117,7 @@ Ptr<CTextField> CIDEEditorPage::CreateNumberField(uint32 uiNumber)
 
 	szNumber.Init();
 	szNumber.Append(uiNumber);
-	pField = OMalloc<CTextField>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, szNumber.Text());
+	pField = OTMalloc<CTextField>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, szNumber.Text());
 	pField->SetAlignment(CSH_Stretch, CSV_Center);
 	szNumber.Kill();
 	return pField;

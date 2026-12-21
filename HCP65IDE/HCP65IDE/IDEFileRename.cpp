@@ -1374,7 +1374,7 @@ bool CIDEFileRename::ShowRenameFile(const char* szFileName)
 	szPrompt.Init("Rename file '");
 	szPrompt.Append(szName);
 	szPrompt.Append("' to:");
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Rename File");
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Rename File");
 	mpNameField = mpDialog->AddTextField(szPrompt.Text(), szName.Text());
 	mpNameField->Select(0, GetIDEStemLength(szName.Text()));
 

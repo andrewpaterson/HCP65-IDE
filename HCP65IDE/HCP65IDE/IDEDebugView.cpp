@@ -42,7 +42,7 @@ static Ptr<CTextArea> CreateIDEDebugText(Ptr<CWindow> pWindow, Ptr<CWindowTheme>
 {
 	Ptr<CTextArea>	pText;
 
-	pText = OMalloc<CTextArea>(pWindow, pTheme, pFamily, "");
+	pText = OTMalloc<CTextArea>(pWindow, pTheme, pFamily, "");
 	pText->SetEditable(false);
 	pText->SetTiledText(true);
 	pText->SetColour(sColour);
@@ -63,17 +63,17 @@ void CIDEDebugView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFo
 	mauiLineAddresses.Init();
 
 	mpRegisters = CreateIDEDebugText(pWindow, pTheme, pFamily, sColour);
-	OMallocHeld<CScrollPane>(mpRegistersPane, pWindow, pTheme);
+	OTMallocHeld<CScrollPane>(mpRegistersPane, pWindow, pTheme);
 	mpRegistersPane->SetContent(mpRegisters);
 	mpRegistersPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	mpDisassembly = CreateIDEDebugText(pWindow, pTheme, pFamily, sColour);
-	OMallocHeld<CScrollPane>(mpDisassemblyPane, pWindow, pTheme);
+	OTMallocHeld<CScrollPane>(mpDisassemblyPane, pWindow, pTheme);
 	mpDisassemblyPane->SetContent(mpDisassembly);
 	mpDisassemblyPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	mpRegistersPane->SetDesiredSize(IDE_DEBUG_REGISTERS_WIDTH, -1);
-	OMallocHeld<CGridContainer>(mpPanel, pWindow);
+	OTMallocHeld<CGridContainer>(mpPanel, pWindow);
 	mpPanel->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPanel->AddComponent(mpDisassemblyPane, 0, 0, 1, 1, 1, 1);
 	mpPanel->AddComponent(mpRegistersPane, 1, 0, 1, 1, 0, 1);

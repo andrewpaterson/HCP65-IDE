@@ -75,7 +75,7 @@ void CIDEEdit::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEEdit::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	OMallocHeld<CIDEEditCommands>(mpEditCommands, mpcContent, pCommands);
+	OTMallocHeld<CIDEEditCommands>(mpEditCommands, mpcContent, pCommands);
 	mpEditCommands->AddKeymapCommands(pCommands);
 }
 
@@ -91,7 +91,7 @@ Ptr<CMenuContainer> CIDEEdit::CreateEditMenu(void)
 	Ptr<CCommandSet>	pCommands;
 
 	pCommands = mpcContent->GetCommands();
-	OMallocHeld<CMenuContainer>(mpEditMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CMenuContainer>(mpEditMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpEditMenu->AddItem(pCommands->Find("Edit.Undo"));
 	mpEditMenu->AddItem(pCommands->Find("Edit.Redo"));
 	mpEditMenu->AddSeparator();

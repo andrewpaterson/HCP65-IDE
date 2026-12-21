@@ -75,50 +75,50 @@ void CIDEClaudePane::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CF
 	mpWindow = pWindow;
 	mszDirectory.Init();
 	mbScrollToEnd = false;
-	OMallocHeld<CLabel>(mpStatus, pWindow, pStatusFont, "");
+	OTMallocHeld<CLabel>(mpStatus, pWindow, pStatusFont, "");
 	mpStatus->SetAlignment(CSH_Left, CSV_Center);
 
-	OMallocHeld<CTextArea>(mpConversation, pWindow, pTheme, pFamily, "");
+	OTMallocHeld<CTextArea>(mpConversation, pWindow, pTheme, pFamily, "");
 	mpConversation->SetEditable(false);
 	mpConversation->SetTiledText(true);
 	mpConversation->SetColour(msText);
 	//It fills its view, so a press beside or below what has been said is in it: text can be selected from there.
 	mpConversation->SetAlignment(CSH_Stretch, CSV_Stretch);
-	OMallocHeld<CScrollPane>(mpConversationPane, pWindow, pTheme);
+	OTMallocHeld<CScrollPane>(mpConversationPane, pWindow, pTheme);
 	mpConversationPane->SetContent(mpConversation);
 	mpConversationPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	OMallocHeld<CTextArea>(mpRequest, pWindow, pTheme, pFamily, "");
+	OTMallocHeld<CTextArea>(mpRequest, pWindow, pTheme, pFamily, "");
 	mpRequest->SetTiledText(true);
 	mpRequest->SetColour(msText);
 	//The request fills its box.  Sized by its text an empty one is no pixels wide, and a press in the box missed it:
 	//nothing had the keys and nothing could be typed.
 	mpRequest->SetAlignment(CSH_Stretch, CSV_Stretch);
-	OMallocHeld<CScrollPane>(mpRequestPane, pWindow, pTheme);
+	OTMallocHeld<CScrollPane>(mpRequestPane, pWindow, pTheme);
 	mpRequestPane->SetContent(mpRequest);
 	mpRequestPane->SetDesiredSize(-1, IDE_CLAUDE_REQUEST_HEIGHT);
 	mpRequestPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	OMallocHeld<CButton>(mpSendButton, pWindow, pTheme, "Send");
+	OTMallocHeld<CButton>(mpSendButton, pWindow, pTheme, "Send");
 	mpSendButton->SetAlignment(CSH_Left, CSV_Top);
-	OMallocHeld<CButton>(mpStopButton, pWindow, pTheme, "Stop");
+	OTMallocHeld<CButton>(mpStopButton, pWindow, pTheme, "Stop");
 	mpStopButton->SetAlignment(CSH_Left, CSV_Top);
-	OMallocHeld<CButton>(mpNewButton, pWindow, pTheme, "New Conversation");
+	OTMallocHeld<CButton>(mpNewButton, pWindow, pTheme, "New Conversation");
 	mpNewButton->SetAlignment(CSH_Left, CSV_Top);
 
 	//A line over the request's box shows where it is: the box and the conversation are the same colour.
-	pLine = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Separator)));
+	pLine = OTMalloc<CCanvas>(pWindow, OTMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Separator)));
 	pLine->SetDesiredSize(-1, 1);
 	pLine->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	pRequestRow = OMalloc<CGridContainer>(pWindow);
+	pRequestRow = OTMalloc<CGridContainer>(pWindow);
 	pRequestRow->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pRequestRow->AddComponent(mpRequestPane, 0, 0, 1, 1, 1, 1);
 	pRequestRow->AddComponent(mpSendButton, 1, 0, 1, 1, 0, 1);
 	pRequestRow->AddComponent(mpStopButton, 2, 0, 1, 1, 0, 1);
 	pRequestRow->AddComponent(mpNewButton, 3, 0, 1, 1, 0, 1);
 
-	OMallocHeld<CGridContainer>(mpPanel, pWindow);
+	OTMallocHeld<CGridContainer>(mpPanel, pWindow);
 	mpPanel->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPanel->AddComponent(mpStatus, 0, 0, 1, 1, 1, 0);
 	mpPanel->AddComponent(mpConversationPane, 0, 1, 1, 1, 1, 1);

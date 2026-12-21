@@ -646,7 +646,7 @@ bool CIDEScript::SaveSnapshot(Ptr<CImage> pImage, const char* szFileName, const 
 	sBottomRight.x = (sBottomRight.x + IDE_SNAPSHOT_MARGIN < (int32)pImage->GetWidth()) ? sBottomRight.x + IDE_SNAPSHOT_MARGIN : (int32)pImage->GetWidth();
 	sBottomRight.y = (sBottomRight.y + IDE_SNAPSHOT_MARGIN < (int32)pImage->GetHeight()) ? sBottomRight.y + IDE_SNAPSHOT_MARGIN : (int32)pImage->GetHeight();
 
-	pPart = OMalloc<CImage>((uint32)(sBottomRight.x - sTopLeft.x), (uint32)(sBottomRight.y - sTopLeft.y), pImage);
+	pPart = OTMalloc<CImage>((uint32)(sBottomRight.x - sTopLeft.x), (uint32)(sBottomRight.y - sTopLeft.y), pImage);
 	CImageCopier::Copy(pImage, pPart, 0, 0, sTopLeft.x, sTopLeft.y, sBottomRight.x, sBottomRight.y);
 	return SavePNG(pPart, (char*)szFileName);
 }

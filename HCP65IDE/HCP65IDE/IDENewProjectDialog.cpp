@@ -62,7 +62,7 @@ void CIDENewProjectDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CArray
 	mpFolderIcon = pFolderIcon;
 	mpFileIcon = pFileIcon;
 
-	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, "New Project");
+	OTMallocHeld<CDialog>(mpDialog, pOwner, psLook, "New Project");
 	mpDialog->SetResizable(IDE_NEW_PROJECT_WIDTH / 2, IDE_NEW_PROJECT_HEIGHT / 2);
 	mpDialog->SetOKCaption(IDE_NEW_PROJECT_CREATE);
 	pBody = CreateBody();
@@ -181,16 +181,16 @@ Ptr<CComponent> CIDENewProjectDialog::CreateBody(void)
 	psLook = mpDialog->GetLook();
 
 	sInsets.Init(0, 0);
-	OMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
-	mpList->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
+	OTMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
+	mpList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
-	OMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
+	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
 	mpScrollPane->SetContent(mpList);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpScrollPane->SetDesiredSize(IDE_NEW_PROJECT_LIST_WIDTH, -1);
 
 	//Wrapped to the width the form gives it, so as tall as its lines; read like a label: no caret, selection or focus.
-	OMallocHeld<CTextArea>(mpDescription, pWindow, psLook->pcTheme, psLook->pcTheme->GetFont(), "");
+	OTMallocHeld<CTextArea>(mpDescription, pWindow, psLook->pcTheme, psLook->pcTheme->GetFont(), "");
 	mpDescription->SetWordWrap(true);
 	mpDescription->SetEditable(false);
 	mpDescription->SetSelectable(false);
@@ -198,19 +198,19 @@ Ptr<CComponent> CIDENewProjectDialog::CreateBody(void)
 	mpDescription->SetAlignment(CSH_Stretch, CSV_Top);
 	mpName = mpDialog->CreateField();
 	mpLocation = mpDialog->CreateField();
-	OMallocHeld<CButton>(mpChoose, pWindow, psLook->pcTheme, "...");
+	OTMallocHeld<CButton>(mpChoose, pWindow, psLook->pcTheme, "...");
 	mpChoose->SetAlignment(CSH_Left, CSV_Center);
-	pLocation = OMalloc<CGridContainer>(pWindow);
+	pLocation = OTMalloc<CGridContainer>(pWindow);
 	pLocation->SetAlignment(CSH_Stretch, CSV_Center);
 	pLocation->AddComponent(mpLocation, 0, 0, 1, 1, 1, 0);
 	pLocation->AddGap(1, 0, IDE_NEW_PROJECT_GAP / 2, 1);
 	pLocation->AddComponent(mpChoose, 2, 0);
 	mpFolder = mpDialog->GetForm()->CreateLabel("", true);
-	OMallocHeld<CCheckBox>(mpGit, pWindow, psLook->pcTheme, IDE_NEW_PROJECT_GIT_CREATE, true);
+	OTMallocHeld<CCheckBox>(mpGit, pWindow, psLook->pcTheme, IDE_NEW_PROJECT_GIT_CREATE, true);
 	mpGit->SetAlignment(CSH_Left, CSV_Center);
 	mpError = mpDialog->GetForm()->CreateLabel("", false);
 
-	pForm = OMalloc<CForm>(pWindow, psLook);
+	pForm = OTMalloc<CForm>(pWindow, psLook);
 	pForm->AddRow(NULL, mpDescription);
 	pForm->AddRow("Name", mpName);
 	pForm->AddRow("Location", pLocation);
@@ -219,11 +219,11 @@ Ptr<CComponent> CIDENewProjectDialog::CreateBody(void)
 	pForm->AddRow(NULL, mpError);
 
 	//What is left over goes under the rows, which keeps them at the top.
-	pRight = OMalloc<CGridContainer>(pWindow);
+	pRight = OTMalloc<CGridContainer>(pWindow);
 	pRight->AddComponent(pForm, 0, 0, 1, 1, 1, 0);
-	pRight->AddComponent(OMalloc<CFillContainer>(pWindow), 0, 1, 1, 1, 1, 1);
+	pRight->AddComponent(OTMalloc<CFillContainer>(pWindow), 0, 1, 1, 1, 1, 1);
 
-	pBody = OMalloc<CGridContainer>(pWindow);
+	pBody = OTMalloc<CGridContainer>(pWindow);
 	pBody->AddComponent(mpScrollPane, 0, 0, 1, 1, 0, 1);
 	pBody->AddGap(1, 0, IDE_NEW_PROJECT_GAP, 1);
 	pBody->AddComponent(pRight, 2, 0, 1, 1, 1, 1);
@@ -260,14 +260,14 @@ void CIDENewProjectDialog::AddTemplates(CArrayChars* paszDirectories, const char
 		{
 			if (bHeading)
 			{
-				pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), szHeading);
+				pLabel = OTMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), szHeading);
 				pLabel->SetAlignment(CSH_Left, CSV_Center);
 				mpList->AddItem(pLabel, false);
 				maiRows.Add(-1);
 				bHeading = false;
 			}
 			maiRows.Add((int)macTemplates.NumElements() - 1);
-			pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), pcTemplate->GetName());
+			pLabel = OTMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), pcTemplate->GetName());
 			pLabel->SetAlignment(CSH_Left, CSV_Center);
 			mpList->AddItem(pLabel);
 		}
@@ -351,7 +351,7 @@ void CIDENewProjectDialog::ChooseClicked(CButton* pcButton)
 
 	szStart.Init(mpLocation->GetText());
 	cFileUtil.AppendToPath(&szStart, "x");
-	OMallocHeld<CFileChooser>(mpChooser, mpDialog->GetWindow(), mpDialog->GetLook(), "Choose Location", false, szStart.Text(), (SFileChooserType*)NULL, 0, mpFolderIcon, mpFileIcon);
+	OTMallocHeld<CFileChooser>(mpChooser, mpDialog->GetWindow(), mpDialog->GetLook(), "Choose Location", false, szStart.Text(), (SFileChooserType*)NULL, 0, mpFolderIcon, mpFileIcon);
 	szStart.Kill();
 	mpChooser->SetChoosesFolder();
 	if (mpChooser->Show())

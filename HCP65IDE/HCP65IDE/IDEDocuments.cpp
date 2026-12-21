@@ -198,7 +198,7 @@ Ptr<CIDEEditorTab> CIDEDocuments::OpenFileTab(const char* szFileName, size uiPro
 		gcLogger.Error2(__METHOD__, " Could not read [", szFileName, "].", NULL);
 		return NULL;
 	}
-	pTab = OMalloc<CIDEEditorTab>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(mpcContent->GetTheme()->GetColour(TC_Icon)), mpcContent->GetCodeFamily(), mpcContent->GetTheme()->GetColour(TC_Text), szFileName, uiProject, cFile.Text());
+	pTab = OTMalloc<CIDEEditorTab>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(mpcContent->GetTheme()->GetColour(TC_Icon)), mpcContent->GetCodeFamily(), mpcContent->GetTheme()->GetColour(TC_Text), szFileName, uiProject, cFile.Text());
 	cFile.Kill();
 	pTab->GetSyntaxBehindEvent()->Add(&mpcContent->GetEditedFiles(), &CIDEEditedFiles::UpdateEditedSyntaxNow);
 	maTabs.Add(pTab);

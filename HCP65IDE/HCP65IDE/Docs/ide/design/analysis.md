@@ -1266,7 +1266,7 @@ function's threads from [`CThreadModel`].  It is built from the [`BaseLib/Thread
 - a virtual's call goes to its overrides in derived classes, unless there are more than
   [`THREAD_MODEL_MAX_OVERRIDES`] ([`CBaseObject`]'s Free has hundreds);
 - a call in a template's body that calls another function at the same place depends on the template's parameters,
-  and isn't read ([`CThreadModel::IsDependentCall`]).  The index joins the instantiations: [`OMalloc`]'s Init
+  and isn't read ([`CThreadModel::IsDependentCall`]).  The index joins the instantiations: [`OLMalloc`]'s Init
   called every class's.
 
 A pool passed on through a `CJobs*` parameter or assigned to a field is followed ([`CThreadModel::Flow`]).  The
@@ -1321,7 +1321,7 @@ WaitForEditedFiles.
 
 LockConsistency found 290 in the IDE and 199 in the emulator at first.  Then:
 
-- the template calls left 63 and 81 (the dialogs had been put on Edits through [`OMalloc`]);
+- the template calls left 63 and 81 (the dialogs had been put on Edits through the allocators' joined Init calls);
 - the classes without a lock 6 and 24;
 - the early Unlock 21;
 - a call through a pointer not being a write 19;
@@ -1344,8 +1344,10 @@ settings, set before it starts; the IDE's edited files, edits job and edits dela
 thread or before it is given work.  The IDE's two of a record handed to the edits thread stay suppressed, as does the
 wrong one.
 
-A device's [`CHCP65Device::mpcHCP65`] came out once [`OMalloc`]'s call of Init was read
-([`CThreadModel::AddInitCalls`]: the call is made from OMalloc's place to the Init of the class in its `<>`).  So the
+A device's [`CHCP65Device::mpcHCP65`] came out once an object allocator's call of Init was read
+([`CThreadModel::AddInitCalls`]: the call is made from the allocator's place to the Init of the class in its `<>`).
+An allocator is known by its name ([`CThreadModel::IsObjectMalloc`]): O, then P, T or L, then N or nothing, then
+Malloc and anything after it, but not a name ending NoI, which calls no Init.  So the
 app's Init is seen to run before the runner starts; nothing else changed.
 
 The video board's nine stay suppressed, for another reason.  The processor writes the board's registers through
@@ -2349,7 +2351,7 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
   name, not its object; a record handed to a thread isn't followed; a virtual's call reaches every override it has
   (four or fewer), so a path may go through one the object never is, and one with more reaches none, which then read
   as the window's; a function given away by its address (a callback) is the window's; of the calls a template makes
-  that the index joins for every class, only [`OMalloc`]'s and [`ONMalloc`]'s Init are read.  Locks are fields, so two
+  that the index joins for every class, only the object allocators' Init are read.  Locks are fields, so two
   objects of a class are one lock.
 - DuplicatedCode's groups ranked in the Duplicates tool window, and Merge Duplicates (R6): the Build tab lists them.
 - IntelliJ's Inspection Results window (findings grouped by check), a profile of the checks turned on, and the

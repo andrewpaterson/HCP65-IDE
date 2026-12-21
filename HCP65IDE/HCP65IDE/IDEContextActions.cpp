@@ -152,7 +152,7 @@ bool CIDEContextActions::Show(void)
 	}
 	if (mpPopup.IsNull())
 	{
-		OMallocHeld<CMenuContainer>(mpPopup, mpcContent->GetWindow(), mpcContent->GetTheme());
+		OTMallocHeld<CMenuContainer>(mpPopup, mpcContent->GetWindow(), mpcContent->GetTheme());
 	}
 	mpPopup->RemoveAllItems();
 	for (i = 0; i < sContext.aszCommands.NumElements(); i++)

@@ -829,7 +829,7 @@ bool CIDEBreakpoints::ShowNewDataBreakpointDialog(void)
 	bool				bResult;
 
 	bResult = false;
-	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "New Data Breakpoint");
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "New Data Breakpoint");
 	pcWhere = &mpDialog->AddTextField("Address or expression", "");
 	pBytes = mpDialog->AddComboBox("Bytes at an address", aszBytes, 4, 0);
 	pReads = mpDialog->AddCheckBox("Stop when read too", false);

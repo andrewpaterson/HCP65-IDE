@@ -301,7 +301,7 @@ void CIDENewProject::ShowDialog(void)
 	aszHCP65.Init();
 	aszYours.Init();
 	FindTemplates(&aszHCP65, &aszYours);
-	OMallocHeld<CIDENewProjectDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), &aszHCP65, &aszYours, mszTemplate.Text(), mszLocation.Text(), mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
+	OTMallocHeld<CIDENewProjectDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), &aszHCP65, &aszYours, mszTemplate.Text(), mszLocation.Text(), mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
 	aszYours.Kill();
 	aszHCP65.Kill();
 	if (mpcContent->GetScript()->GetVariables()->szNewProjectEdits != NULL)

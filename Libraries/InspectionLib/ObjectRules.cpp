@@ -158,7 +158,7 @@ void CObjectRules::Report(CCPPIndexSymbol* pcField, CCPPIndexSymbol* pcClass, SC
 	{
 		szMessage.Append("the object system sees a Ptr only in an object's Class(), so it records no heap from on what this one points at, which may be freed while it is held.");
 	}
-	szMessage.AppendList("  Make ", pcClass->mszKey.Text(), " an object (OMalloc'd, its Ptrs in Class()), or hold a plain pointer.", NULL);
+	szMessage.AppendList("  Make ", pcClass->mszKey.Text(), " an object (OPMalloc'd or OTMalloc'd, its Ptrs in Class()), or hold a plain pointer.", NULL);
 	mpcAnalysis->AddPlaceFinding(this, psPlace, szMessage.Text());
 	szMessage.Kill();
 }

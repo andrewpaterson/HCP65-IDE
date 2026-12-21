@@ -178,16 +178,16 @@ void CIDEDebugWindows::CreatePanes(SDockPlace* psPlace)
 	mpLocalsTool = AddTool(IDE_LOCALS_ID, "Locals", mpLocals->GetComponent(), &sPlace);
 
 	sPlace.WithPane(IDE_LOCALS_ID);
-	OMallocHeld<CTreeTable>(mpCallStack, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CTreeTable>(mpCallStack, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpCallStack->AddColumn("Name", IDE_CALL_STACK_WIDTH);
 	mpCallStack->GetTree()->GetActivationEvent()->Add(this, &CIDEDebugWindows::FrameActivated);
 	mpCallStackTool = AddTool(IDE_CALL_STACK_ID, "Call Stack", mpCallStack, &sPlace);
-	OMallocHeld<CTreeTable>(mpProcessors, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CTreeTable>(mpProcessors, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpProcessors->AddColumn("Name", IDE_CALL_STACK_WIDTH);
 	mpProcessors->GetTree()->GetActivationEvent()->Add(this, &CIDEDebugWindows::ProcessorActivated);
 	mpProcessorsTool = AddTool(IDE_PROCESSORS_ID, "Processors", mpProcessors, &sPlace);
 	mbProcessorsShown = false;
-	OMallocHeld<CTreeTable>(mpThreads, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CTreeTable>(mpThreads, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpThreads->AddColumn("Name", IDE_CALL_STACK_WIDTH);
 	mpThreads->GetTree()->GetActivationEvent()->Add(this, &CIDEDebugWindows::ThreadActivated);
 	mpThreadsTool = AddTool(IDE_THREADS_ID, "Threads", mpThreads, &sPlace);
@@ -220,7 +220,7 @@ Ptr<CIDEValuesPane> CIDEDebugWindows::CreateValuesPane(bool bWatch)
 {
 	Ptr<CIDEValuesPane>	pPane;
 
-	pPane = OMalloc<CIDEValuesPane>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(IDE_CHANGED_VALUE_COLOUR), mpcStop, bWatch);
+	pPane = OTMalloc<CIDEValuesPane>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(IDE_CHANGED_VALUE_COLOUR), mpcStop, bWatch);
 	pPane->GetWrittenEvent()->Add(this, &CIDEDebugWindows::ValueWritten);
 	return pPane;
 }
@@ -958,18 +958,18 @@ void CIDEDebugWindows::ShowQuickWatch(void)
 	do
 	{
 		//The value's pane is the dialog window's: made for the IDE's window, it wasn't drawn in the dialog.
-		OMallocHeld<CDialog>(mpQuickWatch, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "QuickWatch");
-		OMallocHeld<CIDEValuesPane>(mpQuickPane, mpQuickWatch->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(IDE_CHANGED_VALUE_COLOUR), mpcStop, false);
+		OTMallocHeld<CDialog>(mpQuickWatch, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "QuickWatch");
+		OTMallocHeld<CIDEValuesPane>(mpQuickPane, mpQuickWatch->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(IDE_CHANGED_VALUE_COLOUR), mpcStop, false);
 		mpQuickPane->GetWrittenEvent()->Add(this, &CIDEDebugWindows::ValueWritten);
 		//Its body, as Visual Studio's: the expression on a row, then the value's table filling the rest under its
 		//label.  As a form's row the table kept its own height, its label centred beside the space left.
-		pExpression = OMalloc<CForm>(mpQuickWatch->GetWindow(), mpcContent->GetDialogLook());
+		pExpression = OTMalloc<CForm>(mpQuickWatch->GetWindow(), mpcContent->GetDialogLook());
 		pField = pExpression->AddTextField("Expression", mszQuickExpression.Text());
 		pExpression->AddRow("Value", pExpression->CreateLabel("", false));
 		pExpression->SetAlignment(CSH_Stretch, CSV_Top);
 		pValue = mpQuickPane->GetComponent();
 		pValue->SetAlignment(CSH_Stretch, CSV_Stretch);
-		pBody = OMalloc<CGridContainer>(mpQuickWatch->GetWindow());
+		pBody = OTMalloc<CGridContainer>(mpQuickWatch->GetWindow());
 		pBody->AddComponent(pExpression, 0, 0, 1, 1, 1, 0);
 		pBody->AddComponent(pValue, 0, 1, 1, 1, 1, 1);
 		mpQuickWatch->SetBody(pBody, pField);
@@ -1139,7 +1139,7 @@ bool CIDEDebugWindows::ShowDataTip(Ptr<CIDEEditorTab> pTab, size uiPosition)
 	bValue = psRoot->bValue;
 	if (bValue)
 	{
-		OMallocHeld<CIDEValuesPane>(mpTipPane, mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(IDE_CHANGED_VALUE_COLOUR), mpcStop, false);
+		OTMallocHeld<CIDEValuesPane>(mpTipPane, mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(IDE_CHANGED_VALUE_COLOUR), mpcStop, false);
 		mpTipPane->GetWrittenEvent()->Add(this, &CIDEDebugWindows::ValueWritten);
 		mpTipPane->SetSizedByContent();  //A popup is its content's desired size: without one the tip was empty.
 		mpTipPane->Show(&cRoots);

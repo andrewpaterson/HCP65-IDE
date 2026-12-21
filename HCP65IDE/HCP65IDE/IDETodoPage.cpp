@@ -52,15 +52,15 @@ void CIDETodoPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	{
 		szText.Append(paszPatterns->GetText(i))->Append('\n');
 	}
-	OMallocHeld<CCodeEditor>(mpPatterns, pWindow, psLook->pcTheme, pcContent->GetCodeFamily(), szText.Text());
+	OTMallocHeld<CCodeEditor>(mpPatterns, pWindow, psLook->pcTheme, pcContent->GetCodeFamily(), szText.Text());
 	mpPatterns->SetAlignment(CSH_Stretch, CSV_Stretch);
 	szText.Kill();
-	pLabel = OMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), "Patterns, a regular expression on each line, case not mattering (\\bTODO\\b):");
+	pLabel = OTMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), "Patterns, a regular expression on each line, case not mattering (\\bTODO\\b):");
 	pLabel->SetAlignment(CSH_Left, CSV_Top);
-	OMallocHeld<CLabel>(mpError, pWindow, psLook->pcTheme->GetFont(), "");
+	OTMallocHeld<CLabel>(mpError, pWindow, psLook->pcTheme->GetFont(), "");
 	mpError->SetAlignment(CSH_Left, CSV_Top);
 
-	OMallocHeld<CGridContainer>(mpBody, pWindow);
+	OTMallocHeld<CGridContainer>(mpBody, pWindow);
 	mpBody->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpBody->AddComponent(pLabel, 0, 0, 1, 1, 1, 0);
 	mpBody->AddComponent(mpPatterns, 0, 1, 1, 1, 1, 1);

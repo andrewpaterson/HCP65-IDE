@@ -93,9 +93,9 @@ static Ptr<CWinRefWindowFactory> CreateReferenceFactory(void)
 
 	if (getenv("HCP65_IDE_VULKAN") == NULL)
 	{
-		return OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, IDE_REF_WINDOW_WIDTH, IDE_REF_WINDOW_HEIGHT, getenv("HCP65_IDE_FRAMES"));
+		return OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, IDE_REF_WINDOW_WIDTH, IDE_REF_WINDOW_HEIGHT, getenv("HCP65_IDE_FRAMES"));
 	}
-	pVulkanFactory = OMalloc<CVulkanRefWindowFactory>(&gcMemoryAllocator, IDE_REF_WINDOW_WIDTH, IDE_REF_WINDOW_HEIGHT, getenv("HCP65_IDE_FRAMES"));
+	pVulkanFactory = OTMalloc<CVulkanRefWindowFactory>(&gcMemoryAllocator, IDE_REF_WINDOW_WIDTH, IDE_REF_WINDOW_HEIGHT, getenv("HCP65_IDE_FRAMES"));
 	if (pVulkanFactory->IsReady())
 	{
 		return pVulkanFactory;

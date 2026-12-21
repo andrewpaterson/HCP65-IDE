@@ -114,13 +114,13 @@ void CIDEProblems::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEProblems::CreatePane(SDockPlace* psPlace)
 {
-	OMallocHeld<CIDEResultsPane>(mpFilePane, mpcContent, this, "problems", false);
+	OTMallocHeld<CIDEResultsPane>(mpFilePane, mpcContent, this, "problems", false);
 	mpFilePane->AddViewCommands();
 	mpFilePane->SetPreviewShown(false);
-	OMallocHeld<CIDEResultsPane>(mpProjectPane, mpcContent, this, "problems", false);
+	OTMallocHeld<CIDEResultsPane>(mpProjectPane, mpcContent, this, "problems", false);
 	mpProjectPane->AddViewCommands();
 	mpProjectPane->SetPreviewShown(false);
-	OMallocHeld<CTabbedContainer>(mpTabs, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CTabbedContainer>(mpTabs, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpTabs->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpFileTab = mpTabs->AddTab("Current File", mpFilePane->GetComponent());
 	mpProjectTab = mpTabs->AddTab("Project", mpProjectPane->GetComponent());

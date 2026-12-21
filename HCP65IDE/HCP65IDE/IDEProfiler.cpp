@@ -166,18 +166,18 @@ void CIDEProfiler::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEProfiler::CreatePane(SDockPlace* psPlace)
 {
-	OMallocHeld<CTreeTable>(mpFunctions, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CTreeTable>(mpFunctions, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpFunctions->AddColumn("Function", IDE_PROFILER_NAME_WIDTH);
 	mpFunctions->AddColumn("Own Cycles", IDE_PROFILER_NUMBER_WIDTH);
 	mpFunctions->AddColumn("Total Cycles", IDE_PROFILER_NUMBER_WIDTH);
 	mpFunctions->AddColumn("Calls", IDE_PROFILER_NUMBER_WIDTH);
 	mpFunctions->GetTree()->GetActivationEvent()->Add(this, &CIDEProfiler::FunctionActivated);
-	OMallocHeld<CMenuContainer>(mpMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CMenuContainer>(mpMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpMenu->GetOpeningEvent()->Add(this, &CIDEProfiler::MenuOpening);
 	mpMenu->GetItemClickEvent()->Add(this, &CIDEProfiler::MenuItemClicked);
 	mpFunctions->SetContextMenu(mpMenu);
 
-	OMallocHeld<CTreeTable>(mpCallTree, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CTreeTable>(mpCallTree, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpCallTree->AddColumn("Call Tree", IDE_PROFILER_NAME_WIDTH);
 	mpCallTree->AddColumn("Total Cycles", IDE_PROFILER_NUMBER_WIDTH);
 	mpCallTree->AddColumn("Own Cycles", IDE_PROFILER_NUMBER_WIDTH);
@@ -185,16 +185,16 @@ void CIDEProfiler::CreatePane(SDockPlace* psPlace)
 	mpCallTree->GetTree()->SetActivationToggles(false);
 	mpCallTree->GetTree()->GetActivationEvent()->Add(this, &CIDEProfiler::CallTreeActivated);
 
-	OMallocHeld<CTabbedContainer>(mpTabs, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CTabbedContainer>(mpTabs, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpTabs->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpFunctionsTab = mpTabs->AddTab("Functions", mpFunctions);
 	mpCallTreeTab = mpTabs->AddTab("Call Tree", mpCallTree);
 	mpTabs->Select(mpFunctionsTab);
 
-	OMallocHeld<CComboBox>(mpChooser, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CComboBox>(mpChooser, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpChooser->SetAlignment(CSH_Left, CSV_Center);
 	mpChooser->GetSelectionEvent()->Add(this, &CIDEProfiler::FileChosen);
-	OMallocHeld<CGridContainer>(mpPanel, mpcContent->GetWindow());
+	OTMallocHeld<CGridContainer>(mpPanel, mpcContent->GetWindow());
 	mpPanel->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPanel->AddComponent(mpChooser, 0, 0, 1, 1, 1, 0);
 	mpPanel->AddComponent(mpTabs, 0, 1, 1, 1, 1, 1);
