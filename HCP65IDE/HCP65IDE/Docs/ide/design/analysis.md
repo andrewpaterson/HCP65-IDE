@@ -1752,24 +1752,30 @@ it is a Warning, read first.
 ## TransientMark
 
 StandardLib's transient objects: the UI is built by code each run and never saved, so each top class of a UI project
-calls `#!text Transient()` first in its `#!text Class()`, and the classes deriving from it call their base's
-`#!text Class()`, inheriting the mark. [`CTransientMark`] reads every body, analysed or not, as a chain goes into the
-libraries ([`CTransientMark::ReadBody`]): each `#!text X::Class` body, whether its tokens hold `#!text Transient (`,
-and the classes whose `#!text Class()` it calls (`#!text Base :: Class ( )`, [`CTransientMark::ReadClass`]). Whether
-a class is transient is its own mark or one of its chain's, memoised ([`CTransientMark::IsTransient`]); a class with
-no `#!text Class()` defined has none. A UI project is one of the names `gaszTransientMarkProjects` lists, its
-project found from the body's file by the workspace ([`CWorkspaceIndex::FindProjectOfFile`]); a program's new
-application project is added there. An unmarked class is reported at its `#!text Class()` only when no class of a UI
-project is above it in its chain ([`CTransientMark::HasUIAbove`]): marking the top one marks the rest. The files are
-those under the root ([`CAnalysis::IsAnalysed`]), a test's included, as no test is an item of a UI project.
+calls `#!text Transient()` first in its `#!text Class()`. The classes deriving from it call their base's
+`#!text Class()`, so they inherit the mark.
 
-The second half answers the clean-up that went with [`CBaseObject::SaveManaged`] and
-[`CBaseObject::LoadManaged`] refusing a transient object: a `#!text Save` or `#!text Load` whose body is
-`#!text { return false; }` and whose function takes a `#!text CObjectWriter*` or `#!text CObjectReader*`
-([`CTransientMark::IsOverride`], the symbol found by the body's name as StubBody finds it) is reported if its class
-is transient. An overloaded name finds no symbol, so a class with a `#!text Save(const char*)` beside its
-`#!text Save(CObjectWriter*)` isn't looked at. Measured 2026-12-20 over HCP65IDE.sln and LogiCim.sln, after the 292
-overrides were removed and every top class marked: none.
+[`CTransientMark`] reads every body, analysed or not, as a chain goes into the libraries ([`CTransientMark::ReadBody`]).
+For each `#!text X::Class` body it records whether its tokens hold `#!text Transient (`, and the classes whose
+`#!text Class()` it calls (`#!text Base :: Class ( )`, [`CTransientMark::ReadClass`]). A class is transient if it has
+the mark or one class of its chain has it, the answer memoised ([`CTransientMark::IsTransient`]). A class with no
+`#!text Class()` defined has none.
+
+A UI project is one of the names `gaszTransientMarkProjects` lists; the workspace finds a body's project from its file
+([`CWorkspaceIndex::FindProjectOfFile`]). A program's new application project is added to the list. The files looked
+at are those under the root ([`CAnalysis::IsAnalysed`]), tests' files included, as no test is an item of a UI project.
+
+An unmarked class is reported at its `#!text Class()` only when no class of a UI project is above it in its chain
+([`CTransientMark::HasUIAbove`]): marking the top one marks the rest.
+
+The second half goes with [`CBaseObject::SaveManaged`] and [`CBaseObject::LoadManaged`] refusing a transient object.
+A `#!text Save` or `#!text Load` is reported if its class is transient, its body is `#!text { return false; }` and it
+takes a `#!text CObjectWriter*` or `#!text CObjectReader*` ([`CTransientMark::IsOverride`]). Its symbol is found by
+the body's name, as StubBody finds it. An overloaded name finds no symbol, so a class with a `#!text Save(const char*)`
+beside its `#!text Save(CObjectWriter*)` isn't looked at.
+
+Measured 2026-12-20 over HCP65IDE.sln and LogiCim.sln, after the 292 overrides were removed and every top class
+marked: no findings.
 
 ## InitKillMembers and MemberNotInitialised
 
