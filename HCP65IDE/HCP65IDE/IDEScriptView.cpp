@@ -1899,6 +1899,35 @@ void CIDEScript::ViewGutterclick(const char* szArgument, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// guttermenu:<line>, from 1: the right button pressed through the window
+// over the line's number in the active editor's gutter, then the
+// gutter's menu printed ("Menu Gutter: Add Bookmark [Ctrl+F11], ...").
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewGuttermenu(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	if (PointAtGutter(false, szArgument))
+	{
+		mpcContent->GetWindow()->InputCommand(CIC_ContextMenu, true);
+	}
+	PrintOpenMenu("Gutter", mpcContent->GetBookmarks()->GetGutterMenu());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// guttermenuclick:<item>: the open gutter menu's item called that
+// clicked ("Delete Bookmark").
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewGuttermenuclick(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	ClickMenuItem(mpcContent->GetBookmarks()->GetGutterMenu(), szArgument);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // shiftgutterclick:<...>.
 //
 //////////////////////////////////////////////////////////////////////////

@@ -224,6 +224,7 @@ Ptr<CIDEEditorTab> CIDEDocuments::OpenFileTab(const char* szFileName, size uiPro
 
 	//The right button: Rename and Refactor.
 	pTab->GetEditor()->SetContextMenu(mpcContent->GetEditorMenu());
+	pTab->GetCodeEditor()->SetGutterContextMenu(mpcContent->GetBookmarks()->GetGutterMenu());
 	pTab->GetCodeEditor()->GetChangeBarClickEvent()->Add(&mpcContent->GetGitStatus(), &CIDEGitStatus::ChangeBarClicked);
 	pTab->GetCodeEditor()->GetGlyphClickEvent()->Add(&mpcContent->GetBreakpoints(), &CIDEBreakpoints::GlyphClicked);
 	pTab->GetEditor()->GetUndoEvent()->Add(&mpcContent->GetEdit(), &CIDEEdit::EditorUndoChanged);

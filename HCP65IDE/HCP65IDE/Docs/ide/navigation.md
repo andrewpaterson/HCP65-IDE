@@ -345,8 +345,16 @@ Breadcrumbs and sticky lines can each be turned off: File, Settings..., **Editor
 | Ctrl+1 to Ctrl+9 | Go to the bookmark with that digit, in whichever file.  Go to Bookmark 0 has no key, as Ctrl+0 is [Reset Font Size](editor.md#the-font-size); give it one in the [Keymap](settings.md#the-keymap). |
 
 A bookmarked line has a yellow ribbon in the gutter, as IntelliJ IDEA draws one, or its mnemonic on a
-yellow cell if it has one, and a mark on the scroll bar.  A press on it takes the bookmark off.  A mnemonic belongs to one line: giving it
-to another takes it from the first.
+yellow cell if it has one, and a mark on the scroll bar.  A press on it takes the bookmark off.  A
+mnemonic belongs to one line: giving it to another takes it from the first.
+
+A right click in the gutter opens a menu for that line, leaving the caret where it is, as IntelliJ's:
+
+- On a line without a bookmark: **Add Bookmark** and **Add Mnemonic Bookmark...**.
+- On a bookmarked line: **Delete Bookmark** and **Assign Mnemonic...**.
+- On a line whose bookmark has a mnemonic: **Delete Bookmark**, **Remove Mnemonic** and **Change Mnemonic...**.
+
+The mnemonic's items ask for a digit or a letter where you clicked.
 
 The **Bookmarks** tool window (View, Bookmarks) lists them by file, each with its line's text and a
 preview; Enter or a double click goes to one, and Delete (Remove Bookmark in its right-click menu) takes

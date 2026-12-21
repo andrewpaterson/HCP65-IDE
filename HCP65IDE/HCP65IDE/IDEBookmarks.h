@@ -57,6 +57,15 @@ struct SIDEBookmark
 typedef CArrayTemplate<SIDEBookmark>	CArrayIDEBookmarks;
 
 
+//What an item of the gutter's menu does (its tag), to the line the menu was opened on.
+enum EIDEGutterItem
+{
+	IGI_Toggle,  //Add Bookmark or Delete Bookmark.
+	IGI_RemoveMnemonic,
+	IGI_Mnemonic  //Add Mnemonic Bookmark..., Assign Mnemonic... or Change Mnemonic...: the mnemonic's prompt.
+};
+
+
 //Bookmarks, as IntelliJ IDEA's (NextIDEWork.txt's item 7, with the user's keys).
 //Toggle Bookmark (Control+F11) marks the caret's line, or unmarks it.  Toggle Bookmark with Mnemonic
 //(Control+Shift+F11) asks for a digit or a letter in a prompt over the editor and gives the line that mnemonic,
@@ -86,6 +95,12 @@ protected:
 	Ptr<CIDEResultsPane>	mpPane;
 	Ptr<CDockPane>			mpTool;
 	Ptr<CPromptPopup>		mpPrompt;  //The mnemonic's, made when it is first shown.
+	CChars					mszPromptFile;  //The file and line, from 0, the prompt was opened for.
+	int32					miPromptLine;
+	Ptr<CMenuContainer>		mpGutterMenu;  //Every editor's gutter's context menu (CreateGutterMenu).
+	CChars					mszGutterFile;  //The file and line, from 0, the gutter's menu was last opened on; -1 for none.
+	int32					miGutterLine;
+	SInt32Vec2				msGutterPointer;  //Where the right button was pressed for it, in the window.
 	bool					mbMoved;  //Edits have moved bookmarks since the list was shown, the last at miMoved.
 	int64					miMoved;
 	bool					mbMarksDue;  //A tab's scroll bar marks couldn't be placed: its lines weren't laid out.
@@ -145,6 +160,8 @@ public:
 	Ptr<CIDEResultsPane>	GetResultsPane(void) override;
 	Ptr<CDockPane>			GetTool(void) const;
 	Ptr<CPromptPopup>		GetPrompt(void) const;
+	void					CreateGutterMenu(void);
+	Ptr<CMenuContainer>		GetGutterMenu(void) const;
 
 	void	WriteUser(CXMLWriter* pcWriter) override;
 	void	ReadUser(CMarkupTag* pcRoot) override;
@@ -162,6 +179,12 @@ protected:
 	void	ShowFile(const char* szFile);
 	bool	Step(bool bNext);
 	void	MnemonicAccepted(void);
+	bool	ToggleLine(const char* szFile, int32 iLine);
+	void	OpenMnemonicPrompt(Ptr<CIDEEditorTab> pTab, int32 iLine, SInt32Vec2 sPosition);
+	bool	SetLineMnemonic(const char* szFile, int32 iLine, char cMnemonic);
+	void	GutterMenuOpening(CMenuContainer* pcMenu);
+	void	AddGutterItem(const char* szText, EIDEGutterItem eItem, const char* szCommand, bool bEnabled);
+	void	GutterItemClicked(CMenuItem* pcItem);
 };
 
 

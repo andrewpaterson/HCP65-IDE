@@ -417,6 +417,25 @@ CHECKS = [
 		 r'^Bookmarks: 3$', r'^  Shapes\.cpp:5$', r'^  Shapes\.cpp:13$', r'^  Shapes\.cpp:24 \[3\]$', r'^Bookmark gutter: 5\[ \] 13\[ \] 24\[3\], 3 marks$',
 		 r'^Bookmarks: 2$', r'^Bookmark gutter: 13\[ \] 24\[3\], 2 marks$',
 		 r'^  <Bookmark File=".*Navigation[/\\]Shapes\.cpp" Line="13"/>$', r'^  <Bookmark File=".*Navigation[/\\]Shapes\.cpp" Line="24" Mnemonic="3"/>$'], []),
+	('bookmarks-gutter-menu', dict(MakeNavigationCopy(), **{
+		#The right button in the gutter opens IntelliJ's bookmark items for the line under the pointer, the caret staying
+		#where it was and the keys going back to the code: Add Bookmark and Add Mnemonic Bookmark... on a line without
+		#one, Delete Bookmark and Assign Mnemonic... on a plain one, Delete Bookmark, Remove Mnemonic and Change
+		#Mnemonic... on one with a mnemonic, each with the keys of the command that does it at the caret.  The
+		#mnemonic's prompt gives the clicked line the digit typed.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
+		'DEBUG': 'edit:guttermenu:10,edit:guttermenuclick:Add Bookmark,edit:printbookmarks,edit:print,'
+		         'edit:guttermenu:10,edit:guttermenuclick:Assign Mnemonic...,edit:printprompt,edit:key:type:3,edit:key:enter,edit:printbookmarks,'
+		         'edit:guttermenu:10,edit:guttermenuclick:Remove Mnemonic,edit:printbookmarks,'
+		         'edit:guttermenu:16,edit:guttermenuclick:Add Mnemonic Bookmark...,edit:key:type:5,edit:key:enter,edit:printbookmarks,'
+		         'edit:guttermenu:10,edit:guttermenuclick:Delete Bookmark,edit:printbookmarks,edit:print'}),
+		[r'^Menu Gutter: Add Bookmark \[Ctrl\+F11\], Add Mnemonic Bookmark\.\.\. \[Ctrl\+Shift\+F11\]$',
+		 r'^Bookmarks: 1$', r'^  Shapes\.cpp:10$', r'^Bookmark gutter: 10\[ \], 1 marks$', r'Shapes\.cpp \(focus\) line 12: ',
+		 r'^Menu Gutter: Delete Bookmark \[Ctrl\+F11\], Assign Mnemonic\.\.\. \[Ctrl\+Shift\+F11\]$', r'^Prompt: Mnemonic \(0-9, A-Z\): \[\] $',
+		 r'^  Shapes\.cpp:10 \[3\]$', r'^Bookmark gutter: 10\[3\], 1 marks$',
+		 r'^Menu Gutter: Delete Bookmark \[Ctrl\+F11\], Remove Mnemonic, Change Mnemonic\.\.\. \[Ctrl\+Shift\+F11\]$', r'^Bookmark gutter: 10\[ \], 1 marks$',
+		 r'^Menu Gutter: Add Bookmark \[Ctrl\+F11\], ', r'^Bookmark gutter: 10\[ \] 16\[5\], 2 marks$',
+		 r'^Menu Gutter: Delete Bookmark \[Ctrl\+F11\], Assign Mnemonic', r'^Bookmark gutter: 16\[5\], 1 marks$', r'Shapes\.cpp \(focus\) line 12: '], []),
 	('bookmarks-empty-toolbar', dict(MakeNavigationCopy(), **{
 		#The last bookmark taken away: the Bookmarks window's toolbar is an empty tree's, Expand All, Collapse All and
 		#Export... off (CleanupPlan3 W14: the show of an empty list didn't end, so they stayed on).

@@ -94,6 +94,11 @@ void CIDEBookmarks::Init(CIDEContent* pcContent)
 	mbMoved = false;
 	miMoved = 0;
 	mbMarksDue = false;
+	mszPromptFile.Init();
+	miPromptLine = -1;
+	mszGutterFile.Init();
+	miGutterLine = -1;
+	msGutterPointer.Init(0, 0);
 	PostInit();
 }
 
@@ -111,6 +116,12 @@ void CIDEBookmarks::Class(void)
 	M_Pointer(mpPane);
 	M_Pointer(mpTool);
 	M_Pointer(mpPrompt);
+	U_String(mszPromptFile);
+	U_Int32(miPromptLine);
+	M_Pointer(mpGutterMenu);
+	U_String(mszGutterFile);
+	U_Int32(miGutterLine);
+	U_Data(SInt32Vec2, msGutterPointer);
 	U_Bool(mbMoved);
 	U_Int64(miMoved);
 	U_Bool(mbMarksDue);
@@ -129,6 +140,13 @@ void CIDEBookmarks::Free(void)
 	{
 		mpPrompt->GetAcceptedEvent()->Remove(this);
 	}
+	if (mpGutterMenu.IsNotNull())
+	{
+		mpGutterMenu->GetOpeningEvent()->Remove(this);
+		mpGutterMenu->GetItemClickEvent()->Remove(this);
+	}
+	mszGutterFile.Kill();
+	mszPromptFile.Kill();
 	RemoveAll();
 	mszListed.Kill();
 	maiListed.Kill();
@@ -346,7 +364,6 @@ void CIDEBookmarks::ShowFile(const char* szFile)
 bool CIDEBookmarks::ToggleBookmark(void)
 {
 	Ptr<CIDEEditorTab>	pTab;
-	int32				iBookmark;
 	int					iLine;
 	int					iColumn;
 
@@ -355,16 +372,30 @@ bool CIDEBookmarks::ToggleBookmark(void)
 	{
 		return false;
 	}
-	iBookmark = FindBookmark(pTab->GetFileName(), iLine);
+	return ToggleLine(pTab->GetFileName(), iLine);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file szFile's line iLine (from 0) is bookmarked, or if it is
+// already it isn't any more, mnemonic and all.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBookmarks::ToggleLine(const char* szFile, int32 iLine)
+{
+	int32	iBookmark;
+
+	iBookmark = FindBookmark(szFile, iLine);
 	if (iBookmark >= 0)
 	{
 		RemoveBookmark((size)iBookmark);
 	}
 	else
 	{
-		AddBookmark(pTab->GetFileName(), iLine, '\0');
+		AddBookmark(szFile, iLine, '\0');
 	}
-	Changed(pTab->GetFileName(), NULL);
+	Changed(szFile, NULL);
 	return true;
 }
 
@@ -379,25 +410,42 @@ bool CIDEBookmarks::ToggleMnemonicBookmark(void)
 {
 	Ptr<CIDEEditorTab>	pTab;
 	SInt32Vec2			sPosition;
+	int					iLine;
+	int					iColumn;
 
 	pTab = mpcContent->GetDocuments()->GetActiveTab();
-	if (pTab.IsNull() || !mpcContent->GetDocuments()->GetCaretPoint(&sPosition))
+	if (pTab.IsNull() || !mpcContent->GetDocuments()->GetCaretPoint(&sPosition) || !pTab->GetCaretPlace(&iLine, &iColumn))
 	{
 		return false;
 	}
-	if (mpPrompt.IsNull())
-	{
-		OTMallocHeld<CPromptPopup>(mpPrompt, mpcContent->GetWindow(), mpcContent->GetDialogLook());
-		mpPrompt->GetAcceptedEvent()->Add(this, &CIDEBookmarks::MnemonicAccepted);
-	}
-	mpPrompt->Open(sPosition, pTab->GetEditor(), "Mnemonic (0-9, A-Z):", "");
+	OpenMnemonicPrompt(pTab, iLine, sPosition);
 	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Enter in the mnemonic's prompt: one digit or letter is what it wants.
+// The mnemonic's prompt, at sPosition over pTab's editor, for its line
+// iLine (from 0): Enter gives that line the digit or letter typed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBookmarks::OpenMnemonicPrompt(Ptr<CIDEEditorTab> pTab, int32 iLine, SInt32Vec2 sPosition)
+{
+	if (mpPrompt.IsNull())
+	{
+		OTMallocHeld<CPromptPopup>(mpPrompt, mpcContent->GetWindow(), mpcContent->GetDialogLook());
+		mpPrompt->GetAcceptedEvent()->Add(this, &CIDEBookmarks::MnemonicAccepted);
+	}
+	mszPromptFile.Set(pTab->GetFileName());
+	miPromptLine = iLine;
+	mpPrompt->Open(sPosition, pTab->GetEditor(), "Mnemonic (0-9, A-Z):", "");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Enter in the mnemonic's prompt: one digit or letter is what it wants,
+// for the line the prompt was opened for.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBookmarks::MnemonicAccepted(void)
@@ -417,7 +465,7 @@ void CIDEBookmarks::MnemonicAccepted(void)
 	{
 		//Closed first: the keys go back to the editor.
 		mpPrompt->Close();
-		SetMnemonicBookmark(c);
+		SetLineMnemonic(mszPromptFile.Text(), miPromptLine, c);
 	}
 	else
 	{
@@ -428,17 +476,12 @@ void CIDEBookmarks::MnemonicAccepted(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The caret's line gets the mnemonic: its bookmark is given it, or one is
-// made; the line that had the mnemonic loses its bookmark.  A line that
-// has that mnemonic already loses its bookmark instead, as a toggle.
+// The caret's line gets the mnemonic (SetLineMnemonic).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEBookmarks::SetMnemonicBookmark(char cMnemonic)
 {
 	Ptr<CIDEEditorTab>	pTab;
-	CChars				szOther;
-	int32				iBookmark;
-	int32				iHad;
 	int					iLine;
 	int					iColumn;
 
@@ -447,8 +490,26 @@ bool CIDEBookmarks::SetMnemonicBookmark(char cMnemonic)
 	{
 		return false;
 	}
+	return SetLineMnemonic(pTab->GetFileName(), iLine, cMnemonic);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file szFile's line iLine (from 0) gets the mnemonic: its bookmark
+// is given it, or one is made; the line that had the mnemonic loses its
+// bookmark.  A line that has that mnemonic already loses its bookmark
+// instead, as a toggle.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBookmarks::SetLineMnemonic(const char* szFile, int32 iLine, char cMnemonic)
+{
+	CChars	szOther;
+	int32	iBookmark;
+	int32	iHad;
+
 	szOther.Init();
-	iBookmark = FindBookmark(pTab->GetFileName(), iLine);
+	iBookmark = FindBookmark(szFile, iLine);
 	iHad = FindMnemonic(cMnemonic);
 	if ((iBookmark >= 0) && (iBookmark == iHad))
 	{
@@ -460,7 +521,7 @@ bool CIDEBookmarks::SetMnemonicBookmark(char cMnemonic)
 		{
 			szOther.Set(masBookmarks.Get((size)iHad)->szFile);
 			RemoveBookmark((size)iHad);
-			iBookmark = FindBookmark(pTab->GetFileName(), iLine);
+			iBookmark = FindBookmark(szFile, iLine);
 		}
 		if (iBookmark >= 0)
 		{
@@ -468,12 +529,159 @@ bool CIDEBookmarks::SetMnemonicBookmark(char cMnemonic)
 		}
 		else
 		{
-			AddBookmark(pTab->GetFileName(), iLine, cMnemonic);
+			AddBookmark(szFile, iLine, cMnemonic);
 		}
 	}
-	Changed(pTab->GetFileName(), szOther.Empty() ? NULL : szOther.Text());
+	Changed(szFile, szOther.Empty() ? NULL : szOther.Text());
 	szOther.Kill();
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every editor's gutter's context menu (CCodeEditor::
+// SetGutterContextMenu), for the line the right button is pressed on, as
+// IntelliJ IDEA's: its items are made as it opens (GutterMenuOpening).
+// It starts with the items for a line without a bookmark, as a context
+// menu with no items doesn't open.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBookmarks::CreateGutterMenu(void)
+{
+	OTMallocHeld<CMenuContainer>(mpGutterMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
+	AddGutterItem("Add Bookmark", IGI_Toggle, "Bookmarks.Toggle", true);
+	AddGutterItem("Add Mnemonic Bookmark...", IGI_Mnemonic, "Bookmarks.ToggleMnemonic", true);
+	mpGutterMenu->GetOpeningEvent()->Add(this, &CIDEBookmarks::GutterMenuOpening);
+	mpGutterMenu->GetItemClickEvent()->Add(this, &CIDEBookmarks::GutterItemClicked);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The gutter's menu opening: its line is the one under the pointer in
+// the gutter that opened it (the caret stays where it is).  Its items
+// are IntelliJ's for that line: Add Bookmark and Add Mnemonic
+// Bookmark... for a line without one; Delete Bookmark and Assign
+// Mnemonic... for a plain bookmark; Delete Bookmark, Remove Mnemonic and
+// Change Mnemonic... for one with a mnemonic.  Each shows the keys of
+// the command that does the same at the caret.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBookmarks::GutterMenuOpening(CMenuContainer* pcMenu)
+{
+	Ptr<CComponent>		pOpener;
+	Ptr<CIDEEditorTab>	pTab;
+	SIDEBookmark*		psBookmark;
+	size				uiLine;
+	size				i;
+	int32				iBookmark;
+
+	//Its opening event called again with no opener (to print it) leaves it as it is.
+	pOpener = pcMenu->GetOpener();
+	if (pOpener.IsNull())
+	{
+		return;
+	}
+	mszGutterFile.Clear();
+	miGutterLine = -1;
+	for (i = 0; i < mpcContent->GetDocuments()->NumTabs(); i++)
+	{
+		pTab = mpcContent->GetDocuments()->GetTab(i);
+		if (((CComponent*)&pTab->GetCodeEditor()->GetGutter() == &pOpener) && pTab->GetCodeEditor()->FindPointerLine(&uiLine))
+		{
+			mszGutterFile.Set(pTab->GetFileName());
+			miGutterLine = (int32)uiLine;
+			break;
+		}
+	}
+	msGutterPointer = mpcContent->GetWindow()->GetFocus()->GetPointer();
+
+	mpGutterMenu->RemoveAllItems();
+	iBookmark = (miGutterLine >= 0) ? FindBookmark(mszGutterFile.Text(), miGutterLine) : -1;
+	if (iBookmark < 0)
+	{
+		AddGutterItem("Add Bookmark", IGI_Toggle, "Bookmarks.Toggle", miGutterLine >= 0);
+		AddGutterItem("Add Mnemonic Bookmark...", IGI_Mnemonic, "Bookmarks.ToggleMnemonic", miGutterLine >= 0);
+		return;
+	}
+	psBookmark = masBookmarks.Get((size)iBookmark);
+	AddGutterItem("Delete Bookmark", IGI_Toggle, "Bookmarks.Toggle", true);
+	if (psBookmark->cMnemonic != '\0')
+	{
+		AddGutterItem("Remove Mnemonic", IGI_RemoveMnemonic, NULL, true);
+		AddGutterItem("Change Mnemonic...", IGI_Mnemonic, "Bookmarks.ToggleMnemonic", true);
+	}
+	else
+	{
+		AddGutterItem("Assign Mnemonic...", IGI_Mnemonic, "Bookmarks.ToggleMnemonic", true);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An item of the gutter's menu, tagged with what it does, showing the
+// keys of szCommand (NULL for none).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBookmarks::AddGutterItem(const char* szText, EIDEGutterItem eItem, const char* szCommand, bool bEnabled)
+{
+	Ptr<CMenuItem>	pItem;
+	Ptr<CCommand>	pCommand;
+	CChars			szKeys;
+
+	pItem = mpGutterMenu->AddItem(szText);
+	pItem->SetTag((int32)eItem);
+	pItem->SetEnabled(bEnabled);
+	pCommand = (szCommand != NULL) ? mpcContent->GetCommands()->Find(szCommand) : Ptr<CCommand>();
+	if (pCommand.IsNotNull())
+	{
+		szKeys.Init();
+		pCommand->AppendKeysText(&szKeys, mpcContent->GetWindow()->GetComponentInput());
+		pItem->SetShortcut(szKeys.Text());
+		szKeys.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An item of the gutter's menu clicked (the menu closed first), for the
+// line it was opened on: its bookmark toggled, its mnemonic taken off, or
+// the mnemonic's prompt opened where the right button was pressed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBookmarks::GutterItemClicked(CMenuItem* pcItem)
+{
+	Ptr<CIDEEditorTab>	pTab;
+	int32				iBookmark;
+
+	if (miGutterLine < 0)
+	{
+		return;
+	}
+	switch ((EIDEGutterItem)pcItem->GetTag())
+	{
+	case IGI_Toggle:
+		ToggleLine(mszGutterFile.Text(), miGutterLine);
+		break;
+	case IGI_RemoveMnemonic:
+		iBookmark = FindBookmark(mszGutterFile.Text(), miGutterLine);
+		if (iBookmark >= 0)
+		{
+			masBookmarks.Get((size)iBookmark)->cMnemonic = '\0';
+			Changed(mszGutterFile.Text(), NULL);
+		}
+		break;
+	case IGI_Mnemonic:
+		pTab = mpcContent->GetDocuments()->FindTab(mszGutterFile.Text());
+		if (pTab.IsNotNull())
+		{
+			OpenMnemonicPrompt(pTab, miGutterLine, msGutterPointer);
+		}
+		break;
+	}
 }
 
 
@@ -1113,6 +1321,7 @@ void CIDEBookmarks::Print(CChars* pszDest)
 Ptr<CIDEResultsPane> CIDEBookmarks::GetResultsPane(void) { return mpPane; }
 Ptr<CDockPane> CIDEBookmarks::GetTool(void) const { return mpTool; }
 Ptr<CPromptPopup> CIDEBookmarks::GetPrompt(void) const { return mpPrompt; }
+Ptr<CMenuContainer> CIDEBookmarks::GetGutterMenu(void) const { return mpGutterMenu; }
 
 
 //////////////////////////////////////////////////////////////////////////

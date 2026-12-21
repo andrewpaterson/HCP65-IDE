@@ -160,6 +160,15 @@ that overrides, `v` for one overridden or a class with derived classes, `x` for 
 worked out on the main thread when the active tab's outline or the index changes ([`CIDEMarks::Poll`]), for at most
 2000 of a file's functions and classes.
 
+The gutter's right-click menu is [`CIDEBookmarks`]'s ([`CIDEBookmarks::CreateGutterMenu`], given to every editor
+with [`CCodeEditor::SetGutterContextMenu`]).  Its items are made as it opens ([`CIDEBookmarks::GutterMenuOpening`])
+for the line under the pointer ([`CCodeEditor::FindPointerLine`]), and are IntelliJ's bookmark items from its
+`EditorGutterPopupMenu` group: Add or Delete Bookmark, Remove Mnemonic, and Add Mnemonic Bookmark..., Assign
+Mnemonic... or Change Mnemonic....  IntelliJ's Rename Bookmark and Add Bookmark to Another List are left out, as the
+bookmarks here have no descriptions or lists, and so are its soft wrap, appearance and gutter icon settings, which
+the IDE doesn't have.  The checks are bookmarks-gutter-menu, with the steps `#!text guttermenu:L` and
+`#!text guttermenuclick:<item>`.
+
 The scroll bar's marks ([`CScrollBar::SetMarks`]) are on its own track, under the thumb: Find's matches, bookmarks,
 changed lines in their bars' colours, kept usages, and the active check's problems.  Highlight Usages in File is a
 second highlight layer of the editor's ([`CTextArea::AddHighlightLayer`]); an edit ends it, as the layer's ranges

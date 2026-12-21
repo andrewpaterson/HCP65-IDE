@@ -155,6 +155,7 @@ public:
 	bool		ReadScriptPlace(const char* szArgument, size* puiLine, size* puiColumn);
 	void		ClickEditor(int32 iClicks, const char* szPlace);
 	void		ClickGutter(bool bShift, bool bChangeBar, const char* szLine);
+	bool		PointAtGutter(bool bChangeBar, const char* szLine);
 	void		ControlClickEditor(const char* szPlace);
 	void		DragText(const char* szPlaces);
 	void		ClickClaude(const char* szPart);
@@ -556,6 +557,8 @@ protected:
 	void	ViewControlclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewGutterclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewShiftgutterclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewGuttermenu(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewGuttermenuclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewChangebarclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewDragtext(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewReindexall(const char* szArgument, Ptr<CIDEEditorTab> pTab);

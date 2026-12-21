@@ -1298,6 +1298,8 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 		{ "controlclick:", true, false, &CIDEScript::ViewControlclick },
 		{ "gutterclick:", true, false, &CIDEScript::ViewGutterclick },
 		{ "shiftgutterclick:", true, false, &CIDEScript::ViewShiftgutterclick },
+		{ "guttermenu:", true, false, &CIDEScript::ViewGuttermenu },
+		{ "guttermenuclick:", true, false, &CIDEScript::ViewGuttermenuclick },
 		{ "changebarclick:", true, false, &CIDEScript::ViewChangebarclick },
 		{ "dragtext:", true, false, &CIDEScript::ViewDragtext },
 		{ "reindexall", false, false, &CIDEScript::ViewReindexall },
@@ -2269,30 +2271,10 @@ void CIDEScript::ControlClickEditor(const char* szPlace)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::ClickGutter(bool bShift, bool bChangeBar, const char* szLine)
 {
-	Ptr<CTextArea>	pGutter;
-	CInt32Rect		cLine;
-	size			uiLine;
-	size			uiDigit;
-	int32			x;
-	int32			y;
-
-	if (!HasActiveTab() || (atoi(szLine) < 1))
+	if (!PointAtGutter(bChangeBar, szLine))
 	{
 		return;
 	}
-
-	//The gutter's rows end in the number and a space for the change bar.
-	pGutter = mpcContent->GetDocuments()->GetActiveTab()->GetCodeEditor()->GetGutter();
-	uiLine = (size)(atoi(szLine) - 1);
-	if (!pGutter->GetLineBounds(uiLine, &cLine))
-	{
-		return;
-	}
-	uiDigit = pGutter->GetLineEnd(uiLine) - (bChangeBar ? 1 : 2);
-	x = pGutter->GetPosition().x + (pGutter->GetPositionX(uiDigit, false) + pGutter->GetPositionX(uiDigit + 1, false)) / 2;
-	y = pGutter->GetPosition().y + (cLine.GetTop() + cLine.GetBottom()) / 2;
-
-	mpcContent->GetWindow()->PointerMoved(x, y);
 	if (bShift)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_StartDragSelect, true);
@@ -2303,6 +2285,42 @@ void CIDEScript::ClickGutter(bool bShift, bool bChangeBar, const char* szLine)
 		mpcContent->GetWindow()->InputCommand(CIC_ActivateComponent, true);
 		mpcContent->GetWindow()->InputCommand(CIC_ExecuteComponent, true);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pointer put over the last digit of line szLine's number (from 1)
+// in the active editor's gutter, or its change bar column with
+// bChangeBar.  False if there is no such line.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEScript::PointAtGutter(bool bChangeBar, const char* szLine)
+{
+	Ptr<CTextArea>	pGutter;
+	CInt32Rect		cLine;
+	size			uiLine;
+	size			uiDigit;
+	int32			x;
+	int32			y;
+
+	if (!HasActiveTab() || (atoi(szLine) < 1))
+	{
+		return false;
+	}
+
+	//The gutter's rows end in the number and a space for the change bar.
+	pGutter = mpcContent->GetDocuments()->GetActiveTab()->GetCodeEditor()->GetGutter();
+	uiLine = (size)(atoi(szLine) - 1);
+	if (!pGutter->GetLineBounds(uiLine, &cLine))
+	{
+		return false;
+	}
+	uiDigit = pGutter->GetLineEnd(uiLine) - (bChangeBar ? 1 : 2);
+	x = pGutter->GetPosition().x + (pGutter->GetPositionX(uiDigit, false) + pGutter->GetPositionX(uiDigit + 1, false)) / 2;
+	y = pGutter->GetPosition().y + (cLine.GetTop() + cLine.GetBottom()) / 2;
+	mpcContent->GetWindow()->PointerMoved(x, y);
+	return true;
 }
 
 
