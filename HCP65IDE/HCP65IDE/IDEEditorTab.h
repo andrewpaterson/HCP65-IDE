@@ -26,7 +26,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //The columns of icons in an editor's gutter (CCodeEditor::SetIconColumns), after the debugger's glyphs.
-#define IDE_GUTTER_BOOKMARKS	0	//A bookmark's.
+#define IDE_GUTTER_BOOKMARKS	0	//A bookmark's: as wide as the glyphs' column, for a ribbon as big as IntelliJ's.
 #define IDE_GUTTER_OVERRIDES	1	//What a function overrides, or is overridden by.
 #define IDE_GUTTER_ICON_COLUMNS	2
 

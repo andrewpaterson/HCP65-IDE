@@ -81,6 +81,7 @@ void CIDEEditorTab::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFo
 	OTMallocHeld<CCodeEditor>(mpCodeEditor, pWindow, pTheme, pFamily, szText);
 	mpCodeEditor->SetGlyphColumn(true);
 	mpCodeEditor->SetIconColumns(IDE_GUTTER_ICON_COLUMNS);
+	mpCodeEditor->SetIconColumnWidth(IDE_GUTTER_BOOKMARKS, CODE_EDITOR_GLYPH_WIDTH);
 	//The editor fills the view so a press right of the text, or below it, is in the editor: the caret goes to the
 	//nearest text, the end of the line or of the last line, as IntelliJ's.
 	mpCodeEditor->SetAlignment(CSH_Stretch, CSV_Stretch);

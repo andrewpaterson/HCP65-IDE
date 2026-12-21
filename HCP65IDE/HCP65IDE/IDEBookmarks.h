@@ -40,6 +40,7 @@ struct SIDEPlaceChange;
 
 #define IDE_BOOKMARK_MARKS		2	//The bookmarks' marks' source on an editor's scroll bar (CScrollBar::SetMarks).
 #define IDE_BOOKMARKS_REFRESH	500	//Milliseconds after the last edit that moved one before the list and the file catch up.
+#define IDE_BOOKMARK_COLOUR		Set32BitColour((uint8)0xF2, (uint8)0xC5, (uint8)0x5C)	//The gutter's ribbon, IntelliJ IDEA's bookmark yellow.
 
 
 //A line a user has marked to come back to: its file, its line (from 0) and its mnemonic, a digit or a capital letter,
@@ -62,10 +63,10 @@ typedef CArrayTemplate<SIDEBookmark>	CArrayIDEBookmarks;
 //taking it from the line that had it; Control+0 to Control+9 go to the bookmark with that digit, in whichever file.
 //Next Bookmark (Alt+F2) and Previous Bookmark (Alt+Shift+F2) go through the active file's, round its ends.
 //
-//A bookmark is shown in its editor's gutter (the first icon column: its mnemonic on a cell of the accent colour, the
-//cell alone for a plain one; a press on it takes the bookmark off) and marked on its scroll bar.  The Bookmarks tool
-//window lists them by file, each with its line's text and a preview, as the Find tool window lists what it found;
-//Enter or a double click goes to one.
+//A bookmark is shown in its editor's gutter (the first icon column: a yellow ribbon with a forked bottom, or its
+//mnemonic on a yellow cell, as IntelliJ's; a press on it takes the bookmark off) and marked on its scroll bar.  The
+//Bookmarks tool window lists them by file, each with its line's text and a preview, as the Find tool window lists
+//what it found; Enter or a double click goes to one.
 //
 //They are the workspace's user's: kept in its .hcp65user (CIDEUserFile) and read when it opens.  They move with
 //their lines as their files are edited (AdjustPlaces): the gutter at once, the list and the file a moment after the

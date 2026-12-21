@@ -587,9 +587,9 @@ bool CIDEBookmarks::GoToBookmark9(void) { return GoToMnemonic('9'); }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A tab's bookmarks as they are: in its gutter's bookmark column, each
-// line's mnemonic on a cell of the accent colour (the cell alone for a
-// plain one), and marked on its scroll bar.  The marks need the lines laid
+// A tab's bookmarks as they are: in its gutter's bookmark column a yellow
+// ribbon with a forked bottom, or the line's mnemonic on a yellow cell if
+// it has one, as IntelliJ IDEA draws them; and marked on its scroll bar.  The marks need the lines laid
 // out: if they aren't yet, Poll places them once they are.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -611,7 +611,14 @@ void CIDEBookmarks::ShowBookmarks(Ptr<CIDEEditorTab> pTab)
 		psBookmark = masBookmarks.Get(i);
 		if ((psBookmark->iLine >= 0) && psBookmark->szFile.Equals(pTab->GetFileName()))
 		{
-			pEditor->SetLineIcon(IDE_GUTTER_BOOKMARKS, (size)psBookmark->iLine, (psBookmark->cMnemonic != '\0') ? psBookmark->cMnemonic : ' ', mpcContent->GetTheme()->GetColour(TC_Editor), sAccent);
+			if (psBookmark->cMnemonic != '\0')
+			{
+				pEditor->SetLineIcon(IDE_GUTTER_BOOKMARKS, (size)psBookmark->iLine, psBookmark->cMnemonic, mpcContent->GetTheme()->GetColour(TC_Editor), IDE_BOOKMARK_COLOUR);
+			}
+			else
+			{
+				pEditor->SetLineIcon(IDE_GUTTER_BOOKMARKS, (size)psBookmark->iLine, ' ', 0, IDE_BOOKMARK_COLOUR, TAS_Bookmark);
+			}
 			if (pTab->GetEditor()->GetLineBounds((size)psBookmark->iLine, &cLine))
 			{
 				asMarks.Add()->Init(cLine.GetTop(), cLine.GetHeight());
