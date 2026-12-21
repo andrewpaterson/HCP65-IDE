@@ -43,12 +43,15 @@ The bars follow your edits as you type.
 line, as IntelliJ IDEA does: a column in the gutter, before the line numbers, of each line's date and author.  The
 lines are shaded by age, the newest commits brightest.
 
-- Rest the pointer on a line's annotation to see its commit: its hash, author, time and summary.
-- Click it to open a diff of what that commit did to the file, against the commit before it.
+- Rest the pointer on a line's annotation to see its commit: its hash, author and time, and its summary.
+- Click it to open a diff of what that commit did to the file, against the commit before it.  The repository's first
+  commit is compared with nothing, "(none)".
+- Right-click the column for **Close Annotations**, **Copy Revision Number** (the line's commit's full hash) and
+  **Show Diff** (the same diff as a click).
 - A line you have edited, or one not yet committed, is blank.  The annotations move with your edits, and are taken
   again after a save or a commit.
-- Choose Annotate with Git Blame again (it is ticked while the file is annotated), or right-click the column and
-  choose **Close Annotations**, to close them.
+- Choose Annotate with Git Blame again (it is ticked while the file is annotated), or Close Annotations, to close
+  them.
 
 The item is greyed for a file git doesn't have in its last commit: one not tracked, ignored, or only just added.
 

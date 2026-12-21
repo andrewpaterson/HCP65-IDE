@@ -129,25 +129,26 @@ CHECKS = [
 		 r'^Diffs: \[CalculatorParser\.cpp \(HEAD~1 vs\. Your version\)\] \[>CalculatorParser\.cpp \(\w+ vs\. Your version\)\]$'], []),
 	('annotate', dict(MakeAnnotateCopy(), **{
 		#Annotate with Git Blame shows each line's date and author: the first commit's, the second's on line 19, and
-		#nothing on line 20, changed since.  Resting on a line shows its commit on one line; on line 20 there is none.
+		#nothing on line 20, changed since.  Resting on a line shows its commit, a line each for its hash, author and
+		#time, then its summary (printed with " / " for the line feeds); on line 20 there is none.
 		'OPEN': 'Tank.cpp',
 		'DEBUG': 'gitread,command:Git.Annotate,annotated,edit:printannotations,edit:annotationtip:19,edit:annotationtip:20,edit:annotationtip:1'}),
 		[r'^Annotations: \|(2026-01-02 Ann Example\|){18}2026-03-04 Bo Example\|\|(2026-01-02 Ann Example\|){45}\|?$',
-		 r'^Annotation tip: [0-9a-f]{8}  Bo Example <bo@example\.com>  2026-03-04 05:06  Second$', r'^Annotation tip: none$',
-		 r'^Annotation tip: [0-9a-f]{8}  Ann Example <ann@example\.com>  2026-01-02 10:00  First$'], []),
+		 r'^Annotation tip: Commit: [0-9a-f]{8} / Author: Bo Example <bo@example\.com> / Date: 2026-03-04 05:06 /  / Second$', r'^Annotation tip: none$',
+		 r'^Annotation tip: Commit: [0-9a-f]{8} / Author: Ann Example <ann@example\.com> / Date: 2026-01-02 10:00 /  / First$'], []),
 	('annotate-edit', dict(MakeAnnotateCopy(), **{
 		#A line edited goes blank, and the lines keep their commits as the code moves.
 		'OPEN': 'Tank.cpp', 'CARET': '31:2', 'TYPE': 'X', 'DIALOG_ANSWER': "Don't Save",
 		'DEBUG': 'gitread,command:Git.Annotate,annotated,edit:printannotations'}),
 		[r'^Annotations: \|(2026-01-02 Ann Example\|){18}2026-03-04 Bo Example\|\|(2026-01-02 Ann Example\|){10}\|(2026-01-02 Ann Example\|){34}\|?$'], []),
 	('annotate-close', dict(MakeAnnotateCopy(), **{
-		#Annotate with Git Blame again closes them; so does Close Annotations, the gutter's menu on the column.  Elsewhere
-		#in the gutter the menu starts with Annotate with Git Blame.
+		#Annotate with Git Blame again closes them; so does Close Annotations, first in the gutter's menu on the column.
+		#Elsewhere in the gutter the menu starts with Annotate with Git Blame.
 		'OPEN': 'Tank.cpp',
 		'DEBUG': 'gitread,command:Git.Annotate,annotated,edit:printannotations,command:Git.Annotate,edit:printannotations,'
 		         'command:Git.Annotate,annotated,edit:annotationmenu:19,edit:guttermenuclick:Close Annotations,edit:printannotations,'
 		         'edit:guttermenu:19,edit:guttermenuclick:Annotate with Git Blame,annotated,edit:printannotations'}),
-		[r'^Annotations: \|2026', r'^Annotations: none$', r'^Menu Gutter: Close Annotations$', r'^Annotations: none$',
+		[r'^Annotations: \|2026', r'^Annotations: none$', r'^Menu Gutter: Close Annotations, Copy Revision Number, Show Diff$', r'^Annotations: none$',
 		 r'^Menu Gutter: Annotate with Git Blame, Add Bookmark', r'^Annotations: \|2026'], []),
 	('annotate-click', dict(MakeAnnotateCopy(), **{
 		#A click on a line's annotation opens what its commit did to the file: the second commit against the first, and
@@ -155,7 +156,17 @@ CHECKS = [
 		'OPEN': 'Tank.cpp',
 		'DEBUG': 'gitread,command:Git.Annotate,annotated,edit:annotationclick:19,printdiffs,edit:open:Tank.cpp,edit:annotationclick:1,printdiffs'}),
 		[r'^Diffs: \[>Tank\.cpp \([0-9a-f]{8} vs\. [0-9a-f]{8}\)\]$',
-		 r'^Diffs: \[Tank\.cpp \([0-9a-f]{8} vs\. [0-9a-f]{8}\)\] \[>Tank\.cpp \([0-9a-f]{8}\^\) vs\. Tank\.cpp \([0-9a-f]{8}\)\]$'], []),
+		 r'^Diffs: \[Tank\.cpp \([0-9a-f]{8} vs\. [0-9a-f]{8}\)\] \[>Tank\.cpp \(none\) vs\. Tank\.cpp \([0-9a-f]{8}\)\]$'], []),
+	('annotate-menu', dict(MakeAnnotateCopy(), **{
+		#The gutter's menu on the annotations' column, as IntelliJ's: Copy Revision Number puts the line's commit's full
+		#hash on the clipboard, and Show Diff opens its diff as a click would.  On line 20, blank, both are greyed.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.Annotate,annotated,edit:annotationmenu:20,edit:keys:Escape,'
+		         'edit:annotationmenu:19,edit:guttermenuclick:Copy Revision Number,edit:printclipboard,'
+		         'edit:annotationmenu:19,edit:guttermenuclick:Show Diff,printdiffs'}),
+		[r'^Menu Gutter: Close Annotations, Copy Revision Number\(disabled\), Show Diff\(disabled\)$',
+		 r'^Menu Gutter: Close Annotations, Copy Revision Number, Show Diff$', r'^Clipboard:$', r'^[0-9a-f]{40}$',
+		 r'^Menu Gutter: Close Annotations, Copy Revision Number, Show Diff$', r'^Diffs: \[>Tank\.cpp \([0-9a-f]{8} vs\. [0-9a-f]{8}\)\]$'], []),
 	('annotate-not-in-git', dict(MakeDefinitionsCopy(), **{
 		#A file not in git can't be annotated: the gutter's menu has the item greyed, and the command does nothing.
 		'OPEN': 'Tank.cpp',

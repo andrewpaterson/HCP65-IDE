@@ -1968,8 +1968,9 @@ void CIDEScript::ViewAnnotationclick(const char* szArgument, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 //
 // annotationtip:<line>, from 1: the pointer over the line's annotation,
-// then the tool tip it would show printed ("Annotation tip: 1a2b3c4d
-// ..."), or "Annotation tip: none".
+// then the tool tip it would show printed on one line, its line feeds
+// as " / " ("Annotation tip: Commit: 1a2b3c4d / Author: ..."), or
+// "Annotation tip: none".
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::ViewAnnotationtip(const char* szArgument, Ptr<CIDEEditorTab>)
@@ -1979,6 +1980,7 @@ void CIDEScript::ViewAnnotationtip(const char* szArgument, Ptr<CIDEEditorTab>)
 	szTip.Init();
 	if (PointAtAnnotation(szArgument) && mpcContent->GetDocuments()->GetActiveTab()->GetCodeEditor()->GetToolTip(&szTip))
 	{
+		szTip.Replace("\n", " / ");
 		printf("Annotation tip: %s\n", szTip.Text());
 	}
 	else
@@ -1994,7 +1996,7 @@ void CIDEScript::ViewAnnotationtip(const char* szArgument, Ptr<CIDEEditorTab>)
 //
 // annotationmenu:<line>, from 1: the right button pressed through the
 // window over the line's annotation, then the gutter's menu printed
-// ("Menu Gutter: Close Annotations").
+// ("Menu Gutter: Close Annotations, Copy Revision Number, Show Diff").
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::ViewAnnotationmenu(const char* szArgument, Ptr<CIDEEditorTab>)

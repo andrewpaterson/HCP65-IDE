@@ -36,6 +36,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_ANNOTATE_SHADE			0.3f	//How far the newest commit's background goes from the gutter's to the accent.
 #define IDE_ANNOTATE_TOGGLE_TAG		100		//The gutter menu's Annotate with Git Blame, apart from the bookmarks' items.
 #define IDE_ANNOTATE_CLOSE_TAG		101		//The gutter menu's Close Annotations.
+#define IDE_ANNOTATE_COPY_TAG		102		//Its Copy Revision Number, on the annotations' column.
+#define IDE_ANNOTATE_DIFF_TAG		103		//Its Show Diff, on the annotations' column.
 
 
 //One file's annotations: its blame, and how its editor's lines were last matched to the blamed lines.
@@ -63,7 +65,7 @@ typedef CArrayTemplatePtr<CIDEAnnotation>	CArrayIDEAnnotations;
 //or not yet committed, are blank, and lines move with edits, matched to the blamed lines as the change bars are to
 //the last commit.  git blame runs without waiting, looked at from the window's tick, and again after a save or a
 //commit.  The command is a toggle, in Git's menu and first in the gutter's; the gutter's menu on the column itself is
-//Close Annotations.
+//Close Annotations, Copy Revision Number and Show Diff, for the line it opened on.
 //Design page: Docs/ide/design/git.md
 class CIDEAnnotate : public CIDEFeature
 {
@@ -72,6 +74,8 @@ CONSTRUCTABLE(CIDEAnnotate);
 DESTRUCTABLE(CIDEAnnotate);
 protected:
 	CArrayIDEAnnotations	mapcAnnotations;  //The annotated files', each Init'd and freed here.
+	Ptr<CIDEEditorTab>		mpMenuTab;  //The tab the gutter's menu on the annotations' column opened on.
+	size					muiMenuLine;  //Its line, from 0.
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -80,7 +84,7 @@ public:
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddGitItems(Ptr<CMenuContainer> pMenu);
-	void	AddGutterItems(Ptr<CMenuContainer> pMenu, bool bOnAnnotation);
+	void	AddGutterItems(Ptr<CMenuContainer> pMenu, Ptr<CIDEEditorTab> pTab, size uiLine, bool bOnAnnotation);
 	void	GutterItemClicked(CMenuItem* pcItem);
 	bool	ToggleAnnotate(void);
 	bool	CanAnnotate(void);

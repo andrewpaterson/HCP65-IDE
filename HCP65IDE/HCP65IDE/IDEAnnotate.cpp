@@ -61,6 +61,8 @@ void CIDEAnnotate::Init(CIDEContent* pcContent)
 	PreInit();
 	mpcContent = pcContent;
 	mapcAnnotations.Init();
+	mpMenuTab = NULL;
+	muiMenuLine = 0;
 	PostInit();
 }
 
@@ -73,6 +75,8 @@ void CIDEAnnotate::Class(void)
 {
 	CIDEFeature::Class();
 	U_Unknown(CArrayIDEAnnotations, mapcAnnotations);
+	M_Pointer(mpMenuTab);
+	U_Size(muiMenuLine);
 }
 
 
@@ -122,18 +126,29 @@ void CIDEAnnotate::AddGitItems(Ptr<CMenuContainer> pMenu)
 //////////////////////////////////////////////////////////////////////////
 //
 // The gutter menu's items: Annotate with Git Blame then a separator, as
-// IntelliJ IDEA's first, or on the annotations' column only Close
-// Annotations, as IntelliJ IDEA's menu there.
+// IntelliJ IDEA's first, or on the annotations' column, for pTab's line
+// uiLine, Close Annotations, Copy Revision Number and Show Diff, as
+// IntelliJ IDEA's menu there; the last two greyed on a blank line.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEAnnotate::AddGutterItems(Ptr<CMenuContainer> pMenu, bool bOnAnnotation)
+void CIDEAnnotate::AddGutterItems(Ptr<CMenuContainer> pMenu, Ptr<CIDEEditorTab> pTab, size uiLine, bool bOnAnnotation)
 {
 	Ptr<CMenuItem>	pItem;
+	bool			bCommit;
 
 	if (bOnAnnotation)
 	{
+		mpMenuTab = pTab;
+		muiMenuLine = uiLine;
+		bCommit = pTab.IsNotNull() && (FindLineCommit(pTab, uiLine) != NULL);
 		pItem = pMenu->AddItem("Close Annotations");
 		pItem->SetTag(IDE_ANNOTATE_CLOSE_TAG);
+		pItem = pMenu->AddItem("Copy Revision Number");
+		pItem->SetTag(IDE_ANNOTATE_COPY_TAG);
+		pItem->SetEnabled(bCommit);
+		pItem = pMenu->AddItem("Show Diff");
+		pItem->SetTag(IDE_ANNOTATE_DIFF_TAG);
+		pItem->SetEnabled(bCommit);
 		return;
 	}
 	pItem = pMenu->AddItem(mpcContent->GetCommands()->Find("Git.Annotate"));
@@ -144,16 +159,35 @@ void CIDEAnnotate::AddGutterItems(Ptr<CMenuContainer> pMenu, bool bOnAnnotation)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Close Annotations clicked in the gutter's menu: the active editor's,
-// which the right press focussed.  Its command runs Annotate with Git
-// Blame.
+// An item of the gutter's menu on the annotations' column clicked:
+// Close Annotations closes the tab's; Copy Revision Number puts the
+// line's commit's full hash on the clipboard; Show Diff opens the diff a
+// click on the line would.  Annotate with Git Blame is its command.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEAnnotate::GutterItemClicked(CMenuItem* pcItem)
 {
-	if ((pcItem->GetTag() == IDE_ANNOTATE_CLOSE_TAG) && HasActiveTab())
+	SGitBlameCommit*	psCommit;
+
+	if (mpMenuTab.IsNull())
 	{
-		Close(mpcContent->GetDocuments()->GetActiveTab());
+		return;
+	}
+	switch (pcItem->GetTag())
+	{
+	case IDE_ANNOTATE_CLOSE_TAG:
+		Close(mpMenuTab);
+		break;
+	case IDE_ANNOTATE_COPY_TAG:
+		psCommit = FindLineCommit(mpMenuTab, muiMenuLine);
+		if (psCommit)
+		{
+			mpcContent->GetWindow()->GetClipboard()->SetText(psCommit->szHash.Text());
+		}
+		break;
+	case IDE_ANNOTATE_DIFF_TAG:
+		ShowCommit(mpMenuTab, muiMenuLine);
+		break;
 	}
 }
 
@@ -355,6 +389,11 @@ void CIDEAnnotate::Remove(size uiIndex)
 void CIDEAnnotate::TabClosing(Ptr<CIDEEditorTab> pTab)
 {
 	size	uiIndex;
+
+	if (mpMenuTab == pTab)
+	{
+		mpMenuTab = NULL;
+	}
 
 	if (Find(pTab->GetFileName(), &uiIndex))
 	{
@@ -581,22 +620,24 @@ void CIDEAnnotate::Show(CIDEAnnotation* pcAnnotation, Ptr<CIDEEditorTab> pTab)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A commit's tip, on one line: its hash, author, time and summary.
+// A commit's tip, as IntelliJ IDEA's: its hash, author and time on lines
+// of their own, then its summary after an empty line.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEAnnotate::AppendTip(SGitBlameCommit* psCommit, CChars* pszDest)
 {
+	pszDest->Append("Commit: ");
 	pszDest->Append(psCommit->szHash.Text(), IDE_ANNOTATE_HASH);
-	pszDest->Append("  ");
+	pszDest->Append("\nAuthor: ");
 	pszDest->Append(psCommit->szAuthor);
 	if (!psCommit->szAuthorMail.Empty())
 	{
 		pszDest->Append(' ');
 		pszDest->Append(psCommit->szAuthorMail);
 	}
-	pszDest->Append("  ");
+	pszDest->Append("\nDate: ");
 	FormatGitDate(psCommit->iAuthorTime, psCommit->iAuthorZone, true, pszDest);
-	pszDest->Append("  ");
+	pszDest->Append("\n\n");
 	pszDest->Append(psCommit->szSummary);
 }
 

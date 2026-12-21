@@ -568,7 +568,8 @@ void CIDEBookmarks::CreateGutterMenu(void)
 // Mnemonic... for a plain bookmark; Delete Bookmark, Remove Mnemonic and
 // Change Mnemonic... for one with a mnemonic.  Each shows the keys of
 // the command that does the same at the caret.  On the annotations'
-// column it is Close Annotations alone, as IntelliJ's menu there.
+// column it is Close Annotations, Copy Revision Number and Show Diff, as
+// IntelliJ's menu there.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBookmarks::GutterMenuOpening(CMenuContainer* pcMenu)
@@ -590,6 +591,7 @@ void CIDEBookmarks::GutterMenuOpening(CMenuContainer* pcMenu)
 	mszGutterFile.Clear();
 	miGutterLine = -1;
 	eColumn = CEGC_None;
+	uiLine = 0;
 	for (i = 0; i < mpcContent->GetDocuments()->NumTabs(); i++)
 	{
 		pTab = mpcContent->GetDocuments()->GetTab(i);
@@ -606,14 +608,14 @@ void CIDEBookmarks::GutterMenuOpening(CMenuContainer* pcMenu)
 	}
 	msGutterPointer = mpcContent->GetWindow()->GetFocus()->GetPointer();
 
-	//On the annotations' column the menu is Close Annotations alone; elsewhere Annotate with Git Blame is first.
+	//On the annotations' column the menu is CIDEAnnotate's alone; elsewhere Annotate with Git Blame is first.
 	mpGutterMenu->RemoveAllItems();
 	if (eColumn == CEGC_Annotation)
 	{
-		mpcContent->GetAnnotate()->AddGutterItems(mpGutterMenu, true);
+		mpcContent->GetAnnotate()->AddGutterItems(mpGutterMenu, pTab, uiLine, true);
 		return;
 	}
-	mpcContent->GetAnnotate()->AddGutterItems(mpGutterMenu, false);
+	mpcContent->GetAnnotate()->AddGutterItems(mpGutterMenu, pTab, uiLine, false);
 	iBookmark = (miGutterLine >= 0) ? FindBookmark(mszGutterFile.Text(), miGutterLine) : -1;
 	if (iBookmark < 0)
 	{

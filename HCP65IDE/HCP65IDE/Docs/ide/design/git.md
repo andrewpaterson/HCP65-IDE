@@ -75,7 +75,8 @@ IntelliJ's default view is, is on [The Diff View](../../libraries/windowlib/diff
 is annotated and greyed when git can't blame the file (untracked, ignored, or added since the last commit).  It is
 at the end of Git's menu, and first in the gutter's right-click menu with a separator after it, as IntelliJ's
 `EditorGutterVcsPopupMenu` is.  [`CIDEBookmarks`] builds that menu as it opens: on the annotations' column itself it
-is Close Annotations alone, as IntelliJ's menu on its annotations area ([`CCodeEditor::FindPointerColumn`]).
+is Close Annotations, Copy Revision Number and Show Diff for the line it opened on, as IntelliJ's menu on its
+annotations area ([`CCodeEditor::FindPointerColumn`]); the last two are greyed on a blank line.
 
 Each annotated file has a [`CIDEAnnotation`]: its [`CGitBlame`], run without waiting and looked at from the content's
 tick ([`CIDEAnnotate::PollAnnotations`]).  When it ends the commits are shaded, and the editor's column is filled
@@ -84,8 +85,8 @@ tick ([`CIDEAnnotate::PollAnnotations`]).  When it ends the commits are shaded, 
 - each line is matched to the blamed lines ([`CGitBlame::MapLines`]); a line edited since, or one git blamed on its
   uncommitted commit, is blank;
 - a line's text is its commit's date and author, in the theme's text colour (the line numbers' grey doesn't read on
-  the shades), its tool tip the commit's hash, author, time and summary on one
-  line (a tool tip is a single [`CLabel`]);
+  the shades), its tool tip the commit's hash, author and time on lines of their own and its summary after an empty
+  line, as IntelliJ's (a tool tip's [`CLabel`] is multi-line, [`CLabel::SetMultiLine`]);
 - its background is between the gutter's colour and the accent by the commit's rank in age among the file's
   commits, the newest [`IDE_ANNOTATE_SHADE`] of the way to the accent.
 
@@ -95,8 +96,8 @@ back as it was committed shows its commit again; so does a new head in its repos
 
 A click on a line's annotation ([`CCodeEditor::GetAnnotationClickEvent`]) opens [`CIDEDiffs::OpenCommitDiff`]: the
 file in the commit's parent, by the path it had there, against the file in the commit, each by the first
-[`IDE_ANNOTATE_HASH`] characters of its hash.  A root commit has no parent, so its left side is empty and the whole
-file shows as inserted.  The column itself is WindowLib's ([`CCodeEditor::SetLineAnnotation`]; [The Text
+[`IDE_ANNOTATE_HASH`] characters of its hash.  A root commit has no parent, so its left side is empty, named "(none)",
+and the whole file shows as inserted.  The column itself is WindowLib's ([`CCodeEditor::SetLineAnnotation`]; [The Text
 Area](../../libraries/windowlib/text-area.md)).
 
 ## What the IDE writes to git
@@ -112,16 +113,15 @@ TestGitLib parses statuses and blames as git writes them, compares lines, and ma
 `Output` folder to run git on: paths, statuses, the repositories a solution's files are in, commands, `git mv`, and
 blames (two authors, a line changed in the work tree, a rename).  The IDE's checks `git-and-diffs`,
 `git-change-popup-closes` and `git-dialogs` drive the statuses, bars, popup and diffs; `annotate`, `annotate-edit`,
-`annotate-close`, `annotate-click` and `annotate-not-in-git` drive the annotations on a copy of a project in a
-repository of its own, with two commits at fixed times ([The IDE Checks](checks.md)).
+`annotate-close`, `annotate-click`, `annotate-menu` and `annotate-not-in-git` drive the annotations on a copy of a
+project in a repository of its own, with two commits at fixed times ([The IDE Checks](checks.md)).
 
 ## Not done
 
 - A commit window; history; branches (checking out, making); fetch, pull and push: none started.  Commands that might
   ask for a password aren't run at all yet.
 - Annotations: IntelliJ's options (which fields show, the colours, ignoring whitespace), annotating a previous
-  revision, the other items of its menu on the column (Copy Revision Number, Show Diff), and closing them with a
-  middle click on the column.  A tool tip is one line, where IntelliJ's shows the commit's details on several.
+  revision, and closing them with a middle click on the column.
 - After a save or a commit the column is blamed again, but no check drives that.
 - An editable right side in a diff ([The Diff View](../../libraries/windowlib/diff-view.md#not-done)).
 - [`CProcess`]'s capture on Windows was written with the Linux half but, as of 2026-11-05, never run.
