@@ -24,7 +24,11 @@ with.  Its name is its configuration and platform either side of a `|`, as Visua
 `Release|HCP65C816`.  A configuration's files are in folders named for it: `Output\HCP65C816\Release\`.
 
 Each toolchain has a platform of its own: `HCP65C816` and `HCP65C64` for the HCP65 compiler, and `GCC-x64` for
-GCC.  An MSVC configuration has the solution's platform.  A solution's platforms are names of its own.  The
+GCC.  The HCP65 compiler's W65C816 toolchain has a second, `SFT65C816`, for a program on the SFT board, a
+single-board W65C816 computer (SFT65's `SFTBoardLib/SFTBoard.props` is its ROM's layout).  A platform says the
+machine as well as the processor: each unit an HCP65 or SFT board configuration builds is compiled with the machine's
+define, `__HCP65__=1` for `HCP65C816` and `HCP65C64`, `__SFT65__=1` for `SFT65C816`, and is indexed with it.  An
+MSVC configuration has the solution's platform.  A solution's platforms are names of its own.  The
 Codaphela solutions call Visual Studio's platforms `MSVC-x86` and `MSVC-x64`, and each builds its projects' `Win32`
 or `x64` configurations, which keep those names.  A solution that calls them `Win32` and `x64`, as Visual Studio does
 itself, is read the same.
@@ -259,8 +263,8 @@ shows the run configurations on the left, Add and Remove under them, and the one
 are edited.
 
 Paths may be relative to where the run configuration is kept: the workspace's file for a private one, its
-solution's folder for a shared one.  Without a tool, one that builds for the W65C816 starts the
-emulator, and one that builds with GCC starts what it linked of the startup solution's startup project, in
+solution's folder for a shared one.  Without a tool, one that builds with the HCP65 compiler starts its
+platform's emulator (the HCP65 Emulator, the SFT Emulator or the X65C64 Emulator), and one that builds with GCC starts what it linked of the startup solution's startup project, in
 the project's folder.  It works on copies, so Cancel changes nothing; OK isn't allowed while a name is empty or
 used twice, and neither OK nor another row is while the address of the file loaded first isn't a number.
 

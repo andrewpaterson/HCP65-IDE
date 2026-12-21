@@ -251,7 +251,7 @@ IMAGES = [
 		'OPEN': 'Shapes.cpp', 'SETTINGS_PAGE': 'File and Code Templates', 'TEMPLATE_EDITS': 'select:C++ Class',
 		'DEBUG': 'command:File.Settings'}},
 	{'image': 'ide/images/new-project.png', 'dialog': True, 'variables': {
-		#File, New, Project...: HCP65's templates on the left, Coprocessor program chosen; its description, the name
+		#File, New, Project...: the IDE's templates on the left (HCP65's, then SFT65's), Coprocessor program chosen; its description, the name
 		#Mandel, a location that names no one's home folder and the folder that will be made (NewProjectPlan.txt step 6).
 		'OPEN': 'Shapes.cpp', 'NEW_PROJECT_EDITS': 'template:Coprocessor program;name:Mandel;location:' + tempfile.gettempdir(),
 		'DEBUG': 'command:File.NewProject'}},

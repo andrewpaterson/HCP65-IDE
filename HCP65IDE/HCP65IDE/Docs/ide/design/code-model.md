@@ -310,7 +310,8 @@ the skipped text as it was written `#!case TestCppParserErrorRecovery`.  The res
 - **A 65 configuration.**  A project whose solution is read with an HCP65 build configuration (the W65C816's or
   the 65C64's) is indexed as `hcp65build` compiles it.  It has the target's own defines in place of MSVC's, made
   by the code the build uses ([`CCPPTarget::AddDefines`]: `__W65C816__` or `__65C64__`, `__LIBC65__`), so the two
-  can't differ.  Its system headers are Libc65's, not this machine's: those of the project called Libc65 that the
+  can't differ, and its machine's define, `__HCP65__` or `__SFT65__` ([`CBuildConfiguration::GetMachineDefine`],
+  which the build gives the compiler too).  Its system headers are Libc65's, not this machine's: those of the project called Libc65 that the
   solution's configuration builds, with that project's include directories, as the build finds them
   ([`CWorkspaceIndex::AddLibc65`]); a solution that builds none has the directory the index was handed
   ([`CWorkspaceIndex::SetLibc65Directory`]).  A project's own compile options take the place of the program's

@@ -37,16 +37,17 @@ On a class in the editor, Alt+Insert also offers [Copy Class...](refactoring/mov
 File, New, **Project...** makes a whole project from a **project template**, as IntelliJ IDEA's New Project does:
 a folder of solutions that already build and run, copied and renamed for you.
 
-![The New Project dialog: Coprocessor program and Program on the left; Coprocessor program's description, the name Mandel, the location /tmp, the folder /tmp/Mandel that will be made and Create Git repository ticked on the right](images/new-project.png)
+![The New Project dialog: Coprocessor program, Program and SFT board program on the left; Coprocessor program's description, the name Mandel, the location /tmp, the folder /tmp/Mandel that will be made and Create Git repository ticked on the right](images/new-project.png)
 
-The templates are on the left: HCP65's first (`HCP65/Templates`, beside the IDE's checkout), then yours under
-**Your templates**, from `projectTemplates` in your [settings directory](settings.md#where-settings-are-kept).
-HCP65's are:
+The templates are on the left: HCP65's first (`HCP65/Templates`, beside the IDE's checkout), then SFT65's
+(`SFT65/Templates`, when SFT65 is checked out there too), then yours under **Your templates**, from
+`projectTemplates` in your [settings directory](settings.md#where-settings-are-kept).  The IDE's are:
 
 | Template | What it makes |
 |---|---|
 | Coprocessor program | A program for a Coprocessor Board's processor and the host program that loads it, gives it a job and checks the result: two solutions in one workspace.  F5 debugs both on the emulator's Coprocessor machine ([Coprocessors](../hcp65/coprocessors.md)). |
 | Program | A program the kernal runs: it prints a line and ends.  F5 debugs it on the emulator. |
+| SFT board program | A ROM for the SFT board, in `SFT65C816` configurations: it draws coloured bars, moved up and down by the first SNES pad.  F5 debugs it on the SFT Emulator. |
 
 The project is made in a folder of its name in the location; the dialog shows that folder under the location.
 **Create** makes it and opens it in place of what is open, as Open Project/Solution does.  It is refused, with the

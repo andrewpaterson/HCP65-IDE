@@ -369,9 +369,13 @@ so a debugger reading memory changes nothing; the IDE starts it with no input, s
 [`UserLib/UserStart.asm`]; it is the compiler's own startup, and a test keeps the two the same.  BuildLib adds
 nothing.
 
-Each toolchain has a default emulator ([`CIDEDebugging::SetDefaultEmulator`]): the HCP65 Emulator for W65C816
-configurations, the X65C64 Emulator for 65C64 ones, from the shared build folders on Linux.  `HCP65_IDE_EMULATOR`
-and `HCP65_IDE_65C64_EMULATOR` name others (the checks' reference emulator); they don't make a run scripted.
+Each platform has a default emulator ([`CIDEDebugging::SetDefaultEmulator`]), looked up by the configuration's
+platform ([`CIDEDebugging::FindDefaultEmulator`]): the HCP65 Emulator for `HCP65C816`, the SFT Emulator for
+`SFT65C816` and the X65C64 Emulator for `HCP65C64`, from the shared build folders on Linux.  The platform, not the
+toolchain, chooses, since `HCP65C816` and `SFT65C816` are both the W65C816's.  `HCP65_IDE_EMULATOR`,
+`HCP65_IDE_SFT_EMULATOR` and `HCP65_IDE_65C64_EMULATOR` name others (the checks' reference emulators); they don't
+make a run scripted.  Nothing else in the debugger asks which machine it is: it asks the configuration whether it has
+a card and an image ([`CBuildConfiguration::HasCard`], [`CBuildConfiguration::HasImage`]).
 
 A program that calls a function nothing defines fails to build ([`CHCP65Build::CheckMissing`]): the linker would
 otherwise stub it with a stop, and the program would build, run and stop with no reason given.  A configuration

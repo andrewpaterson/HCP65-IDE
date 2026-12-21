@@ -41,8 +41,8 @@ first, and the toolbar's configuration and platform can't be changed, as in Visu
 Start Debugging uses the chosen run configuration's build configuration:
 
 1. It starts the emulator: the run configuration's tool, or the default emulator for the
-   configuration's processor (the HCP65 Emulator for a W65C816 configuration, the X65C64 Emulator for a
-   65C64 one).  An emulator for another processor than the configuration's is refused as soon as it
+   configuration's platform (the HCP65 Emulator for `HCP65C816`, the SFT Emulator for `SFT65C816`, the
+   X65C64 Emulator for `HCP65C64`).  An emulator for another processor than the configuration's is refused as soon as it
    says what it is.  MSVC and GCC configurations can't be debugged.
 2. It loads each `<Load>` of the configuration (the HCP65's boot loader ROM) into the emulator at its
    address, then the configuration's own built image if it has no card, while the emulator waits at

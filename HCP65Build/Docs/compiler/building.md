@@ -46,7 +46,9 @@ hcp65build HCP65ModPlay.sln -config "Release|HCP65C816"
 ### The project's HCP65 settings
 
 How a program is compiled and what it is linked into are in its project, the `.vcxproj`, in groups for the HCP65
-platforms `HCP65C816` and `HCP65C64`.  Visual Studio has no such platform and reads none of them.  This is
+platforms `HCP65C816` and `HCP65C64`, or `SFT65C816` for a ROM for the SFT board.  Visual Studio has no such platform
+and reads none of them.  Each unit is compiled with its platform's machine define, `__HCP65__=1` or `__SFT65__=1`, so
+code shared between the two machines can tell them apart.  This is
 `HCP65/ModPlay/HCP65ModPlay.vcxproj`'s:
 
 ```xml

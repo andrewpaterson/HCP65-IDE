@@ -127,7 +127,8 @@ A project is read as MSBuild reads it, as far as the IDE needs ([`CVcxProject::R
 - **Conditions.**  Three are understood: on a whole configuration (`'$(Configuration)|$(Platform)'=='Debug|x64'`),
   on a configuration name and on a platform ([`ParseVcxCondition`]).  Any other is false.  A condition on an
   `<Import>` or its `<ImportGroup>` limits which configurations the sheet's groups are for.
-- **Toolchains' configurations.**  A group for a platform that is a toolchain's (`GCC-x64`, `HCP65C816`, `HCP65C64`)
+- **Toolchains' configurations.**  A group for a platform that is a toolchain's (`GCC-x64`, `HCP65C816`, `HCP65C64`,
+  `SFT65C816`)
   makes the project a configuration Visual Studio never sees, since it isn't in `<ProjectConfigurations>`
   ([`CVcxConfiguration::IsToolchain`]).  It has its own defines, options and HCP65 settings, and takes what a
   project says once per Visual Studio configuration, its type and include directories, from the configuration it is
