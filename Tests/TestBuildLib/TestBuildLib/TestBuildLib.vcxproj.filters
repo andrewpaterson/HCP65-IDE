@@ -4,28 +4,43 @@
     <Filter Include="Source">
       <UniqueIdentifier>{5C2E8A41-7D93-4B06-A1F8-3E6D0B9C4F27}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Build">
+      <UniqueIdentifier>{1BDABA9C-2E23-4DDA-83A8-D851B82487D4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Configuration">
+      <UniqueIdentifier>{6AFE85E6-9EE6-4254-AF44-EC538BF36268}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Options">
+      <UniqueIdentifier>{CF99A0AA-8E28-4DBF-B5CD-2E0418AB9F24}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\CommandLine">
+      <UniqueIdentifier>{CC1466A2-BF59-42E8-865C-CC057B35B633}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Templates">
+      <UniqueIdentifier>{8B274AEF-584A-465B-B19D-CEDE58EFDFB3}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestBuildLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestBuildConfigurations.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Configuration</Filter>
     </ClCompile>
     <ClCompile Include="TestBuildWorkspace.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="TestBuildOptionEdits.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Options</Filter>
     </ClCompile>
     <ClCompile Include="TestProjectTemplate.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Templates</Filter>
     </ClCompile>
     <ClCompile Include="TestBuild.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="TestBuildCommandLine.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\CommandLine</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

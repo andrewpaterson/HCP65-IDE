@@ -10,6 +10,24 @@
     <Filter Include="Source\Build">
       <UniqueIdentifier>{C4A2E6F8-1B3D-4F57-9E0A-6D8B2C4E1F39}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Builders">
+      <UniqueIdentifier>{62CBD46C-A814-4494-B081-8BBADAE7A3C9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Options">
+      <UniqueIdentifier>{217F88D1-E1CB-4822-B3EC-A97DA12154A1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tools">
+      <UniqueIdentifier>{9C6EE3E6-D54C-4506-94CD-62EF95B018EB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\CommandLine">
+      <UniqueIdentifier>{CA53081D-F9A0-4213-AFC2-52760F4CC2B9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Run">
+      <UniqueIdentifier>{CCBEA54B-8DDE-4812-B963-D2E3A2D21B61}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Templates">
+      <UniqueIdentifier>{3546EE8B-B9F6-4353-9548-EB63E80C646C}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="BuildCard.cpp">
@@ -25,10 +43,10 @@
       <Filter>Source\Configuration</Filter>
     </ClCompile>
     <ClCompile Include="ProjectTemplate.cpp">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Templates</Filter>
     </ClCompile>
     <ClCompile Include="RunConfiguration.cpp">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Run</Filter>
     </ClCompile>
     <ClCompile Include="BuildWorkspace.cpp">
       <Filter>Source\Build</Filter>
@@ -43,19 +61,19 @@
       <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="BuildOptionEdits.cpp">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Options</Filter>
     </ClCompile>
     <ClCompile Include="MSVCBuild.cpp">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Builders</Filter>
     </ClCompile>
     <ClCompile Include="GCCBuild.cpp">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Builders</Filter>
     </ClCompile>
     <ClCompile Include="HCP65Build.cpp">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Builders</Filter>
     </ClCompile>
     <ClCompile Include="HCP65BuildDescription.cpp">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Builders</Filter>
     </ClCompile>
     <ClCompile Include="SolutionBuild.cpp">
       <Filter>Source\Build</Filter>
@@ -64,10 +82,10 @@
       <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="BuildCommandLine.cpp">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\CommandLine</Filter>
     </ClCompile>
     <ClCompile Include="BuildPlain.cpp">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\CommandLine</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -81,10 +99,10 @@
       <Filter>Source\Configuration</Filter>
     </ClInclude>
     <ClInclude Include="ProjectTemplate.h">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Templates</Filter>
     </ClInclude>
     <ClInclude Include="RunConfiguration.h">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Run</Filter>
     </ClInclude>
     <ClInclude Include="BuildWorkspace.h">
       <Filter>Source\Build</Filter>
@@ -99,22 +117,22 @@
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="BuildOptionsMSVC.inc">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Options</Filter>
     </ClInclude>
     <ClInclude Include="BuildOptionEdits.h">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Options</Filter>
     </ClInclude>
     <ClInclude Include="MSVCBuild.h">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Builders</Filter>
     </ClInclude>
     <ClInclude Include="GCCBuild.h">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Builders</Filter>
     </ClInclude>
     <ClInclude Include="HCP65Build.h">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Builders</Filter>
     </ClInclude>
     <ClInclude Include="HCP65BuildDescription.h">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Builders</Filter>
     </ClInclude>
     <ClInclude Include="SolutionBuild.h">
       <Filter>Source\Build</Filter>
@@ -123,15 +141,15 @@
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="BuildCommandLine.h">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\CommandLine</Filter>
     </ClInclude>
     <ClInclude Include="BuildPlain.h">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\CommandLine</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="MakeMSVCOptions.py">
-      <Filter>Source\Build</Filter>
+      <Filter>Tools</Filter>
     </None>
   </ItemGroup>
 </Project>

@@ -4,153 +4,171 @@
     <Filter Include="Source">
       <UniqueIdentifier>{815CEB02-0D9C-49A7-AC6C-1F9DEF4F8BBB}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Index">
+      <UniqueIdentifier>{F39AF25E-2D10-45E0-8524-44DBCF5E47F8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Settings">
+      <UniqueIdentifier>{3DEE551B-319E-49E3-A667-04C82EF5EBFA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Classes">
+      <UniqueIdentifier>{2308E46C-B16A-4256-970F-3EFF61A6713A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Markdown">
+      <UniqueIdentifier>{501EDF3C-6E66-4EBB-A555-81740FEEA007}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Site">
+      <UniqueIdentifier>{30B333C7-4156-46D2-99B0-517F03B8FA02}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Diagrams">
+      <UniqueIdentifier>{319315C9-A508-4737-A7A6-127677992119}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="WorkspaceIndex.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Index</Filter>
     </ClCompile>
     <ClCompile Include="WorkspaceIndexPages.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Index</Filter>
     </ClCompile>
     <ClCompile Include="WorkspaceIncludes.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Index</Filter>
     </ClCompile>
     <ClCompile Include="SystemHeaders.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Index</Filter>
     </ClCompile>
     <ClCompile Include="ProjectProperties.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClCompile>
     <ClCompile Include="SolutionSettings.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClCompile>
     <ClCompile Include="SourceText.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Index</Filter>
     </ClCompile>
     <ClCompile Include="SymbolTable.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Site</Filter>
     </ClCompile>
     <ClCompile Include="MarkdownSpans.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Markdown</Filter>
     </ClCompile>
     <ClCompile Include="ReferenceResolver.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Site</Filter>
     </ClCompile>
     <ClCompile Include="ClassQuery.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Classes</Filter>
     </ClCompile>
     <ClCompile Include="ClassRelations.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Classes</Filter>
     </ClCompile>
     <ClCompile Include="ClassPages.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Classes</Filter>
     </ClCompile>
     <ClCompile Include="MemberUsages.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Index</Filter>
     </ClCompile>
     <ClCompile Include="MethodCallers.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Classes</Filter>
     </ClCompile>
     <ClCompile Include="ClassRings.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Classes</Filter>
     </ClCompile>
     <ClCompile Include="DocsSite.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Site</Filter>
     </ClCompile>
     <ClCompile Include="MarkdownHighlighter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Markdown</Filter>
     </ClCompile>
     <ClCompile Include="PageDiagrams.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Site</Filter>
     </ClCompile>
     <ClCompile Include="PageExamples.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Site</Filter>
     </ClCompile>
     <ClCompile Include="MarkdownDocument.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Markdown</Filter>
     </ClCompile>
     <ClCompile Include="MarkdownParser.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Markdown</Filter>
     </ClCompile>
     <ClCompile Include="MermaidClassDiagram.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Diagrams</Filter>
     </ClCompile>
     <ClCompile Include="MermaidFlowchart.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Diagrams</Filter>
     </ClCompile>
     <ClCompile Include="MarkdownParserInline.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Markdown</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="WorkspaceIndex.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Index</Filter>
     </ClInclude>
     <ClInclude Include="WorkspaceIncludes.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Index</Filter>
     </ClInclude>
     <ClInclude Include="SystemHeaders.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Index</Filter>
     </ClInclude>
     <ClInclude Include="ProjectProperties.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClInclude>
     <ClInclude Include="SolutionSettings.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClInclude>
     <ClInclude Include="SourceText.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Index</Filter>
     </ClInclude>
     <ClInclude Include="SymbolTable.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Site</Filter>
     </ClInclude>
     <ClInclude Include="MarkdownSpans.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Markdown</Filter>
     </ClInclude>
     <ClInclude Include="ReferenceResolver.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Site</Filter>
     </ClInclude>
     <ClInclude Include="ClassQuery.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Classes</Filter>
     </ClInclude>
     <ClInclude Include="ClassRelations.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Classes</Filter>
     </ClInclude>
     <ClInclude Include="ClassPages.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Classes</Filter>
     </ClInclude>
     <ClInclude Include="MemberUsages.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Index</Filter>
     </ClInclude>
     <ClInclude Include="MethodCallers.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Classes</Filter>
     </ClInclude>
     <ClInclude Include="ClassRings.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Classes</Filter>
     </ClInclude>
     <ClInclude Include="DocsSite.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Site</Filter>
     </ClInclude>
     <ClInclude Include="MarkdownHighlighter.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Markdown</Filter>
     </ClInclude>
     <ClInclude Include="PageDiagrams.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Site</Filter>
     </ClInclude>
     <ClInclude Include="PageExamples.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Site</Filter>
     </ClInclude>
     <ClInclude Include="MarkdownDocument.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Markdown</Filter>
     </ClInclude>
     <ClInclude Include="MarkdownParser.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Markdown</Filter>
     </ClInclude>
     <ClInclude Include="MermaidClassDiagram.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Diagrams</Filter>
     </ClInclude>
     <ClInclude Include="MermaidFlowchart.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Diagrams</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

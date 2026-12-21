@@ -4,45 +4,51 @@
     <Filter Include="Source">
       <UniqueIdentifier>{1982D77C-9A2F-4C19-84CF-5F915D1964E2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Repository">
+      <UniqueIdentifier>{CEB42674-6BBA-429F-9F5F-1CA4CAF2E1CD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Changes">
+      <UniqueIdentifier>{31057DAC-9408-47E2-9498-BAEEB4F62AB5}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="GitCommand.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Repository</Filter>
     </ClCompile>
     <ClCompile Include="GitStatus.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Changes</Filter>
     </ClCompile>
     <ClCompile Include="GitRepository.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Repository</Filter>
     </ClCompile>
     <ClCompile Include="GitRepositories.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Repository</Filter>
     </ClCompile>
     <ClCompile Include="GitLineChanges.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Changes</Filter>
     </ClCompile>
     <ClCompile Include="GitBlame.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Changes</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GitCommand.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Repository</Filter>
     </ClInclude>
     <ClInclude Include="GitStatus.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Changes</Filter>
     </ClInclude>
     <ClInclude Include="GitRepository.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Repository</Filter>
     </ClInclude>
     <ClInclude Include="GitRepositories.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Repository</Filter>
     </ClInclude>
     <ClInclude Include="GitLineChanges.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Changes</Filter>
     </ClInclude>
     <ClInclude Include="GitBlame.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Changes</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

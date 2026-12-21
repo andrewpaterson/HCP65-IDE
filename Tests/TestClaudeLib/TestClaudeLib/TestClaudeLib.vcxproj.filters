@@ -4,19 +4,25 @@
     <Filter Include="Source">
       <UniqueIdentifier>{E2A75C94-3D1B-4E8F-9C60-4B7A1D2E8F35}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Claude">
+      <UniqueIdentifier>{B21E7A5D-F177-455F-9983-7445871B33AD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\JSON">
+      <UniqueIdentifier>{BA1F3D15-1E7B-46C2-9529-17F4B957A3BA}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestClaudeLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestJSONDocument.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\JSON</Filter>
     </ClCompile>
     <ClCompile Include="TestClaudeStream.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Claude</Filter>
     </ClCompile>
     <ClCompile Include="TestClaudeCommand.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Claude</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

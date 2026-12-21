@@ -4,753 +4,804 @@
     <Filter Include="Source">
       <UniqueIdentifier>{A2E0E902-5762-49EC-A180-5560C36AA0D0}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Analysis">
+      <UniqueIdentifier>{9FADCCC4-015D-4322-9100-1ED442D0351C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Analysis\Facts">
+      <UniqueIdentifier>{0BF0E4ED-46D6-4B40-BF5E-8C78257FC756}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Flow">
+      <UniqueIdentifier>{B3410638-35FA-4508-921A-91A535BF27BB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks">
+      <UniqueIdentifier>{2931F7CE-D967-44CA-97AA-6A80868969F8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Unused">
+      <UniqueIdentifier>{800F0B93-868A-47D8-9876-1E0E1CC3C2AD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Duplication">
+      <UniqueIdentifier>{D0E9249B-9D5D-4EB3-AE1B-3E4924331201}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Facilities">
+      <UniqueIdentifier>{7608AD9B-1454-4D41-B6FD-D401C53036AD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Design">
+      <UniqueIdentifier>{CFE837DC-7E21-4870-AA4A-F0020B315D96}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Naming">
+      <UniqueIdentifier>{E5954228-EA48-44B6-BA63-B8A690588936}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Comments">
+      <UniqueIdentifier>{CAF28F03-FC2D-4CA2-85CD-E5A7D25F872E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Objects">
+      <UniqueIdentifier>{AF0C295B-8518-4A73-BF95-7360B8087C69}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Includes">
+      <UniqueIdentifier>{BE117BF2-09D5-4C9F-9555-1185891421E0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Slips">
+      <UniqueIdentifier>{3D578FED-691B-44A4-ABB9-752876627E43}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Buffers">
+      <UniqueIdentifier>{1930EE66-BA4B-4EE5-97CE-350A567F860D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Mined">
+      <UniqueIdentifier>{026EBF09-9FD1-4CF4-BF80-C5D7872D1DD5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Tests">
+      <UniqueIdentifier>{FC4E8095-9F43-4B6F-8847-1E357EDB4CC7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Threads">
+      <UniqueIdentifier>{566661F9-8A8F-47EC-A5CE-2B2786F2F9A3}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Inspection.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClCompile>
     <ClCompile Include="Analysis.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClCompile>
     <ClCompile Include="DuplicatedCode.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClCompile>
     <ClCompile Include="FieldNeverWrittenAfterInit.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="LongParameterList.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClCompile>
     <ClCompile Include="HiddenArgumentMember.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClCompile>
     <ClCompile Include="DataClump.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClCompile>
     <ClCompile Include="StringDispatch.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClCompile>
     <ClCompile Include="NearDuplicates.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClCompile>
     <ClCompile Include="NearDuplicate.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClCompile>
     <ClCompile Include="CloneInconsistency.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClCompile>
     <ClCompile Include="CoChange.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClCompile>
     <ClCompile Include="RepeatedExpression.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClCompile>
     <ClCompile Include="RepeatedPattern.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClCompile>
     <ClCompile Include="HandLoop.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClCompile>
     <ClCompile Include="StatementTokens.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClCompile>
     <ClCompile Include="WordInList.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClCompile>
     <ClCompile Include="CharacterTest.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClCompile>
     <ClCompile Include="MallocObject.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClCompile>
     <ClCompile Include="ScratchArray.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClCompile>
     <ClCompile Include="ListByHand.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClCompile>
     <ClCompile Include="ChangedLines.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClCompile>
     <ClCompile Include="ChangeHistory.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClCompile>
     <ClCompile Include="NotForNewCode.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClCompile>
     <ClCompile Include="UndescribedMethod.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Comments</Filter>
     </ClCompile>
     <ClCompile Include="TransientMark.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Objects</Filter>
     </ClCompile>
     <ClCompile Include="ParameterPrefix.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Naming</Filter>
     </ClCompile>
     <ClCompile Include="FacilityCopy.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClCompile>
     <ClCompile Include="FeatureEnvy.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClCompile>
     <ClCompile Include="ClassCohesion.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClCompile>
     <ClCompile Include="MemberPrefix.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Naming</Filter>
     </ClCompile>
     <ClCompile Include="NamingConvention.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Naming</Filter>
     </ClCompile>
     <ClCompile Include="HouseCalls.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClCompile>
     <ClCompile Include="SupersededCall.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClCompile>
     <ClCompile Include="ObjectRules.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Objects</Filter>
     </ClCompile>
     <ClCompile Include="MemberNotInitialised.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Objects</Filter>
     </ClCompile>
     <ClCompile Include="ByValueParameter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClCompile>
     <ClCompile Include="BodyInspection.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClCompile>
     <ClCompile Include="ClassFields.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClCompile>
     <ClCompile Include="InitKillMembers.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Objects</Filter>
     </ClCompile>
     <ClCompile Include="LifecycleInspection.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClCompile>
     <ClCompile Include="LargeClass.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClCompile>
     <ClCompile Include="ClassBodies.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClCompile>
     <ClCompile Include="LongFunction.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClCompile>
     <ClCompile Include="OptionalCollaborator.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClCompile>
     <ClCompile Include="RepeatedBranch.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClCompile>
     <ClCompile Include="ClassFieldsMissing.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Objects</Filter>
     </ClCompile>
     <ClCompile Include="ClassInspection.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClCompile>
     <ClCompile Include="SymbolInspection.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClCompile>
     <ClCompile Include="PlanReference.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Comments</Filter>
     </ClCompile>
     <ClCompile Include="LookupDowncast.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClCompile>
     <ClCompile Include="BaseKnowsDerived.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClCompile>
     <ClCompile Include="InconsistentDeclarationParameterName.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Naming</Filter>
     </ClCompile>
     <ClCompile Include="VirtualNearMiss.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="StaleCommentName.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Comments</Filter>
     </ClCompile>
     <ClCompile Include="CommentInspection.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClCompile>
     <ClCompile Include="HeaderIncludeCycle.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Includes</Filter>
     </ClCompile>
     <ClCompile Include="LayerViolation.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Includes</Filter>
     </ClCompile>
     <ClCompile Include="IncludeHygiene.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Includes</Filter>
     </ClCompile>
     <ClCompile Include="ThreadModel.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Threads</Filter>
     </ClCompile>
     <ClCompile Include="ThreadRoleInspection.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Threads</Filter>
     </ClCompile>
     <ClCompile Include="SharedPool.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Threads</Filter>
     </ClCompile>
     <ClCompile Include="LockConsistency.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Threads</Filter>
     </ClCompile>
     <ClCompile Include="UnusedStaticFunction.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="ValueTests.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClCompile>
     <ClCompile Include="RepeatedValueSet.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClCompile>
     <ClCompile Include="SourceLines.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClCompile>
     <ClCompile Include="EnumFactScatter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClCompile>
     <ClCompile Include="HelperBypassed.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClCompile>
     <ClCompile Include="UnusedLocal.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="UnusedParameter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="UnusedPrivateMember.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="UnusedResult.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="UnusedFunction.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="UnusedField.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="UnusedEnumerator.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="UnusedLibraryFunction.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="DeadCluster.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="DeadOption.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="ForwardingFunction.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClCompile>
     <ClCompile Include="ConstantParameter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="ConstantResult.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="SingleImplementation.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClCompile>
     <ClCompile Include="NeverOverriddenVirtual.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClCompile>
     <ClCompile Include="TemplateOneInstantiation.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClCompile>
     <ClCompile Include="RedundantDeclaration.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Includes</Filter>
     </ClCompile>
     <ClCompile Include="UnreachableCode.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="BodyPattern.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClCompile>
     <ClCompile Include="SelfAssignment.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="RedundantExpression.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="IdenticalBranches.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="AssignmentInCondition.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="BitwiseLogicalMix.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="SimplifyBooleanReturn.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="NoEffectStatement.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="SuspiciousMemset.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="UnboundedFormat.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Buffers</Filter>
     </ClCompile>
     <ClCompile Include="TerminatorRoom.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Buffers</Filter>
     </ClCompile>
     <ClCompile Include="AllocationSizeArithmetic.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Buffers</Filter>
     </ClCompile>
     <ClCompile Include="SizeofPointer.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="StubBody.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="ShadowedName.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="CheckAfterUse.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="IntegerDivisionToFloat.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="UnnecessaryCast.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="RedundantCondition.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="SwappedArguments.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="TautologicalAssert.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Tests</Filter>
     </ClCompile>
     <ClCompile Include="TestWithoutAssert.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Tests</Filter>
     </ClCompile>
     <ClCompile Include="IntegerWidth.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="UnitInspections.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClCompile>
     <ClCompile Include="FlowGraph.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Flow</Filter>
     </ClCompile>
     <ClCompile Include="FlowAnalysis.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Flow</Filter>
     </ClCompile>
     <ClCompile Include="FlowConditions.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Flow</Filter>
     </ClCompile>
     <ClCompile Include="LocalFlow.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Flow</Filter>
     </ClCompile>
     <ClCompile Include="UninitialisedLocal.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClCompile>
     <ClCompile Include="KillPaths.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Objects</Filter>
     </ClCompile>
     <ClCompile Include="DeadStore.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="SwallowedError.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Mined</Filter>
     </ClCompile>
     <ClCompile Include="CallOutcomes.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClCompile>
     <ClCompile Include="IgnoredResult.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Mined</Filter>
     </ClCompile>
     <ClCompile Include="UnguardedParameter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Buffers</Filter>
     </ClCompile>
     <ClCompile Include="UnboundedIndex.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Buffers</Filter>
     </ClCompile>
     <ClCompile Include="NameVariantPair.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Inspection.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClInclude>
     <ClInclude Include="Analysis.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClInclude>
     <ClInclude Include="DuplicatedCode.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClInclude>
     <ClInclude Include="FieldNeverWrittenAfterInit.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="LongParameterList.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClInclude>
     <ClInclude Include="HiddenArgumentMember.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClInclude>
     <ClInclude Include="DataClump.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClInclude>
     <ClInclude Include="StringDispatch.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClInclude>
     <ClInclude Include="NearDuplicates.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClInclude>
     <ClInclude Include="NearDuplicate.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClInclude>
     <ClInclude Include="CloneInconsistency.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClInclude>
     <ClInclude Include="CoChange.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClInclude>
     <ClInclude Include="RepeatedExpression.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClInclude>
     <ClInclude Include="RepeatedPattern.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClInclude>
     <ClInclude Include="HandLoop.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClInclude>
     <ClInclude Include="StatementTokens.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClInclude>
     <ClInclude Include="WordInList.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClInclude>
     <ClInclude Include="CharacterTest.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClInclude>
     <ClInclude Include="MallocObject.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClInclude>
     <ClInclude Include="ScratchArray.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClInclude>
     <ClInclude Include="ListByHand.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClInclude>
     <ClInclude Include="ChangedLines.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClInclude>
     <ClInclude Include="ChangeHistory.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClInclude>
     <ClInclude Include="NotForNewCode.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClInclude>
     <ClInclude Include="UndescribedMethod.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Comments</Filter>
     </ClInclude>
     <ClInclude Include="TransientMark.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Objects</Filter>
     </ClInclude>
     <ClInclude Include="ParameterPrefix.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Naming</Filter>
     </ClInclude>
     <ClInclude Include="FacilityCopy.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClInclude>
     <ClInclude Include="FeatureEnvy.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClInclude>
     <ClInclude Include="ClassCohesion.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClInclude>
     <ClInclude Include="MemberPrefix.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Naming</Filter>
     </ClInclude>
     <ClInclude Include="NamingConvention.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Naming</Filter>
     </ClInclude>
     <ClInclude Include="HouseCalls.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClInclude>
     <ClInclude Include="SupersededCall.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Facilities</Filter>
     </ClInclude>
     <ClInclude Include="ObjectRules.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Objects</Filter>
     </ClInclude>
     <ClInclude Include="MemberNotInitialised.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Objects</Filter>
     </ClInclude>
     <ClInclude Include="ByValueParameter.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClInclude>
     <ClInclude Include="BodyInspection.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClInclude>
     <ClInclude Include="ClassFields.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClInclude>
     <ClInclude Include="InitKillMembers.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Objects</Filter>
     </ClInclude>
     <ClInclude Include="LifecycleInspection.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClInclude>
     <ClInclude Include="LargeClass.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClInclude>
     <ClInclude Include="ClassBodies.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClInclude>
     <ClInclude Include="LongFunction.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClInclude>
     <ClInclude Include="OptionalCollaborator.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClInclude>
     <ClInclude Include="RepeatedBranch.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClInclude>
     <ClInclude Include="ClassFieldsMissing.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Objects</Filter>
     </ClInclude>
     <ClInclude Include="ClassInspection.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClInclude>
     <ClInclude Include="SymbolInspection.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClInclude>
     <ClInclude Include="PlanReference.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Comments</Filter>
     </ClInclude>
     <ClInclude Include="LookupDowncast.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClInclude>
     <ClInclude Include="BaseKnowsDerived.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClInclude>
     <ClInclude Include="InconsistentDeclarationParameterName.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Naming</Filter>
     </ClInclude>
     <ClInclude Include="VirtualNearMiss.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="StaleCommentName.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Comments</Filter>
     </ClInclude>
     <ClInclude Include="CommentInspection.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClInclude>
     <ClInclude Include="HeaderIncludeCycle.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Includes</Filter>
     </ClInclude>
     <ClInclude Include="LayerViolation.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Includes</Filter>
     </ClInclude>
     <ClInclude Include="IncludeHygiene.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Includes</Filter>
     </ClInclude>
     <ClInclude Include="ThreadModel.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Threads</Filter>
     </ClInclude>
     <ClInclude Include="ThreadRoleInspection.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Threads</Filter>
     </ClInclude>
     <ClInclude Include="SharedPool.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Threads</Filter>
     </ClInclude>
     <ClInclude Include="LockConsistency.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Threads</Filter>
     </ClInclude>
     <ClInclude Include="UnusedStaticFunction.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="ValueTests.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClInclude>
     <ClInclude Include="RepeatedValueSet.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClInclude>
     <ClInclude Include="SourceLines.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClInclude>
     <ClInclude Include="EnumFactScatter.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClInclude>
     <ClInclude Include="HelperBypassed.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Duplication</Filter>
     </ClInclude>
     <ClInclude Include="UnusedLocal.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="UnusedParameter.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="UnusedPrivateMember.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="UnusedResult.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="UnusedFunction.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="UnusedField.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="UnusedEnumerator.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="UnusedLibraryFunction.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="DeadCluster.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="DeadOption.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="ForwardingFunction.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClInclude>
     <ClInclude Include="ConstantParameter.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="ConstantResult.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="SingleImplementation.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClInclude>
     <ClInclude Include="NeverOverriddenVirtual.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClInclude>
     <ClInclude Include="TemplateOneInstantiation.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Design</Filter>
     </ClInclude>
     <ClInclude Include="RedundantDeclaration.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Includes</Filter>
     </ClInclude>
     <ClInclude Include="UnreachableCode.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="BodyPattern.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClInclude>
     <ClInclude Include="SelfAssignment.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="RedundantExpression.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="IdenticalBranches.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="AssignmentInCondition.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="BitwiseLogicalMix.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="SimplifyBooleanReturn.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="NoEffectStatement.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="SuspiciousMemset.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="UnboundedFormat.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Buffers</Filter>
     </ClInclude>
     <ClInclude Include="TerminatorRoom.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Buffers</Filter>
     </ClInclude>
     <ClInclude Include="AllocationSizeArithmetic.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Buffers</Filter>
     </ClInclude>
     <ClInclude Include="SizeofPointer.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="StubBody.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="ShadowedName.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="CheckAfterUse.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="IntegerDivisionToFloat.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="UnnecessaryCast.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="RedundantCondition.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="SwappedArguments.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="TautologicalAssert.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Tests</Filter>
     </ClInclude>
     <ClInclude Include="TestWithoutAssert.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Tests</Filter>
     </ClInclude>
     <ClInclude Include="IntegerWidth.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="UnitInspections.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis</Filter>
     </ClInclude>
     <ClInclude Include="FlowGraph.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Flow</Filter>
     </ClInclude>
     <ClInclude Include="FlowAnalysis.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Flow</Filter>
     </ClInclude>
     <ClInclude Include="FlowConditions.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Flow</Filter>
     </ClInclude>
     <ClInclude Include="LocalFlow.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Flow</Filter>
     </ClInclude>
     <ClInclude Include="UninitialisedLocal.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Slips</Filter>
     </ClInclude>
     <ClInclude Include="KillPaths.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Objects</Filter>
     </ClInclude>
     <ClInclude Include="DeadStore.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="SwallowedError.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Mined</Filter>
     </ClInclude>
     <ClInclude Include="CallOutcomes.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClInclude>
     <ClInclude Include="IgnoredResult.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Mined</Filter>
     </ClInclude>
     <ClInclude Include="UnguardedParameter.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Buffers</Filter>
     </ClInclude>
     <ClInclude Include="UnboundedIndex.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Buffers</Filter>
     </ClInclude>
     <ClInclude Include="NameVariantPair.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

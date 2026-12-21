@@ -4,22 +4,28 @@
     <Filter Include="Source">
       <UniqueIdentifier>{D18AD9C4-7BC7-4E62-B33D-041D174DEE6B}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Repository">
+      <UniqueIdentifier>{E75D3146-F25B-410E-A234-A147AC84D284}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Changes">
+      <UniqueIdentifier>{D5F823F2-828C-4051-AE90-29ECECB6CB57}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestGitLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestGitStatus.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Changes</Filter>
     </ClCompile>
     <ClCompile Include="TestGitLineChanges.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Changes</Filter>
     </ClCompile>
     <ClCompile Include="TestGitBlame.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Changes</Filter>
     </ClCompile>
     <ClCompile Include="TestGitRepository.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Repository</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

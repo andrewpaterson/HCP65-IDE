@@ -4,58 +4,70 @@
     <Filter Include="Source">
       <UniqueIdentifier>{5413B371-1F37-4A62-BA74-B4AF18E1BE2D}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Index">
+      <UniqueIdentifier>{CC2202D2-7F4F-45F5-9966-4344920BF2B9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Classes">
+      <UniqueIdentifier>{952C4D21-6249-46A6-830A-09E12CDEE5B4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Markdown">
+      <UniqueIdentifier>{3645EACB-F89B-4351-81AE-B043217826C1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Site">
+      <UniqueIdentifier>{9F15F3ED-E47E-4E46-B7DC-6872FC20474B}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestIndexLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestWorkspaceIndex.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Index</Filter>
     </ClCompile>
     <ClCompile Include="TestWorkspaceIncludes.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Index</Filter>
     </ClCompile>
     <ClCompile Include="TestSymbolTable.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Site</Filter>
     </ClCompile>
     <ClCompile Include="TestReferences.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Site</Filter>
     </ClCompile>
     <ClCompile Include="TestClassQuery.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Classes</Filter>
     </ClCompile>
     <ClCompile Include="TestMemberUsages.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Index</Filter>
     </ClCompile>
     <ClCompile Include="TestClassRelations.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Classes</Filter>
     </ClCompile>
     <ClCompile Include="TestClassPages.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Classes</Filter>
     </ClCompile>
     <ClCompile Include="TestClassRings.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Classes</Filter>
     </ClCompile>
     <ClCompile Include="TestPageDiagrams.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Site</Filter>
     </ClCompile>
     <ClCompile Include="TestSourceText.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Index</Filter>
     </ClCompile>
     <ClCompile Include="TestWorkspacePages.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Index</Filter>
     </ClCompile>
     <ClCompile Include="TestDocsSite.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Site</Filter>
     </ClCompile>
     <ClCompile Include="TestPageExamples.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Site</Filter>
     </ClCompile>
     <ClCompile Include="TestMarkdownHighlighter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Markdown</Filter>
     </ClCompile>
     <ClCompile Include="TestMarkdownParser.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Markdown</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

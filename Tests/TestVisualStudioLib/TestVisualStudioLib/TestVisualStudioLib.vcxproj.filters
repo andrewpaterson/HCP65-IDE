@@ -4,16 +4,22 @@
     <Filter Include="Source">
       <UniqueIdentifier>{844304e1-9b79-482a-ace8-a5cd981f98b8}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Project">
+      <UniqueIdentifier>{bd905724-96fc-49e4-8cf2-d9e98e814e89}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Solution">
+      <UniqueIdentifier>{c9e48cf5-24bd-4ac5-8d7a-4ef65a4b776c}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestVisualStudioLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestVcxProject.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Project</Filter>
     </ClCompile>
     <ClCompile Include="TestVcxSolution.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solution</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

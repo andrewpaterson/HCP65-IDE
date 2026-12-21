@@ -4,16 +4,22 @@
     <Filter Include="Source">
       <UniqueIdentifier>{E2A75C94-3D1B-4E8F-9C60-4B7A1D2E8F35}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Template">
+      <UniqueIdentifier>{C4ABDF56-9918-4132-9A3A-F446DD1617D4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Formatter">
+      <UniqueIdentifier>{9169D8F2-38A3-4FAE-8400-17C3928FF8B5}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestCodeFormatter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Formatter</Filter>
     </ClCompile>
     <ClCompile Include="TestTemplateLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestTemplateText.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Template</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

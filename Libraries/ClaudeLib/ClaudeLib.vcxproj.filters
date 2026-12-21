@@ -4,33 +4,39 @@
     <Filter Include="Source">
       <UniqueIdentifier>{5E8C3A17-2B9D-4F6E-A1C4-7D0B9E3F5A28}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Claude">
+      <UniqueIdentifier>{5B73F027-0214-4386-A281-48320644C4CC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\JSON">
+      <UniqueIdentifier>{A495924D-B475-4EC6-9DA6-FDDFC81CAF5B}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="JSONDocument.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\JSON</Filter>
     </ClCompile>
     <ClCompile Include="ClaudeEvent.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Claude</Filter>
     </ClCompile>
     <ClCompile Include="ClaudeStream.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Claude</Filter>
     </ClCompile>
     <ClCompile Include="ClaudeCommand.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Claude</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="JSONDocument.h">
-      <Filter>Source</Filter>
+      <Filter>Source\JSON</Filter>
     </ClInclude>
     <ClInclude Include="ClaudeEvent.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Claude</Filter>
     </ClInclude>
     <ClInclude Include="ClaudeStream.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Claude</Filter>
     </ClInclude>
     <ClInclude Include="ClaudeCommand.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Claude</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
