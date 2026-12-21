@@ -539,7 +539,9 @@ void CIDEAnnotate::Show(CIDEAnnotation* pcAnnotation, Ptr<CIDEEditorTab> pTab)
 	CChars				szAnnotation;
 	CChars				szTip;
 
+	//In the text's colour, which reads on the shades as the line numbers' grey doesn't.
 	pEditor = pTab->GetCodeEditor();
+	pEditor->SetAnnotationColour(mpcContent->GetTheme()->GetColour(TC_Text));
 	pEditor->ClearAnnotations();
 	if (!pcAnnotation->mcBlame.IsBlamed())
 	{

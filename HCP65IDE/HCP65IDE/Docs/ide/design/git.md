@@ -83,7 +83,8 @@ tick ([`CIDEAnnotate::PollAnnotations`]).  When it ends the commits are shaded, 
 
 - each line is matched to the blamed lines ([`CGitBlame::MapLines`]); a line edited since, or one git blamed on its
   uncommitted commit, is blank;
-- a line's text is its commit's date and author, its tool tip the commit's hash, author, time and summary on one
+- a line's text is its commit's date and author, in the theme's text colour (the line numbers' grey doesn't read on
+  the shades), its tool tip the commit's hash, author, time and summary on one
   line (a tool tip is a single [`CLabel`]);
 - its background is between the gutter's colour and the accent by the commit's rank in age among the file's
   commits, the newest [`IDE_ANNOTATE_SHADE`] of the way to the accent.

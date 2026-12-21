@@ -33,7 +33,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 #define IDE_ANNOTATE_POLL			50		//Milliseconds between looks at a running blame.
 #define IDE_ANNOTATE_HASH			8		//Characters of a commit's hash shown, and given to git for its diff.
-#define IDE_ANNOTATE_SHADE			0.45f	//How far the newest commit's background goes from the gutter's to the accent.
+#define IDE_ANNOTATE_SHADE			0.3f	//How far the newest commit's background goes from the gutter's to the accent.
 #define IDE_ANNOTATE_TOGGLE_TAG		100		//The gutter menu's Annotate with Git Blame, apart from the bookmarks' items.
 #define IDE_ANNOTATE_CLOSE_TAG		101		//The gutter menu's Close Annotations.
 
