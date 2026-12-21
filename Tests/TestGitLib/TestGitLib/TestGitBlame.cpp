@@ -97,6 +97,9 @@ void TestGitBlameParse(void)
 	AssertString("1111111111111111111111111111111111111111", psCommit->szPrevious.Text());
 	AssertString("Old Main.cpp", psCommit->szPreviousPath.Text());
 	AssertTrue(cBlame.GetLineCommit(4) == NULL);
+	AssertSize(0, cBlame.GetLineCommitIndex(3));
+	AssertSize(1, cBlame.GetLineCommitIndex(2));
+	AssertSize(MAX_SIZE, cBlame.GetLineCommitIndex(4));
 
 	//Not porcelain, or a header without its line: nothing is kept.
 	AssertFalse(cBlame.Parse("fatal: no such path\n"));

@@ -476,6 +476,18 @@ SGitBlameCommit* CGitBlame::GetLineCommit(size uiLine)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The index of the commit the blamed line uiLine (from 0) was last
+// changed in, MAX_SIZE if there is no such line.
+//
+//////////////////////////////////////////////////////////////////////////
+size CGitBlame::GetLineCommitIndex(size uiLine)
+{
+	return mauiLines.SafeGetValue(uiLine, MAX_SIZE);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A commit's time as its author wrote it, in their time zone (iZone
 // minutes east of UTC), so it reads the same wherever it is shown:
 // "2026-12-21", or with bTime "2026-12-21 14:05".

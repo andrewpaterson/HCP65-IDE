@@ -76,6 +76,7 @@ public:
 	bool				IsBlamed(void) const;
 	size				NumLines(void) const;
 	SGitBlameCommit*	GetLineCommit(size uiLine);
+	size				GetLineCommitIndex(size uiLine);
 	size				NumCommits(void) const;
 	SGitBlameCommit*	GetCommit(size uiIndex);
 	char*				GetText(void);
