@@ -9,6 +9,7 @@
 void TestGitStatus(void);
 void TestGitLineChanges(void);
 void TestGitRepository(void);
+void TestGitBlame(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -28,6 +29,7 @@ int __cdecl main(void)
 	TestGitStatus();
 	TestGitLineChanges();
 	TestGitRepository();
+	TestGitBlame();
 
 	MemoryKill();
 	TypeConverterKill();

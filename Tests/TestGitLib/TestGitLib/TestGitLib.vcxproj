@@ -73,6 +73,7 @@
     <ClCompile Include="TestGitLib.cpp" />
     <ClCompile Include="TestGitStatus.cpp" />
     <ClCompile Include="TestGitLineChanges.cpp" />
+    <ClCompile Include="TestGitBlame.cpp" />
     <ClCompile Include="TestGitRepository.cpp" />
   </ItemGroup>
   <ItemGroup>

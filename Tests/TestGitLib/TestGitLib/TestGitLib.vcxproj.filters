@@ -15,6 +15,9 @@
     <ClCompile Include="TestGitLineChanges.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestGitBlame.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestGitRepository.cpp">
       <Filter>Source</Filter>
     </ClCompile>

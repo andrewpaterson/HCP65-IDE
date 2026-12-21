@@ -21,6 +21,9 @@
     <ClCompile Include="GitLineChanges.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="GitBlame.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GitCommand.h">
@@ -36,6 +39,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="GitLineChanges.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="GitBlame.h">
       <Filter>Source</Filter>
     </ClInclude>
   </ItemGroup>

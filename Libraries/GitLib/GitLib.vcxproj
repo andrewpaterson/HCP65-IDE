@@ -24,6 +24,7 @@
     <ClCompile Include="GitRepository.cpp" />
     <ClCompile Include="GitRepositories.cpp" />
     <ClCompile Include="GitLineChanges.cpp" />
+    <ClCompile Include="GitBlame.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GitCommand.h" />
@@ -31,6 +32,7 @@
     <ClInclude Include="GitRepository.h" />
     <ClInclude Include="GitRepositories.h" />
     <ClInclude Include="GitLineChanges.h" />
+    <ClInclude Include="GitBlame.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{7EED24EC-0C65-4849-9E57-CA05799F0791}</ProjectGuid>
