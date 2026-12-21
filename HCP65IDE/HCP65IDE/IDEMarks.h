@@ -43,7 +43,8 @@ class CIDEEditorTab;
 #define IDE_PROBLEM_WARNING_MARKS	8	//And its warnings.
 
 #define IDE_OVERRIDE_ENTRIES		2000	//The most of a file's functions and classes looked up for override marks.
-#define IDE_OVERRIDES_UP			'^'		//The gutter's mark of a function that overrides.
+//The gutter's override marks, each drawn as its icon (CIDEContent::GetOverrideIcon), the character saying which.
+#define IDE_OVERRIDES_UP			'^'		//The mark of a function that overrides.
 #define IDE_OVERRIDES_DOWN			'v'		//Of a function that is overridden, or a class with derived classes.
 #define IDE_OVERRIDES_BOTH			'x'		//Of a function that does both.
 
@@ -61,7 +62,7 @@ class CIDEEditorTab;
 //
 //A function that overrides one of a base class has a mark in the gutter's second icon column (^), one that is
 //overridden in a derived class has another (v), one that does both a third (x), and so has a class with derived
-//classes (v).  A press on a mark goes there: Go to Super Method, Go to Implementation(s), or for both Go to Related
+//classes (v).  Each is drawn as IntelliJ's icon: a ringed O with an arrow up, down or both.  A press on a mark goes there: Go to Super Method, Go to Implementation(s), or for both Go to Related
 //Symbol.  They are worked out from the file's outline and the index, when both have the file as it is (Poll).
 class CIDEMarks : public CIDEFeature
 {

@@ -215,6 +215,7 @@ void CIDEContent::Init(void)
 	maFileIcons.Init();
 	maSymbolIcons.Init();
 	maProblemIcons.Init();
+	maOverrideIcons.Init();
 	maToolIcons.Init();
 	mpMatchFont = NULL;
 	mbKeepSettings = true;
@@ -253,6 +254,7 @@ void CIDEContent::Class(void)
 	M_Embedded(maFileIcons);
 	M_Embedded(maSymbolIcons);
 	M_Embedded(maProblemIcons);
+	M_Embedded(maOverrideIcons);
 	M_Embedded(maToolIcons);
 	M_Pointer(mpMatchFont);
 	M_Pointer(mpScript);
@@ -518,6 +520,9 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	}
 	maProblemIcons.Add(CIDEIcons::CreateProblemIcon(false, mpTheme, &cFormat));
 	maProblemIcons.Add(CIDEIcons::CreateProblemIcon(true, mpTheme, &cFormat));
+	maOverrideIcons.Add(CIDEIcons::CreateOverrideIcon(true, false, mpTheme, &cFormat));
+	maOverrideIcons.Add(CIDEIcons::CreateOverrideIcon(false, true, mpTheme, &cFormat));
+	maOverrideIcons.Add(CIDEIcons::CreateOverrideIcon(true, true, mpTheme, &cFormat));
 	for (i = 0; i < 2 * ITI_Count; i++)
 	{
 		maToolIcons.Add(CIDEIcons::CreateToolIcon((EIDEToolIcon)(i % ITI_Count), mpTheme->GetColour((i < ITI_Count) ? TC_Icon : TC_DimText), &cFormat));
@@ -1618,6 +1623,7 @@ size CIDEContent::GetResultsWindows(CIDEResultsWindow** apcDest)
 	return IDE_NUM_RESULTS_WINDOWS;
 }
 Ptr<CImageCel> CIDEContent::GetProblemIcon(bool bWarning) { return maProblemIcons.Get(bWarning ? 1 : 0); }
+Ptr<CImageCel> CIDEContent::GetOverrideIcon(bool bUp, bool bDown) { return maOverrideIcons.Get((bUp && bDown) ? 2 : (bUp ? 0 : 1)); }
 Ptr<CIDERename> CIDEContent::GetRename(void) const { return mpRename; }
 Ptr<CIDEFileRename> CIDEContent::GetFileRename(void) const { return mpFileRename; }
 Ptr<CIDESafeDelete> CIDEContent::GetSafeDelete(void) const { return mpSafeDelete; }

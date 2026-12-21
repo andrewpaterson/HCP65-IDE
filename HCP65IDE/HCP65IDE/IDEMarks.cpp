@@ -489,7 +489,7 @@ void CIDEMarks::ShowOverrides(Ptr<CIDEEditorTab> pTab)
 		szKey.Kill();
 		if (bUp || bDown)
 		{
-			pEditor->SetLineIcon(IDE_GUTTER_OVERRIDES, (size)psEntry->sName.iLine, (bUp && bDown) ? IDE_OVERRIDES_BOTH : (bUp ? IDE_OVERRIDES_UP : IDE_OVERRIDES_DOWN), mpcContent->GetTheme()->GetColour(bUp ? TC_Accent : TC_Success));
+			pEditor->SetLineIconCel(IDE_GUTTER_OVERRIDES, (size)psEntry->sName.iLine, (bUp && bDown) ? IDE_OVERRIDES_BOTH : (bUp ? IDE_OVERRIDES_UP : IDE_OVERRIDES_DOWN), mpcContent->GetOverrideIcon(bUp, bDown));
 		}
 	}
 }

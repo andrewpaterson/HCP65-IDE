@@ -382,13 +382,14 @@ you move about, marks them on the scroll bar, and says how many there are.  F3 a
 through them; Escape, or an edit, ends it.  (Leaving the caret on a name highlights its usages too, but
 only until the caret moves.)
 
-**Override marks** are in the gutter beside what they are about:
+**Override marks** are in the gutter beside what they are about, each a ringed O with an arrow, as IntelliJ
+IDEA's:
 
 | Mark | Beside | A press on it |
 |---|---|---|
-| `^` | a function that overrides one of a base class | goes to the function it overrides |
-| `v` | a function that is overridden, or a class with derived classes | goes to what overrides it, or the derived classes |
-| `x` | a function that does both | opens Go to Related Symbol's chooser |
+| A blue O, a red arrow up | a function that overrides one of a base class | goes to the function it overrides |
+| A green O, a grey arrow down | a function that is overridden, or a class with derived classes | goes to what overrides it, or the derived classes |
+| A blue O, both arrows | a function that does both | opens Go to Related Symbol's chooser |
 
 ### Typing to find a row
 

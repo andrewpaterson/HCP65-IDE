@@ -226,6 +226,7 @@ protected:
 	CArray<CImageCel>			maFileIcons;		//By ESourceFileKind.
 	CArray<CImageCel>			maSymbolIcons;		//By EIDESymbolType.
 	CArray<CImageCel>			maProblemIcons;		//An error's, then a warning's.
+	CArray<CImageCel>			maOverrideIcons;	//The gutter's override marks: overriding, overridden, both.
 	CArray<CImageCel>			maToolIcons;		//By EIDEToolIcon, then each again dim for a button that can't be used.
 
 	Ptr<CFont>					mpMatchFont;		//What Go to's pattern matched.
@@ -380,6 +381,7 @@ public:
 	Ptr<CImageCel>		GetFileTypeIcon(size uiType);
 	Ptr<CImageCel>		GetSymbolIcon(size uiType);
 	Ptr<CImageCel>		GetProblemIcon(bool bWarning);
+	Ptr<CImageCel>		GetOverrideIcon(bool bUp, bool bDown);
 	Ptr<CImageCel>		GetToolIcon(size uiIcon, bool bDim = false);
 	Ptr<CMenuBar>		GetMenuBar(void) const;
 	Ptr<CCommandSet>	GetCommands(void) const;

@@ -48,6 +48,7 @@ void SetIDEGutterColumns(Ptr<CCodeEditor> pEditor)
 	pEditor->SetGlyphColumn(true);
 	pEditor->SetIconColumns(IDE_GUTTER_ICON_COLUMNS);
 	pEditor->SetIconColumnWidth(IDE_GUTTER_BOOKMARKS, CODE_EDITOR_GLYPH_WIDTH);
+	pEditor->SetIconColumnWidth(IDE_GUTTER_OVERRIDES, CODE_EDITOR_GLYPH_WIDTH);
 }
 
 

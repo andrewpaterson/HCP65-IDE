@@ -693,6 +693,102 @@ void CIDEIcons::AddCircle(CVectorPath* pcPath, float64 fX, float64 fY, float64 f
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The override mark's arrows, strokes fRadius thick each side of their
+// lines, on IntelliJ IDEA's 14 pixel grid moved a pixel in: up from the
+// middle on the right, and down from it, each with a head.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIcons::AddArrows(CVectorPath* pcPath, bool bUp, bool bDown, float64 fRadius)
+{
+	SFloat64Vec2	sStart;
+	SFloat64Vec2	sEnd;
+	SFloat64Vec2	sHead;
+	float64			fTip;
+	float64			fBack;
+	size			i;
+
+	for (i = 0; i < 2; i++)
+	{
+		if ((i == 0) ? !bUp : !bDown)
+		{
+			continue;
+		}
+		fTip = (i == 0) ? 1.5 : 14.5;
+		fBack = (i == 0) ? 3.5 : 12.5;
+		sStart.Init(12.5, fTip);
+		sEnd.Init(12.5, (i == 0) ? ((bDown) ? 8.0 : 8.5) : ((bUp) ? 8.0 : 7.5));
+		AddVectorStroke(pcPath, &sStart, &sEnd, fRadius);
+		sHead.Init(10.5, fBack);
+		AddVectorStroke(pcPath, &sStart, &sHead, fRadius);
+		sHead.Init(14.5, fBack);
+		AddVectorStroke(pcPath, &sStart, &sHead, fRadius);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An override mark's 16 x 16 icon, as IntelliJ IDEA's gutter's: a ringed
+// O, the accent's for one that overrides (bUp) and the success colour's
+// for one that is only overridden (bDown), its inside a tint of that, and
+// an arrow on its right, up in the failure red for overriding, down in
+// the icon grey for overridden, or both.  The ring is cut away a pixel
+// round the arrows, as IntelliJ's is.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImageCel> CIDEIcons::CreateOverrideIcon(bool bUp, bool bDown, Ptr<CWindowTheme> pTheme, CColourFormatHelper* pcFormat)
+{
+	Ptr<CImage>		pImage;
+	CImageDraw		cDraw;
+	CVectorPath		cPath;
+	SFloat64Vec2	sCentre;
+	ARGB32			sRing;
+
+	sRing = pTheme->GetColour(bUp ? TC_Accent : TC_Success);
+	pImage = BeginIcon();
+	cDraw.Init(&pImage);
+	sCentre.Init(6.5, 8.0);
+
+	cPath.Init();
+	cPath.BeginPart(true);
+	cPath.AddCircle(&sCentre, 4.5, false);
+	Fill(&cDraw, &cPath, Weight32BitColours(sRing, pTheme->GetColour(TC_Gutter), 0.18f));
+	cPath.Kill();
+
+	cPath.Init();
+	cPath.BeginPart(true);
+	cPath.AddCircle(&sCentre, 5.5, false);
+	cPath.AddCircle(&sCentre, 4.5, true);
+	cPath.AddCircle(&sCentre, 3.0, false);
+	cPath.AddCircle(&sCentre, 2.0, true);
+	cPath.BeginPart(false);
+	AddArrows(&cPath, bUp, bDown, 1.5);
+	Fill(&cDraw, &cPath, sRing);
+	cPath.Kill();
+
+	if (bUp)
+	{
+		cPath.Init();
+		cPath.BeginPart(true);
+		AddArrows(&cPath, true, false, 0.5);
+		Fill(&cDraw, &cPath, pTheme->GetColour(TC_Failure));
+		cPath.Kill();
+	}
+	if (bDown)
+	{
+		cPath.Init();
+		cPath.BeginPart(true);
+		AddArrows(&cPath, false, true, 0.5);
+		Fill(&cDraw, &cPath, pTheme->GetColour(TC_Icon));
+		cPath.Kill();
+	}
+	cDraw.Kill();
+	return FinishIcon(pImage, pcFormat);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A 16 x 16 icon's image, clear, to draw on (before, each icon made its
 // own).
 //

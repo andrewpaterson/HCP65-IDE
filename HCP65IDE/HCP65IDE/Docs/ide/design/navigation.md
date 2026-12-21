@@ -154,9 +154,13 @@ area: a bracket in a string or a comment counts.
 ## Marks on lines
 
 The gutter has a column of icons for each kind of mark after the debugger's glyph column
-([`CCodeEditor::SetIconColumns`]), so a line can have a breakpoint, a bookmark and an override mark; the icons are
-characters, not images.  [`CIDEBookmarks`] has the first column and [`CIDEMarks`] the second: `^` for a function
-that overrides, `v` for one overridden or a class with derived classes, `x` for both.  The override marks are
+([`CCodeEditor::SetIconColumns`]), so a line can have a breakpoint, a bookmark and an override mark.
+[`CIDEBookmarks`] has the first column and [`CIDEMarks`] the second, both two characters wide.
+
+An override mark has a character saying which it is, `^` for a function that overrides, `v` for one overridden
+or a class with derived classes, `x` for both, but is drawn as IntelliJ's icon
+([`CCodeEditor::SetLineIconCel`], [`CIDEIcons::CreateOverrideIcon`]): a ringed O, blue or green, and an arrow up
+in red, down in grey, or both, the ring cut away round the arrows.  The override marks are
 worked out on the main thread when the active tab's outline or the index changes ([`CIDEMarks::Poll`]), for at most
 2000 of a file's functions and classes.
 
