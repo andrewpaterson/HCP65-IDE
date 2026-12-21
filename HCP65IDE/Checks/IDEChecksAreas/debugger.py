@@ -357,14 +357,14 @@ CHECKS = [
 		#in the SFT emulator, the platform's own (SFT65/TargetPlan.txt step 3): it stops at the breakpoint in Square,
 		#called from main, with its locals; the Build tab says which emulator was started, and where.
 		[r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*DebuggingSFT\.cpp:11$', r'^=> debugging\.rom!Square\(int iValue = 1\) Line 11$',
-		 r'^   debugging\.rom!main\(\) Line 23$', r'^iValue = 1 \[int\]$', r'^iSquare = 1 \[int\]$', r'^Debugging: .*SFTEmulatorRef ',
+		 r'^   debugging\.rom!main\(\) Line 23$', r'^iValue = 1 \[int\]$', r'^iSquare = 1 \[int\]$', r'^Debugging: .*SFTEmulatorRef(\.exe)? ',
 		 r'^In: .*SFT-Emulator.SFTEmulator$', r'^Loaded 524288 bytes at \$000000 from .*debugging\.rom\.$'],
 		[r'\?\?\?', r'HCP65Emulator', r'No tool is set']),
 	('run-sft-image', MakeDebuggingSFT('command:Run.Start,wait:3000,printrun,command:Run.Stop,ran,printrun'),
 		#Start Without Debugging gives the SFT emulator the built ROM as Start Debugging does: the emulator is started on
 		#a debug channel, holding before its first instruction, the ROM loaded over it and the emulator reset running and
 		#let go.  It runs on, the Run tab's, until Stop Running ends it.  Without the load it ran its own default ROM.
-		[r'^Run: running ', r'^Running: .*SFTEmulatorRef --debug-shm HCP65IDE\S+ --debug-wait$', r'^Loaded 524288 bytes at \$000000 from .*debugging\.rom\.$',
+		[r'^Run: running ', r'^Running: .*SFTEmulatorRef(\.exe)? --debug-shm HCP65IDE\S+ --debug-wait$', r'^Loaded 524288 bytes at \$000000 from .*debugging\.rom\.$',
 		 r'^Run: not running ', r'^Exited with code '],
 		[r'\?\?\?', r'HCP65Emulator', r"couldn't be loaded", r'refused', r'closed the connection', r'was running before']),
 	('debug-sft-new-project', dict(MakeNewProject('SFT board program', 'Waves', 'command:Build.Build,built,edit:open:Waves.cpp,line:54,start,stopped,settled,'
@@ -373,7 +373,7 @@ CHECKS = [
 		#props, CommonLibraries and Libc65 written again from where it is made; it builds waves.rom in Debug|SFT65C816,
 		#which F5 loads into the platform's emulator and stops in main, at the first frame's drawing.
 		[r'^Dialog \[New Project\] answered OK$', r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*[/\\]Waves[/\\]Waves[/\\]Waves\.cpp:54$',
-		 r'^=> waves\.rom!main\(\) Line 54$', r'^uiPage = 1 \[unsigned int\]$', r'^uiShift = 0 \[unsigned int\]$', r'^Debugging: .*SFTEmulatorRef ',
+		 r'^=> waves\.rom!main\(\) Line 54$', r'^uiPage = 1 \[unsigned int\]$', r'^uiShift = 0 \[unsigned int\]$', r'^Debugging: .*SFTEmulatorRef(\.exe)? ',
 		 r'^Loaded 524288 bytes at \$000000 from .*Waves[/\\]Waves[/\\]Output[/\\]SFT65C816[/\\]Debug[/\\]waves\.rom\.$'],
 		[r'ERROR', r'build failed', r'\?\?\?', r'Stripes', r'stripes']),
 	('debug-malformed-step', MakeDebugging(DEBUGGING_W65C816, 'frame:1:2,print:Locals:x,waitdelay:nope,printbreakpoints'),
