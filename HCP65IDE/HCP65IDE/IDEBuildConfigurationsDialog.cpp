@@ -310,6 +310,7 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpScrollPane->SetDesiredSize(IDE_BUILD_DIALOG_LIST_WIDTH, -1);
 
+	//noinspection RepeatedExpression: each list dialog's own Add and Remove fields, made by their captions.
 	mpAdd = mpDialog->CreateButton("Add");
 	mpRemove = mpDialog->CreateButton("Remove");
 	mpCleanUp = mpDialog->CreateButton(IDE_BUILD_DIALOG_CLEAN_UP);
