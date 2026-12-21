@@ -66,7 +66,11 @@ solution's startup project is bold, as Visual Studio shows them.
 
 Files are coloured by their [git status](git.md#colours): changed, added, not tracked or ignored.
 
-Double-click a file, or press Enter on it, to open it.  Its right-click menu has:
+Double-click a file, or press Enter on it, to open it.  Right opens the selected folder, project or
+solution and Left closes it; **\*** (on the number pad, or typed) opens everything closed that you can
+see by one level, so each press shows a level more.  The same keys work in every tree in the IDE.
+
+Its right-click menu has:
 
 | Item | What it does |
 |---|---|
