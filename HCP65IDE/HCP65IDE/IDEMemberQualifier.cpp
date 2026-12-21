@@ -79,6 +79,7 @@ void CIDEMemberQualifier::Init(CIDEContent* pcContent)
 void CIDEMemberQualifier::Class(void)
 {
 	CIDEFeature::Class();
+	M_Class();
 }
 
 
