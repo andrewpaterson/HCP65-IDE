@@ -352,7 +352,7 @@ void CNearDuplicates::FindCandidates(void)
 	}
 	aiSeen.Init();
 	aiSeen.GrowToAtLeastNumElements(masBodies.NumElements(), true, 0);
-	for (uiPass = 0; uiPass < ((mpabAgainst != NULL) ? 2 : 1); uiPass++)
+	for (uiPass = 0; uiPass < ((mpabAgainst != NULL) ? 2u : 1u); uiPass++)
 	{
 		for (i = 0; i < masBodies.NumElements(); i++)
 		{

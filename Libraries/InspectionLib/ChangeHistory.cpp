@@ -118,6 +118,7 @@ void CChangeHistory::AddLog(const char* szLog)
 	bFile = false;
 	szHeader = NULL;
 	szHunk = NULL;
+	szEnd = NULL;
 	uiHeaderLength = 0;
 	for (szLine = szLog; *szLine != '\0'; szLine = (*szEnd == '\n') ? szEnd + 1 : szEnd)
 	{
