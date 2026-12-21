@@ -74,6 +74,9 @@ void CGitBlame::Clear(void)
 		psCommit->szAuthor.Kill();
 		psCommit->szAuthorMail.Kill();
 		psCommit->szSummary.Kill();
+		psCommit->szPath.Kill();
+		psCommit->szPrevious.Kill();
+		psCommit->szPreviousPath.Kill();
 	}
 	masCommits.ReInit();
 	mauiLines.ReInit();
@@ -237,8 +240,8 @@ size CGitBlame::FindCommit(const char* szHash, size uiLength)
 // Reads git's porcelain blame.  Each line of the file is a header,
 // "<hash> <original line> <final line> [<lines in the run>]", then, the
 // first time its commit is seen, "<key> <value>" lines (author,
-// author-mail, author-time, author-tz, summary and others, which are
-// skipped), then its text after a tab.  The lines come in the file's
+// author-mail, author-time, author-tz, summary, previous, and others,
+// which are skipped), and its "filename", then its text after a tab.  The lines come in the file's
 // order.  False, with nothing kept, if it isn't porcelain.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -298,6 +301,9 @@ bool CGitBlame::Parse(const char* szOutput)
 				psCommit->iAuthorTime = 0;
 				psCommit->iAuthorZone = 0;
 				psCommit->szSummary.Init();
+				psCommit->szPath.Init();
+				psCommit->szPrevious.Init();
+				psCommit->szPreviousPath.Init();
 				psCommit->bUncommitted = true;
 				for (i = 0; i < GIT_BLAME_HASH_LENGTH; i++)
 				{
@@ -340,6 +346,18 @@ bool CGitBlame::Parse(const char* szOutput)
 			{
 				psCommit->szSummary.Clear();
 				psCommit->szSummary.Append(szValue, (int)(szEnd - szValue));
+			}
+			else if ((uiKey == 8) && (memcmp(szLine, "filename", 8) == 0) && psCommit->szPath.Empty())
+			{
+				psCommit->szPath.Append(szValue, (int)(szEnd - szValue));
+			}
+			else if ((uiKey == 8) && (memcmp(szLine, "previous", 8) == 0) && ((szEnd - szValue) > GIT_BLAME_HASH_LENGTH + 1))
+			{
+				//"previous <hash> <path>".
+				psCommit->szPrevious.Clear();
+				psCommit->szPrevious.Append(szValue, GIT_BLAME_HASH_LENGTH);
+				psCommit->szPreviousPath.Clear();
+				psCommit->szPreviousPath.Append(szValue + GIT_BLAME_HASH_LENGTH + 1, (int)(szEnd - szValue - GIT_BLAME_HASH_LENGTH - 1));
 			}
 		}
 

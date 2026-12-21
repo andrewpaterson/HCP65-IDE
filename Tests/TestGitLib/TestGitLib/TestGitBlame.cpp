@@ -63,6 +63,7 @@ void TestGitBlameParse(void)
 		"author-time 1767312000\n"
 		"author-tz -0130\n"
 		"summary Version of Main.cpp from Main.cpp\n"
+		"previous 1111111111111111111111111111111111111111 Old Main.cpp\n"
 		"filename Main.cpp\n"
 		"\tint c;\n"
 		"1111111111111111111111111111111111111111 3 4 1\n"
@@ -84,12 +85,17 @@ void TestGitBlameParse(void)
 	AssertInt(120, psCommit->iAuthorZone);
 	AssertString("First commit", psCommit->szSummary.Text());
 	AssertFalse(psCommit->bUncommitted);
+	AssertString("Main.cpp", psCommit->szPath.Text());
+	AssertString("", psCommit->szPrevious.Text());
+	AssertString("", psCommit->szPreviousPath.Text());
 	AssertTrue(cBlame.GetLineCommit(1) == psCommit);
 	AssertTrue(cBlame.GetLineCommit(3) == psCommit);
 
 	psCommit = cBlame.GetLineCommit(2);
 	AssertTrue(psCommit->bUncommitted);
 	AssertInt(-90, psCommit->iAuthorZone);
+	AssertString("1111111111111111111111111111111111111111", psCommit->szPrevious.Text());
+	AssertString("Old Main.cpp", psCommit->szPreviousPath.Text());
 	AssertTrue(cBlame.GetLineCommit(4) == NULL);
 
 	//Not porcelain, or a header without its line: nothing is kept.
@@ -180,7 +186,8 @@ void TestGitBlameDates(void)
 //
 // A file blamed in a repository: its first commit's lines, a second
 // author's line, and a line changed in the work tree since, which is
-// uncommitted.  An untracked file can't be blamed.
+// uncommitted.  Each commit's parent is kept.  An untracked file can't be
+// blamed; a renamed one's lines are blamed in its old name.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGitBlameRepository(void)
@@ -228,10 +235,15 @@ void TestGitBlameRepository(void)
 	AssertGitDate("2026-01-02 03:04", psFirst->iAuthorTime, psFirst->iAuthorZone, true);
 	AssertSize(40, psFirst->szHash.Length());
 
+	AssertString("", psFirst->szPrevious.Text());
+
 	psSecond = cBlame.GetLineCommit(1);
 	AssertString("Other", psSecond->szAuthor.Text());
 	AssertString("Second", psSecond->szSummary.Text());
 	AssertFalse(psSecond->bUncommitted);
+	AssertString(psFirst->szHash.Text(), psSecond->szPrevious.Text());
+	AssertString("Main.cpp", psSecond->szPreviousPath.Text());
+	AssertString("Main.cpp", psSecond->szPath.Text());
 	AssertTrue(cBlame.GetLineCommit(2)->bUncommitted);
 
 	//Waited for, and an untracked file.
@@ -240,6 +252,16 @@ void TestGitBlameRepository(void)
 	AssertFalse(cBlame.Run(szRoot.Text(), "New.cpp"));
 	AssertFalse(cBlame.IsBlamed());
 	AssertSize(0, cBlame.NumLines());
+
+	//Renamed since: the lines are blamed in the file as it was named then.
+	AssertTrue(RunTestGit(szRoot.Text(), "mv", "Main.cpp", "Moved.cpp", NULL));
+	AssertTrue(RunTestGit(szRoot.Text(), "commit", "-q", "-m", "Third", NULL));
+	AssertTrue(cBlame.Run(szRoot.Text(), "Moved.cpp"));
+	AssertSize(3, cBlame.NumLines());
+	AssertString("First", cBlame.GetLineCommit(0)->szSummary.Text());
+	AssertString("Main.cpp", cBlame.GetLineCommit(0)->szPath.Text());
+	AssertString("Second", cBlame.GetLineCommit(1)->szSummary.Text());
+	AssertTrue(cBlame.GetLineCommit(2)->bUncommitted);
 	cBlame.Kill();
 
 	cFileUtil.RemoveDir(szRoot.Text());

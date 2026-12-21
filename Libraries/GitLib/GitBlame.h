@@ -35,6 +35,9 @@ struct SGitBlameCommit
 	int64	iAuthorTime;	//Seconds since 1970, UTC.
 	int32	iAuthorZone;	//The author's time zone: minutes east of UTC.
 	CChars	szSummary;		//The commit message's first line.
+	CChars	szPath;			//The file's path in the commit, relative to the repository's top folder.
+	CChars	szPrevious;		//The commit's parent the lines are blamed past, "" for a root commit's lines.
+	CChars	szPreviousPath;	//The file's path in szPrevious: another if the commit renamed it.
 	bool	bUncommitted;
 };
 
