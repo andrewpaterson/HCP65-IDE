@@ -292,6 +292,35 @@ bool CIDEDiffs::OpenDiff(const char* szLeftFile, const char* szLeftRevision, con
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What commit szRevision did to szFile: the file in its parent,
+// szPrevious (by its path then, szPreviousFile), on the left and in the
+// commit on the right.  A root commit has no parent ("" szPrevious): its
+// left side is empty, named "Main.cpp (1a2b3c4d^)", so the whole file
+// shows as inserted.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDiffs::OpenCommitDiff(const char* szPreviousFile, const char* szPrevious, const char* szFile, const char* szRevision)
+{
+	Ptr<CIDEDiffTab>	pDiff;
+	CChars				szName;
+
+	if (szPrevious[0] != '\0')
+	{
+		return OpenDiff(szPreviousFile, szPrevious, szFile, szRevision);
+	}
+	pDiff = CreateDiffTab(szFile, szRevision, szFile, szRevision);
+	szName.Init(FindPathFileName(szFile));
+	szName.Append(" (");
+	szName.Append(szRevision);
+	szName.Append("^)");
+	pDiff->GetSide(TDS_Left)->SetFixed(szName.Text(), "");
+	szName.Kill();
+	return ShowDiffTab(pDiff);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A diff tab of those sides with its view, not yet shown (ShowDiffTab):
 // a side can be given a text of its own first (CIDEDiffSide::SetFixed).
 //

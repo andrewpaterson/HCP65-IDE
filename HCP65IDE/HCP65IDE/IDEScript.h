@@ -156,6 +156,7 @@ public:
 	void		ClickEditor(int32 iClicks, const char* szPlace);
 	void		ClickGutter(bool bShift, bool bChangeBar, const char* szLine);
 	bool		PointAtGutter(bool bChangeBar, const char* szLine);
+	bool		PointAtAnnotation(const char* szLine);
 	void		ControlClickEditor(const char* szPlace);
 	void		DragText(const char* szPlaces);
 	void		ClickClaude(const char* szPart);
@@ -560,6 +561,10 @@ protected:
 	void	ViewGuttermenu(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewGuttermenuclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewChangebarclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewAnnotationclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewAnnotationtip(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewAnnotationmenu(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintannotations(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewDragtext(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewReindexall(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewSaveall(const char* szArgument, Ptr<CIDEEditorTab> pTab);

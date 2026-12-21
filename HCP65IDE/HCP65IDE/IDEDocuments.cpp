@@ -236,6 +236,7 @@ Ptr<CIDEEditorTab> CIDEDocuments::OpenFileTab(const char* szFileName, size uiPro
 	pTab->GetEditor()->GetLinkEvent()->Add(&mpcContent->GetNavigator(), &CIDENavigator::LinkPressed);
 	pTab->GetCodeEditor()->GetIconClickEvent()->Add(&mpcContent->GetBookmarks(), &CIDEBookmarks::IconClicked);
 	pTab->GetCodeEditor()->GetIconClickEvent()->Add(&mpcContent->GetMarks(), &CIDEMarks::IconClicked);
+	pTab->GetCodeEditor()->GetAnnotationClickEvent()->Add(&mpcContent->GetAnnotate(), &CIDEAnnotate::AnnotationClicked);
 	pTab->GetEditor()->AddInputAction(CIC_ClearSelection, &mpcContent->GetMarks(), &CIDEMarks::EscapeAction);
 	pTab->GetEditor()->AddInputAction(CIC_ClearSelection, mpcContent, &CIDEContent::QuickInfoEscapeAction);
 	//Page Up and Down, and Control with Up and Down, scroll Quick Documentation while it shows more than fits: its

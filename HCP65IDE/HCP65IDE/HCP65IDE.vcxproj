@@ -169,6 +169,7 @@
     <ClCompile Include="IDEGitStatus.cpp" />
     <ClCompile Include="IDEExternalChanges.cpp" />
     <ClCompile Include="IDEDiffs.cpp" />
+    <ClCompile Include="IDEAnnotate.cpp" />
     <ClCompile Include="IDEDiffTab.cpp" />
     <ClCompile Include="IDEAskClaude.cpp" />
     <ClCompile Include="IDEEdit.cpp" />
@@ -327,6 +328,7 @@
     <ClInclude Include="IDEGitStatus.h" />
     <ClInclude Include="IDEExternalChanges.h" />
     <ClInclude Include="IDEDiffs.h" />
+    <ClInclude Include="IDEAnnotate.h" />
     <ClInclude Include="IDEAskClaude.h" />
     <ClInclude Include="IDEEdit.h" />
     <ClInclude Include="IDENavigator.h" />

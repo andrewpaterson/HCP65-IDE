@@ -136,6 +136,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEGitStatus.h"
 #include "IDEExternalChanges.h"
 #include "IDEDiffs.h"
+#include "IDEAnnotate.h"
 #include "IDEAskClaude.h"
 #include "SolutionExplorer.h"
 #include "IDERenameAssembly.h"
@@ -309,6 +310,7 @@ protected:
 	Ptr<CIDEGitStatus>			mpGitStatus;		//Git statuses, the branch and change bars.
 	Ptr<CIDEExternalChanges>	mpExternalChanges;	//Files changed outside the IDE, noticed.
 	Ptr<CIDEDiffs>				mpDiffs;			//Compare with HEAD, a branch, a revision or a file.
+	Ptr<CIDEAnnotate>			mpAnnotate;			//Annotate with Git Blame.
 	Ptr<CIDEAskClaude>			mpAskClaude;		//The Claude tab's requests.
 	CBuildWorkspace				mcWorkspace;		//The solutions open, one the startup solution.
 	CIDECodeModel				mcCodeModel;		//Uses mcWorkspace; initialised when a solution is opened.
@@ -401,6 +403,7 @@ public:
 	Ptr<CIDEGitStatus>		GetGitStatus(void) const;
 	Ptr<CIDEExternalChanges>	GetExternalChanges(void) const;
 	Ptr<CIDEDiffs>			GetDiffs(void) const;
+	Ptr<CIDEAnnotate>		GetAnnotate(void) const;
 	Ptr<CIDEAskClaude>		GetAskClaude(void) const;
 	Ptr<CIDENavigator>		GetNavigator(void) const;
 	Ptr<CIDEStructure>		GetStructure(void) const;

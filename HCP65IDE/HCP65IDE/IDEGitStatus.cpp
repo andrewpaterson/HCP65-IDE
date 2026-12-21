@@ -163,11 +163,13 @@ bool CIDEGitStatus::IsStatusShown(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // szFileName was saved: its repository's status is read again at once,
-// and the next reading of them all waits its usual time from now.
+// and the next reading of them all waits its usual time from now.  If it
+// is annotated it is blamed again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEGitStatus::GitFileSaved(const char* szFileName)
 {
+	mpcContent->GetAnnotate()->FileSaved(szFileName);
 	if (mcGit.RefreshStatus(szFileName))
 	{
 		miGitStatusTime = GetDebugTickCount();

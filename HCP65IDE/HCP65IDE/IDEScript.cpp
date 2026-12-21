@@ -1301,6 +1301,10 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 		{ "guttermenu:", true, false, &CIDEScript::ViewGuttermenu },
 		{ "guttermenuclick:", true, false, &CIDEScript::ViewGuttermenuclick },
 		{ "changebarclick:", true, false, &CIDEScript::ViewChangebarclick },
+		{ "annotationclick:", true, false, &CIDEScript::ViewAnnotationclick },
+		{ "annotationtip:", true, false, &CIDEScript::ViewAnnotationtip },
+		{ "annotationmenu:", true, false, &CIDEScript::ViewAnnotationmenu },
+		{ "printannotations", false, false, &CIDEScript::ViewPrintannotations },
 		{ "dragtext:", true, false, &CIDEScript::ViewDragtext },
 		{ "reindexall", false, false, &CIDEScript::ViewReindexall },
 		{ "saveall", false, false, &CIDEScript::ViewSaveall },
@@ -2318,6 +2322,42 @@ bool CIDEScript::PointAtGutter(bool bChangeBar, const char* szLine)
 	}
 	uiDigit = pGutter->GetLineEnd(uiLine) - (bChangeBar ? 1 : 2);
 	x = pGutter->GetPosition().x + (pGutter->GetPositionX(uiDigit, false) + pGutter->GetPositionX(uiDigit + 1, false)) / 2;
+	y = pGutter->GetPosition().y + (cLine.GetTop() + cLine.GetBottom()) / 2;
+	mpcContent->GetWindow()->PointerMoved(x, y);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pointer put over the first character of line szLine's annotation
+// (from 1) in the active editor's gutter.  False if there is no such
+// line or no annotations' column.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEScript::PointAtAnnotation(const char* szLine)
+{
+	Ptr<CCodeEditor>	pEditor;
+	Ptr<CTextArea>		pGutter;
+	CInt32Rect			cLine;
+	size				uiLine;
+	size				uiCharacter;
+	int32				x;
+	int32				y;
+
+	if (!HasActiveTab() || (atoi(szLine) < 1))
+	{
+		return false;
+	}
+	pEditor = mpcContent->GetDocuments()->GetActiveTab()->GetCodeEditor();
+	pGutter = pEditor->GetGutter();
+	uiLine = (size)(atoi(szLine) - 1);
+	if (!pEditor->HasAnnotations() || !pGutter->GetLineBounds(uiLine, &cLine))
+	{
+		return false;
+	}
+	uiCharacter = pGutter->GetLineStart(uiLine) + pEditor->GetAnnotationColumn();
+	x = pGutter->GetPosition().x + (pGutter->GetPositionX(uiCharacter, false) + pGutter->GetPositionX(uiCharacter + 1, false)) / 2;
 	y = pGutter->GetPosition().y + (cLine.GetTop() + cLine.GetBottom()) / 2;
 	mpcContent->GetWindow()->PointerMoved(x, y);
 	return true;

@@ -333,6 +333,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpGitStatus);
 	M_Pointer(mpExternalChanges);
 	M_Pointer(mpDiffs);
+	M_Pointer(mpAnnotate);
 	M_Pointer(mpAskClaude);
 	M_Pointer(mpEditorMenu);
 	U_Unknown(CBuildWorkspace, mcWorkspace);
@@ -613,6 +614,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	OTMallocHeld<CIDEGitStatus>(mpGitStatus, this);
 	OTMallocHeld<CIDEExternalChanges>(mpExternalChanges, this);
 	OTMallocHeld<CIDEDiffs>(mpDiffs, this);
+	OTMallocHeld<CIDEAnnotate>(mpAnnotate, this);
 	OTMallocHeld<CIDEAskClaude>(mpAskClaude, this);
 
 	//What the keys, menus and toolbar run (see CCommandSet), before the menus and toolbar are made from them.
@@ -696,7 +698,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 // Solutions, Clear Recent Solutions, Save, Save All, Compare with File,
 // Settings and Exit;
 // View, showing the tool windows; Git, with Compare with HEAD, a branch
-// or a revision; Build; Debug; and Window, with Reset Window Layout and Close
+// or a revision, and Annotate with Git Blame; Build; Debug; and Window, with Reset Window Layout and Close
 // All Documents, as in Visual Studio.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -704,6 +706,7 @@ Ptr<CMenuBar> CIDEContent::CreateMenuBar(void)
 {
 	Ptr<CMenuContainer>	pFile;
 	Ptr<CMenuContainer>	pWindowMenu;
+	Ptr<CMenuContainer>	pGitMenu;
 
 	OTMallocHeld<CMenuBar>(mpMenuBar, mpWindow, mpTheme);
 	pFile = mpMenuBar->CreateMenu("File");
@@ -723,7 +726,9 @@ Ptr<CMenuBar> CIDEContent::CreateMenuBar(void)
 	mpMenuBar->AddMenu("Edit", mpEdit->CreateEditMenu());
 	mpMenuBar->AddMenu("Navigate", mpNavigator->CreateNavigateMenu());
 	mpMenuBar->AddMenu("View", mpViewMenu);
-	mpMenuBar->AddMenu("Git", mpDiffs->CreateGitMenu());
+	pGitMenu = mpDiffs->CreateGitMenu();
+	mpAnnotate->AddGitItems(pGitMenu);
+	mpMenuBar->AddMenu("Git", pGitMenu);
 	mpBuilding->AddBuildItems(mpMenuBar->CreateMenu("Build"));
 	mpMenuBar->AddMenu("Debug", mpDebugging->CreateDebugMenu());
 	pWindowMenu = mpMenuBar->CreateMenu("Window");
@@ -826,6 +831,7 @@ void CIDEContent::AddCommands(void)
 	mpDocuments->AddCommands(mpCommands);
 	mpExternalChanges->AddCommands(mpCommands);
 	mpDiffs->AddCommands(mpCommands);
+	mpAnnotate->AddCommands(mpCommands);
 	mpSettings->AddCommands(mpCommands);
 	mpCommands->Add("File.Exit", "Exit", "", Ptr<CImageCel>(), this, &CIDEContent::Exit);
 	mpCommands->Add("Window.ResetLayout", "Reset Window Layout", "", Ptr<CImageCel>(), this, &CIDEContent::ResetLayout);
@@ -1101,6 +1107,7 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 	iNow = GetDebugTickCount();
 	iSoonest = mpGitStatus->PollGit(iNow);
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpDiffs->PollDiffs(iNow));
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpAnnotate->PollAnnotations());
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpExternalChanges->PollExternalChanges());
 	for (i = 0; i < mpDocuments->NumTabs(); i++)
 	{
@@ -1261,6 +1268,8 @@ void CIDEContent::PaneClosed(CDockPane* pcPane)
 		mpDocuments->SetActiveTab(NULL);
 	}
 	mpGitStatus->TabClosing(pTab);
+	mpAnnotate->TabClosing(pTab);
+	pTab->GetCodeEditor()->GetAnnotationClickEvent()->Remove(&mpAnnotate);
 	mpExternalChanges->HeldFilesChanged(false);
 	pTab->GetCodeEditor()->GetChangeBarClickEvent()->Remove(&mpGitStatus);
 	pTab->GetCodeEditor()->GetGlyphClickEvent()->Remove(&mpBreakpoints);
@@ -1458,6 +1467,7 @@ Ptr<CMenuContainer> CIDEContent::CreateEditorMenu(void)
 void CIDEContent::SetKeepSettings(bool bKeep) { mbKeepSettings = bKeep; }
 Ptr<CIDEAskClaude> CIDEContent::GetAskClaude(void) const { return mpAskClaude; }
 Ptr<CIDEDiffs> CIDEContent::GetDiffs(void) const { return mpDiffs; }
+Ptr<CIDEAnnotate> CIDEContent::GetAnnotate(void) const { return mpAnnotate; }
 
 
 Ptr<CIDEGitStatus> CIDEContent::GetGitStatus(void) const { return mpGitStatus; }

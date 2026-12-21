@@ -497,6 +497,35 @@ def MakeDefinitionsCopy(asTemplates=[]):
 	return {'SOLUTION': os.path.join(szFolder, 'Definitions.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeAnnotateCopy():
+	#A copy of Input/Definitions in a git repository of its own, for Annotate with Git Blame: every file committed by Ann
+	#Example on 2026-01-02, Tank.cpp's line 19 changed in a second commit by Bo Example on 2026-03-04, and its line 20
+	#changed in the work tree since, so not committed.  The times are fixed, so the dates shown are, and the user's own
+	#git settings are left out.
+	asCopy = MakeDefinitionsCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szTank = os.path.join(szFolder, 'Tank.cpp')
+
+	def RunGit(asArguments, szAuthor='', szDate=''):
+		asEnvironment = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1', GIT_AUTHOR_DATE=szDate, GIT_COMMITTER_DATE=szDate)
+		asOptions = ['-c', 'core.autocrlf=false', '-c', 'commit.gpgsign=false']
+		if szAuthor:
+			asOptions += ['-c', 'user.name=' + szAuthor, '-c', 'user.email=' + szAuthor.split()[0].lower() + '@example.com']
+		subprocess.run(['git', '-C', szFolder] + asOptions + asArguments, check=True, env=asEnvironment, stdout=subprocess.DEVNULL)
+
+	def ReplaceInTank(szOld, szNew):
+		szText = open(szTank, newline='').read()
+		open(szTank, 'w', newline='').write(szText.replace(szOld, szNew, 1))
+
+	RunGit(['init', '-q'])
+	RunGit(['add', '-A'])
+	RunGit(['commit', '-q', '-m', 'First'], 'Ann Example', '2026-01-02T10:00:00+0200')
+	ReplaceInTank('\tmiLevel = 0;\n\tmiSize = iSize;', '\tmiLevel = 1;\n\tmiSize = iSize;')
+	RunGit(['commit', '-q', '-a', '-m', 'Second'], 'Bo Example', '2026-03-04T05:06:07+0000')
+	ReplaceInTank('\tmiLevel = 1;\n\tmiSize = iSize;', '\tmiLevel = 1;\n\tmiSize = iSize + 0;')
+	return asCopy
+
+
 def MakeMoveMembersOneLineCopy():
 	#A copy of Input/MoveMembers where Drum.h has CTiny, a class on one line (class CTiny : public CVessel {};), and
 	#CDrum::Init is on one line (CleanupPlan3 R14).

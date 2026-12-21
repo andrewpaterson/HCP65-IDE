@@ -67,6 +67,7 @@ public:
 	bool				ShowCompareWithRevisionDialog(void);
 	bool				ShowCompareWithFileDialog(void);
 	bool				OpenDiff(const char* szLeftFile, const char* szLeftRevision, const char* szRightFile, const char* szRightRevision);
+	bool				OpenCommitDiff(const char* szPreviousFile, const char* szPrevious, const char* szFile, const char* szRevision);
 	bool				CompareWithClipboard(void);
 	bool				CompareWithDisk(Ptr<CIDEEditorTab> pTab, const char* szDiskText);
 	bool				CanCompareWithClipboard(void);

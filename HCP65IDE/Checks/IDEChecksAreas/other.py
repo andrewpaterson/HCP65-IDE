@@ -127,6 +127,40 @@ CHECKS = [
 		'DEBUG': 'clickmenu:Git/Compare with Revision...,answered:1,printdiffs,clickmenu:Git/Compare with Branch...,answered:2,printdiffs'},
 		[r'^Diffs: \[>CalculatorParser\.cpp \(HEAD~1 vs\. Your version\)\]$',
 		 r'^Diffs: \[CalculatorParser\.cpp \(HEAD~1 vs\. Your version\)\] \[>CalculatorParser\.cpp \(\w+ vs\. Your version\)\]$'], []),
+	('annotate', dict(MakeAnnotateCopy(), **{
+		#Annotate with Git Blame shows each line's date and author: the first commit's, the second's on line 19, and
+		#nothing on line 20, changed since.  Resting on a line shows its commit on one line; on line 20 there is none.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.Annotate,annotated,edit:printannotations,edit:annotationtip:19,edit:annotationtip:20,edit:annotationtip:1'}),
+		[r'^Annotations: \|(2026-01-02 Ann Example\|){18}2026-03-04 Bo Example\|\|(2026-01-02 Ann Example\|){45}\|?$',
+		 r'^Annotation tip: [0-9a-f]{8}  Bo Example <bo@example\.com>  2026-03-04 05:06  Second$', r'^Annotation tip: none$',
+		 r'^Annotation tip: [0-9a-f]{8}  Ann Example <ann@example\.com>  2026-01-02 10:00  First$'], []),
+	('annotate-edit', dict(MakeAnnotateCopy(), **{
+		#A line edited goes blank, and the lines keep their commits as the code moves.
+		'OPEN': 'Tank.cpp', 'CARET': '31:2', 'TYPE': 'X', 'DIALOG_ANSWER': "Don't Save",
+		'DEBUG': 'gitread,command:Git.Annotate,annotated,edit:printannotations'}),
+		[r'^Annotations: \|(2026-01-02 Ann Example\|){18}2026-03-04 Bo Example\|\|(2026-01-02 Ann Example\|){10}\|(2026-01-02 Ann Example\|){34}\|?$'], []),
+	('annotate-close', dict(MakeAnnotateCopy(), **{
+		#Annotate with Git Blame again closes them; so does Close Annotations, the gutter's menu on the column.  Elsewhere
+		#in the gutter the menu starts with Annotate with Git Blame.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.Annotate,annotated,edit:printannotations,command:Git.Annotate,edit:printannotations,'
+		         'command:Git.Annotate,annotated,edit:annotationmenu:19,edit:guttermenuclick:Close Annotations,edit:printannotations,'
+		         'edit:guttermenu:19,edit:guttermenuclick:Annotate with Git Blame,annotated,edit:printannotations'}),
+		[r'^Annotations: \|2026', r'^Annotations: none$', r'^Menu Gutter: Close Annotations$', r'^Annotations: none$',
+		 r'^Menu Gutter: Annotate with Git Blame, Add Bookmark', r'^Annotations: \|2026'], []),
+	('annotate-click', dict(MakeAnnotateCopy(), **{
+		#A click on a line's annotation opens what its commit did to the file: the second commit against the first, and
+		#the first, which has no parent, against nothing.  Tank.cpp is brought back between them, as the diff's tab covers it.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.Annotate,annotated,edit:annotationclick:19,printdiffs,edit:open:Tank.cpp,edit:annotationclick:1,printdiffs'}),
+		[r'^Diffs: \[>Tank\.cpp \([0-9a-f]{8} vs\. [0-9a-f]{8}\)\]$',
+		 r'^Diffs: \[Tank\.cpp \([0-9a-f]{8} vs\. [0-9a-f]{8}\)\] \[>Tank\.cpp \([0-9a-f]{8}\^\) vs\. Tank\.cpp \([0-9a-f]{8}\)\]$'], []),
+	('annotate-not-in-git', dict(MakeDefinitionsCopy(), **{
+		#A file not in git can't be annotated: the gutter's menu has the item greyed, and the command does nothing.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'edit:guttermenu:19,command:Git.Annotate,edit:printannotations'}),
+		[r'^Menu Gutter: Annotate with Git Blame\(disabled\), Add Bookmark', r'^Annotations: none$'], []),
 	('explorer', {
 		'OPEN': 'CalculatorParser.cpp', 'EDIT': 'explorer', 'DEBUG': 'printexplorer'},
 		[r'^Explorer: \[.*[/\\]BaseLib[/\\]CalculatorParser\.cpp\]$'], []),
@@ -154,7 +188,7 @@ CHECKS = [
 		 r'^Menu Edit: Undo \[Ctrl\+Z\](\(disabled\))?, Redo \[Ctrl\+Shift\+Z\](\(disabled\))?, Cut \[Ctrl\+X\], Copy \[Ctrl\+C\], Paste \[Ctrl\+V\], Paste from History\.\.\. \[Ctrl\+Shift\+V\], Select All \[Ctrl\+A\], Extend Selection \[Ctrl\+W\], Shrink Selection \[Ctrl\+Shift\+W\], Comment Selection \[Ctrl\+K, C\], Uncomment Selection \[Ctrl\+K, U\], Comment with Block Comment \[Ctrl\+Shift\+/\], Move Line Up \[Ctrl\+Shift\+Up\], Move Line Down \[Ctrl\+Shift\+Down\], Reformat Code \[Ctrl\+Alt\+L\], Find\.\.\. \[Ctrl\+F\], Replace\.\.\. \[Ctrl\+R\], Find Next \[F3\], Find Previous \[Shift\+F3\], Find Word at Caret \[Ctrl\+F3\], Find in Files\.\.\. \[Ctrl\+Shift\+F\], Replace in Files\.\.\. \[Ctrl\+Shift\+R\], Find Duplicates\.\.\. \[Ctrl\+Alt\+Shift\+D\], Complete Code \[Ctrl\+Space\], Complete Code by Type \[Ctrl\+Shift\+Space\]$',
 		 r'^Menu Navigate: Back \[Ctrl\+Alt\+Left\](\(disabled\))?, Forward \[Ctrl\+Alt\+Right\](\(disabled\))?, Class\.\.\. \[Ctrl\+N\], File\.\.\. \[Ctrl\+Shift\+N\], Symbol\.\.\. \[Ctrl\+Alt\+Shift\+N\], Action\.\.\. \[Ctrl\+Shift\+A\], Line:Column\.\.\. \[Ctrl\+G\], Go to Source \[Ctrl\+B\], Go to Definition \[F12\], Go to Implementation\(s\) \[Ctrl\+Alt\+B\], Go to Type Declaration \[Ctrl\+Shift\+B\], Go to Super Method \[Ctrl\+U\], Go to Related Symbol \[Ctrl\+Alt\+Home\], Switch Header/Source \[Alt\+O\], File Structure \[Ctrl\+F12\], Next Method \[Alt\+Down\], Previous Method \[Alt\+Up\], Next Highlighted Error \[F2\], Previous Highlighted Error \[Shift\+F2\], Toggle Bookmark \[Ctrl\+F11\], Toggle Bookmark with Mnemonic\.\.\. \[Ctrl\+Shift\+F11\], Next Bookmark \[Alt\+F2\], Previous Bookmark \[Alt\+Shift\+F2\], Next Change \[Ctrl\+Alt\+Shift\+Down\], Previous Change \[Ctrl\+Alt\+Shift\+Up\], Highlight Usages in File \[Ctrl\+Shift\+F7\], Recent Files \[Ctrl\+E\], Recent Locations \[Ctrl\+Shift\+E\], Last Edit Location \[Ctrl\+Shift\+Backspace\], Next Edit Location, Select In\.\.\. \[Alt\+F1\], Type Hierarchy \[Ctrl\+H\], Method Hierarchy \[Ctrl\+Shift\+H\], Call Hierarchy \[Ctrl\+Alt\+H\], Find Usages \[Alt\+F7\], Show Usages \[Ctrl\+Alt\+F7\], Find All References \[Shift\+F12\], Find Usages Settings\.\.\. \[Ctrl\+Alt\+Shift\+F7\], Next Occurrence \[Ctrl\+Alt\+Down\], Previous Occurrence \[Ctrl\+Alt\+Up\]$',
 		 r'^Menu View: Solution Explorer \[Alt\+1\], Structure \[Alt\+7\], Find Usages \[Alt\+3\], Find \[Alt\+9\], Duplicates, Bookmarks \[Alt\+2\], Breakpoints, Hierarchy \[Alt\+8\], Build \[Alt\+6\], Indexing, Problems, TODO, Run \[Alt\+4\], Debug \[Alt\+5\], Locals, Call Stack, Processors, Threads, Autos, Watch 1, Watch 2, Watch 3, Watch 4, Profiler, Claude \[Alt\+0\], Hide All Tool Windows \[Ctrl\+Shift\+F12\], Jump to Last Tool Window(\(disabled\))?, Quick Definition \[Ctrl\+Shift\+I\], Parameter Info \[Ctrl\+P\], Type Info \[Ctrl\+Shift\+P\], Quick Documentation \[Ctrl\+Q\], Editor Only\(disabled\), Editor and Preview\(disabled\), Preview Only\(disabled\), Increase Font Size \[Ctrl\+=\], Decrease Font Size \[Ctrl\+-\], Reset Font Size \[Ctrl\+0\]$',
-		 r'^Menu Git: Compare with HEAD, Compare with Branch\.\.\., Compare with Revision\.\.\.$',
+		 r'^Menu Git: Compare with HEAD, Compare with Branch\.\.\., Compare with Revision\.\.\., Annotate with Git Blame(\(disabled\))?$',
 		 r'^Menu Build: Build \[Ctrl\+F9\], Rebuild All, Analyse Solution, Cancel \[Ctrl\+Pause/Break\]\(disabled\), Edit Build Configurations\.\.\.$',
 		 r'^Menu Debug: Start Debugging \[F5\], Start Without Debugging \[Ctrl\+F5\], Profile, Show Profile, Clear Profile, Stop Debugging \[Shift\+F5\], Stop Running(\(disabled\))?, Restart \[Ctrl\+Shift\+F5\], Break All \[Ctrl\+Alt\+Pause/Break\], Attach to Emulator\.\.\., Step Into \[F11\], Step Over \[F10\], Step Out \[Shift\+F11\], Toggle Breakpoint \[F9\], New Breakpoint at Address\.\.\., New Data Breakpoint\.\.\.(\(disabled\))?, Delete All Breakpoints, Edit Configurations\.\.\., Windows>, QuickWatch\.\.\. \[Shift\+F9\](\(disabled\))?$',
 		 r'^Menu Window: Reset Window Layout, Close All Documents, Switcher \[Ctrl\+Tab\], Select Next Tab \[Alt\+Right\], Select Previous Tab \[Alt\+Left\], Reopen Closed Tab(\(disabled\))?$',

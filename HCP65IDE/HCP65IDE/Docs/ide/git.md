@@ -37,6 +37,21 @@ The bars follow your edits as you type.
 
 ![Change bars beside line 16, changed, and line 26, added; line 16's popup open: 1 line changed, Show Diff, Rollback, and the line as it was](images/git-change-bars.png)
 
+## Annotate
+
+**Git, Annotate with Git Blame**, or the same item first in the gutter's right-click menu, shows who last changed each
+line, as IntelliJ IDEA does: a column in the gutter, before the line numbers, of each line's date and author.  The
+lines are shaded by age, the newest commits brightest.
+
+- Rest the pointer on a line's annotation to see its commit: its hash, author, time and summary.
+- Click it to open a diff of what that commit did to the file, against the commit before it.
+- A line you have edited, or one not yet committed, is blank.  The annotations move with your edits, and are taken
+  again after a save or a commit.
+- Choose Annotate with Git Blame again (it is ticked while the file is annotated), or right-click the column and
+  choose **Close Annotations**, to close them.
+
+The item is greyed for a file git doesn't have in its last commit: one not tracked, ignored, or only just added.
+
 ## Diffs
 
 | Command | Compares |

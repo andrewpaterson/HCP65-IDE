@@ -51,6 +51,9 @@
     <ClCompile Include="IDEDiffs.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDEAnnotate.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDEDiffTab.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -519,6 +522,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEDiffs.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEAnnotate.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEAskClaude.h">

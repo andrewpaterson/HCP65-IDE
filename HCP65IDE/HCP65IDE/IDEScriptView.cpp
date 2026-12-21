@@ -1950,6 +1950,96 @@ void CIDEScript::ViewChangebarclick(const char* szArgument, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// annotationclick:<line>, from 1: the active editor's annotation of the
+// line clicked through the window (its commit's diff opens).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewAnnotationclick(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	if (!PointAtAnnotation(szArgument))
+	{
+		SayScriptStepProblem(mszRunningStep ? mszRunningStep : szArgument, "the active editor has no annotation on that line");
+		return;
+	}
+	mpcContent->GetWindow()->InputCommand(CIC_ActivateComponent, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// annotationtip:<line>, from 1: the pointer over the line's annotation,
+// then the tool tip it would show printed ("Annotation tip: 1a2b3c4d
+// ..."), or "Annotation tip: none".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewAnnotationtip(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	CChars	szTip;
+
+	szTip.Init();
+	if (PointAtAnnotation(szArgument) && mpcContent->GetDocuments()->GetActiveTab()->GetCodeEditor()->GetToolTip(&szTip))
+	{
+		printf("Annotation tip: %s\n", szTip.Text());
+	}
+	else
+	{
+		printf("Annotation tip: none\n");
+	}
+	szTip.Kill();
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// annotationmenu:<line>, from 1: the right button pressed through the
+// window over the line's annotation, then the gutter's menu printed
+// ("Menu Gutter: Close Annotations").
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewAnnotationmenu(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	if (PointAtAnnotation(szArgument))
+	{
+		mpcContent->GetWindow()->InputCommand(CIC_ContextMenu, true);
+	}
+	PrintOpenMenu("Gutter", mpcContent->GetBookmarks()->GetGutterMenu());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printannotations: the active editor's annotations, a line's each
+// between '|'s ("Annotations: |2026-01-02 Test||"), or "Annotations:
+// none" without the column.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintannotations(const char*, Ptr<CIDEEditorTab>)
+{
+	Ptr<CCodeEditor>	pEditor;
+	size				uiLine;
+	size				uiLines;
+
+	if (!HasActiveTab() || !mpcContent->GetDocuments()->GetActiveTab()->GetCodeEditor()->HasAnnotations())
+	{
+		printf("Annotations: none\n");
+		fflush(stdout);
+		return;
+	}
+	pEditor = mpcContent->GetDocuments()->GetActiveTab()->GetCodeEditor();
+	uiLines = mpcContent->GetDocuments()->GetActiveTab()->GetEditor()->NumLines();
+	printf("Annotations: |");
+	for (uiLine = 0; uiLine < uiLines; uiLine++)
+	{
+		printf("%s|", pEditor->GetLineAnnotation(uiLine));
+	}
+	printf("\n");
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // dragtext:<...>.
 //
 //////////////////////////////////////////////////////////////////////////

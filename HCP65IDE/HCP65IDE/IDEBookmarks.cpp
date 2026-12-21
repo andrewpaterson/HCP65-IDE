@@ -554,6 +554,7 @@ void CIDEBookmarks::CreateGutterMenu(void)
 	AddGutterItem("Add Mnemonic Bookmark...", IGI_Mnemonic, "Bookmarks.ToggleMnemonic", true);
 	mpGutterMenu->GetOpeningEvent()->Add(this, &CIDEBookmarks::GutterMenuOpening);
 	mpGutterMenu->GetItemClickEvent()->Add(this, &CIDEBookmarks::GutterItemClicked);
+	mpGutterMenu->GetItemClickEvent()->Add(&mpcContent->GetAnnotate(), &CIDEAnnotate::GutterItemClicked);
 }
 
 
@@ -561,11 +562,13 @@ void CIDEBookmarks::CreateGutterMenu(void)
 //
 // The gutter's menu opening: its line is the one under the pointer in
 // the gutter that opened it (the caret stays where it is).  Its items
-// are IntelliJ's for that line: Add Bookmark and Add Mnemonic
+// are IntelliJ's for that line: Annotate with Git Blame and a separator
+// (CIDEAnnotate::AddGutterItems), then Add Bookmark and Add Mnemonic
 // Bookmark... for a line without one; Delete Bookmark and Assign
 // Mnemonic... for a plain bookmark; Delete Bookmark, Remove Mnemonic and
 // Change Mnemonic... for one with a mnemonic.  Each shows the keys of
-// the command that does the same at the caret.
+// the command that does the same at the caret.  On the annotations'
+// column it is Close Annotations alone, as IntelliJ's menu there.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBookmarks::GutterMenuOpening(CMenuContainer* pcMenu)
@@ -576,6 +579,7 @@ void CIDEBookmarks::GutterMenuOpening(CMenuContainer* pcMenu)
 	size				uiLine;
 	size				i;
 	int32				iBookmark;
+	ECodeEditorGutterColumn	eColumn;
 
 	//Its opening event called again with no opener (to print it) leaves it as it is.
 	pOpener = pcMenu->GetOpener();
@@ -585,19 +589,31 @@ void CIDEBookmarks::GutterMenuOpening(CMenuContainer* pcMenu)
 	}
 	mszGutterFile.Clear();
 	miGutterLine = -1;
+	eColumn = CEGC_None;
 	for (i = 0; i < mpcContent->GetDocuments()->NumTabs(); i++)
 	{
 		pTab = mpcContent->GetDocuments()->GetTab(i);
-		if (((CComponent*)&pTab->GetCodeEditor()->GetGutter() == &pOpener) && pTab->GetCodeEditor()->FindPointerLine(&uiLine))
+		if ((CComponent*)&pTab->GetCodeEditor()->GetGutter() == &pOpener)
 		{
-			mszGutterFile.Set(pTab->GetFileName());
-			miGutterLine = (int32)uiLine;
+			eColumn = pTab->GetCodeEditor()->FindPointerColumn(&uiLine);
+			if (eColumn != CEGC_None)
+			{
+				mszGutterFile.Set(pTab->GetFileName());
+				miGutterLine = (int32)uiLine;
+			}
 			break;
 		}
 	}
 	msGutterPointer = mpcContent->GetWindow()->GetFocus()->GetPointer();
 
+	//On the annotations' column the menu is Close Annotations alone; elsewhere Annotate with Git Blame is first.
 	mpGutterMenu->RemoveAllItems();
+	if (eColumn == CEGC_Annotation)
+	{
+		mpcContent->GetAnnotate()->AddGutterItems(mpGutterMenu, true);
+		return;
+	}
+	mpcContent->GetAnnotate()->AddGutterItems(mpGutterMenu, false);
 	iBookmark = (miGutterLine >= 0) ? FindBookmark(mszGutterFile.Text(), miGutterLine) : -1;
 	if (iBookmark < 0)
 	{
