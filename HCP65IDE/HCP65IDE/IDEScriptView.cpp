@@ -357,6 +357,49 @@ void CIDEScript::ViewGlyphclick(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// printglyphs (with a file open):
+// The active editor's glyph column, each line that has a glyph with what is drawn there: "Glyphs: 37[circle, arrow]
+// 39[circle outline] 72[diamond]".  Its background (a cell, a circle or a diamond, an outline if it isn't filled), then
+// an arrow or its character if it isn't a space.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintglyphs(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	SCodeEditorGlyph*	psGlyph;
+	size				uiLine;
+	const char*			szSeparator;
+
+	printf("Glyphs:");
+	for (uiLine = 0; uiLine < pTab->GetEditor()->NumLines(); uiLine++)
+	{
+		psGlyph = pTab->GetCodeEditor()->GetLineGlyph(uiLine);
+		if (psGlyph)
+		{
+			printf(" %d[", (int)uiLine + 1);
+			szSeparator = "";
+			if (psGlyph->bBackground)
+			{
+				printf("%s%s", (psGlyph->eShape == TAS_Circle) ? "circle" : ((psGlyph->eShape == TAS_Diamond) ? "diamond" : "cell"), (psGlyph->iThickness > 0) ? " outline" : "");
+				szSeparator = ", ";
+			}
+			if (psGlyph->bArrow)
+			{
+				printf("%sarrow", szSeparator);
+			}
+			else if (psGlyph->cGlyph != ' ')
+			{
+				printf("%s'%c'", szSeparator, psGlyph->cGlyph);
+			}
+			printf("]");
+		}
+	}
+	printf("\n");
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // printline:<...> (with a file open):
 // printline:<line>: that line of the active editor's text, from 1, as "Line 23: [its text]".
 //

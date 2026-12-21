@@ -136,7 +136,13 @@ aren't.  Any breakpoint can be disabled and enabled again without being removed,
   [`CIDEBreakpoints::SetSourceEnabled`]);
 - a data breakpoint's values window menu.
 
-A disabled source breakpoint is drawn hollow and saved as `Enabled="false"`.  The emulator is given a disabled one
+[`CIDEBreakpoints::ShowGutter`] draws a source breakpoint in the editor's glyph column as Visual Studio does: a circle
+on its bound line, a diamond on its own line while it is unbound, filled while it is enabled and an outline while it is
+disabled ([`CCodeEditor::SetLineGlyph`] with a shape).  The line stopped at, or the frame chosen in Call Stack, has an
+arrow over it ([`CIDEDebugging::ShowLineArrow`], [`CCodeEditor::SetLineArrow`]).  The checks read the column with
+the `printglyphs` step (debug-breakpoint-kinds).
+
+A disabled source breakpoint is saved as `Enabled="false"`.  The emulator is given a disabled one
 marked so, but isn't given a disabled data breakpoint at all.
 
 A source breakpoint follows its file's edits, as the places the open files keep do

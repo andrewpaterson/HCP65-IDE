@@ -129,6 +129,13 @@ def DebuggingChecks(P):
 		#(CleanupPlan3 G15: nothing could disable one).
 		[r'^Breakpoint: Debugging\.cpp:37 -> \d+ at.* \(disabled\)$', r'<Breakpoint File="\S*Debugging\.cpp" Line="37" Enabled="false"/>',
 		 r'^Stopped: yes, .*Debugging\.cpp:41$', r'^Breakpoint: Debugging\.cpp:37 -> \d+ at( \$[0-9A-F]{6})+$', r'^Stopped: yes, .*Debugging\.cpp:37$'], [r'\?\?\?']),
+	('debug-breakpoint-kinds' + P['SUFFIX'], MakeDebugging(P, 'line:37,line:39,line:72,edit:caret:39:1,command:Debug.DisableBreakpoint,edit:printglyphs,'
+		'edit:caret:72:1,command:Debug.DisableBreakpoint,edit:printglyphs,start,stopped,settled,edit:printglyphs,stop'),
+		#Breakpoints are drawn as Visual Studio's: a circle where one is bound, a diamond where one can't be (line 72, the
+		#last #endif, has no code after it on either processor), filled while enabled and an outline while disabled; the
+		#line stopped at has the arrow over its circle.
+		[r'^Glyphs: 37\[circle\] 39\[circle outline\] 72\[diamond\]$', r'^Glyphs: 37\[circle\] 39\[circle outline\] 72\[diamond outline\]$',
+		 r'^Glyphs: 37\[circle, arrow\] 39\[circle outline\] 72\[diamond outline\]$'], [r'\?\?\?']),
 	('debug-data-breakpoint-disabled' + P['SUFFIX'], MakeDebugging(P, 'line:53,start,stopped,settled,open:Locals:cCounter,settled,databreak:Locals:cCounter/miCount,'
 		'databreakenabled:Locals:cCounter/miCount,line:53,line:41,continue,stopped,settled,printstopped,frame:4,settled,open:Locals:cCounter,settled,'
 		'databreakenabled:Locals:cCounter/miCount,continue,stopped,settled,printstopped'),

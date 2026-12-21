@@ -76,7 +76,7 @@ built program has a line for, that file is opened with its line marked.
 
 ![The Debug tab stopped at a breakpoint: the disassembly with => at $01:018D, and the W65C816's registers beside it](images/debug-tab.png)
 
-![Debugging.cpp stopped at the breakpoint on line 37: its red cell with the yellow arrow on it](images/debug-stopped.png)
+![Debugging.cpp stopped at the breakpoint on line 37: its red circle with the yellow arrow on it](images/debug-stopped.png)
 
 ## The debugger's windows
 
@@ -165,7 +165,8 @@ the name and the tip.
 ## Breakpoints
 
 F9 in a source file, or a click in the gutter's first column, toggles a breakpoint on that line.  It is
-drawn as a red cell; a red `o` means it isn't **bound** yet.  A build writes debug info beside each
+drawn as Visual Studio draws one: a red circle on the line it is **bound** to, or a red diamond on its own
+line while it isn't bound and so can't be hit.  A build writes debug info beside each
 program (`<program>.debug`), whose line table binds a line's breakpoint to the addresses its code is at:
 
 - in the configuration's own program, in its [breakpoint space](#breakpoint-spaces);
@@ -182,8 +183,8 @@ kept when debugging stops and saved in `<workspace>.hcp65user`, yours alone.
 
 A breakpoint can be turned off without taking it away, as IntelliJ IDEA's can: Alt+click it in the
 gutter, or press Alt+Enter on its line (or at its instruction in the disassembly) and choose **Disable
-Breakpoint**; **Enable Breakpoint** turns it on again.  A disabled breakpoint is drawn hollow, doesn't
-stop the program, and is saved disabled.  A data breakpoint is turned off and on from its row's menu in
+Breakpoint**; **Enable Breakpoint** turns it on again.  A disabled breakpoint is drawn as an outline,
+a hollow circle or diamond, doesn't stop the program, and is saved disabled.  A data breakpoint is turned off and on from its row's menu in
 Locals, Autos or Watch: **Disable Data Breakpoint** and **Enable Data Breakpoint**.
 
 ### Data breakpoints

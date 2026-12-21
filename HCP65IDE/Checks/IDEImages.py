@@ -201,7 +201,7 @@ IMAGES = [
 		#Edit Configurations: the run configurations, the selected one's build configuration, card and where it is kept.
 		'OPEN': 'Debugging.cpp', 'DEBUG': 'command:Run.EditConfigurations'}},
 	Debugging({'image': 'ide/images/debug-stopped.png', 'part': 'lines:31-42'}, '', {
-		#Stopped at the breakpoint on line 37: its red cell under the yellow arrow.
+		#Stopped at the breakpoint on line 37: its red circle under the yellow arrow.
 		}),
 	Debugging({'image': 'ide/images/debug-tab.png', 'part': 'Debug'}, 'command:View.Debug', {
 		#The Debug tab stopped there: the disassembly round the program address, and the registers.

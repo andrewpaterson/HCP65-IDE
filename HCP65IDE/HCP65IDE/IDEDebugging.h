@@ -43,6 +43,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 class CIDEContent;
 #define IDE_DEBUG_DIALOG_WIDTH		360
 #define IDE_BREAKPOINT_COLOUR		Set32BitColour((uint8)0xE5, (uint8)0x51, (uint8)0x4F)	//Visual Studio's breakpoint red.
+#define IDE_BREAKPOINT_OUTLINE		1		//A disabled breakpoint's circle or diamond outline, in pixels.
 #define IDE_DELAY_MARGIN			500		//Milliseconds waitdelay: waits past one of the IDE's own delays.
 
 class CIDEDebugging;

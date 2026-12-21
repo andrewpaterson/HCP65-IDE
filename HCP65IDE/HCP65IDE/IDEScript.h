@@ -491,6 +491,7 @@ protected:
 	void	ViewFindbar(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintline(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewGlyphclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintglyphs(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewSelectto(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintmarks(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintproblemmarks(const char* szArgument, Ptr<CIDEEditorTab> pTab);

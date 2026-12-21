@@ -1233,6 +1233,7 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 		{ "findbar:", true, true, &CIDEScript::ViewFindbar },
 		{ "printline:", true, true, &CIDEScript::ViewPrintline },
 		{ "glyphclick:", true, true, &CIDEScript::ViewGlyphclick },
+		{ "printglyphs", false, true, &CIDEScript::ViewPrintglyphs },
 		{ "selectto:", true, true, &CIDEScript::ViewSelectto },
 		{ "printmarks", false, true, &CIDEScript::ViewPrintmarks },
 		{ "printproblemmarks", false, true, &CIDEScript::ViewPrintproblemmarks },

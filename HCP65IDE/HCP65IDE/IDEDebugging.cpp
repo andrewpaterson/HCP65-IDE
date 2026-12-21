@@ -2720,20 +2720,13 @@ void CIDEDebugging::ShowArrows(Ptr<CIDEEditorTab> pTab)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An arrow in line uiLine's (1 based) glyph cell, on its breakpoint's red
-// if it has one.
+// An arrow in sColour, outlined in black, in line uiLine's (1 based)
+// glyph cell, over its breakpoint's circle or diamond if it has one.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::ShowLineArrow(Ptr<CCodeEditor> pEditor, uint32 uiLine, ARGB32 sColour)
 {
-	if (pEditor->GetLineGlyph(uiLine - 1) && pEditor->GetLineGlyph(uiLine - 1)->bBackground)
-	{
-		pEditor->SetLineGlyph(uiLine - 1, '>', sColour, IDE_BREAKPOINT_COLOUR);
-	}
-	else
-	{
-		pEditor->SetLineGlyph(uiLine - 1, '>', sColour);
-	}
+	pEditor->SetLineArrow(uiLine - 1, sColour);
 }
 
 

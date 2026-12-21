@@ -498,9 +498,11 @@ void CIDEBreakpoints::AddCommands(Ptr<CCommandSet> pCommands)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pTab's file's source breakpoints in its glyph column, on the lines they
-// are bound to: a red cell, or a red 'o' while unbound (no built program
-// has the line's code yet) or disabled.
+// pTab's file's source breakpoints in its glyph column, as Visual
+// Studio's: a red circle on the line a breakpoint is bound to, or a red
+// diamond on its own line while it is unbound (no built program has the
+// line's code yet, so it can't be hit); filled if it is enabled, an
+// outline if it is disabled.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBreakpoints::ShowGutter(Ptr<CIDEEditorTab> pTab)
@@ -508,6 +510,8 @@ void CIDEBreakpoints::ShowGutter(Ptr<CIDEEditorTab> pTab)
 	Ptr<CCodeEditor>		pEditor;
 	SIDESourceBreakpoint*	psBreakpoint;
 	size					i;
+	ETextAreaShape			eShape;
+	int32					iThickness;
 
 	pEditor = pTab->GetCodeEditor();
 	pEditor->ClearLineGlyphs();
@@ -518,14 +522,9 @@ void CIDEBreakpoints::ShowGutter(Ptr<CIDEEditorTab> pTab)
 		{
 			continue;
 		}
-		if ((psBreakpoint->uiBoundLine != 0) && psBreakpoint->bEnabled)
-		{
-			pEditor->SetLineGlyph(psBreakpoint->uiBoundLine - 1, ' ', IDE_BREAKPOINT_COLOUR, IDE_BREAKPOINT_COLOUR);
-		}
-		else
-		{
-			pEditor->SetLineGlyph(psBreakpoint->uiLine - 1, 'o', IDE_BREAKPOINT_COLOUR);
-		}
+		eShape = (psBreakpoint->uiBoundLine != 0) ? TAS_Circle : TAS_Diamond;
+		iThickness = psBreakpoint->bEnabled ? 0 : IDE_BREAKPOINT_OUTLINE;
+		pEditor->SetLineGlyph(((psBreakpoint->uiBoundLine != 0) ? psBreakpoint->uiBoundLine : psBreakpoint->uiLine) - 1, ' ', IDE_BREAKPOINT_COLOUR, IDE_BREAKPOINT_COLOUR, eShape, iThickness);
 	}
 
 	mpcContent->GetDebugging()->ShowArrows(pTab);
