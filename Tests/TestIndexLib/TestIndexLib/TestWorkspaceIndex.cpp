@@ -14,6 +14,7 @@
 
 #define TEST_WORKSPACE_INDEX_SAMPLE		"Input" _FS_ "Sample" _FS_ "Sample.sln"
 #define TEST_WORKSPACE_INDEX_TARGET		"Input" _FS_ "Target" _FS_ "Target.sln"
+#define TEST_WORKSPACE_INDEX_TARGET_SFT	"Input" _FS_ "Target" _FS_ "TargetSFT.sln"
 #define TEST_WORKSPACE_INDEX_LIBC65		"Input" _FS_ "Target" _FS_ "Libc65"
 #define TEST_WORKSPACE_INDEX_RUNTIME		"Input" _FS_ "Runtime" _FS_ "Runtime.sln"
 #define TEST_WORKSPACE_INDEX_NO_RUNTIME	"Input" _FS_ "Runtime" _FS_ "NoRuntime.sln"
@@ -297,7 +298,8 @@ static void TestWorkspaceIndexTargetIndex(CWorkspaceIndex* pcIndex, const char* 
 //////////////////////////////////////////////////////////////////////////
 //
 // A solution read with an HCP65 build configuration is indexed as
-// hcp65build compiles it: the target's defines and none of MSVC's, and
+// hcp65build compiles it: the target's defines, its platform's machine's
+// (__HCP65__, or __SFT65__ for SFT65C816) and none of MSVC's, and
 // Libc65's headers for the system's.  Read with a GCC one it has GCC's
 // defines for Linux, those of the project's GCC-x64 configuration and
 // Linux's headers, here a made root's, on Windows as on Linux.  Read with
@@ -325,6 +327,8 @@ void TestWorkspaceIndexTarget(void)
 
 	TestWorkspaceIndexTargetIndex(&cIndex, "Debug|Win32");
 	AssertNotNull(pcIndex->FindSymbol("OnHost()"));
+	AssertNull(pcIndex->FindSymbol("OnHCP65()"));
+	AssertNull(pcIndex->FindSymbol("OnSFT65()"));
 	AssertNull(pcIndex->FindSymbol("OnW65C816()"));
 	AssertNull(pcIndex->FindSymbol("On65C64()"));
 	AssertNull(pcIndex->FindSymbol("SOnly65"));
@@ -349,6 +353,8 @@ void TestWorkspaceIndexTarget(void)
 	AssertNotNull(pcIndex->FindSymbol("SOnly65"));
 	AssertNull(pcIndex->FindSymbol("OnLinux()"));
 	AssertNull(pcIndex->FindSymbol("WithLinuxDefine()"));
+	AssertNotNull(pcIndex->FindSymbol("OnHCP65()"));
+	AssertNull(pcIndex->FindSymbol("OnSFT65()"));
 
 	TestWorkspaceIndexTargetIndex(&cIndex, "Debug|HCP65C64");
 	AssertNull(pcIndex->FindSymbol("OnHost()"));
@@ -356,7 +362,24 @@ void TestWorkspaceIndexTarget(void)
 	AssertNull(pcIndex->FindSymbol("WithAssembly()"));
 	AssertNotNull(pcIndex->FindSymbol("On65C64()"));
 	AssertNotNull(pcIndex->FindSymbol("SOnly65"));
+	AssertNotNull(pcIndex->FindSymbol("OnHCP65()"));
+	AssertNull(pcIndex->FindSymbol("OnSFT65()"));
 
+	cIndex.Kill();
+	cWorkspace.Kill();
+
+	//The same project for the SFT board: the W65C816's defines, and the board's machine's in place of the HCP65's.
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_WORKSPACE_INDEX_TARGET_SFT));
+	cIndex.Init(&cWorkspace);
+	cIndex.SetLibc65Directory(TEST_WORKSPACE_INDEX_LIBC65);
+	pcIndex = cIndex.GetIndex();
+	TestWorkspaceIndexTargetIndex(&cIndex, "Debug|SFT65C816");
+	AssertNull(pcIndex->FindSymbol("OnHost()"));
+	AssertNotNull(pcIndex->FindSymbol("OnW65C816()"));
+	AssertNotNull(pcIndex->FindSymbol("SOnly65"));
+	AssertNotNull(pcIndex->FindSymbol("OnSFT65()"));
+	AssertNull(pcIndex->FindSymbol("OnHCP65()"));
 	cIndex.Kill();
 	cWorkspace.Kill();
 

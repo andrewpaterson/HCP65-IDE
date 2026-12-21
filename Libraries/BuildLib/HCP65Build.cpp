@@ -163,6 +163,7 @@ bool CHCP65Build::Start(CArrayChars* paszLines)
 	mcBuilder.SetTarget(mpcConfiguration->GetTarget());
 	mpcConfiguration->SetCompileOptions(mcBuilder.GetOptions());
 	mcBuilder.SetCoprocessor(mpcConfiguration->HasCoprocessor());
+	mcBuilder.SetMachineDefine(mpcConfiguration->GetMachineDefine());
 	SetUnoptimised();
 	mcBuilder.SetJobs(&mcJobs);
 	mcBuilder.SetHeaderCache(true);

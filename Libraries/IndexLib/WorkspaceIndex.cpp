@@ -2021,7 +2021,9 @@ CBuildConfiguration* CWorkspaceIndex::FindProjectBuildConfiguration(size uiProje
 // What the compiler that builds the project defines itself: the target's
 // own for an HCP65 configuration, from the code the build uses
 // (CCPPTarget::AddDefines, with the configuration's compile options), so
-// the two can't differ; GCC's for a GCC configuration; MSVC's for any
+// the two can't differ, and its platform's machine's (__SFT65__,
+// CBuildConfiguration::GetMachineDefine, which hcp65build gives every
+// unit too); GCC's for a GCC configuration; MSVC's for any
 // other.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2044,6 +2046,10 @@ void CWorkspaceIndex::AddTargetDefines(size uiProject, CVcxConfiguration* pcConf
 	cOptions = *GetDefaultCPPCompileOptions();
 	pcBuild->SetCompileOptions(&cOptions);
 	pcBuild->GetTarget()->AddDefines(pcConfig, &cOptions);
+	if (pcBuild->GetMachineDefine() != NULL)
+	{
+		pcConfig->AddDefine(pcBuild->GetMachineDefine());
+	}
 }
 
 

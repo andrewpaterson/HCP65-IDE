@@ -39,3 +39,13 @@ int On65C64(void) { return 3; }
 int WithAssembly(void) { return 4; }
 #endif
 
+
+//The machine the platform's programs run on: hcp65build defines one of them for every unit.
+#ifdef __HCP65__
+int OnHCP65(void) { return 7; }
+#endif
+
+
+#ifdef __SFT65__
+int OnSFT65(void) { return 8; }
+#endif

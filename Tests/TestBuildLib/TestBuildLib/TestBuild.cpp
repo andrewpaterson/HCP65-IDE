@@ -139,6 +139,97 @@ void TestBuildHCP65(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Writes Output\MachineDefine\Machine.vcxproj, a library of one unit that
+// compiles only if szDefine is defined, and no other machine's is.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBuildWriteMachineProject(const char* szDefine, const char* szOther)
+{
+	CFileUtil	cFileUtil;
+	CTextFile	cFile;
+	CChars		szText;
+
+	cFileUtil.TouchDir("Output" _FS_ "MachineDefine");
+	cFile.Init("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+		"<Project DefaultTargets=\"Build\" ToolsVersion=\"16.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\n"
+		"  <ItemGroup Label=\"ProjectConfigurations\">\n"
+		"    <ProjectConfiguration Include=\"Debug|Win32\">\n"
+		"      <Configuration>Debug</Configuration>\n"
+		"      <Platform>Win32</Platform>\n"
+		"    </ProjectConfiguration>\n"
+		"  </ItemGroup>\n"
+		"  <PropertyGroup Condition=\"'$(Configuration)|$(Platform)'=='Debug|Win32'\" Label=\"Configuration\">\n"
+		"    <ConfigurationType>StaticLibrary</ConfigurationType>\n"
+		"  </PropertyGroup>\n"
+		"  <ItemGroup>\n"
+		"    <ClCompile Include=\"Machine.cpp\" />\n"
+		"  </ItemGroup>\n"
+		"</Project>\n");
+	AssertTrue(cFile.Write("Output" _FS_ "MachineDefine" _FS_ "Machine.vcxproj"));
+	cFile.Kill();
+	szText.Init("#ifndef ");
+	szText.Append(szDefine);
+	szText.Append("\n#error \"Not built for its machine.\"\n#endif\n#ifdef ");
+	szText.Append(szOther);
+	szText.Append("\n#error \"Built for two machines.\"\n#endif\n\nint Machine(void) { return 1; }\n");
+	cFile.Init(szText.Text());
+	AssertTrue(cFile.Write("Output" _FS_ "MachineDefine" _FS_ "Machine.cpp"));
+	cFile.Kill();
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A W65C816 configuration compiles its units with its platform's machine
+// define: Debug|SFT65C816 with __SFT65__ and not __HCP65__,
+// Debug|HCP65C816 the other way about, and a unit asking for the other
+// machine's fails.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildHCP65MachineDefine(void)
+{
+	CVcxSolution		cSolution;
+	CBuildConfiguration	cSFT;
+	CBuildConfiguration	cHCP65;
+	CSolutionBuild		cBuild;
+	CArrayChars			aszLines;
+	CFileUtil			cFileUtil;
+
+	cSFT.Init("Debug|SFT65C816", BT_W65C816, "Debug|Win32");
+	cHCP65.Init("Debug|HCP65C816", BT_W65C816, "Debug|Win32");
+	cBuild.Init();
+	aszLines.Init();
+
+	TestBuildWriteMachineProject("__SFT65__", "__HCP65__");
+	cSolution.Init();
+	AssertTrue(cSolution.ReadProject("Output" _FS_ "MachineDefine" _FS_ "Machine.vcxproj"));
+	AssertInt(BS_Succeeded, TestBuildProject(&cBuild, &cSolution, &cSFT, "MachineDefine" _FS_ "SFT", &aszLines));
+	aszLines.ReInit();
+	AssertInt(BS_Failed, TestBuildProject(&cBuild, &cSolution, &cHCP65, "MachineDefine" _FS_ "HCP65", &aszLines));
+	AssertTrue(TestBuildHasLine(&aszLines, "Not built for its machine."));
+	cSolution.Kill();
+
+	TestBuildWriteMachineProject("__HCP65__", "__SFT65__");
+	cSolution.Init();
+	AssertTrue(cSolution.ReadProject("Output" _FS_ "MachineDefine" _FS_ "Machine.vcxproj"));
+	aszLines.ReInit();
+	AssertInt(BS_Succeeded, TestBuildProject(&cBuild, &cSolution, &cHCP65, "MachineDefine" _FS_ "HCP65", &aszLines));
+	aszLines.ReInit();
+	AssertInt(BS_Failed, TestBuildProject(&cBuild, &cSolution, &cSFT, "MachineDefine" _FS_ "SFT", &aszLines));
+	AssertTrue(TestBuildHasLine(&aszLines, "Not built for its machine."));
+	cSolution.Kill();
+
+	aszLines.Kill();
+	cBuild.Kill();
+	cHCP65.Kill();
+	cSFT.Kill();
+	cFileUtil.RemoveDir("Output" _FS_ "MachineDefine");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Libc65 from the solution's rows, which build it in the solution's HCP65
 // configurations alone (the user's ruling).  Runtime.sln lists
 // Release|HCP65C816 and builds Libc65 in it: the build is handed no
@@ -1261,6 +1352,7 @@ void TestBuild(void)
 	BeginTests();
 
 	TestBuildHCP65();
+	TestBuildHCP65MachineDefine();
 	TestBuildHCP65Runtime();
 	TestBuildHCP65Profile();
 	TestBuildHCP65Cancel();
