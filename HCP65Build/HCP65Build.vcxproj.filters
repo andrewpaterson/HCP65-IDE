@@ -1,7 +1,9 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <ClCompile Include="HCP65Build.cpp" />
+    <ClCompile Include="HCP65Build.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Docs">
@@ -9,6 +11,9 @@
     </Filter>
     <Filter Include="Docs\compiler">
       <UniqueIdentifier>{9878b4cd-2d6f-4c29-a1b4-ba31a0c5d91d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source">
+      <UniqueIdentifier>{7aa2931b-8455-46ab-8f11-c06035923e34}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
