@@ -556,7 +556,9 @@ Two kinds of mermaid fence are read too:
 
 A link to a class page, which the website makes as it builds (`libraries/<library>/classes/<Class>.md`), finds the
 description beside the class's header that the page is made from ([`CDocsSite::FindClassPage`]: a `## [`Class`]`
-section of a `Name.md` beside a `Name.h` in the library's folder).
+section of a `Name.md` beside a `Name.h` in the library's folder).  A link to a library's Classes page
+(`libraries/<library>/classes/index.md`), which the website makes for a library with any class page, finds the
+library's first description, by path; a library without one has no Classes page, so the link names nothing.
 
 The website's diagrams are drawn from the same parse.  [`CPageDiagrams`] (`hcp65index -diagrams`) makes each mermaid
 flowchart and class diagram a SupportLib [`CDiagram`], and lays it out to the site's column.  It writes it as an SVG

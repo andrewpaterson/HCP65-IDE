@@ -99,7 +99,8 @@ void TestDocsSiteMap(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A class page the website makes as it builds is the description beside
-// the class's header, in a library's folder.
+// the class's header, in a library's folder; its Classes page is the
+// library's first description.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDocsSiteClassPages(void)
@@ -124,6 +125,13 @@ void TestDocsSiteClassPages(void)
 	AssertFalse(cSite.ResolveLink(TEST_DOCS_SITE_GRIDS, "classes/CMissing.md", &szResult));
 	AssertFalse(cSite.ResolveLink(TEST_DOCS_SITE_GRIDS, "../shapes/classes/CGrid.md", &szResult));
 	AssertFalse(cSite.ResolveLink(TEST_DOCS_SITE_GRIDS, "classes/sub/CGrid.md", &szResult));
+
+	//The library's Classes page is its first description; a library without one (shapes) has none.
+	AssertTrue(cSite.ResolveLink(TEST_DOCS_SITE_GRIDS, "classes/index.md", &szResult));
+	AssertString(szExpected.Text(), szResult.Text());
+	AssertFalse(cSite.ResolveLink(TEST_DOCS_SITE_GRIDS, "../shapes/classes/index.md", &szResult));
+	AssertString("", szResult.Text());
+	AssertFalse(cSite.ResolveLink(TEST_DOCS_SITE_GRIDS, "classes/sub/index.md", &szResult));
 	cSite.Kill();
 
 	szExpected.Kill();

@@ -279,7 +279,10 @@ bool CDocsSite::GetFile(const char* szSitePath, CChars* pszDest)
 // (libraries/<library>/classes/<Class>.md) is made from: Name.md beside
 // Name.h in the folder of a library whose Docs folder the map lists (one
 // in a Libraries folder), the folder named <library> but for case, with a
-// "## [`<Class>`]" section.  False (and pszDest empty) if none is.
+// "## [`<Class>`]" section.  The library's Classes page
+// (libraries/<library>/classes/index.md), which the website makes for a
+// library with any class page, is its first description (by path), with
+// any "## [`" section.  False (and pszDest empty) if none is.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDocsSite::FindClassPage(const char* szSitePath, CChars* pszDest)
@@ -295,6 +298,7 @@ bool CDocsSite::FindClassPage(const char* szSitePath, CChars* pszDest)
 	size		i;
 	size		j;
 	bool		bFound;
+	bool		bIndex;
 
 	pszDest->Clear();
 	if (!StringStartsWith(szSitePath, "libraries/"))
@@ -315,8 +319,12 @@ bool CDocsSite::FindClassPage(const char* szSitePath, CChars* pszDest)
 	szLibrary.Init(&szSitePath[10], 0, szAfter - &szSitePath[10]);
 	szClass.Init(&szAfter[9], 0, szEnd - &szAfter[9]);
 	szHeading.Init("## [`");
-	szHeading.Append(szClass);
-	szHeading.Append("`]");
+	bIndex = szClass.Equals("index");
+	if (!bIndex)
+	{
+		szHeading.Append(szClass);
+		szHeading.Append("`]");
+	}
 	bFound = false;
 	for (i = 0; (i < masSources.NumElements()) && !bFound; i++)
 	{
@@ -328,7 +336,7 @@ bool CDocsSite::FindClassPage(const char* szSitePath, CChars* pszDest)
 			aszFiles.QuickSort();
 			for (j = 0; (j < aszFiles.NumElements()) && !bFound; j++)
 			{
-				bFound = IsClassDescription(aszFiles.GetText(j), masSources.Get(i)->szFolder.Text(), szLibrary.Text(), szHeading.Text());
+				bFound = IsClassDescription(aszFiles.GetText(j), masSources.Get(i)->szFolder.Text(), szLibrary.Text(), szHeading.Text(), bIndex);
 				if (bFound)
 				{
 					pszDest->Set(aszFiles.GetText(j));
@@ -375,10 +383,10 @@ bool CDocsSite::IsLibraryDocs(const char* szFolder, CChars* pszLibrary)
 //
 // Whether szFile, a .md in a library's folder, is a description (outside
 // szDocs, beside its header) in a folder named szLibrary but for case,
-// with the line szHeading.
+// with the line szHeading, or with bStart a line starting with it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CDocsSite::IsClassDescription(const char* szFile, const char* szDocs, const char* szLibrary, const char* szHeading)
+bool CDocsSite::IsClassDescription(const char* szFile, const char* szDocs, const char* szLibrary, const char* szHeading, bool bStart)
 {
 	CFileUtil	cFileUtil;
 	CChars		szName;
@@ -418,7 +426,7 @@ bool CDocsSite::IsClassDescription(const char* szFile, const char* szDocs, const
 			{
 				szLine++;
 			}
-			bFound = (strncmp(szLine, szHeading, uiHeading) == 0) && ((szLine[uiHeading] == '\0') || (szLine[uiHeading] == '\n') || (szLine[uiHeading] == '\r'));
+			bFound = (strncmp(szLine, szHeading, uiHeading) == 0) && (bStart || (szLine[uiHeading] == '\0') || (szLine[uiHeading] == '\n') || (szLine[uiHeading] == '\r'));
 		}
 	}
 	cFile.Kill();
