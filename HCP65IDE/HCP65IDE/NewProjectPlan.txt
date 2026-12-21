@@ -74,11 +74,11 @@ HCP65's programs and the template:
     Squares/Squares.sln         rows Squares (its GUID) and Libc65 (..\..\..\Libraries\Libc65, GUID CA1B1434-...);
                                 SolutionGuid
     Squares/Squares.vcxproj     ProjectGuid, RootNamespace Squares, include folders ..\..\..\Libraries and
-                                ..\..\..\..\CommonLibraries\Libraries, CoprocLib's units by ..\..\..\ paths,
+                                ..\..\..\..\CommonLibraries\Libraries, HCP65/Coprocessor's units by ..\..\..\ paths,
                                 <Coprocessor>squares.cop</Coprocessor>, ..\SquaresJob.h
     Squares/Squares.cpp         SSquaresJob CoprocJob, SQUARES_ macros
     Host/Host.sln               rows Host and Libc65; SolutionGuid
-    Host/Host.vcxproj           UserLib's units by ..\..\..\ paths, host.exe, ProjectReference ..\Squares\Squares.vcxproj
+    Host/Host.vcxproj           HCP65/User's units by ..\..\..\ paths, host.exe, ProjectReference ..\Squares\Squares.vcxproj
                                 with Squares's GUID
     Host/Host.cpp               "\\squares.cop", SSquaresJob, SQUARES_ macros
   No card or run configuration.  TestHCP65Lib (TestHCP65KernalCoprocessorTemplate) builds it in place, reading only

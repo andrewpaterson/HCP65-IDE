@@ -133,7 +133,7 @@ Most share, the rest add to it:
     sets the IncludePath its projects have, and a project keeps only its extras.
   - The HCP65 Makefile projects share only NMakeIncludeSearchPath (and its copy in ClCompile's
     AdditionalIncludeDirectories): 5 values, the same roots at different depths.  Programs:
-    UserLib;CommonLibraries\Libraries;HCP65\Libraries; drivers: Kernal;CommonLibraries\Libraries;HCP65\Libraries.
+    HCP65/User;CommonLibraries\Libraries;HCP65\Libraries; drivers: Kernal;CommonLibraries\Libraries;HCP65\Libraries.
     Into HCP65.props as two properties.  Their compile options are the .hcp65build file's (C4).
 
 Settings that differ for no reason seen (drift).  A sheet makes them one; each is mine (question 8):

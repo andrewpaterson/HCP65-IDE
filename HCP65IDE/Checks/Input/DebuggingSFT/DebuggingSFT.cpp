@@ -1,6 +1,6 @@
 //The IDE's SFT checks' program: built for the SFT board (SFT65C816) and debugged in the emulator that platform starts,
 //with no run configuration naming one (SFT65/TargetPlan.txt step 3).
-#include "SFTBoardLib/SFTBoard.h"
+#include "SFTBoard/SFTBoard.h"
 
 
 int Square(int iValue)

@@ -25,7 +25,7 @@ with.  Its name is its configuration and platform either side of a `|`, as Visua
 
 Each toolchain has a platform of its own: `HCP65C816` and `HCP65C64` for the HCP65 compiler, and `GCC-x64` for
 GCC.  The HCP65 compiler's W65C816 toolchain has a second, `SFT65C816`, for a program on the SFT board, a
-single-board W65C816 computer (SFT65's `SFTBoardLib/SFTBoard.props` is its ROM's layout).  A platform says the
+single-board W65C816 computer (SFT65's `SFTBoard/SFTBoard.props` is its ROM's layout).  A platform says the
 machine as well as the processor: each unit an HCP65 or SFT board configuration builds is compiled with the machine's
 define, `__HCP65__=1` for `HCP65C816` and `HCP65C64`, `__SFT65__=1` for `SFT65C816`, and is indexed with it.  An
 MSVC configuration has the solution's platform.  A solution's platforms are names of its own.  The

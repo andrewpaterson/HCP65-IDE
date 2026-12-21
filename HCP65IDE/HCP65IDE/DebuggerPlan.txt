@@ -96,7 +96,7 @@ What is built (2026-11-23 and 24), where it differs from the steps below
       frame has a space (EAsm65StackSpace: kernel or user mode's memory, CAsm65StackMemory::Read), and a program's
       records are added for one (AddRecords).  Start.asm's KernalCop and KernalIrqFromUser push the process's S and D
       on the kernal's stack before their jsl ("[Kernal call]", "[Interrupt]"), KernalIrq from kernel mode is walked
-      from its pushes, and KernalInterrupts.asm's dispatch, UserLib's UserCalls.asm and Libc65's heap call are
+      from its pushes, and KernalInterrupts.asm's dispatch, HCP65/User's UserCalls.asm and Libc65's heap call are
       described too, so a walk from a handler or a kernal call goes on into the process.  Stopped in the few
       instructions where a stub has moved S to the kernal's stack but not yet pushed the process's, the walk ends at
       the stub.  CAsmW65C816FrameCheck counts cop and brk as calls.  Tests: TestAsm65StackWalkerInterrupts (a cop

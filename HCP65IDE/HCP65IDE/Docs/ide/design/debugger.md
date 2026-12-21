@@ -229,7 +229,7 @@ only what the rules can't: how to follow its instructions, how its calls push th
 The W65C816's frame kinds were rewritten as rules (records version 4) with every walk unchanged frame for frame.
 
 The kernal's hand written entry code describes itself in the same directives ([`Kernal/Start.asm`]'s COP and IRQ
-stubs, [`Kernal/KernalInterrupts.asm`]'s dispatch, [`UserLib/UserCalls.asm`]): a kernel's interrupt from user mode
+stubs, [`Kernal/KernalInterrupts.asm`]'s dispatch, [`User/UserCalls.asm`]): a kernel's interrupt from user mode
 has the process's S and D saved on the kernal's stack, which the stub pushes before it calls into C++.  Stopped in
 the few instructions where a stub has moved S but not yet pushed them, the walk ends at the stub.
 
@@ -387,7 +387,7 @@ flat 2MB with its console and host file device, what the 65C64's compiler tests 
 timers.  Console input is a register the program writes to take the next byte ([`CAsm65Memory::SetConsoleInput`]),
 so a debugger reading memory changes nothing; the IDE starts it with no input, so [`stdin`] reads end of file.  A
 65C64 program lists Libc65's [`Libc65/Start65C64.asm`] as a source, as a W65C816 program lists
-[`UserLib/UserStart.asm`]; it is the compiler's own startup, and a test keeps the two the same.  BuildLib adds
+[`User/UserStart.asm`]; it is the compiler's own startup, and a test keeps the two the same.  BuildLib adds
 nothing.
 
 Each platform has a default emulator ([`CIDEDebugging::SetDefaultEmulator`]), looked up by the configuration's

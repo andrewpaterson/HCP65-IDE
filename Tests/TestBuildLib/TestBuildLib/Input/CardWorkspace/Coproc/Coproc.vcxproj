@@ -21,8 +21,8 @@
     </HCP65Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\..\..\..\..\..\HCP65\Libraries\CoprocLib\CoprocVectors.asm" />
-    <ClCompile Include="..\..\..\..\..\..\..\HCP65\Libraries\CoprocLib\CoprocStart.asm" />
+    <ClCompile Include="..\..\..\..\..\..\..\HCP65\Coprocessor\CoprocVectors.asm" />
+    <ClCompile Include="..\..\..\..\..\..\..\HCP65\Coprocessor\CoprocStart.asm" />
     <ClCompile Include="Coproc.cpp" />
   </ItemGroup>
 </Project>

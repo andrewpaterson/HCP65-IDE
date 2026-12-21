@@ -19,7 +19,7 @@ the HCP65 emulator (the W65C816 machine, not the simulators), print what they pr
 with TestLib's totals; under Debug a breakpoint in a test stops there.
 
 Paths: CL = CommonLibraries, BL = HCP65-IDE/Libraries/BuildLib, IDE = HCP65-IDE/HCP65IDE/HCP65IDE, K = HCP65/Kernal,
-UL = HCP65/Libraries/UserLib, L65 = HCP65/Libraries/Libc65, EMU = HCP65/HCP65-Emulator, THL =
+UL = HCP65/User, L65 = HCP65/Libraries/Libc65, EMU = HCP65/HCP65-Emulator, THL =
 HCP65/HCP65-Emulator/TestHCP65Lib/TestHCP65Lib.
 
 
@@ -42,7 +42,7 @@ What there is now
 - The IDE builds a solution for the W65C816 from its HCP65C816 rows (CHCP65Build, BL/HCP65Build.cpp, on CL's
   CCPP65Builder): the startup project is the program, the other built projects its libraries, Libc65 must be one of
   them; what it links is the startup project's HCP65Link group (Executable, Entry, Limit, UserHeapSize,
-  MathTables).  A kernal program lists HCP65/Libraries/UserLib's UserStart.asm and UserCalls.asm as its own sources
+  MathTables).  A kernal program lists HCP65/User's UserStart.asm and UserCalls.asm as its own sources
   (HCP65ModPlay.vcxproj).  CL/solution_rows.py --platform HCP65C816 adds rows by copying each project's Win32 row.
 - Debugging: the run configuration's card (.hcp65card) and loads (Boot.rom); the IDE writes the built program onto
   a copy of the card image (ChooseDebugLoads, IDE/IDEDebugging.cpp) and starts the emulator with the debug channel.
@@ -63,7 +63,7 @@ What there is now
 What stands in the way
 ----------------------
 
-G1 TestBaseLib.sln has no HCP65C816 rows, nor Libc65 or UserLib in it.  solution_rows.py --add puts a project's
+G1 TestBaseLib.sln has no HCP65C816 rows, nor Libc65 or HCP65/User in it.  solution_rows.py --add puts a project's
    Project line in but no rows (it copies Win32 rows, and an added project has none).
 G2 The whole program doesn't fit: 2MB at most for code and data under the kernal, against 3.4MB on the 65C64 (the
    W65C816's code is bigger).  It must be a program per test (or a few tests a program), which the IDE's build
@@ -232,7 +232,7 @@ A4 (S) Tests.  TestHCP65Lib, a new kernal test, Large (THL/TestHCP65Kernal.cpp b
    program: the loader reads a bank at a time (KernalReadToUser), 5MB is 80 of them.  BootTest's heap block check
    (:176) compares with what the loader worked out, not the constant.  Exceptions and the rest pass unchanged.
    Built 2026-12-03, HCP65 cf7a47e: large.exe loads in about 178.8M cycles (7.15 s at 25MHz).  Its project lists
-   UserLib's UserFiles.cpp, where KernalMapBanks is: without it the linker's stub stopped the processor.
+   HCP65/User's UserFiles.cpp, where KernalMapBanks is: without it the linker's stub stopped the processor.
 
 A5 (S) Pages and machines.  memory.md's table and rules, design/kernal.md (why the heap starts after the program, why
    the tables went to the top, the load time), w65c816.md's tables address, kernel-calls.md where it gives an address;
@@ -241,13 +241,13 @@ A5 (S) Pages and machines.  memory.md's table and rules, design/kernal.md (why t
    Built 2026-12-03, HCP65 49351e0 and this repository's building.md.
 
 Order: A1 then A2 then A3 (each runs on its own; A3 is the one that lets a big program in), A4 with A3, A5 last.  All
-of it is the kernal's, UserLib's and Libc65's; the IDE, the compiler and the emulator don't change.  After them, T2's
+of it is the kernal's, HCP65/User's and Libc65's; the IDE, the compiler and the emulator don't change.  After them, T2's
 split (a program per test) is a choice rather than a need: question 5.
 
 T1 (S) The solution.  solution_rows.py gives an added project rows of its own (--add X.vcxproj --rows Win32, its
    Debug|Win32 and Release|Win32 for each platform); TestBaseLib.sln gets Libc65 and HCP65C816 rows (Libc65 built
    only there), and TestBaseLib an HCP65Link group for HCP65C816: Executable TESTBASE.EXE, Entry UserStart, Limit
-   0xFB0000 (question 8), MathTables false, and UserLib's two units as its HCP65C816 sources.  Built in the IDE it
+   0xFB0000 (question 8), MathTables false, and HCP65/User's two units as its HCP65C816 sources.  Built in the IDE it
    compiles all of BaseLib under the kernal's Libc65 and links as one program (A3 lets the kernal load it): the
    first measure of the whole program as the IDE builds it.
    Built 2026-12-03, CommonLibraries a741ad0db: MathTables false is dropped (2026-12-03: BaseLib's
@@ -272,7 +272,7 @@ T2 (M) A program per test, in the build.  The harness's split (one compile, then
    empty and the guarded call was its only reference: nothing of it is linked.  The three 65 suites' programs and
    asserts are the same before and after on both processors, 0 failed.
 
-T3 (M) The console under the kernal.  Libc65 built for a kernal program (UserLib's, or a define the HCP65Link group
+T3 (M) The console under the kernal.  Libc65 built for a kernal program (HCP65/User's, or a define the HCP65Link group
    sets) sends stdout and stderr to device handle 1 a line at a time (one kernal call a line, not a byte), and
    reads stdin from it.  The emulator gets the text to the IDE (question 3, decided A): with a Video Board the
    kernal's console writes to the screen only (KernalConsole.cpp's Take: the UART is the console only with no
@@ -285,7 +285,7 @@ T3 (M) The console under the kernal.  Libc65 built for a kernal program (UserLib
    sends what the UART still has queued first.  Found on the way: with a Video Board and three Memory Boards the Video
    Board took window 0, which kernel mode can't reach; private boards now take the windows first, from the top
    (HCP65 e4788d0, my ruling; HCP65/Kernal/LowBanksPlan.txt plans heap in the banks $01-$1F that leaves
-   unused).  And T1 had broken TestBaseLib65 (the 65 builder compiled UserLib items the Win32 build excludes): fixed in
+   unused).  And T1 had broken TestBaseLib65 (the 65 builder compiled HCP65/User items the Win32 build excludes): fixed in
    CommonLibraries 18e2cbc84.  TestHCP65Lib 2935 passed, TestLibc65 154963 (W65C816) and 154903 (65C64), the IDE's 46
    debugger checks pass.
 
@@ -365,7 +365,7 @@ T9 (S) Checks: an IDE check that builds TestBaseLib for the W65C816 and runs Tes
    With question 14 built (2026-12-04) the whole suite passes from the IDE on the Large machine: 263,857 asserts, 0
    failed, exit code 0, about 5.5 minutes built and run.
 
-Order: A1 to A5 first (the kernal, UserLib and Libc65 only).  Then T1, T2's guards, T3 (with T5) give TestBaseLib
+Order: A1 to A5 first (the kernal, HCP65/User and Libc65 only).  Then T1, T2's guards, T3 (with T5) give TestBaseLib
 running and printing, without files: the tests that touch no file pass from there.  T4 and T6 make the file tests
 run; T7 and T8 make the whole suite worth running.
 

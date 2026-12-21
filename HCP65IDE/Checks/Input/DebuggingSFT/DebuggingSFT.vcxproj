@@ -2,7 +2,7 @@
 <Project DefaultTargets="Build" ToolsVersion="16.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <!-- The IDE's SFT checks' program, a ROM for the SFT board built by the IDE's SFT65C816 configurations: a Makefile project
        with no commands.  The board's layout is SFTBoard.props'; it names only its image.  The ClCompile items, .asm
-       included, are the units in link order: SFTBoardLib's start up first. -->
+       included, are the units in link order: SFT65/SFTBoard's start up first. -->
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
       <Configuration>Debug</Configuration>
@@ -26,7 +26,7 @@
   </PropertyGroup>
   <ImportGroup Label="PropertySheets">
     <Import Project="..\..\..\..\..\CommonLibraries\HCP65Compile.props" />
-    <Import Project="..\..\..\..\..\SFT65\SFTBoardLib\SFTBoard.props" />
+    <Import Project="..\..\..\..\..\SFT65\SFTBoard\SFTBoard.props" />
   </ImportGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
@@ -44,11 +44,11 @@
     </HCP65Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\..\..\..\SFT65\SFTBoardLib\SFTBoardStart.asm" />
-    <ClCompile Include="..\..\..\..\..\SFT65\SFTBoardLib\SFTBoard.cpp" />
+    <ClCompile Include="..\..\..\..\..\SFT65\SFTBoard\SFTBoardStart.asm" />
+    <ClCompile Include="..\..\..\..\..\SFT65\SFTBoard\SFTBoard.cpp" />
     <ClCompile Include="DebuggingSFT.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\..\..\..\SFT65\SFTBoardLib\SFTBoard.h" />
+    <ClInclude Include="..\..\..\..\..\SFT65\SFTBoard\SFTBoard.h" />
   </ItemGroup>
 </Project>

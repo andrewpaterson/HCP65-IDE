@@ -267,7 +267,7 @@ What is built
     argument specialises (CIRInterprocedural) has its original's (CopyVariables).  TestCPP65DebugReleaseInlined, and
     the modes program walked inlined too.
   - The 65C64's start up (decided 2026-11-24, as the HCP65 does it): a program project lists it as a source, as a
-    W65C816 program lists UserLib's UserStart.asm; BuildLib adds nothing.  It is Libc65's Start65C64.asm, the compiler's
+    W65C816 program lists HCP65/User's UserStart.asm; BuildLib adds nothing.  It is Libc65's Start65C64.asm, the compiler's
     own start up (CCPPTarget65C64::AppendStartUp, which is now one start up with exceptions and without: R_Exceptions,
     weak, as UserStart.asm has it); TestCPP65GeneratorStartUpFile keeps the two the same.
   - D1: HCP65/X65C64-Emulator (X65C64Emulator.sln, its .vcxproj and a Linux CMake build in build/X65C64Emulator): a

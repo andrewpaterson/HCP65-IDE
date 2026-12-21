@@ -188,7 +188,7 @@ BUILD_NAME_CHARACTERS_REFUSED = r"^Build dialog: refused \[A build configuration
 #shared run configurations, Input/Debugging/.run, are every solution's in their folder) is an image run from reset in the X65C64
 #Emulator, a console program (build/X65C64Emulator).  Each run builds and debugs a copy of its own (CopyDebugging).
 #Input/DebuggingThreads (main and two threads, Threads.cpp) is the Threads window's, built and run as Debugging.sln is.
-#Input/DebuggingSFT is a ROM for the SFT board (SFT65C816, SFT65's SFTBoardLib) run from reset in the SFT emulator its
+#Input/DebuggingSFT is a ROM for the SFT board (SFT65C816, SFT65/SFTBoard) run from reset in the SFT emulator its
 #platform starts, the Reference build drawing in memory (SFT65's build/SFTEmulator/SFTEmulatorRef).
 def CopyDebugging():
 	#Input/Debugging, Input/Debugging65C64, Input/DebuggingDriver and Input/DebuggingThreads copied for this run into Checks/IDEChecks-<random>, which

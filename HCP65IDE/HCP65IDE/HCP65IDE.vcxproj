@@ -85,7 +85,7 @@
   <PropertyGroup>
     <_ProjectFileVersion>10.0.30319.1</_ProjectFileVersion>
     <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Reference|x64'">false</LinkIncremental>
-    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Reference|x64'">$(ProjectDir)..\..\..\CommonLibraries\Libraries\;$(ProjectDir)..\..\..\HCP65\Libraries\;$(ProjectDir)..\..\Libraries\;$(IncludePath)</IncludePath>
+    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Reference|x64'">$(ProjectDir)..\..\..\CommonLibraries\Libraries\;$(ProjectDir)..\..\..\HCP65\;$(ProjectDir)..\..\..\HCP65\Libraries\;$(ProjectDir)..\..\Libraries\;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <LibraryPath>$(VC_LibraryPath_x86);$(WindowsSDK_LibraryPath_x86)</LibraryPath>

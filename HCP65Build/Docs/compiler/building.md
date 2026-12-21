@@ -105,7 +105,7 @@ a project with none is only compiled.
 | An `Image`'s `LateFile`, `LateRegion` and `LateEntries` | Its late code, which it loads itself, in `LateFile` beside it: what only the `LateEntries` (symbols separated by semicolons) lead to, linked in `LateRegion` (`Start-End`) as far as it holds ([Late code](../65c64/linking.md#late-code)).  The kernal's is `OS2.SYS`. |
 | An `Image`'s `SeldomFile`, `SeldomEntries` and `SeldomForbidden` | Its seldom code, a module it loads itself anywhere, in `SeldomFile` beside it: what only the `SeldomEntries` (symbols separated by semicolons) lead to.  The link fails if a `SeldomForbidden` symbol reaches it ([Seldom code](../65c64/linking.md#seldom-code)).  The kernal's is `OS3.SYS`.  The build writes its debug info beside it (`OS3.SYS.debug`). |
 | `Module`, with `Entry` and `Limit` | A relocatable driver the kernal can load anywhere in a bank. |
-| `Coprocessor`, with `Entry` and `Limit` | A program for one of a Coprocessor Board's processors, which a host program loads into it: linked at the coprocessor's own addresses, `Limit` its 1MB (`0x100000`), and `Entry` CoprocLib's `CoprocStart`.  Every unit is compiled with `__HCP65_COPROCESSOR__`, and Libc65 without its kernal calls: a program that calls the kernal ([`printf`]) fails to link, naming the Libc65 unit whose kernal call nothing defines.  A program built with `MathTables` lists CoprocLib's `CoprocMathTables.asm`, and must end below the tables.  [Coprocessor Programs](../hcp65/coprocessors.md) is how to write one. |
+| `Coprocessor`, with `Entry` and `Limit` | A program for one of a Coprocessor Board's processors, which a host program loads into it: linked at the coprocessor's own addresses, `Limit` its 1MB (`0x100000`), and `Entry` HCP65/Coprocessor's `CoprocStart`.  Every unit is compiled with `__HCP65_COPROCESSOR__`, and Libc65 without its kernal calls: a program that calls the kernal ([`printf`]) fails to link, naming the Libc65 unit whose kernal call nothing defines.  A program built with `MathTables` lists HCP65/Coprocessor's `CoprocMathTables.asm`, and must end below the tables.  [Coprocessor Programs](../hcp65/coprocessors.md) is how to write one. |
 
 `Limit` is the highest address the linker may place anything at.  Numbers are decimal or `0x` hexadecimal.  A
 program the kernal loads can go up to `0xFB0000`, where a process sees the maths tables; the kernal's programs keep
@@ -226,26 +226,26 @@ solution's.
 
 ### An example
 
-A program the HCP65 kernal runs needs UserLib's start up, `UserStart.asm`, and its kernal call
+A program the HCP65 kernal runs needs HCP65/User's start up, `UserStart.asm`, and its kernal call
 stubs, `UserCalls.asm`.  Libc65's units include BaseLib's headers, so `CommonLibraries/Libraries` must
 be an include directory.  From a directory beside `HCP65` and `CommonLibraries`, with `Three.cpp` a
 `main` that returns 3:
 
 ```text
-hcp65build -program Three -I+ CommonLibraries/Libraries -I+ HCP65/Libraries/UserLib
-           Three.cpp HCP65/Libraries/UserLib/UserStart.asm HCP65/Libraries/UserLib/UserCalls.asm
+hcp65build -program Three -I+ CommonLibraries/Libraries -I+ HCP65/User
+           Three.cpp HCP65/User/UserStart.asm HCP65/User/UserCalls.asm
            -exe three.exe -entry UserStart -limit 0x200000 -symbol UserHeapSize=0x20000
 ```
 
 A program that prints needs more.  Libc65's heap is BaseLib's bank allocator, so BaseLib is linked
-as a library, and Libc65's floating point calls UserLib's maths routines, `UserMathTables.asm`.  A
+as a library, and Libc65's floating point calls HCP65/User's maths routines, `UserMathTables.asm`.  A
 library's units are listed one a line in a file named with `@`, here every `.cpp` file of BaseLib's:
 
 ```text
 (cd CommonLibraries/Libraries/BaseLib && ls *.cpp) > BaseLib.units
-hcp65build -program Hello -I+ CommonLibraries/Libraries -I+ HCP65/Libraries/UserLib
-           Hello.cpp HCP65/Libraries/UserLib/UserStart.asm HCP65/Libraries/UserLib/UserCalls.asm
-           HCP65/Libraries/UserLib/UserMathTables.asm
+hcp65build -program Hello -I+ CommonLibraries/Libraries -I+ HCP65/User
+           Hello.cpp HCP65/User/UserStart.asm HCP65/User/UserCalls.asm
+           HCP65/User/UserMathTables.asm
            -lib BaseLib -dir CommonLibraries/Libraries/BaseLib @BaseLib.units
            -exe hello.exe -entry UserStart -limit 0x200000 -symbol UserHeapSize=0x20000
 ```
@@ -266,7 +266,7 @@ Plain|HCP65C816 build succeeded.
 A line for each unit as it is compiled, Libc65's and BaseLib's among them; only the units something
 uses are linked.
 
-For the 65C64 the start up is Libc65's `Start65C64.asm`, there is no kernal (so no UserLib), and the program is an
+For the 65C64 the start up is Libc65's `Start65C64.asm`, there is no kernal (so no HCP65/User), and the program is an
 image loaded at `$10000`, which the [X65C64 Emulator](../ide/debugging.md#debugging-a-65c64-program) runs, printing
 what the program prints:
 

@@ -20,8 +20,8 @@
     </HCP65Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\..\..\..\..\..\HCP65\Libraries\UserLib\UserStart.asm" />
-    <ClCompile Include="..\..\..\..\..\..\..\HCP65\Libraries\UserLib\UserCalls.asm" />
+    <ClCompile Include="..\..\..\..\..\..\..\HCP65\User\UserStart.asm" />
+    <ClCompile Include="..\..\..\..\..\..\..\HCP65\User\UserCalls.asm" />
     <ClCompile Include="Host.cpp" />
   </ItemGroup>
   <ItemGroup>

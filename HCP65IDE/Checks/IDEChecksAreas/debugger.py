@@ -398,7 +398,7 @@ CHECKS = [
 		[r'\?\?\?', r'HCP65Emulator', r"couldn't be loaded", r'refused', r'closed the connection', r'was running before']),
 	('debug-sft-new-project', dict(MakeNewProject('SFT board program', 'Waves', 'command:Build.Build,built,edit:open:Waves.cpp,line:54,start,stopped,settled,'
 	                                          'printstopped,printcallstack,print:Locals,stop,printbuild'), **{'SFT_EMULATOR': SFT_EMULATOR}),
-		#SFT65's Board template made as Waves by New Project (SFT65/TargetPlan.txt step 7): the paths to SFTBoardLib, its
+		#SFT65's Board template made as Waves by New Project (SFT65/TargetPlan.txt step 7): the paths to SFT65/SFTBoard, its
 		#props, CommonLibraries and Libc65 written again from where it is made; it builds waves.rom in Debug|SFT65C816,
 		#which F5 loads into the platform's emulator and stops in main, at the first frame's drawing.
 		[r'^Dialog \[New Project\] answered OK$', r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*[/\\]Waves[/\\]Waves[/\\]Waves\.cpp:54$',
@@ -539,7 +539,7 @@ CHECKS = [
 		#each, by ID (the counter, the sleeper, main: IDs are given from $FF down), main running and chosen, the sleeper
 		#asleep or woken, the counter ready (preempted in its loop).  The counter chosen (row 0), Call Stack and Locals
 		#are its, from the registers the kernal saved for it (its argument, &guiCount, read in its program's memory), and
-		#its stack ends at its entry, as main's does (UserLib's UserThreadStart has no records past its call); main
+		#its stack ends at its entry, as main's does (HCP65/User's UserThreadStart has no records past its call); main
 		#chosen again (row 2), they are main's.
 		[r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*Threads\.cpp:40$',
 		 r'^Threads:$', r'^   \$F[0-9A-F] Ready: threads\.exe!Counter Line 2[3-5]$', r'^   \$F[0-9A-F] (Waiting|Ready): ',
