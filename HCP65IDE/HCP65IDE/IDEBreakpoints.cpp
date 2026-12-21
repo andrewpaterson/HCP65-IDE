@@ -507,18 +507,30 @@ void CIDEBreakpoints::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CIDEBreakpoints::ShowGutter(Ptr<CIDEEditorTab> pTab)
 {
-	Ptr<CCodeEditor>		pEditor;
+	ShowGlyphs(pTab->GetCodeEditor(), pTab->GetFileName());
+	mpcContent->GetDebugging()->ShowArrows(pTab);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file szFile's source breakpoints in pEditor's glyph column (an
+// editor's or a preview's): a filled circle for one bound to code, a
+// diamond for one not yet bound, outlined when it is disabled.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::ShowGlyphs(Ptr<CCodeEditor> pEditor, const char* szFile)
+{
 	SIDESourceBreakpoint*	psBreakpoint;
 	size					i;
 	ETextAreaShape			eShape;
 	int32					iThickness;
 
-	pEditor = pTab->GetCodeEditor();
 	pEditor->ClearLineGlyphs();
 	for (i = 0; i < NumSourceBreakpoints(); i++)
 	{
 		psBreakpoint = GetSourceBreakpoint(i);
-		if (!psBreakpoint->szFile.EqualsIgnoreCase(pTab->GetFileName()))
+		if (!psBreakpoint->szFile.EqualsIgnoreCase(szFile))
 		{
 			continue;
 		}
@@ -526,8 +538,6 @@ void CIDEBreakpoints::ShowGutter(Ptr<CIDEEditorTab> pTab)
 		iThickness = psBreakpoint->bEnabled ? 0 : IDE_BREAKPOINT_OUTLINE;
 		pEditor->SetLineGlyph(((psBreakpoint->uiBoundLine != 0) ? psBreakpoint->uiBoundLine : psBreakpoint->uiLine) - 1, ' ', IDE_BREAKPOINT_COLOUR, IDE_BREAKPOINT_COLOUR, eShape, iThickness);
 	}
-
-	mpcContent->GetDebugging()->ShowArrows(pTab);
 }
 
 

@@ -37,6 +37,22 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An editor's gutter's columns before its line numbers, as every editor
+// and preview of a file has them: the debugger's glyphs (breakpoints),
+// then the bookmarks' column, as wide as the glyphs' for IntelliJ's
+// ribbon, then the override marks'.
+//
+//////////////////////////////////////////////////////////////////////////
+void SetIDEGutterColumns(Ptr<CCodeEditor> pEditor)
+{
+	pEditor->SetGlyphColumn(true);
+	pEditor->SetIconColumns(IDE_GUTTER_ICON_COLUMNS);
+	pEditor->SetIconColumnWidth(IDE_GUTTER_BOOKMARKS, CODE_EDITOR_GLYPH_WIDTH);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How a file's text is indented and commented, by what the file is: C
 // and C++ by their braces, with "//" and "/* */"; a documentation page
 // with "<!-- -->"; assembly with ";"; anything else with nothing.
@@ -79,9 +95,7 @@ void CIDEEditorTab::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFo
 	mpWindow = pWindow;
 	mcListings.Init();
 	OTMallocHeld<CCodeEditor>(mpCodeEditor, pWindow, pTheme, pFamily, szText);
-	mpCodeEditor->SetGlyphColumn(true);
-	mpCodeEditor->SetIconColumns(IDE_GUTTER_ICON_COLUMNS);
-	mpCodeEditor->SetIconColumnWidth(IDE_GUTTER_BOOKMARKS, CODE_EDITOR_GLYPH_WIDTH);
+	SetIDEGutterColumns(mpCodeEditor);
 	//The editor fills the view so a press right of the text, or below it, is in the editor: the caret goes to the
 	//nearest text, the end of the line or of the last line, as IntelliJ's.
 	mpCodeEditor->SetAlignment(CSH_Stretch, CSV_Stretch);

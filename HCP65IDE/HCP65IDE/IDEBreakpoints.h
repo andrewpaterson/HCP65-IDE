@@ -111,6 +111,7 @@ public:
 
 	void					AddCommands(Ptr<CCommandSet> pCommands);
 	void					ShowGutter(Ptr<CIDEEditorTab> pTab);
+	void					ShowGlyphs(Ptr<CCodeEditor> pEditor, const char* szFile);
 	void					ShowGutters(void);
 	bool					ToggleLine(Ptr<CIDEEditorTab> pTab, size uiLine);
 	void					GlyphClicked(CCodeEditor* pcEditor, size uiLine);

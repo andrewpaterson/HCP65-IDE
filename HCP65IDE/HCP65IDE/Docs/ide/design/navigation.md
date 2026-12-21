@@ -253,6 +253,11 @@ pane opens a result on Enter, steps through them, gives the keys back on Escape,
 All, Preview, Navigate with Single Click, Autoscroll from Source and Export ([`CIDEResultsPane::AddViewCommands`]).
 Its commands are its own, with no keys.
 
+The preview's gutter has an editor's columns ([`SetIDEGutterColumns`]), and [`CIDELocationPreview::ShowMarks`] fills
+them with the shown file's breakpoints and bookmarks each time a place is shown, as IntelliJ IDEA's previews show
+them.  A change made while the same place stays shown waits for the next one, except a Breakpoints row's check box,
+which shows its place again.
+
 A row's code is coloured by a scan of its own line ([`FindIDELineColours`]: directives, comments, strings,
 characters, numbers, keywords) as it is added.  Its names are coloured by the index when its row is first made
 ([`CIDEResultsPane::NodeShowing`], from [`CTreeContainer`]'s showing event).  Each name outside the scan's parts and

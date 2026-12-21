@@ -587,9 +587,8 @@ bool CIDEBookmarks::GoToBookmark9(void) { return GoToMnemonic('9'); }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A tab's bookmarks as they are: in its gutter's bookmark column a yellow
-// ribbon with a forked bottom, or the line's mnemonic on a yellow cell if
-// it has one, as IntelliJ IDEA draws them; and marked on its scroll bar.  The marks need the lines laid
+// A tab's bookmarks as they are: in its gutter's bookmark column
+// (ShowIcons), and marked on its scroll bar.  The marks need the lines laid
 // out: if they aren't yet, Poll places them once they are.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -604,21 +603,13 @@ void CIDEBookmarks::ShowBookmarks(Ptr<CIDEEditorTab> pTab)
 
 	pEditor = pTab->GetCodeEditor();
 	sAccent = mpcContent->GetTheme()->GetColour(TC_Accent);
-	pEditor->ClearLineIcons(IDE_GUTTER_BOOKMARKS);
+	ShowIcons(pEditor, pTab->GetFileName());
 	asMarks.Init();
 	for (i = 0; i < masBookmarks.NumElements(); i++)
 	{
 		psBookmark = masBookmarks.Get(i);
 		if ((psBookmark->iLine >= 0) && psBookmark->szFile.Equals(pTab->GetFileName()))
 		{
-			if (psBookmark->cMnemonic != '\0')
-			{
-				pEditor->SetLineIcon(IDE_GUTTER_BOOKMARKS, (size)psBookmark->iLine, psBookmark->cMnemonic, mpcContent->GetTheme()->GetColour(TC_Editor), IDE_BOOKMARK_COLOUR);
-			}
-			else
-			{
-				pEditor->SetLineIcon(IDE_GUTTER_BOOKMARKS, (size)psBookmark->iLine, ' ', 0, IDE_BOOKMARK_COLOUR, TAS_Bookmark);
-			}
 			if (pTab->GetEditor()->GetLineBounds((size)psBookmark->iLine, &cLine))
 			{
 				asMarks.Add()->Init(cLine.GetTop(), cLine.GetHeight());
@@ -631,6 +622,37 @@ void CIDEBookmarks::ShowBookmarks(Ptr<CIDEEditorTab> pTab)
 	}
 	pTab->GetPane()->GetScrollBar(SBO_Vertical)->SetMarks(IDE_BOOKMARK_MARKS, asMarks.NumElements() ? asMarks.Get(0) : NULL, asMarks.NumElements(), sAccent);
 	asMarks.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file szFile's bookmarks in pEditor's bookmark column (an editor's
+// or a preview's): a yellow ribbon with a forked bottom, or the line's
+// mnemonic on a yellow cell if it has one, as IntelliJ IDEA draws them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBookmarks::ShowIcons(Ptr<CCodeEditor> pEditor, const char* szFile)
+{
+	SIDEBookmark*	psBookmark;
+	size			i;
+
+	pEditor->ClearLineIcons(IDE_GUTTER_BOOKMARKS);
+	for (i = 0; i < masBookmarks.NumElements(); i++)
+	{
+		psBookmark = masBookmarks.Get(i);
+		if ((psBookmark->iLine >= 0) && psBookmark->szFile.Equals(szFile))
+		{
+			if (psBookmark->cMnemonic != '\0')
+			{
+				pEditor->SetLineIcon(IDE_GUTTER_BOOKMARKS, (size)psBookmark->iLine, psBookmark->cMnemonic, mpcContent->GetTheme()->GetColour(TC_Editor), IDE_BOOKMARK_COLOUR);
+			}
+			else
+			{
+				pEditor->SetLineIcon(IDE_GUTTER_BOOKMARKS, (size)psBookmark->iLine, ' ', 0, IDE_BOOKMARK_COLOUR, TAS_Bookmark);
+			}
+		}
+	}
 }
 
 

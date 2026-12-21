@@ -131,6 +131,7 @@ public:
 	int32			FindBookmark(const char* szFile, int32 iLine);
 	int32			FindMnemonic(char cMnemonic);
 	void			ShowBookmarks(Ptr<CIDEEditorTab> pTab);
+	void			ShowIcons(Ptr<CCodeEditor> pEditor, const char* szFile);
 	bool			HasBookmarkIn(const char* szFile);
 	bool			SelectIn(Ptr<CIDEEditorTab> pTab);
 	void			IconClicked(CCodeEditor* pcEditor, SInt32Vec2 sIcon);

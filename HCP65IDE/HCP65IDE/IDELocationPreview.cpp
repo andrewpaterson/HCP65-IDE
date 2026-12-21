@@ -35,6 +35,7 @@ void CIDELocationPreview::Init(CIDEContent* pcContent, Ptr<CCodePreview> pPrevie
 	mpcContent = pcContent;
 	mpPreview = pPreview;
 	muiPreviewChanges = MAX_SIZE;
+	SetIDEGutterColumns(mpPreview->GetEditor());
 	PostInit();
 }
 
@@ -107,9 +108,30 @@ bool CIDELocationPreview::ShowLocation(SIDELocation* psLocation)
 		szFile.Kill();
 	}
 
+	ShowMarks();
 	szText = mpPreview->GetTextArea()->GetText();
 	mpPreview->ShowPlace(FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn), (psLocation->iLength > 0) ? (size)psLocation->iLength : 0);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The shown file's breakpoints and bookmarks in the gutter, as they are
+// now: taken again each time a place is shown, so a change since is in.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDELocationPreview::ShowMarks(void)
+{
+	const char*	szFile;
+
+	szFile = mpPreview->GetTitle();
+	if ((szFile == NULL) || (szFile[0] == '\0'))
+	{
+		return;
+	}
+	mpcContent->GetBreakpoints()->ShowGlyphs(mpPreview->GetEditor(), szFile);
+	mpcContent->GetBookmarks()->ShowIcons(mpPreview->GetEditor(), szFile);
 }
 
 

@@ -33,7 +33,8 @@ class CIDEContent;
 //A code preview (CCodePreview) showing places the IDE found, for a results pane and a chooser: a place's file's code
 //(as its editor has it if it is open, else as it is on the disk), at its line, the text found coloured.  The code is
 //only taken again when the file isn't the one shown or its editor has changed it since; it is then given to the edits
-//thread to be coloured as an editor is, a moment after.  Whoever holds it calls Detach before the IDE closes, or
+//thread to be coloured as an editor is, a moment after.  Its gutter has an editor's columns, with the file's
+//breakpoints and bookmarks in them (ShowMarks), as IntelliJ IDEA's previews have.  Whoever holds it calls Detach before the IDE closes, or
 //before letting it go: the edits thread may have a file of its still to colour.
 class CIDELocationPreview : public CIDEFeature, public CIDEPreviewAsker
 {
@@ -49,6 +50,7 @@ public:
 	void				Free(void) override;
 
 	bool				ShowLocation(SIDELocation* psLocation);
+	void				ShowMarks(void);
 	void				Clear(void);
 	void				Detach(void);
 	void				PreviewHighlighted(const char* szFileName, CArrayHighlights* pacHighlights) override;

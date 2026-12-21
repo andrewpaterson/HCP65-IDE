@@ -469,6 +469,9 @@ void CIDEBreakpointsWindow::NodeChecked(CTreeContainer* pcTree, int32 iNode)
 	{
 		pBreakpoints->SetDataEnabled(pBreakpoints->GetDataBreakpoint(psRow->uiIndex), bEnabled);
 	}
+
+	//The preview's circle or diamond is filled or outlined with it.
+	mpPane->ShowPreview();
 }
 
 

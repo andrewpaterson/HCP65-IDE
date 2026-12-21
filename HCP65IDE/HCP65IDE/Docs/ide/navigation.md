@@ -213,8 +213,8 @@ another.  The commands are in the Navigate menu.
   hierarchy is made again in the scope chosen, and the next Call Hierarchy starts in it, but in the
   solution if This Class was chosen and the function is of no class.  The scope is kept with the settings.
 
-In all three, the preview beside the tree shows the selected row's code, and Enter or a double click
-goes there: a class's definition, a function's, or the call.  A row's chevron, or Left and Right, open
+In all three, the preview beside the tree shows the selected row's code, with the file's breakpoints
+and bookmarks in its gutter as an editor has them, and Enter or a double click goes there: a class's definition, a function's, or the call.  A row's chevron, or Left and Right, open
 and close it.  Rerun makes the hierarchy again after the code has changed, and
 [Next and Previous Occurrence](#next-and-previous-occurrence) step through its rows.
 

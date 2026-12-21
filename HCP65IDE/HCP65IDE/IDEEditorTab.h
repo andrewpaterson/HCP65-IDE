@@ -215,6 +215,7 @@ void ApplyIDEHighlights(Ptr<CTextArea> pTextArea, CArrayHighlights* pacHighlight
 
 
 void SetIDEEditorCode(Ptr<CTextArea> pEditor, const char* szFileName);
+void SetIDEGutterColumns(Ptr<CCodeEditor> pEditor);
 
 
 #endif // __IDE_EDITOR_TAB_H__
