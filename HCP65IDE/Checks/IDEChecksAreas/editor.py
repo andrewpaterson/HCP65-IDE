@@ -159,7 +159,7 @@ CHECKS = [
 		#File, New, Project... (NewProjectPlan.txt): HCP65's Coprocessor template made as Mandel and opened in place of
 		#Enums: its job block and program renamed (MandelJob.h, Mandel/Mandel.cpp), Host kept; both build, mandel.cop
 		#first, from where the project is (the paths to HCP65's libraries written again).
-		[r'^New Project templates: Coprocessor program Program$', r'^New Project form: template \[Coprocessor program\] name \[Mandel\] git \[Create Git repository ticked\]$',
+		[r'^New Project templates: Coprocessor program Program SFT board program$', r'^New Project form: template \[Coprocessor program\] name \[Mandel\] git \[Create Git repository ticked\]$',
 		 r'^New Project dialog: OK \[\]$', r'^Dialog \[New Project\] answered OK$', r'^Project files: .*[/\\]Mandel[/\\]MandelJob\.h .*[/\\]Mandel[/\\]Mandel[/\\]Mandel\.cpp',
 		 r'^Mandel: Debug\|HCP65C816$', r'^Wrote \d+ bytes to .*[/\\]Mandel[/\\]Mandel[/\\]Output[/\\]HCP65C816[/\\]Debug[/\\]mandel\.cop\.$',
 		 r'^Host: Debug\|HCP65C816$', r'^Wrote \d+ bytes to .*[/\\]Mandel[/\\]Host[/\\]Output[/\\]HCP65C816[/\\]Debug[/\\]host\.exe\.$'],

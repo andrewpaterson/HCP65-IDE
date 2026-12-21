@@ -40,7 +40,7 @@ void CIDENewProject::Init(CIDEContent* pcContent)
 {
 	PreInit();
 	mpcContent = pcContent;
-	mszTemplatesDirectory.Init();
+	maszTemplatesDirectories.Init();
 	mszTemplate.Init();
 	mszLocation.Init();
 	mszDrawnEdits.Init();
@@ -56,7 +56,7 @@ void CIDENewProject::Class(void)
 {
 	CIDEFeature::Class();
 	M_Pointer(mpDialog);
-	U_Unknown(CChars, mszTemplatesDirectory);
+	U_Unknown(CArrayChars, maszTemplatesDirectories);
 	U_Unknown(CChars, mszTemplate);
 	U_Unknown(CChars, mszLocation);
 	U_Unknown(CChars, mszDrawnEdits);
@@ -69,7 +69,7 @@ void CIDENewProject::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDENewProject::Free(void)
 {
-	mszTemplatesDirectory.Kill();
+	maszTemplatesDirectories.Kill();
 	mszTemplate.Kill();
 	mszLocation.Kill();
 	mszDrawnEdits.Kill();
@@ -90,15 +90,19 @@ void CIDENewProject::AddCommands(Ptr<CCommandSet> pCommands)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// HCP65's templates' folder (HCP65/Templates), kept as a full path.
+// A folder of the templates the IDE comes with (HCP65/Templates,
+// SFT65/Templates), kept as a full path; their templates are listed in
+// the order the folders were added.  One that isn't there (a repository
+// not checked out) has none.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDENewProject::SetTemplatesDirectory(const char* szDirectory)
+void CIDENewProject::AddTemplatesDirectory(const char* szDirectory)
 {
 	CFileUtil	cFileUtil;
+	CChars*		pszDirectory;
 
-	mszTemplatesDirectory.Set(szDirectory);
-	cFileUtil.FullPath(&mszTemplatesDirectory);
+	pszDirectory = maszTemplatesDirectories.Add(szDirectory);
+	cFileUtil.FullPath(pszDirectory);
 }
 
 
@@ -159,8 +163,9 @@ void CIDENewProject::WriteSettings(CXMLWriter* pcWriter)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The templates' folders: HCP65's in paszHCP65, and the user's (the
-// projectTemplates folder beside their settings file) in paszYours.
+// The templates' folders: those the IDE comes with (HCP65's, SFT65's) in
+// paszHCP65, and the user's (the projectTemplates folder beside their
+// settings file) in paszYours.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDENewProject::FindTemplates(CArrayChars* paszHCP65, CArrayChars* paszYours)
@@ -169,10 +174,14 @@ void CIDENewProject::FindTemplates(CArrayChars* paszHCP65, CArrayChars* paszYour
 	CChars		szName;
 	CChars		szYours;
 	char*		szSettings;
+	size		i;
 
-	if (!mszTemplatesDirectory.Empty())
+	for (i = 0; i < maszTemplatesDirectories.NumElements(); i++)
 	{
-		FindProjectTemplates(mszTemplatesDirectory.Text(), paszHCP65);
+		if (cFileUtil.IsDirectory(maszTemplatesDirectories.GetText(i)))
+		{
+			FindProjectTemplates(maszTemplatesDirectories.GetText(i), paszHCP65);
+		}
 	}
 	szSettings = mpcContent->GetSettings()->GetSettingsFile();
 	if (szSettings && (szSettings[0] != '\0'))

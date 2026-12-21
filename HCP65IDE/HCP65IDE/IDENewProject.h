@@ -51,7 +51,7 @@ CONSTRUCTABLE(CIDENewProject);
 DESTRUCTABLE(CIDENewProject);
 protected:
 	Ptr<CIDENewProjectDialog>	mpDialog;  //While it's shown.
-	CChars						mszTemplatesDirectory;  //HCP65's.
+	CArrayChars					maszTemplatesDirectories;  //Those the IDE comes with: HCP65's, SFT65's.
 	CChars						mszTemplate;  //The template's folder chosen last.
 	CChars						mszLocation;  //The location chosen last, or the default.
 	CChars						mszDrawnEdits;  //For checking, the dialog's edits from a size: on, run once it is drawn.
@@ -61,7 +61,7 @@ public:
 	void	Class(void) override;
 	void	Free(void) override;
 	void	AddCommands(Ptr<CCommandSet> pCommands);
-	void	SetTemplatesDirectory(const char* szDirectory);
+	void	AddTemplatesDirectory(const char* szDirectory);
 	void	SetDefaultLocation(const char* szLocation);
 	void	ReadSettings(CMarkupTag* pcSettings);
 	void	WriteSettings(CXMLWriter* pcWriter);

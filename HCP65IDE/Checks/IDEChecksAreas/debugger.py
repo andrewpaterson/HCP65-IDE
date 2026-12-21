@@ -360,6 +360,15 @@ CHECKS = [
 		 r'^   debugging\.rom!main\(\) Line 23$', r'^iValue = 1 \[int\]$', r'^iSquare = 1 \[int\]$', r'^Debugging: .*SFTEmulatorRef ',
 		 r'^In: .*SFT-Emulator.SFTEmulator$', r'^Loaded 524288 bytes at \$000000 from .*debugging\.rom\.$'],
 		[r'\?\?\?', r'HCP65Emulator', r'No tool is set']),
+	('debug-sft-new-project', dict(MakeNewProject('SFT board program', 'Waves', 'command:Build.Build,built,edit:open:Waves.cpp,line:54,start,stopped,settled,'
+	                                          'printstopped,printcallstack,print:Locals,stop,printbuild'), **{'SFT_EMULATOR': SFT_EMULATOR}),
+		#SFT65's Board template made as Waves by New Project (SFT65/TargetPlan.txt step 7): the paths to SFTBoardLib, its
+		#props, CommonLibraries and Libc65 written again from where it is made; it builds waves.rom in Debug|SFT65C816,
+		#which F5 loads into the platform's emulator and stops in main, at the first frame's drawing.
+		[r'^Dialog \[New Project\] answered OK$', r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*[/\\]Waves[/\\]Waves[/\\]Waves\.cpp:54$',
+		 r'^=> waves\.rom!main\(\) Line 54$', r'^uiPage = 1 \[unsigned int\]$', r'^uiShift = 0 \[unsigned int\]$', r'^Debugging: .*SFTEmulatorRef ',
+		 r'^Loaded 524288 bytes at \$000000 from .*Waves[/\\]Waves[/\\]Output[/\\]SFT65C816[/\\]Debug[/\\]waves\.rom\.$'],
+		[r'ERROR', r'build failed', r'\?\?\?', r'Stripes', r'stripes']),
 	('debug-malformed-step', MakeDebugging(DEBUGGING_W65C816, 'frame:1:2,print:Locals:x,waitdelay:nope,printbreakpoints'),
 		#A window's step with the wrong parts says so and is passed over (CleanupPlan3 A10, question 13: before debugging
 		#it waited for a stop that never came), as a delay waitdelay: doesn't know does (CleanupPlan2 K3).

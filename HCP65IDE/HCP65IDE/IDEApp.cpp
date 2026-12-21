@@ -231,8 +231,10 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 		pBackground->SetColour(mpContent->GetTheme()->GetColour(TC_Panel));
 		//The HCP65 repository is beside the IDE's.
 		mpContent->GetBuilding()->SetLibc65Directory("../../../HCP65/Libraries/Libc65");
-		//HCP65's project templates, and the folder holding the checkouts, the first place a project is made.
-		mpContent->GetNewProject()->SetTemplatesDirectory("../../../HCP65/Templates");
+		//HCP65's project templates and SFT65's (if it is checked out), and the folder holding the checkouts, the first
+		//place a project is made.
+		mpContent->GetNewProject()->AddTemplatesDirectory("../../../HCP65/Templates");
+		mpContent->GetNewProject()->AddTemplatesDirectory("../../../SFT65/Templates");
 		mpContent->GetNewProject()->SetDefaultLocation("../../..");
 		SetDefaultEmulator(VCX_PLATFORM_HCP65C816, "HCP65_IDE_EMULATOR", IDE_EMULATOR("HCP65", "HCP65-Emulator", "HCP65Emulator"), IDE_EMULATOR_DIRECTORY("HCP65", "HCP65-Emulator", "HCP65Emulator"));
 		SetDefaultEmulator(VCX_PLATFORM_HCP65C64, "HCP65_IDE_65C64_EMULATOR", IDE_EMULATOR("HCP65", "X65C64-Emulator", "X65C64Emulator"), IDE_EMULATOR_DIRECTORY("HCP65", "X65C64-Emulator", "X65C64Emulator"));
