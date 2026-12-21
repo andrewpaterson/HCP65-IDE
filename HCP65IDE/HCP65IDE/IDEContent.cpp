@@ -296,6 +296,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpFind);
 	M_Pointer(mpUserFile);
 	M_Pointer(mpBookmarks);
+	M_Pointer(mpBreakpointsWindow);
 	M_Pointer(mpMarks);
 	M_Pointer(mpRecent);
 	M_Pointer(mpSwitcher);
@@ -425,6 +426,7 @@ void CIDEContent::Free(void)
 		mpFindWindow->Detach();
 		mpHierarchy->Detach();
 		mpBookmarks->Detach();
+		mpBreakpointsWindow->Detach();
 		mpDuplicates->Detach();
 		mpNavigator->Detach();
 		mpQuickDefinition->Detach();
@@ -565,6 +567,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	OTMallocHeld<CIDEFind>(mpFind, this);
 	OTMallocHeld<CIDEUserFile>(mpUserFile, this);
 	OTMallocHeld<CIDEBookmarks>(mpBookmarks, this);
+	OTMallocHeld<CIDEBreakpointsWindow>(mpBreakpointsWindow, this);
 	OTMallocHeld<CIDEMarks>(mpMarks, this);
 	OTMallocHeld<CIDERecent>(mpRecent, this);
 	OTMallocHeld<CIDESwitcher>(mpSwitcher, this);
@@ -636,6 +639,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpFindWindow->CreatePane(&sPlace);
 	mpDuplicates->CreatePane(&sPlace);
 	mpBookmarks->CreatePane(&sPlace);
+	mpBreakpointsWindow->CreatePane(&sPlace);
 	mpHierarchy->CreatePane(&sPlace);
 	mpBuilding->CreatePane(&sPlace);
 	mpIndexing->CreatePane(&sPlace);
@@ -828,6 +832,7 @@ void CIDEContent::AddCommands(void)
 	mpNavigator->AddCommands(mpCommands);
 	mpStructure->AddCommands(mpCommands);
 	mpBookmarks->AddCommands(mpCommands);
+	mpBreakpointsWindow->AddCommands(mpCommands);
 	mpProblems->AddCommands(mpCommands);
 	mpMarks->AddCommands(mpCommands);
 	mpRecent->AddCommands(mpCommands);
@@ -1538,6 +1543,7 @@ Ptr<CIDEFindWindow> CIDEContent::GetFindWindow(void) const { return mpFindWindow
 Ptr<CIDEFind> CIDEContent::GetFind(void) const { return mpFind; }
 Ptr<CIDEUserFile> CIDEContent::GetUserFile(void) const { return mpUserFile; }
 Ptr<CIDEBookmarks> CIDEContent::GetBookmarks(void) const { return mpBookmarks; }
+Ptr<CIDEBreakpointsWindow> CIDEContent::GetBreakpointsWindow(void) const { return mpBreakpointsWindow; }
 Ptr<CIDEMarks> CIDEContent::GetMarks(void) const { return mpMarks; }
 Ptr<CIDEToolWindows> CIDEContent::GetToolWindows(void) const { return mpToolWindows; }
 Ptr<CIDERecent> CIDEContent::GetRecent(void) const { return mpRecent; }
@@ -1597,6 +1603,7 @@ size CIDEContent::GetResultsWindows(CIDEResultsWindow** apcDest)
 	apcDest[4] = &mpBookmarks;
 	apcDest[5] = &mpProblems;
 	apcDest[6] = &mpTodo;
+	apcDest[7] = &mpBreakpointsWindow;
 	return IDE_NUM_RESULTS_WINDOWS;
 }
 Ptr<CImageCel> CIDEContent::GetProblemIcon(bool bWarning) { return maProblemIcons.Get(bWarning ? 1 : 0); }

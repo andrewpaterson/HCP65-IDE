@@ -134,7 +134,22 @@ aren't.  Any breakpoint can be disabled and enabled again without being removed,
 - Alt+click on it in the glyph column;
 - Disable or Enable Breakpoint (Alt+Enter on its line, or at the Disassembly's caret for one by address;
   [`CIDEBreakpoints::SetSourceEnabled`]);
-- a data breakpoint's values window menu.
+- a data breakpoint's values window menu;
+- its row's check box in the Breakpoints tool window.
+
+### The Breakpoints tool window
+
+[`CIDEBreakpointsWindow`] lists every breakpoint in a results pane, laid out as the Bookmarks tool window is: the
+source breakpoints by file, each with its line's text and a preview, then groups for those at addresses and those on
+data.  Each row has a check box ([`CTreeContainer::SetNodeChecked`]), ticked while its breakpoint is enabled, as
+Visual Studio's Breakpoints window has.  A press on it or Space calls the tree's checked event, which enables or
+disables the breakpoint ([`CIDEBreakpoints::SetAddressEnabled`] for one by address).  Delete Breakpoint takes the
+selected one away ([`CIDEBreakpoints::RemoveSourceBreakpoint`], [`CIDEBreakpoints::RemoveAddressBreakpoint`]).
+
+The window doesn't hear of each change.  Many things change the breakpoints: F9, the gutter, the menus, edits moving
+them, and a session binding them, which [`CIDEDebugger::BindSourceBreakpoint`] does to the breakpoints' fields
+directly.  So each tick [`CIDEBreakpointsWindow::Poll`] describes them all as text and makes the list again when the
+text differs from what it last listed.  There are only ever a few breakpoints, so this costs little.
 
 [`CIDEBreakpoints::ShowGutter`] draws a source breakpoint in the editor's glyph column as Visual Studio does: a circle
 on its bound line, a diamond on its own line while it is unbound, filled while it is enabled and an outline while it is
@@ -506,11 +521,14 @@ map and the profile have, and the debug records' names are by address, not label
 | TestEmulatorDebugLib | The protocol on both flat targets: memory pages, steps, step ranges in a recursion, data breakpoints, another bus master's watch space and its aliases moving, data breakpoints in another processor's space, a profiled session's counts and their messages in parts, two processors' programs counted at once under their IDs (`TestDebugServerProfileProcessors`), one ended alone and its ID given again (`TestDebugServerEndOneProfile`), a step kept to its thread while another runs its code (`TestDebugServerThreads`). |
 | TestMicroprocessorLib | Each simulator's data watches. |
 | TestHCP65Lib | The kernal's Walk (each of a program's kernal calls walked up to `main`), data breakpoints in kernel and user space, and in physical memory: the copier's, the kernal's and the SD card's DMA writes (LowWatch); a card program profiled in its process (Profile); a coprocessor's watched writes, its own and the host's through the window, and a step of one stopped by the CPU's (`TestHCP65CoprocessorDataWatches`); a coprocessor's program counted in its space and not its neighbour's (`TestHCP65CoprocessorProfile`); the threads read from a slot table, their states and saved registers (`TestHCP65DebugThreads`), and from the kernal's own at a stack overflow's stop (Threads). |
-| The IDE's checks | The `debug-*` and `profile*` checks, written once and run on both processors ([The IDE Checks](checks.md)). |
+| The IDE's checks | The `debug-*` and `profile*` checks, written once and run on both processors ([The IDE Checks](checks.md)); `breakpoints-window`, the Breakpoints tool window without a session. |
 
 ## Not done
 
 - Function calls in watch expressions, which aren't to be built.
+- The Breakpoints tool window doesn't go anywhere for an address or data breakpoint (Enter does nothing on its row);
+  the Disassembly could show the address.  Nor has it Visual Studio's columns (condition, hit count), which the
+  breakpoints don't have.
 - Writes that aren't the processor's in the X65C64 Emulator: its drive and host file commands don't stop a data
   breakpoint, and aren't meant to.  In the HCP65 Emulator the kernal's, a device's DMA and other programs' writes do
   ([Data breakpoints](#data-breakpoints)).

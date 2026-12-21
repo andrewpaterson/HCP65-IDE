@@ -40,7 +40,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Debug > Windows' items, in order (Visual Studio's), then the Watches'.
-static const char*	gaszIDEDebugWindows[] = { "Debug.CallStack", "Debug.Processors", "Debug.Threads", "Debug.Locals", "Debug.Autos", NULL };
+static const char*	gaszIDEDebugWindows[] = { "Debug.Breakpoints", "Debug.CallStack", "Debug.Processors", "Debug.Threads", "Debug.Locals", "Debug.Autos", NULL };
 static const char*	gaszIDEWatchCommands[IDE_DEBUG_WATCHES] = { "Debug.Watch1", "Debug.Watch2", "Debug.Watch3", "Debug.Watch4" };
 
 

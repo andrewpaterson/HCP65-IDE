@@ -28,7 +28,7 @@ runs the emulator with a shared memory channel to it, or attaches to one already
 | New Data Breakpoint... | | A [data breakpoint](#data-breakpoints) on an expression's value or at an address. |
 | Delete All Breakpoints | | Takes them all away, data breakpoints too. |
 | Edit Configurations... | | The [run configurations](building.md#run-configurations). |
-| Windows > | | Call Stack, Processors, Threads, Locals, Autos, Watch 1-4, and Hexadecimal Display (see [The debugger's windows](#the-debuggers-windows)). |
+| Windows > | | Breakpoints (Ctrl+Shift+F8, see [The Breakpoints window](#the-breakpoints-window)), Call Stack, Processors, Threads, Locals, Autos, Watch 1-4, and Hexadecimal Display (see [The debugger's windows](#the-debuggers-windows)). |
 | QuickWatch... | Shift+F9 | The expression at the caret, in a dialog (see [QuickWatch](#quickwatch)). |
 
 A step is one instruction when the disassembly has the keys, and one source line in a source file.
@@ -186,6 +186,23 @@ gutter, or press Alt+Enter on its line (or at its instruction in the disassembly
 Breakpoint**; **Enable Breakpoint** turns it on again.  A disabled breakpoint is drawn as an outline,
 a hollow circle or diamond, doesn't stop the program, and is saved disabled.  A data breakpoint is turned off and on from its row's menu in
 Locals, Autos or Watch: **Disable Data Breakpoint** and **Enable Data Breakpoint**.
+
+### The Breakpoints window
+
+Debug > Windows > **Breakpoints** (Ctrl+Shift+F8, IntelliJ IDEA's View Breakpoints key) lists every
+breakpoint in a tool window laid out as the Bookmarks window is:
+
+- the source breakpoints by file, each row its line's text, with a preview of the code beside the list.  A
+  breakpoint that isn't bound is listed at the line it was set on and noted "will not be hit";
+- the address breakpoints under **Addresses**;
+- the data breakpoints under **Data**: each one's expression, then its address, how many bytes it watches,
+  and whether reading them stops the program too.
+
+Each row has a check box, ticked while its breakpoint is enabled, as in Visual Studio's Breakpoints window.
+Click it, or press Space on the row, to disable or enable the breakpoint.  Enter or a double click goes to a
+source breakpoint's line.  **Delete Breakpoint** (Delete, or in the row's menu) takes the selected breakpoint
+away.  The list follows the breakpoints as they change, however they change: F9, the gutter, the menus, or
+a debugging session binding them.
 
 ### Data breakpoints
 

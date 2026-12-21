@@ -568,6 +568,24 @@ CHECKS = [
 		         'edit:glyphclick:12:alt,printbreakpoints,edit:glyphclick:12:alt,printbreakpoints,edit:glyphclick:14:alt,printbreakpoints'},
 		[r'^Context actions:.* Disable Breakpoint$', r'^Breakpoint: Shapes\.cpp:12 -> 0 at \(disabled\)$', r'^Context actions:.* Enable Breakpoint$',
 		 r'^Breakpoint: Shapes\.cpp:12 -> 0 at$', r'^Breakpoint: Shapes\.cpp:12 -> 0 at \(disabled\)$', r'^Breakpoint: Shapes\.cpp:14 -> 0 at$'], [r'ERROR']),
+	('breakpoints-window', {
+		#Debug > Windows > Breakpoints lists the breakpoints as the Bookmarks tool window lists bookmarks: the source
+		#ones by file with their lines (with no program built none has code yet, so each "will not be hit"), then those
+		#at addresses.  A row's check box is ticked while its breakpoint is enabled: space disables it; Delete takes it
+		#away; with none left the window says how to set one.
+		'SOLUTION': NAVIGATION, 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
+		'DEBUG': 'command:Debug.ToggleBreakpoint,edit:caret:16:1,command:Debug.ToggleBreakpoint,bp:1234,clickmenu:Debug/Windows/Breakpoints,printresults:breakpoints,'
+		         'resultsselect:breakpoints:2,edit:tap:Space,printbreakpoints,printresults:breakpoints,resultsselect:breakpoints:5,edit:tap:Space,printbreakpoints,'
+		         'resultsmenu:breakpoints,edit:tap:Escape,resultsselect:breakpoints:3,edit:tap:Delete,printbreakpoints,printresults:breakpoints,'
+		         'resultsselect:breakpoints:2,edit:tap:Delete,resultsselect:breakpoints:2,edit:tap:Delete,printbreakpoints,resultsempty:breakpoints'},
+		[r'^Breakpoints  3$', r'^  Shapes\.cpp  2$', r'^    \[x\] 12: return 3 \* miRadius \* miRadius;  will not be hit$',
+		 r'^    \[x\] 16: void CSquare::Draw\(void\)  will not be hit$', r'^  Addresses  1$', r'^    \[x\] \$001234$',
+		 r'^Breakpoint: Shapes\.cpp:12 -> 0 at \(disabled\)$', r'^Breakpoint: Shapes\.cpp:16 -> 0 at$', r'^Address breakpoint: \$001234$',
+		 r'^    \[ \] 12: return 3 \* miRadius \* miRadius;  will not be hit$', r'^    \[x\] 16: void CSquare::Draw\(void\)  will not be hit$',
+		 r'^Address breakpoint: \$001234 \(disabled\)$', r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], .*Delete Breakpoint \[Delete\]$',
+		 r'^Breakpoint: Shapes\.cpp:12 -> 0 at \(disabled\)$', r'^Address breakpoint: \$001234 \(disabled\)$', r'^Source breakpoints: 1$',
+		 r'^Breakpoints  2$', r'^    \[ \] \$001234$', r'^Source breakpoints: 0$', r'^Results empty: Toggle a breakpoint with F9$'],
+		[r'ERROR', r'Shapes\.cpp:16 -> 0 at \(disabled\)', r'Delete Breakpoint \[Delete\]\(disabled\)']),
 	('breakpoints-follow-edits', {
 		#A source breakpoint stays on its statement as the file is edited: lines put in above it move it down; its line
 		#taken out takes it away, and undoing that puts it back; its line joined to the one above (Backspace at its

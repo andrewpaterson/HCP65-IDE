@@ -1961,7 +1961,8 @@ void CIDEScript::PrintTreeParts(Ptr<CTreeContainer> pTree)
 //////////////////////////////////////////////////////////////////////////
 //
 // A tree's first uiMaximum nodes (MAX_SIZE for all), each indented by its
-// depth, a struck through node (excluded) marked as Export marks it.
+// depth, a struck through node (excluded) and a check box marked as
+// Export marks them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::PrintTree(Ptr<CTreeContainer> pTree, size uiMaximum)
@@ -1978,7 +1979,7 @@ void CIDEScript::PrintTree(Ptr<CTreeContainer> pTree, size uiMaximum)
 		{
 			printf("  ");
 		}
-		printf("%s%s\n", pTree->IsNodeStruck(iNode) ? IDE_RESULTS_EXCLUDED_MARK : "", szNode.Text());
+		printf("%s%s%s\n", pTree->IsNodeStruck(iNode) ? IDE_RESULTS_EXCLUDED_MARK : "", GetIDEResultsCheckMark(&pTree, iNode), szNode.Text());
 		szNode.Kill();
 	}
 }

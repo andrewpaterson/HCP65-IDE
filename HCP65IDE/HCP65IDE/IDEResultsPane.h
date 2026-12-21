@@ -55,6 +55,11 @@ size	FindIDELineColours(const char* szLine, size uiLength, SIDELineColour* asDes
 
 
 #define IDE_RESULTS_EXCLUDED_MARK	"(excluded) "	//Before an excluded row in Export's text, as IntelliJ's.
+#define IDE_RESULTS_CHECKED_MARK	"[x] "			//Before a row with its check box ticked (Breakpoints'), and
+#define IDE_RESULTS_UNCHECKED_MARK	"[ ] "			//not ticked.
+
+
+const char*	GetIDEResultsCheckMark(CTreeContainer* pcTree, int32 iNode);
 
 
 class CIDEContent;
@@ -98,9 +103,10 @@ public:
 };
 
 
-//A results tool window (Find Usages', Find in Files', Find Duplicates', the Hierarchy's, Bookmarks', Problems'): what
-//every one of them does, which the content asks of them all through one list (CIDEContent::GetResultsWindows), so none
-//is left out of one (before, they were wired by hand into lists that disagreed).  The defaults do nothing.
+//A results tool window (Find Usages', Find in Files', Find Duplicates', the Hierarchy's, Bookmarks', Problems', TODO's,
+//Breakpoints'): what every one of them does, which the content asks of them all through one list
+//(CIDEContent::GetResultsWindows), so none is left out of one (before, they were wired by hand into lists that
+//disagreed).  The defaults do nothing.
 class CIDEResultsWindow
 {
 public:

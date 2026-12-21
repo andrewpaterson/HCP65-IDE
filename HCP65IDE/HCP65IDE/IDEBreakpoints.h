@@ -120,7 +120,10 @@ public:
 	bool					CanDisableBreakpoint(void);
 	bool					CanEnableBreakpoint(void);
 	void					SetSourceEnabled(SIDESourceBreakpoint* psBreakpoint, bool bEnabled);
+	void					SetAddressEnabled(SIDEBreakpoint* psBreakpoint, bool bEnabled);
 	void					SetDataEnabled(SIDEDataBreakpoint* psBreakpoint, bool bEnabled);
+	void					RemoveSourceBreakpoint(SIDESourceBreakpoint* psBreakpoint);
+	void					RemoveAddressBreakpoint(SIDEBreakpoint* psBreakpoint);
 	void					AddContextActions(SIDECaretContext* psContext);
 	void					AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
 	void					EditorUndoChanged(CTextArea* pcEditor, STextUndoChange* psUndo);

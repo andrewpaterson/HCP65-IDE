@@ -501,8 +501,9 @@ do the same before their first results: "Find in files with Ctrl+Shift+F", "Find
 Ctrl+Alt+Shift+D", "Show a type, method or call hierarchy with Ctrl+H, Ctrl+Shift+H or Ctrl+Alt+H".
 
 Right-clicking in the tree gives Jump to Source, Copy (Ctrl+C: the selected row's text), Exclude, Include,
-Remove, Expand All and Collapse All.  The Find, Duplicates, Hierarchy, Bookmarks, Problems and TODO trees have
-the same menu, the Hierarchy's, Problems' and TODO's without Exclude, Include and Remove.
+Remove, Expand All and Collapse All.  The Find, Duplicates, Hierarchy, Bookmarks, Problems, TODO and
+[Breakpoints](debugging.md#the-breakpoints-window) trees have the same menu, the Hierarchy's, Problems', TODO's
+and Breakpoints' without Exclude, Include and Remove.
 
 A usage's line is coloured as code, as the editor colours it, with the name found bold: its keywords,
 numbers, strings and comments, and its names by what they are (classes, functions, variables, fields,

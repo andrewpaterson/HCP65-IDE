@@ -652,9 +652,7 @@ bool CIDEBreakpoints::SetCaretEnabled(bool bEnabled)
 	}
 	if (psAddress && (psAddress->bEnabled != bEnabled))
 	{
-		psAddress->bEnabled = bEnabled;
-		Changed();
-		mpcContent->GetDebugging()->UpdateDebugView(true);
+		SetAddressEnabled(psAddress, bEnabled);
 		return true;
 	}
 	return false;
@@ -703,6 +701,59 @@ void CIDEBreakpoints::SetSourceEnabled(SIDESourceBreakpoint* psBreakpoint, bool 
 	}
 	Changed();
 	mpcContent->GetUserFile()->Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An address breakpoint disabled or enabled: drawn hollow in the
+// Disassembly while it is disabled, and sent to a running debugger.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::SetAddressEnabled(SIDEBreakpoint* psBreakpoint, bool bEnabled)
+{
+	psBreakpoint->bEnabled = bEnabled;
+	Changed();
+	mpcContent->GetDebugging()->UpdateDebugView(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A source breakpoint taken away, as the Breakpoints tool window's Delete
+// Breakpoint does: gone from its editor's glyph column, from a running
+// debugger and from the user file.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::RemoveSourceBreakpoint(SIDESourceBreakpoint* psBreakpoint)
+{
+	Ptr<CIDEEditorTab>	pTab;
+	CChars				szFile;
+
+	szFile.Init(psBreakpoint->szFile);
+	RemoveSourceBreakpointAt(masSourceBreakpoints.GetIndex(psBreakpoint));
+	pTab = mpcContent->GetDocuments()->FindTab(szFile.Text());
+	szFile.Kill();
+	if (pTab.IsNotNull())
+	{
+		ShowGutter(pTab);
+	}
+	Changed();
+	mpcContent->GetUserFile()->Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An address breakpoint taken away: gone from the Disassembly and from a
+// running debugger.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::RemoveAddressBreakpoint(SIDEBreakpoint* psBreakpoint)
+{
+	masBreakpoints.RemoveAt(masBreakpoints.GetIndex(psBreakpoint));
+	Changed();
+	mpcContent->GetDebugging()->UpdateDebugView(true);
 }
 
 

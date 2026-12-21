@@ -1789,6 +1789,22 @@ bool CIDEResultsPane::AutoscrollFromSource(const char* szFileName, int32 iLine)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What goes before a row with a check box in Export's text and in a
+// script's printing: "[x] " ticked, "[ ] " not; "" for a row without.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* GetIDEResultsCheckMark(CTreeContainer* pcTree, int32 iNode)
+{
+	if (!pcTree->IsNodeCheckable(iNode))
+	{
+		return "";
+	}
+	return pcTree->IsNodeChecked(iNode) ? IDE_RESULTS_CHECKED_MARK : IDE_RESULTS_UNCHECKED_MARK;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The tree's rows as they are shown (the open nodes' and no others),
 // appended as text: each on a line, two spaces in for each depth.  How
 // many.
@@ -1813,6 +1829,7 @@ size CIDEResultsPane::AppendShownText(CChars* pszDest)
 		{
 			pszDest->Append(IDE_RESULTS_EXCLUDED_MARK);
 		}
+		pszDest->Append(GetIDEResultsCheckMark(&mpTree, iNode));
 		szNode.Init();
 		mpTree->GetNodeText(iNode, &szNode);
 		pszDest->Append(szNode);

@@ -109,6 +109,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEPasteHistory.h"
 #include "IDEUserFile.h"
 #include "IDEBookmarks.h"
+#include "IDEBreakpointsWindow.h"
 #include "IDEMarks.h"
 #include "IDEToolWindows.h"
 #include "IDERecent.h"
@@ -169,7 +170,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_GO_TO_ACTION		3
 
 
-#define IDE_NUM_RESULTS_WINDOWS	7		//Find Usages, Find in Files, Find Duplicates, the Hierarchy, Bookmarks, Problems, TODO.
+#define IDE_NUM_RESULTS_WINDOWS	8		//Find Usages, Find in Files, Find Duplicates, the Hierarchy, Bookmarks, Problems, TODO, Breakpoints.
 
 
 //The IDE's window's content: the menu bar and toolbar along the top, and under them Visual Studio's docking (see
@@ -271,6 +272,7 @@ protected:
 	Ptr<CIDEFind>				mpFind;				//Find and Replace in the active editor.
 	Ptr<CIDEUserFile>			mpUserFile;			//The workspace's per-user file: breakpoints, bookmarks.
 	Ptr<CIDEBookmarks>			mpBookmarks;		//Bookmarks and their tool window.
+	Ptr<CIDEBreakpointsWindow>	mpBreakpointsWindow;	//The Breakpoints tool window.
 	Ptr<CIDEMarks>				mpMarks;			//Changed lines, kept usages and override marks.
 	Ptr<CIDERecent>				mpRecent;			//Recent files and locations, Select In, Reopen Closed Tab.
 	Ptr<CIDESwitcher>			mpSwitcher;			//The Switcher, Select Next and Previous Tab.
@@ -409,6 +411,7 @@ public:
 	Ptr<CIDEFind>			GetFind(void) const;
 	Ptr<CIDEUserFile>		GetUserFile(void) const;
 	Ptr<CIDEBookmarks>		GetBookmarks(void) const;
+	Ptr<CIDEBreakpointsWindow>	GetBreakpointsWindow(void) const;
 	Ptr<CIDEMarks>			GetMarks(void) const;
 	Ptr<CIDEToolWindows>	GetToolWindows(void) const;
 	Ptr<CIDERecent>			GetRecent(void) const;

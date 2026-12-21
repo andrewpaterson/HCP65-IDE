@@ -246,7 +246,7 @@ pane's.
 
 ## Results windows
 
-Find Usages, Find, Duplicates, Hierarchy, Bookmarks, Problems and TODO each show a [`CIDEResultsPane`]: a tree, a
+Find Usages, Find, Duplicates, Hierarchy, Bookmarks, Problems, TODO and Breakpoints each show a [`CIDEResultsPane`]: a tree, a
 [`CCodePreview`] across a sash ([`CSplitContainer`]), and a toolbar down its left.  Its owner, a
 [`CIDEResultsSource`], fills it between `#!text BeginShow` and `#!text EndShow` and says where each result is.  The
 pane opens a result on Enter, steps through them, gives the keys back on Escape, and has Rerun, Expand and Collapse

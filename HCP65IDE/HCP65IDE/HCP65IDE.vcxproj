@@ -266,6 +266,7 @@
     <ClCompile Include="IDEEditedFiles.cpp" />
     <ClCompile Include="IDELineTables.cpp" />
     <ClCompile Include="IDEBreakpoints.cpp" />
+    <ClCompile Include="IDEBreakpointsWindow.cpp" />
     <ClCompile Include="IDECloseGuard.cpp" />
     <ClCompile Include="IDEDocuments.cpp" />
     <ClCompile Include="IDESolutionPage.cpp" />
@@ -420,6 +421,7 @@
     <ClInclude Include="IDEEditedFiles.h" />
     <ClInclude Include="IDELineTables.h" />
     <ClInclude Include="IDEBreakpoints.h" />
+    <ClInclude Include="IDEBreakpointsWindow.h" />
     <ClInclude Include="IDESteppable.h" />
     <ClInclude Include="IDEDebugger.h" />
     <ClInclude Include="IDEDebugView.h" />
