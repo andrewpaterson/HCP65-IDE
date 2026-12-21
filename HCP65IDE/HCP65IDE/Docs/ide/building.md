@@ -386,11 +386,15 @@ Start Without Debugging (Ctrl+F5, or the toolbar's Run) runs the chosen run conf
 the debugger.  The **Run** tab shows what the tool writes and, along its bottom, that it is running (blue)
 or has finished well (green) or not (red).  An HCP65 program on a card has its card made ready as debugging
 makes it, and the emulator is told to boot that card and to close once the program has ended
-(`--exit-when-done`), with the program's exit code: a test suite's run ends green when nothing failed.  Stop
+(`--exit-when-done`), with the program's exit code: a test suite's run ends green when nothing failed.  What
+debugging would load into the emulator is loaded first, as debugging loads it: the run configuration's Load
+first files (the boot loader), then a ROM built for no card (an SFT board program's).  The emulator is started
+on a debug channel, the files go in, and it is reset running and let go, so the Run tab says what was loaded
+and the emulator runs the program just built, not the one it had.  Stop
 Running (the Run button, a red square while the tool runs) ends it, and it is stopped when the IDE closes.  Right-clicking in the tab gives Copy, Copy All, Select All, Clear All, Start Without
 Debugging and Stop Running.
 
-![The Run tab after Start Without Debugging: the program written onto its card, the emulator's command line, what the emulator printed, and "Exited with code 0." over a green line: the program checked its answer and returned 0](images/run-output.png)
+![The Run tab after Start Without Debugging: the program written onto its card, the emulator's command line, what the emulator printed, the boot loader loaded into it, and "Exited with code 0." over a green line: the program checked its answer and returned 0](images/run-output.png)
 
 To run and debug in the emulator, see [Debugging](debugging.md); to measure a program there for the build, see
 [Profiling](profiling.md).

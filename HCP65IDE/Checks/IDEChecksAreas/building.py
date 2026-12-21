@@ -209,11 +209,14 @@ def MakeCardCopy():
 def MakeDeepWorkspaceCopy():
 	#MakeCardCopy's Program solution opened by a workspace file two folders down from the solutions (Deep/Er), so a
 	#private run configuration's paths (relative to the workspace file) and a shared one's (relative to its solution)
-	#differ; and Program/tool.sh (tool.cmd on Windows), a tool that says it ran.
+	#differ; Program/tool.sh (tool.cmd on Windows), a tool that says it ran; and Kernel/k.rom, a file to load, as Start
+	#Without Debugging loads a run configuration's Load first files as debugging does.
 	asCopy = MakeCardCopy()
 	szProgram = os.path.dirname(asCopy['SOLUTION'])
 	szDeep = os.path.join(os.path.dirname(szProgram), 'Deep', 'Er')
 	os.makedirs(szDeep)
+	os.makedirs(os.path.join(os.path.dirname(szProgram), 'Kernel'), exist_ok=True)
+	open(os.path.join(os.path.dirname(szProgram), 'Kernel', 'k.rom'), 'wb').write(b'\xEA' * 16)
 	szWorkspace = os.path.join(szDeep, 'Checks.hcp65workspace')
 	open(szWorkspace, 'w', newline='').write('<?xml version="1.0" encoding="UTF-8"?>\n<Workspace>\n  <Solution File="%s" Startup="true"/>\n</Workspace>\n' % asCopy['SOLUTION'])
 	szTool = os.path.join(szProgram, RUN_SCRIPT)
@@ -772,12 +775,13 @@ CHECKS = [
 		#its tool and the file it loads are written relative to the solution's folder, once (CleanupPlan3 P4: OK kept the
 		#form twice, the second time adding the load as typed again: check keeps it once before OK, as Show's OK did; the
 		#tool wasn't rebased), and Start finds the tool
-		#from there, as a shared one's paths are its solution's (question 6).
+		#from there, as a shared one's paths are its solution's (question 6).  The tool is given the debug channel the
+		#file it loads would go in by (CIDERunLoader); it isn't an emulator, so it makes none and just runs.
 		'DIALOG_ANSWER': 'OK',
 		'RUN_EDITS': 'add;name:Tool;build:Release|HCP65C816;tool:..\\..\\Program\\%s;load:..\\..\\Kernel\\k.rom;at:0x8000;stored:1;check' % RUN_SCRIPT,
 		'DEBUG': 'command:Run.EditConfigurations,answered:1,printdisklines:.run/Tool.hcp65run,command:Run.Start,ran,printrun'}),
 		[r'<RunConfiguration Name="Tool" .*Tool="' + re.escape(RUN_SCRIPT) + '"', r'<Load File="\.\.\\Kernel\\k\.rom" Address="0x8000"/>$',
-		 r'^Running: \S*[/\\]Program[/\\]' + re.escape(RUN_SCRIPT) + '$', r'^tool ran$'], [r'Tool="\.\.', r'File="\.\.\\\.\.', r'^Running: \S*[/\\]Deep[/\\]']),
+		 r'^Running: \S*[/\\]Program[/\\]' + re.escape(RUN_SCRIPT) + r' --debug-shm \S+ --debug-wait$', r'^tool ran$'], [r'Tool="\.\.', r'File="\.\.\\\.\.', r'^Running: \S*[/\\]Deep[/\\]']),
 	('run-configuration-address-kept', dict(MakeCardCopy(), **{
 		#An address that isn't a number keeps its row selected, saying why, rather than becoming 0 when another row is
 		#chosen (CleanupPlan3 P4); put right, the other row is chosen.

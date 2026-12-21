@@ -39,6 +39,7 @@ void CIDERunning::Init(CIDEContent* pcContent)
 	PreInit();
 	mpcContent = pcContent;
 	mcProcess.Init();
+	mcLoader.Init(&pcContent->GetPaths());
 	PostInit();
 }
 
@@ -51,6 +52,7 @@ void CIDERunning::Class(void)
 {
 	CIDEFeature::Class();
 	U_Unknown(CProcess, mcProcess);
+	U_Unknown(CIDERunLoader, mcLoader);
 	M_Pointer(mpRunPane);
 	M_Pointer(mpRunTool);
 	M_Pointer(mpRunMenu);
@@ -67,6 +69,7 @@ void CIDERunning::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDERunning::Free(void)
 {
+	mcLoader.Kill();
 	mcProcess.Kill();
 }
 
@@ -138,8 +141,10 @@ bool CIDERunning::StartOrStop(void)
 // The chosen run configuration's tool starts, its arguments split at
 // spaces.  An HCP65 program's card is made ready first, and the emulator
 // told to boot it and to close when the program has ended, with its exit
-// code (CIDEDebugging::ChooseRunCard).  False, with why in the Run tab, if
-// there's nothing to run or it can't be started.
+// code (CIDEDebugging::ChooseRunCard).  What Start Debugging would load
+// into the emulator (CIDEDebugging::ChooseRunLoads) mcLoader loads before
+// it runs, over a debug channel it is told to make.  False, with why in
+// the Run tab, if there's nothing to run or it can't be started.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDERunning::Start(void)
@@ -150,10 +155,13 @@ bool CIDERunning::Start(void)
 	CChars		szMessage;
 	CArrayChars	aszSplit;
 	CArrayChars	aszArguments;
-	CArrayChars	aszCardLines;
-	size		i;
-	bool		bResult;
+	CArrayChars		aszCardLines;
+	CArrayChars		aszLoads;
+	CArrayUint32	auiLoadAddresses;
+	size			i;
+	bool			bResult;
 
+	mcLoader.Stop();
 	mpRunPane->Clear();
 	mpcContent->GetDock()->Show(mpRunTool);
 	szExecutable.Init();
@@ -180,6 +188,15 @@ bool CIDERunning::Start(void)
 			ShowMessage(aszCardLines.GetText(i));
 		}
 		aszCardLines.Kill();
+		aszLoads.Init();
+		auiLoadAddresses.Init();
+		bResult = bResult && mpcContent->GetDebugging()->ChooseRunLoads(&aszLoads, &auiLoadAddresses, &szMessage);
+		if (bResult && (aszLoads.NumElements() != 0))
+		{
+			mcLoader.Start(mpcContent->GetBuildConfigurations()->GetConfiguration()->GetProcessorName(), &aszLoads, &auiLoadAddresses, &aszArguments);
+		}
+		auiLoadAddresses.Kill();
+		aszLoads.Kill();
 		if (bResult)
 		{
 			szMessage.Set("Running: ");
@@ -191,6 +208,10 @@ bool CIDERunning::Start(void)
 			}
 			ShowMessage(szMessage.Text());
 			bResult = mcProcess.Start(szExecutable.Text(), &aszArguments, szDirectory.Empty() ? NULL : szDirectory.Text());
+			if (!bResult)
+			{
+				mcLoader.Stop();
+			}
 			szMessage.Set("Could not start ");
 			mpcContent->GetPaths()->AppendShown(&szMessage, szExecutable.Text());
 			szMessage.Append('.');
@@ -229,6 +250,7 @@ bool CIDERunning::Stop(void)
 	{
 		return false;
 	}
+	mcLoader.Stop();
 	mcProcess.Terminate();
 	mpcContent->GetWindow()->RequestTick(0);
 	return true;
@@ -251,6 +273,11 @@ void CIDERunning::PollRun(Ptr<CWindow> pWindow)
 	}
 	aszLines.Init();
 	bRunning = mcProcess.Poll(&aszLines);
+	if (bRunning && mcLoader.IsLoading() && (mcLoader.Poll(&aszLines) == IRL_Failed))
+	{
+		//It would wait for ever for what wasn't loaded.
+		mcProcess.Terminate();
+	}
 	if (bRunning)
 	{
 		mpRunPane->AppendLines(&aszLines);
@@ -258,6 +285,7 @@ void CIDERunning::PollRun(Ptr<CWindow> pWindow)
 	}
 	else
 	{
+		mcLoader.Stop();
 		Finished(&aszLines);
 	}
 	aszLines.Kill();

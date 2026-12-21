@@ -374,8 +374,16 @@ platform ([`CIDEDebugging::FindDefaultEmulator`]): the HCP65 Emulator for `HCP65
 `SFT65C816` and the X65C64 Emulator for `HCP65C64`, from the shared build folders on Linux.  The platform, not the
 toolchain, chooses, since `HCP65C816` and `SFT65C816` are both the W65C816's.  `HCP65_IDE_EMULATOR`,
 `HCP65_IDE_SFT_EMULATOR` and `HCP65_IDE_65C64_EMULATOR` name others (the checks' reference emulators); they don't
-make a run scripted.  Nothing else in the debugger asks which machine it is: it asks the configuration whether it has
-a card and an image ([`CBuildConfiguration::HasCard`], [`CBuildConfiguration::HasImage`]).
+make a run scripted.  Nothing else in the debugger asks which machine it is: it asks the configuration whether it
+has a card and an image ([`CBuildConfiguration::HasCard`], [`CBuildConfiguration::HasImage`]).
+
+Start Without Debugging loads an emulator as Start Debugging does ([`CIDERunLoader`]), so a ROM built for no card
+runs as built and not the emulator's own default.  [`CIDEDebugging::ChooseRunLoads`] lists the files, with the same
+check of the Load first files ([`CIDEDebugging::ChooseLoadFirst`]) the debugger's loads make.  [`CIDERunning`]
+starts the emulator itself, with a debug channel and `--debug-wait` but not `--exit-on-detach`, and the loader
+connects, checks the processor, loads the files and resets it running.  It detaches only once the emulator says it
+is running: detached while stopped, the emulator would stay stopped.  The emulator stays the Run tab's process, so
+its output, its exit code and Stop Running are as they are for any tool.
 
 A program that calls a function nothing defines fails to build ([`CHCP65Build::CheckMissing`]): the linker would
 otherwise stub it with a stop, and the program would build, run and stop with no reason given.  A configuration

@@ -180,6 +180,12 @@ class CIDEBreakpoints;
 class CIDEPaths;
 
 
+#define IDE_DEBUG_START_WAIT	20000		//Milliseconds the emulator has to make its channel.
+
+
+void MakeIDEDebugChannel(CChars* pszDest);
+
+
 class CIDEDebugger
 {
 protected:

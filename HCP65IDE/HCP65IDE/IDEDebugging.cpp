@@ -333,7 +333,6 @@ bool CIDEDebugging::ChooseTool(CChars* pszExecutable, CChars* pszDirectory, CCha
 bool CIDEDebugging::ChooseRunCard(CArrayChars* paszArguments, CArrayChars* paszLines, CChars* pszMessage)
 {
 	CBuildConfiguration*	pcConfiguration;
-	CFileUtil				cFileUtil;
 	CChars					szProgram;
 	CChars					szCard;
 	bool					bResult;
@@ -344,13 +343,8 @@ bool CIDEDebugging::ChooseRunCard(CArrayChars* paszArguments, CArrayChars* paszL
 		return true;
 	}
 	szProgram.Init();
-	if (!CBuild::GetProgramPath(mpcContent->GetWorkspace()->GetStartupSolution()->mcSolution.GetDirectory(), pcConfiguration, &szProgram) || !cFileUtil.Exists(szProgram.Text()))
+	if (!CBuild::GetProgramPath(mpcContent->GetWorkspace()->GetStartupSolution()->mcSolution.GetDirectory(), pcConfiguration, &szProgram) || !CheckBuilt(pcConfiguration, szProgram.Text(), pszMessage))
 	{
-		pszMessage->Set("Build ");
-		pszMessage->Append(pcConfiguration->GetName());
-		pszMessage->Append(" first: ");
-		mpcContent->GetPaths()->AppendShown(pszMessage, szProgram.Text());
-		pszMessage->Append(" isn't there.");
 		szProgram.Kill();
 		return false;
 	}
@@ -371,6 +365,114 @@ bool CIDEDebugging::ChooseRunCard(CArrayChars* paszArguments, CArrayChars* paszL
 	}
 	szProgram.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Start Without Debugging loads into the emulator it starts, as
+// Start Debugging does (ChooseDebugLoads): the chosen configuration's
+// <Load>s, then its built image if it is for no card, each with its
+// address.  Nothing for a configuration built for this computer.  False,
+// with why in pszMessage, if a file isn't there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::ChooseRunLoads(CArrayChars* paszFiles, CArrayUint32* pauiAddresses, CChars* pszMessage)
+{
+	CBuildConfiguration*	pcConfiguration;
+	CChars					szProgram;
+	bool					bResult;
+
+	pcConfiguration = mpcContent->GetBuildConfigurations()->GetConfiguration();
+	if ((pcConfiguration == NULL) || (pcConfiguration->GetProcessorName() == NULL))
+	{
+		return true;
+	}
+	if (!ChooseLoadFirst(pcConfiguration, paszFiles, pauiAddresses, pszMessage))
+	{
+		return false;
+	}
+	if (pcConfiguration->IsOnCard() || !pcConfiguration->HasImage())
+	{
+		return true;
+	}
+	szProgram.Init();
+	bResult = CBuild::GetProgramPath(mpcContent->GetWorkspace()->GetStartupSolution()->mcSolution.GetDirectory(), pcConfiguration, &szProgram) && CheckBuilt(pcConfiguration, szProgram.Text(), pszMessage);
+	if (bResult)
+	{
+		paszFiles->Add(szProgram.Text());
+		pauiAddresses->Add(pcConfiguration->GetImage()->GetLoad());
+	}
+	szProgram.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcConfiguration's <Load>s (a kernal, the boot loader), each with its
+// address, after those already in paszFiles.  False, with why in
+// pszMessage, if one isn't there: with the solution that builds it, if
+// one in the workspace does.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::ChooseLoadFirst(CBuildConfiguration* pcConfiguration, CArrayChars* paszFiles, CArrayUint32* pauiAddresses, CChars* pszMessage)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFile;
+	CChars		szSolution;
+	size		i;
+
+	szFile.Init();
+	for (i = 0; i < pcConfiguration->NumLoads(); i++)
+	{
+		ResolveEmulatorPath(pcConfiguration->GetLoadFile(i), &szFile);
+		if (!cFileUtil.Exists(szFile.Text()))
+		{
+			//Most often Boot.rom, Boot's solution not built yet.
+			pszMessage->Set("Could not load ");
+			mpcContent->GetPaths()->AppendShown(pszMessage, szFile.Text());
+			pszMessage->Append(": it isn't there");
+			szSolution.Init();
+			if (FindBuildingSolution(szFile.Text(), &szSolution))
+			{
+				pszMessage->Append(": build ");
+				mpcContent->GetPaths()->AppendShown(pszMessage, szSolution.Text());
+				pszMessage->Append(" first");
+			}
+			pszMessage->Append('.');
+			szSolution.Kill();
+			szFile.Kill();
+			return false;
+		}
+		paszFiles->Add(szFile.Text());
+		pauiAddresses->Add(pcConfiguration->GetLoadAddress(i));
+	}
+	szFile.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// True if szProgram, what pcConfiguration builds, is there.  False, with
+// pcConfiguration to build first in pszMessage, if not.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::CheckBuilt(CBuildConfiguration* pcConfiguration, const char* szProgram, CChars* pszMessage)
+{
+	CFileUtil	cFileUtil;
+
+	if (cFileUtil.Exists(szProgram))
+	{
+		return true;
+	}
+	pszMessage->Set("Build ");
+	pszMessage->Append(pcConfiguration->GetName());
+	pszMessage->Append(" first: ");
+	mpcContent->GetPaths()->AppendShown(pszMessage, szProgram);
+	pszMessage->Append(" isn't there.");
+	return false;
 }
 
 
@@ -405,12 +507,12 @@ void CIDEDebugging::ChooseRunDirectory(CRunConfiguration* pcRun, CChars* pszDire
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugging::ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChars* pszMessage, CArrayChars* paszLines)
 {
-	CFileUtil	cFileUtil;
-	CChars		szFile;
-	CChars		szCard;
-	CChars		szSolution;
-	size		i;
-	bool		bResult;
+	CChars			szFile;
+	CChars			szCard;
+	CArrayChars		aszFiles;
+	CArrayUint32	auiAddresses;
+	size			i;
+	bool			bResult;
 
 	//The card the emulator boots from, if the configuration says.
 	szCard.Init();
@@ -421,39 +523,18 @@ bool CIDEDebugging::ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChar
 	mcDebugger.SetCard(szCard.Text());
 	mcDebugger.SetKeepCard(pcConfiguration->GetKeepCard());
 
-	szFile.Init();
-	for (i = 0; i < pcConfiguration->NumLoads(); i++)
+	aszFiles.Init();
+	auiAddresses.Init();
+	bResult = ChooseLoadFirst(pcConfiguration, &aszFiles, &auiAddresses, pszMessage);
+	for (i = 0; i < aszFiles.NumElements(); i++)
 	{
-		ResolveEmulatorPath(pcConfiguration->GetLoadFile(i), &szFile);
-		if (!cFileUtil.Exists(szFile.Text()))
-		{
-			//Most often Boot.rom, Boot's solution not built yet.
-			pszMessage->Set("Could not load ");
-			mpcContent->GetPaths()->AppendShown(pszMessage, szFile.Text());
-			pszMessage->Append(": it isn't there");
-			szSolution.Init();
-			if (FindBuildingSolution(szFile.Text(), &szSolution))
-			{
-				pszMessage->Append(": build ");
-				mpcContent->GetPaths()->AppendShown(pszMessage, szSolution.Text());
-				pszMessage->Append(" first");
-			}
-			pszMessage->Append('.');
-			szSolution.Kill();
-			szFile.Kill();
-			szCard.Kill();
-			return false;
-		}
-		mcDebugger.AddLoad(szFile.Text(), pcConfiguration->GetLoadAddress(i));
+		mcDebugger.AddLoad(aszFiles.GetText(i), *auiAddresses.Get(i));
 	}
-
-	if (CBuild::GetProgramPath(mpcContent->GetWorkspace()->GetStartupSolution()->mcSolution.GetDirectory(), pcConfiguration, &szFile) && !cFileUtil.Exists(szFile.Text()))
+	auiAddresses.Kill();
+	aszFiles.Kill();
+	szFile.Init();
+	if (!bResult || (CBuild::GetProgramPath(mpcContent->GetWorkspace()->GetStartupSolution()->mcSolution.GetDirectory(), pcConfiguration, &szFile) && !CheckBuilt(pcConfiguration, szFile.Text(), pszMessage)))
 	{
-		pszMessage->Set("Build ");
-		pszMessage->Append(pcConfiguration->GetName());
-		pszMessage->Append(" first: ");
-		mpcContent->GetPaths()->AppendShown(pszMessage, szFile.Text());
-		pszMessage->Append(" isn't there.");
 		szFile.Kill();
 		szCard.Kill();
 		return false;

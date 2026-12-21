@@ -360,6 +360,13 @@ CHECKS = [
 		 r'^   debugging\.rom!main\(\) Line 23$', r'^iValue = 1 \[int\]$', r'^iSquare = 1 \[int\]$', r'^Debugging: .*SFTEmulatorRef ',
 		 r'^In: .*SFT-Emulator.SFTEmulator$', r'^Loaded 524288 bytes at \$000000 from .*debugging\.rom\.$'],
 		[r'\?\?\?', r'HCP65Emulator', r'No tool is set']),
+	('run-sft-image', MakeDebuggingSFT('command:Run.Start,wait:3000,printrun,command:Run.Stop,ran,printrun'),
+		#Start Without Debugging gives the SFT emulator the built ROM as Start Debugging does: the emulator is started on
+		#a debug channel, holding before its first instruction, the ROM loaded over it and the emulator reset running and
+		#let go.  It runs on, the Run tab's, until Stop Running ends it.  Without the load it ran its own default ROM.
+		[r'^Run: running ', r'^Running: .*SFTEmulatorRef --debug-shm HCP65IDE\S+ --debug-wait$', r'^Loaded 524288 bytes at \$000000 from .*debugging\.rom\.$',
+		 r'^Run: not running ', r'^Exited with code '],
+		[r'\?\?\?', r'HCP65Emulator', r"couldn't be loaded", r'refused', r'closed the connection', r'was running before']),
 	('debug-sft-new-project', dict(MakeNewProject('SFT board program', 'Waves', 'command:Build.Build,built,edit:open:Waves.cpp,line:54,start,stopped,settled,'
 	                                          'printstopped,printcallstack,print:Locals,stop,printbuild'), **{'SFT_EMULATOR': SFT_EMULATOR}),
 		#SFT65's Board template made as Waves by New Project (SFT65/TargetPlan.txt step 7): the paths to SFTBoardLib, its

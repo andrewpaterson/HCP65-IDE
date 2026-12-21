@@ -31,6 +31,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Toolbar.h"
 #include "IDEBuildPane.h"
 #include "IDEOutputMenu.h"
+#include "IDERunLoader.h"
 
 
 class CIDEContent;
@@ -38,7 +39,9 @@ class CIDEContent;
 
 //Runs the chosen run configuration's external tool without the debugger, as IntelliJ IDEA's Run does: the toolbar's
 //Run (Stop, a red square, while it runs) and the Run tab, which shows what the tool writes and, along its bottom, that it is running
-//(blue) or has exited well (green) or not (red).  The tool is stopped when the IDE closes.
+//(blue) or has exited well (green) or not (red).  The tool is stopped when the IDE closes.  An emulator is given what
+//Start Debugging would load into it (the run configuration's Load first files, an image built for no card) by mcLoader
+//before it runs.
 class CIDERunning : public CIDEFeature
 {
 friend class CIDEScript;
@@ -46,6 +49,7 @@ CONSTRUCTABLE(CIDERunning);
 DESTRUCTABLE(CIDERunning);
 protected:
 	CProcess			mcProcess;
+	CIDERunLoader		mcLoader;
 	Ptr<CIDEBuildPane>	mpRunPane;
 	Ptr<CDockPane>		mpRunTool;
 	Ptr<CIDEOutputMenu>	mpRunMenu;  //The Run tab's context menu.

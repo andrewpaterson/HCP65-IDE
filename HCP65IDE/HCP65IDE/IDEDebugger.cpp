@@ -38,13 +38,34 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define IDE_DEBUG_QUIT_WAIT		2000		//Milliseconds the emulator has to quit before it is ended.
-#define IDE_DEBUG_START_WAIT	20000		//Milliseconds the emulator has to make its channel.
 #define IDE_DEBUG_CHANNEL		"HCP65IDE"	//The start of the shared memory channel's name.
 #define IDE_DEBUG_ENTRY_CODE	64			//The most bytes of a function's entry code before its first line.
 #define IDE_DEBUG_AUTO_STEPS	64			//The most steps one F11 takes on its own (StepOnInto).
 
 
 static size	guiIDEDebugChannels = 0;
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A name for a new shared memory channel to an emulator, this IDE's
+// alone: the thread's id (no other live thread, in any process, has it:
+// on Linux the main thread's is the process's id), then the time and how
+// many this IDE has made.  Without the id, two IDEs starting to debug in
+// the same millisecond (the checks' lanes side by side, IDEChecks.py
+// -jobs) shared a channel.
+//
+//////////////////////////////////////////////////////////////////////////
+void MakeIDEDebugChannel(CChars* pszDest)
+{
+	guiIDEDebugChannels++;
+	pszDest->Set(IDE_DEBUG_CHANNEL);
+	pszDest->Append(CurrentThreadId());
+	pszDest->Append('-');
+	pszDest->Append((int)(GetDebugTickCount() % 1000000000));
+	pszDest->Append('-');
+	pszDest->Append((int)guiIDEDebugChannels);
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -303,16 +324,7 @@ bool CIDEDebugger::Start(bool bBreakAtStart)
 		return false;
 	}
 
-	//The channel's name is this IDE's alone: the thread's id (no other live thread, in any process, has it: on Linux
-	//the main thread's is the process's id), then the time and how many this IDE has made.  Without the id, two IDEs
-	//starting to debug in the same millisecond (the checks' lanes side by side, IDEChecks.py -jobs) shared a channel.
-	guiIDEDebugChannels++;
-	mszChannel.Set(IDE_DEBUG_CHANNEL);
-	mszChannel.Append(CurrentThreadId());
-	mszChannel.Append('-');
-	mszChannel.Append((int)(GetDebugTickCount() % 1000000000));
-	mszChannel.Append('-');
-	mszChannel.Append((int)guiIDEDebugChannels);
+	MakeIDEDebugChannel(&mszChannel);
 
 	aszArguments.Init();
 	aszArguments.Add(DEBUG_ARGUMENT_SHARED_MEMORY);

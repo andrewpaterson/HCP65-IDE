@@ -135,6 +135,7 @@ public:
 	void				CreatePane(SDockPlace* psPlace);
 	bool				ChooseTool(CChars* pszExecutable, CChars* pszDirectory, CChars* pszArguments, CChars* pszMessage);
 	bool				ChooseRunCard(CArrayChars* paszArguments, CArrayChars* paszLines, CChars* pszMessage);
+	bool				ChooseRunLoads(CArrayChars* paszFiles, CArrayUint32* pauiAddresses, CChars* pszMessage);
 	Ptr<CMenuContainer>	CreateDebugMenu(void);
 	Ptr<CButton>		CreateDebugButton(Ptr<CToolbar> pToolbar);
 	Ptr<CButton>		CreateProfileButton(Ptr<CToolbar> pToolbar);
@@ -166,6 +167,8 @@ protected:
 	bool				PrepareDebugging(bool bLaunch);
 	void				ShowDebugging(void);
 	bool				ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChars* pszMessage, CArrayChars* paszLines);
+	bool				ChooseLoadFirst(CBuildConfiguration* pcConfiguration, CArrayChars* paszFiles, CArrayUint32* pauiAddresses, CChars* pszMessage);
+	bool				CheckBuilt(CBuildConfiguration* pcConfiguration, const char* szProgram, CChars* pszMessage);
 	void				WriteUser(CXMLWriter* pcWriter) override;
 	void				ReadUser(CMarkupTag* pcRoot) override;
 	void				ShowDebugMessages(void);
