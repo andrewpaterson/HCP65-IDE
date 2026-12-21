@@ -34,10 +34,11 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 
-//The emulators a configuration is debugged in when its run configuration doesn't name one, in the HCP65 repository
-//beside the IDE's, built as the IDE is: a W65C816 configuration's the HCP65 Emulator (HCP65_IDE_EMULATOR names
-//another), a 65C64 configuration's the X65C64 Emulator (HCP65_IDE_65C64_EMULATOR).  IDE_EMULATOR(Solution, Project)
-//is where Solution's build puts Project.
+//The emulators a configuration is debugged in when its run configuration doesn't name one, by its platform, in the
+//repositories beside the IDE's, built as the IDE is: an HCP65C816 configuration's the HCP65 Emulator
+//(HCP65_IDE_EMULATOR names another), an HCP65C64 configuration's the X65C64 Emulator (HCP65_IDE_65C64_EMULATOR), an
+//SFT65C816 configuration's the SFT Emulator (HCP65_IDE_SFT_EMULATOR).  IDE_EMULATOR(Repository, Solution, Project) is
+//where Solution's build puts Project.
 #ifdef _WIN32
 #ifdef _WIN64
 #define IDE_EMULATOR_PLATFORM		"x64/"
@@ -45,14 +46,14 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_EMULATOR_PLATFORM		""
 #endif
 #ifdef _DEBUG
-#define IDE_EMULATOR(SOLUTION, PROJECT)	"../../../HCP65/" SOLUTION "/" IDE_EMULATOR_PLATFORM "Debug/" PROJECT ".exe"
+#define IDE_EMULATOR(REPOSITORY, SOLUTION, PROJECT)	"../../../" REPOSITORY "/" SOLUTION "/" IDE_EMULATOR_PLATFORM "Debug/" PROJECT ".exe"
 #else
-#define IDE_EMULATOR(SOLUTION, PROJECT)	"../../../HCP65/" SOLUTION "/" IDE_EMULATOR_PLATFORM "Release/" PROJECT ".exe"
+#define IDE_EMULATOR(REPOSITORY, SOLUTION, PROJECT)	"../../../" REPOSITORY "/" SOLUTION "/" IDE_EMULATOR_PLATFORM "Release/" PROJECT ".exe"
 #endif
 #else
-#define IDE_EMULATOR(SOLUTION, PROJECT)	"../../../build/" PROJECT "/" PROJECT	//The shared build directories, beside the repositories.
+#define IDE_EMULATOR(REPOSITORY, SOLUTION, PROJECT)	"../../../build/" PROJECT "/" PROJECT	//The shared build directories, beside the repositories.
 #endif
-#define IDE_EMULATOR_DIRECTORY(SOLUTION, PROJECT)	"../../../HCP65/" SOLUTION "/" PROJECT
+#define IDE_EMULATOR_DIRECTORY(REPOSITORY, SOLUTION, PROJECT)	"../../../" REPOSITORY "/" SOLUTION "/" PROJECT
 
 
 //The user's recent solutions (GetIDERecentFile).
@@ -233,8 +234,9 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 		//HCP65's project templates, and the folder holding the checkouts, the first place a project is made.
 		mpContent->GetNewProject()->SetTemplatesDirectory("../../../HCP65/Templates");
 		mpContent->GetNewProject()->SetDefaultLocation("../../..");
-		SetDefaultEmulator(BT_W65C816, "HCP65_IDE_EMULATOR", IDE_EMULATOR("HCP65-Emulator", "HCP65Emulator"), IDE_EMULATOR_DIRECTORY("HCP65-Emulator", "HCP65Emulator"));
-		SetDefaultEmulator(BT_65C64, "HCP65_IDE_65C64_EMULATOR", IDE_EMULATOR("X65C64-Emulator", "X65C64Emulator"), IDE_EMULATOR_DIRECTORY("X65C64-Emulator", "X65C64Emulator"));
+		SetDefaultEmulator(VCX_PLATFORM_HCP65C816, "HCP65_IDE_EMULATOR", IDE_EMULATOR("HCP65", "HCP65-Emulator", "HCP65Emulator"), IDE_EMULATOR_DIRECTORY("HCP65", "HCP65-Emulator", "HCP65Emulator"));
+		SetDefaultEmulator(VCX_PLATFORM_HCP65C64, "HCP65_IDE_65C64_EMULATOR", IDE_EMULATOR("HCP65", "X65C64-Emulator", "X65C64Emulator"), IDE_EMULATOR_DIRECTORY("HCP65", "X65C64-Emulator", "X65C64Emulator"));
+		SetDefaultEmulator(VCX_PLATFORM_SFT65C816, "HCP65_IDE_SFT_EMULATOR", IDE_EMULATOR("SFT65", "SFT-Emulator", "SFTEmulator"), IDE_EMULATOR_DIRECTORY("SFT65", "SFT-Emulator", "SFTEmulator"));
 		GetIDERecentFile(&szPath);
 		mpContent->GetSolutions()->SetRecentFile(szPath.Text());
 		szPath.Kill();
@@ -321,14 +323,14 @@ void CIDEApp::AddScriptKeyboard(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The emulator eToolchain's configurations are debugged in when theirs
+// The emulator szPlatform's configurations are debugged in when theirs
 // don't say: szExecutable in szDirectory, or the one the environment
 // variable szVariable names.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEApp::SetDefaultEmulator(EBuildToolchain eToolchain, const char* szVariable, const char* szExecutable, const char* szDirectory)
+void CIDEApp::SetDefaultEmulator(const char* szPlatform, const char* szVariable, const char* szExecutable, const char* szDirectory)
 {
-	mpContent->GetDebugging()->SetDefaultEmulator(eToolchain, (getenv(szVariable) != NULL) ? getenv(szVariable) : szExecutable, szDirectory);
+	mpContent->GetDebugging()->SetDefaultEmulator(szPlatform, (getenv(szVariable) != NULL) ? getenv(szVariable) : szExecutable, szDirectory);
 }
 
 

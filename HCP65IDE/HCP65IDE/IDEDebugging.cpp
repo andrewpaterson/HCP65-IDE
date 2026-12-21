@@ -57,8 +57,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::Init(CIDEContent* pcContent)
 {
-	size	i;
-
 	PreInit();
 	mpcContent = pcContent;
 	mpDebugMenu = NULL;
@@ -69,13 +67,9 @@ void CIDEDebugging::Init(CIDEContent* pcContent)
 	mpcContent->GetBreakpoints()->SetDebugger(&mcDebugger);
 	mcStop.Init(&mcDebugger);
 	OMallocHeld<CIDEDebugWindows>(mpWindows, pcContent, &mcStop);
+	maszDefaultEmulatorPlatforms.Init();
 	maszDefaultEmulators.Init();
 	maszDefaultEmulatorDirectories.Init();
-	for (i = 0; i < BT_NumToolchains; i++)
-	{
-		maszDefaultEmulators.Add("");
-		maszDefaultEmulatorDirectories.Add("");
-	}
 	mszStoppedFile.Init();
 	muiStoppedLine = 0;
 	muiShownViews = 0;
@@ -115,6 +109,7 @@ void CIDEDebugging::Class(void)
 	M_Pointer(mpWindows);
 	U_Unknown(CIDEDebugger, mcDebugger);
 	U_Unknown(CIDEDebugStop, mcStop);
+	U_Unknown(CArrayChars, maszDefaultEmulatorPlatforms);
 	U_Unknown(CArrayChars, maszDefaultEmulators);
 	U_Unknown(CArrayChars, maszDefaultEmulatorDirectories);
 	U_String(mszStoppedFile);
@@ -164,6 +159,7 @@ void CIDEDebugging::Free(void)
 	mcProfileRun.Kill();
 	maszDefaultEmulatorDirectories.Kill();
 	maszDefaultEmulators.Kill();
+	maszDefaultEmulatorPlatforms.Kill();
 	maszDebugScript.Kill();
 	mszPostedCommand.Kill();
 	maszImageCardPaths.Kill();
@@ -269,7 +265,8 @@ void CIDEDebugging::ResolveRunPath(CRunConfiguration* pcRun, const char* szPath,
 //////////////////////////////////////////////////////////////////////////
 //
 // The external tool the chosen run configuration starts, both to run and
-// to debug: its own, or without one for a W65C816 the default emulator, in
+// to debug: its own, or without one its platform's default emulator (the
+// HCP65's, the SFT board's), in
 // its folder and with its arguments if it has them, or for GCC the program
 // it linked of the startup solution's startup project, in the project's
 // folder.  False, with why in pszMessage, if there is none.
@@ -282,6 +279,7 @@ bool CIDEDebugging::ChooseTool(CChars* pszExecutable, CChars* pszDirectory, CCha
 	CBuildWorkspaceSolution*	pcSolution;
 	CFileUtil					cFileUtil;
 	CChars						szFile;
+	size						uiEmulator;
 
 	pcSolution = mpcContent->GetWorkspace()->GetStartupSolution();
 	pcRun = mpcContent->GetBuildConfigurations()->GetRunConfiguration();
@@ -294,10 +292,10 @@ bool CIDEDebugging::ChooseTool(CChars* pszExecutable, CChars* pszDirectory, CCha
 		cFileUtil.SplitPath(pszExecutable->Text(), &szFile, pszDirectory);
 		ChooseRunDirectory(pcRun, pszDirectory, pszArguments);
 	}
-	else if ((pcConfiguration != NULL) && (maszDefaultEmulators.Get(pcConfiguration->GetToolchain())->Length() > 0))
+	else if ((pcConfiguration != NULL) && ((uiEmulator = FindDefaultEmulator(pcConfiguration)) != ARRAY_ELEMENT_NOT_FOUND))
 	{
-		pszExecutable->Set(maszDefaultEmulators.GetText(pcConfiguration->GetToolchain()));
-		pszDirectory->Set(maszDefaultEmulatorDirectories.GetText(pcConfiguration->GetToolchain()));
+		pszExecutable->Set(maszDefaultEmulators.GetText(uiEmulator));
+		pszDirectory->Set(maszDefaultEmulatorDirectories.GetText(uiEmulator));
 		ChooseRunDirectory(pcRun, pszDirectory, pszArguments);
 	}
 	else if ((pcConfiguration != NULL) && (pcConfiguration->GetToolchain() == BT_GCC) && (pcSolution != NULL) && (pcSolution->GetStartupProject() != MAX_SIZE))
@@ -2726,15 +2724,49 @@ void CIDEDebugging::ShowStoppedLine(bool bWasStopped)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The emulator a configuration of eToolchain (the W65C816's, the 65C64's)
-// is debugged in when it doesn't say (its run configuration's tool), and
-// the folder it runs in.
+// The emulator a configuration of szPlatform (HCP65C816, HCP65C64,
+// SFT65C816) is debugged in when it doesn't say (its run configuration's
+// tool), and the folder it runs in.  Set again, it replaces the one before.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEDebugging::SetDefaultEmulator(EBuildToolchain eToolchain, const char* szExecutable, const char* szDirectory)
+void CIDEDebugging::SetDefaultEmulator(const char* szPlatform, const char* szExecutable, const char* szDirectory)
 {
-	maszDefaultEmulators.Get(eToolchain)->Set(szExecutable);
-	maszDefaultEmulatorDirectories.Get(eToolchain)->Set(szDirectory);
+	size	uiIndex;
+
+	uiIndex = maszDefaultEmulatorPlatforms.GetIndex(szPlatform);
+	if (uiIndex == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		maszDefaultEmulatorPlatforms.Add(szPlatform);
+		maszDefaultEmulators.Add(szExecutable);
+		maszDefaultEmulatorDirectories.Add(szDirectory);
+	}
+	else
+	{
+		maszDefaultEmulators.Get(uiIndex)->Set(szExecutable);
+		maszDefaultEmulatorDirectories.Get(uiIndex)->Set(szDirectory);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index of pcConfiguration's platform's default emulator
+// (CBuildConfiguration::GetPlatform), ARRAY_ELEMENT_NOT_FOUND if it has
+// none or it is "".
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEDebugging::FindDefaultEmulator(CBuildConfiguration* pcConfiguration)
+{
+	size		uiIndex;
+	const char*	szPlatform;
+
+	szPlatform = pcConfiguration->GetPlatform();
+	uiIndex = szPlatform ? maszDefaultEmulatorPlatforms.GetIndex(szPlatform) : ARRAY_ELEMENT_NOT_FOUND;
+	if ((uiIndex == ARRAY_ELEMENT_NOT_FOUND) || (maszDefaultEmulators.Get(uiIndex)->Length() == 0))
+	{
+		return ARRAY_ELEMENT_NOT_FOUND;
+	}
+	return uiIndex;
 }
 
 

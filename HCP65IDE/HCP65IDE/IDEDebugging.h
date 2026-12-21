@@ -89,8 +89,9 @@ protected:
 	Ptr<CIDEDebugWindows>		mpWindows;  //Call Stack, Locals, Autos and the Watches.
 	CIDEDebugger				mcDebugger;
 	CIDEDebugStop				mcStop;		//The stop as it is now: the frames and their values (the windows show it).
-	CArrayChars					maszDefaultEmulators;		//By EBuildToolchain: a run configuration's tool when it hasn't one ("" for none).
-	CArrayChars					maszDefaultEmulatorDirectories;
+	CArrayChars					maszDefaultEmulatorPlatforms;	//A platform ("SFT65C816"), and at the same index in the others the
+	CArrayChars					maszDefaultEmulators;			//run configuration's tool when it hasn't one ("" for none) and the
+	CArrayChars					maszDefaultEmulatorDirectories;	//folder it runs in.
 	CChars						mszStoppedFile;		//The source file the debugger is stopped in, and its line
 	uint32						muiStoppedLine;		//(1 based), 0 if it isn't stopped in one,
 	size						muiShownViews;		//as the debugger's views were then (CIDEDebugger::NumViews).
@@ -118,7 +119,8 @@ public:
 	void	Class(void) override;
 	void	Free(void) override;
 
-	void				SetDefaultEmulator(EBuildToolchain eToolchain, const char* szExecutable, const char* szDirectory);
+	void				SetDefaultEmulator(const char* szPlatform, const char* szExecutable, const char* szDirectory);
+	size				FindDefaultEmulator(CBuildConfiguration* pcConfiguration);
 	bool				StopDebugging(void);
 	bool				IsDebugging(void) const;
 	bool				StepOver(void);

@@ -64,6 +64,22 @@ def PrepareDebugging65C64():
 	CleanDebugging([DEBUGGING_65C64_FOLDER])
 
 
+def PrepareDebuggingSFT():
+	#Input/DebuggingSFT as from nothing, before each run.
+	CleanDebugging([DEBUGGING_SFT])
+
+
+def MakeDebuggingSFT(szDebug):
+	#A run debugging Input/DebuggingSFT, Debug|SFT65C816 built first, with the debugger's script szDebug.  Its solution
+	#has no run configuration with a tool: the IDE starts the SFT65C816 platform's emulator, here SFTEmulatorRef
+	#(HCP65_IDE_SFT_EMULATOR), in SFT65's SFT-Emulator/SFTEmulator.
+	atexit.register(CleanDebugging, [DEBUGGING_SFT])
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	return {'SOLUTION': os.path.join(DEBUGGING_SFT, 'DebuggingSFT.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml'), 'OPEN': 'DebuggingSFT.cpp', 'BUILD': '1',
+			'SFT_EMULATOR': SFT_EMULATOR, 'DEBUG': 'built,' + szDebug, 'PREPARE': PrepareDebuggingSFT}
+
+
 #What the debugging checks differ in on each processor: the check names' suffix, the solution, the emulator (the
 #HCP65_IDE_ variable naming it) and what makes a run's start, then what is printed: the program's module, a pointer
 #into its data and into its text, a stopped address, an int in hexadecimal, and its Release configuration.
@@ -336,6 +352,14 @@ CHECKS = [
 		'OPEN': 'Shapes.cpp', 'DEBUG': 'line:12,buildtab,printtabs'}),
 		[r'^Tabs: .*>Shapes\.cpp'], []),
 ] + DebuggingChecks(DEBUGGING_W65C816) + DebuggingChecks(DEBUGGING_65C64) + [
+	('debug-sft-default-emulator', MakeDebuggingSFT('line:11,start,stopped,settled,printstopped,printcallstack,print:Locals,printbuild,stop'),
+		#A ROM for the SFT board, its configuration Debug|SFT65C816 and no run configuration naming a tool, is debugged
+		#in the SFT emulator, the platform's own (SFT65/TargetPlan.txt step 3): it stops at the breakpoint in Square,
+		#called from main, with its locals; the Build tab says which emulator was started, and where.
+		[r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*DebuggingSFT\.cpp:11$', r'^=> debugging\.rom!Square\(int iValue = 1\) Line 11$',
+		 r'^   debugging\.rom!main\(\) Line 23$', r'^iValue = 1 \[int\]$', r'^iSquare = 1 \[int\]$', r'^Debugging: .*SFTEmulatorRef ',
+		 r'^In: .*SFT-Emulator.SFTEmulator$', r'^Loaded 524288 bytes at \$000000 from .*debugging\.rom\.$'],
+		[r'\?\?\?', r'HCP65Emulator', r'No tool is set']),
 	('debug-malformed-step', MakeDebugging(DEBUGGING_W65C816, 'frame:1:2,print:Locals:x,waitdelay:nope,printbreakpoints'),
 		#A window's step with the wrong parts says so and is passed over (CleanupPlan3 A10, question 13: before debugging
 		#it waited for a stop that never came), as a delay waitdelay: doesn't know does (CleanupPlan2 K3).
