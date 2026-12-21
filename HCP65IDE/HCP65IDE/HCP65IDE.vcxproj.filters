@@ -16,448 +16,448 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="HCP65IDE_Windows.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="HCP65IDE_Linux.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="HCP65IDERef.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="IDEMain.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="IDECodeModel.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClCompile>
     <ClCompile Include="IDECodeModelEdits.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClCompile>
     <ClCompile Include="IDECodeModelCompletion.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClCompile>
     <ClCompile Include="IDEContent.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="IDEDebugging.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClCompile>
     <ClCompile Include="IDEGitStatus.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Git</Filter>
     </ClCompile>
     <ClCompile Include="IDEExternalChanges.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClCompile>
     <ClCompile Include="IDEDiffs.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Git</Filter>
     </ClCompile>
     <ClCompile Include="IDEAnnotate.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Git</Filter>
     </ClCompile>
     <ClCompile Include="IDEDiffTab.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Git</Filter>
     </ClCompile>
     <ClCompile Include="IDEAskClaude.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Claude</Filter>
     </ClCompile>
     <ClCompile Include="IDEEdit.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="IDENavigator.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClCompile>
     <ClCompile Include="IDEProfiler.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Run</Filter>
     </ClCompile>
     <ClCompile Include="IDEProfileRun.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Run</Filter>
     </ClCompile>
     <ClCompile Include="IDERename.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Rename</Filter>
     </ClCompile>
     <ClCompile Include="IDEMoveNamespace.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Move</Filter>
     </ClCompile>
     <ClCompile Include="IDENewFile.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\NewFiles</Filter>
     </ClCompile>
     <ClCompile Include="IDENewProject.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\NewFiles</Filter>
     </ClCompile>
     <ClCompile Include="IDENewProjectDialog.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\NewFiles</Filter>
     </ClCompile>
     <ClCompile Include="IDEFileTemplatesPage.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClCompile>
     <ClCompile Include="IDETemplateVariables.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\NewFiles</Filter>
     </ClCompile>
     <ClCompile Include="IDEFileTemplates.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\NewFiles</Filter>
     </ClCompile>
     <ClCompile Include="IDETemplateInterface.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Extract</Filter>
     </ClCompile>
     <ClCompile Include="IDEConvertEnum.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Convert</Filter>
     </ClCompile>
     <ClCompile Include="IDESolutionFileChooser.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClCompile>
     <ClCompile Include="IDEContextActions.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="IDETemplateParameter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Extract</Filter>
     </ClCompile>
     <ClCompile Include="IDEConvertMember.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Signature</Filter>
     </ClCompile>
     <ClCompile Include="IDEMemberQualifier.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Signature</Filter>
     </ClCompile>
     <ClCompile Include="IDEConvertPointer.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Signature</Filter>
     </ClCompile>
     <ClCompile Include="IDEConvertMacro.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Convert</Filter>
     </ClCompile>
     <ClCompile Include="IDEIncludes.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring</Filter>
     </ClCompile>
     <ClCompile Include="IDEEncapsulateField.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Extract</Filter>
     </ClCompile>
     <ClCompile Include="IDEExtractClass.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Extract</Filter>
     </ClCompile>
     <ClCompile Include="IDEInlineFunction.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Inline</Filter>
     </ClCompile>
     <ClCompile Include="IDEExtractMethod.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Extract</Filter>
     </ClCompile>
     <ClCompile Include="IDEDuplicateMatcher.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Find\Duplicates</Filter>
     </ClCompile>
     <ClCompile Include="IDEDuplicateSearch.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Find\Duplicates</Filter>
     </ClCompile>
     <ClCompile Include="IDEDuplicates.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Find\Duplicates</Filter>
     </ClCompile>
     <ClCompile Include="IDEDuplicatesPage.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClCompile>
     <ClCompile Include="IDERefactoringPage.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClCompile>
     <ClCompile Include="IDELocationPreview.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="IDEChooser.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClCompile>
     <ClCompile Include="IDEOutline.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClCompile>
     <ClCompile Include="IDEStructure.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClCompile>
     <ClCompile Include="IDEStructurePane.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClCompile>
     <ClCompile Include="IDEToolWindows.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="IDEHierarchy.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClCompile>
     <ClCompile Include="IDELinkInfo.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="IDEParameterInfo.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor\Completion</Filter>
     </ClCompile>
     <ClCompile Include="IDEQuickDefinition.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor\Completion</Filter>
     </ClCompile>
     <ClCompile Include="IDEQuickDocumentation.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor\Completion</Filter>
     </ClCompile>
     <ClCompile Include="IDEEditorSettings.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClCompile>
     <ClCompile Include="IDEPaths.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="IDECompletion.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor\Completion</Filter>
     </ClCompile>
     <ClCompile Include="IDECompletionContext.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor\Completion</Filter>
     </ClCompile>
     <ClCompile Include="IDELightTyper.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClCompile>
     <ClCompile Include="IDEClassAccess.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring</Filter>
     </ClCompile>
     <ClCompile Include="IDEExpressionTyper.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClCompile>
     <ClCompile Include="IDEExpectedType.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClCompile>
     <ClCompile Include="IDESymbolInfo.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClCompile>
     <ClCompile Include="IDERecent.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClCompile>
     <ClCompile Include="IDESwitcher.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="IDEMarks.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="IDEBookmarks.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="IDEUserFile.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="IDEBreadcrumbs.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="IDEClaudePage.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClCompile>
     <ClCompile Include="IDEEditorPage.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClCompile>
     <ClCompile Include="IDEIntroduceTypedef.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Extract</Filter>
     </ClCompile>
     <ClCompile Include="IDEInlineVariable.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Inline</Filter>
     </ClCompile>
     <ClCompile Include="IDEMoveClass.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Move</Filter>
     </ClCompile>
     <ClCompile Include="IDEMoveMembers.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Move</Filter>
     </ClCompile>
     <ClCompile Include="IDEDefinitions.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClCompile>
     <ClCompile Include="IDEChangeSignatureDialog.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Signature</Filter>
     </ClCompile>
     <ClCompile Include="IDEChangeSignature.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Signature</Filter>
     </ClCompile>
     <ClCompile Include="IDESignatures.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring</Filter>
     </ClCompile>
     <ClCompile Include="IDEConflicts.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring</Filter>
     </ClCompile>
     <ClCompile Include="IDEFindingFixes.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring</Filter>
     </ClCompile>
     <ClCompile Include="IDEIntroduceVariable.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Extract</Filter>
     </ClCompile>
     <ClCompile Include="IDESafeDelete.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Delete</Filter>
     </ClCompile>
     <ClCompile Include="IDEText.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClCompile>
     <ClCompile Include="IDERefactorUnit.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring</Filter>
     </ClCompile>
     <ClCompile Include="IDEFileRename.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Rename</Filter>
     </ClCompile>
     <ClCompile Include="IDERenameAssembly.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Rename</Filter>
     </ClCompile>
     <ClCompile Include="IDEUsages.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Find</Filter>
     </ClCompile>
     <ClCompile Include="IDEScope.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Find</Filter>
     </ClCompile>
     <ClCompile Include="IDEResultsTabs.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="IDEFeature.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="IDEResultsPane.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="IDEFind.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Find</Filter>
     </ClCompile>
     <ClCompile Include="IDEFindInFiles.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Find</Filter>
     </ClCompile>
     <ClCompile Include="IDEFindEngine.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Find</Filter>
     </ClCompile>
     <ClCompile Include="IDEFindWindow.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Find</Filter>
     </ClCompile>
     <ClCompile Include="IDEIndexing.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClCompile>
     <ClCompile Include="IDENavigationHistory.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClCompile>
     <ClCompile Include="IDECaretUsages.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="IDEPasteHistory.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="IDEOccurrences.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="IDEDocumentAnchors.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClCompile>
     <ClCompile Include="IDEMarkdownPreview.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="IDEMarkdownPreviews.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="IDEEditedFiles.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClCompile>
     <ClCompile Include="IDELineTables.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClCompile>
     <ClCompile Include="IDEBreakpoints.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClCompile>
     <ClCompile Include="IDEBreakpointsWindow.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClCompile>
     <ClCompile Include="IDECloseGuard.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="IDEDocuments.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClCompile>
     <ClCompile Include="IDESolutionPage.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClCompile>
     <ClCompile Include="IDESolutions.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClCompile>
     <ClCompile Include="IDEBuildConfigurationsDialog.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="IDEBuilding.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="IDESettings.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClCompile>
     <ClCompile Include="IDERunConfigurationsDialog.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Run</Filter>
     </ClCompile>
     <ClCompile Include="IDERunning.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Run</Filter>
     </ClCompile>
     <ClCompile Include="IDERunLoader.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Run</Filter>
     </ClCompile>
     <ClCompile Include="IDEConfigurations.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClCompile>
     <ClCompile Include="IDEScript.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Script</Filter>
     </ClCompile>
     <ClCompile Include="IDEScriptCommands.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Script</Filter>
     </ClCompile>
     <ClCompile Include="IDEScriptEdit.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Script</Filter>
     </ClCompile>
     <ClCompile Include="IDEScriptUsages.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Script</Filter>
     </ClCompile>
     <ClCompile Include="IDEScriptOutput.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Script</Filter>
     </ClCompile>
     <ClCompile Include="IDEScriptView.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Script</Filter>
     </ClCompile>
     <ClCompile Include="IDEClaudePane.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Claude</Filter>
     </ClCompile>
     <ClCompile Include="IDEGit.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Git</Filter>
     </ClCompile>
     <ClCompile Include="IDEDebugger.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClCompile>
     <ClCompile Include="IDEDebugView.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClCompile>
     <ClCompile Include="IDEDebugStop.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClCompile>
     <ClCompile Include="IDEDebugWindows.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClCompile>
     <ClCompile Include="IDEValuesPane.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClCompile>
     <ClCompile Include="IDEEditorTab.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="IDEListingSource.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClCompile>
     <ClCompile Include="IDEBuildPane.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="IDEMessageOutput.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="IDEOutputMenu.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="IDEReformat.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="IDEProblemList.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="IDEProblems.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="IDETodo.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="IDETodoPage.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClCompile>
     <ClCompile Include="IDEIcons.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="IDEApp.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="IDEWindowTick.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="SolutionExplorer.cpp">
       <Filter>Source\Explorer</Filter>
@@ -465,421 +465,421 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="IDECodeModel.h">
-      <Filter>Source</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClInclude>
     <ClInclude Include="IDEContent.h">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="IDEProfiler.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Run</Filter>
     </ClInclude>
     <ClInclude Include="IDEProfileRun.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Run</Filter>
     </ClInclude>
     <ClInclude Include="IDEScript.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Script</Filter>
     </ClInclude>
     <ClInclude Include="IDECloseGuard.h">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="IDEDocuments.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClInclude>
     <ClInclude Include="IDESolutionPage.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClInclude>
     <ClInclude Include="IDESolutions.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClInclude>
     <ClInclude Include="IDEBuildConfigurationsDialog.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="IDEBuilding.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="IDESettings.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClInclude>
     <ClInclude Include="IDERunConfigurationsDialog.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Run</Filter>
     </ClInclude>
     <ClInclude Include="IDERunning.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Run</Filter>
     </ClInclude>
     <ClInclude Include="IDERunLoader.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Run</Filter>
     </ClInclude>
     <ClInclude Include="IDEConfigurations.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClInclude>
     <ClInclude Include="IDEDebugging.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClInclude>
     <ClInclude Include="IDEGitStatus.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Git</Filter>
     </ClInclude>
     <ClInclude Include="IDEExternalChanges.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClInclude>
     <ClInclude Include="IDEDiffs.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Git</Filter>
     </ClInclude>
     <ClInclude Include="IDEAnnotate.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Git</Filter>
     </ClInclude>
     <ClInclude Include="IDEAskClaude.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Claude</Filter>
     </ClInclude>
     <ClInclude Include="IDEEdit.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClInclude>
     <ClInclude Include="IDENavigator.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClInclude>
     <ClInclude Include="IDERename.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Rename</Filter>
     </ClInclude>
     <ClInclude Include="IDEMoveNamespace.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Move</Filter>
     </ClInclude>
     <ClInclude Include="IDENewFile.h">
-      <Filter>Source</Filter>
+      <Filter>Source\NewFiles</Filter>
     </ClInclude>
     <ClInclude Include="IDENewProject.h">
-      <Filter>Source</Filter>
+      <Filter>Source\NewFiles</Filter>
     </ClInclude>
     <ClInclude Include="IDENewProjectDialog.h">
-      <Filter>Source</Filter>
+      <Filter>Source\NewFiles</Filter>
     </ClInclude>
     <ClInclude Include="IDEFileTemplatesPage.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClInclude>
     <ClInclude Include="IDETemplateVariables.h">
-      <Filter>Source</Filter>
+      <Filter>Source\NewFiles</Filter>
     </ClInclude>
     <ClInclude Include="IDEFileTemplates.h">
-      <Filter>Source</Filter>
+      <Filter>Source\NewFiles</Filter>
     </ClInclude>
     <ClInclude Include="IDETemplateInterface.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Extract</Filter>
     </ClInclude>
     <ClInclude Include="IDEConvertEnum.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Convert</Filter>
     </ClInclude>
     <ClInclude Include="IDESolutionFileChooser.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClInclude>
     <ClInclude Include="IDEContextActions.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClInclude>
     <ClInclude Include="IDETemplateParameter.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Extract</Filter>
     </ClInclude>
     <ClInclude Include="IDEConvertMember.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Signature</Filter>
     </ClInclude>
     <ClInclude Include="IDEMemberQualifier.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Signature</Filter>
     </ClInclude>
     <ClInclude Include="IDEConvertPointer.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Signature</Filter>
     </ClInclude>
     <ClInclude Include="IDEConvertMacro.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Convert</Filter>
     </ClInclude>
     <ClInclude Include="IDEIncludes.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring</Filter>
     </ClInclude>
     <ClInclude Include="IDEEncapsulateField.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Extract</Filter>
     </ClInclude>
     <ClInclude Include="IDEExtractClass.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Extract</Filter>
     </ClInclude>
     <ClInclude Include="IDEInlineFunction.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Inline</Filter>
     </ClInclude>
     <ClInclude Include="IDEExtractMethod.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Extract</Filter>
     </ClInclude>
     <ClInclude Include="IDEDuplicateMatcher.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Find\Duplicates</Filter>
     </ClInclude>
     <ClInclude Include="IDEDuplicateSearch.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Find\Duplicates</Filter>
     </ClInclude>
     <ClInclude Include="IDEDuplicates.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Find\Duplicates</Filter>
     </ClInclude>
     <ClInclude Include="IDEDuplicatesPage.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClInclude>
     <ClInclude Include="IDERefactoringPage.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClInclude>
     <ClInclude Include="IDELocationPreview.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="IDEChooser.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClInclude>
     <ClInclude Include="IDEOutline.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClInclude>
     <ClInclude Include="IDEStructure.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClInclude>
     <ClInclude Include="IDEStructurePane.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClInclude>
     <ClInclude Include="IDEToolWindows.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="IDEHierarchy.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClInclude>
     <ClInclude Include="IDELinkInfo.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClInclude>
     <ClInclude Include="IDEParameterInfo.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor\Completion</Filter>
     </ClInclude>
     <ClInclude Include="IDEQuickDefinition.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor\Completion</Filter>
     </ClInclude>
     <ClInclude Include="IDEQuickDocumentation.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor\Completion</Filter>
     </ClInclude>
     <ClInclude Include="IDEEditorSettings.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClInclude>
     <ClInclude Include="IDEPaths.h">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="IDECompletion.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor\Completion</Filter>
     </ClInclude>
     <ClInclude Include="IDECompletionContext.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor\Completion</Filter>
     </ClInclude>
     <ClInclude Include="IDELightTyper.h">
-      <Filter>Source</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClInclude>
     <ClInclude Include="IDEClassAccess.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring</Filter>
     </ClInclude>
     <ClInclude Include="IDEExpressionTyper.h">
-      <Filter>Source</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClInclude>
     <ClInclude Include="IDEExpectedType.h">
-      <Filter>Source</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClInclude>
     <ClInclude Include="IDESymbolInfo.h">
-      <Filter>Source</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClInclude>
     <ClInclude Include="IDERecent.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClInclude>
     <ClInclude Include="IDESwitcher.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="IDEMarks.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClInclude>
     <ClInclude Include="IDEBookmarks.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClInclude>
     <ClInclude Include="IDEUserFile.h">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="IDEBreadcrumbs.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClInclude>
     <ClInclude Include="IDEClaudePage.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClInclude>
     <ClInclude Include="IDEEditorPage.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClInclude>
     <ClInclude Include="IDEIntroduceTypedef.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Extract</Filter>
     </ClInclude>
     <ClInclude Include="IDEInlineVariable.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Inline</Filter>
     </ClInclude>
     <ClInclude Include="IDEMoveClass.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Move</Filter>
     </ClInclude>
     <ClInclude Include="IDEMoveMembers.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Move</Filter>
     </ClInclude>
     <ClInclude Include="IDEDefinitions.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClInclude>
     <ClInclude Include="IDEChangeSignatureDialog.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Signature</Filter>
     </ClInclude>
     <ClInclude Include="IDEChangeSignature.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Signature</Filter>
     </ClInclude>
     <ClInclude Include="IDESignatures.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring</Filter>
     </ClInclude>
     <ClInclude Include="IDEConflicts.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring</Filter>
     </ClInclude>
     <ClInclude Include="IDEFindingFixes.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring</Filter>
     </ClInclude>
     <ClInclude Include="IDEIntroduceVariable.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Extract</Filter>
     </ClInclude>
     <ClInclude Include="IDESafeDelete.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Delete</Filter>
     </ClInclude>
     <ClInclude Include="IDEText.h">
-      <Filter>Source</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClInclude>
     <ClInclude Include="IDERefactorUnit.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring</Filter>
     </ClInclude>
     <ClInclude Include="IDEFileRename.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Rename</Filter>
     </ClInclude>
     <ClInclude Include="IDERenameAssembly.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Refactoring\Rename</Filter>
     </ClInclude>
     <ClInclude Include="IDEUsages.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Find</Filter>
     </ClInclude>
     <ClInclude Include="IDEScope.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Find</Filter>
     </ClInclude>
     <ClInclude Include="IDEResultsTabs.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="IDEFeature.h">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="IDEResultsPane.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="IDEFind.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Find</Filter>
     </ClInclude>
     <ClInclude Include="IDEFindInFiles.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Find</Filter>
     </ClInclude>
     <ClInclude Include="IDEFindEngine.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Find</Filter>
     </ClInclude>
     <ClInclude Include="IDEFindWindow.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Find</Filter>
     </ClInclude>
     <ClInclude Include="IDEIndexing.h">
-      <Filter>Source</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClInclude>
     <ClInclude Include="IDENavigationHistory.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClInclude>
     <ClInclude Include="IDECaretUsages.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClInclude>
     <ClInclude Include="IDEPasteHistory.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClInclude>
     <ClInclude Include="IDEOccurrences.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClInclude>
     <ClInclude Include="IDEDocumentAnchors.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClInclude>
     <ClInclude Include="IDEMarkdownPreview.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClInclude>
     <ClInclude Include="IDEMarkdownPreviews.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClInclude>
     <ClInclude Include="IDEEditedFiles.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClInclude>
     <ClInclude Include="IDELineTables.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClInclude>
     <ClInclude Include="IDEBreakpoints.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClInclude>
     <ClInclude Include="IDEBreakpointsWindow.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClInclude>
     <ClInclude Include="IDESteppable.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="IDEDebugger.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClInclude>
     <ClInclude Include="IDEDebugView.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClInclude>
     <ClInclude Include="IDEDebugStop.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClInclude>
     <ClInclude Include="IDEDebugWindows.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClInclude>
     <ClInclude Include="IDEValuesPane.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClInclude>
     <ClInclude Include="IDEEditorTab.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClInclude>
     <ClInclude Include="IDEListingSource.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Debugger</Filter>
     </ClInclude>
     <ClInclude Include="IDEBuildPane.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="IDEMessageOutput.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="IDEOutputMenu.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="IDEReformat.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClInclude>
     <ClInclude Include="IDEProblemList.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="IDEProblems.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="IDETodo.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Editor</Filter>
     </ClInclude>
     <ClInclude Include="IDETodoPage.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Settings</Filter>
     </ClInclude>
     <ClInclude Include="IDEClaudePane.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Claude</Filter>
     </ClInclude>
     <ClInclude Include="IDEIcons.h">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="IDEGit.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Git</Filter>
     </ClInclude>
     <ClInclude Include="IDEDiffTab.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Git</Filter>
     </ClInclude>
     <ClInclude Include="IDEApp.h">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="IDEMain.h">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="IDEWindowTick.h">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="SolutionExplorer.h">
       <Filter>Source\Explorer</Filter>
@@ -897,6 +897,81 @@
     </Filter>
     <Filter Include="Docs\ide\images">
       <UniqueIdentifier>{5a0d3c7e-8b21-4f6e-9c4d-2e7f1a6b9d30}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\App">
+      <UniqueIdentifier>{9da3c761-c10f-45ba-82f6-9295d332c8de}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Window">
+      <UniqueIdentifier>{85121a87-819f-41a6-afc9-ced2e564a6ef}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Solutions">
+      <UniqueIdentifier>{3fccc231-de68-4d44-9279-efbc373e4a12}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\CodeModel">
+      <UniqueIdentifier>{ba8fac7c-f942-4656-bab1-2eceb42ce409}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Editor">
+      <UniqueIdentifier>{ce797bed-a0a7-49d3-b97d-24662039c1cb}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Editor\Completion">
+      <UniqueIdentifier>{e44fc04d-2f56-4b13-abef-dc7164690b58}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Navigation">
+      <UniqueIdentifier>{7a60d74d-2608-4fce-90b5-71bcfecc1136}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Find">
+      <UniqueIdentifier>{174d23b4-0508-45ac-ad8e-49931a258dda}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Find\Duplicates">
+      <UniqueIdentifier>{9a213f90-26d4-4049-ae10-d276533d4e9b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Refactoring">
+      <UniqueIdentifier>{ab67836c-495d-4ba0-8b5c-1fc6be25a53d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Refactoring\Rename">
+      <UniqueIdentifier>{6cf95068-dc8a-4b95-855f-67a8c004dda7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Refactoring\Signature">
+      <UniqueIdentifier>{b9a0f4bf-7675-43c2-86fe-fea9302c7191}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Refactoring\Extract">
+      <UniqueIdentifier>{8f11b963-49a3-4d31-9b98-233812574d56}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Refactoring\Inline">
+      <UniqueIdentifier>{dd7a4c85-8565-48b2-a6ca-5c0691f0c526}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Refactoring\Move">
+      <UniqueIdentifier>{7c4e8fbb-2bac-40b7-8201-aa9619991139}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Refactoring\Convert">
+      <UniqueIdentifier>{f6c0ac14-1882-4046-b071-18f3c49eba09}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Refactoring\Delete">
+      <UniqueIdentifier>{6e17bd22-3711-47ef-977c-9a0a2853bec6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Build">
+      <UniqueIdentifier>{4e89b5de-c84b-4b06-ad05-ee5963c22a66}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Run">
+      <UniqueIdentifier>{6bd20a94-85fd-446f-896f-9d07c9af27f3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Debugger">
+      <UniqueIdentifier>{ed7eb673-9521-426d-833d-db2a3e09068c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Git">
+      <UniqueIdentifier>{41c3c645-0cc0-43b3-8013-ab0d2691caf6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\NewFiles">
+      <UniqueIdentifier>{f074d72f-a36a-4098-a2aa-c459af6f4195}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Settings">
+      <UniqueIdentifier>{a5521e99-f201-4b67-8e19-9cb80d97c4e3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Claude">
+      <UniqueIdentifier>{0e0360f1-ff1a-453c-9284-be5c17652b4b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Script">
+      <UniqueIdentifier>{98af90ef-4396-4510-9fe6-84c111a40c11}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
