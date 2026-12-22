@@ -475,6 +475,28 @@ static const float64 gafAutoscroll[] =
 	10.0, 8.0, 7.5, 5.5,
 	10.0, 8.0, 7.5, 10.5,
 };
+static const float64 gafApplyFix[] =
+{
+	6.0, 2.5, 10.0, 2.5,
+	10.0, 2.5, 12.0, 4.5,
+	12.0, 4.5, 12.0, 7.0,
+	12.0, 7.0, 10.0, 10.0,
+	10.0, 10.0, 6.0, 10.0,
+	6.0, 10.0, 4.0, 7.0,
+	4.0, 7.0, 4.0, 4.5,
+	4.0, 4.5, 6.0, 2.5,
+	6.0, 12.0, 10.0, 12.0,
+	7.0, 14.0, 9.0, 14.0,
+};
+static const float64 gafFilter[] =
+{
+	2.5, 3.0, 13.5, 3.0,
+	13.5, 3.0, 9.5, 8.0,
+	9.5, 8.0, 9.5, 11.5,
+	9.5, 11.5, 6.5, 13.5,
+	6.5, 13.5, 6.5, 8.0,
+	6.5, 8.0, 2.5, 3.0,
+};
 static const float64 gafExport[] =
 {
 	3.0, 13.0, 13.0, 13.0,
@@ -516,6 +538,8 @@ static const SIDEIconLines	gasIDEToolIcons[] =
 	IDE_ICON_LINES(PreviewOnly),
 	IDE_ICON_LINES(Back),
 	IDE_ICON_LINES(Forward),
+	IDE_ICON_LINES(ApplyFix),
+	IDE_ICON_LINES(Filter),
 };
 static_assert(sizeof(gasIDEToolIcons) / sizeof(SIDEIconLines) == ITI_Count, "Each EIDEToolIcon needs its lines in gasIDEToolIcons.");
 

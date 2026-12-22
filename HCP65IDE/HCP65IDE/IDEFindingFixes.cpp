@@ -74,6 +74,7 @@ void CIDEFindingFixes::Init(CIDEContent* pcContent)
 	mszConfiguration.Init();
 	maszPending.Init();
 	mbPendingAsk = false;
+	mbDeleting = false;
 	mszFixingAll.Init();
 	muiNextOfAll = 0;
 	muiFixedOfAll = 0;
@@ -94,6 +95,7 @@ void CIDEFindingFixes::Class(void)
 	U_String(mszConfiguration);
 	U_Unknown(CArrayChars, maszPending);
 	U_Bool(mbPendingAsk);
+	U_Bool(mbDeleting);
 	U_String(mszFixingAll);
 	U_Size(muiNextOfAll);
 	U_Size(muiFixedOfAll);
@@ -193,6 +195,59 @@ size CIDEFindingFixes::GetFinding(size uiFix) { return masFixes.Get(uiFix)->uiFi
 bool CIDEFindingFixes::IsFixing(void) const { return (maszPending.NumElements() > 0) || !mszFixingAll.Empty(); }
 size CIDEFindingFixes::NumNotFixed(void) const { return maszNotFixed.NumElements(); }
 const char* CIDEFindingFixes::GetNotFixed(size uiIndex) { return maszNotFixed.GetText(uiIndex); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The fix of a finding (its index in the run), -1 if it has none, or has
+// had it.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEFindingFixes::FindFixOf(size uiFinding)
+{
+	size	i;
+
+	for (i = 0; i < masFixes.NumElements(); i++)
+	{
+		if (masFixes.Get(i)->uiFinding == uiFinding)
+		{
+			return (int32)i;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether any finding of a check still has a fix, for Fix All.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::HasFixOfCheck(const char* szCheck)
+{
+	size	i;
+
+	for (i = 0; i < masFixes.NumElements(); i++)
+	{
+		if (masFixes.Get(i)->szCheck.Equals(szCheck))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the configuration chosen is the one the run read: the fixes are
+// refused in any other (D4).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::IsForConfiguration(void)
+{
+	return mszConfiguration.Equals(mpcContent->GetBuildConfigurations()->GetConfigurationName());
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -419,7 +474,7 @@ bool CIDEFindingFixes::Apply(size uiFix, bool bAsk)
 	CChars			szMessage;
 	bool			bResult;
 
-	if (!mszConfiguration.Equals(mpcContent->GetBuildConfigurations()->GetConfigurationName()))
+	if (!IsForConfiguration())
 	{
 		szMessage.Init("Analyse Solution read ");
 		szMessage.Append(mszConfiguration);
@@ -486,7 +541,7 @@ bool CIDEFindingFixes::Apply(size uiFix, bool bAsk)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindingFixes::Continue(void)
 {
-	if (!IsFixing())
+	if (!IsFixing() || mbDeleting)
 	{
 		return;
 	}
@@ -495,7 +550,12 @@ void CIDEFindingFixes::Continue(void)
 		mpcContent->GetWindow()->RequestTick(IDE_FIX_POLL);
 		return;
 	}
-	if (maszPending.NumElements() > 0)
+	if ((maszPending.NumElements() > 0) && mbPendingAsk)
+	{
+		//Its dialog can't be shown from the tick.
+		mpcContent->GetWindow()->Post(this, &CIDEFindingFixes::DeletePosted);
+	}
+	else if (maszPending.NumElements() > 0)
 	{
 		DeleteNext();
 	}
@@ -591,6 +651,7 @@ bool CIDEFindingFixes::DeleteNext(void)
 	}
 	szKey.Kill();
 
+	mbDeleting = true;
 	if (mbPendingAsk)
 	{
 		bResult = mpcContent->GetSafeDelete()->ShowSafeDelete();
@@ -636,6 +697,7 @@ bool CIDEFindingFixes::DeleteNext(void)
 		szMessage.Kill();
 		sDeletion.Kill();
 	}
+	mbDeleting = false;
 	if (!bResult)
 	{
 		maszPending.ReInit();
@@ -645,6 +707,22 @@ bool CIDEFindingFixes::DeleteNext(void)
 		mpcContent->GetWindow()->RequestTick(IDE_FIX_POLL);
 	}
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Continue's next deletion that asks, on its own from the window's posted
+// calls.  What it waited for may have gone since: the index busy again, the
+// symbols forgotten by a new run.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::DeletePosted(void)
+{
+	if ((maszPending.NumElements() > 0) && !mbDeleting && !IsIndexBusy())
+	{
+		DeleteNext();
+	}
 }
 
 

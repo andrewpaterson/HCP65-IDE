@@ -190,14 +190,20 @@ Double-click a finding, or press Enter or F4 on it, to go to its place; Ctrl+Alt
 [step through them](navigation.md#next-and-previous-occurrence), opening the checks as they come to them.  The selected
 finding's code is shown at the right.  The findings follow your edits: change a file and they stay on the same code.
 
+A finding with a fix can be [fixed from the tab](#applying-a-findings-fix).  It is then **resolved**: it leaves the
+counts, and **Filter Resolved Items** on the toolbar, on to start, takes its row out, with its file's and its check's
+when nothing is left in them, and selects the next finding.  Turn the filter off to see the resolved findings, dim.
+Stepping passes over them.
+
 The next run takes the last one's place in the same tab, with the checks you had open still open.  A run that finds
 nothing doesn't open the tab, and the status line says so; a cancelled one leaves the tab as it was.  The tab's cross
 closes it and forgets the run.
 
 ## Applying a finding's fix
 
-Where a finding's message names a refactoring, the IDE can run it from the finding.  Put the caret on the finding's
-line in the Build tab and press **Alt+Enter**, or right-click the line and choose **Apply Fix**:
+Where a finding's message names a refactoring, the IDE can run it from the finding.  Select the finding in the
+Inspection Results tab and press **Alt+Enter**, or choose **Apply Fix** on the tab's toolbar or the finding's menu.
+In the Build tab, put the caret on the finding's line and press Alt+Enter, or right-click the line:
 
 | Check | Fix |
 | --- | --- |
@@ -217,8 +223,8 @@ another without running Analyse again: an earlier fix that moved the lines, or t
 function, doesn't matter.  A finding whose fix has been applied has none left.  If what it named is gone or
 changed, the status line says so.
 
-To apply every fix of one check, right-click one of its findings and choose **Fix All of This Check** (IntelliJ's
-"Fix all problems" of an inspection).  The fixes are made one after another, each once the index has the last one's
+To apply every fix of one check, right-click the check or one of its findings and choose **Fix All of This Check**
+(IntelliJ's "Fix all problems" of an inspection).  The fixes are made one after another, each once the index has the last one's
 edit; the status line then says how many were made, and a finding whose fix couldn't be made (a name something
 else already has) keeps it.  Nothing is asked: Remove field keeps what the writes do besides, and leaves a field
 whose class's size is taken, or whose class is given its values in order, which would ask; Safe Delete does too.

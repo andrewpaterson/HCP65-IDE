@@ -103,6 +103,7 @@ protected:
 	CArrayChars					maszKeys;		//Each of the tree's nodes' key, empty for a finding's.
 	CHashMapString<bool>		mcOpen;			//Every key shown, and whether its row was open when the tree was last made again.
 	size						muiShownFixes;	//CIDEFindingFixes::NumChanges when the findings were last told of their fixes.
+	bool						mbFilterResolved;	//Filter Resolved Items: the rows of resolved findings aren't shown.
 	int64						miMoved;		//When an edit last moved a finding (GetDebugTickCount), -1 if none has since they were shown.
 
 public:
@@ -116,6 +117,13 @@ public:
 	void					FileRenamed(const char* szFrom, const char* szTo);
 	size					NumFindings(void) const;
 	bool					IsShownNow(void);
+	bool					HasKeys(void);
+	void					ApplyFix(void);
+	bool					CanApplyFix(void);
+	void					FixAll(void);
+	bool					CanFixAll(void);
+	void					ToggleFilterResolved(void);
+	bool					IsFilterResolved(void);
 
 	const char*				GetResultsWindowName(void) override;
 	Ptr<CIDEResultsPane>	GetResultsPane(void) override;
@@ -125,6 +133,7 @@ public:
 
 	bool					GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SIDELocation* psDest) override;
 	void					GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest) override;
+	bool					IsResultResolved(CIDEResultsPane* pcPane, int64 iData) override;
 
 protected:
 	void					KillFindings(void);
@@ -138,6 +147,9 @@ protected:
 	void					AddKey(int32 iNode, const char* szKey, bool bOpen);
 	void					AppendCounts(SIDEInspectionRow* pasRows, size uiCount, CChars* pszDest);
 	bool					IsFindingOpen(size uiFinding);
+	bool					IsFindingShown(size uiFinding);
+	SIDEInspectionFinding*	GetSelectedFinding(void);
+	const char*				GetSelectedCheck(void);
 	int32					FindKeyNode(const char* szKey);
 	int32					FindLikeNode(SIDEInspectionFinding* psWanted, const char* szKey);
 	int32					FindNodeAfter(CArrayInt64* paiOldData, CArrayChars* paszOldKeys, int32 iOldNode);

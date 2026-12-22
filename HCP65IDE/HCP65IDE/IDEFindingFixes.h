@@ -89,6 +89,7 @@ protected:
 	CChars					mszConfiguration;	//The configuration the run read.
 	CArrayChars				maszPending;		//The symbols of the finding being fixed that are still to delete.
 	bool					mbPendingAsk;
+	bool					mbDeleting;			//One of them is being deleted, its dialog perhaps shown.
 	CChars					mszFixingAll;		//The check Fix All is applying the fixes of, empty if none.
 	size					muiNextOfAll;		//One past the fix it looks at next: it goes from the last back.
 	size					muiFixedOfAll;
@@ -106,6 +107,9 @@ public:
 	size	NumFixes(void) const;
 	size	NumChanges(void) const;
 	size	GetFinding(size uiFix);
+	int32	FindFixOf(size uiFinding);
+	bool	HasFixOfCheck(const char* szCheck);
+	bool	IsForConfiguration(void);
 	void	StopFixing(void);
 	int32	FindFixOnLine(const char* szLine);
 	int32	FindFixWith(const char* szText);
@@ -129,6 +133,7 @@ protected:
 	bool	IsIndexBusy(void);
 	bool	OpenSymbol(const char* szKey);
 	bool	DeleteNext(void);
+	void	DeletePosted(void);
 	bool	ChangeSignature(SIDEFindingFix* psFix, bool bAsk);
 	bool	UnifyNames(SIDEFindingFix* psFix);
 	bool	OptimiseIncludes(SIDEFindingFix* psFix);

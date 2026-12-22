@@ -156,7 +156,7 @@ void CIDEContextActions::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEContextActions::CanShow(void)
 {
-	return HasActiveTab() || mpcContent->GetBuilding()->GetFixes()->IsFocusedOnFix();
+	return HasActiveTab() || mpcContent->GetInspectionResults()->HasKeys() || mpcContent->GetBuilding()->GetFixes()->IsFocusedOnFix();
 }
 
 
@@ -175,6 +175,12 @@ bool CIDEContextActions::Show(void)
 	Ptr<CCommand>		pCommand;
 	size				i;
 
+	if (mpcContent->GetInspectionResults()->HasKeys())
+	{
+		//In the Inspection Results tab it is the selected finding's fix, and never the editor's actions.
+		mpcContent->GetInspectionResults()->ApplyFix();
+		return true;
+	}
 	if (mpcContent->GetBuilding()->GetFixes()->IsFocusedOnFix())
 	{
 		//On a finding in the Build tab the action is its fix.

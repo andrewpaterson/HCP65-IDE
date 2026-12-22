@@ -1411,14 +1411,19 @@ script outside worked carets out from line numbers and had to go bottom-up throu
 
 - Safe Delete is [`CIDESafeDelete::ShowSafeDelete`], its dialog and all. Several symbols are deleted one a tick,
   each once the index has the last one's edit ([`CIDEFindingFixes::Continue`]), because the next one's place is
-  only right then.
+  only right then.  The dialogs after the first are posted: one can't be shown from a tick.
 - Taking a parameter out and returning void are [`CIDEChangeSignature::ParseChange`]'s list made for the one change,
   then its conflicts and [`CIDEChangeSignature::Change`]; the dialog isn't shown, as IntelliJ's "Remove parameter"
   fix doesn't show it. A function's key is its name and its parameters' types, so it has another once a parameter
   is gone: the fixes kept for the old key are moved to the new one, and those for a later parameter down one
   ([`CIDEFindingFixes::RemoveKeyParameter`]). Without that, the second unused parameter of a function would find
   nothing.
-- A fix is forgotten once it is applied. One whose symbol the index no longer has says so and does nothing.
+- A fix is forgotten once it is applied, and that is how the Inspection Results tab knows its finding is resolved:
+  [`CIDEInspectionResults`] keeps every finding of the run, and one that was given to [`CIDEFindingFixes`] with a fix
+  is resolved when it has none there ([`CIDEInspectionResults::FindResolved`], when
+  [`CIDEFindingFixes::NumChanges`] has changed).  So a fix that goes some other way, as Remove Unused Variable run in
+  the editor takes its finding's, resolves it too.  The tree can't have a row taken out, so it is made again, once
+  after a Fix All.  One whose symbol the index no longer has says so and does nothing.
 - MemberPrefix's and ParameterPrefix's fix is Rename to the message's name ([`CIDERename::RenameAtCaret`]), without
   the dialog. A parameter isn't renamed to a name its function's code already has: another parameter's, a local's, or
   a member or global the body uses, which it would hide ([`CIDERename::IsNameInScope`]); the fix is kept and says
@@ -1437,7 +1442,8 @@ findings are its configuration's: [`CIDEFindingFixes::Apply`] compares the confi
 one chosen now. `hcp65index`'s findings never reach this code, so a run made outside in another configuration
 can't be applied by mistake; its summary names the configuration it read.
 
-The IDE's checks cover the fixes: `analyse-fix` (each kind of fix, by the script's `fixfinding:` step, which applies
+The IDE's checks cover the fixes: `inspections-resolved` (from the tab: the menu, the toolbar, Alt+Enter, Fix All, what
+is resolved and the filter), `analyse-fix` (each kind of fix, by the script's `fixfinding:` step, which applies
 without dialogs), `analyse-fix-all` (Fix All of ParameterPrefix: a declaration's and a definition's parameters renamed
 with their comments, a comment outside left), `analyse-fix-all-members` (Fix All of MemberPrefix: another class's
 field of the same name left) and `analyse-fix-menu` (Apply Fix, Alt+Enter, a dim item, another configuration).

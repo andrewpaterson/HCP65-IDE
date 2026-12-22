@@ -390,6 +390,10 @@ void CIDEContent::Free(void)
 		//The parts' posted calls: those that post on the window (a refactoring's command is posted on itself, and takes
 		//its run back as it goes; a dialog posts on its own window).
 		mpWindow->CancelPosted(&mpCloseGuard);
+		if (mpBuilding.IsNotNull())
+		{
+			mpWindow->CancelPosted(&mpBuilding->GetFixes());
+		}
 		mpWindow->CancelPosted(&mpExternalChanges);
 		mpWindow->CancelPosted(&mpRecent);
 		mpWindow->CancelPosted(&mpSwitcher);

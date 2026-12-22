@@ -55,6 +55,7 @@ size	FindIDELineColours(const char* szLine, size uiLength, SIDELineColour* asDes
 
 
 #define IDE_RESULTS_EXCLUDED_MARK	"(excluded) "	//Before an excluded row in Export's text, as IntelliJ's.
+#define IDE_RESULTS_RESOLVED_MARK	"(resolved) "	//Before a row that has been dealt with (the Inspection Results tab's).
 #define IDE_RESULTS_CHECKED_MARK	"[x] "			//Before a row with its check box ticked (Breakpoints'), and
 #define IDE_RESULTS_UNCHECKED_MARK	"[ ] "			//not ticked.
 
@@ -100,6 +101,10 @@ public:
 	//to leave out).
 	virtual bool	ExcludesResults(void);
 	virtual void	ShowResultsAgain(CIDEResultsPane* pcPane);
+
+	//Whether a result has been dealt with (an Inspection Results finding whose fix was made): its row is dim, as a group's
+	//with only such rows under it is, and Next and Previous Occurrence pass over it.  False, the default, for none.
+	virtual bool	IsResultResolved(CIDEResultsPane* pcPane, int64 iData);
 };
 
 
@@ -259,6 +264,7 @@ public:
 	int64				GetResultData(int32 iNode);
 	bool				IsResultExcluded(int64 iData);
 	bool				IsResultRemoved(int64 iData);
+	bool				IsNodeResolved(int32 iNode);
 	void				SetResultExcluded(int64 iData, bool bExcluded);
 	void				SetResultRemoved(int64 iData);
 	void				ClearMarks(void);
@@ -336,6 +342,7 @@ protected:
 	bool				SelectedHasResult(bool bExcluded);
 	void				AddNodeResults(int32 iNode, CArrayInt64* paiDest);
 	void				ShowMarks(void);
+	bool				IsStepNode(int32 iNode);
 	int32				FindSubtreeEnd(int32 iNode);
 	void				SetResultRanges(SIDEResultRow* psRow, const char* szText, size uiTextLength, bool bNames);
 	void				NodeShowing(CTreeContainer* pcTree, int32 iNode);

@@ -49,4 +49,34 @@ CHECKS = [
 		 r'^  DuplicatedCode  2 warnings, last run 2$', r"^      16  Total's body ", r'^  StubBody  4 for review, last run 4$', r"^Results selected: 16  Total's body ",
 		 r"^      3  Sum's body ", r"^      17  Total's body ", r"^Results selected: 17  Total's body ", r'Copied\.cpp \* \(focus\) line 17: ', r"^Results selected: 16  Total's body ",
 		 r'^Results empty: Build > Analyse Solution shows what it finds here$'], [r'ERROR', r'Script step']),
+	('inspections-resolved', dict(MakeAnalysisCopy(bFixes=True), **{
+		#A fix applied from the tab (its menu's and toolbar's Apply Fix, and Alt+Enter) resolves its finding: with Filter
+		#Resolved Items, on to start, its row goes, its check's row with its last one, the counts are lower and the next
+		#row is selected.  With the filter off its row is dim (its mark in Export's text), and Next Occurrence passes over
+		#it.  A finding with no fix has Apply Fix dim, its check Fix All, and Alt+Enter on it is no action of the editor's.
+		#Fix All of a check is offered on its row and on a finding of it.  Another configuration chosen, they are dim and
+		#Alt+Enter says why.
+		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstoolbar:inspections,resultstool:inspections:Expand All,'
+		         'resultsselect:inspections:7,resultsmenu:inspections,edit:key:escape,edit:focus:inspections,command:Refactor.ContextActions,printstatus,'
+		         'resultsselect:inspections:36,resultsmenu:inspections,resultsmenuclick:inspections:Apply Fix,answered:1,printstatus,fixed,placesshown,printshownresults:inspections,'
+		         'edit:focus:inspections,command:Refactor.ContextActions,answered:2,printstatus,fixed,placesshown,printshownresults:inspections,'
+		         'resultsselect:inspections:20,resultstool:inspections:Apply Fix,answered:3,fixed,placesshown,resultstool:inspections:Filter Resolved Items,printshownresults:inspections,'
+		         'resultsselect:inspections:15,command:Navigate.NextOccurrence,command:Navigate.NextOccurrence,command:Navigate.NextOccurrence,printshownresults:inspections,'
+		         'resultsselect:inspections:27,resultsmenu:inspections,resultsmenuclick:inspections:Fix All of This Check,fixed,placesshown,printstatus,printshownresults:inspections,'
+		         'resultstool:inspections:Filter Resolved Items,printshownresults:inspections,'
+		         'configuration:Release|Win32,resultsselect:inspections:22,resultsmenu:inspections,edit:key:escape,edit:focus:inspections,command:Refactor.ContextActions,printstatus'}),
+		[r'^Toolbar: Previous Occurrence\(disabled\), Next Occurrence, Expand All, Collapse All, Apply Fix\(disabled\), Filter Resolved Items\(on\)$',
+		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\)$', r'^Status line: There is no fix for this row\.$',
+		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\], Fix All of This Check$', r'^Status line: Deleted Unused: 1 declaration in 1 file\.$',
+		 r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 14 for review$', r'^  UnusedStaticFunction  1 warning$', r'^    Analysed\.cpp  1 warning$', r'^      ' + UNUSED_ROW % (8, 'Dead'),
+		 r'^Results selected: ' + UNUSED_ROW % (8, 'Dead'), r'^Status line: Deleted Dead: 1 declaration in 1 file\.$', r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 14 for review$',
+		 r'^Results selected: 37  No call of Count\(int\)', r'^Status: Deleted EShade::SH_Green: ', r'^Status: Deleted EShade::SH_Blue: ',
+		 r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 13 for review$', r'^  \(resolved\) UnusedEnumerator$', r'^    \(resolved\) Analysed\.cpp$', r"^      \(resolved\) 23  2 of EShade's 3 enumerators",
+		 r'^  \(resolved\) UnusedStaticFunction$', r'^      \(resolved\) ' + UNUSED_ROW % (8, 'Dead'), r'^Results selected: 41  Run\(\) is never called\.',
+		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check$', r'^Status line: Fixed 2 findings of UnusedParameter\.$',
+		 r'^      35  Count\(int\) is called only by functions that are never run', r'^      41  Run\(\) is never called\.', r'^  \(resolved\) UnusedParameter$', r'^Results selected: UnusedParameter$',
+		 r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 11 for review$', r'^  UnusedFunction  3 for review$', r'^  UnusedResult  1 for review$', r'^Results selected: UnusedResult  1 for review$',
+		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\)$', r'^Status line: Analyse Solution read Debug\|Win32 and the configuration is now Release\|Win32: '],
+		[r'ERROR']),
 ]

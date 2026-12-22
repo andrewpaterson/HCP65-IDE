@@ -28,6 +28,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 #define IDE_INSPECTIONS_REFRESH		500		//Milliseconds edits must stop for before the tab shows where they moved its findings.
 #define IDE_INSPECTIONS_ROOT_KEY	"root"
+#define IDE_INSPECTIONS_CHECK_KEY	"check "
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -74,6 +75,7 @@ void CIDEInspectionResults::Init(CIDEContent* pcContent)
 	maszKeys.Init();
 	mcOpen.Init();
 	muiShownFixes = 0;
+	mbFilterResolved = true;
 	miMoved = -1;
 	PostInit();
 }
@@ -93,6 +95,7 @@ void CIDEInspectionResults::Class(void)
 	U_Unknown(CArrayChars, maszKeys);
 	U_Unknown(CHashMapString<bool>, mcOpen);
 	U_Size(muiShownFixes);
+	U_Bool(mbFilterResolved);
 	U_Int64(miMoved);
 }
 
@@ -117,13 +120,33 @@ void CIDEInspectionResults::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The tab's results pane.  CIDEProblems puts it in a tab once a run has
-// found something (ShowInspections).
+// The tab's results pane, with its own commands on the toolbar and the
+// tree's menu.  CIDEProblems puts it in a tab once a run has found
+// something (ShowInspections).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEInspectionResults::CreatePane(void)
 {
+	Ptr<CCommandSet>	pCommands;
+	Ptr<CCommand>		pCommand;
+
 	OTMallocHeld<CIDEResultsPane>(mpPane, mpcContent, this, "findings", false);
+	pCommands = mpPane->GetCommands();
+	pCommands->SetPostWindow(mpcContent->GetWindow());  //A fix may show its refactoring's dialog.
+
+	mpPane->AddToolbarSeparator();
+	mpPane->AddMenuSeparator();
+	//Alt+Enter is Show Context Actions', which runs the fix while the tree has the keys (CIDEContextActions::Show).
+	pCommand = pCommands->AddPosted("Inspections.ApplyFix", "Apply Fix", "Alt+Enter", mpcContent->GetToolIcon(ITI_ApplyFix), this, &CIDEInspectionResults::ApplyFix);
+	pCommand->SetEnabledCheck(this, &CIDEInspectionResults::CanApplyFix);
+	mpPane->AddToolbarCommand(pCommand, ITI_ApplyFix);
+	mpPane->AddMenuCommand(pCommand);
+	pCommand = pCommands->Add("Inspections.FixAll", "Fix All of This Check", "", Ptr<CImageCel>(), this, &CIDEInspectionResults::FixAll);
+	pCommand->SetEnabledCheck(this, &CIDEInspectionResults::CanFixAll);
+	mpPane->AddMenuCommand(pCommand);
+	pCommand = pCommands->Add("Inspections.FilterResolved", "Filter Resolved Items", "", mpcContent->GetToolIcon(ITI_Filter), this, &CIDEInspectionResults::ToggleFilterResolved);
+	pCommand->SetCheckedCheck(this, &CIDEInspectionResults::IsFilterResolved);
+	mpPane->AddToolbarCommand(pCommand, ITI_Filter);
 }
 
 
@@ -411,6 +434,163 @@ bool CIDEInspectionResults::IsFindingOpen(size uiFinding)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a finding has a row: Filter Resolved Items leaves the resolved
+// ones out.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInspectionResults::IsFindingShown(size uiFinding)
+{
+	return !mbFilterResolved || IsFindingOpen(uiFinding);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A resolved finding's row, while it is shown, is dim.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInspectionResults::IsResultResolved(CIDEResultsPane* pcPane, int64 iData)
+{
+	return (iData > 0) && ((size)iData <= masFindings.NumElements()) && masFindings.Get((size)iData - 1)->bResolved;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tree has the keys: Alt+Enter is then the selected finding's fix.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInspectionResults::HasKeys(void)
+{
+	return mpPane.IsNotNull() && (mpcContent->GetWindow()->GetFocus()->GetFocussedComponent() == mpPane->GetTree());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The finding selected, NULL if a row that groups others is, or none.
+//
+//////////////////////////////////////////////////////////////////////////
+SIDEInspectionFinding* CIDEInspectionResults::GetSelectedFinding(void)
+{
+	int64	iData;
+
+	iData = mpPane->GetResultData(mpPane->GetTree()->GetSelectedNode());
+	return ((iData > 0) && ((size)iData <= masFindings.NumElements())) ? masFindings.Get((size)iData - 1) : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The check that is selected, or that found the finding selected; NULL if
+// neither is.  A check's row is known by its key, and named by the first
+// finding under it.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIDEInspectionResults::GetSelectedCheck(void)
+{
+	SIDEInspectionFinding*	psFinding;
+	int32					iNode;
+
+	psFinding = GetSelectedFinding();
+	if (psFinding == NULL)
+	{
+		iNode = mpPane->GetTree()->GetSelectedNode();
+		if ((iNode == TREE_NO_NODE) || !maszKeys.Get((size)iNode)->StartsWith(IDE_INSPECTIONS_CHECK_KEY))
+		{
+			return NULL;
+		}
+		while ((iNode != TREE_NO_NODE) && (mpPane->GetResultData(iNode) == 0))
+		{
+			iNode = mpPane->GetTree()->GetFirstChild(iNode);
+		}
+		if (iNode == TREE_NO_NODE)
+		{
+			return NULL;
+		}
+		psFinding = masFindings.Get((size)mpPane->GetResultData(iNode) - 1);
+	}
+	return psFinding->szCheck.Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Apply Fix: the selected finding's, asking what its refactoring asks.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::ApplyFix(void)
+{
+	SIDEInspectionFinding*	psFinding;
+	int32					iFix;
+
+	psFinding = GetSelectedFinding();
+	iFix = psFinding ? mpcContent->GetBuilding()->GetFixes()->FindFixOf(masFindings.GetIndex(psFinding)) : -1;
+	if (iFix == -1)
+	{
+		mpcContent->ShowStatus("There is no fix for this row.");
+		return;
+	}
+	mpcContent->GetBuilding()->GetFixes()->Apply((size)iFix, true);
+}
+
+
+bool CIDEInspectionResults::CanApplyFix(void)
+{
+	SIDEInspectionFinding*	psFinding;
+
+	psFinding = GetSelectedFinding();
+	return psFinding && !mpcContent->GetBuilding()->IsAnalysing() && mpcContent->GetBuilding()->GetFixes()->IsForConfiguration()
+		   && (mpcContent->GetBuilding()->GetFixes()->FindFixOf(masFindings.GetIndex(psFinding)) != -1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Fix All of This Check, IntelliJ's "Fix all problems": every fix of the
+// selected check, or of the selected finding's, one after another.  The
+// tree is made again once, when they have all been made (Poll).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::FixAll(void)
+{
+	const char*	szCheck;
+
+	szCheck = GetSelectedCheck();
+	if (szCheck)
+	{
+		mpcContent->GetBuilding()->GetFixes()->ApplyAll(szCheck);
+	}
+}
+
+
+bool CIDEInspectionResults::CanFixAll(void)
+{
+	const char*	szCheck;
+
+	szCheck = GetSelectedCheck();
+	return szCheck && !mpcContent->GetBuilding()->IsAnalysing() && mpcContent->GetBuilding()->GetFixes()->IsForConfiguration()
+		   && mpcContent->GetBuilding()->GetFixes()->HasFixOfCheck(szCheck);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Filter Resolved Items, on to start as IntelliJ's is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::ToggleFilterResolved(void)
+{
+	mbFilterResolved = !mbFilterResolved;
+	ShowFindings();
+}
+
+
+bool CIDEInspectionResults::IsFilterResolved(void) { return mbFilterResolved; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The tree made again from the findings as they are now.  The row that was
 // selected is selected again, or the next still there (FindNodeAfter).
 //
@@ -487,9 +667,12 @@ void CIDEInspectionResults::AddTree(void)
 	asRows.Init();
 	for (i = 0; i < masFindings.NumElements(); i++)
 	{
-		psRow = asRows.Add();
-		psRow->psFinding = masFindings.Get(i);
-		psRow->uiFinding = i;
+		if (IsFindingShown(i))
+		{
+			psRow = asRows.Add();
+			psRow->psFinding = masFindings.Get(i);
+			psRow->uiFinding = i;
+		}
 	}
 	asRows.QuickSort(&CompareRows);
 
@@ -647,7 +830,7 @@ int32 CIDEInspectionResults::AddGroupRow(int32 iParent, SIDEInspectionRow* pasRo
 //////////////////////////////////////////////////////////////////////////
 void CIDEInspectionResults::AppendKey(SIDEInspectionFinding* psFinding, EIDEInspectionLevel eLevel, CChars* pszDest)
 {
-	pszDest->Append((eLevel == IIL_Check) ? "check " : "file ")->Append(psFinding->szCheck);
+	pszDest->Append((eLevel == IIL_Check) ? IDE_INSPECTIONS_CHECK_KEY : "file ")->Append(psFinding->szCheck);
 	if (eLevel == IIL_File)
 	{
 		pszDest->Append('\n')->Append(psFinding->szFile);

@@ -54,6 +54,7 @@ void CIDEResultsSource::RerunResults(CIDEResultsPane* pcPane) {}
 void CIDEResultsSource::GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest) {}
 bool CIDEResultsSource::ExcludesResults(void) { return false; }
 void CIDEResultsSource::ShowResultsAgain(CIDEResultsPane* pcPane) {}
+bool CIDEResultsSource::IsResultResolved(CIDEResultsPane* pcPane, int64 iData) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1069,9 +1070,45 @@ void CIDEResultsPane::AddNodeResults(int32 iNode, CArrayInt64* paiDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a node is a result that has been dealt with, as its source
+// says, or a group with only those under it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEResultsPane::IsNodeResolved(int32 iNode)
+{
+	int64	iData;
+	int32	iChild;
+
+	iData = GetResultData(iNode);
+	if (iData > 0)
+	{
+		return mpcSource->IsResultResolved(this, iData);
+	}
+	iChild = mpTree->GetFirstChild(iNode);
+	if (iChild == TREE_NO_NODE)
+	{
+		return false;
+	}
+	for (; iChild != TREE_NO_NODE; iChild = mpTree->GetNextSibling(iChild))
+	{
+		if (!IsNodeResolved(iChild))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each row struck through as it is marked: a result if it is excluded, a
 // row grouping others once every row under it is struck.  A node's
 // children come after it, so they are seen to first.
+//
+// A resolved result's row (CIDEResultsSource::IsResultResolved) is
+// dim, and so is a group's with only those: a tree is made again for a
+// result to be resolved, so no row is made undim.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEResultsPane::ShowMarks(void)
@@ -1097,6 +1134,10 @@ void CIDEResultsPane::ShowMarks(void)
 			}
 		}
 		mpTree->SetNodeStruck(iNode, bStruck);
+		if (IsNodeResolved(iNode))
+		{
+			mpTree->SetNodeFont(iNode, mpcContent->GetDimFont());
+		}
 	}
 }
 
@@ -1314,6 +1355,18 @@ void CIDEResultsPane::ResultActivated(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether Next and Previous Occurrence stop at a node: a result neither
+// excluded nor resolved.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEResultsPane::IsStepNode(int32 iNode)
+{
+	return (GetResultData(iNode) != 0) && !mpTree->IsNodeStruck(iNode) && !IsNodeResolved(iNode);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Next or Previous Occurrence (CIDEOccurrences): the result below (or
 // above) the selected one in the tree is selected and its place opened in
 // its editor, which has the keys unless bKeepKeys (the tree was stepped
@@ -1335,7 +1388,7 @@ bool CIDEResultsPane::Step(bool bNext, bool bKeepKeys)
 	}
 	for (iNode += iStep; (iNode >= 0) && (iNode < mpTree->NumNodes()); iNode += iStep)
 	{
-		if ((GetResultData(iNode) != 0) && !mpTree->IsNodeStruck(iNode))
+		if (IsStepNode(iNode))
 		{
 			mbShowing = true;
 			mpTree->SelectNode(iNode);
@@ -1865,6 +1918,10 @@ size CIDEResultsPane::AppendShownText(CChars* pszDest)
 		{
 			pszDest->Append(IDE_RESULTS_EXCLUDED_MARK);
 		}
+		if (IsNodeResolved(iNode))
+		{
+			pszDest->Append(IDE_RESULTS_RESOLVED_MARK);
+		}
 		pszDest->Append(GetIDEResultsCheckMark(&mpTree, iNode));
 		szNode.Init();
 		mpTree->GetNodeText(iNode, &szNode);
@@ -2038,7 +2095,7 @@ bool CIDEResultsPane::CanStep(bool bNext)
 	}
 	for (iNode += iStep; (iNode >= 0) && (iNode < mpTree->NumNodes()); iNode += iStep)
 	{
-		if ((GetResultData(iNode) != 0) && !mpTree->IsNodeStruck(iNode))
+		if (IsStepNode(iNode))
 		{
 			return true;
 		}
