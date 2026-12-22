@@ -51,7 +51,7 @@ measurements, its questions and the order the checks come in, is [`AnalysisPlan.
 | [`CScratchArray`] | An array allocated and freed in one function by hand, where a local [`CArrayTemplate`] does it. |
 | [`CListByHand`] | A linked list walked by hand along a next or previous field. |
 | [`CUndescribedMethod`] | A method of a described class given its first caller from another class, with no section in the description. |
-| [`CNotForNewCode`] | A class Choosing a Collection marks "not for new code" used on a changed line. |
+| [`CNotForNewCode`] | A class Collection Choice marks "not for new code" used on a changed line. |
 | [`CFacilityCopy`] | A function body near a facility's the facility pages name. |
 | [`CChangedLines`] | The lines a change touches, from `git diff -U0` and the files git doesn't track: Print shows only the findings on them ([`CAnalysis::SetChanged`]). |
 | [`CStatementTokens`] | A statement's tokens, its grouping parentheses (and its braces, unless asked to keep them) left out, each with its index in the body, as the shape checks read them. |
@@ -1125,7 +1125,7 @@ BaseLib, SupportLib, MicroprocessorLib, ThreadLib, VisualStudioLib and LogicimLi
 A facility written again, found by its shape: an array a function allocates and frees by hand,
 `#!text p = (T*)malloc(n * sizeof(T))` or `#!text (T*)calloc(n, sizeof(T))`, n not 1, then `#!text free(p)` or
 [`SafeFree`]`(p)` later in the same body, where a local [`CArrayTemplate`] counts its elements and frees itself
-(Choosing a Collection's row). [`CScratchArray`] is a [`CMallocObject`] reading the same tokens: the name before the
+(Collection Choice's row). [`CScratchArray`] is a [`CMallocObject`] reading the same tokens: the name before the
 `=` must be one name, not a field reached through `.` or `->`, nor through `*`; the size must have the sizeof beside a
 `*` at its own level ([`CScratchArray::IsCounted`]); the name must be freed after it ([`CScratchArray::IsFreedHere`])
 and not handed on, returned or copied into something else ([`CScratchArray::IsHandedOn`]), as an array given to its
@@ -1510,7 +1510,7 @@ configuration).
 ## NotForNewCode
 
 A collection that costs more than its use needs (InspectionLib took CMapStringInt once and used it 52 times): a class
-Choosing a Collection marks "not for new code" used where a change is, CMapStringInt and the other sorted maps of
+Collection Choice marks "not for new code" used where a change is, CMapStringInt and the other sorted maps of
 texts where [`CHashMapString`] does it, CSetString where [`CHashSetString`] does. The page lets code that has one keep
 it until it is changed for a reason, so [`CNotForNewCode`] reports only in a run with changed lines
 ([`CAnalysis::GetChanged`]), and only the uses on them: each reference to a class of its table
@@ -1541,7 +1541,7 @@ descriptions leave out in the same order: by class, the methods most other class
 ## FacilityCopy
 
 [`CFacilityCopy`] finds a body that is a facility written again, by likeness rather than shape.  The facilities are
-what the Existing Facilities page and Choosing a Collection name, read from the index.  A symbol with a place of usage
+what the Existing Facilities page and Collection Choice name, read from the index.  A symbol with a place of usage
 [`CPPUT_Documentation`] in one of the two pages ([`CFacilityCopy::IsFacilityPage`]) is named.  But a class's place
 that is only the first name of a member's reference ([`CShape::Init`] makes one for CShape) isn't: the place after it
 on its line, past the `::`, says so.  A function named is a facility; a class named makes all its members facilities.

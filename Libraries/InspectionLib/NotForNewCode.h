@@ -23,7 +23,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Inspection.h"
 
 
-//A class BaseLib's Choosing a Collection marks "not for new code", and what to use instead.
+//A class BaseLib's Collection Choice marks "not for new code", and what to use instead.
 struct SNotForNewCodeClass
 {
 	const char*	szClass;
@@ -32,7 +32,7 @@ struct SNotForNewCodeClass
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
-//A class Choosing a Collection (CommonLibraries' baselib/choosing.md) marks "not for new code" used on a changed
+//A class Collection Choice (CommonLibraries' baselib/choosing.md) marks "not for new code" used on a changed
 //line: CMapStringInt and the other sorted maps of texts where CHashMapString does it, CSetString where CHashSetString
 //does.
 //The page says code that has one keeps it until it is changed for a reason, so the check reports only in a run with

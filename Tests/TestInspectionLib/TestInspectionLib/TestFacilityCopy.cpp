@@ -151,7 +151,7 @@ Analysed 3 files: 0 warnings, 1 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Choosing a Collection naming the function, not its class: the same.
+// Collection Choice naming the function, not its class: the same.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFacilityCopyFunction(void)

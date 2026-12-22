@@ -59,8 +59,8 @@ int Count(SNode* psHead)\n\
 }\n");
 
 	AssertString("\
-A.cpp:4:2: note: [ListByHand] Append walks a list by hand along psNext (3 loops walk it).  A CArrayTemplatePtr does it if the list is only added to, a CLinkedListTemplate if elements leave its middle (BaseLib's Choosing a Collection).  Use one, or keep the finding out if the list is a chain hanging off a map's entry (the next of the same key), saying so.\n\
-A.cpp:29:3: note: [ListByHand] Count walks a list by hand along psPrevious.  A CArrayTemplatePtr does it if the list is only added to, a CLinkedListTemplate if elements leave its middle (BaseLib's Choosing a Collection).  Use one, or keep the finding out if the list is a chain hanging off a map's entry (the next of the same key), saying so.\n\
+A.cpp:4:2: note: [ListByHand] Append walks a list by hand along psNext (3 loops walk it).  A CArrayTemplatePtr does it if the list is only added to, a CLinkedListTemplate if elements leave its middle (BaseLib's Collection Choice).  Use one, or keep the finding out if the list is a chain hanging off a map's entry (the next of the same key), saying so.\n\
+A.cpp:29:3: note: [ListByHand] Count walks a list by hand along psPrevious.  A CArrayTemplatePtr does it if the list is only added to, a CLinkedListTemplate if elements leave its middle (BaseLib's Collection Choice).  Use one, or keep the finding out if the list is a chain hanging off a map's entry (the next of the same key), saying so.\n\
 Analysed 1 files: 0 warnings, 2 for review, 0 suppressed.\n\
   ListByHand (review): 2\n", cText.Run(&sz));
 	sz.Kill();

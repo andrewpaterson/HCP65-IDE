@@ -23,7 +23,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "NotForNewCode.h"
 
 
-//Choosing a Collection's "Not for new code" rows (CommonLibraries' Libraries/BaseLib/Docs/libraries/baselib/choosing.md).
+//Collection Choice's "Not for new code" rows (CommonLibraries' Libraries/BaseLib/Docs/libraries/baselib/choosing.md).
 static SNotForNewCodeClass gasNotForNewCodeClasses[] =
 {
 	{ "CMapStringInt", "CHashMapString" },
@@ -51,7 +51,7 @@ const char* CNotForNewCode::GetName(void)
 //////////////////////////////////////////////////////////////////////////
 const char* CNotForNewCode::GetFinds(void)
 {
-	return "A class Choosing a Collection marks \"not for new code\" (CMapStringInt and the other sorted maps of "
+	return "A class Collection Choice marks \"not for new code\" (CMapStringInt and the other sorted maps of "
 		"texts, CSetString) used on a line a change touches.  Only in a run with changed lines (`hcp65index "
 		"-analyse -changed`): code that has one keeps it until it is changed for a reason.  Not BaseLib's own.";
 }
@@ -121,7 +121,7 @@ void CNotForNewCode::Inspect(CAnalysis* pcAnalysis)
 			}
 			szMessage.Init();
 			szMessage.Append(psClass->szClass);
-			szMessage.Append(" is not for new code (BaseLib's Choosing a Collection): use a ");
+			szMessage.Append(" is not for new code (BaseLib's Collection Choice): use a ");
 			szMessage.Append(psClass->szInstead);
 			szMessage.Append(".");
 			pcAnalysis->AddFinding(this, szFileName, psLocation->iLine, psLocation->iColumn, szMessage.Text());

@@ -111,7 +111,7 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
 
 - Before declaring a class or struct that holds other things (a list, a pool, a cache, a buffer kept) or hands out
   memory, look for one that exists: read the facilities page
-  (`../CommonLibraries/Libraries/BaseLib/Docs/libraries/facilities.md`) and Choosing a Collection
+  (`../CommonLibraries/Libraries/BaseLib/Docs/libraries/facilities.md`) and Collection Choice
   (`baselib/choosing.md` beside it), and run `hcp65index -classes <words> [-holds pointer,count,self] <solution.sln>`
   (this repository's `hcp65index`; `HCP65IDE/HCP65IDE/Docs/ide/analysis.md`, "Finding a class that already exists").
   If a new one is written all the same, its commit message says what was looked for and why what was found wouldn't do

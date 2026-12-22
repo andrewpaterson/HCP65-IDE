@@ -41,8 +41,8 @@ const char* CFacilityCopy::GetName(void)
 //////////////////////////////////////////////////////////////////////////
 const char* CFacilityCopy::GetFinds(void)
 {
-	return "A function body 70% or more the same as a body of a facility the Existing Facilities page or Choosing a "
-		"Collection names (a function named, or a member of a class named), token for token in order, a local any "
+	return "A function body 70% or more the same as a body of a facility the Existing Facilities page or Collection "
+		"Choice names (a function named, or a member of a class named), token for token in order, a local any "
 		"local, its other names as written.  A body in the facility's own library (its folder) or class is its "
 		"sibling and isn't reported; NearDuplicate reports those.";
 }
@@ -230,7 +230,7 @@ bool CFacilityCopy::IsFacilityBody(SCPPIndexBody* psBody, CHashSetString<>* pcFa
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether szFileName is one of the pages naming the facilities: BaseLib's
-// Existing Facilities (facilities.md) and Choosing a Collection
+// Existing Facilities (facilities.md) and Collection Choice
 // (choosing.md).
 //
 //////////////////////////////////////////////////////////////////////////
