@@ -1,5 +1,5 @@
-Status: not started 2026-12-22 — planned: Inline Function for a function that returns before its end, in steps 0 to 7
-Next: step 0, when I say so.
+Status: in progress 2026-12-22 — steps 0 to 5 built: CIDESingleExit, and Inline Function choosing how a call's returns leave
+Next: step 6, the trial on real code.
 
 Inline Function and early returns (plan, 2026-12-22)
 ====================================================

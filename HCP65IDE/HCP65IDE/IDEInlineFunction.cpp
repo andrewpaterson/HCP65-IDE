@@ -68,6 +68,20 @@ void SIDEInlineCall::Init(void)
 	bSelected = false;
 	szVariable.Init();
 	aszOwnNames.Init();
+	iEnds = IDE_ENDS_NOTHING;
+	bNegated = false;
+	bBranch = false;
+	bBranchOf = false;
+	bBranchCopied = false;
+	bBranchLoop = false;
+	szBranch.Init();
+	bAssignedName = false;
+	bAssignedLocal = false;
+	iReturns = IDE_RETURNS_RESULT;
+	szLeave = "";
+	bOwnVariable = false;
+	sPlan.Init();
+	szWhyNot.Init();
 }
 
 
@@ -77,6 +91,9 @@ void SIDEInlineCall::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void SIDEInlineCall::Kill(void)
 {
+	szWhyNot.Kill();
+	sPlan.Kill();
+	szBranch.Kill();
 	aszOwnNames.Kill();
 	szVariable.Kill();
 	aszInstance.Kill();
@@ -104,6 +121,9 @@ void SIDEFunctionInlining::Init(void)
 	szClassKey.Init();
 	szClassName.Init();
 	bExpression = false;
+	bEarly = false;
+	cExit.Init();
+	bVoid = false;
 	uiValue = 0;
 	uiValueEnd = 0;
 	bValueEffects = false;
@@ -150,6 +170,7 @@ void SIDEFunctionInlining::Kill(void)
 	aszDeclarations.Kill();
 	szBodyIndent.Kill();
 	szClassName.Kill();
+	cExit.Kill();
 	szClassKey.Kill();
 	szFileName.Kill();
 	sSignature.Kill();
@@ -313,7 +334,8 @@ bool CIDEInlineFunction::IsExceptionSpecified(CCPPSyntaxFunctionDefinition* pcFu
 //
 // The function's body, as its definition writes it: an expression it
 // returns and nothing else, or its own variables' declarations, its
-// statements, and what its last statement returns.  False, with why in
+// statements, and what its last statement returns (or, if it returns
+// before that too, what cExit makes of them).  False, with why in
 // psDest, if it can't be inlined.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -383,7 +405,8 @@ bool CIDEInlineFunction::ReadBody(CIDERefactorUnit* pcUnit, SIDESignatureSite* p
 			szLine.RemoveFromStart(6);
 			szLine.StripWhitespace();
 		}
-		if (!szLine.Empty() && (szLine.Text()[szLine.Length() - 1] != '&') && !szLine.Equals("void"))
+		psDest->bVoid = szLine.Equals("void");
+		if (!szLine.Empty() && (szLine.Text()[szLine.Length() - 1] != '&') && !psDest->bVoid)
 		{
 			psDest->szReturnType.Set(szLine);
 		}
@@ -401,35 +424,10 @@ bool CIDEInlineFunction::ReadBody(CIDERefactorUnit* pcUnit, SIDESignatureSite* p
 	{
 		return !Refuse(psDest, "its body has a goto or a label");
 	}
-	pcStatement = (uiStatements > 0) ? pcBody->macpStatements.GetPtr(uiStatements - 1) : NULL;
-	if ((cExits.muiReturns > 1) || ((cExits.muiReturns == 1) && (pcStatement->GetKind() != CPPS_ReturnStatement)))
-	{
-		return !Refuse(psDest, "it returns part of the way through its body: only a function that returns once, at its end, is inlined");
-	}
-
-	//What it returns.
-	uiLast = uiStatements;
-	if (pcStatement && (pcStatement->GetKind() == CPPS_ReturnStatement))
-	{
-		uiLast = uiStatements - 1;
-		*ppcValue = ((CCPPSyntaxReturnStatement*)pcStatement)->mpcValue;
-		if (*ppcValue)
-		{
-			if (!pcUnit->GetRange(*ppcValue, &sRange))
-			{
-				return !Refuse(psDest, "what it returns can't be read (a macro makes it)");
-			}
-			FindIDERangeOffsets(szText, &sRange, &psDest->uiValue, &psDest->uiValueEnd);
-			cEffects.mbEffects = false;
-			cEffects.Look(*ppcValue);
-			psDest->bValueEffects = cEffects.mbEffects;
-		}
-	}
-	psDest->bExpression = (uiStatements == 1) && (*ppcValue != NULL);
 
 	//Its own variables' declarations, where its body starts with them and they give no values.
 	uiFirst = 0;
-	for (i = 0; i < uiLast; i++)
+	for (i = 0; i < uiStatements; i++)
 	{
 		pcStatement = pcBody->macpStatements.GetPtr(i);
 		pcDeclaration = (pcStatement->GetKind() == CPPS_DeclarationStatement) ? (CCPPSyntaxSimpleDeclaration*)((CCPPSyntaxDeclarationStatement*)pcStatement)->mpcDeclaration : NULL;
@@ -462,6 +460,35 @@ bool CIDEInlineFunction::ReadBody(CIDERefactorUnit* pcUnit, SIDESignatureSite* p
 		}
 		uiFirst = i + 1;
 	}
+
+	//Whether it returns before that: its body is then written by cExit, which reads what it needs.
+	psDest->cExit.Read(pcUnit, pcBody, uiFirst, szText);
+	psDest->bEarly = psDest->cExit.IsEarly();
+	if (psDest->bEarly)
+	{
+		return true;
+	}
+
+	//What it returns, at its end.
+	pcStatement = (uiStatements > 0) ? pcBody->macpStatements.GetPtr(uiStatements - 1) : NULL;
+	uiLast = uiStatements;
+	if (pcStatement && (pcStatement->GetKind() == CPPS_ReturnStatement))
+	{
+		uiLast = uiStatements - 1;
+		*ppcValue = ((CCPPSyntaxReturnStatement*)pcStatement)->mpcValue;
+		if (*ppcValue)
+		{
+			if (!pcUnit->GetRange(*ppcValue, &sRange) && !pcUnit->GetEnclosedRange(*ppcValue, &sRange))
+			{
+				return !Refuse(psDest, "what it returns can't be read (a macro makes it)");
+			}
+			FindIDERangeOffsets(szText, &sRange, &psDest->uiValue, &psDest->uiValueEnd);
+			cEffects.mbEffects = false;
+			cEffects.Look(*ppcValue);
+			psDest->bValueEffects = cEffects.mbEffects;
+		}
+	}
+	psDest->bExpression = (uiStatements == 1) && (*ppcValue != NULL);
 
 	//Its statements between those and its return.
 	if (uiFirst < uiLast)
@@ -760,6 +787,11 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 	{
 		ReadInstanceArguments(&cUnit, pcMember, psInline);
 	}
+	if (psDest->bEarly)
+	{
+		ReadCallExits(&cUnit, szFile, pcCall, pcFunction, psDest, psInline);
+		ChooseReturns(psDest, psInline);
+	}
 
 	psDest->apsCalls.Add(psInline);
 	psDest->bSelectedCall = psDest->bSelectedCall || psInline->bSelected;
@@ -1041,7 +1073,7 @@ void CIDEInlineFunction::SuggestCallVariable(CIDERefactorUnit* pcUnit, CCPPSynta
 
 	if (!bInFunction || psDest->szReturnType.Empty())
 	{
-		psInline->iContext = IDE_CALL_IN_EXPRESSION;
+		psInline->iContext = (psInline->iContext == IDE_CALL_HOISTED) ? IDE_CALL_IN_EXPRESSION : psInline->iContext;
 	}
 	else
 	{
@@ -1062,6 +1094,293 @@ void CIDEInlineFunction::SuggestCallVariable(CIDERefactorUnit* pcUnit, CCPPSynta
 		mpcContent->GetIntroduceVariable()->SuggestName(pcUnit, pcCall, &sIntroduction);
 		psInline->szVariable.Set(sIntroduction.szSuggested);
 		sIntroduction.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How a call of a function that returns before its end may let its
+// returns leave: what comes after it, the if it is the condition of, and
+// what can be assigned as they are made.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::ReadCallExits(CIDERefactorUnit* pcUnit, const char* szFile, CCPPSyntaxCallExpression* pcCall, CCPPSyntaxFunctionDefinition* pcFunction, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline)
+{
+	CCPPSyntax*	pcTop;
+	CCPPSyntax*	pcParent;
+
+	pcTop = pcCall;
+	while (pcTop->mpcParent && (pcTop->mpcParent->GetKind() == CPPS_ParenthesisedExpression))
+	{
+		pcTop = pcTop->mpcParent;
+	}
+	pcParent = pcTop->mpcParent;
+	if (!pcFunction || !pcParent)
+	{
+		return;
+	}
+	if (psInline->iContext == IDE_CALL_STATEMENT)
+	{
+		psInline->iEnds = FindCallEnds(pcUnit, pcParent, pcFunction);
+	}
+	else if (psInline->iContext == IDE_CALL_ASSIGNED)
+	{
+		psInline->bAssignedName = (((CCPPSyntaxBinaryExpression*)pcParent)->mpcLeft->GetKind() == CPPS_IdExpression);
+		psInline->bAssignedLocal = psInline->bAssignedName && IsOwnVariable(pcUnit, pcFunction, psInline);
+		SuggestCallVariable(pcUnit, pcCall, true, psDest, psInline);
+	}
+	else if (psInline->iContext == IDE_CALL_HOISTED)
+	{
+		ReadCallBranch(pcUnit, szFile, pcTop, psDest, psInline);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What comes after a call that is a statement, if nothing does
+// (IDE_ENDS_): it is the last of its function, or of a loop, going out
+// through the ifs and the braces it is in.
+//
+//////////////////////////////////////////////////////////////////////////
+int CIDEInlineFunction::FindCallEnds(CIDERefactorUnit* pcUnit, CCPPSyntax* pcStatement, CCPPSyntaxFunctionDefinition* pcFunction)
+{
+	CCPPSyntaxCompoundStatement*	pcBlock;
+	CCPPSyntax*						pcParent;
+	ECPPSyntax						eKind;
+
+	for (pcParent = pcStatement->mpcParent; pcParent; pcParent = pcParent->mpcParent)
+	{
+		eKind = pcParent->GetKind();
+		if (eKind == CPPS_CompoundStatement)
+		{
+			pcBlock = (CCPPSyntaxCompoundStatement*)pcParent;
+			if (pcBlock->macpStatements.GetPtr(pcBlock->macpStatements.NumElements() - 1) != pcStatement)
+			{
+				return IDE_ENDS_NOTHING;
+			}
+		}
+		else if ((eKind == CPPS_WhileStatement) || (eKind == CPPS_DoStatement) || (eKind == CPPS_ForStatement) || (eKind == CPPS_RangeForStatement))
+		{
+			return IDE_ENDS_LOOP;
+		}
+		else if (pcParent == pcFunction)
+		{
+			return (pcFunction->mpcDeclarator && pcUnit->IsToken(pcFunction->mpcDeclarator->miFirstToken - 1, "void")) ? IDE_ENDS_FUNCTION : IDE_ENDS_NOTHING;
+		}
+		else if (eKind != CPPS_IfStatement)
+		{
+			return IDE_ENDS_NOTHING;
+		}
+		pcStatement = pcParent;
+	}
+	return IDE_ENDS_NOTHING;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a call in an expression is "return !Full();", or all of the
+// condition of an if that has no else and only leaves ("if (!Full())
+// { return false; }"), with what that does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::ReadCallBranch(CIDERefactorUnit* pcUnit, const char* szFile, CCPPSyntax* pcCall, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline)
+{
+	CCPPSyntaxCompoundStatement*	pcBlock;
+	CCPPSyntaxIfStatement*			pcIf;
+	CCPPSyntax*						pcParent;
+	CCPPSyntax*						pcThen;
+	CCPPSyntax*						pcValue;
+	CIDEEffectFinder				cEffects;
+	SCPPSyntaxRange					sRange;
+	CChars							szThen;
+	ECPPSyntax						eKind;
+	bool							bNot;
+
+	bNot = false;
+	for (pcParent = pcCall->mpcParent; pcParent; pcParent = pcParent->mpcParent)
+	{
+		if ((pcParent->GetKind() == CPPS_UnaryExpression) && (((CCPPSyntaxUnaryExpression*)pcParent)->meOperator == CT_LogicalNot))
+		{
+			bNot = !bNot;
+		}
+		else if (pcParent->GetKind() != CPPS_ParenthesisedExpression)
+		{
+			break;
+		}
+		pcCall = pcParent;
+	}
+	if (pcParent && (pcParent->GetKind() == CPPS_ReturnStatement))
+	{
+		psInline->bNegated = bNot;
+		return;
+	}
+	pcIf = (pcParent && (pcParent->GetKind() == CPPS_IfStatement)) ? (CCPPSyntaxIfStatement*)pcParent : NULL;
+	if (!pcIf || (pcIf->mpcCondition != pcCall) || pcIf->mpcElse || !pcIf->mpcThen || !pcUnit->GetRange(pcIf->mpcThen, &sRange))
+	{
+		return;
+	}
+	szThen.Init();
+	AppendIDERangeText(szFile, &sRange, &szThen);
+	pcThen = pcIf->mpcThen;
+	if (pcThen->GetKind() == CPPS_CompoundStatement)
+	{
+		pcBlock = (CCPPSyntaxCompoundStatement*)pcThen;
+		pcThen = (pcBlock->macpStatements.NumElements() == 1) ? pcBlock->macpStatements.GetPtr(0) : NULL;
+	}
+	eKind = pcThen ? pcThen->GetKind() : CPPS_CompoundStatement;
+	if (((eKind == CPPS_ReturnStatement) || (eKind == CPPS_BreakStatement) || (eKind == CPPS_ContinueStatement)) && !szThen.Contains("//") && !szThen.Contains("/*") && !szThen.Contains("#") &&
+		!ContainsWholeWord(szThen.Text(), psDest->sSignature.szOldName.Text()) && pcUnit->GetRange(pcThen, &sRange))
+	{
+		psInline->bBranch = true;
+		psInline->bBranchOf = !bNot;
+		psInline->bBranchLoop = (eKind != CPPS_ReturnStatement);
+		AppendIDERangeText(szFile, &sRange, &psInline->szBranch);
+		psInline->szBranch.Replace("\r", "");
+		pcValue = psInline->bBranchLoop ? NULL : ((CCPPSyntaxReturnStatement*)pcThen)->mpcValue;
+		psInline->bBranchCopied = !pcValue;
+		if (pcValue)
+		{
+			cEffects.mbEffects = false;
+			cEffects.Look(pcValue);
+			pcValue = pcValue->WithoutParentheses();
+			eKind = pcValue->GetKind();
+			psInline->bBranchCopied = !cEffects.mbEffects && ((eKind == CPPS_IdExpression) || (eKind == CPPS_LiteralExpression) || (eKind == CPPS_MemberExpression) || (eKind == CPPS_ThisExpression) || (eKind == CPPS_UnaryExpression));
+		}
+	}
+	szThen.Kill();
+}
+
+
+//Finds whether a function declares a variable, not a reference, of a name.
+class CIDEOwnVariableFinder : public CCPPSyntaxChildVisitor
+{
+public:
+	CIDERefactorUnit*	mpcUnit;
+	const char*			mszName;
+	bool				mbFound;
+	bool				mbReference;
+
+	void	Look(CCPPSyntax* pcNode)
+	{
+		CCPPSyntaxDeclarator*	pcDeclarator;
+		int32					iToken;
+
+		if (pcNode->GetKind() == CPPS_Declarator)
+		{
+			pcDeclarator = (CCPPSyntaxDeclarator*)pcNode;
+			if (pcDeclarator->GetName() && (pcDeclarator->GetName()->miFirstToken == pcDeclarator->GetName()->miLastToken) && mpcUnit->IsToken(pcDeclarator->GetName()->miFirstToken, mszName))
+			{
+				mbFound = true;
+				for (iToken = pcDeclarator->miFirstToken; iToken < pcDeclarator->GetName()->miFirstToken; iToken++)
+				{
+					mbReference = mbReference || mpcUnit->IsToken(iToken, "&") || mpcUnit->IsToken(iToken, "&&");
+				}
+			}
+		}
+		pcNode->VisitFields(this);
+	}
+
+	void	Visit(CCPPSyntax* pcChild) override	{ Look(pcChild); }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether what a call is assigned to is a variable of its function's own
+// that the inlined body can't be reading: no argument names it, nor what
+// the call is on, and its address isn't taken.  It may be given a value
+// before the body has finished.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInlineFunction::IsOwnVariable(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctionDefinition* pcFunction, SIDEInlineCall* psInline)
+{
+	CIDEOwnVariableFinder	cFinder;
+	size					i;
+	int32					iToken;
+
+	cFinder.mpcUnit = pcUnit;
+	cFinder.mszName = psInline->szAssigned.Text();
+	cFinder.mbFound = false;
+	cFinder.mbReference = false;
+	cFinder.Look(pcFunction);
+	if (!cFinder.mbFound || cFinder.mbReference || ContainsWholeWord(psInline->szObject.Text(), cFinder.mszName))
+	{
+		return false;
+	}
+	for (i = 0; i < psInline->aszArguments.NumElements(); i++)
+	{
+		if (ContainsWholeWord(psInline->aszArguments.GetText(i), cFinder.mszName))
+		{
+			return false;
+		}
+	}
+	for (iToken = pcFunction->miFirstToken + 1; iToken <= pcFunction->miLastToken; iToken++)
+	{
+		if (pcUnit->IsToken(iToken, cFinder.mszName) && pcUnit->IsToken(iToken - 1, "&"))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the returns of a function that returns before its end become where
+// a call of it is inlined, as IntelliJ's Inline Method chooses: returns
+// where the call's value is returned; what ends the call's function or
+// its loop where that comes next; the branch of the if that asks what it
+// gives; else one exit, each setting what the value goes in.  Why it stays
+// a call, if none can be (szWhyNot).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::ChooseReturns(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall)
+{
+	CIDESingleExit*	pcExit;
+	size			uiBranches;
+
+	pcExit = &psInlining->cExit;
+	if (psCall->iContext == IDE_CALL_IN_EXPRESSION)
+	{
+		return;
+	}
+	if ((psCall->iContext == IDE_CALL_RETURNED) || ((psCall->iEnds == IDE_ENDS_FUNCTION) && psInlining->bVoid && (pcExit->GetWhyNot()[0] != '\0')))
+	{
+		psCall->iReturns = IDE_RETURNS_KEPT;
+		return;
+	}
+	if (pcExit->GetWhyNot()[0] != '\0')
+	{
+		psCall->szWhyNot.Set(pcExit->GetWhyNot());
+		return;
+	}
+	if (psCall->bNegated && pcExit->IsNegatable())
+	{
+		psCall->iReturns = IDE_RETURNS_NEGATED;
+		return;
+	}
+	if ((psCall->iEnds == IDE_ENDS_FUNCTION) || ((psCall->iEnds == IDE_ENDS_LOOP) && !pcExit->IsReturnInLoop(false)))
+	{
+		psCall->iReturns = IDE_RETURNS_ENDED;
+		psCall->szLeave = (psCall->iEnds == IDE_ENDS_LOOP) ? "continue;" : "return;";
+		return;
+	}
+	uiBranches = (psCall->bBranch && psInlining->szReturnType.Equals("bool")) ? pcExit->NumBranches(psCall->bBranchOf) : 0;
+	if ((uiBranches > 0) && ((uiBranches == 1) || psCall->bBranchCopied) && !(psCall->bBranchLoop && pcExit->IsReturnInLoop(true)))
+	{
+		psCall->iReturns = IDE_RETURNS_BRANCH;
+		return;
+	}
+	psCall->iReturns = IDE_RETURNS_RESULT;
+	pcExit->Plan(psCall->iContext != IDE_CALL_STATEMENT, psInlining->szReturnType.Text(), &psCall->sPlan);
+	psCall->bOwnVariable = (psCall->iContext == IDE_CALL_ASSIGNED) && (!psCall->bAssignedName || (psCall->sPlan.bStarts && !psCall->bAssignedLocal));
+	if (psCall->bOwnVariable && psCall->szVariable.Empty())
+	{
+		psCall->szWhyNot.Set("there can be no variable of what it returns");
 	}
 }
 
@@ -1266,6 +1585,10 @@ bool CIDEInlineFunction::IsInlined(SIDEFunctionInlining* psInlining, SIDEInlineC
 	{
 		return true;
 	}
+	if (psInlining->bEarly)
+	{
+		return (psCall->iContext != IDE_CALL_IN_EXPRESSION) && psCall->szWhyNot.Empty();
+	}
 	if (psCall->iContext == IDE_CALL_HOISTED)
 	{
 		return (psInlining->uiValueEnd > psInlining->uiValue) && !psInlining->szReturnType.Empty() && !psCall->szVariable.Empty();
@@ -1421,6 +1744,7 @@ void CIDEInlineFunction::FindConflicts(SIDEFunctionInlining* psInlining, int iMo
 	size			uiStay;
 	size			i;
 	size			j;
+	size			k;
 	bool			bTemplate;
 
 	bTemplate = false;
@@ -1440,6 +1764,14 @@ void CIDEInlineFunction::FindConflicts(SIDEFunctionInlining* psInlining, int iMo
 		{
 			szLine.Init("The call at ");
 			AppendPlace(psCall, &szLine);
+			if (!psCall->szWhyNot.Empty())
+			{
+				szLine.Append(" stays a call: ")->Append(psInlining->sSignature.szOldName)->Append(" returns before its end, and ")->Append(psCall->szWhyNot)->Append('.');
+				paszDest->Add(szLine.Text());
+				szLine.Kill();
+				uiStay++;
+				continue;
+			}
 			szLine.Append(" is part of an expression it can't be taken out of, and ")->Append(psInlining->sSignature.szOldName)->Append(" has statements: it stays a call.");
 			paszDest->Add(szLine.Text());
 			szLine.Kill();
@@ -1459,6 +1791,22 @@ void CIDEInlineFunction::FindConflicts(SIDEFunctionInlining* psInlining, int iMo
 				szLine.Append(" times.");
 				paszDest->Add(szLine.Text());
 				szLine.Kill();
+			}
+			else if (psInlining->bEarly && (j < psCall->aiEffects.NumElements()) && (psCall->aiEffects.GetValue(j) != 0))
+			{
+				for (k = 0; k < psInlining->asReplaces.NumElements(); k++)
+				{
+					if ((psInlining->asReplaces.Get(k)->iKind == IDE_INLINE_PARAMETER) && (psInlining->asReplaces.Get(k)->iIndex == (int)j) && (psInlining->asReplaces.Get(k)->uiStart > psInlining->cExit.GetFirstReturn()))
+					{
+						szLine.Init("Argument ");
+						szLine.Append((uint32)(j + 1));
+						szLine.Append(" of the call at ");
+						AppendPlace(psCall, &szLine);
+						szLine.Append(" does something, and wouldn't be run if the function returned before it uses it.");
+						paszDest->Add(szLine.Text());
+						szLine.Kill();
+					}
+				}
 			}
 		}
 		if (psCall->bObjectEffects && psInlining->bNamesMembers)
@@ -1533,7 +1881,7 @@ void CIDEInlineFunction::AppendBody(SIDEFunctionInlining* psInlining, SIDEInline
 	for (i = 0; i < psInlining->asReplaces.NumElements(); i++)
 	{
 		psReplace = psInlining->asReplaces.Get(i);
-		if ((psReplace->uiStart < uiAt) || (psReplace->uiEnd > uiEnd))
+		if ((psReplace->uiStart < uiAt) || (psReplace->uiEnd > uiEnd) || (psReplace->uiStart >= uiEnd))
 		{
 			continue;
 		}
@@ -1772,7 +2120,11 @@ void CIDEInlineFunction::InlineCall(SIDEInlineEditing* psEditing, SIDEInlineCall
 	{
 		AppendBody(psInlining, psCall, psEditing->szDefinition, psInlining->uiValue, psInlining->uiValueEnd, &szValue);
 	}
-	if (psInlining->bExpression)
+	if (psInlining->bEarly)
+	{
+		InlineExits(psEditing, psCall, szFile);
+	}
+	else if (psInlining->bExpression)
 	{
 		szText.Init();
 		if (psCall->bWrapped)
@@ -1835,24 +2187,17 @@ void CIDEInlineFunction::InlineStatements(SIDEInlineEditing* psEditing, SIDEInli
 	SIDEFunctionInlining*	psInlining;
 	CChars					szText;
 	CChars					szVariable;
-	const char*				szArgument;
-	size					j;
 
 	psInlining = psEditing->psInlining;
 	szText.Init();
-	for (j = 0; j < psInlining->aszOwnParameters.NumElements(); j++)
-	{
-		if (!psCall->aszOwnNames.Get(j)->Empty())
-		{
-			szArgument = (j < psCall->aszArguments.NumElements()) ? psCall->aszArguments.GetText(j) : ((j < psInlining->sSignature.aszOldDefaults.NumElements()) ? psInlining->sSignature.aszOldDefaults.GetText(j) : "");
-			szText.Append(psCall->szIndent)->Append(psCall->aszOwnNames.GetText(j))->Append(" = ")->Append(szArgument)->Append(";\n");
-		}
-	}
+	AppendOwnParameters(psInlining, psCall, &szText);
 	AppendInlinedStatements(psInlining, psCall, psEditing->szDefinition, &szText);
 	szVariable.Init();
 	if (psCall->iContext == IDE_CALL_HOISTED)
 	{
-		HoistReturned(psEditing, psCall, pszValue, &szText, &szVariable);
+		NameReturned(psEditing, psCall, &szVariable);
+		szText.Append(psCall->szIndent)->Append(szVariable)->Append(" = ")->Append(*pszValue)->Append(";\n");
+		PlaceHoisted(psEditing, psCall, &szText, &szVariable);
 	}
 	else
 	{
@@ -1860,6 +2205,136 @@ void CIDEInlineFunction::InlineStatements(SIDEInlineEditing* psEditing, SIDEInli
 	}
 	szText.Kill();
 	DeclareInlineVariables(psEditing, psCall, szFile, szVariable.Text());
+	szVariable.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its changed parameters' variables given the arguments, or the default
+// values the call leaves out.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::AppendOwnParameters(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, CChars* pszText)
+{
+	const char*	szArgument;
+	size		j;
+
+	for (j = 0; j < psInlining->aszOwnParameters.NumElements(); j++)
+	{
+		if (!psCall->aszOwnNames.Get(j)->Empty())
+		{
+			szArgument = (j < psCall->aszArguments.NumElements()) ? psCall->aszArguments.GetText(j) : ((j < psInlining->sSignature.aszOldDefaults.NumElements()) ? psInlining->sSignature.aszOldDefaults.GetText(j) : "");
+			pszText->Append(psCall->szIndent)->Append(psCall->aszOwnNames.GetText(j))->Append(" = ")->Append(szArgument)->Append(";\n");
+		}
+	}
+}
+
+
+//The body's text as it is written at a call.
+class CIDEInlineExitText : public CIDEExitText
+{
+public:
+	CIDEInlineFunction*		mpcInline;
+	SIDEFunctionInlining*	mpsInlining;
+	SIDEInlineCall*			mpsCall;
+	const char*				mszDefinition;
+
+	void	AppendText(size uiStart, size uiEnd, CChars* pszDest) override
+	{
+		mpcInline->AppendBody(mpsInlining, mpsCall, mszDefinition, uiStart, uiEnd, pszDest);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A call of a function that returns before its end inlined, its returns
+// as ChooseReturns has them: the body in place of the call's statement,
+// or before it with a variable where the call was.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::InlineExits(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, const char* szFile)
+{
+	SIDEFunctionInlining*	psInlining;
+	CIDEInlineExitText		cText;
+	SIDEExitWriting			sWriting;
+	CArrayChars				aszLines;
+	CChars					szText;
+	CChars					szBody;
+	CChars					szVariable;
+	CChars					szFlag;
+	size					i;
+	bool					bResult;
+
+	psInlining = psEditing->psInlining;
+	bResult = (psCall->iReturns == IDE_RETURNS_RESULT);
+	szVariable.Init();
+	if (bResult && ((psCall->iContext == IDE_CALL_HOISTED) || psCall->bOwnVariable))
+	{
+		NameReturned(psEditing, psCall, &szVariable);
+	}
+	szFlag.Init("bFinished");
+	for (i = 2; psCall->aszNames.Contains(szFlag.Text()) || psInlining->aszDeclared.Contains(szFlag.Text()) || psCall->aszOwnNames.Contains(szFlag.Text()); i++)
+	{
+		szFlag.Set("bFinished");
+		szFlag.Append((uint32)i);
+	}
+
+	cText.mpcInline = this;
+	cText.mpsInlining = psInlining;
+	cText.mpsCall = psCall;
+	cText.mszDefinition = psEditing->szDefinition;
+	sWriting.iReturns = psCall->iReturns;
+	sWriting.szLeave = psCall->szLeave;
+	sWriting.szBranch = psCall->szBranch.Text();
+	sWriting.bBranch = psCall->bBranchOf;
+	sWriting.szResult = !szVariable.Empty() ? szVariable.Text() : (bResult && (psCall->iContext == IDE_CALL_ASSIGNED) ? psCall->szAssigned.Text() : "");
+	sWriting.szFlag = szFlag.Text();
+	sWriting.psPlan = &psCall->sPlan;
+	szBody.Init();
+	psInlining->cExit.Write(&sWriting, &cText, &szBody);
+	if (psCall->bOwnVariable)
+	{
+		szBody.Append(psCall->szAssigned)->Append(" = ")->Append(szVariable)->Append(";\n");
+	}
+	if ((psCall->iContext == IDE_CALL_RETURNED) && psInlining->bVoid && !psInlining->cExit.IsLeaving())
+	{
+		szBody.Append("return;\n");
+	}
+
+	//At the call's statement's indentation.
+	szText.Init();
+	AppendOwnParameters(psInlining, psCall, &szText);
+	aszLines.Init();
+	szBody.Split(&aszLines, '\n');
+	for (i = 0; i < aszLines.NumElements(); i++)
+	{
+		if ((i + 1 < aszLines.NumElements()) || !aszLines.Get(i)->Empty())
+		{
+			szText.Append((aszLines.Get(i)->Empty() || aszLines.Get(i)->StartsWith('#')) ? "" : psCall->szIndent.Text());
+			szText.Append(*aszLines.Get(i))->Append('\n');
+		}
+	}
+	aszLines.Kill();
+	if (bResult && (psCall->iContext == IDE_CALL_HOISTED))
+	{
+		PlaceHoisted(psEditing, psCall, &szText, &szVariable);
+	}
+	else
+	{
+		PlaceStatements(psEditing, psCall, szFile, &szText);
+	}
+	DeclareInlineVariables(psEditing, psCall, szFile, szVariable.Text());
+	if (bResult && (psCall->sPlan.iTest == IDE_EXIT_TEST_FLAG))
+	{
+		szBody.Set("bool\t");
+		szBody.Append(szFlag)->Append(';');
+		AddDeclaration(&psEditing->asInserts, &psEditing->aszInsertTexts, psCall, szFile, szBody.Text());
+	}
+	szBody.Kill();
+	szText.Kill();
+	szFlag.Kill();
 	szVariable.Kill();
 }
 
@@ -1908,13 +2383,11 @@ void CIDEInlineFunction::AppendInlinedStatements(SIDEFunctionInlining* psInlinin
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A call taken out of a statement: what it returned goes in a variable
-// no other call taken out in this function has (*pszVariable), before
-// the statement, with its statements (szText), and the variable where
-// the call was.
+// The variable what a call returned goes in: its name, numbered where
+// another call taken out in this function has it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEInlineFunction::HoistReturned(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, CChars* pszValue, CChars* pszText, CChars* pszVariable)
+void CIDEInlineFunction::NameReturned(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, CChars* pszVariable)
 {
 	SIDEFunctionInlining*	psInlining;
 	CChars					szLine;
@@ -1940,7 +2413,20 @@ void CIDEInlineFunction::HoistReturned(SIDEInlineEditing* psEditing, SIDEInlineC
 		pszVariable->Set(psCall->szVariable);
 		pszVariable->Append((uint32)k);
 	}
-	pszText->Append(psCall->szIndent)->Append(*pszVariable)->Append(" = ")->Append(*pszValue)->Append(";\n");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A call taken out of a statement: its statements (pszText) go before the
+// statement, and the variable what it returned is in where the call was.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::PlaceHoisted(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, CChars* pszText, CChars* pszVariable)
+{
+	size	k;
+	bool	bFound;
+
 	bFound = false;
 	for (k = 0; k < psEditing->asHoists.NumElements(); k++)
 	{
@@ -1971,9 +2457,6 @@ void CIDEInlineFunction::HoistReturned(SIDEInlineEditing* psEditing, SIDEInlineC
 //////////////////////////////////////////////////////////////////////////
 void CIDEInlineFunction::PlaceReturned(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, const char* szFile, CChars* pszValue, CChars* pszText)
 {
-	size	uiStart;
-	size	uiEnd;
-
 	if (psCall->iContext == IDE_CALL_ASSIGNED)
 	{
 		pszText->Append(psCall->szIndent)->Append(psCall->szAssigned)->Append(" = ")->Append(*pszValue)->Append(";\n");
@@ -1986,6 +2469,21 @@ void CIDEInlineFunction::PlaceReturned(SIDEInlineEditing* psEditing, SIDEInlineC
 	{
 		pszText->Append(psCall->szIndent)->Append(*pszValue)->Append(";\n");
 	}
+	PlaceStatements(psEditing, psCall, szFile, pszText);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The call's statement replaced by pszText, or its line taken out if that
+// is empty.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::PlaceStatements(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, const char* szFile, CChars* pszText)
+{
+	size	uiStart;
+	size	uiEnd;
+
 	if (pszText->Empty())
 	{
 		//Nothing is left of it: its line goes.
@@ -2149,6 +2647,7 @@ void CIDEInlineFunction::ShowInlinedStatus(SIDEInlineEditing* psEditing, bool bD
 char* CIDEInlineFunction::PrintInlining(SIDEFunctionInlining* psInlining, CChars* pszDest)
 {
 	static const char*	aszContexts[] = { "in an expression", "a statement", "assigned", "returned", "taken out of an expression" };
+	static const char*	aszReturns[] = { "kept", "negated", "leaving", "the branch", "one exit" };
 	SIDEInlineCall*		psCall;
 	size				i;
 
@@ -2158,7 +2657,7 @@ char* CIDEInlineFunction::PrintInlining(SIDEFunctionInlining* psInlining, CChars
 		pszDest->Append(" can't be inlined: ")->Append(psInlining->szWhyNot)->Append('\n');
 		return pszDest->Text();
 	}
-	pszDest->Append(psInlining->bExpression ? ", an expression, " : ", statements, ");
+	pszDest->Append(psInlining->bExpression ? ", an expression, " : (psInlining->bEarly ? ", returns before its end, " : ", statements, "));
 	AppendIDECount(pszDest, psInlining->apsCalls.NumElements(), " call\n", " calls\n");
 	for (i = 0; i < psInlining->aszOwnParameters.NumElements(); i++)
 	{
@@ -2178,6 +2677,10 @@ char* CIDEInlineFunction::PrintInlining(SIDEFunctionInlining* psInlining, CChars
 			pszDest->Append(", on ")->Append(psCall->szObject);
 		}
 		pszDest->Append(psCall->bOutside ? ", outside the class" : "");
+		if (psInlining->bEarly && (psCall->iContext != IDE_CALL_IN_EXPRESSION))
+		{
+			pszDest->Append(", its returns ")->Append(psCall->szWhyNot.Empty() ? aszReturns[psCall->iReturns] : "not written")->Append((psCall->sPlan.iTest == IDE_EXIT_TEST_FLAG) ? " and a flag" : "");
+		}
 		pszDest->Append(psCall->bSelected ? ", at the caret\n" : "\n");
 	}
 	return pszDest->Text();

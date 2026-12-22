@@ -1,6 +1,6 @@
 #The IDE checks of Introduce, Extract and Inline: the refactorings that give code a name, or put it back for the name.
 #IDEChecks.py runs them, and its constants and the fixtures several areas use are theirs (CleanupPlan2 K4).
-import atexit, os, shutil, tempfile
+import atexit, os, re, shutil, tempfile
 from IDEChecks import *
 
 
@@ -124,6 +124,22 @@ def MakeIntroduceTypedefCopy():
 	szFolder = os.path.join(szRoot, 'IntroduceTypedef')
 	shutil.copytree(os.path.join(HERE, 'Input', 'IntroduceTypedef'), szFolder)
 	return {'SOLUTION': os.path.join(szFolder, 'IntroduceTypedef.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
+def MakeInlineReturnsCopy():
+	#A copy of Input/InlineReturns: functions that return before their ends (in ifs, loops, switches, by a macro) and a
+	#use of each kind of each, and a main that prints what they all give, so that what is inlined can be built and
+	#compared by hand.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'InlineReturns')
+	shutil.copytree(os.path.join(HERE, 'Input', 'InlineReturns'), szFolder)
+	return {'SOLUTION': os.path.join(szFolder, 'InlineReturns.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
+def WrittenLines(iFirst, szText):
+	#What printdisklines prints of a file that has szText from line iFirst on.
+	return [r'^%d\|%s$' % (iFirst + i, re.escape(szLine)) for i, szLine in enumerate(szText.split('\n'))]
 
 
 def MakeInlineFunctionCopy():
@@ -881,18 +897,139 @@ CHECKS = [
 		[r'^Status: Inlined operatorTwice: 1 call', r'^Status: Inlined virtualScale: 1 call', r'^217\|\treturn \(iA \+ iA\) \+ \(?iA \* 4\)?;$'],
 		[r'an operator', r'it is virtual']),
 	('inline-function-refused', dict(MakeInlineFunctionCopy(), **{
-		#What can't be inlined: a virtual function, one that returns part of the way through.  A member that isn't public named where the call is outside the class is a conflict: nothing is
+		#What can't be inlined: a virtual function, a recursive one.  A member that isn't public named where the call is outside the class is a conflict: nothing is
 		#inlined.  And one call alone, at the caret: the function stays.
 		'WAIT_INDEX': '1', 'OPEN': 'Pump.h',
 		'DEBUG': 'edit:renamesearch:---s,edit:caret:30:15,edit:inlinablefunction,edit:caret:31:9,edit:inlinablefunction,edit:caret:26:9,edit:inlinefunction:all,'
 		         'edit:open:Pump.cpp,edit:caret:132:10,edit:inlinefunction:this,printdisklines:Pump.h,printdisklines:Pump.cpp'}),
 		[r"^Inline Function: CPump::Kind can't be inlined: it is virtual$",
-		 r"^Inline Function: CPump::Loop can't be inlined: it returns part of the way through its body: only a function that returns once, at its end, is inlined$",
+		 r"^Inline Function: CPump::Loop can't be inlined: it is recursive: it calls itself$",
 		 r"^Conflict: The body names miRate, which isn't public: the call at Pump\.cpp line 127 is outside the class\.$",
 		 r'^  Pump\.cpp line 132: returned, at the caret$', r'^Status: Inlined Twice: 1 call\.$',
 		 r'^26\|\tint\t\t\tGetRate\(void\) \{ return miRate; \}$', r'^37\|int\t\tTwice\(int iValue\);$',
 		 r'^127\|\tiTotal = Twice\(pcPump->GetRate\(\) \+ 1\) \* 2;$', r'^132\|\treturn iTotal \* 2;$', r'^155 lines$'],
 		[r'Inlined CPump::GetRate']),
+	('inline-function-returns-kept', dict(MakeInlineReturnsCopy(), **{
+		#A function that returns before its end, where its call is the last thing its function does: returned, its returns are
+		#as they are written, an #if and a macro that makes one too (whose other call, assigned, stays a call); a statement,
+		#they become "return;", and "continue;" where the call ends a loop.
+		'WAIT_INDEX': '1', 'OPEN': 'Returns.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:open:Returns.cpp,edit:caret:334:9,edit:inlinefunction:this,edit:open:Returns.cpp,edit:caret:275:15,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:264:11,edit:inlinefunction:keep:anyway,edit:open:Returns.cpp,edit:caret:292:9,edit:inlinefunction:keep,printdisklines:Returns.cpp'}),
+		[r'^Inline Function: Clamp, returns before its end, 2 calls$',
+		 r'^  Returns\.cpp line 334: returned, its returns kept, at the caret$',
+		 r'^  Returns\.cpp line 580: taken out of an expression, its returns one exit$',
+		 r'^Status: Inlined Clamp: 1 call\.$',
+		 r'^Inline Function: Conditional, returns before its end, 1 call$',
+		 r'^  Returns\.cpp line 542: returned, its returns kept$',
+		 r'^Status: Inlined Conditional: 1 call\.$',
+		 r'^Inline Function: Guarded, returns before its end, 2 calls$',
+		 r'^  Returns\.cpp line 521: assigned, its returns not written$',
+		 r'^  Returns\.cpp line 532: returned, its returns kept$',
+		 r'^Conflict: The call at Returns\.cpp line 521 stays a call: Guarded returns before its end, and a macro makes one of its returns \(ReturnOnZero\)\.$',
+		 r'^Status: Inlined Guarded: 1 call, 1 left as they were\.$',
+		 r'^Inline Function: Note, returns before its end, 2 calls$',
+		 r'^  Returns\.cpp line 563: a statement, its returns leaving$',
+		 r'^  Returns\.cpp line 578: a statement, its returns leaving$',
+		 r'^Status: Inlined Note: 2 calls\.$'] +
+		WrittenLines(332, 'int UseReturned(int iValue)\n{\n\tif (iValue > 9)\n\t{\n\t\treturn 9;\n\t}\n\treturn iValue;\n}') +
+		WrittenLines(530, 'int UseGuardedReturned(int iValue)\n{\n\tReturnOnZero(iValue);\n\treturn 100 / iValue;\n}') +
+		WrittenLines(541, 'int UseConditional(int iValue)\n{\n#ifdef RETURNS_NEVER\n\treturn 7;\n#endif\n\tif (iValue == 2)\n\t{\n\t\treturn 20;\n\t}\n\treturn iValue;\n}') +
+		WrittenLines(558, 'void UseNote(int iValue)\n{\n\tgiNotes++;\n\tif (iValue != 5)\n\t{\n\t\tif (iValue < 0)\n\t\t{\n\t\t\treturn;\n\t\t}\n\t\tgiNotes += iValue;\n\t}\n}'),
+		[r'overlap']),
+	('inline-function-returns-ifs', dict(MakeInlineReturnsCopy(), **{
+		#Its returns in ifs: each sets what the call's value goes in, and what follows the if goes in its other branch.  Where
+		#that would write it twice, a flag says it has returned.  With nothing to give, an if that only returned is turned round.
+		'WAIT_INDEX': '1', 'OPEN': 'Returns.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:open:Returns.cpp,edit:caret:111:9,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:140:10,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:83:17,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:97:9,edit:inlinefunction:keep:anyway,printdisklines:Returns.cpp'}),
+		[r'^Inline Function: Grade, returns before its end, 3 calls$',
+		 r'^  Returns\.cpp line 383: assigned, its returns one exit$',
+		 r'^  Returns\.cpp line 384: taken out of an expression, its returns one exit$',
+		 r'^  Returns\.cpp line 385: taken out of an expression, its returns one exit$',
+		 r'^Status: Inlined Grade: 3 calls\.$',
+		 r'^Inline Function: Nested, returns before its end, 2 calls$',
+		 r'^  Returns\.cpp line 470: assigned, its returns one exit and a flag$',
+		 r'^  Returns\.cpp line 471: a statement, its returns one exit and a flag$',
+		 r'^Status: Inlined Nested: 2 calls\.$',
+		 r'^Inline Function: CList::Limit, returns before its end, 1 call$',
+		 r'^  Returns\.cpp line 671: a statement, on pcList->, outside the class, its returns one exit$',
+		 r'^Status: Inlined CList::Limit: 1 call\.$',
+		 r'^Inline Function: Clamp, returns before its end, 2 calls$',
+		 r'^  Returns\.cpp line 334: returned, its returns kept$',
+		 r'^  Returns\.cpp line 685: taken out of an expression, its returns one exit$',
+		 r'^Conflict: Argument 2 of the call at Returns\.cpp line 685 does something, and would be written 2 times\.$',
+		 r'^Status: Inlined Clamp: 2 calls\.$'] +
+		WrittenLines(383, 'int UseGrade(int iValue)\n{\n\tint\taiGrades[2];\n\tint\tiGrade;\n\tint\tiGrade2;\n\tint\tiGrade3;\n\n\tif (iValue < 0)\n\t{\n\t\tiGrade = -1;\n\t}\n\telse\n\t{\n\t\t//Small ones.\n\t\tif (iValue < 10)\n\t\t{\n\t\t\tiGrade = 1;\n\t\t}\n\t\telse if (iValue < 20)\n\t\t{\n\t\t\tgiNotes++;\n\t\t\tgiNotes += 2;\n\t\t\tiGrade = 2;\n\t\t}\n\t\telse\n\t\t{\n\t\t\tiGrade = 3;\n\t\t}\n\t}\n\taiGrades[0] = iGrade;\n\tif ((iValue + 5) < 0)\n\t{\n\t\tiGrade2 = -1;\n\t}\n\telse\n\t{\n\t\t//Small ones.\n\t\tif ((iValue + 5) < 10)\n\t\t{\n\t\t\tiGrade2 = 1;\n\t\t}\n\t\telse if ((iValue + 5) < 20)\n\t\t{\n\t\t\tgiNotes++;\n\t\t\tgiNotes += 2;\n\t\t\tiGrade2 = 2;\n\t\t}\n\t\telse\n\t\t{\n\t\t\tiGrade2 = 3;\n\t\t}\n\t}\n\taiGrades[1] = iGrade2 * 10;\n\tif ((iValue * 2) < 0)\n\t{\n\t\tiGrade3 = -1;\n\t}\n\telse\n\t{\n\t\t//Small ones.\n\t\tif ((iValue * 2) < 10)\n\t\t{\n\t\t\tiGrade3 = 1;\n\t\t}\n\t\telse if ((iValue * 2) < 20)\n\t\t{\n\t\t\tgiNotes++;\n\t\t\tgiNotes += 2;\n\t\t\tiGrade3 = 2;\n\t\t}\n\t\telse\n\t\t{\n\t\t\tiGrade3 = 3;\n\t\t}\n\t}\n\tif (iGrade3 > 1)\n\t{\n\t\treturn aiGrades[0] + aiGrades[1];\n\t}\n\treturn aiGrades[0] - aiGrades[1];\n}') +
+		WrittenLines(470, 'int UseNested(int iValue)\n{\n\tint\tiNested;\n\tbool\tbFinished;\n\n\tbFinished = false;\n\tif (iValue > 5)\n\t{\n\t\tif (iValue > 50)\n\t\t{\n\t\t\tiNested = iValue / 2;\n\t\t\tbFinished = true;\n\t\t}\n\t\telse\n\t\t{\n\t\t\tgiNotes++;\n\t\t}\n\t}\n\tif (!bFinished)\n\t{\n\t\tgiNotes += 10;\n\t\tiNested = iValue;\n\t}\n\tbFinished = false;\n\tif ((iValue + 1) > 5)\n\t{\n\t\tif ((iValue + 1) > 50)\n\t\t{\n\t\t\tbFinished = true;\n\t\t}\n\t\telse\n\t\t{\n\t\t\tgiNotes++;\n\t\t}\n\t}\n\tif (!bFinished)\n\t{\n\t\tgiNotes += 10;\n\t}\n\tgiNotes++;\n\treturn iNested;\n}') +
+		WrittenLines(687, 'int UseNext(void)\n{\n\tint\tiClamp;\n\n\tif (5 > Next())\n\t{\n\t\tiClamp = Next();\n\t}\n\telse\n\t{\n\t\tiClamp = 5;\n\t}\n\treturn iClamp + 1;\n}'),
+		[r'overlap']),
+	('inline-function-returns-loops', dict(MakeInlineReturnsCopy(), **{
+		#Its returns in loops and switches: a break, and after an inner loop or a switch another if it returned.  What it gives
+		#says so where the last return's value is one no other gives (false, NULL, a -1), or else a flag.  A variable of the
+		#calling function that the body reads (iValue) isn't set until the end.
+		'WAIT_INDEX': '1', 'OPEN': 'Returns.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:open:Returns.cpp,edit:caret:28:15,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:48:23,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:68:20,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:159:11,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:182:14,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:214:8,edit:inlinefunction:keep,printdisklines:Returns.cpp'}),
+		[r'^Inline Function: CList::Find, returns before its end, 2 calls$',
+		 r'^  Returns\.cpp line 346: assigned, on pcList->, outside the class, its returns one exit$',
+		 r'^  Returns\.cpp line 357: assigned, on pcList->, outside the class, its returns one exit$',
+		 r'^Status: Inlined CList::Find: 2 calls\.$',
+		 r'^Inline Function: CList::FindPointer, returns before its end, 1 call$',
+		 r'^  Returns\.cpp line 393: assigned, on pcList->, outside the class, its returns one exit$',
+		 r'^Status: Inlined CList::FindPointer: 1 call\.$',
+		 r'^Inline Function: CList::Contains, returns before its end, 1 call$',
+		 r'^  Returns\.cpp line 538: taken out of an expression, on pcList->, outside the class, its returns one exit$',
+		 r'^Status: Inlined CList::Contains: 1 call\.$',
+		 r'^Inline Function: IsPair, returns before its end, 1 call$',
+		 r'^  Returns\.cpp line 453: assigned, its returns one exit$',
+		 r'^Status: Inlined IsPair: 1 call\.$',
+		 r'^Inline Function: CountUntil, returns before its end, 1 call$',
+		 r'^  Returns\.cpp line 487: taken out of an expression, its returns one exit and a flag$',
+		 r'^Status: Inlined CountUntil: 1 call\.$',
+		 r'^Inline Function: Kind, returns before its end, 2 calls$',
+		 r'^  Returns\.cpp line 533: taken out of an expression, its returns one exit$',
+		 r'^  Returns\.cpp line 533: taken out of an expression, its returns one exit$',
+		 r'^Status: Inlined Kind: 2 calls\.$'] +
+		WrittenLines(342, 'int UseAssigned(CList* pcList, int iValue)\n{\n\tint\tiAt;\n\tint\ti;\n\n\tiAt = NOT_FOUND;\n\t//Look at each.\n\tfor (i = 0; i < pcList->miCount; i++)\n\t{\n\t\tif (pcList->maiValues[i] == iValue)\n\t\t{\n\t\t\tiAt = i;\n\t\t\tbreak;  //The first.\n\t\t}\n\t}\n\treturn iAt * 2;\n}') +
+		WrittenLines(365, 'int UseItself(CList* pcList, int iValue)\n{\n\tint\ti;\n\tint\tiFind;\n\n\tiFind = NOT_FOUND;\n\t//Look at each.\n\tfor (i = 0; i < pcList->miCount; i++)\n\t{\n\t\tif (pcList->maiValues[i] == iValue)\n\t\t{\n\t\t\tiFind = i;\n\t\t\tbreak;  //The first.\n\t\t}\n\t}\n\tiValue = iFind;\n\treturn iValue;\n}') +
+		WrittenLines(389, 'int UsePointer(CList* pcList, int iValue)\n{\n\tint*\tpiFound;\n\tint\t\ti;\n\n\tpiFound = NULL;\n\tfor (i = 0; i < pcList->miCount; i++)\n\t{\n\t\tif (pcList->maiValues[i] == iValue)\n\t\t{\n\t\t\tpiFound = &pcList->maiValues[i];\n\t\t\tbreak;\n\t\t}\n\t}\n\tif (!piFound)\n\t{\n\t\tgiNotes++;\n\t\tpiFound = 0;\n\t}\n\treturn piFound ? *piFound : -5;\n}') +
+		WrittenLines(449, 'int UsePair(CList* pcList, int iSum)\n{\n\tbool\tbPair;\n\tint\t\ti;\n\tint\t\tj;\n\n\tbPair = false;\n\tfor (i = 0; i < pcList->miCount; i++)\n\t{\n\t\tfor (j = i + 1; j < pcList->miCount; j++)\n\t\t{\n\t\t\tif (pcList->maiValues[i] + pcList->maiValues[j] == iSum)\n\t\t\t{\n\t\t\t\tbPair = true;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t\tif (bPair)\n\t\t{\n\t\t\tbreak;\n\t\t}\n\t}\n\treturn bPair ? 1 : 0;\n}') +
+		WrittenLines(479, 'int UseCount(CList* pcList)\n{\n\tint\tiTotal;\n\tint\tiRound;\n\tint\tiCount;\n\tint\ti;\n\tint\tiCountUntil;\n\tbool\tbFinished;\n\n\tiTotal = 0;\n\tfor (iRound = 0; iRound < 12; iRound++)\n\t{\n\t\tbFinished = false;\n\t\tiCount = 0;\n\t\tfor (i = 0; i < pcList->miCount; i++)\n\t\t{\n\t\t\tswitch (pcList->maiValues[i] % 4)\n\t\t\t{\n\t\t\tcase 0:\n\t\t\t\tiCount++;\n\t\t\t\tbreak;\n\t\t\tcase 1:\n\t\t\t\tif (pcList->maiValues[i] > iRound)\n\t\t\t\t{\n\t\t\t\t\tiCountUntil = iCount;\n\t\t\t\t\tbFinished = true;\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t\tbreak;\n\t\t\tdefault:\n\t\t\t\tiCount += 2;\n\t\t\t}\n\t\t\tif (bFinished)\n\t\t\t{\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t\tif (!bFinished)\n\t\t{\n\t\t\tgiNotes++;\n\t\t\tiCountUntil = iCount + 100;\n\t\t}\n\t\tiTotal += iCountUntil * iRound;\n\t}\n\treturn iTotal;\n}') +
+		WrittenLines(531, 'int UseKind(int iValue)\n{\n\tint\tiKind;\n\tint\tiKind2;\n\n\tswitch (iValue)\n\t{\n\tcase 0:\tiKind = 10; break;\n\tcase 1:\tiKind = 11; break;\n\tdefault:\n\t\tgiNotes++;\n\t\tiKind = 12;\n\t\tbreak;\n\t}\n\tswitch (iValue + 1)\n\t{\n\tcase 0:\tiKind2 = 10; break;\n\tcase 1:\tiKind2 = 11; break;\n\tdefault:\n\t\tgiNotes++;\n\t\tiKind2 = 12;\n\t\tbreak;\n\t}\n\treturn iKind + iKind2;\n}') +
+		WrittenLines(608, 'int UseContains(CList* pcList, int iValue)\n{\n\tbool\tbContains;\n\n\tbContains = false;\n\tfor (int i = 0; i < pcList->miCount; i++)\n\t{\n\t\tif (pcList->maiValues[i] == iValue)\n\t\t{\n\t\t\tbContains = true;\n\t\t\tbreak;\n\t\t}\n\t}\n\tif (!bContains)\n\t{\n\t\treturn 0;\n\t}\n\treturn iValue;\n}'),
+		[r'overlap']),
+	('inline-function-returns-branch', dict(MakeInlineReturnsCopy(), **{
+		#A call that is an if's condition, whose branch only leaves: the function's returns are the branch.  Returned with a !,
+		#they are turned round.
+		'WAIT_INDEX': '1', 'OPEN': 'Returns.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:open:Returns.cpp,edit:caret:231:13,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:249:12,edit:inlinefunction:keep,printdisklines:Returns.cpp'}),
+		[r'^Inline Function: IsUsable, returns before its end, 1 call$',
+		 r'^  Returns\.cpp line 455: taken out of an expression, its returns the branch$',
+		 r'^Status: Inlined IsUsable: 1 call\.$',
+		 r'^Inline Function: IsReady, returns before its end, 2 calls$',
+		 r'^  Returns\.cpp line 477: taken out of an expression, its returns negated$',
+		 r'^  Returns\.cpp line 493: taken out of an expression, its returns the branch$',
+		 r'^Status: Inlined IsReady: 2 calls\.$'] +
+		WrittenLines(453, 'int UseUsable(int iValue)\n{\n\tif (iValue < 0)\n\t{\n\t\treturn -1;\n\t}\n\tif (iValue == 7)\n\t{\n\t\treturn -1;\n\t}\n\tif (iValue >= 100)\n\t{\n\t\treturn -1;\n\t}\n\treturn iValue * 2;\n}') +
+		WrittenLines(475, 'bool UseNotReady(int iValue)\n{\n\tif (iValue == 3)\n\t{\n\t\treturn true;\n\t}\n\tgiNotes++;\n\treturn false;\n}') +
+		WrittenLines(490, 'int UseReady(void)\n{\n\tint\tiReady;\n\tint\ti;\n\n\tiReady = 0;\n\tfor (i = 0; i < 6; i++)\n\t{\n\t\tif (i == 3)\n\t\t{\n\t\t\tbreak;\n\t\t}\n\t\tgiNotes++;\n\t\tiReady++;\n\t}\n\treturn iReady;\n}'),
+		[r'overlap']),
+	('inline-function-returns-conflicts', dict(MakeInlineReturnsCopy(), **{
+		#What is in the way: a return a macro makes, where returns can't stay; an argument that does something, and might not be
+		#run now, or be run twice.  Nothing is inlined.
+		'WAIT_INDEX': '1', 'OPEN': 'Returns.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:open:Returns.cpp,edit:caret:264:11,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:317:8,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:97:9,edit:inlinefunction:keep,printdisklines:Returns.cpp'}),
+		[r'^Inline Function: Guarded, returns before its end, 2 calls$',
+		 r'^  Returns\.cpp line 517: assigned, its returns not written$',
+		 r'^  Returns\.cpp line 528: returned, its returns kept$',
+		 r'^Conflict: The call at Returns\.cpp line 517 stays a call: Guarded returns before its end, and a macro makes one of its returns \(ReturnOnZero\)\.$',
+		 r'^Inline Function: Late, returns before its end, 1 call$',
+		 r'^  Returns\.cpp line 592: assigned, its returns one exit$',
+		 r"^Conflict: Argument 2 of the call at Returns\.cpp line 592 does something, and wouldn't be run if the function returned before it uses it\.$",
+		 r'^Inline Function: Clamp, returns before its end, 2 calls$',
+		 r'^  Returns\.cpp line 334: returned, its returns kept$',
+		 r'^  Returns\.cpp line 580: taken out of an expression, its returns one exit$',
+		 r'^Conflict: Argument 2 of the call at Returns\.cpp line 580 does something, and would be written 2 times\.$'] +
+		WrittenLines(513, 'int UseGuarded(int iValue)\n{\n\tint\tiGuarded;\n\n\tiGuarded = Guarded(iValue);\n\treturn iGuarded;\n}'),
+		[r'^Status: Inlined']),
 	('inline-function-temporaries', dict(MakeInlineFunctionCopy(), **{
 		#A function that changes its parameter is inlined with a variable for it (numbered where the function it
 		#goes into has the name), and a call inside a bigger expression is taken out of it: the statements before

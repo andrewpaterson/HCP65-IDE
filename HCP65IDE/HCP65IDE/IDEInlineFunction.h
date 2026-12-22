@@ -32,6 +32,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDECodeModel.h"
 #include "IDERefactorUnit.h"
 #include "IDEChangeSignature.h"
+#include "IDESingleExit.h"
 
 
 class CIDEContent;
@@ -57,6 +58,11 @@ struct SIDEInlineEditing;
 #define IDE_CALL_ASSIGNED		2	//All of what a statement assigns: "x = Level();".
 #define IDE_CALL_RETURNED		3	//All of what a statement returns: "return Level();".
 #define IDE_CALL_HOISTED		4	//Part of an expression of a statement that always makes it, once: what it gives can go in a variable before the statement.
+
+//What comes after a call that is a statement, when nothing does.
+#define IDE_ENDS_NOTHING	0	//Something is after it.
+#define IDE_ENDS_FUNCTION	1	//The function it is in, which returns nothing, ends: a return can be one there.
+#define IDE_ENDS_LOOP		2	//The loop it is in goes round: a return can be a continue.
 
 
 //A place in the function's body that is written differently where the body is inlined.
@@ -101,6 +107,22 @@ struct SIDEInlineCall
 	CChars		szVariable;			//IDE_CALL_HOISTED: a name for the variable what it gives goes in (Introduce Variable's).
 	CArrayChars	aszOwnNames;		//While it is inlined: the variable each changed parameter gets here, empty for the others.
 
+	//For a function that returns before its end:
+	int				iEnds;			//IDE_ENDS_.
+	bool			bNegated;		//It is "return !Full();".
+	bool			bBranch;		//It is all of the condition of an if that has no else and only leaves: szBranch ("return false;"),
+	bool			bBranchOf;		//run where the call gives this.
+	bool			bBranchCopied;	//...which may be written more than once.
+	bool			bBranchLoop;	//...which is a break or a continue.
+	CChars			szBranch;
+	bool			bAssignedName;	//IDE_CALL_ASSIGNED: what is assigned is a name alone,
+	bool			bAssignedLocal;	//of a variable of the function's own that the inlined body can't be reading.
+	int				iReturns;		//What its returns become here: IDE_RETURNS_.
+	const char*		szLeave;		//IDE_RETURNS_ENDED.
+	bool			bOwnVariable;	//IDE_RETURNS_RESULT, assigned: they set szVariable, which is assigned after.
+	SIDEExitPlan	sPlan;			//IDE_RETURNS_RESULT.
+	CChars			szWhyNot;		//Why it stays a call; empty if it doesn't.
+
 	void	Init(void);
 	void	Kill(void);
 };
@@ -119,6 +141,9 @@ struct SIDEFunctionInlining
 	CChars					szClassKey;			//Its class, empty if it has none.
 	CChars					szClassName;		//...as it is written before a type or constant of it.
 	bool					bExpression;		//Its body is "return <expression>;": it can go wherever a call is.
+	bool					bEarly;				//It returns before its end: cExit writes its body, and the places of its statements aren't set.
+	CIDESingleExit			cExit;
+	bool					bVoid;				//It returns nothing.
 	size					uiValue;			//What it returns: the expression of its last statement's return,
 	size					uiValueEnd;			//in the definition's file's text; empty (both 0) if it returns nothing.
 	bool					bValueEffects;		//...which does something.
@@ -170,10 +195,15 @@ struct SIDEFunctionInlining
 //call isn't in the template has the template's parameters replaced by the instance's arguments there, which the
 //compiler gives from the object's type (T3).
 //
-//Refused: a virtual function, a recursive one, one that returns part of the way through, a constructor, destructor
-//or operator, a function template.  Shown first as Problems Detected: a call that is part of an expression it
-//can't be taken out of, where the function has statements (it stays a call, and the function isn't taken out);
-//an argument that does something and would be written more than once, or not at all; a member that isn't
+//One that returns before its end is written with one exit (CIDESingleExit), its returns setting what the call's value
+//goes in; or with its returns as they are, or as what leaves there, where the call is the last thing its function or
+//its loop does (ChooseReturns).
+//
+//Refused: a virtual function, a recursive one, a constructor, destructor or operator, a function template.  Shown
+//first as Problems Detected: a call that is part of an expression it can't be taken out of, where the function has
+//statements (it stays a call, and the function isn't taken out), and one whose returns can't be written there (a macro
+//makes one, or an #if is in the body); an argument that does something and would be written more than once, or not at
+//all, or after a return that may stop it being run; a member that isn't
 //public named where the call is outside the class; one of its variables' names that the function it goes into uses;
 //and, where it is to be taken out, a place it is named without being called.
 class CIDEInlineFunction : public CIDEFeature
@@ -193,6 +223,7 @@ public:
 	void	FindConflicts(SIDEFunctionInlining* psInlining, int iMode, CArrayChars* paszDest);
 	bool	Inline(SIDEFunctionInlining* psInlining, int iMode, CChars* pszStatus = NULL);
 	char*	PrintInlining(SIDEFunctionInlining* psInlining, CChars* pszDest);
+	void	AppendBody(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, const char* szText, size uiStart, size uiEnd, CChars* pszDest);
 
 protected:
 	bool	Refuse(SIDEFunctionInlining* psDest, const char* szWhyNot);
@@ -208,8 +239,12 @@ protected:
 	CCPPSyntaxFunctionDefinition*	ReadCallingFunction(CIDERefactorUnit* pcUnit, const char* szFile, SIDESignatureCall* psCall, CCPPSyntaxCallExpression* pcCall, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline);
 	void							SuggestCallVariable(CIDERefactorUnit* pcUnit, CCPPSyntaxCallExpression* pcCall, bool bInFunction, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline);
 	void							ReadInstanceArguments(CIDERefactorUnit* pcUnit, CCPPSyntaxMemberExpression* pcMember, SIDEInlineCall* psInline);
+	void							ReadCallExits(CIDERefactorUnit* pcUnit, const char* szFile, CCPPSyntaxCallExpression* pcCall, CCPPSyntaxFunctionDefinition* pcFunction, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline);
+	int								FindCallEnds(CIDERefactorUnit* pcUnit, CCPPSyntax* pcStatement, CCPPSyntaxFunctionDefinition* pcFunction);
+	void							ReadCallBranch(CIDERefactorUnit* pcUnit, const char* szFile, CCPPSyntax* pcCall, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline);
+	bool							IsOwnVariable(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctionDefinition* pcFunction, SIDEInlineCall* psInline);
+	void							ChooseReturns(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall);
 	bool	IsInlined(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, int iMode);
-	void	AppendBody(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, const char* szText, size uiStart, size uiEnd, CChars* pszDest);
 	void	AppendPlace(SIDEInlineCall* psCall, CChars* pszDest);
 	void	KeepNestedCalls(SIDEFunctionInlining* psDest);
 	void	ComposeNestedCalls(SIDEFunctionInlining* psInlining, int iMode, CIDEFileEdits* pcFiles, const char* szDefinition);
@@ -217,9 +252,13 @@ protected:
 	void	InlineCall(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, int iMode);
 	void	NameOwnParameters(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall);
 	void	InlineStatements(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, const char* szFile, CChars* pszValue);
+	void	InlineExits(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, const char* szFile);
+	void	AppendOwnParameters(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, CChars* pszText);
 	void	AppendInlinedStatements(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, const char* szDefinition, CChars* pszText);
-	void	HoistReturned(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, CChars* pszValue, CChars* pszText, CChars* pszVariable);
+	void	NameReturned(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, CChars* pszVariable);
+	void	PlaceHoisted(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, CChars* pszText, CChars* pszVariable);
 	void	PlaceReturned(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, const char* szFile, CChars* pszValue, CChars* pszText);
+	void	PlaceStatements(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, const char* szFile, CChars* pszText);
 	void	DeclareInlineVariables(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, const char* szFile, const char* szVariable);
 	void	PlaceHoistsAndDeclarations(SIDEInlineEditing* psEditing);
 	bool	TakeOutFunction(SIDEInlineEditing* psEditing, int iMode);
