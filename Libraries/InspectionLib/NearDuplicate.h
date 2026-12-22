@@ -21,7 +21,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __NEAR_DUPLICATE_H__
 #define __NEAR_DUPLICATE_H__
 #include "Inspection.h"
-#include "NearDuplicates.h"
 
 
 class CAnalysis;

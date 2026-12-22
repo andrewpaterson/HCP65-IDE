@@ -20,7 +20,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
-#include "BaseLib/DebugOutput.h"
 #include "StandardLib/ClassDefines.h"
 #include "WindowLib/ScrollPane.h"
 #include "IDEContent.h"

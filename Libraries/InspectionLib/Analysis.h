@@ -25,7 +25,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/MapStringInt.h"
 #include "BaseLib/HashMapString.h"
-#include "BaseLib/Atomic.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "Inspection.h"
 

@@ -20,7 +20,6 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 ** ------------------------------------------------------------------------ **/
 #ifndef __VCX_SOLUTION_ROWS_H__
 #define __VCX_SOLUTION_ROWS_H__
-#include "BaseLib/Chars.h"
 
 
 //A solution's configurations edited in its .sln, in place: the file is its text with only their lines added, taken

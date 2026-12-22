@@ -20,7 +20,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __NEVER_OVERRIDDEN_VIRTUAL_H__
 #define __NEVER_OVERRIDDEN_VIRTUAL_H__
-#include "CppCompilerLib/CPPIndex.h"
 #include "Inspection.h"
 
 

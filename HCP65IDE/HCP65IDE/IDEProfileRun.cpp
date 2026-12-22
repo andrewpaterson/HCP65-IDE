@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "IDEProfileRun.h"
+#include "BuildLib/HCP65Build.h"
 
 
 //////////////////////////////////////////////////////////////////////////

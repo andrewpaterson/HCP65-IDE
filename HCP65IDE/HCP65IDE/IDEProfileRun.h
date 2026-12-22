@@ -24,8 +24,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "AssemblerLib/AsmDebugInfo.h"
 #include "AssemblerLib/AsmProfile.h"
 #include "Assembler65Lib/Asm65ProfileRecorder.h"
-#include "Assembler65Lib/Asm65ProfiledCore.h"
-#include "BuildLib/HCP65Build.h"
 
 
 //A profiled run's profile (Run.Profile): the configuration's profile file read if it is there, and the program's

@@ -22,6 +22,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayBit.h"
 #include "Analysis.h"
 #include "NearDuplicate.h"
+#include "NearDuplicates.h"
 
 
 //////////////////////////////////////////////////////////////////////////

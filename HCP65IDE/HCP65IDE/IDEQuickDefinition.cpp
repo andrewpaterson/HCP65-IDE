@@ -21,10 +21,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
-#include "BaseLib/Timer.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
-#include "CppCompilerLib/CPPIndex.h"
 #include "IDEContent.h"
 #include "IDEIntroduceVariable.h"
 #include "IDELocationPreview.h"

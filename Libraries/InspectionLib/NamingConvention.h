@@ -20,7 +20,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __NAMING_CONVENTION_H__
 #define __NAMING_CONVENTION_H__
-#include "BaseLib/Chars.h"
 #include "MemberPrefix.h"
 
 

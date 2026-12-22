@@ -27,6 +27,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FatImageFile.h"
 #include "EmulatorDebugLib/DebugLaunch.h"
 #include "Assembler65Lib/Asm65Module.h"
+#include "Assembler65Lib/Asm65ProfiledCore.h"
 #include "BuildLib/BuildCard.h"
 #include "WindowLib/DoubleClick.h"
 #include "StandardLib/Objects.h"

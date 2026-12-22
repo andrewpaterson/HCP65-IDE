@@ -21,7 +21,6 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
-#include "BaseLib/XMLFile.h"
 #include "VisualStudioLib/VcxText.h"
 #include "BuildConfigurations.h"
 
