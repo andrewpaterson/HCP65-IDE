@@ -130,12 +130,12 @@ Rulings (the user, 2026-12-18)
   Settled 2026-12-22, now that steps 2 and 3 are built:
     The popup draws rings 1 and 2, what CClassRings builds and CDiagramRingLayout lays out, as the site's class
     pages do, without their key: "ring 1 only" was written before either existed.
-    One side at a time: it opens on the out side, and Tab, or the two buttons at its top (Uses, Used by), switches
-    to the in side; re-centring keeps the side chosen.
+    One side at a time, each its own command, menu item and key, not a toggle in the popup: Show Class Uses Diagram
+    (Control+Alt+Shift+U, IntelliJ's Show Diagram Popup key) is the out side, Show Class Users Diagram
+    (Control+Alt+Shift+I, I for in) the in side.  Re-centring keeps the popup's side.
     Back and Forward (Control+Alt+Left and Right) step through the centres it has shown while it is open; the
     editor's navigation history isn't touched, and the popup forgets them when it closes.
-    Opened with IntelliJ's Show Diagram Popup key, Control+Alt+Shift+U, from the Navigate menu and the editor's
-    context menu.  The class links (CClassRelations::Run over the live index) are made when it is first opened and
+    Both commands are in the Navigate menu and the editor's context menu.  The class links (CClassRelations::Run over the live index) are made when it is first opened and
     kept until the index changes.
 
 2. Rings, budgets and detail
