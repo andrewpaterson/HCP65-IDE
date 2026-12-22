@@ -2313,10 +2313,24 @@ a line added inside such a run is shown.
 
 The git hook (CommonLibraries' `analysis_hook.py`) runs it on each commit in the background, so a commit doesn't wait
 six minutes.  It runs `-changed <commit>~1..<commit>` (a range: the commit's lines, no untracked files), with
-`-repository` the committing repository and `-root` the folder above the checkouts.  It runs over the IDE's and
-LogiCim's solutions for CommonLibraries, HCP65, HCP65-IDE and LogiCim, and over SFT65's own solutions for SFT65.
-CommonLibraries has no solution of its own; the IDE's and LogiCim's take in all but a few of its libraries, and
-HCP65's assembler and compiler.
+`-repository` the committing repository and `-root` the folder above the checkouts.
+
+The hook chooses the solutions (`choose_solutions`) from the C++ files the commits change and the files each solution's
+projects list:
+
+- The usual solutions are the IDE's and LogiCim's, and SFT65's own for SFT65.  They are read, all of them, if they have
+  any of the files, since what one doesn't use another may.
+- While files are left, the solution with the most of them is added, up to four; of those with as many, the smallest,
+  which for a library is its own test suite.
+- A commit whose files the usual solutions don't have is read in the others alone, so a driver's run is short.
+
+A file in none of the solutions read, and one that didn't parse, are listed at the end of the run's file as not
+analysed, and the count `status` prints says so: "0 findings" on them would mislead.  A run in which 50 units or more
+didn't parse is given a warning too (a Linux configuration always has 8, Windows' own).
+
+`analysis_hook.py all` is the whole run, by hand: every solution git tracks but test data and templates, with no
+`-changed`.  Its counts, and those of a run over other than the usual solutions, are kept apart from the usual ones',
+so each `last run` compares runs over the same code.
 
 Runs take a lock in `../build/Analysis` and run a copy of `hcp65index` there, so the next build of it isn't blocked.
 A run that gets the lock takes every commit of its repository waiting with it, from the earliest's parent to the

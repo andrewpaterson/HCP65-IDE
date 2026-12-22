@@ -275,11 +275,25 @@ hcp65index -analyse -root D:/gameengine -repository D:/gameengine/CommonLibrarie
 
 CommonLibraries' `analysis_hook.py install` puts a git hook in each repository that starts this run on every commit,
 in the background: the commit returns at once, saying where the findings will be (`.git/analysis/<commit>.txt` in the
-repository) and what each run finished since the last commit found.  The run takes as long as any (about six minutes
-over the IDE's and LogiCim's solutions, which take in CommonLibraries' libraries and HCP65's assembler and compiler),
-so runs go one at a time on the machine, and a run takes the other commits of its repository waiting for it with it,
-as one range.  `analysis_hook.py status` lists each repository's runs and what they found; `analysis_hook.py show
-[<commit>]` prints a run's findings.  `ANALYSIS_HOOK=0` in the environment skips the run.
+repository) and what each run finished since the last commit found.  `analysis_hook.py status` lists each repository's
+runs and what they found; `analysis_hook.py show [<commit>]` prints a run's findings.  `ANALYSIS_HOOK=0` in the
+environment skips the run, and a commit that changes no C++ has none.
+
+The run reads the solutions that have the files the commit changed: the IDE's and LogiCim's, if they have any of them
+(SFT65's own for SFT65), and the smallest others that have the rest, so a change to the emulator is analysed in the
+emulator's solution.  Over the IDE's and LogiCim's it takes about eight minutes, so runs go one at a time on the
+machine, and a run takes the other commits of its repository waiting for it with it, as one range.
+
+A changed file can still go unread: no solution has it, the commit touches too many solutions, or the file didn't
+parse.  The run then says `Changed files not analysed: 1 of 6.` and lists them, and warns if many units didn't parse.
+`status` and the next commit repeat that beside the count, since "0 findings" says nothing of a file that wasn't read.
+
+### Everything at once
+
+`analysis_hook.py all` runs the checks over every solution of every repository and keeps every finding, not only those
+on changed lines.  It is run by hand, now and then: it is the way to see what a check finds in old code, and which
+library functions no solution at all uses.  `analysis_hook.py all Emulator Tester` takes only the solutions with one of
+those texts in their paths.  `analysis_hook.py show all` prints the latest, and `status` lists the last five.
 
 ## Finding a class that already exists
 
