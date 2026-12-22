@@ -87,7 +87,7 @@ public:
 	void			Keep(void) override;
 
 	void			ApplyEdits(const char* szEdits);
-	char*			GetKeepProblem(void);
+	const char*		GetKeepProblem(void) const;
 
 protected:
 	Ptr<CComponent>		CreateBody(void);
@@ -96,7 +96,7 @@ protected:
 	void				ShowTemplate(void);
 	void				ShowErrorAndColours(void);
 	SIDEFileTemplate*	GetSelected(void);
-	char*				GetSelectedName(void);
+	const char*		GetSelectedName(void);
 	bool				IsChanged(SIDEFileTemplate* psTemplate);
 	bool				HasUnder(SIDEFileTemplate* psTemplate);
 	SIDEFileTemplate*	TakeSelected(void);

@@ -182,7 +182,7 @@ public:
 	void				ClearBaseText(void);
 	bool				HasBaseText(void) const;
 	CChars*				GetBaseText(void);
-	char*				GetBaseHead(void);
+	const char*			GetBaseHead(void) const;
 	void				SetGitState(EGitFileState eState);
 	EGitFileState		GetGitState(void) const;
 	bool				NeedsChangeBars(void);
@@ -192,7 +192,7 @@ public:
 	Ptr<CCodeEditor>	GetCodeEditor(void) const;
 	Ptr<CScrollPane>	GetPane(void) const;
 	Ptr<CDockPane>		GetDockPane(void) const;
-	char*				GetFileName(void);
+	const char*			GetFileName(void) const;
 	void				SetFileName(const char* szFileName);
 	size				GetProject(void);
 	void				SetProject(size uiProject);

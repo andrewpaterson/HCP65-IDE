@@ -1005,5 +1005,5 @@ void CIDERunConfigurationsDialog::GetSelectedCard(CChars* pszDest)
 }
 
 
-char* CIDERunConfigurationsDialog::GetSelectedName(void) { return (miSelected >= 0) ? masEdited.Get(miSelected)->GetName() : (char*)""; }
+const char* CIDERunConfigurationsDialog::GetSelectedName(void) { return (miSelected >= 0) ? masEdited.Get(miSelected)->GetName() : ""; }
 

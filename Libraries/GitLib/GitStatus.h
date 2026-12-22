@@ -84,9 +84,9 @@ public:
 	SGitFileStatus*	FindFile(const char* szPath);
 	EGitFileState	GetFileState(const char* szPath);
 
-	char*			GetBranch(void);
-	char*			GetHead(void);
-	char*			GetUpstream(void);
+	const char*		GetBranch(void) const;
+	const char*		GetHead(void) const;
+	const char*		GetUpstream(void) const;
 	bool			IsDetached(void) const;
 	int32			GetAhead(void) const;
 	int32			GetBehind(void) const;

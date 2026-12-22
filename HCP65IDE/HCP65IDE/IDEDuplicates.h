@@ -126,7 +126,7 @@ public:
 	void					SetSettings(EIDEScope eScope, const char* szDirectory, bool bLiteralsFree);
 	void					SetMinimums(size uiStatements, size uiTokens);
 	EIDEScope				GetScope(void) const;
-	char*					GetDirectory(void);
+	const char*				GetDirectory(void) const;
 	bool					IsLiteralsFree(void) const;
 	bool					IsSearching(void) const;
 	size					GetMinimumStatements(void) const;

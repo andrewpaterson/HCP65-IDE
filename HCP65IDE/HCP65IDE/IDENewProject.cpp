@@ -173,7 +173,7 @@ void CIDENewProject::FindTemplates(CArrayChars* paszHCP65, CArrayChars* paszYour
 	CFileUtil	cFileUtil;
 	CChars		szName;
 	CChars		szYours;
-	char*		szSettings;
+	const char*	szSettings;
 	size		i;
 
 	for (i = 0; i < maszTemplatesDirectories.NumElements(); i++)

@@ -135,7 +135,7 @@ public:
 	bool			IsExceptions(void) const;
 	size			NumErrors(void);
 	void			FindErrorKeys(CArrayChars* paszDest);
-	char*			GetFileName(void);
+	const char*		GetFileName(void) const;
 	CCPPTokeniser*	GetTokeniser(void);
 	CCPPSyntaxTree*	GetTree(void);
 	CCPPSemanticPass*	GetPass(void);

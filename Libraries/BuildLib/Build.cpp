@@ -190,7 +190,7 @@ void CBuild::SetStartupProject(const char* szName)
 }
 
 
-char* CBuild::GetStartupProject(void) { return mszStartupProject.Text(); }
+const char* CBuild::GetStartupProject(void) const { return mszStartupProject.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -244,7 +244,7 @@ void CBuild::Finish(EBuildState eState, CArrayChars* paszLines)
 
 EBuildState CBuild::GetState(void) const { return meState; }
 bool CBuild::IsRunning(void) { return meState == BS_Running; }
-char* CBuild::GetProgress(void) { return mszProgress.Text(); }  //How the build is going, a line.
+const char* CBuild::GetProgress(void) const { return mszProgress.Text(); }  //How the build is going, a line.
 void CBuild::SetProgress(const char* szProgress) { mszProgress.Set(szProgress); }
 void CBuild::SetSteps(size uiDone, size uiSteps) { muiDone = uiDone; muiSteps = uiSteps; }
 

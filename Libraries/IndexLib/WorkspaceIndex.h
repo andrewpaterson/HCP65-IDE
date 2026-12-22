@@ -227,7 +227,7 @@ public:
 	void			SetUnitChecks(CCPPIndexUnitChecks* pcChecks);
 	virtual void	Reset(void);
 	void			DescribeProjectSettings(size uiProject, CChars* pszDest);
-	char*			GetConfiguration(void);
+	const char*		GetConfiguration(void) const;
 	const char*		GetSolutionConfiguration(size uiSolution);
 	void			AddDefaultSystemDirectories(void);
 	bool			IsMissingGCCDirectories(void) const;
@@ -261,7 +261,7 @@ public:
 
 	bool			SetSiteSymbols(const char* szTable, const char* szFiles, const char* szRoot);
 	bool			SetDocsSite(const char* szMkdocsFile);
-	char*			GetDocsSite(void);
+	const char*		GetDocsSite(void) const;
 	CDocsSite*		GetDocsSiteMap(void);
 	virtual bool	FindDocsSite(CChars* pszMkdocsFile);
 	bool			HasSiteSymbols(void) const;

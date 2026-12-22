@@ -104,7 +104,7 @@ void CIDESettings::Free(void)
 }
 
 
-char* CIDESettings::GetKeymapFile(void) { return mszKeymapFile.Text(); }
+const char* CIDESettings::GetKeymapFile(void) const { return mszKeymapFile.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -259,7 +259,7 @@ bool CIDESettings::WriteSettings(void)
 }
 
 
-char* CIDESettings::GetSettingsFile(void) { return mszSettingsFile.Text(); }
+const char* CIDESettings::GetSettingsFile(void) const { return mszSettingsFile.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////

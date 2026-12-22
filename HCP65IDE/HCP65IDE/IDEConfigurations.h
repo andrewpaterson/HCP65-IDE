@@ -61,26 +61,26 @@ public:
 	Ptr<CComboBox>		CreatePlatformBox(void);
 	Ptr<CComboBox>		GetConfigurationBox(void) const;
 	Ptr<CComboBox>		GetPlatformBox(void) const;
-	bool			SetRunConfiguration(const char* szName);
-	CRunConfiguration*	GetRunConfiguration(void);
-	char*			GetRunConfigurationName(void);
-	void			SetRunConfigurationName(const char* szName);
-	void			SetRunConfigurationChoosable(bool bChoosable);
-	bool			SetConfiguration(const char* szConfiguration);
-	CBuildConfiguration*	GetConfiguration(void);
-	char*			GetConfigurationName(void);
-	void			SetConfigurationName(const char* szName);
-	bool			HasConfiguration(void) const;
+	bool					SetRunConfiguration(const char* szName);
+	CRunConfiguration*		GetRunConfiguration(void) const;
+	const char*				GetRunConfigurationName(void) const;
+	void					SetRunConfigurationName(const char* szName);
+	void					SetRunConfigurationChoosable(bool bChoosable);
+	bool					SetConfiguration(const char* szConfiguration);
+	CBuildConfiguration*	GetConfiguration(void) const;
+	const char*				GetConfigurationName(void) const;
+	void					SetConfigurationName(const char* szName);
+	bool					HasConfiguration(void) const;
 	void				ShowConfigurations(void);
 
 protected:
-	void			ConfigurationChosen(void);
-	void			Choose(CRunConfiguration* pcRun, const char* szConfiguration);
-	void			SetComboBoxItems(Ptr<CComboBox> pComboBox, bool bPlatforms);
-	void			ShowConfiguration(void);
-	void			RequestBuildEditDialog(void);
-	void			RequestEditDialog(void);
-	void			ShowEditDialog(void);
+	void					ConfigurationChosen(void);
+	void					Choose(CRunConfiguration* pcRun, const char* szConfiguration);
+	void					SetComboBoxItems(Ptr<CComboBox> pComboBox, bool bPlatforms);
+	void					ShowConfiguration(void);
+	void					RequestBuildEditDialog(void);
+	void					RequestEditDialog(void);
+	void					ShowEditDialog(void);
 };
 
 

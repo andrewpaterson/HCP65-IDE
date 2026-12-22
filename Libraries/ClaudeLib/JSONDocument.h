@@ -91,7 +91,7 @@ public:
 
 	char*		GetString(size uiObject, const char* szName);
 	bool		GetBool(size uiObject, const char* szName, bool bDefault);
-	char*		GetError(void);
+	const char*	GetError(void) const;
 
 protected:
 	size		AddNode(EJSONType eType, size uiParent, size uiName);

@@ -2281,7 +2281,7 @@ void CWorkspaceIndex::DescribeProjectSettings(size uiProject, CChars* pszDest)
 }
 
 
-char* CWorkspaceIndex::GetConfiguration(void) { return mszConfiguration.Text(); }
+const char* CWorkspaceIndex::GetConfiguration(void) const { return mszConfiguration.Text(); }
 size CWorkspaceIndex::NumIndexings(void) const { return muiIndexings; }
 size CWorkspaceIndex::NumCachedHeaders(void) const { return mcHeaderCache.NumHeaders(); }
 CArrayChars* CWorkspaceIndex::GetSystemDirectories(void) { return &maszSystemDirectories; }

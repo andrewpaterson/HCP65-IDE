@@ -70,41 +70,41 @@ protected:
 	CArrayChars	maszFilePaths;
 
 public:
-	void	Init(void);
-	void	Kill(void);
+	void		Init(void);
+	void		Kill(void);
 
-	bool	Read(const char* szFile);
-	bool	Write(const char* szFile);
+	bool		Read(const char* szFile);
+	bool		Write(const char* szFile);
 
-	void	SetImage(const char* szImage);
-	void	SetBase(const char* szBase);
-	void	AddProgram(const char* szFile, const char* szPath, const char* szLines);
-	void	AddFolder(const char* szSource, const char* szPath);
-	void	AddFile(const char* szSource, const char* szPath);
+	void		SetImage(const char* szImage);
+	void		SetBase(const char* szBase);
+	void		AddProgram(const char* szFile, const char* szPath, const char* szLines);
+	void		AddFolder(const char* szSource, const char* szPath);
+	void		AddFile(const char* szSource, const char* szPath);
 
-	char*	GetFile(void);
-	void	GetImage(CChars* pszDest);
-	size	NumPrograms(void) const;
-	void	GetProgramFile(size uiIndex, const char* szConfiguration, CChars* pszDest);
-	char*	GetProgramPath(size uiIndex);
-	char*	GetProgramFileText(size uiIndex);
-	char*	GetImageText(void);
-	char*	GetProgramLines(size uiIndex);
-	size	FindProgram(const char* szFile, const char* szConfiguration);
-	bool	HasBase(void) const;
-	void	GetBase(CChars* pszDest);
-	char*	GetBaseText(void);
-	size	NumFolders(void) const;
-	void	GetFolderSource(size uiIndex, CChars* pszDest);
-	char*	GetFolderSourceText(size uiIndex);
-	char*	GetFolderPath(size uiIndex);
-	size	NumFiles(void) const;
-	void	GetFileSource(size uiIndex, CChars* pszDest);
-	char*	GetFileSourceText(size uiIndex);
-	char*	GetFilePath(size uiIndex);
+	const char*	GetFile(void) const;
+	void		GetImage(CChars* pszDest);
+	size		NumPrograms(void) const;
+	void		GetProgramFile(size uiIndex, const char* szConfiguration, CChars* pszDest);
+	char*		GetProgramPath(size uiIndex);
+	char*		GetProgramFileText(size uiIndex);
+	const char*	GetImageText(void) const;
+	char*		GetProgramLines(size uiIndex);
+	size		FindProgram(const char* szFile, const char* szConfiguration);
+	bool		HasBase(void) const;
+	void		GetBase(CChars* pszDest);
+	const char*	GetBaseText(void) const;
+	size		NumFolders(void) const;
+	void		GetFolderSource(size uiIndex, CChars* pszDest);
+	char*		GetFolderSourceText(size uiIndex);
+	char*		GetFolderPath(size uiIndex);
+	size		NumFiles(void) const;
+	void		GetFileSource(size uiIndex, CChars* pszDest);
+	char*		GetFileSourceText(size uiIndex);
+	char*		GetFilePath(size uiIndex);
 
 protected:
-	void	FullPath(const char* szPath, CChars* pszDest);
+	void		FullPath(const char* szPath, CChars* pszDest);
 };
 
 

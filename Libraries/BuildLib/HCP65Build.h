@@ -69,8 +69,8 @@ public:
 
 	void		SetLibc65Directory(const char* szDirectory);
 	void		SetProfileFile(const char* szFile);
-	char*		GetProfileFile(void);
-	char*		GetUsedProfileFile(void);
+	const char*	GetProfileFile(void) const;
+	const char*	GetUsedProfileFile(void) const;
 	static void	GetProfileFile(CVcxProject* pcProject, CBuildConfiguration* pcConfiguration, CChars* pszDest);
 	void		Describe(void);
 	CHCP65BuildDescription*	GetDescription(void);

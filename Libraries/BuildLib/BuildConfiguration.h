@@ -187,9 +187,9 @@ public:
 	void			Kill(void);
 
 
-	char*			GetName(void);
+	const char*		GetName(void) const;
 	EBuildToolchain	GetToolchain(void) const;
-	char*			GetSolutionConfiguration(void);
+	const char*		GetSolutionConfiguration(void) const;
 	bool			IsHCP65(void) const;
 	const char*		GetProcessorName(void) const;
 	CCPPTarget*		GetTarget(void) const;
@@ -200,7 +200,7 @@ public:
 	static bool		SetOwnOption(const char* szOption, CCPPCompileOptions* pcOptions, bool* pbUnoptimised);
 
 	void			SetBreakpointSpace(const char* szSpace);
-	char*			GetBreakpointSpace(void);
+	const char*		GetBreakpointSpace(void) const;
 	void			ClearDebugging(void);
 	void			SetFlags(SBuildFlags* psFlags);
 	SBuildFlags*	GetFlags(void);
@@ -231,7 +231,7 @@ public:
 	void			SetUseProfile(bool bUseProfile);
 	bool			IsUseProfile(void) const;
 	void			SetUnoptimised(const char* szProjects);
-	char*			GetUnoptimised(void);
+	const char*		GetUnoptimised(void) const;
 	void			GetUnoptimisedProjects(CArrayChars* paszDest);
 	void			SetCompileOptions(CCPPCompileOptions* pcDest) const;
 
@@ -263,11 +263,11 @@ public:
 	char*			GetLinesCardPath(size uiIndex);
 	void			SetCard(const char* szCard, const char* szPath);
 	bool			HasCard(void) const;
-	char*			GetCard(void);
-	char*			GetCardPath(void);
+	const char*		GetCard(void) const;
+	const char*		GetCardPath(void) const;
 	bool			IsOnCard(void) const;
 	void			SetCardBase(const char* szBase);
-	char*			GetCardBase(void);
+	const char*		GetCardBase(void) const;
 	void			AddCardFolder(const char* szSource, const char* szPath);
 	size			NumCardFolders(void) const;
 	char*			GetCardFolderSource(size uiIndex);
@@ -280,7 +280,7 @@ public:
 	size			NumStartUpLines(void) const;
 	char*			GetStartUpLine(size uiIndex);
 	void			SetKeepCard(const char* szKeepCard);
-	char*			GetKeepCard(void);
+	const char*		GetKeepCard(void) const;
 	void			GetConfigurationName(CChars* pszDest);
 	void			GetPlatformName(CChars* pszDest);
 	const char*		GetPlatform(void) const;

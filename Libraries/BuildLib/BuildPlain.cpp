@@ -1383,8 +1383,8 @@ void CBuildPlain::MakeWrittenPath(const char* szPath, CChars* pszDest)
 }
 
 
-char* CBuildPlain::GetOutput(void) { return mszOutput.Text(); }
-char* CBuildPlain::GetListings(void) { return mszListings.Text(); }
-char* CBuildPlain::GetProfile(void) { return mszProfile.Text(); }
+const char* CBuildPlain::GetOutput(void) const { return mszOutput.Text(); }
+const char* CBuildPlain::GetListings(void) const { return mszListings.Text(); }
+const char* CBuildPlain::GetProfile(void) const { return mszProfile.Text(); }
 CHCP65BuildDescription* CBuildPlain::GetDescription(void) { return &mcDescription; }
 

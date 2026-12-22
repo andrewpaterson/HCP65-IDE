@@ -89,7 +89,7 @@ public:
 
 	Ptr<CDialog>		GetDialog(void) const;
 	CArrayRunConfigurations*	GetEdited(void);
-	char*				GetSelectedName(void);
+	const char*					GetSelectedName(void);
 	void				GetSelectedCard(CChars* pszDest);
 
 protected:

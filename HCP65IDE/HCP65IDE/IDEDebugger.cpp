@@ -2950,7 +2950,7 @@ uint32 CIDEDebugger::GetProgramAddress(void) const
 
 bool CIDEDebugger::IsDebugging(void) const { return mbStarting || mbClient; }
 bool CIDEDebugger::IsStopped(void) const { return GetState() == IDS_Stopped; }
-char* CIDEDebugger::GetStatus(void) { return mszStatus.Text(); }
+const char* CIDEDebugger::GetStatus(void) const { return mszStatus.Text(); }
 CDebugClient* CIDEDebugger::GetClient(void) { return mbClient ? &mcClient : NULL; }
 uint32 CIDEDebugger::GetBreakpointSpace(void) const { return muiBreakpointSpace; }
 

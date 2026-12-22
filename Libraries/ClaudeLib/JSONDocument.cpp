@@ -816,5 +816,5 @@ bool CJSONDocument::Error(const char* szMessage)
 }
 
 
-char* CJSONDocument::GetError(void) { return mszError.Text(); }
+const char* CJSONDocument::GetError(void) const { return mszError.Text(); }
 

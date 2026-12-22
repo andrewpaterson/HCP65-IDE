@@ -132,9 +132,9 @@ public:
 
 	bool		MakeConfiguration(CBuildConfiguration* pcConfiguration, CChars* pszError);
 	void		MakeDescription(CHCP65BuildDescription* pcDest);
-	char*		GetOutput(void);
-	char*		GetListings(void);
-	char*		GetProfile(void);
+	const char*	GetOutput(void) const;
+	const char*	GetListings(void) const;
+	const char*	GetProfile(void) const;
 	CHCP65BuildDescription*	GetDescription(void);
 
 	static bool	Describe(CArrayChars* paszArguments, const char* szUnitsDirectory, CHCP65BuildDescription* pcDescription, CBuildConfiguration* pcConfiguration, const char* szLibc65, const char* szProfile, CArrayChars* paszWritten);

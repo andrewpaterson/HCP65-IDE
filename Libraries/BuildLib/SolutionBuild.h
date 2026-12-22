@@ -55,7 +55,7 @@ public:
 
 	EBuildState		GetState(void) const;
 	bool			IsRunning(void);
-	char*			GetProgress(void) const;
+	const char*		GetProgress(void) const;
 	float			GetFraction(void) const;
 	CBuild*			GetBuild(void) const;
 

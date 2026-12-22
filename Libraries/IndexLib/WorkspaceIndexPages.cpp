@@ -829,6 +829,6 @@ void CWorkspaceIndex::GetPageFiles(CArrayChars* paszDest)
 
 
 bool CWorkspaceIndex::HasSiteSymbols(void) const { return mbSiteSymbols; }
-char* CWorkspaceIndex::GetDocsSite(void) { return mszDocsSite.Text(); }
+const char* CWorkspaceIndex::GetDocsSite(void) const { return mszDocsSite.Text(); }
 CDocsSite* CWorkspaceIndex::GetDocsSiteMap(void) { return mcDocsSite.IsRead() ? &mcDocsSite : NULL; }
 

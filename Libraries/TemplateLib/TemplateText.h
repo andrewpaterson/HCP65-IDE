@@ -210,56 +210,56 @@ protected:
 	size						muiErrorToken;		//Where the token Lex stopped at with an error starts.
 
 public:
-	void	Init(void);
-	void	Kill(void);
+	void		Init(void);
+	void		Kill(void);
 
-	bool	Parse(const char* szText);
-	bool	Evaluate(CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, CChars* pszDest);
-	void	FindMissing(CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, CArrayChars* paszDest);
-	char*	GetError(void);
-	bool	FindSpans(const char* szText, CArrayTemplateSpans* pasDest);
+	bool		Parse(const char* szText);
+	bool		Evaluate(CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, CChars* pszDest);
+	void		FindMissing(CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, CArrayChars* paszDest);
+	const char*	GetError(void) const;
+	bool		FindSpans(const char* szText, CArrayTemplateSpans* pasDest);
 
 protected:
-	void	Reset(const char* szText);
-	void	AddSpan(CArrayTemplateSpans* pasDest, ETemplateSpan eKind, size uiStart, size uiEnd);
-	bool	Error(size uiPos, const char* szMessage);
-	void	FindLineColumn(size uiPos, size* puiLine, size* puiColumn);
-	size	AddName(const char* szName, size uiLength);
-	char*	GetName(size uiName);
-	size	AddNode(ETemplateNode eKind, size uiStart, size uiEnd);
-	size	AddExpression(ETemplateExpression eKind, size uiStart);
-	size	Offset(void);
-	char	Peek(void);
-	char	Peek(int iAhead);
-	bool	ReadName(size* puiName);
-	bool	IsWord(const char* szWord);
-	void	SkipSpace(void);
+	void		Reset(const char* szText);
+	void		AddSpan(CArrayTemplateSpans* pasDest, ETemplateSpan eKind, size uiStart, size uiEnd);
+	bool		Error(size uiPos, const char* szMessage);
+	void		FindLineColumn(size uiPos, size* puiLine, size* puiColumn);
+	size		AddName(const char* szName, size uiLength);
+	char*		GetName(size uiName);
+	size		AddNode(ETemplateNode eKind, size uiStart, size uiEnd);
+	size		AddExpression(ETemplateExpression eKind, size uiStart);
+	size		Offset(void);
+	char		Peek(void);
+	char		Peek(int iAhead);
+	bool		ReadName(size* puiName);
+	bool		IsWord(const char* szWord);
+	void		SkipSpace(void);
 
-	bool	Lex(size uiStart, size uiEnd, bool bInString, CArrayTemplateTokens* pasTokens);
-	void	AddText(size uiStart, size uiEnd, CArrayTemplateTokens* pasTokens);
-	bool	LexDirective(STemplateToken* psDest, bool* pbDirective);
-	void	RemoveDirectiveLines(CArrayTemplateTokens* pasTokens);
-	bool	Build(CArrayTemplateTokens* pasTokens, size* puiToken, int iDepth, size* puiFirst, ETemplateDirective* peStop, size* puiStopToken);
+	bool		Lex(size uiStart, size uiEnd, bool bInString, CArrayTemplateTokens* pasTokens);
+	void		AddText(size uiStart, size uiEnd, CArrayTemplateTokens* pasTokens);
+	bool		LexDirective(STemplateToken* psDest, bool* pbDirective);
+	void		RemoveDirectiveLines(CArrayTemplateTokens* pasTokens);
+	bool		Build(CArrayTemplateTokens* pasTokens, size* puiToken, int iDepth, size* puiFirst, ETemplateDirective* peStop, size* puiStopToken);
 
-	bool	ParseReference(bool bExpression, size* puiExpression);
-	bool	ParseExpression(size* puiExpression);
-	bool	ParseOr(size* puiExpression);
-	bool	ParseAnd(size* puiExpression);
-	bool	ParseNot(size* puiExpression);
-	bool	ParseCompare(size* puiExpression);
-	bool	ParseAdditive(size* puiExpression);
-	bool	ParsePrimary(size* puiExpression);
-	bool	ParseArguments(char cClose, size* puiFirst);
-	bool	ParseString(size* puiExpression);
+	bool		ParseReference(bool bExpression, size* puiExpression);
+	bool		ParseExpression(size* puiExpression);
+	bool		ParseOr(size* puiExpression);
+	bool		ParseAnd(size* puiExpression);
+	bool		ParseNot(size* puiExpression);
+	bool		ParseCompare(size* puiExpression);
+	bool		ParseAdditive(size* puiExpression);
+	bool		ParsePrimary(size* puiExpression);
+	bool		ParseArguments(char cClose, size* puiFirst);
+	bool		ParseString(size* puiExpression);
 
-	bool	EvaluateList(size uiFirst, CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, CChars* pszDest, bool* pbBreak);
-	bool	EvaluateNode(size uiNode, CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, CChars* pszDest, bool* pbBreak);
-	bool	EvaluateForeach(STemplateNode* psNode, CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, CChars* pszDest);
-	bool	EvaluateParse(STemplateNode* psNode, CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, CChars* pszDest);
-	bool	EvaluateExpression(size uiExpression, CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, STemplateValue* psDest);
-	bool	EvaluateCall(STemplateExpression* psCall, CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, STemplateValue* psDest);
-	bool	Compare(STemplateExpression* psExpression, STemplateValue* psLeft, STemplateValue* psRight, STemplateValue* psDest);
-	void	FindMissing(CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, CArrayChars* paszSet, CArrayChars* paszDest);
+	bool		EvaluateList(size uiFirst, CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, CChars* pszDest, bool* pbBreak);
+	bool		EvaluateNode(size uiNode, CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, CChars* pszDest, bool* pbBreak);
+	bool		EvaluateForeach(STemplateNode* psNode, CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, CChars* pszDest);
+	bool		EvaluateParse(STemplateNode* psNode, CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, CChars* pszDest);
+	bool		EvaluateExpression(size uiExpression, CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, STemplateValue* psDest);
+	bool		EvaluateCall(STemplateExpression* psCall, CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, STemplateValue* psDest);
+	bool		Compare(STemplateExpression* psExpression, STemplateValue* psLeft, STemplateValue* psRight, STemplateValue* psDest);
+	void		FindMissing(CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, CArrayChars* paszSet, CArrayChars* paszDest);
 };
 
 

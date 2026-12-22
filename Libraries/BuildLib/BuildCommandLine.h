@@ -74,41 +74,41 @@ protected:
 	CWorkspaceBuild		mcBuild;
 
 public:
-			void	Init(void);
-	virtual	void	Kill(void);
+			void		Init(void);
+	virtual	void		Kill(void);
 
-			bool	Parse(int iArgc, const char* const* aszArgv);
-			int		Run(const char* szToolDirectory);
+			bool		Parse(int iArgc, const char* const* aszArgv);
+			int			Run(const char* szToolDirectory);
 
-			char*	GetFile(void);
-			char*	GetConfiguration(void);
-			char*	GetStartupProject(void);
-			char*	GetLibc65(void);
-			char*	GetLayouts(void);
-			bool	IsCard(void) const;
-			bool	IsQuiet(void) const;
-			bool	IsHelp(void) const;
-			bool	IsPlain(void) const;
+			const char*	GetFile(void) const;
+			const char*	GetConfiguration(void) const;
+			const char*	GetStartupProject(void) const;
+			const char*	GetLibc65(void) const;
+			const char*	GetLayouts(void) const;
+			bool		IsCard(void) const;
+			bool		IsQuiet(void) const;
+			bool		IsHelp(void) const;
+			bool		IsPlain(void) const;
 			CBuildPlain*	GetPlain(void);
 
-	static	bool	FindLibc65(const char* szDirectory, CChars* pszDest);
-	static	bool	IsProgressLine(const char* szLine);
+	static	bool		FindLibc65(const char* szDirectory, CChars* pszDest);
+	static	bool		IsProgressLine(const char* szLine);
 
 protected:
-	virtual	void	WriteLine(const char* szLine);
-			void	WriteLines(CArrayChars* paszLines);
-			void	WriteUsage(void);
-			bool	ExpandArguments(const char* szArgument, CArrayChars* paszDest, size uiDepth);
-			bool	ResolveLibc65(const char* szToolDirectory, const char* szFile);
-			bool	ChooseConfiguration(void);
-			bool	ChooseRunConfiguration(void);
-			bool	ChooseStartupProject(void);
-			bool	CheckCard(CRunConfiguration* pcRun);
-			bool	PutOnCard(size uiSolution, CBuildConfiguration* pcConfiguration);
-			bool	SolutionBuilt(size uiSolution, CBuildConfiguration* pcConfiguration, CArrayChars* paszLines) override;
-			int		RunPlain(const char* szToolDirectory);
-			int		ShowPlain(CArrayInt* paiOrder, const char* szToolDirectory);
-			bool	IsOption(const char* szArgument, const char* szName);
+	virtual	void		WriteLine(const char* szLine);
+			void		WriteLines(CArrayChars* paszLines);
+			void		WriteUsage(void);
+			bool		ExpandArguments(const char* szArgument, CArrayChars* paszDest, size uiDepth);
+			bool		ResolveLibc65(const char* szToolDirectory, const char* szFile);
+			bool		ChooseConfiguration(void);
+			bool		ChooseRunConfiguration(void);
+			bool		ChooseStartupProject(void);
+			bool		CheckCard(CRunConfiguration* pcRun);
+			bool		PutOnCard(size uiSolution, CBuildConfiguration* pcConfiguration);
+			bool		SolutionBuilt(size uiSolution, CBuildConfiguration* pcConfiguration, CArrayChars* paszLines) override;
+			int			RunPlain(const char* szToolDirectory);
+			int			ShowPlain(CArrayInt* paiOrder, const char* szToolDirectory);
+			bool		IsOption(const char* szArgument, const char* szName);
 };
 
 

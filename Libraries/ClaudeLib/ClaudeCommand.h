@@ -77,7 +77,7 @@ public:
 	bool			IsFinished(void) const;
 	bool			Succeeded(void);
 	int				GetExitCode(void) const;
-	char*			GetSessionId(void);
+	const char*		GetSessionId(void) const;
 	void			SetSessionId(const char* szSessionId);
 	CArrayChars*	GetChangedFiles(void);
 	CChars*			GetErrors(void);

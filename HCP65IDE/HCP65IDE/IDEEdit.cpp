@@ -498,7 +498,7 @@ void CIDEEdit::EndUndoGroup(void) { mcUndoLog.EndGroup(); }
 // szFileName has closed: its edits are forgotten.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEEdit::FileClosed(char* szFileName) { mcUndoLog.RemoveDocument(szFileName); }
+void CIDEEdit::FileClosed(const char* szFileName) { mcUndoLog.RemoveDocument(szFileName); }
 void CIDEEdit::FileRenamed(char* szOldFileName, char* szNewFileName) { mcUndoLog.RenameDocument(szOldFileName, szNewFileName); }
 void CIDEEdit::LogFileRenamed(char* szOldFileName, char* szNewFileName) { mcUndoLog.Renamed(szOldFileName, szNewFileName); }
 void CIDEEdit::LogFileCreated(char* szFileName, char* szBeside) { mcUndoLog.Created(szFileName, szBeside); }

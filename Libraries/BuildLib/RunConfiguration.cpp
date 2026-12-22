@@ -231,13 +231,13 @@ bool CRunConfiguration::LoadXML(CMarkupTag* pcTag)
 }
 
 
-char* CRunConfiguration::GetName(void)			{ return mszName.Text(); }
-char* CRunConfiguration::GetConfiguration(void)	{ return mszConfiguration.Text(); }
-char* CRunConfiguration::GetTool(void)			{ return mszTool.Text(); }
-char* CRunConfiguration::GetDirectory(void)		{ return mszDirectory.Text(); }
-char* CRunConfiguration::GetArguments(void)		{ return mszArguments.Text(); }
+const char* CRunConfiguration::GetName(void) const	{ return mszName.Text(); }
+const char* CRunConfiguration::GetConfiguration(void) const	{ return mszConfiguration.Text(); }
+const char* CRunConfiguration::GetTool(void) const	{ return mszTool.Text(); }
+const char* CRunConfiguration::GetDirectory(void) const	{ return mszDirectory.Text(); }
+const char* CRunConfiguration::GetArguments(void) const	{ return mszArguments.Text(); }
 bool CRunConfiguration::HasTool(void) const			{ return !mszTool.Empty(); }
-bool CRunConfiguration::IsDefault(void)			{ return mszName.Equals(mszConfiguration.Text()) && mszTool.Empty() && mszDirectory.Empty() && mszArguments.Empty() && !HasDebugging() && !IsShared(); }  //Nothing but what a build configuration is given (CBuildWorkspace::AddDefaultRunConfigurations).
+bool CRunConfiguration::IsDefault(void) const		{ return mszName.Equals(mszConfiguration.Text()) && mszTool.Empty() && mszDirectory.Empty() && mszArguments.Empty() && !HasDebugging() && !IsShared(); }  //Nothing but what a build configuration is given (CBuildWorkspace::AddDefaultRunConfigurations).
 //Both as they are called now: a run configuration is named after its build configuration until it is given another.
 void CRunConfiguration::SetName(const char* szName)						{ mszName.Set(""); CBuildConfiguration::CurrentName(szName, &mszName); }
 void CRunConfiguration::SetConfiguration(const char* szConfiguration)	{ mszConfiguration.Set(""); CBuildConfiguration::CurrentName(szConfiguration, &mszConfiguration); }
@@ -266,11 +266,11 @@ void CRunConfiguration::SetCard(const char* szCard)					{ mszCard.Set(szCard ? s
 void CRunConfiguration::ClearLoads(void)								{ maszLoadFiles.ReInit(); mauiLoadAddresses.ReInit(); }
 void CRunConfiguration::AddLoad(const char* szFile, uint32 uiAddress)	{ maszLoadFiles.Add(szFile); mauiLoadAddresses.Add(uiAddress); }
 void CRunConfiguration::SetBreakpointSpace(const char* szSpace)		{ mszBreakpointSpace.Set(szSpace ? szSpace : ""); }
-char* CRunConfiguration::GetCard(void)								{ return mszCard.Text(); }
+const char* CRunConfiguration::GetCard(void) const					{ return mszCard.Text(); }
 size CRunConfiguration::NumLoads(void) const						{ return maszLoadFiles.NumElements(); }
 char* CRunConfiguration::GetLoadFile(size uiIndex)					{ return maszLoadFiles.GetText(uiIndex); }
 uint32 CRunConfiguration::GetLoadAddress(size uiIndex)				{ return mauiLoadAddresses.GetValue(uiIndex); }
-char* CRunConfiguration::GetBreakpointSpace(void)					{ return mszBreakpointSpace.Text(); }
+const char* CRunConfiguration::GetBreakpointSpace(void) const		{ return mszBreakpointSpace.Text(); }
 bool CRunConfiguration::HasDebugging(void) const					{ return !mszCard.Empty() || (maszLoadFiles.NumElements() > 0) || !mszBreakpointSpace.Empty() || (maszStartUp.NumElements() > 0) || !mszKeepCard.Empty(); }
 
 
@@ -286,7 +286,7 @@ void CRunConfiguration::AddStartUpLine(const char* szLine)			{ maszStartUp.Add(s
 void CRunConfiguration::SetKeepCard(const char* szKeepCard)			{ mszKeepCard.Set(szKeepCard ? szKeepCard : ""); }
 size CRunConfiguration::NumStartUpLines(void) const					{ return maszStartUp.NumElements(); }
 char* CRunConfiguration::GetStartUpLine(size uiIndex)				{ return maszStartUp.GetText(uiIndex); }
-char* CRunConfiguration::GetKeepCard(void)							{ return mszKeepCard.Text(); }
+const char* CRunConfiguration::GetKeepCard(void) const				{ return mszKeepCard.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -298,7 +298,7 @@ char* CRunConfiguration::GetKeepCard(void)							{ return mszKeepCard.Text(); }
 //////////////////////////////////////////////////////////////////////////
 void CRunConfiguration::SetShared(const char* szDirectory)	{ mszShared.Set(szDirectory ? szDirectory : ""); }
 bool CRunConfiguration::IsShared(void) const				{ return !mszShared.Empty(); }
-char* CRunConfiguration::GetShared(void)					{ return mszShared.Text(); }
+const char* CRunConfiguration::GetShared(void) const		{ return mszShared.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////

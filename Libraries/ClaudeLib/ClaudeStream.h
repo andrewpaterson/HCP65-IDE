@@ -53,7 +53,7 @@ public:
 	void			End(CArrayClaudeEvents* paEvents);
 	void			ParseLine(const char* szLine, size uiLength, CArrayClaudeEvents* paEvents);
 
-	char*			GetSessionId(void);
+	const char*		GetSessionId(void) const;
 	void			SetSessionId(const char* szSessionId);
 	CArrayChars*	GetChangedFiles(void);
 	bool			IsFinished(void) const;

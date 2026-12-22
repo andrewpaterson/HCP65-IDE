@@ -79,40 +79,40 @@ protected:
 	bool						mbWheelZoom;  //Control and the wheel over code zoom it.
 
 public:
-	void	Init(CIDEContent* pcContent);
-	void	Class(void) override;
-	void	Free(void) override;
+	void		Init(CIDEContent* pcContent);
+	void		Class(void) override;
+	void		Free(void) override;
 
-	void	AddCommands(Ptr<CCommandSet> pCommands);
-	void	ReadKeymap(const char* szFile);
-	char*	GetKeymapFile(void);
-	void	ReadSettings(const char* szFile);
-	bool	WriteSettings(void);
-	char*	GetSettingsFile(void);
-	void	SetKeyRepeat(bool bRepeat, uint32 uiDelay, uint32 uiRate);
-	void	ApplyKeyRepeat(void);
-	bool	IsKeyRepeat(void) const;
-	uint32	GetKeyRepeatDelay(void) const;
-	uint32	GetKeyRepeatRate(void) const;
-	void	SetCodeFont(uint32 uiSize, bool bWheelZoom);
-	void	ApplyCodeFontSize(void);
-	uint32	GetCodeFontSize(void) const;
-	bool	IsWheelZoom(void) const;
-	void	AddViewItems(Ptr<CMenuContainer> pMenu);
-	void	AddZoomWheel(Ptr<CComponent> pRoot);
-	void	IncreaseFontSize(void);
-	void	DecreaseFontSize(void);
-	void	ResetFontSize(void);
+	void		AddCommands(Ptr<CCommandSet> pCommands);
+	void		ReadKeymap(const char* szFile);
+	const char*	GetKeymapFile(void) const;
+	void		ReadSettings(const char* szFile);
+	bool		WriteSettings(void);
+	const char*	GetSettingsFile(void) const;
+	void		SetKeyRepeat(bool bRepeat, uint32 uiDelay, uint32 uiRate);
+	void		ApplyKeyRepeat(void);
+	bool		IsKeyRepeat(void) const;
+	uint32		GetKeyRepeatDelay(void) const;
+	uint32		GetKeyRepeatRate(void) const;
+	void		SetCodeFont(uint32 uiSize, bool bWheelZoom);
+	void		ApplyCodeFontSize(void);
+	uint32		GetCodeFontSize(void) const;
+	bool		IsWheelZoom(void) const;
+	void		AddViewItems(Ptr<CMenuContainer> pMenu);
+	void		AddZoomWheel(Ptr<CComponent> pRoot);
+	void		IncreaseFontSize(void);
+	void		DecreaseFontSize(void);
+	void		ResetFontSize(void);
 
-	void	ShowCaptureWhenDrawn(CKeymapPage* pcPage) override;
+	void		ShowCaptureWhenDrawn(CKeymapPage* pcPage) override;
 
 protected:
-	void	ShowDialog(void);
-	size	FindPage(const char* szTitle);
-	void	ReadKeyRepeat(CMarkupTag* pcSettings);
-	void	ReadCodeFont(CMarkupTag* pcSettings);
-	void	ZoomCodeFont(uint32 uiSize);
-	void	ZoomWheel(SComponentInputEvent* psEvent);
+	void		ShowDialog(void);
+	size		FindPage(const char* szTitle);
+	void		ReadKeyRepeat(CMarkupTag* pcSettings);
+	void		ReadCodeFont(CMarkupTag* pcSettings);
+	void		ZoomCodeFont(uint32 uiSize);
+	void		ZoomWheel(SComponentInputEvent* psEvent);
 };
 
 

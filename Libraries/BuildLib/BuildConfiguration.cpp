@@ -418,9 +418,9 @@ bool CBuildConfiguration::FindToolchain(const char* szName, EBuildToolchain* peT
 }
 
 
-char* CBuildConfiguration::GetName(void) { return mszName.Text(); }
+const char* CBuildConfiguration::GetName(void) const { return mszName.Text(); }
 EBuildToolchain CBuildConfiguration::GetToolchain(void) const { return meToolchain; }
-char* CBuildConfiguration::GetSolutionConfiguration(void) { return mszSolutionConfiguration.Text(); }
+const char* CBuildConfiguration::GetSolutionConfiguration(void) const { return mszSolutionConfiguration.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -465,7 +465,7 @@ void CBuildConfiguration::SetBreakpointSpace(const char* szSpace)
 // every space, as on the 65C64, which has none.
 //
 //////////////////////////////////////////////////////////////////////////
-char* CBuildConfiguration::GetBreakpointSpace(void)
+const char* CBuildConfiguration::GetBreakpointSpace(void) const
 {
 	if (!mszBreakpointSpace.Empty() || (meToolchain != BT_W65C816))
 	{
@@ -866,7 +866,7 @@ void CBuildConfiguration::SetUnoptimised(const char* szProjects)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* CBuildConfiguration::GetUnoptimised(void)
+const char* CBuildConfiguration::GetUnoptimised(void) const
 {
 	return mszUnoptimised.Text();
 }
@@ -1199,8 +1199,8 @@ void CBuildConfiguration::SetCard(const char* szCard, const char* szPath)
 
 
 bool CBuildConfiguration::HasCard(void) const		{ return !mszCard.Empty() && !mszCardPath.Empty(); }
-char* CBuildConfiguration::GetCard(void)	{ return mszCard.Text(); }
-char* CBuildConfiguration::GetCardPath(void)	{ return mszCardPath.Text(); }
+const char* CBuildConfiguration::GetCard(void) const	{ return mszCard.Text(); }
+const char* CBuildConfiguration::GetCardPath(void) const	{ return mszCardPath.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1210,7 +1210,7 @@ char* CBuildConfiguration::GetCardPath(void)	{ return mszCardPath.Text(); }
 //
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::SetCardBase(const char* szBase)						{ mszCardBase.Set(szBase ? szBase : ""); }
-char* CBuildConfiguration::GetCardBase(void)									{ return mszCardBase.Text(); }
+const char* CBuildConfiguration::GetCardBase(void) const						{ return mszCardBase.Text(); }
 void CBuildConfiguration::AddCardFolder(const char* szSource, const char* szPath)	{ maszCardFolderSources.Add(szSource); maszCardFolderPaths.Add(szPath); }
 size CBuildConfiguration::NumCardFolders(void) const							{ return maszCardFolderSources.NumElements(); }
 char* CBuildConfiguration::GetCardFolderSource(size uiIndex)					{ return maszCardFolderSources.GetText(uiIndex); }
@@ -1223,7 +1223,7 @@ void CBuildConfiguration::AddStartUpLine(const char* szLine)					{ maszStartUp.A
 size CBuildConfiguration::NumStartUpLines(void) const							{ return maszStartUp.NumElements(); }
 char* CBuildConfiguration::GetStartUpLine(size uiIndex)							{ return maszStartUp.GetText(uiIndex); }
 void CBuildConfiguration::SetKeepCard(const char* szKeepCard)					{ mszKeepCard.Set(szKeepCard ? szKeepCard : ""); }
-char* CBuildConfiguration::GetKeepCard(void)									{ return mszKeepCard.Text(); }
+const char* CBuildConfiguration::GetKeepCard(void) const						{ return mszKeepCard.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////

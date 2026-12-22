@@ -72,45 +72,45 @@ protected:
 	CChars			mszShared;
 
 public:
-	void	Init(void);
-	void	Init(const char* szName, const char* szConfiguration);
-	void	Init(CRunConfiguration* pcSource);
-	void	Kill(void);
+	void		Init(void);
+	void		Init(const char* szName, const char* szConfiguration);
+	void		Init(CRunConfiguration* pcSource);
+	void		Kill(void);
 
-	void	SaveXML(CXMLWriter* pcWriter);
-	bool	LoadXML(CMarkupTag* pcTag);
+	void		SaveXML(CXMLWriter* pcWriter);
+	bool		LoadXML(CMarkupTag* pcTag);
 
-	char*	GetName(void);
-	char*	GetConfiguration(void);
-	char*	GetTool(void);
-	char*	GetDirectory(void);
-	char*	GetArguments(void);
-	bool	HasTool(void) const;
-	bool	IsDefault(void);
-	char*	GetCard(void);
-	size	NumLoads(void) const;
-	char*	GetLoadFile(size uiIndex);
-	uint32	GetLoadAddress(size uiIndex);
-	char*	GetBreakpointSpace(void);
-	size	NumStartUpLines(void) const;
-	char*	GetStartUpLine(size uiIndex);
-	char*	GetKeepCard(void);
-	bool	HasDebugging(void) const;
-	bool	IsShared(void) const;
-	char*	GetShared(void);
-	void	GetSharedFile(CChars* pszDest);
+	const char*	GetName(void) const;
+	const char*	GetConfiguration(void) const;
+	const char*	GetTool(void) const;
+	const char*	GetDirectory(void) const;
+	const char*	GetArguments(void) const;
+	bool		HasTool(void) const;
+	bool		IsDefault(void) const;
+	const char*	GetCard(void) const;
+	size		NumLoads(void) const;
+	char*		GetLoadFile(size uiIndex);
+	uint32		GetLoadAddress(size uiIndex);
+	const char*	GetBreakpointSpace(void) const;
+	size		NumStartUpLines(void) const;
+	char*		GetStartUpLine(size uiIndex);
+	const char*	GetKeepCard(void) const;
+	bool		HasDebugging(void) const;
+	bool		IsShared(void) const;
+	const char*	GetShared(void) const;
+	void		GetSharedFile(CChars* pszDest);
 
-	void	SetName(const char* szName);
-	void	SetConfiguration(const char* szConfiguration);
-	void	SetTool(const char* szTool, const char* szDirectory, const char* szArguments);
-	void	SetCard(const char* szCard);
-	void	ClearLoads(void);
-	void	AddLoad(const char* szFile, uint32 uiAddress);
-	void	SetBreakpointSpace(const char* szSpace);
-	void	ClearStartUp(void);
-	void	AddStartUpLine(const char* szLine);
-	void	SetKeepCard(const char* szKeepCard);
-	void	SetShared(const char* szDirectory);
+	void		SetName(const char* szName);
+	void		SetConfiguration(const char* szConfiguration);
+	void		SetTool(const char* szTool, const char* szDirectory, const char* szArguments);
+	void		SetCard(const char* szCard);
+	void		ClearLoads(void);
+	void		AddLoad(const char* szFile, uint32 uiAddress);
+	void		SetBreakpointSpace(const char* szSpace);
+	void		ClearStartUp(void);
+	void		AddStartUpLine(const char* szLine);
+	void		SetKeepCard(const char* szKeepCard);
+	void		SetShared(const char* szDirectory);
 };
 
 

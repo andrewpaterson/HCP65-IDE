@@ -67,7 +67,7 @@ void CTemplateText::Kill(void)
 // #end".
 //
 //////////////////////////////////////////////////////////////////////////
-char* CTemplateText::GetError(void)
+const char* CTemplateText::GetError(void) const
 {
 	return mszError.Text();
 }

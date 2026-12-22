@@ -405,9 +405,9 @@ size CGitStatus::NumFiles(void) const { return masFiles.NumElements(); }
 SGitFileStatus* CGitStatus::GetFile(size uiIndex) { return masFiles.SafeGet(uiIndex); }
 char* CGitStatus::GetPath(SGitFileStatus* psFile) { return mszPaths.Text(psFile->uiPath); }
 char* CGitStatus::GetOriginalPath(SGitFileStatus* psFile) { return (psFile->uiOriginalPath != MAX_SIZE) ? mszPaths.Text(psFile->uiOriginalPath) : NULL; }
-char* CGitStatus::GetBranch(void) { return mszBranch.Text(); }
-char* CGitStatus::GetHead(void) { return mszHead.Text(); }
-char* CGitStatus::GetUpstream(void) { return mszUpstream.Text(); }
+const char* CGitStatus::GetBranch(void) const { return mszBranch.Text(); }
+const char* CGitStatus::GetHead(void) const { return mszHead.Text(); }
+const char* CGitStatus::GetUpstream(void) const { return mszUpstream.Text(); }
 bool CGitStatus::IsDetached(void) const { return mszBranch.Empty() && !mszHead.Empty(); }
 int32 CGitStatus::GetAhead(void) const { return miAhead; }
 int32 CGitStatus::GetBehind(void) const { return miBehind; }

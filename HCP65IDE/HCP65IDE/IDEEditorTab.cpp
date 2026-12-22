@@ -985,7 +985,7 @@ void CIDEEditorTab::SetChangeBars(CGitLineChanges* pcChanges)
 
 bool CIDEEditorTab::HasBaseText(void) const { return mbBase; }
 CChars* CIDEEditorTab::GetBaseText(void) { return &mszBaseText; }
-char* CIDEEditorTab::GetBaseHead(void) { return mszBaseHead.Text(); }
+const char* CIDEEditorTab::GetBaseHead(void) const { return mszBaseHead.Text(); }
 void CIDEEditorTab::SetGitState(EGitFileState eState) { meGitState = eState; }
 EGitFileState CIDEEditorTab::GetGitState(void) const { return meGitState; }
 //////////////////////////////////////////////////////////////////////////
@@ -1210,7 +1210,7 @@ Ptr<CTextArea> CIDEEditorTab::GetEditor(void) const { return mpEditor; }
 Ptr<CCodeEditor> CIDEEditorTab::GetCodeEditor(void) const { return mpCodeEditor; }
 Ptr<CScrollPane> CIDEEditorTab::GetPane(void) const { return mpPane; }
 Ptr<CDockPane> CIDEEditorTab::GetDockPane(void) const { return mpDockPane; }
-char* CIDEEditorTab::GetFileName(void) { return mszFileName.Text(); }
+const char* CIDEEditorTab::GetFileName(void) const { return mszFileName.Text(); }
 size CIDEEditorTab::GetProject(void) { return muiProject; }
 void CIDEEditorTab::SetProject(size uiProject) { muiProject = uiProject; }
 bool CIDEEditorTab::IsEdited(void) const { return mbEdited; }

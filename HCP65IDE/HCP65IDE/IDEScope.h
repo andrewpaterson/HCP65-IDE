@@ -75,11 +75,11 @@ public:
 	void		Capture(CIDEContent* pcContent, EIDEScope eScope, const char* szDirectory);
 	void		SetScope(EIDEScope eScope);
 	void		SetClass(CIDEContent* pcContent, const char* szClass);
-	char*		GetClass(void);
+	const char*	GetClass(void) const;
 	EIDEScope	GetScope(void) const;
-	char*		GetDirectory(void);
+	const char*	GetDirectory(void) const;
 	size		GetProject(void);
-	char*		GetFile(void);
+	const char*	GetFile(void) const;
 
 	bool		Contains(CIDEContent* pcContent, const char* szFileName);
 	bool		ContainsLocation(CIDEContent* pcContent, SIDELocation* psLocation);

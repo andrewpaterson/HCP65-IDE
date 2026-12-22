@@ -343,7 +343,7 @@ void CHCP65Build::SetProfileFile(const char* szFile)
 // has read the startup project).
 //
 //////////////////////////////////////////////////////////////////////////
-char* CHCP65Build::GetProfileFile(void)
+const char* CHCP65Build::GetProfileFile(void) const
 {
 	return mszProfile.Text();
 }
@@ -356,7 +356,7 @@ char* CHCP65Build::GetProfileFile(void)
 // -no-profile) whose file is there.
 //
 //////////////////////////////////////////////////////////////////////////
-char* CHCP65Build::GetUsedProfileFile(void)
+const char* CHCP65Build::GetUsedProfileFile(void) const
 {
 	CFileUtil	cFileUtil;
 

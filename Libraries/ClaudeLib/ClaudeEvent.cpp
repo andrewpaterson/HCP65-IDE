@@ -91,11 +91,11 @@ void CClaudeEvent::SetDetail(const char* szDetail) { mszDetail.Clear(); mszDetai
 void CClaudeEvent::SetFile(const char* szFile) { mszFile.Clear(); mszFile.Append(szFile); }
 void CClaudeEvent::SetError(bool bError) { mbError = bError; }
 EClaudeEventType CClaudeEvent::GetType(void) const { return meType; }
-char* CClaudeEvent::GetText(void) { return mszText.Text(); }
-char* CClaudeEvent::GetTool(void) { return mszTool.Text(); }
-char* CClaudeEvent::GetDetail(void) { return mszDetail.Text(); }
-char* CClaudeEvent::GetFile(void) { return mszFile.Text(); }
-char* CClaudeEvent::GetDenied(void) { return mszDenied.Text(); }
+const char* CClaudeEvent::GetText(void) const { return mszText.Text(); }
+const char* CClaudeEvent::GetTool(void) const { return mszTool.Text(); }
+const char* CClaudeEvent::GetDetail(void) const { return mszDetail.Text(); }
+const char* CClaudeEvent::GetFile(void) const { return mszFile.Text(); }
+const char* CClaudeEvent::GetDenied(void) const { return mszDenied.Text(); }
 bool CClaudeEvent::IsError(void) const { return mbError; }
 
 

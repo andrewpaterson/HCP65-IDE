@@ -703,8 +703,8 @@ size CIDEScope::ListOffered(CIDEContent* pcContent, EIDEScope* paeDest, const ch
 
 void CIDEScope::SetScope(EIDEScope eScope) { meScope = eScope; }  //The kind alone: what was captured is kept.
 EIDEScope CIDEScope::GetScope(void) const { return meScope; }
-char* CIDEScope::GetDirectory(void) { return mszDirectory.Text(); }
+const char* CIDEScope::GetDirectory(void) const { return mszDirectory.Text(); }
 size CIDEScope::GetProject(void) { return muiProject; }
-char* CIDEScope::GetFile(void) { return mszFile.Text(); }
-char* CIDEScope::GetClass(void) { return mszClass.Text(); }
+const char* CIDEScope::GetFile(void) const { return mszFile.Text(); }
+const char* CIDEScope::GetClass(void) const { return mszClass.Text(); }
 

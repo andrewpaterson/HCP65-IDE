@@ -653,8 +653,8 @@ bool IsGitPathIn(const char* szPath, const char* szFolder)
 }
 
 
-char* CGitRepository::GetRoot(void) { return mszRoot.Text(); }
-char* CGitRepository::GetErrors(void) { return mszErrors.Text(); }
+const char* CGitRepository::GetRoot(void) const { return mszRoot.Text(); }
+const char* CGitRepository::GetErrors(void) const { return mszErrors.Text(); }
 bool CGitRepository::IsReadingStatus(void) const { return mbReadingStatus; }
 CGitStatus* CGitRepository::GetStatus(void) { return &mcStatus; }
 size CGitRepository::GetStatusVersion(void) const { return muiStatusVersion; }

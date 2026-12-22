@@ -455,7 +455,7 @@ bool CGitBlame::IsBlamed(void) const { return mbBlamed; }
 size CGitBlame::NumLines(void) const { return mauiLines.NumElements(); }
 size CGitBlame::NumCommits(void) const { return masCommits.NumElements(); }
 SGitBlameCommit* CGitBlame::GetCommit(size uiIndex) { return masCommits.SafeGet(uiIndex); }
-char* CGitBlame::GetText(void) { return mszText.Text(); }
+const char* CGitBlame::GetText(void) const { return mszText.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////

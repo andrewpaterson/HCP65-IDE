@@ -418,7 +418,7 @@ bool CIDEFileTemplates::Read(const char* szDefaultDirectory, const char* szWorks
 //
 //////////////////////////////////////////////////////////////////////////
 char* CIDEFileTemplates::GetDirectory(EIDETemplateScheme eScheme) { return maszDirectories[eScheme].Text(); }
-char* CIDEFileTemplates::GetAuthor(void) { return mszAuthor.Text(); }
+const char* CIDEFileTemplates::GetAuthor(void) const { return mszAuthor.Text(); }
 void CIDEFileTemplates::SetAuthor(const char* szAuthor) { mszAuthor.Set(szAuthor ? szAuthor : ""); }
 
 
@@ -884,7 +884,7 @@ bool CIDEFileTemplates::ApplyCode(const char* szName, CChars* pszDest, ...)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* CIDEFileTemplates::GetError(void) { return mszError.Text(); }
+const char* CIDEFileTemplates::GetError(void) const { return mszError.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////

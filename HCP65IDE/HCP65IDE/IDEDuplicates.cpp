@@ -929,7 +929,7 @@ void CIDEDuplicates::WriteSettings(CXMLWriter* pcWriter)
 
 
 EIDEScope CIDEDuplicates::GetScope(void) const { return meScope; }
-char* CIDEDuplicates::GetDirectory(void) { return mszDirectory.Text(); }
+const char* CIDEDuplicates::GetDirectory(void) const { return mszDirectory.Text(); }
 bool CIDEDuplicates::IsLiteralsFree(void) const { return mbLiteralsFree; }
 bool CIDEDuplicates::IsSearching(void) const { return mbSearching; }  //A search is under way, a little at each tick.
 size CIDEDuplicates::GetMinimumStatements(void) const { return muiMinimumStatements; }

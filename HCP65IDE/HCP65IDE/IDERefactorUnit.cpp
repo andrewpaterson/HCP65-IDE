@@ -1912,7 +1912,7 @@ bool CIDERefactorUnit::AppendFunctionLabel(int iLine, int iColumn, CChars* pszDe
 
 bool CIDERefactorUnit::IsParsed(void) const { return mbParsed; }
 bool CIDERefactorUnit::IsChecked(void) const { return mbChecked; }
-char* CIDERefactorUnit::GetFileName(void) { return mszFileName.Text(); }
+const char* CIDERefactorUnit::GetFileName(void) const { return mszFileName.Text(); }
 CCPPTokeniser* CIDERefactorUnit::GetTokeniser(void) { return &mcUnit.mcTokeniser; }
 CCPPSyntaxTree* CIDERefactorUnit::GetTree(void) { return &mcUnit.mcTree; }
 CCPPSemanticPass* CIDERefactorUnit::GetPass(void) { return &mcPass; }

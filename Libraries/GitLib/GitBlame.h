@@ -79,7 +79,7 @@ public:
 	size				GetLineCommitIndex(size uiLine);
 	size				NumCommits(void) const;
 	SGitBlameCommit*	GetCommit(size uiIndex);
-	char*				GetText(void);
+	const char*			GetText(void) const;
 	void				MapLines(const char* szText, size uiLength, CArraySize* pauiDest);
 
 protected:

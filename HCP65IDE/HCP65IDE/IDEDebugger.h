@@ -329,7 +329,7 @@ public:
 	EIDEDebugState			GetState(void) const;
 	bool					IsDebugging(void) const;
 	bool					IsStopped(void) const;
-	char*					GetStatus(void);
+	const char*				GetStatus(void) const;
 	CDebugClient*			GetClient(void);
 	uint32					GetProgramAddress(void) const;
 	void					AppendAddress(CChars* psz, uint32 uiAddress);

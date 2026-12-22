@@ -1234,11 +1234,11 @@ bool CBuildCommandLine::FindLibc65(const char* szDirectory, CChars* pszDest)
 }
 
 
-char* CBuildCommandLine::GetFile(void) { return mszFile.Text(); }
-char* CBuildCommandLine::GetConfiguration(void) { return mszConfiguration.Text(); }
-char* CBuildCommandLine::GetStartupProject(void) { return mszStartupProject.Text(); }
-char* CBuildCommandLine::GetLibc65(void) { return mszLibc65.Text(); }
-char* CBuildCommandLine::GetLayouts(void) { return mszLayouts.Text(); }
+const char* CBuildCommandLine::GetFile(void) const { return mszFile.Text(); }
+const char* CBuildCommandLine::GetConfiguration(void) const { return mszConfiguration.Text(); }
+const char* CBuildCommandLine::GetStartupProject(void) const { return mszStartupProject.Text(); }
+const char* CBuildCommandLine::GetLibc65(void) const { return mszLibc65.Text(); }
+const char* CBuildCommandLine::GetLayouts(void) const { return mszLayouts.Text(); }
 bool CBuildCommandLine::IsCard(void) const { return mbCard; }
 bool CBuildCommandLine::IsQuiet(void) const { return mbQuiet; }
 bool CBuildCommandLine::IsHelp(void) const { return mbHelp; }

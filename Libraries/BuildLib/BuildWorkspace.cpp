@@ -1263,7 +1263,7 @@ bool CBuildWorkspace::Write(const char* szFile)
 // The workspace file read or written last, "" if none.
 //
 //////////////////////////////////////////////////////////////////////////
-char* CBuildWorkspace::GetFile(void)
+const char* CBuildWorkspace::GetFile(void) const
 {
 	return mszFile.Text();
 }
@@ -1536,9 +1536,9 @@ const char* CBuildWorkspace::GetStartupProjectName(size uiSolution)
 	return (uiSolution < mapcSolutions.NumElements()) ? GetSolution(uiSolution)->GetStartupProjectName() : (char*)"";
 }
 void CBuildWorkspace::SetConfiguration(const char* szConfiguration)		{ mszConfiguration.Set(""); CBuildConfiguration::CurrentName(szConfiguration, &mszConfiguration); }
-char* CBuildWorkspace::GetConfiguration(void)								{ return mszConfiguration.Text(); }
+const char* CBuildWorkspace::GetConfiguration(void) const					{ return mszConfiguration.Text(); }
 void CBuildWorkspace::SetRunConfigurationName(const char* szName)			{ mszRunConfiguration.Set(""); CBuildConfiguration::CurrentName(szName, &mszRunConfiguration); }
-char* CBuildWorkspace::GetRunConfigurationName(void)						{ return mszRunConfiguration.Text(); }
+const char* CBuildWorkspace::GetRunConfigurationName(void) const			{ return mszRunConfiguration.Text(); }
 size CBuildWorkspace::NumRunConfigurations(void) const							{ return masRunConfigurations.NumElements(); }
 CRunConfiguration* CBuildWorkspace::GetRunConfiguration(size uiIndex)		{ return masRunConfigurations.SafeGet(uiIndex); }
 size CBuildWorkspace::NumSolutions(void) const									{ return mapcSolutions.NumElements(); }

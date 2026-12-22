@@ -810,9 +810,9 @@ bool CIDESolutions::IsSolutionOpen(void) const
 // The startup solution's file (a .sln or .vcxproj), "" if none is open.
 //
 //////////////////////////////////////////////////////////////////////////
-char* CIDESolutions::GetStartupFile(void) const
+const char* CIDESolutions::GetStartupFile(void) const
 {
-	return (mpcContent->GetWorkspace()->GetStartupSolution() != NULL) ? mpcContent->GetWorkspace()->GetStartupSolution()->mszFile.Text() : (char*)"";
+	return (mpcContent->GetWorkspace()->GetStartupSolution() != NULL) ? mpcContent->GetWorkspace()->GetStartupSolution()->mszFile.Text() : "";
 }
 
 
@@ -883,8 +883,8 @@ void CIDESolutions::ReadFileTemplates(const char* szFileName)
 	CChars		szName;
 	CChars		szDefault;
 	CChars		szWorkspace;
-	char*		szSettings;
-	char*		szWorkspaceFile;
+	const char*	szSettings;
+	const char*	szWorkspaceFile;
 
 	szName.Init();
 	szDefault.Init();

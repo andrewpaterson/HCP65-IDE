@@ -60,11 +60,11 @@ public:
 	void				SetError(bool bError);
 
 	EClaudeEventType	GetType(void) const;
-	char*				GetText(void);
-	char*				GetTool(void);
-	char*				GetDetail(void);
-	char*				GetFile(void);
-	char*				GetDenied(void);
+	const char*			GetText(void) const;
+	const char*			GetTool(void) const;
+	const char*			GetDetail(void) const;
+	const char*			GetFile(void) const;
+	const char*			GetDenied(void) const;
 	bool				IsError(void) const;
 };
 

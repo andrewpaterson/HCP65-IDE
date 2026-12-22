@@ -114,7 +114,7 @@ public:
 	bool				Read(const char* szDefaultDirectory, const char* szWorkspaceDirectory);
 	bool				Write(EIDETemplateScheme eScheme);
 	char*				GetDirectory(EIDETemplateScheme eScheme);
-	char*				GetAuthor(void);
+	const char*			GetAuthor(void) const;
 	void				SetAuthor(const char* szAuthor);
 	void				ReadSettings(CMarkupTag* pcSettings);
 	void				WriteSettings(CXMLWriter* pcWriter);
@@ -136,7 +136,7 @@ public:
 
 	bool				Apply(EIDETemplateTab eTab, const char* szName, CTemplateValues* pcValues, CChars* pszDest);
 	bool				ApplyCode(const char* szName, CChars* pszDest, ...);
-	char*				GetError(void);
+	const char*			GetError(void) const;
 	bool				GetInclude(const char* szName, CChars* pszDest) override;
 
 	static const char*	GetTabName(EIDETemplateTab eTab);

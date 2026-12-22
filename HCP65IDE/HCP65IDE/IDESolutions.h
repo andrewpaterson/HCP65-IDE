@@ -103,7 +103,7 @@ public:
 	bool					WriteWorkspace(void);
 	void					WorkspaceChanged(bool bReindex);
 	bool					GetSettingsBaseFile(CChars* pszDest);
-	char*					GetStartupFile(void) const;
+	const char*				GetStartupFile(void) const;
 	void					ShowRecentMenu(void);
 
 protected:

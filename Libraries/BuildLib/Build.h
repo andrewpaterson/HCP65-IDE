@@ -95,7 +95,7 @@ public:
 
 			EBuildState	GetState(void) const;
 			bool		IsRunning(void);
-			char*		GetProgress(void);
+			const char*	GetProgress(void) const;
 			float		GetFraction(void) const;
 			void		SetOutputDirectory(const char* szDirectory);
 			void		SetListingDirectory(const char* szDirectory);
@@ -107,7 +107,7 @@ public:
 			void		SetRebuild(bool bRebuild);
 			void		SetNoProfile(bool bNoProfile);
 			void		SetDelay(int iMilliseconds);
-			char*		GetStartupProject(void);
+			const char*	GetStartupProject(void) const;
 			void		GetProjects(CArrayBuildProjects* pasDest, bool bOneApplication = false);
 
 	static	void		GetDirectory(const char* szRoot, CBuildConfiguration* pcConfiguration, const char* szKind, CChars* pszDest);

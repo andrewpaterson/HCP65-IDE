@@ -113,7 +113,7 @@ public:
 	bool					Open(const char* szFile);
 	bool					Read(const char* szFile);
 	bool					Write(const char* szFile);
-	char*					GetFile(void);
+	const char*				GetFile(void) const;
 
 	size					AddSolution(const char* szFile);
 	bool					RemoveSolution(size uiSolution);
@@ -125,9 +125,9 @@ public:
 	size					GetStartupProject(size uiSolution);
 	const char*				GetStartupProjectName(size uiSolution);
 	void					SetConfiguration(const char* szConfiguration);
-	char*					GetConfiguration(void);
+	const char*				GetConfiguration(void) const;
 	void					SetRunConfigurationName(const char* szName);
-	char*					GetRunConfigurationName(void);
+	const char*				GetRunConfigurationName(void) const;
 
 	size					NumRunConfigurations(void) const;
 	CRunConfiguration*		GetRunConfiguration(size uiIndex);

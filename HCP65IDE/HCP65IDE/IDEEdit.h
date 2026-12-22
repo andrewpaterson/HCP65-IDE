@@ -79,7 +79,7 @@ public:
 	Ptr<CMenuContainer>	CreateEditMenu(void);
 	Ptr<CMenuContainer>	GetEditMenu(void) const;
 	void				EditorUndoChanged(CTextArea* pcEditor, STextUndoChange* psUndo);
-	void				FileClosed(char* szFileName);
+	void				FileClosed(const char* szFileName);
 	void				FileRenamed(char* szOldFileName, char* szNewFileName);
 	void				LogFileRenamed(char* szOldFileName, char* szNewFileName);
 	void				LogFileCreated(char* szFileName, char* szBeside);

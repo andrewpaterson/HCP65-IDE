@@ -136,7 +136,7 @@ void CIDEFileTemplatesPage::Free(void)
 	CSettingsPage::Free();
 }
 const char* CIDEFileTemplatesPage::GetTitle(void) const { return "File and Code Templates"; }
-char* CIDEFileTemplatesPage::GetKeepProblem(void) { return mszKeepProblem.Text(); }
+const char* CIDEFileTemplatesPage::GetKeepProblem(void) const { return mszKeepProblem.Text(); }
 Ptr<CComponent> CIDEFileTemplatesPage::GetBody(void) const { return mpBody; }
 Ptr<CComponent> CIDEFileTemplatesPage::GetFirstEditor(void) const { return mpList; }
 
@@ -440,7 +440,7 @@ void CIDEFileTemplatesPage::AppendVariables(SIDEFileTemplate* psTemplate, CChars
 //////////////////////////////////////////////////////////////////////////
 SIDEFileTemplate* CIDEFileTemplatesPage::GetSelected(void)
 {
-	char*	szName;
+	const char*	szName;
 
 	szName = GetSelectedName();
 	return szName ? mcTemplates.Get(meTab, szName, meScheme) : NULL;
@@ -451,7 +451,7 @@ SIDEFileTemplate* CIDEFileTemplatesPage::GetSelected(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* CIDEFileTemplatesPage::GetSelectedName(void)
+const char* CIDEFileTemplatesPage::GetSelectedName(void)
 {
 	int32	iRow;
 

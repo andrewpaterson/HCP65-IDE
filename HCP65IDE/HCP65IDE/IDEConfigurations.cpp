@@ -438,7 +438,7 @@ void CIDEConfigurations::ShowEditDialog(void)
 // NULL if none is chosen or the startup solution hasn't it.
 //
 //////////////////////////////////////////////////////////////////////////
-CBuildConfiguration* CIDEConfigurations::GetConfiguration(void)
+CBuildConfiguration* CIDEConfigurations::GetConfiguration(void) const
 {
 	return mpcContent->GetWorkspace()->FindConfiguration(mpcContent->GetWorkspace()->GetStartup(), mszConfiguration.Text());
 }
@@ -449,7 +449,7 @@ CBuildConfiguration* CIDEConfigurations::GetConfiguration(void)
 // The chosen build configuration's name, "" if none is chosen.
 //
 //////////////////////////////////////////////////////////////////////////
-char* CIDEConfigurations::GetConfigurationName(void)
+const char* CIDEConfigurations::GetConfigurationName(void) const
 {
 	return mszConfiguration.Text();
 }
@@ -460,13 +460,13 @@ char* CIDEConfigurations::GetConfigurationName(void)
 // NULL if none is chosen.
 //
 //////////////////////////////////////////////////////////////////////////
-CRunConfiguration* CIDEConfigurations::GetRunConfiguration(void)
+CRunConfiguration* CIDEConfigurations::GetRunConfiguration(void) const
 {
 	return mpcContent->GetWorkspace()->FindRunConfiguration(mszRunConfiguration.Text());
 }
 
 
-char* CIDEConfigurations::GetRunConfigurationName(void) { return mszRunConfiguration.Text(); }
+const char* CIDEConfigurations::GetRunConfigurationName(void) const { return mszRunConfiguration.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -44,8 +44,8 @@ public:
 	void			Init(const char* szRoot);
 	void			Kill(void);
 
-	char*			GetRoot(void);
-	char*			GetErrors(void);
+	const char*		GetRoot(void) const;
+	const char*		GetErrors(void) const;
 	bool			GetRelativePath(const char* szFullPath, CChars* pszDest);
 
 	bool			StartStatus(void);
