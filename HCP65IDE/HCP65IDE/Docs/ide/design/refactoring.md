@@ -328,6 +328,57 @@ anything changes, and [`CIDEIncludes::Optimise`] makes it and checks it (`Includ
 - Solution Explorer's command ([`CIDEIncludes::OptimiseExplorerSelection`]) does the headers first, so the files that
   include them see their new `#include`s, and closes again the files it opened and didn't change.
 
+## Inlining a function that returns early
+
+A body can be copied to a call only if nothing in it leaves before the end.  [`CIDESingleExit`] writes one that does,
+in the shape IntelliJ's Inline Method gives it.  [`CIDEInlineFunction::ReadBody`] has it read the body's syntax
+([`CIDESingleExit::Read`]) into a tree of places in the file's text, since the parse has gone by the time the edits are
+made, and the same body may be written at many calls.
+
+[`CIDEInlineFunction::ChooseReturns`] says what the returns become at each call, taking the first of these that fits:
+
+1. The call's value is returned: the body as it is written ([`IDE_RETURNS_KEPT`]).
+2. `return !F();`, where every value can be written as its opposite: each is ([`IDE_RETURNS_NEGATED`]).
+3. The call ends its function or its loop ([`CIDEInlineFunction::FindCallEnds`]): `return;` or `continue;`
+   ([`IDE_RETURNS_ENDED`]).
+4. The call is the condition of an `if` that only leaves ([`CIDEInlineFunction::ReadCallBranch`]): the returns that
+   would run the branch are the branch ([`IDE_RETURNS_BRANCH`]).  A branch that does something is written once
+   only.
+5. Otherwise one exit: each return sets the result, or drops its value ([`IDE_RETURNS_RESULT`]).
+
+IntelliJ also makes the returns throws at `throw F();`.  That isn't done here: in C++ it would throw each value's own
+type, not the type the function returns.
+
+### One exit
+
+After an `if` one of whose branches always returns, the rest of the body goes in the other branch, so nothing has to
+be remembered.  The rest is never written twice.  Where more than one way through the `if` reaches it, it goes after
+the `if`, in a test of whether the body has finished.
+
+A return in a loop or a `switch` is a `break`.  A loop or `switch` inside another loop is followed by a test that
+breaks out of that one too.
+
+[`CIDESingleExit::Plan`] chooses what is tested ([`SIDEExitPlan`]): the result, where no early return gives the value it
+starts with, or else `bFinished`.  Where all that is left of the body is to return a constant, the result starts as
+that constant and there is no test.
+
+The result is what the call is assigned to, where that is a name.  If it would be set before the body has finished, it
+must be a variable of the calling function that the body can't be reading
+([`CIDEInlineFunction::IsOwnVariable`]); otherwise a new variable is set and then assigned.
+
+### What it can't write
+
+A return a macro makes has no text of its own to change, and one in the part an `#if` leaves out isn't in the syntax.
+[`CIDESingleExit::GetWhyNot`] says so, and such a body is only written as it is.
+
+### Declarations inside the body
+
+The plain declarations a body starts with join the calling function's.  Any later one stays where it is, and the body
+goes in braces: its name can't clash with the calling function's or with a second copy of the body, and an object with
+a destructor, such as a lock's guard, ends where it did.  A name declared anywhere in the body that the call's
+arguments, object, target or branch also use would hide theirs, and is a conflict
+([`CIDEInlineFunction::FindHidden`]).
+
 ## What they write
 
 Most of what each refactoring writes is on its own page.  These parts are not:
@@ -406,7 +457,8 @@ Most of what each refactoring writes is on its own page.  These parts are not:
   refuses a static function and makes no new file.  What is in an unnamed or inline namespace can't be moved.
 - **Extract Method**: a variable declared in the selection and used after it is handled only when it is the one
   returned; no name is suggested.
-- **Inline Function** refuses a function that returns before its end, and a function template.
+- **Inline Function** refuses a function template.  It doesn't add the `#include`s a body needs to another file it
+  goes into, nor see that the body names something only its own file has.
 - **#includes**: the compiler's own headers aren't followed, so `<>` `#include`s are never touched; a class
   template is never forward declared; the files given an `#include` aren't checked themselves; a header is checked in
   only as many of its units as Settings says.  A macro body's references are kept once per place, so one that was

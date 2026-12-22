@@ -80,16 +80,92 @@ int CPump::Total(int i)
 }
 ```
 
-Refused: a virtual function; a recursive one; one that returns part of the way through; a constructor, destructor
+### A function that returns before its end
+
+What its returns become depends on the call:
+
+| The call | Its returns |
+|---|---|
+| `return Find(i);` | Stay as they are. |
+| `Report();`, the last thing a function that returns nothing does | Each is `return;`. |
+| `Report();`, the last thing in a loop, if no return is in a loop of its own | Each is `continue;`. |
+| `return !IsFull();` | Each returns the opposite. |
+| `if (!IsFull()) { return false; }` (or a `break` or `continue`, with no `else`) | Each that would run the branch is the branch, where the function returns only `true` and `false` before its end. |
+| Any other | Each sets what the call's value goes in, and the body has one way out. |
+
+For the last, what follows an `if` that returned goes in its other branch.  A return in a loop or a `switch` is a
+`break`, and what follows is run only if nothing was returned.  That is asked of the value itself where it can say
+(a `bool` that is only `true` when found, a pointer that is `NULL` when not), or of a new variable, `bFinished`.
+
+```{.cpp .no-check}
+// Before: Ctrl+Alt+N on Find
+int CList::Find(int iValue)
+{
+	int	i;
+
+	for (i = 0; i < miCount; i++)
+	{
+		if (maiValues[i] == iValue)
+		{
+			return i;
+		}
+	}
+	return NOT_FOUND;
+}
+
+int Place(CList* pcList, int iValue)
+{
+	int	iAt;
+
+	iAt = pcList->Find(iValue);
+	return iAt * 2;
+}
+
+// After
+int Place(CList* pcList, int iValue)
+{
+	int	iAt;
+	int	i;
+
+	iAt = NOT_FOUND;
+	for (i = 0; i < pcList->miCount; i++)
+	{
+		if (pcList->maiValues[i] == iValue)
+		{
+			iAt = i;
+			break;
+		}
+	}
+	return iAt * 2;
+}
+```
+
+A return that a macro makes (`ReturnOnFalse`), or a body with an `#if` in it, can only be written with its returns
+as they are.  Such a function is inlined at `return Find(i);`; its other calls stay calls.
+
+A body that declares a variable after its first statements is written in braces, so that the variable ends where it
+did.
+
+### What isn't inlined
+
+Refused: a virtual function; a recursive one; one with a `goto` or a label; a constructor, destructor
 or operator; and a function template.  In a program built with exceptions also: a function whose body is a
 function-try-block (its handlers can't be written where it is called), and one with an exception specification
 (`noexcept`, `throw()`, `throw(A, B)`) whose body may throw, by a call, a `new` or a `throw`, since inlined the
 exception would no longer stop at it.
 
-Problems Detected first: a call that is part of an expression it can't be taken out of (it stays a call, and the
-function isn't taken out); an argument that does something and would be written more than once, or not at all; a
-member that isn't public named where the call is outside the class; one of its variables' names that the function
-it goes into already uses; and, where it is to be taken out, a place it is named without being called.
+Problems Detected first:
+
+- a call that is part of an expression it can't be taken out of, or whose returns can't be written there (it stays a
+  call, and the function isn't taken out);
+- an argument that does something and would be written more than once, or not at all, or only after a return that may
+  stop it being run;
+- a member that isn't public named where the call is outside the class;
+- one of its variables' names that the function it goes into already uses, or that would hide a variable the call
+  names;
+- where it is to be taken out, a place it is named without being called.
+
+The `#include`s the body needs aren't added to a file it is inlined into.
 
 ## Inline a macro
 

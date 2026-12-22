@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — steps 0 to 5 built: CIDESingleExit, and Inline Function choosing how a call's returns leave
-Next: step 6, the trial on real code.
+Status: in progress 2026-12-22 — steps 0 to 5 built; step 7's pages written; step 6's trial begun
+Next: the rest of step 6 (about 200 functions of each kind; what has been inlined is under the step), then the references on step 7's pages checked by a site build.
 
 Inline Function and early returns (plan, 2026-12-22)
 ====================================================
@@ -114,6 +114,11 @@ Steps
    In a private copy: 200 functions of each kind (ifs, loops, switches) inlined at every call by the script, each
    built, and undone.  Then for what the tests cover, the library's tests run with 30 of them inlined.  What fails is
    fixed or refused with why.
+   Begun 2026-12-22, in CppCompilerLib and StandardLib, functions called only in their own file: 39 inlined at 66
+   calls.  After the first 27 both libraries built and their tests passed (12,340 and 84,352).  Also 840 generated functions, whose
+   programs printed the same before and after.  Found and fixed: a cast given as an argument, members of a base class,
+   declarations after a body's first statements.  Found and left, on the design page's Not done: the #includes and the
+   file's own names a body needs in another file.
 
 7. The pages.
    inline.md: what happens to returns, with an example, and Refused without them.  design/refactoring.md: how a body
