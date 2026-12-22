@@ -1,0 +1,130 @@
+Status: not started 2026-12-22 — planned: Inline Function for a function that returns before its end, in steps 0 to 7
+Next: step 0, when I say so.
+
+Inline Function and early returns (plan, 2026-12-22)
+====================================================
+
+CIDEInlineFunction refuses a function that returns part of the way through its body (ReadBody, on CIDEExitFinder's
+muiReturns).  IntelliJ IDEA has inlined them since 2019.2.  Nothing here is a go-ahead: a step is built when I say so.
+Paths are in HCP65-IDE/HCP65IDE/HCP65IDE unless they say otherwise.
+
+
+How often it matters
+--------------------
+
+Counted from the text of CommonLibraries, HCP65-IDE, HCP65 and LogiCim without their tests, 2026-12-22, so roughly:
+
+  41,758 functions; 12,197 return early:
+     9,136  only inside ifs
+     2,746  with a return in a loop
+       315  with a return in a switch, none in a loop
+  About 2,900 of the 12,197 are called from one place (by name).  In about 290 of those the call is "return F(...);".
+  At most 587 functions use a macro whose body has a return (ReturnOnFalse, ReturnOnError).
+  90 functions have both an #if and a return.
+  81 function templates of no class, 8 of them called once: PrintObjects and seven of StandardLib's allocators.
+
+
+What I decided
+--------------
+
+  - Early returns are inlined as IntelliJ inlines them, all of it, in steps.  This replaces the answer to question 39
+    of RefactoringQuestions.txt (2026-11-15), that such a function stays refused.
+  - A function template of no class stays refused.
+
+
+What IntelliJ does
+------------------
+
+Read from intellij-community's master, 2026-12-22 (InlineTransformer, InlineUtil.getTailCallType, BooleanReturnModel,
+and ConvertToSingleReturnAction with its FinishMarker, ExitContext and ReturnReplacementContext).  For a function with
+returns that interrupt it, the first of these that fits the call:
+
+  1. The call is the last thing its function does, so the body's returns can end that function too:
+       return F(x);          the body as it is, its returns kept.
+       F(x); at the very end each "return v;" is "return;" (in ifs too, not in a loop).
+       F(x); ending a loop   each return is "continue;", unless a return is itself in a loop.
+       return !F(x);         the body as it is, each value negated.
+       throw F(x);           each return is a throw.
+  2. The call is the condition of an if whose branch leaves ("if (!F(x)) { return false; }"), F returns true or false,
+     and its early returns all give the same one: each return is that branch, or goes.
+  3. Otherwise F is given one exit.  Each return sets a result variable, and:
+       in an if      what follows the if goes in its other branch, so no flag is needed.
+       in a loop or  the return becomes "break;".  Each loop it is still in has "if (<finished>) break;" after the
+       switch        inner one, and what follows the outermost goes in "if (<not finished>)".
+     <finished> is the result itself where that can say it (a bool all of whose early returns are the same; an int or
+     a pointer whose early returns can't be the starting value), else a variable, "finished".
+
+
+What is different here
+----------------------
+
+  a. The variables go with the other declarations at the top of the function the call is in, as Inline Function's do
+     now (AddDeclaration), and get their starting value just before the statements, as a call may be in a loop.
+     The flag is bFinished, numbered if taken.
+  b. "x = F(p);" assigns each return's value straight to x where x is a plain variable, with no result variable: after
+     a return nothing else of the body reads x.  Where x is more than a name (an element, a member through a call) the
+     result variable is used, so what x says is worked out once and after the body, as it is now.
+  c. A result variable needs a type one can be declared of (szReturnType).  A function that returns a reference is
+     inlined only by case 1.
+  d. A return a macro makes (ReturnOnFalse) can't be rewritten.  Case 1's "return F(x);" copies the text, so it works;
+     everywhere else the call stays a call and Problems Detected names the macro.  Inlining the macro first is the
+     way round.
+  e. A return in a part of the body #if leaves out isn't in the syntax, so it would be left as a return.  A body with
+     an #if and a return is inlined only by "return F(x);".
+  f. What an else takes in is moved as text, its comments with it, a tab further in; the braces are the house's, on
+     their own lines.
+  g. A pointer is taken to be able to be NULL unless the early returns are all this, an address or new; an int uses
+     itself only where every early return is a number and none is the starting value.  Anything else has bFinished.
+
+
+Steps
+-----
+
+0. The body written from its syntax.
+   Today the statements are one piece of text copied by AppendBody.  A class of its own (IDESingleExit.h/.cpp) walks
+   the body's statements and writes them, handing the text between to AppendBody and each return to whichever case
+   the call has.  Looked for first: Extract Method and Change Signature's return rewriting (B1), to share how a
+   return is found and written.  Nothing changes yet: the 6 inline-function checks give what they give now.
+
+1. "return F(x);" and "F(x);" at the end.
+   Case 1's first two rows.  ReadBody stops refusing; ReadCallContext adds the call that is last in its function.  A
+   call no case takes yet stays a call, said in Problems Detected as one in an expression is.
+   Checks: guards kept at a return; a void function last in its function and last in an if; ReturnOnFalse; an #if.
+
+2. Returns in ifs: one exit, no flag.
+   Case 3 without loops, for a call that is a statement, assigned, or taken out of an expression.  Three quarters of
+   the functions.
+   Checks: one guard; three guards in a row (else in else); if and else both returning; a return at the end of an
+   inner block with statements after it (this needs the flag); a comment between two guards; x read by the body and
+   assigned; an element assigned.
+
+3. Returns in loops and switches.
+   break, the test after each loop, and the flag or the result as the flag.
+   Checks: a search that returns an index (-1 to start, no flag); a bool search; two loops deep; a switch in a loop; a
+   return in a loop in a call that is itself in a loop (the starting value is given again).
+
+4. if (!F(x)) { return false; }.
+   Case 2, and "return !F(x);".  It is what the house style calls most bool functions with, so it is where the result
+   reads best.
+   Checks: the branch copied to each return; a branch that isn't copied as it does something and there are several.
+
+5. "F(x);" ending a loop: continue.
+
+6. On real code.
+   In a private copy: 200 functions of each kind (ifs, loops, switches) inlined at every call by the script, each
+   built, and undone.  Then for what the tests cover, the library's tests run with 30 of them inlined.  What fails is
+   fixed or refused with why.
+
+7. The pages.
+   inline.md: what happens to returns, with an example, and Refused without them.  design/refactoring.md: how a body
+   is given one exit, and the gap's line in Not done left with the function template only.  The entry in CLAUDE.md
+   and this plan's status.
+
+
+Not in it
+---------
+
+  - "Convert to single return" as a command of its own (IntelliJ has it as an intention).  Step 0's class would do the
+    work.
+  - Extract Method of a selection that returns part of the way through, which refuses for the same reason.
+  - A goto or a label, still refused.

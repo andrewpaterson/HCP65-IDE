@@ -668,6 +668,7 @@
   <ItemGroup>
     <None Include="AnalysisPlan.txt" />
     <None Include="ClassExplorerPlan.txt" />
+    <None Include="InlineReturnsPlan.txt" />
     <None Include="InspectionResultsPlan.txt" />
     <None Include="CodeTemplates.txt" />
     <None Include="CleanupPlan.txt" />
