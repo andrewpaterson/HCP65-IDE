@@ -58,6 +58,8 @@ void CIDESettings::Init(CIDEContent* pcContent)
 	mpcContent = pcContent;
 	mszKeymapFile.Init();
 	mszSettingsFile.Init();
+	mbInspections = false;
+	mszCheck.Init();
 	mbKeyRepeat = true;
 	muiKeyRepeatDelay = IDE_KEY_REPEAT_DELAY;
 	muiKeyRepeatRate = IDE_KEY_REPEAT_RATE;
@@ -76,6 +78,8 @@ void CIDESettings::Class(void)
 	CIDEFeature::Class();
 	U_String(mszKeymapFile);
 	U_String(mszSettingsFile);
+	U_Bool(mbInspections);
+	U_String(mszCheck);
 	U_Bool(mbKeyRepeat);
 	U_UInt32(muiKeyRepeatDelay);
 	U_UInt32(muiKeyRepeatRate);
@@ -90,6 +94,7 @@ void CIDESettings::Class(void)
 	M_Pointer(mpClaudePage);
 	M_Pointer(mpEditorPage);
 	M_Pointer(mpTodoPage);
+	M_Pointer(mpInspectionsPage);
 }
 
 
@@ -99,6 +104,7 @@ void CIDESettings::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDESettings::Free(void)
 {
+	mszCheck.Kill();
 	mszSettingsFile.Kill();
 	mszKeymapFile.Kill();
 }
@@ -504,6 +510,7 @@ void CIDESettings::ShowDialog(void)
 {
 	Ptr<CWindow>	pWindow;
 	CChars			szProblem;
+	size			uiPage;
 	bool			bOK;
 
 	pWindow = mpcContent->GetWindow();
@@ -524,6 +531,8 @@ void CIDESettings::ShowDialog(void)
 	mpDialog->AddPage(mpEditorPage);
 	OTMallocHeld<CIDETodoPage>(mpTodoPage, mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpTodoPage);
+	OTMallocHeld<CIDEInspectionsPage>(mpInspectionsPage, mpcContent, mpDialog->GetDialog());
+	mpDialog->AddPage(mpInspectionsPage);
 	if (mpcContent->GetScript()->GetVariables()->szKeymapEdits != NULL)
 	{
 		mpKeymapPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szKeymapEdits);
@@ -556,8 +565,20 @@ void CIDESettings::ShowDialog(void)
 	{
 		mpTodoPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szTodoEdits);
 	}
-	bOK = mpDialog->Show(FindPage(mpcContent->GetScript()->GetVariables()->szSettingsPage));
+	uiPage = FindPage(mpcContent->GetScript()->GetVariables()->szSettingsPage);
+	if (mbInspections)
+	{
+		uiPage = FindPage(mpInspectionsPage->GetTitle());
+		mpInspectionsPage->SelectCheck(mszCheck.Text());
+		mbInspections = false;
+	}
+	if (mpcContent->GetScript()->GetVariables()->szInspectionsEdits != NULL)
+	{
+		mpInspectionsPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szInspectionsEdits);
+	}
+	bOK = mpDialog->Show(uiPage);
 	szProblem.Init(mpTemplatesPage->GetKeepProblem());
+	szProblem.Append((szProblem.Empty() || (mpInspectionsPage->GetKeepProblem()[0] == '\0')) ? "" : "  ")->Append(mpInspectionsPage->GetKeepProblem());
 	mpKeymapPage = NULL;
 	mpTemplatesPage = NULL;
 	mpDuplicatesPage = NULL;
@@ -566,6 +587,7 @@ void CIDESettings::ShowDialog(void)
 	mpClaudePage = NULL;
 	mpEditorPage = NULL;
 	mpTodoPage = NULL;
+	mpInspectionsPage = NULL;
 	mpDialog = NULL;
 
 	if (bOK)
@@ -594,13 +616,27 @@ void CIDESettings::ShowDialog(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The dialog on its Inspections page, with a check selected if szCheck
+// names one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESettings::ShowInspections(const char* szCheck)
+{
+	mbInspections = true;
+	mszCheck.Set(szCheck ? szCheck : "");
+	ShowDialog();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The place among Settings' pages of the one titled szTitle (a picture
 // of a page opens Settings on it), the first's if NULL or none is.
 //
 //////////////////////////////////////////////////////////////////////////
 size CIDESettings::FindPage(const char* szTitle)
 {
-	CSettingsPage*	apcPages[8];
+	CSettingsPage*	apcPages[9];
 	size			i;
 
 	if (szTitle == NULL)
@@ -615,7 +651,8 @@ size CIDESettings::FindPage(const char* szTitle)
 	apcPages[5] = &mpClaudePage;
 	apcPages[6] = &mpEditorPage;
 	apcPages[7] = &mpTodoPage;
-	for (i = 0; i < 8; i++)
+	apcPages[8] = &mpInspectionsPage;
+	for (i = 0; i < 9; i++)
 	{
 		if (StringCompare(apcPages[i]->GetTitle(), szTitle) == 0)
 		{

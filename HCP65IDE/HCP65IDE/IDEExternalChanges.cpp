@@ -133,8 +133,9 @@ void CIDEExternalChanges::HeldFilesChanged(bool bRead)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The IDE wrote szFileName (Save): a file it has a stamp for has the
-// stamp it has now, so the watcher telling of the write isn't a change.
+// The IDE wrote szFileName (Save, or the .inspections file): one it holds
+// has the stamp it has now, a project's item that had none given one, so
+// the watcher telling of the write isn't a change.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEExternalChanges::FileWritten(const char* szFileName)
@@ -149,6 +150,10 @@ void CIDEExternalChanges::FileWritten(const char* szFileName)
 	if (psStamp)
 	{
 		ReadFileStamp(szPath.Text(), psStamp);
+	}
+	else if (mcHeld.HasKey(szPath.Text()))
+	{
+		ReadFileStamp(szPath.Text(), mcStamps.Put(szPath.Text()));
 	}
 	szPath.Kill();
 }

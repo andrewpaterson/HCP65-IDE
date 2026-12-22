@@ -28,6 +28,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/SettingsDialog.h"
 #include "WindowLib/KeymapPage.h"
 #include "IDEFileTemplatesPage.h"
+#include "IDEInspectionsPage.h"
 #include "IDEDuplicatesPage.h"
 #include "IDERefactoringPage.h"
 #include "IDESolutionPage.h"
@@ -72,6 +73,9 @@ protected:
 	Ptr<CIDEClaudePage>			mpClaudePage;
 	Ptr<CIDEEditorPage>			mpEditorPage;
 	Ptr<CIDETodoPage>			mpTodoPage;
+	Ptr<CIDEInspectionsPage>	mpInspectionsPage;
+	bool						mbInspections;  //The dialog is to be shown on its Inspections page,
+	CChars						mszCheck;  //with this check selected, if it names one.
 	bool						mbKeyRepeat;  //Held keys repeat (CComponentInput::SetRepeat), Settings' Editor page's.
 	uint32						muiKeyRepeatDelay;
 	uint32						muiKeyRepeatRate;
@@ -84,6 +88,7 @@ public:
 	void		Free(void) override;
 
 	void		AddCommands(Ptr<CCommandSet> pCommands);
+	void		ShowInspections(const char* szCheck);
 	void		ReadKeymap(const char* szFile);
 	const char*	GetKeymapFile(void) const;
 	void		ReadSettings(const char* szFile);

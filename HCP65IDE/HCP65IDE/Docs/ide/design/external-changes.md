@@ -38,7 +38,8 @@ folder is not the project's until the project says so.
 The IDE writes files itself: Save, the workspace file, the projects when a file is added or renamed.  Those aren't
 changes from outside.  The files the IDE has read into its model (the workspace's, the solutions', the projects'
 and the open files) keep the stamp each had when the IDE read or wrote it; a path told changed whose stamp is still
-that one is passed over.  Save stamps its file again ([`CIDEExternalChanges::FileWritten`]), and
+that one is passed over.  Save, and Analyse's `.inspections` file when the IDE writes it, stamp their file again
+([`CIDEExternalChanges::FileWritten`]), and
 [`CIDESolutions::WorkspaceChanged`], which every write to a project ends in, stamps them all.  Any other file held
 is stamped when it is first noticed, so the watcher telling of one write twice (Windows often does: the file
 emptied, then written) is one change.

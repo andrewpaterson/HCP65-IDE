@@ -196,9 +196,9 @@ edits: change a file and they stay on the same code.
 The selected finding is shown at the right: a button for its fix, named for what it does ("Safe Delete Dead()"), its
 whole message, and its code.  The toolbar's **Preview** hides all three.
 
-On a check's row the right side is the check's report: what it finds and what to do about it, as in
-[the table above](#the-checks), with **Fix All of This Check** as a button if its findings have fixes.  Click a class
-or a function it names to go to its code, and a link to open its page.
+On a check's row the right side is the check's report: what it finds and what to do about it, as in [the table
+above](#the-checks), with **Disable Inspection** as a button, and **Fix All of This Check** if its findings have
+fixes.  Click a class or a function it names to go to its code, and a link to open its page.
 
 A finding with a fix can be [fixed from the tab](#applying-a-findings-fix).  It is then **resolved**: it leaves the
 counts, and **Filter Resolved Items** on the toolbar, on to start, takes its row out, with its file's and its check's
@@ -301,6 +301,11 @@ editor has it.
 
 A run over a change's lines (`-changed`) says when the change itself turns a check off: `This change turns off:
 UnusedLocal (.inspections).`
+
+The IDE writes the root's file for you.  **Disable Inspection**, on a finding's or a check's menu and in the check's
+report, turns the check off, makes the file if there is none, and resolves the check's findings that it now turns off.
+**Edit Settings**, on the menu and the toolbar, opens [Settings' Inspections page](settings.md#inspections) on the
+check.
 
 ## Marking threads
 

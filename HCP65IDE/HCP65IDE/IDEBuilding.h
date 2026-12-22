@@ -131,6 +131,7 @@ public:
 	Ptr<CIDEFindingFixes>	GetFixes(void) const;
 	size				NumBuilds(void) const;
 	bool				SolutionBuilt(size uiSolution, CBuildConfiguration* pcConfiguration, CArrayChars* paszLines) override;
+	void				FindAnalysisRoot(CChars* pszDest);
 
 protected:
 	void				ShowEditDialog(void);
@@ -149,7 +150,6 @@ protected:
 	void				ShowAnalysisProgress(void);
 	void				FinishAnalysis(void);
 	void				AnalysisWaitTick(void);
-	void				FindAnalysisRoot(CChars* pszDest);
 	void				GetFirstSolution(CChars* pszDest);
 	void				ClearBuildTab(void);
 };

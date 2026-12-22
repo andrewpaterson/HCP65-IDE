@@ -208,6 +208,12 @@ root above several repositories finds each one's own.  Each folder's file is rea
 - A line that a change adds or changes and that turns a check off is named in the summary of a run over the change's
   lines ([`CAnalysis::SetChanged`]): a change can't hide its own findings without the run saying so.
 
+The IDE changes the root's file only ([`CIDEProfileFile`]).  It edits the text line by line
+([`CInspectionProfile::SetLine`]), so the file's comments and its other lines stay, and a check turned on again loses
+its line.  A file open in an editor is changed there, as one undo step, and saved.  Disable Inspection resolves the
+findings the files now turn off, so not those in a folder whose own file turns the check on.  The settings page
+([`CIDEInspectionsPage`]) changes nothing in the tab.
+
 ## UnusedStaticFunction
 
 The first check, chosen because the index answers it exactly.  A free function with internal linkage (`static`, or
@@ -2482,8 +2488,8 @@ run's counts read from the file, a copied body and an edit that makes it differ,
 saved.  `analyse-fix`, `analyse-fix-all`, `analyse-fix-all-members` and `analyse-fix-menu` apply findings' fixes, one
 at a time, all of one check, and from the tab's menu; the tab's own checks are `inspections-tree`, `inspections-none`,
 `inspections-step`, `inspections-resolved`, `inspections-exclude`, `inspections-group`, `inspections-finding`,
-`inspections-suppress` with its two others, `inspections-report` with its two, and
-`inspections-profile`.  `analyse-unlisted-header` reads the includes of a header no project lists; `analyse-running`,
-`analyse-cancel`, `analyse-edit-waits`, `analyse-edit-cancel`, `analyse-extend-selection` and
-`analyse-reindex-cancels` check the run on its thread: the IDE going on beside it, Cancel, an edit waiting for it or
-cancelling it, and indexing everything again cancelling it.
+`inspections-suppress` with its two others, `inspections-report` with its two, `inspections-profile`,
+`inspections-disable` and `inspections-settings`.  `analyse-unlisted-header` reads the includes of a header no project
+lists; `analyse-running`, `analyse-cancel`, `analyse-edit-waits`, `analyse-edit-cancel`, `analyse-extend-selection`
+and `analyse-reindex-cancels` check the run on its thread: the IDE going on beside it, Cancel, an edit waiting for it
+or cancelling it, and indexing everything again cancelling it.

@@ -46,7 +46,7 @@ struct SIDEInspectionFinding
 	CChars			szMessage;
 	CChars			szFix;		//What its fix does (CIDEFindingFixes::AppendFixName), empty if it had none.
 	int32			iLastRun;	//How many its check found in the run before, -1 if that isn't known.
-	bool			bResolved;	//CIDEFindingFixes was given its fix and has it no longer: it was made.  Or it was suppressed.
+	bool			bResolved;	//CIDEFindingFixes was given its fix and has it no longer: it was made.  Or it was suppressed, or its check turned off.
 
 	void	Init(SInspectionFinding* psFinding, int32 iLastRunCount);
 	void	Kill(void);
@@ -89,7 +89,8 @@ enum EIDEInspectionLevel
 //A row that groups others says how many findings under it are open, by tier; a finding is open until its fix is made
 //or it is excluded.
 //The fixes are CIDEFindingFixes': a finding given to it with a fix is resolved once it hasn't that fix any more,
-//however the fix went (Poll sees that its fixes changed), and one suppressed (CIDESuppression) is resolved at once.
+//however the fix went (Poll sees that its fixes changed), and one suppressed (CIDESuppression) or whose check is
+//turned off (CIDEProfileFile) is resolved at once.
 //
 //The tree can't have a row taken out or changed, so it is made again whenever what it shows changes (ShowFindings),
 //its rows known by their keys (a check's name, a file's under its check): those that were open are open again, and the
@@ -139,6 +140,9 @@ public:
 	bool					CanFixAll(void);
 	void					Suppress(void);
 	bool					CanSuppress(void);
+	void					Disable(void);
+	bool					CanDisable(void);
+	void					EditSettings(void);
 	void					ToggleFilterResolved(void);
 	bool					IsFilterResolved(void);
 	void					ToggleBySeverity(void);

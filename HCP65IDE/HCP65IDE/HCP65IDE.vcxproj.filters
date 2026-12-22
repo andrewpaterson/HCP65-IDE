@@ -453,7 +453,16 @@
     <ClCompile Include="IDEInspectionDetail.cpp">
       <Filter>Source\Build</Filter>
     </ClCompile>
+    <ClCompile Include="IDEInspectionReport.cpp">
+      <Filter>Source\Build</Filter>
+    </ClCompile>
     <ClCompile Include="IDEInspectionResults.cpp">
+      <Filter>Source\Build</Filter>
+    </ClCompile>
+    <ClCompile Include="IDEInspectionsPage.cpp">
+      <Filter>Source\Build</Filter>
+    </ClCompile>
+    <ClCompile Include="IDEProfileFile.cpp">
       <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="IDESuppression.cpp">
@@ -881,7 +890,16 @@
     <ClInclude Include="IDEInspectionDetail.h">
       <Filter>Source\Build</Filter>
     </ClInclude>
+    <ClInclude Include="IDEInspectionReport.h">
+      <Filter>Source\Build</Filter>
+    </ClInclude>
     <ClInclude Include="IDEInspectionResults.h">
+      <Filter>Source\Build</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEInspectionsPage.h">
+      <Filter>Source\Build</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEProfileFile.h">
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="IDESuppression.h">

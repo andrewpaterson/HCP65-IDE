@@ -1,8 +1,8 @@
 # Settings and Keys
 
-File, Settings... (Ctrl+Alt+S) has eight pages: **Keymap**, [File and Code
+File, Settings... (Ctrl+Alt+S) has nine pages: **Keymap**, [File and Code
 Templates](templates.md#the-templates), **Find Duplicates**, **Refactoring**, **Solution**,
-[Claude](claude-tab.md), **Editor** and **TODO**.  What OK changes applies straight away.
+[Claude](claude-tab.md), **Editor**, **TODO** and **Inspections**.  What OK changes applies straight away.
 
 ## The keymap
 
@@ -79,6 +79,17 @@ The patterns the [TODO tool window](navigation.md#todo) and the editor look for 
 line, each a [regular expression](navigation.md#regular-expressions) whatever its case: `\bTODO\b` and
 `\bFIXME\b` to begin with.  The page says which line isn't a regular expression; OK keeps the others
 (and all of them gone keeps the patterns there were).  The editors are coloured with them at once.
+
+## Inspections
+
+Every check of [Analyse Solution](analysis.md), by name, with a tick for one that is on and its tier; what the
+selected check finds, and what to do about it, is shown under the list.  OK writes the ticks you changed to the
+[`.inspections` file](analysis.md#turning-a-check-off) at the root of the first solution's git repository (its own
+folder if it is in none), and keeps that file's comments.  The findings already listed stay as they are until the next
+run.
+
+The page shows the root's file only: a folder that has one of its own can differ.  With no solution open the ticks
+can't be changed.
 
 ## Where settings are kept
 

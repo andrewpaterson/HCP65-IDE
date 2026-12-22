@@ -22,8 +22,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "StandardLib/ClassDefines.h"
+#include "InspectionLib/InspectionProfile.h"
 #include "IDEContent.h"
 #include "IDEInspectionResults.h"
+#include "IDEProfileFile.h"
 #include "IDEInspectionDetail.h"
 #include "IDESuppression.h"
 
@@ -169,7 +171,13 @@ void CIDEInspectionResults::CreatePane(void)
 	pCommand = pCommands->AddPosted("Inspections.Suppress", "Suppress", "", Ptr<CImageCel>(), this, &CIDEInspectionResults::Suppress);  //Posted: it may open the file.
 	pCommand->SetEnabledCheck(this, &CIDEInspectionResults::CanSuppress);
 	mpPane->AddMenuCommand(pCommand);
-	OTMallocHeld<CIDEInspectionDetail>(mpDetail, mpcContent, pCommands->Find("Inspections.ApplyFix"), pCommand, pCommands->Find("Inspections.FixAll"));
+	pCommand = pCommands->AddPosted("Inspections.Disable", "Disable Inspection", "", Ptr<CImageCel>(), this, &CIDEInspectionResults::Disable);  //Posted: it writes a file.
+	pCommand->SetEnabledCheck(this, &CIDEInspectionResults::CanDisable);
+	mpPane->AddMenuCommand(pCommand);
+	pCommand = pCommands->AddPosted("Inspections.EditSettings", "Edit Settings", "", mpcContent->GetToolIcon(ITI_Settings), this, &CIDEInspectionResults::EditSettings);
+	mpPane->AddToolbarCommand(pCommand, ITI_Settings);
+	mpPane->AddMenuCommand(pCommand);
+	OTMallocHeld<CIDEInspectionDetail>(mpDetail, mpcContent, pCommands->Find("Inspections.ApplyFix"), pCommands->Find("Inspections.Suppress"), pCommands->Find("Inspections.FixAll"), pCommands->Find("Inspections.Disable"));
 	mpPane->SetPreviewHolder(mpDetail->GetHolder());
 	mpDetail->AddPreview(mpPane->GetPreview());
 	pCommand = pCommands->Add("Inspections.GroupBySeverity", "Group by Severity", "", mpcContent->GetToolIcon(ITI_GroupBySeverity), this, &CIDEInspectionResults::ToggleBySeverity);
@@ -459,7 +467,7 @@ void CIDEInspectionResults::ShowResultDetail(CIDEResultsPane* pcPane)
 	}
 	else if (szCheck && mcChecks.GetInspection(szCheck))
 	{
-		mpDetail->ShowCheck(mcChecks.GetInspection(szCheck), HasFixes(szCheck), CanFixAll());
+		mpDetail->ShowCheck(mcChecks.GetInspection(szCheck), HasFixes(szCheck), CanFixAll(), CanDisable());
 	}
 	else
 	{
@@ -758,6 +766,95 @@ bool CIDEInspectionResults::CanSuppress(void)
 	cFile.Kill();
 	return bResult;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Disable Inspection: the selected check, or the selected finding's, turned
+// off in the root's .inspections file (CIDEProfileFile), and its findings
+// resolved, but for those in a folder whose own file turns it on.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::Disable(void)
+{
+	CIDEProfileFile			cFile;
+	CInspectionProfile		cProfile;
+	SIDEInspectionFinding*	psFinding;
+	CChars					szCheck;
+	CChars					szStatus;
+	size					i;
+
+	if (!CanDisable())
+	{
+		return;
+	}
+	szCheck.Init(GetSelectedCheck());
+	szStatus.Init(szCheck);
+	cFile.Init(mpcContent);
+	cFile.Set(szCheck.Text(), false);
+	if (!cFile.IsChanged())
+	{
+		szStatus.Append(" is turned off already in ")->Append(cFile.GetRoot())->Append(INSPECTION_PROFILE_FILE)->Append('.');
+	}
+	else if (cFile.Write())
+	{
+		szStatus.Append(" is turned off in ")->Append(cFile.GetRoot())->Append(INSPECTION_PROFILE_FILE)->Append('.');
+	}
+	else
+	{
+		szStatus.Append(" couldn't be turned off: ")->Append(cFile.GetRoot())->Append(INSPECTION_PROFILE_FILE)->Append(" couldn't be written.");
+	}
+	mpcContent->ShowStatus(szStatus.Text());
+
+	cProfile.Init(cFile.GetRoot(), NULL);
+	for (i = 0; i < masFindings.NumElements(); i++)
+	{
+		psFinding = masFindings.Get(i);
+		if (psFinding->szCheck.Equals(szCheck))
+		{
+			cProfile.AddFolders(psFinding->szFile.Text());
+			psFinding->bResolved |= !cProfile.IsOn(szCheck.Text(), psFinding->szFile.Text());
+		}
+	}
+	cProfile.Kill();
+	cFile.Kill();
+	szStatus.Kill();
+	szCheck.Kill();
+	ShowFindings();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A check with a finding that is not resolved.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInspectionResults::CanDisable(void)
+{
+	const char*	szCheck;
+	size		i;
+
+	szCheck = GetSelectedCheck();
+	if (szCheck && !mpcContent->GetBuilding()->IsAnalysing())
+	{
+		for (i = 0; i < masFindings.NumElements(); i++)
+		{
+			if (!masFindings.Get(i)->bResolved && masFindings.Get(i)->szCheck.Equals(szCheck))
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Settings on its Inspections page, with the selected check chosen.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::EditSettings(void) { mpcContent->GetSettings()->ShowInspections(GetSelectedCheck()); }
 
 
 //////////////////////////////////////////////////////////////////////////

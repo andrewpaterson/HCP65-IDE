@@ -19,23 +19,17 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 ** ------------------------------------------------------------------------ **/
-#include <stdlib.h>
 #include "BaseLib/StringHelper.h"
-#include "BaseLib/FileUtil.h"
 #include "StandardLib/ClassDefines.h"
-#include "IndexLib/MarkdownDocument.h"
-#include "IndexLib/MarkdownParser.h"
-#include "InspectionLib/Inspection.h"
 #include "IDEContent.h"
 #include "IDEInspectionDetail.h"
 
-
-#define IDE_INSPECTION_PAGE			"Docs/ide/analysis.md"	//The page the checks are listed on, whose links theirs are.
 
 //The strip's buttons, in their order.
 #define IDE_INSPECTION_FIX			0x01
 #define IDE_INSPECTION_SUPPRESS		0x02
 #define IDE_INSPECTION_FIX_ALL		0x04
+#define IDE_INSPECTION_DISABLE		0x08
 
 #define IDE_INSPECTION_CAPTION_LENGTH	60	//Of a fix's button: a fix of several symbols names them all in its tool tip.
 
@@ -43,10 +37,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 //
 // The commands are run by the strip's buttons: the tab's Apply Fix, its
-// Suppress and its Fix All of This Check.
+// Suppress, its Fix All of This Check and its Disable Inspection.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEInspectionDetail::Init(CIDEContent* pcContent, Ptr<CCommand> pFixCommand, Ptr<CCommand> pSuppressCommand, Ptr<CCommand> pFixAllCommand)
+void CIDEInspectionDetail::Init(CIDEContent* pcContent, Ptr<CCommand> pFixCommand, Ptr<CCommand> pSuppressCommand, Ptr<CCommand> pFixAllCommand, Ptr<CCommand> pDisableCommand)
 {
 	Ptr<CWindow>		pWindow;
 	Ptr<CWindowTheme>	pTheme;
@@ -57,10 +51,10 @@ void CIDEInspectionDetail::Init(CIDEContent* pcContent, Ptr<CCommand> pFixComman
 	mbMessage = false;
 	mbReport = false;
 	muiButtons = 0;
-	mpcReport = NULL;
 	mbFixEnabled = true;
 	mbSuppressEnabled = true;
 	mbFixAllEnabled = true;
+	mbDisableEnabled = true;
 	pWindow = pcContent->GetWindow();
 	pTheme = pcContent->GetTheme();
 
@@ -74,10 +68,10 @@ void CIDEInspectionDetail::Init(CIDEContent* pcContent, Ptr<CCommand> pFixComman
 	mpSuppress->SetCommand(pSuppressCommand);
 	OTMallocHeld<CButton>(mpFixAll, pWindow, pTheme, pFixAllCommand->GetCaption());
 	mpFixAll->SetCommand(pFixAllCommand);
+	OTMallocHeld<CButton>(mpDisable, pWindow, pTheme, pDisableCommand->GetCaption());
+	mpDisable->SetCommand(pDisableCommand);
 
-	OTMallocHeld<CRichView>(mpReport, pWindow, pTheme, pcContent->GetPreviewFamily(), pcContent->GetCodeFamily());
-	mpReport->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpReport->GetLinkEvent()->Add(this, &CIDEInspectionDetail::LinkPressed);
+	OTMallocHeld<CIDEInspectionReport>(mpReport, pcContent, pcContent->GetWindow(), true);
 
 	//Wrapped to the width the split gives it, so as tall as its lines.  Its text can be selected and copied.
 	OTMallocHeld<CTextArea>(mpMessage, pWindow, pTheme, pTheme->GetFont(), "");
@@ -108,9 +102,9 @@ void CIDEInspectionDetail::Class(void)
 	M_Pointer(mpFix);
 	M_Pointer(mpSuppress);
 	M_Pointer(mpFixAll);
+	M_Pointer(mpDisable);
 	M_Pointer(mpPreview);
 	M_Pointer(mpReport);
-	U_Pointer(mpcReport);
 	M_Pointer(mpMessage);
 	M_Pointer(mpMessageHolder);
 	U_Bool(mbStrip);
@@ -120,18 +114,12 @@ void CIDEInspectionDetail::Class(void)
 	U_Bool(mbFixEnabled);
 	U_Bool(mbSuppressEnabled);
 	U_Bool(mbFixAllEnabled);
+	U_Bool(mbDisableEnabled);
 }
 
 
-void CIDEInspectionDetail::Free(void)
-{
-	if (mpReport.IsNotNull())
-	{
-		mpReport->GetLinkEvent()->Remove(this);
-	}
-	SafeKill(mpcReport);
-}
-Ptr<CRichView> CIDEInspectionDetail::GetReport(void) const { return mbReport ? mpReport : Ptr<CRichView>(); }
+void CIDEInspectionDetail::Free(void) {}
+Ptr<CRichView> CIDEInspectionDetail::GetReport(void) { return mbReport ? mpReport->GetView() : Ptr<CRichView>(); }
 Ptr<CComponent> CIDEInspectionDetail::GetHolder(void) const { return mpHolder; }
 Ptr<CButton> CIDEInspectionDetail::GetFixButton(void) const { return mpFix; }
 Ptr<CButton> CIDEInspectionDetail::GetSuppressButton(void) const { return mpSuppress; }
@@ -188,16 +176,17 @@ void CIDEInspectionDetail::ShowFinding(const char* szFix, bool bFixEnabled, bool
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A check's report, over it Fix All of This Check if its findings have
-// fixes.
+// A check's report, over it Fix All of This Check, if its findings have
+// fixes, and Disable Inspection.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEInspectionDetail::ShowCheck(CInspection* pcInspection, bool bFixes, bool bFixAllEnabled)
+void CIDEInspectionDetail::ShowCheck(CInspection* pcInspection, bool bFixes, bool bFixAllEnabled, bool bDisableEnabled)
 {
 	SetEnabled(mpFixAll, &mbFixAllEnabled, bFixAllEnabled);
-	SetButtons(bFixes ? IDE_INSPECTION_FIX_ALL : 0);
+	SetEnabled(mpDisable, &mbDisableEnabled, bDisableEnabled);
+	SetButtons(bFixes ? (IDE_INSPECTION_FIX_ALL | IDE_INSPECTION_DISABLE) : IDE_INSPECTION_DISABLE);
 	SetShown(mpMessageHolder, &mbMessage, false, 1);
-	MakeReport(pcInspection);
+	mpReport->ShowCheck(pcInspection);
 	ShowReport(true);
 }
 
@@ -238,6 +227,10 @@ void CIDEInspectionDetail::SetButtons(uint8 uiButtons)
 		{
 			mpStrip->AddComponent(mpFixAll);
 		}
+		if (uiButtons & IDE_INSPECTION_DISABLE)
+		{
+			mpStrip->AddComponent(mpDisable);
+		}
 	}
 	SetShown(mpStrip, &mbStrip, uiButtons != 0, 0);
 }
@@ -255,120 +248,8 @@ void CIDEInspectionDetail::ShowReport(bool bShow)
 		return;
 	}
 	mbReport = bShow;
-	mpHolder->RemoveComponent(bShow ? mpPreview : (Ptr<CComponent>)mpReport);
-	mpHolder->AddComponent(bShow ? (Ptr<CComponent>)mpReport : mpPreview, 0, 2, 1, 1, 1, 1);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A check's report parsed as a page is, and its links found.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEInspectionDetail::MakeReport(CInspection* pcInspection)
-{
-	CMarkdownParser	cParser;
-	CFileUtil		cFileUtil;
-	CChars			szPage;
-	CChars			szText;
-
-	szPage.Init(IDE_INSPECTION_PAGE);
-	cFileUtil.FullPath(&szPage);
-	szText.Init("# ");
-	szText.Append(pcInspection->GetName())->Append((pcInspection->GetTier() == IT_Warning) ? "\n\n*Warning*\n\n" : "\n\n*For review*\n\n");
-	szText.Append(pcInspection->GetFinds())->Append("\n\n**What to do:** ")->Append(pcInspection->GetDo())->Append("\n");
-	SafeKill(mpcReport);
-	mpcReport = NewMalloc<CMarkdownDocument>();
-	mpcReport->Init();
-	cParser.Init(NULL, NULL);
-	cParser.Parse(szText.Text(), szPage.Text(), mpcReport);
-	cParser.Kill();
-	FindLinks(mpcReport->GetRoot());
-	mpReport->SetDocument(CIDEMarkdownPreview::MakeRichDocument(mpcContent, mpcReport));
-	szText.Kill();
-	szPage.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The runs of a block, and of those in it, whose link can't be followed
-// made plain text.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEInspectionDetail::FindLinks(CMarkdownBlock* pcBlock)
-{
-	SMarkdownRun*	psRun;
-	size			i;
-
-	for (i = 0; i < pcBlock->NumRuns(); i++)
-	{
-		psRun = pcBlock->GetRun(i);
-		if ((psRun->iLink >= 0) && !FindLink((size)psRun->iLink))
-		{
-			psRun->iLink = -1;
-		}
-	}
-	for (i = 0; i < pcBlock->NumChildren(); i++)
-	{
-		FindLinks(pcBlock->GetChild(i));
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a link of the report can be followed, and to where: a
-// reference by the index, and a place in the page the checks are listed on
-// as a link to that page.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEInspectionDetail::FindLink(size uiLink)
-{
-	SMarkdownLinkTarget*	psLink;
-	SIDELocation			sLocation;
-	CFileUtil				cFileUtil;
-
-	psLink = mpcReport->GetLink(uiLink);
-	switch (psLink->eKind)
-	{
-	case MLK_Reference:
-		if (!psLink->bFound && mpcContent->GetCodeModel()->FindDefinition(psLink->szTarget.Text(), &sLocation, true))
-		{
-			psLink->eReference = MR_Link;
-			psLink->bFound = true;
-			psLink->szFile.Set(sLocation.szFileName);
-			psLink->iTargetLine = sLocation.iLine + 1;
-			sLocation.Kill();
-		}
-		return psLink->bFound;
-	case MLK_Anchor:
-		psLink->eKind = MLK_Page;
-		psLink->szFile.Set(IDE_INSPECTION_PAGE);
-		cFileUtil.FullPath(&psLink->szFile);
-		psLink->bFound = cFileUtil.Exists(psLink->szFile.Text());
-		return psLink->bFound;
-	case MLK_Page:
-		return psLink->bFound;
-	default:
-		return true;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEInspectionDetail::LinkPressed(CRichView* pcView, const char* szTarget)
-{
-	size	uiLink;
-
-	uiLink = (size)atoi(szTarget);
-	if (mpcReport && (uiLink < mpcReport->NumLinks()))
-	{
-		mpcContent->GetMarkdownPreviews()->FollowLink(mpcReport->GetLink(uiLink));
-	}
+	mpHolder->RemoveComponent(bShow ? mpPreview : (Ptr<CComponent>)mpReport->GetView());
+	mpHolder->AddComponent(bShow ? (Ptr<CComponent>)mpReport->GetView() : mpPreview, 0, 2, 1, 1, 1, 1);
 }
 
 
@@ -431,6 +312,10 @@ void CIDEInspectionDetail::Print(CChars* pszDest)
 	{
 		pszDest->Append(" [")->Append(mpFixAll->GetCaption())->Append("]")->Append(mbFixAllEnabled ? "" : "(disabled)");
 	}
+	if (muiButtons & IDE_INSPECTION_DISABLE)
+	{
+		pszDest->Append(" [")->Append(mpDisable->GetCaption())->Append("]")->Append(mbDisableEnabled ? "" : "(disabled)");
+	}
 	pszDest->Append("\n");
 	if (mbMessage)
 	{
@@ -438,6 +323,6 @@ void CIDEInspectionDetail::Print(CChars* pszDest)
 	}
 	if (mbReport)
 	{
-		mpReport->GetDocument()->Print(pszDest);
+		mpReport->GetView()->GetDocument()->Print(pszDest);
 	}
 }
