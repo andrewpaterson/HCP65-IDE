@@ -666,9 +666,8 @@ void CIDEScript::ViewClassdiagrammove(const char* szArgument, Ptr<CIDEEditorTab>
 		mpcContent->GetWindow()->PointerMoved(x + dx * i / 4, y + dy * i / 4);
 		mpcContent->GetWindow()->Layout();
 	}
-	//A real release ends the drag as well as clicking.
+	//A real release of button 1 is only a click (CComponentInputDevice::InitMouse): what dragged ends its drag.
 	mpcContent->GetWindow()->InputCommand(CIC_ExecuteComponent, true);
-	mpcContent->GetWindow()->InputCommand(CIC_StopDragSelect, true);
 	mpcContent->GetWindow()->Layout();
 }
 

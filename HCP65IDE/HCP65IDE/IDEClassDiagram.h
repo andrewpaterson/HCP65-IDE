@@ -74,6 +74,7 @@ protected:
 	CArrayChars				maszCentres;	//The classes it has been centred on since it opened, by key, the first first.
 	size					muiCentre;		//The one shown.
 	bool					mbPressed;		//A press selected a box: its release on it makes it the centre.
+	bool					mbMoving;		//The title bar's drag is moving the popup: the release ends it.
 	SInt32Vec2				msShownSize;	//The pane's size: the biggest diagram shown since it opened, cut to the window.
 	SInt32Vec2				msOpenedAt;		//Where the popup opened, in the window.
 	SInt32Vec2				msDragPointer;	//Where the pointer was when the title bar's drag began, in the window,
@@ -127,6 +128,7 @@ protected:
 	void	PopupClosed(void);
 	void	TitleDragged(void);
 	void	FrameDragged(int x, int y);
+	void	FrameDropped(int x, int y);
 	void	ClosePressed(void);
 	void	FocusChanged(void);
 	void	StopListening(void);

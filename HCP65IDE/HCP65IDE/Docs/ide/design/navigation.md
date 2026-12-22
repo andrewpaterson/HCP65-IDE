@@ -274,6 +274,8 @@ pointer moved, so the next press would go to a component no longer in the popup.
 - Dragging the title bar moves it: the bar hands the rest of its drag to the popup's frame
   ([`CFocus::HandOverDrag`]), which moves the popup ([`CPopup::SetOpenPosition`]) by as far as the pointer has gone.
   The window keeps it inside itself.  The bar doesn't dock it, as it would a floating tool window.
+- A button's release is only a click, sent to what has the keys, and whatever dragged ends its own drag.  So the
+  diagram is given the keys when the drag begins, and its release ends it.
 - Its pane is as big as the biggest diagram it has shown since it opened, no bigger than the window leaves room for,
   so it doesn't jump about as it is navigated.  A smaller diagram is centred in it.
 - The title bar is the command of the side shown, and is lit while the keys are in the popup (the window's focus

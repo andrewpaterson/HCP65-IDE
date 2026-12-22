@@ -39,6 +39,7 @@ void CIDEClassDiagram::Init(CIDEContent* pcContent)
 	maszCentres.Init();
 	muiCentre = 0;
 	mbPressed = false;
+	mbMoving = false;
 	msShownSize.Init(0, 0);
 	msOpenedAt.Init(0, 0);
 	msDragPointer.Init(0, 0);
@@ -76,6 +77,7 @@ void CIDEClassDiagram::Class(void)
 	U_Unknown(CArrayChars, maszCentres);
 	U_Size(muiCentre);
 	U_Bool(mbPressed);
+	U_Bool(mbMoving);
 	U_Data(SInt32Vec2, msShownSize);
 	U_Data(SInt32Vec2, msOpenedAt);
 	U_Data(SInt32Vec2, msDragPointer);
@@ -335,6 +337,7 @@ void CIDEClassDiagram::CreateDiagram(Ptr<CWindow> pWindow)
 	mpFrame->AddComponent(mpTitleBar, 0, 0, 1, 1, 1, 0);
 	mpFrame->AddComponent(mpPane, 0, 1, 1, 1, 1, 1);
 	mpFrame->AddInputAction(CIC_ContDragSelect, this, &CIDEClassDiagram::FrameDragged);
+	mpFrame->AddInputAction(CIC_StopDragSelect, this, &CIDEClassDiagram::FrameDropped);
 }
 
 
@@ -443,6 +446,7 @@ void CIDEClassDiagram::Forget(void)
 	maszCentres.ReInit();
 	muiCentre = 0;
 	mbPressed = false;
+	mbMoving = false;
 	msShownSize.Init(0, 0);
 }
 
@@ -488,7 +492,9 @@ const char* CIDEClassDiagram::GetTitle(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The title bar was pulled: the rest of the drag is the frame's, which
-// moves the popup by as far as the pointer has gone since.
+// moves the popup by as far as the pointer has gone since.  The diagram
+// is given the keys, as the release that ends a drag goes to whatever
+// has them (ReleaseAction stops it).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEClassDiagram::TitleDragged(void)
@@ -502,7 +508,9 @@ void CIDEClassDiagram::TitleDragged(void)
 	pFocus = mpFrame->GetWindow()->GetFocus();
 	msDragPointer = pFocus->GetPointer();
 	msDragPosition = mpPopup->GetPosition();
+	pFocus->SetFocus(mpDiagram);
 	pFocus->HandOverDrag(mpFrame);
+	mbMoving = true;
 }
 
 
@@ -524,6 +532,14 @@ void CIDEClassDiagram::FrameDragged(int, int)
 	sPointer = mpFrame->GetWindow()->GetFocus()->GetPointer();
 	mpPopup->SetOpenPosition(SInt32Vec2(msDragPosition.x + sPointer.x - msDragPointer.x, msDragPosition.y + sPointer.y - msDragPointer.y));
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The title bar's drag is over, however it ended.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::FrameDropped(int, int) { mbMoving = false; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -785,13 +801,21 @@ void CIDEClassDiagram::PressAction(int x, int y)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A release on the box pressed makes its class the centre: a click.
+// A release on the box pressed makes its class the centre: a click.  A
+// release ending the title bar's drag stops it, as nothing else does: a
+// release is only a click to what has the keys.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEClassDiagram::ReleaseAction(int x, int y)
 {
 	int32	iBox;
 
+	if (mbMoving)
+	{
+		mbMoving = false;
+		mpDiagram->GetWindow()->GetFocus()->StopDrag(FD_Select);
+		return;
+	}
 	if (!mbPressed || mpDiagram.IsNull())
 	{
 		return;
