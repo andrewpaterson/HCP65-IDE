@@ -1,11 +1,10 @@
 # Analysing a Solution
 
-**Build > Analyse Solution** looks over the whole solution for code that needs fixing or cleaning up, and lists what
-it finds in the Build tab, as a build lists its warnings.  Double-click a line, or step through them with the keys
-that step through a build's messages, to go to each place.
+**Build > Analyse Solution** looks over the whole solution for code that needs fixing or cleaning up, and shows what it
+finds in the [Inspection Results tab](#the-inspection-results-tab) of the Problems tool window.  The Build tab shows
+how the run is getting on, and its summary once it has ended:
 
 ```text
-/home/me/Project/Source/Shapes.cpp:41:12: warning: [UnusedStaticFunction] Unused() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).
 Analysed 214 files: 1 warnings, 0 for review, 0 suppressed.
   UnusedStaticFunction (warning): 1, last run 3
 ```
@@ -49,11 +48,11 @@ Test (a `#!text Tests` folder, `#!text TestHCP65Lib`), as [`CAnalysis::IsTestFil
 ## While it runs
 
 The analysis runs on its own thread, and the IDE goes on working beside it: you can type, move about, find usages
-and go to declarations.  The Build tab's bar shows how many of the checks have finished, and the findings are listed
+and go to declarations.  The Build tab's bar shows how many of the checks have finished, and the findings are shown
 once they all have.  An open file is analysed as its editor had it when the analysis started.
 
 **Build > Cancel** (Ctrl+Pause) stops it within a moment, and the Build tab says
-`Analyse Solution cancelled.`  A cancelled run's findings aren't listed, and the counts the next run compares with are
+`Analyse Solution cancelled.`  A cancelled run's findings aren't shown, and the counts the next run compares with are
 left as they were.  Analyse Solution isn't offered again until the run has ended.
 
 The index doesn't change while the analysis reads it, so your edits are highlighted as you type but indexed only
@@ -207,8 +206,7 @@ closes it and forgets the run.
 ## Applying a finding's fix
 
 Where a finding's message names a refactoring, the IDE can run it from the finding.  Select the finding in the
-Inspection Results tab and press **Alt+Enter**, or choose **Apply Fix** on the tab's toolbar or the finding's menu.
-In the Build tab, put the caret on the finding's line and press Alt+Enter, or right-click the line:
+Inspection Results tab and press **Alt+Enter**, or choose **Apply Fix** on the tab's toolbar or the finding's menu:
 
 | Check | Fix |
 | --- | --- |

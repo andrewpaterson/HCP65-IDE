@@ -138,8 +138,7 @@ void CIDEBuilding::ShowBuildTab(void)
 // A refactoring's notes of what it left for the user, each a line with a
 // place ("file:line:column: note: ..."), added after what the Build tab
 // has and the tab shown: they are gone to as a build's messages are.
-// What was there stays (an Analyse Solution's findings and their fixes:
-// the refactoring may be one of them, applied from this tab).
+// What was there stays.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::ShowNotes(CArrayChars* paszLines)
@@ -211,9 +210,11 @@ bool CIDEBuilding::RebuildAll(void)
 // Analyse Solution: the Analyse command's checks (InspectionLib) over the
 // open solutions' files under the first one's repository, in the chosen
 // build configuration as the code model has indexed it, the findings in
-// the Build tab.  When the index isn't up to date it runs once it is
+// the Inspection Results tab and the run's summary in the Build
+// tab.  When the index isn't up to date it runs once it is
 // (PollAnalysis).  It runs on its own thread, the IDE going on beside it.
-// False if there is no solution, or a build or another analysis is running.
+// False if there is no solution, or a build or another analysis is
+// running.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEBuilding::Analyse(void)
@@ -378,12 +379,13 @@ void CIDEBuilding::ShowAnalysisProgress(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The run has ended: its findings go to the Inspection Results tab, and it
-// is written to the Build tab, its files in full (the tab opens them), each check's count against the last run's, kept beside the
-// first solution (CAnalysis::GetCountsFile) whichever of the IDE and
-// hcp65index ran it.  The bar is green if it found nothing, else the
-// warnings' colour.  A cancelled run's findings are partial: it says only
-// that it was cancelled, and the counts are left as they were.
+// The run has ended: its findings go to the Inspection Results tab, and
+// its summary to the Build tab, each check's count against the last
+// run's, kept beside the first solution (CAnalysis::GetCountsFile)
+// whichever of the IDE and hcp65index ran it.  The bar is green if it
+// found nothing, else the warnings' colour.  A cancelled run's findings
+// are partial: it says only that it was cancelled, and the counts are
+// left as they were.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::FinishAnalysis(void)
@@ -412,7 +414,8 @@ void CIDEBuilding::FinishAnalysis(void)
 		cLastCounts.Init();
 		bLast = CAnalysis::ReadCounts(szCounts.Text(), &cLastCounts);
 		szOutput.Init();
-		mpcAnalysis->Print(&szOutput, false, bLast ? &cLastCounts : NULL);
+		//Its summary: the findings are in the Inspection Results tab.
+		mpcAnalysis->Print(&szOutput, false, bLast ? &cLastCounts : NULL, false);
 		mpcAnalysis->WriteCounts(szCounts.Text());
 		mpFixes->Keep(mpcAnalysis);
 		mpcContent->GetInspectionResults()->Keep(mpcAnalysis, szSolution.Text(), bLast ? &cLastCounts : NULL);
@@ -983,7 +986,6 @@ void CIDEBuilding::CreatePane(SDockPlace* psPlace)
 	mpBuildPane->SetMessageColours(mpcContent->GetTheme()->GetColour(TC_Failure), mpcContent->GetTheme()->GetColour(TC_Warning));
 	OTMallocHeld<CIDEMessageOutput>(mpMessages, mpcContent, mpBuildPane, "build messages");
 	OTMallocHeld<CIDEFindingFixes>(mpFixes, mpcContent);
-	mpFixes->AddMenuItems(mpMessages->GetMenu());
 	mpBuildTool = mpcContent->GetDock()->AddPane(IDE_BUILD_ID, "Build", NULL, mpBuildPane->GetComponent(), DPK_Tool, psPlace);
 }
 

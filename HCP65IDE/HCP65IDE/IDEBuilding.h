@@ -60,11 +60,12 @@ public:
 };
 
 
-//Build (Control+F9, or Build, Build): the solutions a build configuration builds, in order, one build
-//step after another while the IDE goes on (CWorkspaceBuild, polled on the window's tick, as hcp65build waits on it),
-//the Build tab's output and progress, and the HCP65 listings the last build wrote, shown in the editors' gutters.  The Build tab's messages are gone to as IntelliJ IDEA's Build window's are
-//(CIDEMessageOutput).  Analyse Solution (Build.Analyse) writes its findings to the Build tab as a build writes its
-//messages (Docs/ide/design/analysis.md).
+//Build (Control+F9, or Build, Build): the solutions a build configuration builds, in order, one build step after
+//another while the IDE goes on (CWorkspaceBuild, polled on the window's tick, as hcp65build waits on it), the Build
+//tab's output and progress, and the HCP65 listings the last build wrote, shown in the editors' gutters.  The Build
+//tab's messages are gone to as IntelliJ IDEA's Build window's are (CIDEMessageOutput).  Analyse Solution
+//(Build.Analyse) writes its summary to the Build tab, and its findings go to the Inspection Results tab
+//(Docs/ide/design/analysis.md).
 class CIDEBuilding : public CIDEFeature, public CIDESteppable, public CWorkspaceBuildListener
 {
 friend class CIDEScript;
@@ -88,7 +89,7 @@ protected:
 	CAnalysis*					mpcAnalysis;		//Analyse Solution's run, on the code model's analysis thread, until it is shown.
 	CIDEAnalysisTexts			mcAnalysisTexts;	//The texts it reads.
 	Ptr<CProgressDialog>		mpAnalysisWait;		//While the UI waits for the run to end (WaitForAnalysisOnUIThread).
-	Ptr<CIDEFindingFixes>		mpFixes;			//The last run's findings' fixes (Alt+Enter on a finding's line).
+	Ptr<CIDEFindingFixes>		mpFixes;			//The last run's findings' fixes.
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;

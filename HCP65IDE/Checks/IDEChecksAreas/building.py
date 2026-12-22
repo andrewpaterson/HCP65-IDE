@@ -29,10 +29,12 @@ RUNNING_SHELL = r'(?i)^Running: ' + re.escape(RUN_SHELL + ' ' + RUN_SHELL_ARGUME
 RUN_FOLDER_LINE = r'(?i)^' + re.escape(RUN_FOLDER) + '$'
 
 
-#An UnusedStaticFunction finding of Input/Analysis's Analysed.cpp, at a line, of a function.
-#A DuplicatedCode finding of Input/Analysis's Copied.cpp: at a line, a function's body the same as another's at a line.
-ANALYSIS_COPIED = r'Copied\.cpp:%d:1: warning: \[DuplicatedCode\] %s\'s body is the same as %s \(Copied\.cpp:%d\)\.  Keep one and call it from the others\.$'
-ANALYSIS_UNUSED = r'Analysed\.cpp:%d:12: warning: \[UnusedStaticFunction\] %s\(\) is static and nothing in its file calls it, so nothing can\.  Delete it \(Safe Delete\)\.$'
+#The Inspection Results tab's rows for Input/Analysis: an UnusedStaticFunction finding of Analysed.cpp, at a line, of a
+#function; and a DuplicatedCode finding of Copied.cpp, at a line, a function's body the same as another's at a line.
+COPIED_ROW = r'^      %d  %s\'s body is the same as %s \(Copied\.cpp:%d\)\.  Keep one and call it from the others\.$'
+UNUSED_ROW = r'%d  %s\(\) is static and nothing in its file calls it, so nothing can\.  Delete it \(Safe Delete\)\.$'
+#A finding as the Build tab would list it, which it doesn't: it has the run's progress and summary only.
+BUILD_FINDING = r': (warning|note): \[[A-Z]'
 
 
 #Parameters whose prefixes don't follow their types, declared and defined (ParameterPrefix's Rename fix), the
@@ -858,17 +860,16 @@ CHECKS = [
 		 r'^Keys: Editor\.Up Cursor Up bound$', r'^Keys: Window\.CloseDocument Control\+F4 bound$', r'^Keymap file:$', r'^\(none\)$'],
 		[r'NOT BOUND', r'ERROR']),
 	('analyse', dict(MakeAnalysisCopy(), **{
-		#Analyse Solution: UnusedStaticFunction's findings in the Build tab as a build's warnings, the one a
-		#//noinspection comment names taken out, and the summary.  No run before it, so no last run.  Copied.cpp's
-		#functions are a program's (the project is an application), so UnusedFunction's, not UnusedLibraryFunction's.
-		#Analysed.cpp's four functions each only return a constant: StubBody's.
-		'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,printbuild'}),
-		[ANALYSIS_UNUSED % (2, 'Unused'), ANALYSIS_UNUSED % (15, 'Dead'),
-		 r'[/\\]Analysis[/\\]Copied\.cpp:2:5: note: \[UnusedFunction\] Sum\(int\*, int\) is never called\.  Delete it \(Safe Delete\)\.$',
+		#Analyse Solution: UnusedStaticFunction's findings in the Inspection Results tab, the one a //noinspection comment
+		#names taken out, and in the Build tab the summary and none of the findings.  No run before it, so no last run.
+		#Copied.cpp's functions are a program's (the project is an application), so UnusedFunction's, not
+		#UnusedLibraryFunction's.  Analysed.cpp's four functions each only return a constant: StubBody's.
+		'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,resultstool:inspections:Expand All,printshownresults:inspections,printbuild'}),
+		[r'^      2  Sum\(int\*, int\) is never called\.  Delete it \(Safe Delete\)\.$', r'^      ' + UNUSED_ROW % (2, 'Unused'), r'^      ' + UNUSED_ROW % (15, 'Dead'),
 		 r'^Analysed 2 files: 4 warnings, 6 for review, 1 suppressed\.$',
 		 r'^  UnusedStaticFunction \(warning\): 2, 1 suppressed$', r'^  UnusedFunction \(review\): 2$', r'^  UnusedLibraryFunction \(review\): 0$',
 		 r'^  StubBody \(review\): 4$'],
-		[r'Kept\(\)', r'Used\(\)', r'last run', r'ERROR']),
+		[r'Kept\(\)', r'Used\(\)', r'last run', r'ERROR', BUILD_FINDING]),
 	('analyse-fix', dict(MakeAnalysisCopy(bFixes=True), **{
 		#A finding's own fix (RefactoringGapsPlan.txt D3), each applied from the last run's findings to its symbol where
 		#it is now: the declaration's names unified; two parameters of one function taken out one after the other (the
@@ -925,97 +926,93 @@ CHECKS = [
 		 r'^\d+\|\tconst char\*\tName\(void\) \{ return "miTotal"; \}$'],
 		[r'^\d+\|.*CTally.*muiTotal', r'^\d+\|.*"muiTotal"', r'^\d+\|\tint\t\t\tmuiTotal;$']),
 	('analyse-fix-menu', dict(MakeAnalysisCopy(bFixes=True), **{
-		#The Build tab's Apply Fix on a finding's line, and Alt+Enter there (Show Context Actions' key, which is the fix
-		#while the tab has the keys and its caret is on a finding with one): Safe Delete's dialog for the finding's
-		#function, wherever the caret in the editor was.  A line that isn't a finding with a fix has Apply Fix dim.
-		#Once another configuration is chosen the findings are refused (D4).
+		#Apply Fix is on the Inspection Results tab's menu and not on the Build tab's: Safe Delete's dialog for the
+		#finding's function, wherever the caret in the editor was.  Once another configuration is chosen the findings are
+		#refused (D4).  Alt+Enter, the toolbar and Fix All are inspections-resolved's.
 		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK',
-		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:outputmenu:build:[DuplicatedCode],edit:key:escape,'
-		         'edit:outputmenu:build:[UnusedStaticFunction] Unused,edit:outputmenuclick:Apply Fix,answered:1,printstatus,fixed,'
-		         'edit:outputmenu:build:[UnusedStaticFunction] Dead,edit:key:escape,edit:focus:build,command:Refactor.ContextActions,answered:2,printstatus,fixed,'
-		         'edit:outputmenu:build:[UnusedStaticFunction] Dead,edit:key:escape,'
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:outputmenu:build:Analysed,edit:key:escape,'
+		         'resultstool:inspections:Expand All,resultsselect:inspections:36,resultsmenu:inspections,resultsmenuclick:inspections:Apply Fix,answered:1,printstatus,fixed,'
 		         'configuration:Release|Win32,edit:fixfinding:Run(),printstatus'}),
-		[r'^Menu Output: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\)$', r'^Menu Output: .*, Apply Fix \[Alt\+Enter\], Fix All of This Check$',
-		 r'^Status line: Deleted Unused: 1 declaration in 1 file\.$', r'^Status line: Deleted Dead: 1 declaration in 1 file\.$',
+		[r'^Menu Output: ', r'^Menu Results: .*, Apply Fix \[Alt\+Enter\], Fix All of This Check$', r'^Status line: Deleted Unused: 1 declaration in 1 file\.$',
 		 r'^Fix: Safe Delete Run\(\)$', r'^Not fixed$',
 		 r"^Status line: Analyse Solution read Debug\|Win32 and the configuration is now Release\|Win32: run it again for this configuration's findings\.$"],
-		[r'^Fixed$', r'Deleted Run']),
+		[r'^Menu Output: .*Fix', r'^Fixed$', r'Deleted Run']),
 	('analyse-last-run', dict(MakeAnalysisCopy('UnusedStaticFunction\t5\n'), **{
 		#The last run's counts are read from the file beside the solution, whichever program wrote them.
 		'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,printbuild'}),
-		[r'^  UnusedStaticFunction \(warning\): 2, last run 5, 1 suppressed$'], [r'ERROR']),
+		[r'^  UnusedStaticFunction \(warning\): 2, last run 5, 1 suppressed$'], [r'ERROR', BUILD_FINDING]),
 	('analyse-duplicated', dict(MakeAnalysisCopy(), **{
 		#DuplicatedCode: Sum and Total in Copied.cpp are one body, their locals renamed.  Once Total's literal is changed
 		#and not saved, the edit is indexed and they aren't.
 		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp',
-		'DEBUG': 'command:Build.Analyse,analysed,printbuild,edit:replace:24||		iTotal += aiData[j] * 3;,'
-		         'command:Build.Analyse,analysed,printbuild'}),
-		[ANALYSIS_COPIED % (2, 'Sum', 'Total', 16), ANALYSIS_COPIED % (16, 'Total', 'Sum', 2), r'^  DuplicatedCode \(warning\): 2$',
-		 r'^  DuplicatedCode \(warning\): 0, last run 2$'], [r'ERROR']),
+		'DEBUG': 'command:Build.Analyse,analysed,resultstool:inspections:Expand All,printshownresults:inspections,printbuild,edit:replace:24||		iTotal += aiData[j] * 3;,'
+		         'command:Build.Analyse,analysed,printshownresults:inspections,printbuild'}),
+		[COPIED_ROW % (2, 'Sum', 'Total', 16), COPIED_ROW % (16, 'Total', 'Sum', 2), r'^  DuplicatedCode \(warning\): 2$',
+		 r'^  StubBody  4 for review, last run 4$', r'^  DuplicatedCode \(warning\): 0, last run 2$'], [r'ERROR', BUILD_FINDING]),
 	('analyse-edited', dict(MakeAnalysisCopy(), **{
 		#Run again at once after a //noinspection comment is typed above Dead and not saved: it waits for the edit to be
 		#indexed (the index keeps the comment), and the summary has the last run's count beside this one's.
 		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',
 		'DEBUG': 'command:Build.Analyse,analysed,edit:replace:14||//noinspection UnusedStaticFunction,'
-		         'command:Build.Analyse,analysed,printbuild'}),
-		[r'^Analyse Solution runs when the index is up to date\.$', ANALYSIS_UNUSED % (2, 'Unused'),
+		         'command:Build.Analyse,analysed,printbuild,resultstool:inspections:Expand All,printshownresults:inspections'}),
+		[r'^Analyse Solution runs when the index is up to date\.$',
 		 r'^Analysed 2 files: 3 warnings, 6 for review, 2 suppressed\.$',
-		 r'^  UnusedStaticFunction \(warning\): 1, last run 2, 2 suppressed$'], [r'Dead\(\) is static', r'ERROR']),
+		 r'^  UnusedStaticFunction \(warning\): 1, last run 2, 2 suppressed$', r'^      ' + UNUSED_ROW % (2, 'Unused')], [r'Dead\(\) is static', r'ERROR', BUILD_FINDING]),
 	('analyse-unlisted-header', dict(MakeAnalysisCopy(bUnlistedHeader=True), **{
 		#The include checks read the #includes of a header no project has as an item, so look for them as the project
 		#of the unit that included it: with the index's mutex the run already holds (FindIncludesInHeld).  Asking for
 		#the mutex again waited on the IDE's own thread for ever (2026-12-08, LogiCim).
-		'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,printbuild'}),
-		[ANALYSIS_UNUSED % (2, 'Unused'), r'^Analysed \d+ files: '], [r'ERROR']),
+		'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,resultstool:inspections:Expand All,printshownresults:inspections,printbuild'}),
+		[r'^      ' + UNUSED_ROW % (2, 'Unused'), r'^Analysed \d+ files: '], [r'ERROR', BUILD_FINDING]),
 	('analyse-running', dict(MakeAnalysisCopy(), **{
 		#Analyse Solution runs on its own thread, holding the index (IndexLockPlan.txt part C): while its run waits
 		#(ANALYSIS_DELAY) the IDE goes on, Analyse Solution isn't offered again, Build > Cancel is, and a query of the
 		#index (Rename's) is answered at once, the run still going.  Its findings are shown once it has ended.
 		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp', 'ANALYSIS_DELAY': '2000',
 		'DEBUG': 'command:Build.Analyse,printanalysis,command:Build.Analyse,edit:caret:15:13,edit:renamable,printanalysis,'
-		         'analysed,printanalysis,printbuild'}),
+		         'analysed,printanalysis,resultstool:inspections:Expand All,printshownresults:inspections,printbuild'}),
 		[r'^Analysis: running, Analyse off, Cancel on$', r'^Command \[Build\.Analyse\] not found, not enabled or did nothing\.$',
-		 r'^Rename: Dead ', r'^Analysis: idle, Analyse on, Cancel off$', ANALYSIS_UNUSED % (15, 'Dead'),
-		 r'^Analysed 2 files: 4 warnings, 6 for review, 1 suppressed\.$'], [r'ERROR']),
+		 r'^Rename: Dead ', r'^Analysis: idle, Analyse on, Cancel off$', r'^      ' + UNUSED_ROW % (15, 'Dead'),
+		 r'^Analysed 2 files: 4 warnings, 6 for review, 1 suppressed\.$'], [r'ERROR', BUILD_FINDING]),
 	('analyse-cancel', dict(MakeAnalysisCopy('UnusedStaticFunction\t5\n'), **{
 		#Build > Cancel stops a run while it waits (a minute, were it not stopped): the Build tab says so, nothing it found
-		#is shown, and the last run's counts are kept for the next (which doesn't wait: the delay is the first
-		#run's).
+		#is shown and there is no Inspection Results tab, and the last run's counts are kept for the next (which doesn't
+		#wait: the delay is the first run's).
 		'WAIT_INDEX': '1', 'ANALYSIS_DELAY': '60000',
-		'DEBUG': 'command:Build.Analyse,wait:200,command:Build.Cancel,printanalysis,printbuild,command:Build.Analyse,analysed,printbuild'}),
-		[r'^Analysis: idle, Analyse on, Cancel off$', r'^Analyse Solution cancelled\.$',
-		 r'^  UnusedStaticFunction \(warning\): 2, last run 5, 1 suppressed$'], [r'ERROR', r'Command \[Build\.Cancel\] not found']),
+		'DEBUG': 'command:Build.Analyse,wait:200,command:Build.Cancel,printanalysis,printbuild,edit:problems:inspections,resultsempty:inspections,command:Build.Analyse,analysed,printbuild'}),
+		[r'^Analysis: idle, Analyse on, Cancel off$', r'^Analyse Solution cancelled\.$', r'^Problems tab: none$', r'^Results empty: ',
+		 r'^  UnusedStaticFunction \(warning\): 2, last run 5, 1 suppressed$'], [r'ERROR', r'Command \[Build\.Cancel\] not found', BUILD_FINDING]),
 	('analyse-edit-waits', dict(MakeAnalysisCopy(), **{
 		#An edit wanted in the index at once (Rename) while a run holds it waits for the run to end, in a dialog saying
 		#so; the run read the editor's text as it was when it started.  The edit is indexed after: the next run has
 		#the //noinspection comment typed above Dead.
 		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp', 'ANALYSIS_DELAY': '1500', 'DIALOG_ANSWER': 'OK',
 		'DEBUG': 'command:Build.Analyse,edit:replace:14||//noinspection UnusedStaticFunction,edit:caret:15:13,edit:renamable,'
-		         'analysed,printbuild,command:Build.Analyse,analysed,printbuild'}),
-		[r'^Dialog \[Analyse Solution\] answered OK$', r'^Rename: Dead ', ANALYSIS_UNUSED % (15, 'Dead'),
-		 r'^  UnusedStaticFunction \(warning\): 1, last run 2, 2 suppressed$'], [r'ERROR']),
+		         'analysed,resultstool:inspections:Expand All,printshownresults:inspections,printbuild,command:Build.Analyse,analysed,printbuild'}),
+		[r'^Dialog \[Analyse Solution\] answered OK$', r'^Rename: Dead ', r'^      ' + UNUSED_ROW % (15, 'Dead'),
+		 r'^  UnusedStaticFunction \(warning\): 1, last run 2, 2 suppressed$'], [r'ERROR', BUILD_FINDING]),
 	('analyse-edit-cancel', dict(MakeAnalysisCopy(), **{
 		#The wait's Cancel cancels the run, and the edit is indexed at once.
 		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp', 'ANALYSIS_DELAY': '60000', 'DIALOG_ANSWER': 'Cancel',
 		'DEBUG': 'command:Build.Analyse,edit:replace:14||//noinspection UnusedStaticFunction,edit:caret:15:13,edit:renamable,'
-		         'printanalysis,printbuild,command:Build.Analyse,analysed,printbuild'}),
+		         'printanalysis,printbuild,command:Build.Analyse,analysed,resultstool:inspections:Expand All,printshownresults:inspections,printbuild'}),
 		[r'^Dialog \[Analyse Solution\] answered Cancel$', r'^Rename: Dead ', r'^Analysis: idle, Analyse on, Cancel off$',
-		 r'^Analyse Solution cancelled\.$', r'^  UnusedStaticFunction \(warning\): 1, 2 suppressed$'], [r'ERROR', r'last run']),
+		 r'^Analyse Solution cancelled\.$', r'^      ' + UNUSED_ROW % (2, 'Unused'), r'^  UnusedStaticFunction \(warning\): 1, 2 suppressed$'], [r'ERROR', r'last run', BUILD_FINDING]),
 	('analyse-extend-selection', dict(MakeAnalysisCopy(), **{
 		#Extend Selection wants the edited text's syntax, not the index: it is parsed at once, nothing waiting for the
 		#run (no dialog), and the edit is indexed once the run has ended.
 		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp', 'ANALYSIS_DELAY': '3000', 'DIALOG_ANSWER': 'Cancel',
 		'DEBUG': 'command:Build.Analyse,edit:replace:14||//noinspection UnusedStaticFunction,edit:caret:17:3,edit:extend,'
-		         'printanalysis,analysed,command:Build.Analyse,analysed,printbuild'}),
-		[r'^Analysis: running, Analyse off, Cancel on$', r'^  UnusedStaticFunction \(warning\): 1, last run 2, 2 suppressed$'],
-		[r'^Dialog ', r'cancelled', r'ERROR']),
+		         'printanalysis,analysed,command:Build.Analyse,analysed,resultstool:inspections:Expand All,printshownresults:inspections,printbuild'}),
+		[r'^Analysis: running, Analyse off, Cancel on$', r'^      ' + UNUSED_ROW % (2, 'Unused'), r'^  UnusedStaticFunction \(warning\): 1, last run 2, 2 suppressed$'],
+		[r'^Dialog ', r'cancelled', r'ERROR', BUILD_FINDING]),
 	('analyse-reindex-cancels', dict(MakeAnalysisCopy(), **{
 		#Everything indexed again (a header saved) while a run holds the index cancels the run first: the indexing
 		#writes into the index, and the projects the run reads are made again.  The run's minute's wait isn't waited out.
 		#Its end is shown at the next tick: the indexing's wait ticks.
 		'WAIT_INDEX': '1', 'ANALYSIS_DELAY': '60000',
-		'DEBUG': 'command:Build.Analyse,wait:200,edit:reindexall,printanalysis,analysed,printbuild'}),
-		[r'^Analysis: idle, Analyse on, Cancel off$', r'^Analyse Solution cancelled\.$'], [r'ERROR', r'^Analysed ']),
+		'DEBUG': 'command:Build.Analyse,wait:200,edit:reindexall,printanalysis,analysed,printbuild,edit:problems:inspections'}),
+		[r'^Analysis: idle, Analyse on, Cancel off$', r'^Analyse Solution cancelled\.$', r'^Problems tab: none$'], [r'ERROR', r'^Analysed ', BUILD_FINDING]),
 	('settings-tab', {
 		#Tab goes round the dialog from the filter: the list, its buttons, OK and Cancel, its pages and back to the filter.
 		'DIALOG_ANSWER': 'Cancel', 'DIALOG_KEYS': 'tab,tab,tab,tab,tab,tab,tab,tab,tab,backtab,backtab', 'DEBUG': 'command:File.Settings,answered:1'},

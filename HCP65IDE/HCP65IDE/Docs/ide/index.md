@@ -53,7 +53,7 @@ menu of what has the keys.  An item that can't be used where the menu was opened
 | Solution Explorer | [Its own](solutions.md), by what is selected. |
 | Structure | [Sorting and Hide Fields](navigation.md#moving-in-a-file). |
 | The trees of Find Usages, Find, Duplicates, Hierarchy, Bookmarks, Problems, TODO and Breakpoints | Jump to Source (F4), Copy (Ctrl+C: the selected row's text), Expand All, Collapse All.  Find Usages, Find, Duplicates and Bookmarks have [Exclude, Include and Remove](navigation.md#excluding-results) after Copy, and Problems' Inspection Results Exclude and Include.  Find adds Replace All and Replace Selected to a replace's results; Bookmarks adds Remove Bookmark (Delete); Breakpoints adds Delete Breakpoint (Delete). |
-| The Build and Indexing tabs | Copy, Copy All (the whole text, whatever is selected), Select All, Jump to Source (F4: opens the message the caret is on), Clear All.  The Build tab: Apply Fix (Alt+Enter) on an Analyse finding. |
+| The Build and Indexing tabs | Copy, Copy All (the whole text, whatever is selected), Select All, Jump to Source (F4: opens the message the caret is on), Clear All. |
 | The Run tab | Copy, Copy All, Select All, Clear All, Start Without Debugging, Stop Running. |
 | The Claude tab's conversation | Copy, Copy All, Select All, Stop, New Conversation. |
 | A diff | Next Difference (F7), Previous Difference (Shift+F7), Copy, Select All. |

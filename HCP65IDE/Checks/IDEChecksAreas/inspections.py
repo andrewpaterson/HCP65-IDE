@@ -2,11 +2,8 @@
 #itself, its progress and its summary in the Build tab are building.py's analyse checks.
 #IDEChecks.py runs them, and its constants and the fixtures several areas use are theirs (CleanupPlan2 K4).
 from IDEChecks import *
-from .building import MakeAnalysisCopy
+from .building import MakeAnalysisCopy, UNUSED_ROW
 
-
-#An UnusedStaticFunction finding's row, at a line, of a function.
-UNUSED_ROW = r'%d  %s\(\) is static and nothing in its file calls it, so nothing can\.  Delete it \(Safe Delete\)\.$'
 
 
 CHECKS = [

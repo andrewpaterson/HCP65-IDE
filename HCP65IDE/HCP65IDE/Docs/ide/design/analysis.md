@@ -1,7 +1,8 @@
 # Analysis
 
 Analyse Solution (Build > Analyse Solution, and `hcp65index -analyse` on the command line) runs checks over a whole
-solution and lists what they find in the Build tab, as a build lists its warnings.  Its purpose is the code an agent
+solution and shows what they find in the Inspection Results tab (`hcp65index` prints it, as a build prints its
+warnings).  Its purpose is the code an agent
 writes that needs fixing or cleaning up: what is dead, repeated, superseded or speculative.  What the user sees is on
 [Analysing a Solution](../analysis.md).  This page is how it is built.  The plan it is built from, with its
 measurements, its questions and the order the checks come in, is [`AnalysisPlan.txt`].
@@ -110,7 +111,7 @@ measurements, its questions and the order the checks come in, is [`AnalysisPlan.
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CVariableTypes`] | Which fields and locals the unused checks leave out for their type or their union. |
 | [`CIDECodeModel::StartAnalysis`] | The run in the IDE, on a thread of its own ([`CIDECodeModel::RunAnalysisThread`]), with the index held shared and the units that didn't parse added.  The index's mutex isn't re-entrant, so the checks ask the index only through what doesn't take it: the `Held` forms ([`CWorkspaceIndex::FindNeedsHeld`], [`CWorkspaceIndex::FindWrittenNamesHeld`], [`CWorkspaceIndex::FindIncludesInHeld`]) and the include graph made with [`CIncludeGraph::InitHeld`].  One that takes it would wait behind a writer waiting for the run. |
-| [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, starts the run over the open files' texts as they are then ([`CIDEAnalysisTexts`]), shows its progress and writes it to the Build tab once it has ended ([`CIDEBuilding::PollAnalysis`]).  Build > Cancel ([`CIDEBuilding::Cancel`]) cancels it ([`CAnalysis::Cancel`]). |
+| [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, starts the run over the open files' texts as they are then ([`CIDEAnalysisTexts`]), shows its progress in the Build tab, and once it has ended gives its findings to the Inspection Results tab ([`CIDEInspectionResults::Keep`]) and writes its summary to the Build tab ([`CIDEBuilding::PollAnalysis`]).  Build > Cancel ([`CIDEBuilding::Cancel`]) cancels it ([`CAnalysis::Cancel`]). |
 | `hcp65index -analyse` | The same run from the command line, after indexing the solutions cold. |
 | [`CWorkspaceIndex::GetUnparsedUnits`] | The units whose last parse had errors, for the summary. |
 
@@ -131,9 +132,9 @@ from run to run, and then the suppressed ones are taken out.  The rest are print
 <file>:<line>:<column>: warning: [UnusedStaticFunction] Unused() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).
 ```
 
-A Review finding's kind is `note`.  Both are kinds the Build tab already reads, so it opens their places as it opens
-a compiler's.  The IDE prints full paths.  `hcp65index` prints them relative to the root, so a terminal's reader
-sees short ones.
+A Review finding's kind is `note`.  `hcp65index` prints the paths relative to the root, so a terminal's reader sees
+short ones.  The IDE asks for the summary without the findings ([`CAnalysis::Print`] with `bFindings` false): thousands
+of lines in the Build tab would say again what the tree shows by check and file.
 
 The summary follows.  It gives:
 
@@ -1399,10 +1400,10 @@ UnusedParameter the parameter's place. A finding of several symbols has their ke
 nothing of the refactorings; it only says which.
 
 The IDE keeps the findings that have one when a run ends ([`CIDEFindingFixes::Keep`]), since the run itself is
-freed once it is printed. The Build tab is text, so a line is matched to its finding by its place and its message
-([`CIDEFindingFixes::FindFixOnLine`]). Alt+Enter there is Show Context Actions' key: [`CIDEContextActions::Show`]
-asks first whether the Build tab has the keys and its caret is on such a line
-([`CIDEFindingFixes::IsFocusedOnFix`]).
+freed once it is printed. Each fix has its finding's number in the run, which is how the Inspection Results tab finds
+its row's ([`CIDEFindingFixes::FindFixOf`]). Alt+Enter there is Show Context Actions' key: [`CIDEContextActions::Show`]
+asks first whether the tab's tree has the keys ([`CIDEInspectionResults::HasKeys`]), and then never shows the editor's
+actions, even on a finding with no fix.
 
 [`CIDEFindingFixes::Apply`] opens the symbol where the index has it now, its definition or else its declaration,
 and runs the refactoring there as if the caret had been put on it. The line the finding printed is not used: the
@@ -1448,7 +1449,8 @@ The IDE's checks cover the fixes: `inspections-resolved` (from the tab: the menu
 is resolved and the filter), `analyse-fix` (each kind of fix, by the script's `fixfinding:` step, which applies
 without dialogs), `analyse-fix-all` (Fix All of ParameterPrefix: a declaration's and a definition's parameters renamed
 with their comments, a comment outside left), `analyse-fix-all-members` (Fix All of MemberPrefix: another class's
-field of the same name left) and `analyse-fix-menu` (Apply Fix, Alt+Enter, a dim item, another configuration).
+field of the same name left) and `analyse-fix-menu` (Apply Fix, which the Build tab's menu hasn't, and another
+configuration).
 
 ## NotForNewCode
 
@@ -1937,7 +1939,7 @@ Parameters: 2,825 of 82,126 with a prefix differ (3.4%), each group as the table
 - `#!text sz` for a [`CChars`] pointer is `#!text psz` (167);
 - `#!text arg` for a `#!text void*` is `#!text pv` (98).
 
-All were renamed, most by the IDE's Fix All of the check ([`CIDEFindingFixes::FixAllAtCaret`], the `analyse-fix-all`
+All were renamed, most by the IDE's Fix All of the check ([`CIDEFindingFixes::ApplyAll`], the `analyse-fix-all`
 check), solution by solution: BaseLib and TestLib 2,284, CommonLibraries' other libraries 485, LogiCim's 76,
 ProceduralLib's 6.  The few it refused, as their new names clashed with another name of their function, were renamed
 by hand.
@@ -2418,9 +2420,8 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
   that the index joins for every class, only the object allocators' Init are read.  Locks are fields, so two
   objects of a class are one lock.
 - DuplicatedCode's groups ranked in the Duplicates tool window, and Merge Duplicates (one kept, the others made calls
-  to it): the Build tab lists them.
-- IntelliJ's Inspection Results window (findings grouped by check), a profile of the checks turned on, and the
-  inspections as you type: AnalysisPlan.txt's later steps.
+  to it): the Inspection Results tab lists them.
+- A profile of the checks turned on, and the inspections as you type.
 
 ## Checks
 
@@ -2430,7 +2431,8 @@ the second check's copy of the first's.  The IDE's checks `analyse`, `analyse-la
 `analyse-duplicated` and `analyse-edited` (building) run the command on a copy of `Checks/Input/Analysis`: its
 findings, a suppression, a last run's counts read from the file, a copied body and an edit that makes it differ, and a
 comment typed and not yet saved.  `analyse-fix`, `analyse-fix-all`, `analyse-fix-all-members` and `analyse-fix-menu`
-apply findings' fixes, one at a time, all of one check, and from the Build tab's menu.  `analyse-unlisted-header`
+apply findings' fixes, one at a time, all of one check, and from the tab's menu; the tab's own checks are
+`inspections-tree`, `inspections-none`, `inspections-step`, `inspections-resolved` and `inspections-exclude`.  `analyse-unlisted-header`
 reads the includes of a header no project lists; `analyse-running`, `analyse-cancel`, `analyse-edit-waits`,
 `analyse-edit-cancel`, `analyse-extend-selection` and `analyse-reindex-cancels` check the run on its thread: the IDE
 going on beside it, Cancel, an edit waiting for it or cancelling it, and indexing everything again cancelling it.

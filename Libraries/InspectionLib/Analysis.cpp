@@ -2170,14 +2170,14 @@ void CAnalysis::PrintFinding(CChars* pszDest, SInspectionFinding* psFinding, boo
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The Warnings, then the Review findings, then the summary: each check's
-// count (against pcLastCounts, the last run's, if given), the
-// suppressions, and the units that didn't parse.  With SetChanged's
-// lines only the findings on them are shown, and counted after the
-// summary's first line.
+// The Warnings, then the Review findings (neither without bFindings, for
+// who shows them itself), then the summary: each check's count (against
+// pcLastCounts, the last run's, if given), the suppressions, and the
+// units that didn't parse.  With SetChanged's lines only the findings on
+// them are shown, and counted after the summary's first line.
 //
 //////////////////////////////////////////////////////////////////////////
-void CAnalysis::Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCounts)
+void CAnalysis::Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCounts, bool bFindings)
 {
 	size					i;
 	size					uiTier;
@@ -2189,7 +2189,7 @@ void CAnalysis::Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCoun
 	SInspectionFinding*		psFinding;
 
 	iChanged = 0;
-	for (uiTier = IT_Warning; uiTier <= IT_Review; uiTier++)
+	for (uiTier = IT_Warning; bFindings && (uiTier <= IT_Review); uiTier++)
 	{
 		for (i = 0; i < masFindings.NumElements(); i++)
 		{

@@ -156,7 +156,7 @@ void CIDEContextActions::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEContextActions::CanShow(void)
 {
-	return HasActiveTab() || mpcContent->GetInspectionResults()->HasKeys() || mpcContent->GetBuilding()->GetFixes()->IsFocusedOnFix();
+	return HasActiveTab() || mpcContent->GetInspectionResults()->HasKeys();
 }
 
 
@@ -181,12 +181,7 @@ bool CIDEContextActions::Show(void)
 		mpcContent->GetInspectionResults()->ApplyFix();
 		return true;
 	}
-	if (mpcContent->GetBuilding()->GetFixes()->IsFocusedOnFix())
-	{
-		//On a finding in the Build tab the action is its fix.
-		mpcContent->GetBuilding()->GetFixes()->FixAtCaret();
-		return true;
-	}
+
 	sContext.Init();
 	if (FindActions(&sContext) == 0)
 	{

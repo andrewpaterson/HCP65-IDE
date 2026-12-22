@@ -1175,8 +1175,8 @@ CHECKS = [
 		#The #include Optimise #includes found the file needs, though nothing it names comes from it, is kept in the
 		#solution's settings, and IncludeHygiene, which reported it before, doesn't after (RefactoringGapsPlan.txt C3).
 		'WAIT_INDEX': '1', 'OPEN': 'Sink.cpp',
-		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,printbuild,edit:optimiseincludes,edit:printincludesettings,command:Build.Analyse,analysed,printbuild'}),
-		[r'Sink\.cpp:1:11: note: \[IncludeHygiene\] Nothing this file names comes from "Units\.h"', r'^  IncludeHygiene \(review\): 5$',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstool:inspections:Expand All,printshownresults:inspections,printbuild,edit:optimiseincludes,edit:printincludesettings,command:Build.Analyse,analysed,printshownresults:inspections,printbuild'}),
+		[r'^      1  Nothing this file names comes from "Units\.h"', r'^  IncludeHygiene \(review\): 5$',
 		 r"^  \"Units\.h\" \(line 1\): needed, the file doesn't compile without it$",
 		 r'^Solution Includes\.vcxproj: settings, test data \[\], exported \[\]$', r'^  needed \[Sink\.cpp>Units\.h\]$',
 		 r'^  IncludeHygiene \(review\): 3, last run 5$'],
@@ -1259,11 +1259,11 @@ CHECKS = [
 		#(RefactoringGapsPlan.txt question 10): the entry the command wrote for Sink.cpp is taken out, and
 		#IncludeHygiene, which left that #include out, reports it again (4 findings where it had 3).
 		'WAIT_INDEX': '1', 'OPEN': 'Sink.cpp', 'SETTINGS': MakeSettingsFile(), 'SOLUTION_EDITS': 'solution:Includes.vcxproj;needed:', 'DIALOG_ANSWER': 'OK',
-		'DEBUG': 'edit:renamesearch:---s,edit:optimiseincludes,edit:printincludesettings,command:Build.Analyse,analysed,printbuild,'
-				 'clickmenu:File/Settings...,answered:1,edit:printincludesettings,command:Build.Analyse,analysed,printbuild'}),
+		'DEBUG': 'edit:renamesearch:---s,edit:optimiseincludes,edit:printincludesettings,command:Build.Analyse,analysed,resultstool:inspections:Expand All,printshownresults:inspections,printbuild,'
+				 'clickmenu:File/Settings...,answered:1,edit:printincludesettings,command:Build.Analyse,analysed,printshownresults:inspections,printbuild'}),
 		[r'^  needed \[Sink\.cpp>Units\.h\]$', r'^  IncludeHygiene \(review\): 3', r'^Dialog \[Settings\] answered OK$',
 		 r'^Solution Includes\.vcxproj: settings, test data \[\], exported \[\]$',
-		 r'Sink\.cpp:1:11: note: \[IncludeHygiene\] Nothing this file names comes from "Units\.h"', r'^  IncludeHygiene \(review\): 4, last run 3$'],
+		 r'^      1  Nothing this file names comes from "Units\.h"', r'^  IncludeHygiene \(review\): 4, last run 3$'],
 		[]),
 	('solution-settings-needed-kept', dict(MakeIncludesCopy(), **{
 		#The page writes the list as it shows it: another field edited, the entries stay, and one typed in is added.
@@ -1776,8 +1776,8 @@ CHECKS = [
 		#Apply Fix of a finding whose writes make calls shows the chooser: Escape leaves the finding its fix, and Extract,
 		#chosen, takes it away.
 		'WAIT_INDEX': '1', 'OPEN': 'Port.cpp', 'SETTINGS': MakeSettingsFile(),
-		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:outputmenu:build:Local iDeadB,edit:outputmenuclick:Apply Fix,edit:printpopup,edit:key:escape,edit:printfixes,'
-				 'edit:outputmenu:build:Local iDeadB,edit:outputmenuclick:Apply Fix,edit:printpopup,edit:key:enter,printstatus,edit:printfixes'}),
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstool:inspections:Expand All,printresults:inspections,resultsselect:inspections:32,resultsmenu:inspections,resultsmenuclick:inspections:Apply Fix,edit:printpopup,edit:key:escape,edit:printfixes,'
+				 'resultsselect:inspections:32,resultsmenu:inspections,resultsmenuclick:inspections:Apply Fix,edit:printpopup,edit:key:enter,printstatus,edit:printfixes'}),
 		[r'^Popup: Remove Unused Variable \| Extract', r'^Fixes: 17$', r'^  Remove variable iDeadB$', r'^Popup: Remove Unused Variable \| Extract',
 		 r'^Status line: Removed variable iDeadB: 1 declaration and 1 write, 1 side effect kept\.$', r'^Fixes: 16$'],
 		[]),

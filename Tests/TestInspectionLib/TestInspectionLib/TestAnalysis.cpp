@@ -26,7 +26,7 @@ void TestAnalysisNamesInclude(void)
 // A finding a //noinspection comment applies to is taken out and
 // counted: the comment above a declaration, or at the end of the line
 // before it, naming its check.  The last run's count is shown beside
-// this run's.
+// this run's, with the findings or without them.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestAnalysisSuppression(void)
@@ -61,6 +61,13 @@ Analysed 1 files: 3 warnings, 0 for review, 2 suppressed.\n\
 A.cpp:3:12: warning: [UnusedStaticFunction] Gone() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).\n\
 A.cpp:4:12: warning: [UnusedStaticFunction] Also() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).\n\
 A.cpp:7:12: warning: [UnusedStaticFunction] Other() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).\n\
+Analysed 1 files: 3 warnings, 0 for review, 2 suppressed.\n\
+  UnusedStaticFunction (warning): 3, last run 3, 2 suppressed\n", sz.Text());
+	sz.Kill();
+
+	sz.Init();
+	cText.mcAnalysis.Print(&sz, true, &cLast, false);
+	AssertString("\
 Analysed 1 files: 3 warnings, 0 for review, 2 suppressed.\n\
   UnusedStaticFunction (warning): 3, last run 3, 2 suppressed\n", sz.Text());
 	sz.Kill();

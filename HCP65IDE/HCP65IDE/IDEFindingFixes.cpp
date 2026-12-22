@@ -19,7 +19,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/StringHelper.h"
-#include "WindowLib/TextArea.h"
 #include "IDEContent.h"
 #include "IDEFindingFixes.h"
 
@@ -35,8 +34,6 @@ void SIDEFindingFix::Init(SInspectionFinding* psFinding, size uiIndex)
 {
 	uiFinding = uiIndex;
 	szFile.Init(psFinding->szFile);
-	iLine = psFinding->iLine;
-	iColumn = psFinding->iColumn;
 	szCheck.Init(psFinding->szName);
 	szMessage.Init(psFinding->szMessage);
 	eFix = psFinding->eFix;
@@ -116,20 +113,6 @@ void CIDEFindingFixes::Free(void)
 	maszPending.Kill();
 	mszConfiguration.Kill();
 	masFixes.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The Build tab's menu's Apply Fix, with the key that runs it there
-// (Show Context Actions' Alt+Enter: CIDEContextActions::Show).
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEFindingFixes::AddMenuItems(Ptr<CIDEOutputMenu> pMenu)
-{
-	pMenu->AddSeparator();
-	pMenu->AddOwnCommand("Output.ApplyFix", "Apply Fix", "Alt+Enter", this, &CIDEFindingFixes::FixAtCaret)->SetEnabledCheck(this, &CIDEFindingFixes::IsOnFix);
-	pMenu->AddOwnCommand("Output.FixAll", "Fix All of This Check", "", this, &CIDEFindingFixes::FixAllAtCaret)->SetEnabledCheck(this, &CIDEFindingFixes::IsOnFix);
 }
 
 
@@ -267,59 +250,6 @@ bool CIDEFindingFixes::IsForConfiguration(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The fix of the finding a Build tab's line is, -1 if it isn't one or the
-// finding has none (or has had it): its place and its text are the kept
-// finding's.
-//
-//////////////////////////////////////////////////////////////////////////
-int32 CIDEFindingFixes::FindFixOnLine(const char* szLine)
-{
-	SIDEFindingFix*	psFix;
-	CChars			szFile;
-	CChars			szText;
-	const char*		szMessage;
-	int32			iLine;
-	int32			iColumn;
-	EIDEMessageKind	eKind;
-	size			i;
-	int32			iResult;
-
-	iResult = -1;
-	szFile.Init();
-	szMessage = NULL;
-	if (CIDEMessageOutput::ParseMessageLine(szLine, &szFile, &iLine, &iColumn, &eKind, &szMessage) && szMessage)
-	{
-		szFile.Replace('\\', '/');
-		for (i = 0; (i < masFixes.NumElements()) && (iResult == -1); i++)
-		{
-			psFix = masFixes.Get(i);
-			if ((psFix->iLine + 1 != iLine) || (psFix->iColumn + 1 != iColumn))
-			{
-				continue;
-			}
-			szText.Init(psFix->szFile);
-			szText.Replace('\\', '/');
-			if (szText.EqualsIgnoreCase(szFile.Text()))
-			{
-				szText.Set("[");
-				szText.Append(psFix->szCheck);
-				szText.Append("] ");
-				szText.Append(psFix->szMessage);
-				if (szText.Equals(szMessage))
-				{
-					iResult = (int32)i;
-				}
-			}
-			szText.Kill();
-		}
-	}
-	szFile.Kill();
-	return iResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The first fix whose finding, "[Check] message", has szText in it; -1
 // if none (the script's fixfinding).
 //
@@ -346,74 +276,6 @@ int32 CIDEFindingFixes::FindFixWith(const char* szText)
 		szFinding.Kill();
 	}
 	return iResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The fix of the finding on the line of the Build tab's caret, -1 if
-// none.
-//
-//////////////////////////////////////////////////////////////////////////
-int32 CIDEFindingFixes::FindFixAtCaret(void)
-{
-	Ptr<CTextArea>	pOutput;
-	CChars			szLine;
-	size			uiLine;
-	int32			iResult;
-
-	if (masFixes.NumElements() == 0)
-	{
-		return -1;
-	}
-	pOutput = mpcContent->GetBuilding()->GetBuildPane()->GetOutputArea();
-	uiLine = pOutput->FindLine(pOutput->GetCaretPosition());
-	szLine.Init();
-	szLine.AppendSubString(pOutput->GetText(), pOutput->GetLineStart(uiLine), pOutput->GetLineEnd(uiLine));
-	iResult = FindFixOnLine(szLine.Text());
-	szLine.Kill();
-	return iResult;
-}
-
-
-bool CIDEFindingFixes::IsOnFix(void) { return FindFixAtCaret() != -1; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the Build tab has the keys and its caret is on a finding with
-// a fix: Alt+Enter is then the fix, not the editor's context actions.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEFindingFixes::IsFocusedOnFix(void)
-{
-	Ptr<CIDEBuildPane>	pPane;
-
-	pPane = mpcContent->GetBuilding()->GetBuildPane();
-	if (pPane.IsNull() || (mpcContent->GetWindow()->GetFocus()->GetFocussedComponent() != pPane->GetOutputArea()))
-	{
-		return false;
-	}
-	return IsOnFix();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Apply Fix: the fix of the finding the Build tab's caret is on.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEFindingFixes::FixAtCaret(void)
-{
-	int32	iFix;
-
-	iFix = FindFixAtCaret();
-	if (iFix == -1)
-	{
-		mpcContent->ShowStatus("There is no fix for this line.");
-		return;
-	}
-	Apply((size)iFix, true);
 }
 
 
@@ -1110,26 +972,6 @@ void CIDEFindingFixes::ForgetRemoved(const char* szKey)
 			RemoveFix(i - 1);
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Fix All of This Check: every fix of the check of the finding the Build
-// tab's caret is on.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEFindingFixes::FixAllAtCaret(void)
-{
-	int32	iFix;
-
-	iFix = FindFixAtCaret();
-	if (iFix == -1)
-	{
-		mpcContent->ShowStatus("There is no fix for this line.");
-		return;
-	}
-	ApplyAll(masFixes.Get((size)iFix)->szCheck.Text());
 }
 
 

@@ -133,7 +133,7 @@ public:
 			size					NumSuppressed(void);
 			size					NumAnalysedFiles(void);
 			void					GetCounts(CMapStringInt* pcDest);
-			void					Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCounts = NULL);
+			void					Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCounts = NULL, bool bFindings = true);
 			void					PrintFinding(CChars* pszDest, SInspectionFinding* psFinding, bool bRelative);
 	static	void					AppendPlace(const char* szFunction, const char* szFileName, int32 iLine, CChars* pszDest);
 	static	void					AppendOtherPlaces(size uiOthers, CChars* pszDest);
