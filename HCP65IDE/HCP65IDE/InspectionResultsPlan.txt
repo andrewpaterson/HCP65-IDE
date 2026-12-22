@@ -458,4 +458,5 @@ Held as written: the table has one row a check (101 of each); CTabbedContainer a
 dialog opens on a given page (Show(uiPage)); the script's results steps find a window by its name; an analysis is
 not a build to the Problems window's Project tab.
 
-How it is built, and what isn't done, is on Docs/ide/design/analysis.md.
+Finished (2026-12-22).  Its design and what isn't done are on the design page Docs/ide/design/analysis.md; this file
+is kept only as the record other plans cite.  Don't add to it: change the page.
