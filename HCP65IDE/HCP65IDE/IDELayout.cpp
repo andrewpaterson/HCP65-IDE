@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/StringHelper.h"
 #include "IDEContent.h"
+#include "IDEMemberQualifier.h"
 #include "IDEText.h"
 #include "IDELayout.h"
 
@@ -371,51 +372,6 @@ static void FindValueConflicts(CIDEContent* pcContent, const char* szField, cons
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the field is declared static, from its declaration's line: its
-// class's objects don't have it.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsStaticField(CIDEContent* pcContent, const char* szFieldKey)
-{
-	CArrayIDELocations	asField;
-	SIDELocation*		psLocation;
-	CTextFile			cFile;
-	const char*			szText;
-	size				uiLength;
-	size				uiName;
-	size				uiAt;
-	size				i;
-	uint8				uiKind;
-	bool				bStatic;
-
-	asField.Init();
-	pcContent->GetCodeModel()->GetSymbolLocations(szFieldKey, &asField, &uiKind);
-	bStatic = false;
-	for (i = 0; (i < asField.NumElements()) && !bStatic; i++)
-	{
-		psLocation = asField.Get(i);
-		if (psLocation->uiRole == CPPIR_Reference)
-		{
-			continue;
-		}
-		cFile.Init();
-		if (pcContent->GetDocuments()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength))
-		{
-			uiName = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
-			for (uiAt = FindIDETextOffset(szText, psLocation->iLine, 0); (uiAt + 6 < uiName) && !bStatic; uiAt++)
-			{
-				bStatic = (strncmp(&szText[uiAt], "static", 6) == 0) && !IsAsciiNameCharacter(szText[uiAt + 6]) && ((uiAt == 0) || !IsAsciiNameCharacter(szText[uiAt - 1]));
-			}
-		}
-		cFile.Kill();
-	}
-	KillIDELocations(&asField);
-	return bStatic;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Each place that taking the field szFieldKey out of its class would
 // change without an error, a line each in paszDest: none for a static one.
 //
@@ -430,7 +386,7 @@ void FindIDELayoutConflicts(CIDEContent* pcContent, const char* szFieldKey, CArr
 
 	szClassKey.Init();
 	GetIDESymbolScope(szFieldKey, &szClassKey);
-	if (!szClassKey.Empty() && !IsStaticField(pcContent, szFieldKey))
+	if (!szClassKey.Empty() && !pcContent->GetMemberQualifier()->IsDeclaredWith(szFieldKey, "static"))
 	{
 		szClass.Init();
 		szField.Init();

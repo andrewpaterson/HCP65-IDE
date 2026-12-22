@@ -906,6 +906,7 @@ bool CIDEFindingFixes::RemoveVariable(SIDEFindingFix* psFix, bool bAsk)
 // other fix.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedPattern: the calls are how a symbol's places are asked for; what is done with them differs.
 void CIDEFindingFixes::FindLocalFunction(SIDEFindingFix* psFix)
 {
 	CArrayIDELocations	asLocations;

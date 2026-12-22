@@ -2184,19 +2184,21 @@ size CIDESafeDelete::DeleteFiles(SIDESafeDeletion* psDeletion, CArrayChars* pasz
 //////////////////////////////////////////////////////////////////////////
 void CIDESafeDelete::FindLayoutConflicts(SIDESafeDeletion* psDeletion, CArrayChars* paszDest)
 {
-	CChars	szClass;
-	uint8	uiKind;
-	size	i;
+	CChars		szClass;
+	const char*	szKey;
+	uint8		uiKind;
+	size		i;
 
 	for (i = 0; i < psDeletion->aszKeys.NumElements(); i++)
 	{
-		if (mpcContent->GetCodeModel()->GetSymbolKind(psDeletion->aszKeys.GetText(i), &uiKind) && (uiKind == CPPSK_Field))
+		szKey = psDeletion->aszKeys.GetText(i);
+		if (mpcContent->GetCodeModel()->GetSymbolKind(szKey, &uiKind) && (uiKind == CPPSK_Field))
 		{
 			szClass.Init();
-			GetIDESymbolScope(psDeletion->aszKeys.GetText(i), &szClass);
+			GetIDESymbolScope(szKey, &szClass);
 			if (!psDeletion->aszKeys.Contains(szClass.Text()))
 			{
-				FindIDELayoutConflicts(mpcContent, psDeletion->aszKeys.GetText(i), paszDest);
+				FindIDELayoutConflicts(mpcContent, szKey, paszDest);
 			}
 			szClass.Kill();
 		}
