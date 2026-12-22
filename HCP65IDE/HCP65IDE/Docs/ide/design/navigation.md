@@ -115,7 +115,8 @@ gives a name's declared type as it is written; for an expression it is the check
 
 Type Info and Go to Type Declaration on an expression parse and check the file at each press, and only where the
 symbol at the caret gives nothing: 47 ms in BaseLib's CalculatorParser.cpp, 1.7 s in IDEUsages.cpp (2026-11-21), over
-NavigationPlan.txt's 100 ms rule.  The wait is kept rather than leaving the feature out or parsing on a thread.
+the aim of about 100 ms from the key to the answer.  The wait is kept rather than leaving the feature out or parsing
+on a thread.
 
 A macro's name the index hasn't (in code a configuration leaves out) falls back to [`CIDEConvertMacro::FindDefine`],
 which reads the files' text: a place the name is written is its `#define`'s if `# define` is all before it on its
