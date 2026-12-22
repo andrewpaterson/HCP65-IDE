@@ -49,7 +49,7 @@ class CIDEContent;
 //
 //In it the box under the pointer is drawn round.  A click on a box makes its class the centre, on the same side, as
 //Enter does the selected box's (a press selects it).  F4, Go to Source's keys (Control+B) and the context menu's Jump
-//to Source open the selected class's declaration, the popup staying open.  Back and Forward's keys (Control+Alt+Left
+//to Source open the declaration of the class under the pointer, else of the selected one, the popup staying open.  Back and Forward's keys (Control+Alt+Left
 //and Right) step through the centres it has shown since it opened; the editor's navigation history is left alone.
 //The two diagram commands' keys switch to that side of the class shown.  The keys are whatever the keymap binds
 //those commands to: the popup takes them before the commands run.
@@ -114,6 +114,8 @@ protected:
 	void	Open(void);
 	void	Forget(void);
 	const char*	GetSelectedKey(void);
+	const char*	GetJumpKey(void);
+	const char*	GetBoxKey(int32 iBox);
 	int32	FindBoxAt(int x, int y);
 	void	Select(int32 iBox);
 	void	JumpToSourceCommand(void);

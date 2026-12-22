@@ -582,14 +582,42 @@ void CIDEClassDiagram::Select(int32 iBox)
 //////////////////////////////////////////////////////////////////////////
 const char* CIDEClassDiagram::GetSelectedKey(void)
 {
-	int32			iBox;
-	SDiagramBox*	psBox;
+	if (mpDiagram.IsNull())
+	{
+		return NULL;
+	}
+	return GetBoxKey(mpDiagram->GetDraw()->GetSelected());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class a jump opens: the one under the pointer, else the selected
+// one.  NULL if there is neither.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIDEClassDiagram::GetJumpKey(void)
+{
+	const char*	szKey;
 
 	if (mpDiagram.IsNull())
 	{
 		return NULL;
 	}
-	iBox = mpDiagram->GetDraw()->GetSelected();
+	szKey = GetBoxKey(mpDiagram->GetDraw()->GetHovered());
+	return (szKey != NULL) ? szKey : GetSelectedKey();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class of box iBox, NULL for -1 or a box with no class.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIDEClassDiagram::GetBoxKey(int32 iBox)
+{
+	SDiagramBox*	psBox;
+
 	if ((iBox < 0) || ((size)iBox >= mpDiagram->GetDiagram()->NumBoxes()))
 	{
 		return NULL;
@@ -646,8 +674,9 @@ int32 CIDEClassDiagram::FindBoxAt(int x, int y)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The selected class's declaration opened, the popup staying open.  False
-// if no class is selected or its declaration isn't known.
+// The declaration opened of the class under the pointer, else of the
+// selected class, the popup staying open.  False if there is neither or
+// its declaration isn't known.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEClassDiagram::JumpToSource(void)
@@ -656,12 +685,12 @@ bool CIDEClassDiagram::JumpToSource(void)
 	SIDELocation		sLocation;
 	bool				bResult;
 
-	if (GetSelectedKey() == NULL)
+	if (GetJumpKey() == NULL)
 	{
 		return false;
 	}
 	asTargets.Init();
-	bResult = mpcContent->GetCodeModel()->FindTarget(GetSelectedKey(), &asTargets) && (asTargets.NumElements() > 0);
+	bResult = mpcContent->GetCodeModel()->FindTarget(GetJumpKey(), &asTargets) && (asTargets.NumElements() > 0);
 	if (bResult)
 	{
 		sLocation.Init(&asTargets.Get(0)->sLocation);

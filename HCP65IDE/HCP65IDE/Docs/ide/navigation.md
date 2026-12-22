@@ -240,8 +240,9 @@ commands are in the Navigate menu and the editor's context menu.
 - Back and Forward (Ctrl+Alt+Left and Right) step through the classes the popup has had in the middle.
   The editor's own Back and Forward are left alone.
 - Ctrl+Alt+Shift+U and Ctrl+Alt+Shift+I switch to that side of the class in the middle.
-- F4, Go to Source (Ctrl+B) or Jump to Source in the context menu opens the selected class's
-  declaration.  The popup stays open.
+- F4 or Go to Source (Ctrl+B) opens the declaration of the class under the pointer, or of the selected
+  class when the pointer isn't on one.  Jump to Source in the context menu opens the class clicked.
+  The popup stays open.
 - Dragging its title bar moves it anywhere in the IDE's window, off the code.
 - It grows for a bigger diagram and doesn't shrink for a smaller one, so it stays where it is as you
   move about.

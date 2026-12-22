@@ -717,7 +717,7 @@ CHECKS = [
 		#its cross is clicked or Escape is pressed in it.  The box under the pointer is drawn round; a click on a box makes
 		#it the centre, as Enter does the selected one; Back and Forward's keys step through the centres; the diagram
 		#commands' keys switch to their side of the class shown, and given in the editor show the caret's class in it;
-		#F4 and Go to Source's keys open the selected class's declaration.  Where there is no class the status line says
+		#F4 and Go to Source's keys open the declaration of the class under the pointer, else of the selected one.  Where there is no class the status line says
 		#so.
 		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '28:8',
 		'DEBUG': 'edit:printclassdiagram,command:Navigate.ClassUsesDiagram,edit:printclassdiagram,edit:classdiagrammove:160:-120,'
@@ -728,7 +728,8 @@ CHECKS = [
 		         'edit:keys:Control+Alt+Shift+I,edit:printclassdiagram,edit:keys:Control+Alt+Shift+U,edit:printclassdiagram,'
 		         'edit:press:Left Control,edit:press:Left Alt,edit:tap:Cursor Left,edit:release:Left Alt,edit:release:Left Control,edit:tap:Enter,edit:printclassdiagram,'
 		         'edit:classdiagramclick:CShape,edit:printclassdiagram,edit:key:f4,edit:printclassdiagram,edit:print,'
-		         'command:Navigate.ClassUsersDiagram,edit:printclassdiagram,edit:classdiagramclick:CCircle,edit:printclassdiagram,'
+		         'command:Navigate.ClassUsersDiagram,edit:printclassdiagram,edit:classdiagramhover:CRoundedSquare,edit:key:f4,edit:print,'
+		         'edit:classdiagramclick:CCircle,edit:printclassdiagram,'
 		         'edit:keys:Control+B,edit:printclassdiagram,edit:print,'
 		         'edit:tap:Escape,edit:printclassdiagram,edit:classdiagramclick:CCircle,edit:tap:Escape,edit:printclassdiagram,'
 		         'command:Navigate.ClassUsesDiagram,edit:printclassdiagram,edit:classdiagramclose,edit:printclassdiagram,'
@@ -745,7 +746,7 @@ CHECKS = [
 		 r'^Moved: 120, -90$', r'^Pane bigger than the diagram: yes$', r'^Class diagram: uses of CShape$', r'^Centres: CRoundedSquare CSquare \[CShape\]$',
 		 r'^Class diagram: uses of CShape$', r'Shape\.h \(focus\) line 6: \[class CShape\]',
 		 r'^Title: Show Class Users Diagram$', r'^Moved: 120, -90$', r'^Class diagram: users of CShape$', r'^Centres: \[CShape\]$',
-		 r'^  Ring 1: CCircle$', r'^  Ring 1: CRoundedSquare$',
+		 r'^  Ring 1: CCircle$', r'^  Ring 1: CRoundedSquare$', r'Shapes\.h \(focus\) line 28: \[class CRoundedSquare : public CSquare\]',
 		 r'^Class diagram: users of CCircle$', r'^Centres: CShape \[CCircle\]$', r'^Class diagram: users of CCircle$',
 		 r'Shapes\.h \(focus\) line 6: \[class CCircle : public CShape\]',
 		 r'^Class diagram: users of CCircle$', r'^Class diagram: closed$',
