@@ -81,7 +81,7 @@ each page's links that end with the old name's page and that the website's map r
 `## [`Class`]` heading is a reference, renamed with the rest, so the link still finds it.
 
 **Hand written assembly.**  HCP65 programs call compiled C++ from assembly by the compiler's labels, so Rename also
-changes the solution's `.asm` and `.inc` items ([`HCP65IDE/IDERenameAssembly.h`]).  How a symbol is named there is
+changes the solution's `.asm` and `.inc` items ([`IDERenameAssembly.h`]).  How a symbol is named there is
 its kind ([`EIDEAssemblyRename`]).  Rename changes:
 
 - the name where a label has it (`#!text _CFatVolume__Init`);
@@ -344,7 +344,7 @@ Most of what each refactoring writes is on its own page.  These parts are not:
 
 ## Not done
 
-From the plan's last state (`HCP65IDE/Refactorings.txt`, 2026-11-16):
+From the plan's last state (`Refactorings.txt`, 2026-11-16):
 
 - **Specialisations.**  A template and its explicit and partial specialisations aren't taken together: an explicit
   specialisation of a function template is another symbol to the index, and Change Signature doesn't change it.

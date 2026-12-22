@@ -17,11 +17,11 @@ check's meaning readable and its failure explained: the last 40 lines of what th
 
 ## HCP65IDERef: the IDE drawn into memory
 
-The checks run on `HCP65IDERef` ([`HCP65IDE/HCP65IDERef.cpp`]): the same IDE, its window on WinRefLib's reference
+The checks run on `HCP65IDERef` ([`HCP65IDERef.cpp`]): the same IDE, its window on WinRefLib's reference
 screen instead of X11 or Windows (see
 [Backends](../../libraries/windowlib/backends.md#the-reference-screen-winreflib)).  The three programs,
 `HCP65IDE_Windows.cpp` (Windows), `HCP65IDE_Linux.cpp` (X11) and `HCP65IDERef.cpp`, only make their window factory and
-native input and call the shared [`StartIDE`], [`RunIDE`] and [`StopIDE`] ([`HCP65IDE/IDEMain.cpp`]); the CMake
+native input and call the shared [`StartIDE`], [`RunIDE`] and [`StopIDE`] ([`IDEMain.cpp`]); the CMake
 build makes them from one library, `HCP65IDELib`, and the Visual Studio solution has a Reference|x64 configuration
 for it.  `HCP65IDERef`'s `main` is `__cdecl`, so Reference|x64 builds on Windows and the checks run there with no
 window too.  So the checks:
@@ -45,7 +45,7 @@ it reporting 0 by 0 there.
 
 ## A scripted run
 
-A variable the IDE's table of script variables (`gasIDEScriptVariables` in [`HCP65IDE/IDEScript.cpp`], asked by
+A variable the IDE's table of script variables (`gasIDEScriptVariables` in [`IDEScript.cpp`], asked by
 [`IsIDEScriptedRun`]) marks as scripting a run makes it scripted.  Its other 24 don't: the two emulators, the debug
 protocol's version, the `VERIFY` variables and the reference screen's own options change how a run is checked, and
 the settings and keymap files, the window's size, the system program, saving the layout, timing the edit steps and

@@ -411,7 +411,7 @@ goes to the UI thread with the highlights, which gives it to the tab's preview (
 
 The index, the includers and the pages are behind one mutex, which the indexing threads and the edits thread hold
 only to merge what they parsed (the parse is done outside it).  What the UI thread asks on every tick has mutexes of
-its own, so a tick never waits for the index ([`HCP65IDE/IndexLockPlan.txt`] part A, 2026-12-09): the indexing's
+its own, so a tick never waits for the index ([`IndexLockPlan.txt`] part A, 2026-12-09): the indexing's
 progress, problems and time ([`CWorkspaceIndex::IsIndexing`], [`CWorkspaceIndex::GetIndexingProgress`]) are behind
 `mcCountsMutex`, and whether the edits thread is busy and its jobs' counts
 ([`CIDECodeModel::IsProcessingEditedFiles`], [`CIDECodeModel::IsEditsJobDone`]) behind `mcEditsMutex`.  Before, they
@@ -500,7 +500,7 @@ declares.
 
 Completion needs the type of the expression before a `.`, `->` or `::` in the time of a key, and a checked parse of
 the file takes 47 ms in a BaseLib file and 1.7 s in `IDEUsages.cpp` (2026-11-21).  So it has two paths, both asked
-at once (built 2026-11-26, [`HCP65IDE/NextIDEWork.txt`]'s item 5; the user page is
+at once (built 2026-11-26, [`NextIDEWork.txt`]'s item 5; the user page is
 [the editor's](../editor.md#code-completion)):
 
 - The light path ([`CIDELightTyper`]) works out the expression from the text and the index alone, with no parse:

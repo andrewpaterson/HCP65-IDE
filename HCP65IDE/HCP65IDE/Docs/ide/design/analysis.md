@@ -4,7 +4,7 @@ Analyse Solution (Build > Analyse Solution, and `hcp65index -analyse` on the com
 solution and lists what they find in the Build tab, as a build lists its warnings.  Its purpose is the code an agent
 writes that needs fixing or cleaning up: what is dead, repeated, superseded or speculative.  What the user sees is on
 [Analysing a Solution](../analysis.md).  This page is how it is built.  The plan it is built from, with its
-measurements, its questions and the order the checks come in, is [`HCP65IDE/AnalysisPlan.txt`].
+measurements, its questions and the order the checks come in, is [`AnalysisPlan.txt`].
 
 ## The parts
 

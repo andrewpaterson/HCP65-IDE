@@ -10,7 +10,7 @@ be changed.
 Most of it was built from one plan, NavigationPlan.txt (2026-11-20 and 21, kept beside the code as the record), whose
 aim was code kept reusable.  It was arranged by what the features share, twelve shared pieces built once each with
 their first user, and the features thin users of them.  Find Usages' tool window, the Go to dialog and Find in Files
-came before it; the plan made them users of the same pieces.  [`HCP65IDE/Navigation.txt`] lists what IntelliJ has that
+came before it; the plan made them users of the same pieces.  [`Navigation.txt`] lists what IntelliJ has that
 the IDE hasn't: a list to choose from, not to finish.
 
 ## The symbol at the caret
@@ -482,7 +482,7 @@ can run before the layout settles: print the breadcrumbs first.
 
 ## Not done
 
-From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
+From [`Navigation.txt`]'s gaps and what building left:
 
 - Not built, and not to be: a navigation bar and Go to Test; commands that split the editor and the count of usages
   over a declaration; the file manager in Select In, as nothing outside the IDE is run.
