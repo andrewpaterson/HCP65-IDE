@@ -54,6 +54,29 @@ const char* CHouseCalls::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CHouseCalls::GetFinds(void)
+{
+	return "A call the house writes another way: `#!text strcmp` (and `#!text stricmp`, `#!text strcasecmp`), where "
+		"it calls [`StringCompare`] (or [`StringInsensitiveCompare`]); `#!text new` and `#!text delete`, where "
+		"it calls [`NewMalloc`] and [`SafeKill`].  Once a function and call, at the first, counted.  Not a "
+		"member of the same name, nor `#!text new` given a place.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CHouseCalls::GetDo(void)
+{
+	return "Call the house's function.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CHouseCalls::GetTier(void)
 {
 	return IT_Warning;

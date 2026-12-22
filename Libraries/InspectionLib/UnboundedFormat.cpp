@@ -43,6 +43,28 @@ const char* CUnboundedFormat::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CUnboundedFormat::GetFinds(void)
+{
+	return "A call writing into a buffer with no bound on its size: `#!text sprintf`, `#!text vsprintf`, `#!text "
+		"strcpy`, `#!text strcat`, `#!text gets` (and `#!text wcscpy`, `#!text wcscat`).  Not a copy of a string "
+		"literal, nor a literal format with no `%s`.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CUnboundedFormat::GetDo(void)
+{
+	return "Use the bounded call the finding names, or a [`CChars`].";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CUnboundedFormat::GetTier(void)
 {
 	return IT_Review;

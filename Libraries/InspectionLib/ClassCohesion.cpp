@@ -43,6 +43,29 @@ const char* CClassCohesion::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CClassCohesion::GetFinds(void)
+{
+	return "A class of 40 member functions or more that fall into three groups or more of three or more using no "
+		"field in common and not calling each other (LCOM4), the second largest of five or more.  A field more "
+		"than 15% of them use, and the functions starting and ending the object (`#!text Init`, `#!text Kill`, "
+		"`#!text Reset` and their like), are left out first.  The finding names the largest groups.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CClassCohesion::GetDo(void)
+{
+	return "Each group may be a class of its own (Extract Class).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CClassCohesion::GetTier(void)
 {
 	return IT_Review;

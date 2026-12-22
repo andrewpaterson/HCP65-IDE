@@ -48,6 +48,29 @@ const char* CCharacterTest::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CCharacterTest::GetFinds(void)
+{
+	return "A letter test written out as character ranges joined by `||`: both letters' ranges and `== '_'` on one "
+		"subject in one condition, the digits' range too or not.  Further terms (`$`, `.`, bytes from 0x80) "
+		"don't matter.  Not a test's, nor the helpers' own.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CCharacterTest::GetDo(void)
+{
+	return "Call [`IsAsciiNameStart`] (a letter or `_`) or [`IsAsciiNameCharacter`] (and a digit), and keep the "
+		"further terms beside it.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CCharacterTest::GetTier(void)
 {
 	return IT_Review;

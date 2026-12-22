@@ -55,6 +55,30 @@ const char* CEnumFactScatter::GetName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CEnumFactScatter::GetFinds(void)
+{
+	return "An enum whose values' facts are written in four or more functions outside its own files (those of its "
+		"file's name): `switch`es on it whose cases return or set something that calls nothing (a size, a name, "
+		"another value), or `||` chains of its values.  Not an enum that is mostly a result, one that more "
+		"functions return than fields, locals, parameters, globals and aliases declare together "
+		"([`ETristate`]).  It is listed once, at the enum.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CEnumFactScatter::GetDo(void)
+{
+	return "Keep the facts beside the enum, in a table or functions of it, and use them there.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Repeated switches are often how a compiler is written: Review.
 //
 //////////////////////////////////////////////////////////////////////////

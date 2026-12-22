@@ -74,6 +74,28 @@ const char* CDeadStore::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CDeadStore::GetFinds(void)
+{
+	return "A value stored to a local number or pointer that nothing reads: every path from the store sets it again "
+		"or leaves the function first.  Not a reset to a literal (0, NULL, false), nor a local whose address is "
+		"taken or that is passed to a reference.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CDeadStore::GetDo(void)
+{
+	return "Remove the store, or use what it holds: often a result that was meant to be tested.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CDeadStore::GetTier(void)
 {
 	return IT_Warning;

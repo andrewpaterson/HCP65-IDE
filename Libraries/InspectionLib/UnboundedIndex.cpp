@@ -70,6 +70,31 @@ const char* CUnboundedIndex::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CUnboundedIndex::GetFinds(void)
+{
+	return "In a for loop counting up (`#!text i < n`), an index `#!text i - k` where the loop starts below k "
+		"(before any array's start), or `#!text a[i + k]` or `#!text a.Get(i + k)` where the condition counts a "
+		"itself (`#!text i < a.NumElements()`), doesn't stop k sooner (`#!text n - 1`) and the loop steps by k "
+		"or less: on the last pass it reads past the end.  An array the condition doesn't count isn't reported "
+		"(a sentinel's, a copy shifted by one, a string's terminator), nor `#!text &a[i + 1]`, nor an access a "
+		"condition on the counter tests, round it or before it in the body.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CUnboundedIndex::GetDo(void)
+{
+	return "Stop the loop sooner (or start it later), or test the index first.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CUnboundedIndex::GetTier(void)
 {
 	return IT_Review;

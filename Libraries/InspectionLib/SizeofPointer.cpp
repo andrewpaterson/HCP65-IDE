@@ -41,6 +41,28 @@ const char* CSizeofPointer::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CSizeofPointer::GetFinds(void)
+{
+	return "`#!text memset`, `#!text memcpy`, `#!text memmove` or `#!text memcmp` given its destination's `sizeof` "
+		"where the destination is a pointer by the house's prefix (`#!text p...`): the pointer's size, not what "
+		"it points at.  An array's `sizeof` isn't reported.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CSizeofPointer::GetDo(void)
+{
+	return "Write `#!text sizeof(*p)`, or the count's size.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CSizeofPointer::GetTier(void)
 {
 	return IT_Review;

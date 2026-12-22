@@ -39,6 +39,32 @@ const char* CRepeatedBranch::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CRepeatedBranch::GetFinds(void)
+{
+	return "Four branches or more one after another the same but for names and literals, each calling something: "
+		"the bodies of an if-else chain and the ifs straight after it, of three statements or more each, or a "
+		"switch's case bodies of two or more besides a break or a return of a constant.  Reported once a "
+		"statement, its longest run.  Not a table (cases setting values, calling nothing), a dispatch (each case "
+		"one call and a return), guards of two statements, nor branches that differ only in labels and in the "
+		"function (or object) a call standing as a statement calls, each doing its own thing.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CRepeatedBranch::GetDo(void)
+{
+	return "Write the shared part once, a function taking what differs, or a table of what differs, and call it "
+		"from each.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CRepeatedBranch::GetTier(void)
 {
 	return IT_Review;

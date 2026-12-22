@@ -66,6 +66,33 @@ const char* CIncludeHygiene::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CIncludeHygiene::GetFinds(void)
+{
+	return "An #include that nothing the file names comes from, nor any macro of it, as Optimise #includes decides "
+		"it (each thing the file names is credited to the #include that brings it first); not a <> one; one "
+		"inside an #if; a source file's of its own header; one in a header that is only #includes, or in an "
+		"exported header; nor one in the solution's test data ([Settings' Solution "
+		"page](settings.md#solution)).  Also a function defined in a header without inline (or a word ending in "
+		"it, as [`FORCE_INLINE`]), static or a template, nor in its class, that two or more source files "
+		"#include: each defines it.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIncludeHygiene::GetDo(void)
+{
+	return "Remove the #include: Optimise #includes (Ctrl+Alt+O) does, and gives the files that needed it through a "
+		"header their own.  Make the function inline, or move its body to a source file.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CIncludeHygiene::GetTier(void)
 {
 	return IT_Review;

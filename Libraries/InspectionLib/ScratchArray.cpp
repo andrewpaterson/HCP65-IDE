@@ -36,6 +36,28 @@ const char* CScratchArray::GetName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CScratchArray::GetFinds(void)
+{
+	return "An array allocated by hand and freed in the same function: a name (a local or a field) given `#!text "
+		"(T*)malloc(n * sizeof(T))` or `#!text (T*)calloc(n, sizeof(T))` and freed with `#!text free` or "
+		"[`SafeFree`] after it, and neither returned nor copied into anything else.  Not a test's.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CScratchArray::GetDo(void)
+{
+	return "Use a [`CArrayTemplate`] local: Init, Resize to the count, Kill.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each "p = ( T * ) malloc ( <a count times sizeof ( T )> )" or calloc
 // of a count, p one name, freed in the body after it and not handed on:
 // reported at the innermost statement holding the allocation.

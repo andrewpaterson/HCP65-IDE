@@ -70,6 +70,33 @@ const char* CMemberPrefix::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CMemberPrefix::GetFinds(void)
+{
+	return "A member whose prefix doesn't follow its type: an `#!text m`, then `#!text a` for each of an array's "
+		"`[]`, `#!text p` for each pointer (or `#!text a`, or `#!text pa`: a pointer to the first of many), then "
+		"the type's letters: `#!text c` a class, `#!text s` a struct, `#!text u` a union, `#!text e` an enum, "
+		"`#!text b` bool, `#!text i` a signed integer, `#!text ui` an unsigned one, `#!text f` a float, `#!text "
+		"sz` text (a [`CChars`], a `#!text char*`), `#!text v` void, `#!text p` a [`Ptr`], `#!text i` a "
+		"[`CAtomicInt`].  A `#!text size` as `#!text i` and a class as `#!text s` are accepted; a value class "
+		"(NamingConvention's) is `#!text s` only.  Not a typedef's type, a collection's (its prefix says what it "
+		"holds), nor a field of a class not named in the house's way.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CMemberPrefix::GetDo(void)
+{
+	return "Rename it with the prefix the finding gives.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CMemberPrefix::GetTier(void)
 {
 	return IT_Warning;

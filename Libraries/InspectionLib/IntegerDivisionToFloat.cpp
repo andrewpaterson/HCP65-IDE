@@ -42,6 +42,28 @@ const char* CIntegerDivisionToFloat::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CIntegerDivisionToFloat::GetFinds(void)
+{
+	return "Two integers divided where the result goes into a float, or is cast to one after (`#!text fRatio = iA / "
+		"iB`, `#!text (float)(iA / iB)`): the fraction is dropped first.  The types are read from the house's "
+		"prefixes (`#!text i`, `#!text ui`, `#!text i`, `#!text j` or `#!text k` alone; `#!text f`, `#!text d`).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIntegerDivisionToFloat::GetDo(void)
+{
+	return "Cast an operand to the float's type.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CIntegerDivisionToFloat::GetTier(void)
 {
 	return IT_Review;

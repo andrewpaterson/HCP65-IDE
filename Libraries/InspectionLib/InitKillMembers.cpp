@@ -46,6 +46,29 @@ const char* CInitKillMembers::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CInitKillMembers::GetFinds(void)
+{
+	return "A field an `#!text Init` inits (`#!text mcList.Init()`) whose type's `#!text Kill` releases something, "
+		"which nothing the class's `#!text Kill` runs names; a field inited twice in `#!text Init`'s own block; "
+		"`#!text Kill` killing a field before another whose `#!text Init` was given its address (`#!text "
+		"mcB.Init(&mcA)`).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CInitKillMembers::GetDo(void)
+{
+	return "Kill it in `#!text Kill`; init it once; kill the field given the address first.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CInitKillMembers::GetTier(void)
 {
 	return IT_Review;

@@ -46,6 +46,28 @@ const char* CUnusedEnumerator::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CUnusedEnumerator::GetFinds(void)
+{
+	return "The enumerators nothing names, an enum's in one finding that names them; a library's says \"in this "
+		"solution\".  Not an enum's first, a bound (Num, Max, Count, First, Last, End), nor any of an enum "
+		"something casts to.  It names the arrays the enum's count sizes.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CUnusedEnumerator::GetDo(void)
+{
+	return "Delete what isn't wanted: Safe Delete takes an enumerator's row out of those arrays too.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CUnusedEnumerator::GetTier(void)
 {
 	return IT_Review;

@@ -42,6 +42,28 @@ const char* CUnusedResult::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CUnusedResult::GetFinds(void)
+{
+	return "A function returning a value that every call discards (`F(...);`), judged by name; a library's says "
+		"\"in this solution\".  Not one returning void, its own class or a parameter's type; a builder's pointer "
+		"when its family's results are read; nor one whose address is taken.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CUnusedResult::GetDo(void)
+{
+	return "Make it return void, or use the result where it is called.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CUnusedResult::GetTier(void)
 {
 	return IT_Review;

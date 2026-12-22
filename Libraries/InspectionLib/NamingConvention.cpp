@@ -40,6 +40,28 @@ const char* CNamingConvention::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CNamingConvention::GetFinds(void)
+{
+	return "A class not named C, a struct not named S or an enum not named E, then a capital or a digit.  A value "
+		"class may be named S though declared `#!text class`: it, its bases and the classes derived from it all "
+		"named S (BaseLib's `#!text SFloat32Vec3`, from `#!text SVec3`).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CNamingConvention::GetDo(void)
+{
+	return "Rename it, or keep it with a `//noinspection` saying why (the object system's [`Ptr`]).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CNamingConvention::GetTier(void)
 {
 	return IT_Warning;

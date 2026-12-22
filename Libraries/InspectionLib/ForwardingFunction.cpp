@@ -41,6 +41,30 @@ const char* CForwardingFunction::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CForwardingFunction::GetFinds(void)
+{
+	return "A function whose body only passes its parameters on to another function (`return Other(a, b);`), that "
+		"only one call calls.  Not a callback (its address is taken); a member called from outside its class; a "
+		"virtual function or an override; an overload; nor one inside an `#if` or with one in its body (it may "
+		"do more under another configuration).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CForwardingFunction::GetDo(void)
+{
+	return "Inline it, with [Inline](refactoring/inline.md#inline-a-function), so its caller calls the other "
+		"function.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CForwardingFunction::GetTier(void)
 {
 	return IT_Review;

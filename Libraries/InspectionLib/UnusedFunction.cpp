@@ -36,6 +36,29 @@ const char* CUnusedFunction::GetName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CUnusedFunction::GetFinds(void)
+{
+	return "A function in one of a program's files (a project that isn't a library) that nothing in the solution "
+		"calls but itself, and whose name no other function's body has.  Not a static or private one (the checks "
+		"above); a virtual function or an override; a constructor, destructor or operator; an `extern \"C\"` "
+		"one; one a macro writes; or `main`.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CUnusedFunction::GetDo(void)
+{
+	return "Delete it, with [Safe Delete](refactoring/safe-delete.md).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Review: of 15 read (2026-12-07), 9 real; the rest were kept on purpose
 // (a test unit compiled as data, a disabled test, one of a family of
 // handlers), called under another configuration's #if, or taken by a

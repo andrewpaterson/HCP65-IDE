@@ -1,3 +1,4 @@
+#include <string.h>
 #include "BaseLib/Chars.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
@@ -282,6 +283,8 @@ public:
 
 	const char*		GetName(void) override { return "TestCancel"; }
 	EInspectionTier	GetTier(void) override { return IT_Review; }
+	const char*		GetFinds(void) override { return "Nothing: `a | b`."; }
+	const char*		GetDo(void) override { return "Nothing | more."; }
 	void			Inspect(CAnalysis* pcAnalysis) override
 	{
 		miRuns++;
@@ -349,6 +352,49 @@ void TestAnalysisCancel(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Every check says what it finds and what to do, and they are listed by
+// name as a table's rows, their own "|"s escaped.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestAnalysisChecks(void)
+{
+	CAnalysis				cAnalysis;
+	CTestCancelInspection*	pcTest;
+	CInspection*			pcInspection;
+	CChars					sz;
+	size					i;
+
+	cAnalysis.Init(NULL, NULL);
+	cAnalysis.AddInspections();
+	AssertSize(101, cAnalysis.NumInspections());
+	cAnalysis.SortInspections();
+	for (i = 0; i < cAnalysis.NumInspections(); i++)
+	{
+		pcInspection = cAnalysis.GetInspection(i);
+		AssertTrue(strlen(pcInspection->GetFinds()) > 20);
+		AssertTrue(strlen(pcInspection->GetDo()) > 10);
+		if (i > 0)
+		{
+			AssertTrue(StringInsensitiveCompare(cAnalysis.GetInspection(i - 1)->GetName(), pcInspection->GetName()) < 0);
+		}
+	}
+	cAnalysis.Kill();
+
+	cAnalysis.Init(NULL, NULL);
+	pcTest = NewMalloc<CTestCancelInspection>();
+	pcTest->mbCancel = false;
+	pcTest->miRuns = 0;
+	cAnalysis.AddInspection(pcTest);
+	sz.Init();
+	cAnalysis.PrintChecks(&sz);
+	AssertString("| TestCancel (review) | Nothing: `a \\| b`. | Nothing \\| more. |\n", sz.Text());
+	sz.Kill();
+	cAnalysis.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A test's file: one in a folder whose name starts Test, not a file whose
 // own name does, nor one in a Test folder in a Libraries folder (TestLib).
 //
@@ -385,6 +431,7 @@ void TestAnalysis(void)
 	TestAnalysisConditionalNames();
 	TestAnalysisCounts();
 	TestAnalysisCancel();
+	TestAnalysisChecks();
 	TestAnalysisTestFile();
 
 	TestStatistics();

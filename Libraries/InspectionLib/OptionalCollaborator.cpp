@@ -41,6 +41,30 @@ const char* COptionalCollaborator::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* COptionalCollaborator::GetFinds(void)
+{
+	return "A pointer tested for NULL where the branch it is set in calls one of its members and the other the same "
+		"member of another object (`#!text p ? p->M() : q->M()`, or an if-else on `#!text p` or `#!text !p`), "
+		"three times or more over pointers to one class (a field's type read from its declaration).  Reported "
+		"once a class, at its first, naming the members.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* COptionalCollaborator::GetDo(void)
+{
+	return "Choose the object once and call the one chosen: an interface both implement, or a stand-in for the "
+		"missing one.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier COptionalCollaborator::GetTier(void)
 {
 	return IT_Review;

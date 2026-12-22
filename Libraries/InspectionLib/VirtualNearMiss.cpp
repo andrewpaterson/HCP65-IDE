@@ -87,6 +87,28 @@ const char* CVirtualNearMiss::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CVirtualNearMiss::GetFinds(void)
+{
+	return "A member function that overrides nothing, a letter from a virtual of a base class with the same "
+		"parameters (a letter added, dropped, changed or two swapped) or the same but for its letters' case, "
+		"where the class doesn't override that virtual.  Names of five letters or more.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CVirtualNearMiss::GetDo(void)
+{
+	return "Rename it to the virtual's name if it was meant to override it (add `override`), else further from it.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CVirtualNearMiss::GetTier(void)
 {
 	return IT_Review;

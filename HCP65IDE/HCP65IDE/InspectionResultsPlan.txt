@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — steps 0 to 7 of 0 to 12 built: the Inspection Results tab with its tree, groupings, view options and Rerun, its findings' fixes, findings excluded or suppressed, and the right side for a finding; the Build tab keeps the progress and the summary.
-Next: step 8, the checks' descriptions in InspectionLib.
+Status: in progress 2026-12-22 — steps 0 to 8 of 0 to 12 built: the Inspection Results tab with its tree, groupings, view options and Rerun, its findings' fixes, findings excluded or suppressed, and the right side for a finding, and the checks' descriptions in InspectionLib; the Build tab keeps the progress and the summary.
+Next: step 9, the right side for a check.
 
 The Inspection Results tab (plan, 2026-12-22)
 =============================================
@@ -322,6 +322,7 @@ commit starts the commit hook's run (about eight minutes), whose findings are an
    - The table's rows and the checks agree today, one row a check, 101 of each (2026-12-22).
    - TestInspectionLib: every check AddInspections adds has a description.
    - The site build passes: the cells' references to code resolve, and --check finds the page as the tool writes it.
+   Built 2026-12-22 as GetFinds and GetDo; the site's tool is inspection_table.py.
 
 9. The right side for a check: its report.
    - The check's name and tier, Fix All of This Check as a button where the check's findings have fixes, the

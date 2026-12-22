@@ -37,6 +37,29 @@ const char* CThreadRoleInspection::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CThreadRoleInspection::GetFinds(void)
+{
+	return "A job that waits for its own thread's jobs, itself among them, so never finishes: a path from where a "
+		"thread's job starts to a wait for that thread, written out call by call.  Also a mark in a function's "
+		"body or before no declaration, and a function marked [`THREAD_ON`] for threads it doesn't only run on.  "
+		"The threads are found from the [marks](#marking-threads).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CThreadRoleInspection::GetDo(void)
+{
+	return "Wait for the thread only from other threads: give the job what it waits for.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CThreadRoleInspection::GetTier(void)
 {
 	return IT_Review;

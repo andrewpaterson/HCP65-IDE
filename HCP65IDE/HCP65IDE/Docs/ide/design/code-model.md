@@ -178,7 +178,7 @@ run).
 
 ### What the checks read
 
-<!-- tests TestCppIndexSuppressions TestCppIndexThreadMarks TestCppIndexThreadResumes TestCppIndexBodies -->
+<!-- tests TestCppIndexSuppressions TestCppIndexSuppressedNames TestCppIndexThreadMarks TestCppIndexThreadResumes TestCppIndexBodies -->
 
 The index also keeps four things for the checks ([Analysis](analysis.md)).  They are merged with the rest of a unit
 and forgotten with its file, so the edits thread keeps them current.
@@ -186,7 +186,8 @@ and forgotten with its file, so the edits thread keeps them current.
 - **Suppressions.**  Each `//noinspection` comment ([`SCPPIndexSuppression`], [`CCPPIndex::GatherSuppressions`])
   applies to the outermost declaration or statement whose first token is the next after it.  The comments between
   and the blank lines don't matter, and one at the end of a line applies to the next line's
-  `#!case TestCppIndexSuppressions`.
+  `#!case TestCppIndexSuppressions`.  [`CCPPIndex::ReadSuppressedNames`] reads the names in the comment, and says where
+  the last of them ends, as the IDE's Suppress adds another there `#!case TestCppIndexSuppressedNames`.
 - **Thread marks.**  Each mark of [`BaseLib/ThreadRole.h`] is kept for ThreadRole: [`THREAD_ROLE`], [`THREAD_RUNS`],
   [`THREAD_WAITS`], [`THREAD_ON`] and [`THREAD_RESUMES`], each of a thread that [`THREAD_NAME`] declares
   ([`SCPPIndexThreadMark`], [`CCPPIndex::GatherThreadMarks`]).  The mark is read from its expansion, and its thread

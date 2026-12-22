@@ -221,6 +221,9 @@ static void PrintUsage(void)
 	printf("  letters' case aside; - for any), and whose fields have each of -holds' shapes: pointer, count (an integer),\n");
 	printf("  self (a pointer to its own class).  Each class a line, <file>:<line>: <key> (what matched), the file relative\n");
 	printf("  to -root (as -analyse's), then its header comment, or \"(no comment)\".\n");
+	printf("hcp65index -checks\n");
+	printf("  Prints -analyse's checks by name, as the rows of the table in the IDE's analysis page: what each finds and\n");
+	printf("  what to do (CAnalysis::PrintChecks; the site's tools/inspection_table.py writes them there).\n");
 	printf("hcp65index -usages <members> [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] [-progress] <solution.sln>...\n");
 	printf("  Indexes the solutions as above and lists the uses of each member named (MemberUsages.h), commas between them,\n");
 	printf("  each named as a page's reference names it (CBaseMap::Activate, CShape::Init(int)); a function without its\n");
@@ -1253,6 +1256,28 @@ static int DrawDiagrams(const char* szFolder, const char* szFonts, const char* s
 
 //////////////////////////////////////////////////////////////////////////
 //
+// -checks: the checks -analyse makes, by name, as a table's rows.
+//
+//////////////////////////////////////////////////////////////////////////
+static int ListChecks(void)
+{
+	CAnalysis	cAnalysis;
+	CChars		szOutput;
+
+	cAnalysis.Init(NULL, NULL);
+	cAnalysis.AddInspections();
+	cAnalysis.SortInspections();
+	szOutput.Init();
+	cAnalysis.PrintChecks(&szOutput);
+	printf("%s", szOutput.Text());
+	szOutput.Kill();
+	cAnalysis.Kill();
+	return HCP65_INDEX_EXIT_OK;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // hcp65index -root <folder> -out <file> [-problems] [-config <name>] [-libc65 <directory>] <solution.sln>...
 // hcp65index -resolve <table> -files <list> <page.md>...
 // hcp65index -examples [-libc65 <directory>] <solution.sln>... -pages <page.md>...
@@ -1287,6 +1312,7 @@ int __cdecl main(int argc, char* argv[])
 	const char*			szRepository;
 	bool				bProblems;
 	bool				bUsage;
+	bool				bChecks;
 	int					i;
 	int					iResult;
 
@@ -1315,6 +1341,7 @@ int __cdecl main(int argc, char* argv[])
 	bProblems = false;
 	sOptions.bProgress = false;
 	bUsage = false;
+	bChecks = false;
 	bExamples = false;
 	bPages = false;
 	bAnalyse = false;
@@ -1383,6 +1410,10 @@ int __cdecl main(int argc, char* argv[])
 		else if (StringCompare(argv[i], "-analyse") == 0)
 		{
 			bAnalyse = true;
+		}
+		else if (StringCompare(argv[i], "-checks") == 0)
+		{
+			bChecks = true;
 		}
 		else if (StringCompare(argv[i], "-relations") == 0)
 		{
@@ -1460,7 +1491,19 @@ int __cdecl main(int argc, char* argv[])
 	sOutputs.paszPages = NULL;
 	sOutputs.bProblems = bProblems;
 	sOutputs.bRelations = bRelations;
-	if (szClassPages != NULL)
+	if (bChecks)
+	{
+		if (argc == 2)
+		{
+			iResult = ListChecks();
+		}
+		else
+		{
+			PrintUsage();
+			iResult = HCP65_INDEX_EXIT_USAGE;
+		}
+	}
+	else if (szClassPages != NULL)
 	{
 		if (!bUsage && (szFonts != NULL) && bPages && (szOut != NULL) && (sOptions.szRoot != NULL) && (szDiagrams == NULL) && !bAnalyse && !bExamples && (szClasses == NULL) && (szHolds == NULL) && (szChanged == NULL) && (szRepository == NULL) && (szTable == NULL) && (szFiles == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
 		{

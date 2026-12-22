@@ -54,6 +54,28 @@ const char* CByValueParameter::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CByValueParameter::GetFinds(void)
+{
+	return "A [`CChars`], or a struct of more than four fields, passed by value and never changed: a `#!text "
+		"CChars`'s copy shares its caller's buffer, a struct's is made on every call.  Changed is assigned, "
+		"incremented, its address taken, a field of it assigned or a member called that doesn't only read.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CByValueParameter::GetDo(void)
+{
+	return "Pass it as a `#!text const` reference.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CByValueParameter::GetTier(void)
 {
 	return IT_Review;

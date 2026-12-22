@@ -45,6 +45,29 @@ const char* CKillPaths::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CKillPaths::GetFinds(void)
+{
+	return "A local object with an Init and a Kill that a path leaves Init at a return or the end of the function, "
+		"Killed twice on a path, or used after its Kill.  One passed on or returned whole isn't followed; one "
+		"whose Kill is empty isn't either.  One Init under a condition on a local and Killed under the same "
+		"condition again isn't reported, as UninitialisedLocal's aren't.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CKillPaths::GetDo(void)
+{
+	return "Kill it on every way out, once, and use it before its Kill.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CKillPaths::GetTier(void)
 {
 	return IT_Review;

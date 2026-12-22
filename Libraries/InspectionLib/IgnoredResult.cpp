@@ -42,6 +42,28 @@ const char* CIgnoredResult::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CIgnoredResult::GetFinds(void)
+{
+	return "A call's result ignored (the call a statement of its own) where nearly all its other calls in the "
+		"solution test it: ten tested at least, and at most one in nine ignoring it.  Mined from the callers as "
+		"SwallowedError is, so two functions sharing a name and an argument count share a rule.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIgnoredResult::GetDo(void)
+{
+	return "Test the result, or say in a comment why this call can't fail.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 ECallOutcome CIgnoredResult::GetBreaking(void)
 {
 	return CO_Ignored;

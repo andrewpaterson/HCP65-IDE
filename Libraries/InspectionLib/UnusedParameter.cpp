@@ -39,6 +39,29 @@ const char* CUnusedParameter::GetName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CUnusedParameter::GetFinds(void)
+{
+	return "A parameter of a function's definition that the body never names.  Not a virtual function's or an "
+		"override's; one whose address is taken; `main`'s; one of an overload with as many parameters (its type "
+		"chooses the overload); or one of a member whose name and parameters another class has too, whose "
+		"definition uses that parameter (a template or macro calls them all alike, as `Load(CFileReader*)`).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CUnusedParameter::GetDo(void)
+{
+	return "Remove it, with [Change Signature](refactoring/change-signature.md).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // New: Review until a sample of its findings has been read.
 //
 //////////////////////////////////////////////////////////////////////////

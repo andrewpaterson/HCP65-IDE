@@ -114,6 +114,34 @@ const char* CLockConsistency::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CLockConsistency::GetFinds(void)
+{
+	return "A field used on two threads, written on at least one, with no lock (a [`CMutex`], [`CSharedMutex`], "
+		"[`CSpinLock`] or [`CRecursiveLock`] field, between its Lock and Unlock) held at both, naming both "
+		"places; only a field of a class that has a lock field, or that is used under a lock somewhere.  Not "
+		"when one of the two is made where the other thread is quiet: before it is started, or after it is "
+		"waited for and before it is given work again, as in a pause.  A field used on one thread, under a lock "
+		"in three places or more and without it in a third as many or fewer, is reported too.  Not in Init, "
+		"Kill, constructors or destructors.  Also a wait for a thread made while holding a lock a job on that "
+		"thread takes, with the path to the wait: if the job is waiting for the lock, neither ever ends.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CLockConsistency::GetDo(void)
+{
+	return "Hold one lock over both, or release the lock before the wait.  If an order the check doesn't see keeps "
+		"them apart, keep the finding out, saying why.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CLockConsistency::GetTier(void)
 {
 	return IT_Review;

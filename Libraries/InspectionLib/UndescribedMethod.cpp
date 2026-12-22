@@ -61,6 +61,31 @@ const char* CUndescribedMethod::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CUndescribedMethod::GetFinds(void)
+{
+	return "A call that gives a public method of a described class (one with a description, `Name.md` beside its "
+		"`Name.h`, that the website makes the class's page from) its first caller from another class, while the "
+		"description has no `### [`Class::Method`]` section for it: the methods other classes call are the ones "
+		"a reader of the class's page looks for.  An override counts the calls of what it overrides; Init, Kill, "
+		"Free, Class, Save, Load and constructors are left out.  Only in a run with changed lines, and only when "
+		"every other class's call is on them.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CUndescribedMethod::GetDo(void)
+{
+	return "Describe the method in the class's description, under its own `###` heading.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CUndescribedMethod::GetTier(void)
 {
 	return IT_Review;

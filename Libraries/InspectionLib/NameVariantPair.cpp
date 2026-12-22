@@ -45,6 +45,28 @@ const char* CNameVariantPair::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CNameVariantPair::GetFinds(void)
+{
+	return "A function nothing calls whose name, in the same scope, is a used one's with `Old`, `#!text New`, "
+		"`Orig`, `Original`, `Backup`, `Legacy`, `V1` or `V2` taken off, put on or changed (`ParseOld` beside "
+		"`Parse`).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CNameVariantPair::GetDo(void)
+{
+	return "Delete it with Safe Delete, or call it instead and delete the other.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CNameVariantPair::GetTier(void)
 {
 	return IT_Review;

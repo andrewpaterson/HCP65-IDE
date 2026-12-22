@@ -43,6 +43,29 @@ const char* CPlanReference::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CPlanReference::GetFinds(void)
+{
+	return "A comment citing a plan, any `#!text <Name>Plan.txt` or `#!text <Name>Plan<digits>.txt`, with a step or "
+		"not, or a plan of the projects named without `.txt` with a step, question or item after it (`#!text "
+		"ThreadsPlan T4`): a reader without the plan can't follow it, nor one who comes after it is finished.  "
+		"Once a comment line, at the first.  A test's too; not a documentation page's.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CPlanReference::GetDo(void)
+{
+	return "Say what it means in the comment's own words, or name the design page.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CPlanReference::GetTier(void)
 {
 	return IT_Warning;

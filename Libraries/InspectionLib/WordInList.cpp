@@ -47,6 +47,30 @@ const char* CWordInList::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CWordInList::GetFinds(void)
+{
+	return "A for loop looking for a text in a list of texts: its body one if comparing the list's text at the "
+		"loop's index (`aszList[i]`, or a field of `asRows[i]`) with something that doesn't use the index, for "
+		"equality ([`StringCompare`], `#!text strcmp`, or one ignoring letters' case), and returning or "
+		"breaking.  Not a test's, nor the helper's own.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CWordInList::GetDo(void)
+{
+	return "Call [`FindStringInList`], [`FindStringInListIgnoreCase`] or [`FindStringInTable`] (the finding names "
+		"which).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CWordInList::GetTier(void)
 {
 	return IT_Review;

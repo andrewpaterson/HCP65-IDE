@@ -136,6 +136,16 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareInspectionNames(const void* pvLeft, const void* pvRight)
+{
+	return StringInsensitiveCompare((*(CInspection**)pvLeft)->GetName(), (*(CInspection**)pvRight)->GetName());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Findings in order of file, line, column and check.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1906,6 +1916,19 @@ CInspection* CAnalysis::GetInspection(const char* szName)
 	uiIndex = FindInspection(szName);
 	return (uiIndex < mapcInspections.NumElements()) ? mapcInspections.GetPtr(uiIndex) : NULL;
 }
+CInspection* CAnalysis::GetInspection(size uiIndex) { return mapcInspections.GetPtr(uiIndex); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The checks put in the order of their names, for who lists them: a run's
+// are in the order AddInspections gives them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::SortInspections(void)
+{
+	mapcInspections.QuickSort(CompareInspectionNames);
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -2165,6 +2188,35 @@ void CAnalysis::PrintFinding(CChars* pszDest, SInspectionFinding* psFinding, boo
 	pszDest->Append("] ");
 	pszDest->Append(psFinding->szMessage.Text());
 	pszDest->AppendNewLine();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The checks as the rows of a Markdown table, a line each: its name and
+// tier, what it finds and what to do (hcp65index -checks, for the page
+// that lists them).  A "|" in a cell is escaped, as it ends one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::PrintChecks(CChars* pszDest)
+{
+	CInspection*	pcInspection;
+	CChars			szCell;
+	size			i;
+
+	for (i = 0; i < mapcInspections.NumElements(); i++)
+	{
+		pcInspection = mapcInspections.GetPtr(i);
+		pszDest->Append("| ")->Append(pcInspection->GetName())->Append((pcInspection->GetTier() == IT_Warning) ? " (warning) | " : " (review) | ");
+		szCell.Init(pcInspection->GetFinds());
+		szCell.Replace("|", "\\|");
+		pszDest->Append(szCell)->Append(" | ");
+		szCell.Set(pcInspection->GetDo());
+		szCell.Replace("|", "\\|");
+		pszDest->Append(szCell)->Append(" |");
+		pszDest->AppendNewLine();
+		szCell.Kill();
+	}
 }
 
 

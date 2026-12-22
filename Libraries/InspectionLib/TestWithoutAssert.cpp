@@ -39,6 +39,28 @@ const char* CTestWithoutAssert::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CTestWithoutAssert::GetFinds(void)
+{
+	return "A test (what a suite's runner calls between `#!text BeginTests` and `#!text TestStatistics`, named "
+		"`#!text Test...`, with no parameters) that asserts nothing, itself or through anything of the tests' it "
+		"calls, at any depth: it passes whatever the code does.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CTestWithoutAssert::GetDo(void)
+{
+	return "Assert what it should find.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CTestWithoutAssert::GetTier(void)
 {
 	return IT_Review;

@@ -44,6 +44,28 @@ const char* CConstantParameter::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CConstantParameter::GetFinds(void)
+{
+	return "A parameter of a program's function, or of a static or private one, that every call (three or more) "
+		"passes the same constant or leaves to its default.  Not a test's helper, one whose files have an `#if`, "
+		"nor one a sibling in its file or its partner (`iLow`, `iHigh`) varies.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CConstantParameter::GetDo(void)
+{
+	return "Remove it, with [Change Signature](refactoring/change-signature.md), and use the constant in the body.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CConstantParameter::GetTier(void)
 {
 	return IT_Review;

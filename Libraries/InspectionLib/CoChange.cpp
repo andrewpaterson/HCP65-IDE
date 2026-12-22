@@ -40,6 +40,30 @@ const char* CCoChange::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CCoChange::GetFinds(void)
+{
+	return "Functions the last 1,000 commits of their repository changed together, 5 times or more and in half or "
+		"more of the commits that changed the one changed less, when neither names the other: what they share (a "
+		"list of options, of boards, of fields) is written in each.  Functions that start or end an object, or "
+		"load or save it, are left out.  Each group is reported once.  It reads git's history, so it finds "
+		"nothing outside a repository.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CCoChange::GetDo(void)
+{
+	return "Keep what they share in one place they all use: a table, or a function.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CCoChange::GetTier(void)
 {
 	return IT_Review;

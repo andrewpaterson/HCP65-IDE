@@ -106,6 +106,29 @@ const char* CFeatureEnvy::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CFeatureEnvy::GetFinds(void)
+{
+	return "A member function that uses 5 or more fields of one other object, under a third of its fields its own "
+		"class's, and no more than 3 other objects' (Lanza and Marinescu's Feature Envy).  Only the house's "
+		"fields (`#!text mszName`) count: a struct's plain members are data.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CFeatureEnvy::GetDo(void)
+{
+	return "Move the function, or the part using the other object's fields, to that object's class (Move Method, "
+		"Extract Method).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CFeatureEnvy::GetTier(void)
 {
 	return IT_Review;

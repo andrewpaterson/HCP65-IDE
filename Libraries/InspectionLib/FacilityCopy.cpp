@@ -39,6 +39,30 @@ const char* CFacilityCopy::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CFacilityCopy::GetFinds(void)
+{
+	return "A function body 70% or more the same as a body of a facility the Existing Facilities page or Choosing a "
+		"Collection names (a function named, or a member of a class named), token for token in order, a local any "
+		"local, its other names as written.  A body in the facility's own library (its folder) or class is its "
+		"sibling and isn't reported; NearDuplicate reports those.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CFacilityCopy::GetDo(void)
+{
+	return "Call the facility, or use the class it is part of; if it can't be used (a library below it), move it "
+		"down to where both can.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CFacilityCopy::GetTier(void)
 {
 	return IT_Review;

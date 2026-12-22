@@ -45,6 +45,29 @@ const char* CSupersededCall::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CSupersededCall::GetFinds(void)
+{
+	return "A call of a function the code says not to call: its declaration's or definition's comment says \"use X "
+		"instead\", \"do not use this\" (or these), \"not for new code\" or \"superseded by\", or it is marked "
+		"`#!text [[deprecated]]`.  Once a calling function, at its first call.  Not from the function's own "
+		"class, nor from a function of the same name (a wrapper's own `#!text Write` forwarding to it).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CSupersededCall::GetDo(void)
+{
+	return "Call what the comment names; or, if the comment is wrong, change it.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CSupersededCall::GetTier(void)
 {
 	return IT_Review;

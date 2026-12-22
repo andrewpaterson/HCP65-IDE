@@ -3,8 +3,8 @@
 # HCP65IDE shows its window on the X display; HCP65IDERef draws it on WinRefLib's reference screen, in
 # memory, for the checks (Checks/IDEChecks.py) to run without a display.  The checks themselves are in
 # Checks/IDEChecksAreas, a module for each area: __init__.py, moving.py, renaming.py, introducing.py, refactoring.py,
-# navigation.py, usages.py, editor.py, building.py, debugger.py and other.py.  Checks/IDEImages.py draws the pictures
-# in the IDE's pages with HCP65IDERef the same way (the website's build runs it).  Checks/IncludesRun.py runs
+# navigation.py, usages.py, editor.py, building.py, inspections.py, debugger.py and other.py.  Checks/IDEImages.py draws
+# the pictures in the IDE's pages with HCP65IDERef the same way (the website's build runs it).  Checks/IncludesRun.py runs
 # Optimise #includes over all the repositories with it and checks what it changed (IncludesPlan.txt G1).  On Windows
 # Checks/runchecks.py runs IDEChecks.py, taking the CRs off the IDE's output.
 #

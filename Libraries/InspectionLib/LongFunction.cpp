@@ -42,6 +42,28 @@ const char* CLongFunction::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CLongFunction::GetFinds(void)
+{
+	return "A function of more than 150 lines between its braces: a reader holds all of it at once, and a change to "
+		"it is a change to every job it does.  Not a table: a body with fewer branches (`if`, `for`, `while`, "
+		"`case`, `&&`, `||`) than one for each ten lines is mostly rows of data.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CLongFunction::GetDo(void)
+{
+	return "Split it into functions named for its steps (Extract Method).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CLongFunction::GetTier(void)
 {
 	return IT_Review;

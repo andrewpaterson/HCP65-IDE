@@ -41,6 +41,31 @@ const char* CUnusedField::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CUnusedField::GetFinds(void)
+{
+	return "A public or protected field nothing reads, written or not; a library's says \"in this solution\".  Not "
+		"a static one, a layout's (padding, `#pragma pack`, a hash's key), nor one of a class whose member "
+		"functions aren't all defined in the solution.  Nor one whose writes do something though nothing reads "
+		"it, a [`Ptr`] reported with no fix, as UnusedPrivateMember.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CUnusedField::GetDo(void)
+{
+	return "Delete it: one never used with Safe Delete, one written with [Remove "
+		"field](refactoring/safe-delete.md#remove-field-and-remove-variable), which takes its assignments out "
+		"too, keeping any calls in them.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CUnusedField::GetTier(void)
 {
 	return IT_Review;

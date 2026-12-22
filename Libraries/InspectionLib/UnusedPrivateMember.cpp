@@ -37,6 +37,32 @@ const char* CUnusedPrivateMember::GetName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CUnusedPrivateMember::GetFinds(void)
+{
+	return "A class's private member function that nothing calls but itself, or private field that nothing reads "
+		"(never used, or only assigned).  Not a constructor, destructor, operator or virtual function: those are "
+		"made private to forbid them or to be overridden.  Nor a field whose writes do something though nothing "
+		"reads it: see UnusedLocal, and a union's field, which another of its fields reads; but a [`Ptr`] is "
+		"reported, with no fix, as it may be there to keep its object alive.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CUnusedPrivateMember::GetDo(void)
+{
+	return "Delete it, with [Safe Delete](refactoring/safe-delete.md); a field that is only assigned, with [Remove "
+		"field](refactoring/safe-delete.md#remove-field-and-remove-variable), which takes its assignments out "
+		"too, keeping any calls in them.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // All 11 of its findings in CommonLibraries and HCP65-IDE were read real
 // (2026-12-07): the index answers it but for a use under another
 // configuration's #if.

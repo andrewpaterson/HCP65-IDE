@@ -38,6 +38,30 @@ const char* CBaseKnowsDerived::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CBaseKnowsDerived::GetFinds(void)
+{
+	return "A virtual member function returning a pointer or reference to a class derived from its own, at any "
+		"depth: the base knows one of the classes below it, and its callers ask it what an object is (a function "
+		"returning NULL but in the one class that returns itself).  The finding counts its calls, its overrides' "
+		"included.  Not a test's.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CBaseKnowsDerived::GetDo(void)
+{
+	return "Make what the callers do with the result a virtual of the base, or keep the derived class where its "
+		"type is known.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CBaseKnowsDerived::GetTier(void)
 {
 	return IT_Review;

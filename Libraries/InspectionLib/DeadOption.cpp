@@ -50,6 +50,28 @@ const char* CDeadOption::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CDeadOption::GetFinds(void)
+{
+	return "A `bool` or enum field that is read, but that every assignment and its initialiser set to the same "
+		"constant, one of them where the object starts (its initialiser, a constructor, or an `Init`, `Clear`, "
+		"`Reset` or `Zero` member).  Not one whose address is taken.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CDeadOption::GetDo(void)
+{
+	return "Set it where it should change, or make it a constant and delete the code that tests it.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CDeadOption::GetTier(void)
 {
 	return IT_Review;

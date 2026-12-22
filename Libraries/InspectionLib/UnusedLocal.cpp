@@ -37,6 +37,30 @@ const char* CUnusedLocal::GetName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CUnusedLocal::GetFinds(void)
+{
+	return "A local variable that is never used again, or only assigned (`i++` in a test such as `if (i++ > 3)` "
+		"reads it).  Not one whose writes do something though nothing reads it: one of a class with a "
+		"destructor, its own or a base's (a guard or a holder, [`Ptr`], does its work as it is made and "
+		"destroyed), a reference that is written, or a volatile one.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CUnusedLocal::GetDo(void)
+{
+	return "Delete it and its assignments, keeping any calls they make: [Remove "
+		"variable](refactoring/safe-delete.md#remove-field-and-remove-variable).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // New: Review until a sample of its findings has been read.
 //
 //////////////////////////////////////////////////////////////////////////

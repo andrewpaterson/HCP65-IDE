@@ -113,6 +113,30 @@ const char* CHelperBypassed::GetName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CHelperBypassed::GetFinds(void)
+{
+	return "An expression written out that a short function already returns: a function whose body is `return "
+		"expression;`, its parameters filled by any operand.  Its class's members count only in that class, one "
+		"derived from it, or after an object of it.  A static function another file writes out is to be moved; "
+		"two such functions returning the same are duplicates.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CHelperBypassed::GetDo(void)
+{
+	return "Call the function the finding names (for the object it names); move a static one where both can call "
+		"it; keep one of two duplicates.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // 70% of a sample were real before S6's changes; Review until measured
 // again (Docs/ide/design/analysis.md).
 //

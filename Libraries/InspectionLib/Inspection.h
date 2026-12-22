@@ -84,6 +84,12 @@ public:
 
 	virtual const char*		GetName(void) = 0;
 	virtual EInspectionTier	GetTier(void) = 0;
+
+	//What it reports and what to do about it, Markdown as a page's: the text of its report in the Inspection Results tab
+	//and of its row in the table of Docs/ide/analysis.md, which hcp65index -checks prints (CAnalysis::PrintChecks).
+	virtual const char*		GetFinds(void) = 0;
+	virtual const char*		GetDo(void) = 0;
+
 	virtual void			Inspect(CAnalysis* pcAnalysis) = 0;
 	virtual void			AddUnitFinding(CAnalysis* pcAnalysis, SCPPIndexFinding* psFinding, const char* szFileName);
 };

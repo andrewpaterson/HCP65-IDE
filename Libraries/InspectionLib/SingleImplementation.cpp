@@ -39,6 +39,28 @@ const char* CSingleImplementation::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CSingleImplementation::GetFinds(void)
+{
+	return "An abstract class that only one class derives from; a library's says \"in this solution\".  Not a pure "
+		"interface (no base, no field, every member pure), nor one a test derives from.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CSingleImplementation::GetDo(void)
+{
+	return "Push its members down into the derived class, with [Push Members "
+		"Down](refactoring/members.md#push-members-down), until a second one comes.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CSingleImplementation::GetTier(void)
 {
 	return IT_Review;

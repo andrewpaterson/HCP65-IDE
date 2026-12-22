@@ -40,6 +40,33 @@ const char* CLookupDowncast::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CLookupDowncast::GetFinds(void)
+{
+	return "A function returning a pointer to a class with derived classes whose result is cast to a derived class "
+		"(a C cast, `static_cast` or `reinterpret_cast`; `dynamic_cast` checks) at three of its calls or more, "
+		"to two derived classes or more, and that takes a key: not one taking nothing (a pointer's object, a "
+		"node's parent) or one integer (a collection's position), nor one of a class that is what it returns or "
+		"derives from it (a collection of its own kind, as a map that is a `#!text CUnknown` of them).  Reported "
+		"at the function, or at the first cast if the function isn't the analysed code's.  A cast written over "
+		"two lines isn't seen.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CLookupDowncast::GetDo(void)
+{
+	return "Give it a lookup that returns the class it finds, checking the type once (a function for each class, or "
+		"a template), and call that.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CLookupDowncast::GetTier(void)
 {
 	return IT_Review;

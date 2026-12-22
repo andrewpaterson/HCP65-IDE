@@ -41,6 +41,29 @@ const char* CCheckAfterUse::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CCheckAfterUse::GetFinds(void)
+{
+	return "A local pointer tested for NULL by an if after a statement before it in its block used it (`->`) "
+		"unconditionally: the test is too late, or isn't needed.  Straight-line code only: nothing between "
+		"assigning it, stepping it, taking its address or passing it to a `#!text Safe` call or a macro, and no "
+		"`case` between.  Not a test whose branch sets it to NULL (SafeKill's expansion), nor a while's.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CCheckAfterUse::GetDo(void)
+{
+	return "Test it before its first use, or drop the test.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CCheckAfterUse::GetTier(void)
 {
 	return IT_Review;

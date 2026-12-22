@@ -41,6 +41,28 @@ const char* CLayerViolation::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CLayerViolation::GetFinds(void)
+{
+	return "Projects whose files #include each other's headers, through any others: neither is below the other.  "
+		"Each cycle is reported where it has the fewest #includes (the one project's #includes of the other's), "
+		"at the first of them, with the way back round.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CLayerViolation::GetDo(void)
+{
+	return "Move what those #includes need into the project that has them, or into a project below both.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CLayerViolation::GetTier(void)
 {
 	return IT_Review;

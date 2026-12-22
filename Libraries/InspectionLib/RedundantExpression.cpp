@@ -41,6 +41,28 @@ const char* CRedundantExpression::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CRedundantExpression::GetFinds(void)
+{
+	return "A binary operator with the same operand each side (`#!text a || a`, `#!text a - a`, `#!text a < a`): "
+		"always one value.  Not an operand that calls, a literal alone, one a tighter operator beside it takes, "
+		"nor `#!text x != x` or `#!text x == x`, the test for a NaN.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CRedundantExpression::GetDo(void)
+{
+	return "Write the other operand meant, or the value.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CRedundantExpression::GetTier(void)
 {
 	return IT_Review;

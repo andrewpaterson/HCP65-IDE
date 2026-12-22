@@ -42,6 +42,31 @@ const char* CListByHand::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CListByHand::GetFinds(void)
+{
+	return "A for or while loop stepping a pointer along a field of what it points at (`#!text p = p->psNext`), the "
+		"field's name saying it is the next or previous element (Next or Prev in it; a parent's, an owner's or "
+		"an outer scope's is a tree's): once a field name, at its first walk in the files' order, with how many "
+		"loops walk it.  Not a test's, nor BaseLib's own collections.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CListByHand::GetDo(void)
+{
+	return "A [`CArrayTemplatePtr`] if the list is only added to, a [`CLinkedListTemplate`] if elements leave its "
+		"middle; keep the finding out if it is a chain hanging off a map's entry (the next of the same key), "
+		"saying so.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CListByHand::GetTier(void)
 {
 	return IT_Review;

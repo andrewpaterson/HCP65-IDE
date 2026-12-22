@@ -123,6 +123,27 @@ const char* CInconsistentDeclarationParameterName::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CInconsistentDeclarationParameterName::GetFinds(void)
+{
+	return "A function's declaration that names a parameter otherwise than its definition does, by position.  Not a "
+		"parameter one of them leaves unnamed, nor names differing only in their prefix or case (iLen and uiLen).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CInconsistentDeclarationParameterName::GetDo(void)
+{
+	return "Rename the parameter where it is wrong, usually in the header.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CInconsistentDeclarationParameterName::GetTier(void)
 {
 	return IT_Review;

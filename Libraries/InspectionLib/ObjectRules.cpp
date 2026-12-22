@@ -40,6 +40,30 @@ const char* CObjectRules::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CObjectRules::GetFinds(void)
+{
+	return "A field holding a `#!text Ptr`, a `#!text Weak` or an object (a [`CObject`], a collection, anything "
+		"deriving from [`CEmbeddedObject`]) by value, in a class or struct that isn't an object itself.  The "
+		"object system sees a `#!text Ptr` only in an object's `#!text Class()`, and an object only in its heap "
+		"or embedded in another.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CObjectRules::GetDo(void)
+{
+	return "Make the class an object (allocated with `#!text OPMalloc` or `#!text OTMalloc`, its `#!text Ptr`s in "
+		"`#!text Class()`), or hold a plain pointer.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CObjectRules::GetTier(void)
 {
 	return IT_Warning;

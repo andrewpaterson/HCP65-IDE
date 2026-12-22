@@ -39,6 +39,33 @@ const char* CNearDuplicate::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CNearDuplicate::GetFinds(void)
+{
+	return "A function whose body is 70% the same as another's or more, token for token in order (a local any "
+		"local, a literal any of its kind), each of 30 tokens and six statements or more; the finding names the "
+		"body most like it and how many more there are.  Not two the same but for their locals and literals "
+		"(DuplicatedCode's), a test's, nor one of a family: bodies of one shape that differ mostly in the names "
+		"they use (wrappers each calling another function, lists of fields).  Nor a pair alike only in shape: "
+		"two that are each one switch, or tests and a return, calling nothing and sharing no constant (two "
+		"tables of different things), or two in different folders, under 90% the same, naming nothing in common "
+		"but their own locals.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CNearDuplicate::GetDo(void)
+{
+	return "Keep one, and pass it what differs.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CNearDuplicate::GetTier(void)
 {
 	return IT_Review;

@@ -41,6 +41,30 @@ const char* CStringDispatch::GetName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CStringDispatch::GetFinds(void)
+{
+	return "An if-else ladder comparing one value with four strings or more ([`StringCompare`], `#!text strcmp`, "
+		"`Equals`), every branch, its `else`'s too, setting one target to a constant or returning one.  Not "
+		"separate ifs, a ladder any branch of which does more or sets something else, nor one over a program's "
+		"arguments.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CStringDispatch::GetDo(void)
+{
+	return "Put the strings and their values in a table (an array of pairs, looked up with [`FindStringInTable`], "
+		"or a [`CHashMapString`]) and look the value up.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // New: Review until a sample of its findings has been read.
 //
 //////////////////////////////////////////////////////////////////////////

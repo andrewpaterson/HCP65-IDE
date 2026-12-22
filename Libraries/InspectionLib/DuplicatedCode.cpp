@@ -161,6 +161,31 @@ const char* CDuplicatedCode::GetName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CDuplicatedCode::GetFinds(void)
+{
+	return "A function's body, or a run of six or more statements, written again elsewhere: the same but for the "
+		"names of its parameters and local variables and its literals (another number for a number, another "
+		"string for a string; in tests the literals must be the same too).  Declarations that set nothing "
+		"(`CChars sz;`) and calls like `sz.Init();` don't count towards the six.  Where copies overlap, the "
+		"biggest is listed; the rest show once it is fixed.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CDuplicatedCode::GetDo(void)
+{
+	return "Keep one: call it from the others, or [Extract Method](refactoring/extract.md#extract-method) from one "
+		"copy and call that.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Measured 2026-12-07: 20 of 20 findings sampled in HCP65-IDE and 19 of
 // 20 in CommonLibraries were code written again (Docs/ide/design/
 // analysis.md).

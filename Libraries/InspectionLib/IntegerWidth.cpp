@@ -41,6 +41,29 @@ const char* CIntegerWidth::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CIntegerWidth::GetFinds(void)
+{
+	return "In an HCP65 configuration only, the compiler's 16 bit warnings, as it words them: a constant that "
+		"doesn't fit what it is converted to, arithmetic widened after it may have wrapped, a shift by the width "
+		"or more, a loop counter narrower than its bound, a comparison always true or false.  A host "
+		"configuration's int is 32 bits, so it has none.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIntegerWidth::GetDo(void)
+{
+	return "Widen the operand or the counter first, or convert the bound if it always fits.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CIntegerWidth::GetTier(void)
 {
 	return IT_Review;

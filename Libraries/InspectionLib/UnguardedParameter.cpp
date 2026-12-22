@@ -689,6 +689,30 @@ const char* CUnguardedParameter::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CUnguardedParameter::GetFinds(void)
+{
+	return "A pointer parameter dereferenced (`#!text *p`, `#!text p->m`, `#!text p[i]`), or a number parameter "
+		"divided by, where on some path nothing tested it first, and a call in the solution passes it NULL (or "
+		"0).  A condition naming the parameter, or a name copied from it, tests it; a use inside another "
+		"parameter's condition (`#!text if (bTextured) psUVs[i]`) isn't reported, as the calls passing NULL pass "
+		"that condition false.  The message names the call.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CUnguardedParameter::GetDo(void)
+{
+	return "Test the parameter first, or make the caller pass something it can use.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CUnguardedParameter::GetTier(void)
 {
 	return IT_Review;

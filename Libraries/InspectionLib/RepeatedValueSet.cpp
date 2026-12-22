@@ -71,6 +71,30 @@ const char* CRepeatedValueSet::GetName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CRepeatedValueSet::GetFinds(void)
+{
+	return "The same three or more values (enumerators, macros, strings or characters) tested together in several "
+		"places: a `switch`'s case labels that return or set `true` or `false`, or a chain `e == A || e == B || "
+		"e == C` (or `!=` joined by `&&`).  Two places, or three when all are in one file.  Sets of characters "
+		"are compared only within one folder.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CRepeatedValueSet::GetDo(void)
+{
+	return "Call the function that tests that set, which the finding names; if there is none, write one beside the "
+		"values and call it in each place.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // 70% of a sample were real before S6's changes; Review until measured
 // again (Docs/ide/design/analysis.md).
 //

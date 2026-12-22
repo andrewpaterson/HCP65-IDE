@@ -42,6 +42,30 @@ const char* CHiddenArgumentMember::GetName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CHiddenArgumentMember::GetFinds(void)
+{
+	return "A function setting one of its class's members round the calls it makes and putting it back after "
+		"(saving it to a local, or setting a flag and resetting it): the code those calls run reads it as an "
+		"argument it isn't given.  Not a member only ifs' conditions read (a guard); one set so in three "
+		"functions of its class or more (its context); one no other function reads or more than two do; nor a "
+		"function saving three members or more.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CHiddenArgumentMember::GetDo(void)
+{
+	return "Pass the member's value to the code that reads it as a parameter.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // New: Review until a sample of its findings has been read.
 //
 //////////////////////////////////////////////////////////////////////////

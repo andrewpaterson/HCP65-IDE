@@ -40,6 +40,29 @@ const char* CStubBody::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CStubBody::GetFinds(void)
+{
+	return "A function whose body is empty, or only returns a constant: a placeholder.  Not a virtual function or "
+		"an override (an interface's default), a constructor, a destructor, an operator, an `#!text Init` or a "
+		"`#!text Kill` (the house writes them for every class), a function whose address is taken (a callback), "
+		"`#!text main`, an overloaded name, nor one returning a string (a name).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CStubBody::GetDo(void)
+{
+	return "Write it, or delete it and its calls.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CStubBody::GetTier(void)
 {
 	return IT_Review;

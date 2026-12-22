@@ -61,6 +61,29 @@ const char* CCloneInconsistency::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CCloneInconsistency::GetFinds(void)
+{
+	return "In two bodies nearly the same (NearDuplicate's pairs, families' too), a type, field or constant one "
+		"renames in two places or more but has as it was in one, and nowhere else: the statement holding it.  "
+		"Not a local (one left as it was is the copy's own, in another role), a function called, nor two names "
+		"swapped (a mirror: Up and Across, red and blue).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CCloneInconsistency::GetDo(void)
+{
+	return "Check what the name should be: a rename missed when copying.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CCloneInconsistency::GetTier(void)
 {
 	return IT_Review;

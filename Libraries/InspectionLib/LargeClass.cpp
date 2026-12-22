@@ -38,6 +38,28 @@ const char* CLargeClass::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CLargeClass::GetFinds(void)
+{
+	return "A class with 80 member functions or more defined in the analysed code: a class of many jobs.  The "
+		"finding says too how many of them only forward to one field (their whole body calls a member of it), "
+		"when five or more do: a job the class could hand out whole.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CLargeClass::GetDo(void)
+{
+	return "Split it by its jobs, each a class it holds (Extract Class).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CLargeClass::GetTier(void)
 {
 	return IT_Review;

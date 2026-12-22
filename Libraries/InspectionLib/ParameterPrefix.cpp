@@ -39,6 +39,33 @@ const char* CParameterPrefix::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CParameterPrefix::GetFinds(void)
+{
+	return "A parameter whose prefix doesn't follow its type as a member's does (MemberPrefix's forms without the "
+		"`#!text m`): `#!text pc` a pointer to a class, `#!text ps` to a struct or a value class, `#!text psz` "
+		"to a [`CChars`], `#!text sz` text (or `#!text pc` for a `#!text char*` one char is read or written "
+		"through), `#!text i` an int, `#!text ui` an unsigned one, `#!text pv` a `#!text void*`, `#!text pui` a "
+		"byte pointer.  A parameter with no prefix (`#!text x`, `#!text index`) isn't looked at; an axis read as "
+		"one stays in the name (`#!text x1` a float's is `#!text fX1`, `#!text xStart` an int's `#!text "
+		"iXStart`), and so does a letter with only digits after it, a row's or a corner's label (`#!text c1` is "
+		"`#!text fC1`).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CParameterPrefix::GetDo(void)
+{
+	return "Rename it with the prefix the finding gives.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CParameterPrefix::GetTier(void)
 {
 	return IT_Warning;

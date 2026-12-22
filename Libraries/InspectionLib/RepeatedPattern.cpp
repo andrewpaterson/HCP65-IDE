@@ -92,6 +92,29 @@ const char* CRepeatedPattern::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CRepeatedPattern::GetFinds(void)
+{
+	return "Four calls one after another, in one block and within three statements, calling three functions or "
+		"more, two of them not common (not called in more than 1% of the functions), in five functions or more: "
+		"one finding, at the first place, naming the next.  Not a test's, a builtin's, nor a call whose name "
+		"ends ToString (a value written into a message).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CRepeatedPattern::GetDo(void)
+{
+	return "Write a helper that makes the four calls, and call it.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CRepeatedPattern::GetTier(void)
 {
 	return IT_Review;

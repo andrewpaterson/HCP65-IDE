@@ -43,6 +43,30 @@ const char* CSwallowedError::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CSwallowedError::GetFinds(void)
+{
+	return "A failed call (`#!text if (!F(...))`) whose branch returns true, where most of F's other failures in "
+		"the solution return false: the caller is told it worked.  A rule mined from F's callers: three failures "
+		"returning false at least, and at most one in four returning true or testing that F worked (a question's "
+		"false, `#!text Contains` or `#!text Exists`, isn't a failure).  Calls are told apart by their name and "
+		"how many arguments they are given.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CSwallowedError::GetDo(void)
+{
+	return "Return false, or say in a comment why this failure doesn't matter.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 ECallOutcome CSwallowedError::GetBreaking(void)
 {
 	return CO_FailedTrue;

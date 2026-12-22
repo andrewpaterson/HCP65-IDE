@@ -38,6 +38,30 @@ const char* CUninitialisedLocal::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CUninitialisedLocal::GetFinds(void)
+{
+	return "A local number or pointer declared with no value and read on a path from its declaration that never "
+		"sets it.  Setting it, taking its address or passing it to a function that sets it (a reference that "
+		"isn't const) sets it.  One set under a condition on a local and read under the same condition again "
+		"isn't reported (`#!text if (bFound) ... if (bFound)`, a flag set with `#!text true` beside it), for up "
+		"to three such conditions in a function.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CUninitialisedLocal::GetDo(void)
+{
+	return "Initialise it where it is declared, or set it on every path.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CUninitialisedLocal::GetTier(void)
 {
 	return IT_Review;

@@ -41,6 +41,29 @@ const char* CAllocationSizeArithmetic::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CAllocationSizeArithmetic::GetFinds(void)
+{
+	return "An allocation (`#!text malloc`, `#!text realloc`, BaseLib's) whose size multiplies two values or more "
+		"that aren't constants (a literal, a `sizeof`, a capitals name), none of them in an if's, while's or "
+		"assert's condition in the function: a large count wraps to a small buffer.  A count times a `sizeof` "
+		"isn't reported.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CAllocationSizeArithmetic::GetDo(void)
+{
+	return "Test the product against the largest size first.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CAllocationSizeArithmetic::GetTier(void)
 {
 	return IT_Review;

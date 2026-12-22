@@ -74,6 +74,29 @@ const char* CSwappedArguments::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CSwappedArguments::GetFinds(void)
+{
+	return "A call passing two arguments each named as the other's parameter (`#!text Copy(mszSource, szDest)` to "
+		"`#!text Copy(szDest, szSource)`).  Only a callee whose name no other function has, defined in the "
+		"solution; a field's `#!text m` is taken off; both names the house's (`#!text a`, `#!text c` say "
+		"nothing), both one object's members.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CSwappedArguments::GetDo(void)
+{
+	return "Swap them, or rename what was named for the other.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CSwappedArguments::GetTier(void)
 {
 	return IT_Review;

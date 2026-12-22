@@ -49,6 +49,28 @@ const char* CNotForNewCode::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CNotForNewCode::GetFinds(void)
+{
+	return "A class Choosing a Collection marks \"not for new code\" (CMapStringInt and the other sorted maps of "
+		"texts, CSetString) used on a line a change touches.  Only in a run with changed lines (`hcp65index "
+		"-analyse -changed`): code that has one keeps it until it is changed for a reason.  Not BaseLib's own.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CNotForNewCode::GetDo(void)
+{
+	return "Use the class the finding names: a [`CHashMapString`] or a [`CHashSetString`].";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CNotForNewCode::GetTier(void)
 {
 	return IT_Review;

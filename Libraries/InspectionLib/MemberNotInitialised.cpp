@@ -46,6 +46,29 @@ const char* CMemberNotInitialised::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CMemberNotInitialised::GetFinds(void)
+{
+	return "A field an `#!text Init` never names, nor any member function it calls.  [`NewMalloc`] zeroes a heap "
+		"object, but one on the stack, embedded in one that isn't, or inited again after `#!text Kill` keeps "
+		"what its memory held.  Not a static, a constant, a reference, a field with its own initialiser, an "
+		"array or a `#!text Ptr`, nor an `#!text Init` that clears the object with `#!text memset(this, ...)`.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CMemberNotInitialised::GetDo(void)
+{
+	return "Set it in `#!text Init`.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CMemberNotInitialised::GetTier(void)
 {
 	return IT_Review;

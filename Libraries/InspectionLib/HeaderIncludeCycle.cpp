@@ -41,6 +41,29 @@ const char* CHeaderIncludeCycle::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CHeaderIncludeCycle::GetFinds(void)
+{
+	return "Headers that #include each other, through any others, or a header that #includes itself: their include "
+		"guards make them compile, but which comes first decides what each sees.  Once a cycle, at its first "
+		"header's #include.  Every #include counts, whatever #if it is in; a <> one isn't followed.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CHeaderIncludeCycle::GetDo(void)
+{
+	return "Break the cycle with a forward declaration, or move what the headers share into a header of its own; "
+		"remove a header's #include of itself.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CHeaderIncludeCycle::GetTier(void)
 {
 	return IT_Review;

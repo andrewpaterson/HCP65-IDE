@@ -116,6 +116,8 @@ public:
 			CWorkspaceFileTexts*	GetFileTexts(void);
 			CIncludeGraph*			GetIncludeGraph(void);
 			CInspection*			GetInspection(const char* szName);
+			CInspection*			GetInspection(size uiIndex);
+			void					SortInspections(void);
 			bool					IsAnalysed(const char* szFileName);
 			bool					IsAnalysedCode(const char* szFileName);
 			bool					IsAnalysedBody(SCPPIndexBody* psBody);
@@ -134,6 +136,7 @@ public:
 			size					NumAnalysedFiles(void);
 			void					GetCounts(CMapStringInt* pcDest);
 			void					Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCounts = NULL, bool bFindings = true);
+			void					PrintChecks(CChars* pszDest);
 			void					PrintFinding(CChars* pszDest, SInspectionFinding* psFinding, bool bRelative);
 	static	void					AppendPlace(const char* szFunction, const char* szFileName, int32 iLine, CChars* pszDest);
 	static	void					AppendOtherPlaces(size uiOthers, CChars* pszDest);

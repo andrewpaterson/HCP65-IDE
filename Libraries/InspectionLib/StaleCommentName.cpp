@@ -96,6 +96,31 @@ const char* CStaleCommentName::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CStaleCommentName::GetFinds(void)
+{
+	return "A name in a comment that nothing in the solution is called: Class::Member where the class (or struct, "
+		"enum or namespace) is the solution's and neither it nor a base has the member, or a class's, struct's "
+		"or enum's name (CFoo) starting with the same four letters as five or more of the solution's.  Once a "
+		"name a file.  Not std's, a template parameter's, a name quoted in the comment, a plural of a name the "
+		"solution has, nor a name with an _ in it.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CStaleCommentName::GetDo(void)
+{
+	return "Write the name it has now, or what the comment means, if it was renamed or moved; leave an example's "
+		"name (CShape::Area) or suppress it.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CStaleCommentName::GetTier(void)
 {
 	return IT_Review;

@@ -64,6 +64,33 @@ const char* CTransientMark::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CTransientMark::GetFinds(void)
+{
+	return "A class whose `#!text Class()` is in a UI project (WindowLib and the other window libraries, and each "
+		"program's application project), where neither it nor a `#!text Class()` it calls, up to [`CObject`]'s, "
+		"calls `#!text Transient()`: the UI is built by code each run and never saved, so its classes are "
+		"transient.  Once a chain, at the highest such class of a UI project.  Also a `#!text Save` or `#!text "
+		"Load` of a transient class whose body is only `#!text return false;`: a transient object is never saved "
+		"or loaded, [`CBaseObject::SaveManaged`] refusing one.  Not an overloaded `#!text Save` or `#!text Load`.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CTransientMark::GetDo(void)
+{
+	return "Call `#!text Transient()` first in the top class's `#!text Class()`; keep a database object's class out "
+		"with `#!text //noinspection TransientMark` and the reason.  Remove the `#!text Save` or `#!text Load`, "
+		"its declaration and its definition.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CTransientMark::GetTier(void)
 {
 	return IT_Warning;

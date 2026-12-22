@@ -40,6 +40,27 @@ const char* CClassFieldsMissing::GetName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CClassFieldsMissing::GetFinds(void)
+{
+	return "A [`Ptr`] or [`Weak`] field (its declaration starts `#!text Ptr<` or `#!text Weak<`) of a class with a "
+		"`Class()` defined that `Class()` doesn't name: the object system doesn't know where that pointer is.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CClassFieldsMissing::GetDo(void)
+{
+	return "Declare it in `Class()` with [`M_Pointer`] (a [`Ptr`]) or [`W_Pointer`] (a [`Weak`]).";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 EInspectionTier CClassFieldsMissing::GetTier(void)
 {
 	return IT_Review;

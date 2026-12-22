@@ -125,6 +125,31 @@ const char* CDataClump::GetName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CDataClump::GetFinds(void)
+{
+	return "Three parameters or more, the same types and names, passed together to three functions or more; a "
+		"function is in its largest clump only, a virtual family and a name's overloads count once.  Not a "
+		"buffer's pointer and size; a value's components (x, y, z; psA, psB); an output (`pszDest`); a test's; a "
+		"family whose names begin with one word ([`LoadBMP`], [`LoadPNG`]); nor fewer than five passed between "
+		"fewer than six functions of one class or one file.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CDataClump::GetDo(void)
+{
+	return "Group them into a struct and pass that (Introduce Parameter Object); use the struct that already holds "
+		"them, if there is one.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // New: Review until a sample of its findings has been read.
 //
 //////////////////////////////////////////////////////////////////////////

@@ -37,6 +37,8 @@ class CIntegerWidth : public CInspection
 {
 public:
 	const char*		GetName(void) override;
+	const char*		GetFinds(void) override;
+	const char*		GetDo(void) override;
 	EInspectionTier	GetTier(void) override;
 	void			Inspect(CAnalysis* pcAnalysis) override;
 

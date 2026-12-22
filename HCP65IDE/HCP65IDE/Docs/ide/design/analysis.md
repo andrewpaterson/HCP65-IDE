@@ -12,7 +12,7 @@ measurements, its questions and the order the checks come in, is [`AnalysisPlan.
 | Part | Is |
 |---|---|
 | InspectionLib (`HCP65-IDE/Libraries/InspectionLib`) | The checks and their run.  It depends on CppCompilerLib's index, IndexLib's workspace (its projects, #includes and pages) and BaseLib only, not on the IDE, so the IDE, `hcp65index` and the inspections to come share it. |
-| [`CInspection`] | A check: its name (the one a `//noinspection` comment gives), its tier, and [`CInspection::Inspect`], which adds its findings to the run. |
+| [`CInspection`] | A check: its name (the one a `//noinspection` comment gives), its tier, what it finds and what to do about it ([`CInspection::GetFinds`], [`CInspection::GetDo`]), and [`CInspection::Inspect`], which adds its findings to the run. |
 | [`CAnalysis`] | One run: every check over an index ([`CAnalysis::Run`]), its findings in the files under a root, those a comment suppresses taken out, printed with a summary ([`CAnalysis::Print`]). |
 | [`CUnusedStaticFunction`] | A static function nothing in its file calls: the first check. |
 | [`CDuplicatedCode`] | Bodies and runs of statements written again. |
@@ -150,6 +150,18 @@ run and an IDE run compare with each other.  Every repository's `.gitignore` has
 
 `hcp65index -analyse`'s exit code is 0 whatever it finds, and 1 only if the solutions couldn't be read: the findings
 are a list of work to do, not a failure.
+
+## The checks' descriptions
+
+What a check finds and what to do about it are said once, in the check: [`CInspection::GetFinds`] and
+[`CInspection::GetDo`] return the text of its row in the table on [Analysing a Solution](../analysis.md#the-checks).
+They are Markdown as that page is written, with its references to code and its links.
+
+`hcp65index -checks` prints the checks in the order of their names, a row each ([`CAnalysis::PrintChecks`]), and the
+site's `inspection_table.py` writes the rows into the page between two marker comments.  The page holds the table
+itself, not a mark that the site's build fills in, because the site links a reference to code only where it stands in
+a page's own text, and because the page is read in the IDE too.  The site's checks fail when the page and the checks
+differ.
 
 ## Tiers
 
