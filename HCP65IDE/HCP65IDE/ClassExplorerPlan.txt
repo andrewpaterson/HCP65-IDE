@@ -1,4 +1,4 @@
-Status: in progress 2026-12-22 — steps 0, 1 and 3 done, and step 2's IndexLib part: the popup (CIDEClassDiagram) shows a side of a class's ring diagram and is navigated by clicks, Enter, Back and Forward and F4
+Status: in progress 2026-12-22 — steps 0, 1 and 3 done, and step 2's IndexLib part: the popup (CIDEClassDiagram) shows a side of a class's ring diagram, navigated by clicks, Enter, Back and Forward and F4, moved by its title bar and kept open until closed; the user is done with it
 Next: step 4 (staying oriented) or the explorer used on real code first (step 5 looks at importance again after use)
 
 The class explorer: a navigable local class diagram (plan, 2026-12-18)
@@ -150,8 +150,11 @@ Rulings (the user, 2026-12-18)
   Changed 2026-12-22, once tried: a click (not a double-click) makes a box the centre; the box under the pointer is
   drawn round; the diagram has 10 pixels of its own background round it.  The popup has a title bar (the command of
   the side shown) with a cross, and is moved by dragging it, inside the IDE's window, not docked (CPopup::SetStaysOpen
-  new).  It stays open until its cross, or Escape in it, closes it: F4 and Control+B leave it open.  It grows for a
-  bigger diagram and never shrinks while open.
+  new).  It stays open until its cross, or Escape in it, closes it: F4 and Control+B leave it open, with the keys,
+  and open the class under the pointer, else the selected one.  A press anywhere in it gives it the keys.  It grows
+  for a bigger diagram and never shrinks while open.  Two small arrows at its bottom right are Back and Forward,
+  dimmed when there is no centre that way.  The user, 2026-12-22, after trying it: "I think we're done with the
+  navigation popup.  It looks good."
 
 2. Rings, budgets and detail
 ----------------------------
