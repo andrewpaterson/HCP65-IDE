@@ -52,6 +52,8 @@ for the website's references, so the IDE and the website resolve a reference the
 | [Analysis](analysis.md) | Analyse Solution and `hcp65index -analyse`: InspectionLib's run, tiers, suppression comments, the checks. |
 | [Checks](checks.md) | How the IDE is tested: the scripted checks and the reference build. |
 
-The plans the IDE is still being built from stay beside its code in `HCP65IDE/HCP65IDE`: [`NextIDEWork.txt`]
-(what is missing), [`Navigation.txt`] (IntelliJ's navigation, a gap list the work is picked from) and the
-others the repository's `CLAUDE.md` lists.
+The plans the IDE is still being built from stay beside its code in `HCP65IDE/HCP65IDE`: [`ClassExplorerPlan.txt`]
+(a class diagram around the current class, to navigate by), [`IncludesPlan.txt`] (fixes to Optimise #includes, and
+its run over the repositories), [`Navigation.txt`] (IntelliJ's navigation, a gap list the work is picked from) and
+the others whose status lines aren't finished.  [`NextIDEWork.txt`], the list of what was missing, is finished and
+kept as the record.

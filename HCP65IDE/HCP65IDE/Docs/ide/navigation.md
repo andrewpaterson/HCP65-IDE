@@ -19,10 +19,11 @@ is defined, so you can see it is the one you want before you go.
 
 ![Go to File with sha typed: Shapes.h and Shapes.cpp, each with its folder, and Shapes.h previewed under them](images/go-to-file.png)
 
-With **nothing typed**, what you went to last is listed first: on the Files tab the files you have had
-in editors, this one at the top and the one before it selected under it (so Ctrl+Shift+N, Enter goes back to
-it, as [Recent Files](#recent-files) does), as IntelliJ's Search Everywhere lists them; on the Classes and Symbols tabs what each took you to before; on
-the Actions tab the commands you ran from it, the last one at the top.  The classes and symbols are kept
+With **nothing typed**, what you went to last is listed first.  On the Files tab that is the files you have had
+in editors, as IntelliJ's Search Everywhere lists them: this one at the top and the one before it selected under
+it, so Ctrl+Shift+N, Enter goes back to it, as [Recent Files](#recent-files) does.  On the Classes and Symbols
+tabs it is what each took you to before, and on the Actions tab the commands you ran from it, the last one at the
+top.  The classes and symbols are kept
 with the workspace, in its [`.hcp65user`](solutions.md#files-kept-beside-the-solution) file, and the
 actions with [how you left the IDE](settings.md#where-settings-are-kept).
 
@@ -88,7 +89,7 @@ nothing to go to.  With the caret on no name it goes to the type of the expressi
 [Type Info](#what-a-name-is) does there.
 
 **Ctrl+click** puts the caret on the name clicked and goes as Ctrl+B does from there.  Shift+click
-still extends the selection; Ctrl+click no longer does.  While Ctrl is held, the name under the pointer
+extends the selection; Ctrl+click doesn't.  While Ctrl is held, the name under the pointer
 that a click would go from is underlined, the pointer becomes a hand over it, and
 [its declaration](#what-a-name-is) is shown under it.
 
@@ -151,8 +152,7 @@ Ctrl+Q on a name shows, under the caret's line:
 - its declaration, in the code's colours, as the box under the pointer shows it;
 - where it is declared, dimmer: its class if it has one, its file and its line;
 - the comment over it, as it is written;
-
-- **Documentation:** and the [documentation pages](documentation.md) that name it with a reference to
+- under **Documentation:**, the [documentation pages](documentation.md) that name it with a reference to
   code, each once, at the first place in it (`shapes.md:3`), at most eight.
 
 The comment is the `//` lines directly over the name's definition (the banner over a function in its
@@ -214,9 +214,10 @@ another.  The commands are in the Navigate menu.
   solution if This Class was chosen and the function is of no class.  The scope is kept with the settings.
 
 In all three, the preview beside the tree shows the selected row's code, with the file's breakpoints
-and bookmarks in its gutter as an editor has them, and Enter or a double click goes there: a class's definition, a function's, or the call.  A row's chevron, or Left and Right, open
-and close it.  Rerun makes the hierarchy again after the code has changed, and
-[Next and Previous Occurrence](#next-and-previous-occurrence) step through its rows.
+and bookmarks in its gutter as an editor has them, and Enter or a double click goes there: a class's
+definition, a function's, or the call.  A row's chevron, or Left and Right, open and close it.  Rerun makes the
+hierarchy again after the code has changed, and [Next and Previous Occurrence](#next-and-previous-occurrence)
+step through its rows.
 
 ![Type Hierarchy on CSquare: CShape, CSquare under it, selected, and CRoundedSquare under that, with CSquare's code beside them](images/nav-type-hierarchy.png)
 
@@ -427,10 +428,10 @@ IDEA's:
 
 ### Typing to find a row
 
-In Solution Explorer, the Structure tree, the Find Usages, Find, Duplicates, Bookmarks and Hierarchy
-trees, and a chooser that has no field to type in: just type.  What you type is shown in the corner, and the first row from
-the selected one that has it is selected.  It is matched as Go to matches names (`sexp` finds
-`Solution Explorer`), or anywhere in the row whatever its case.  Up and Down go to the previous and
+In Solution Explorer, the Structure tree, the Find Usages, Find, Duplicates, Bookmarks, Breakpoints, Problems,
+TODO and Hierarchy trees, and a chooser that has no field to type in: just type.  What you type is shown in the
+corner, and the first row from the selected one that has it is selected.  It is matched as Go to matches names
+(`sexp` finds `Solution Explorer`), or anywhere in the row whatever its case.  Up and Down go to the previous and
 next row that matches, Backspace takes a character back, Escape ends it and Enter opens the row.  While
 nothing matches, the corner's border is red and the selection stays where it was.
 
@@ -506,10 +507,10 @@ Usages of Init in Solution  14 usages
 
 The tree groups the usages by **how each is used** (a call, a value read, a value written, a type in a
 field's declaration, a base class...; a label's `goto`s are unclassified usages; a macro's are its uses, its
-`#ifdef`, `#ifndef` and `defined()` tests, and its `#undef`s, as CLion groups them), then **project**, **file** and **class**, with each usage's line
-under them, its line number dim and the name itself highlighted.  Select a line and its code is shown in
-the preview on the right.  Every group and file starts open, however many usages there are: tens of
-thousands in one file open and scroll as quickly as ten.
+`#ifdef`, `#ifndef` and `defined()` tests, and its `#undef`s, as CLion groups them), then **project**,
+**file** and **class**, with each usage's line under them, its line number dim and the name itself highlighted.
+Select a line and its code is shown in the preview on the right.  Every group and file starts open, however many
+usages there are: tens of thousands in one file open and scroll as quickly as ten.
 
 | In the tree | What it does |
 |---|---|
@@ -517,7 +518,8 @@ thousands in one file open and scroll as quickly as ten.
 | F4 | Jump to Source: goes to the symbol's own declaration or definition, whichever line is selected. |
 | A click, the arrows | Only select (and preview), unless Navigate with Single Click is on. |
 | Escape | Gives the keys back to the editor. |
-| Space, typing | Nothing.  Space doesn't open a usage as Enter does, and nothing typed in the tree reaches the editor. |
+| Space | Nothing: it doesn't open a usage as Enter does. |
+| Typing | Finds a row, as [typing does in every tree](#typing-to-find-a-row); nothing typed in the tree reaches the editor. |
 
 Its toolbar, down the left:
 
@@ -553,7 +555,7 @@ numbers, strings and comments, and its names by what they are (classes, function
 parameters), as the index has them.  A line of a file edited since it was last indexed has only the first
 colours until the index catches up.  Preview, Navigate with
 Single Click, Autoscroll from Source and Export are on every results tool window: Find Usages, Find,
-Duplicates, Bookmarks and Hierarchy.
+Duplicates, Bookmarks, Breakpoints, Problems, TODO and Hierarchy.
 
 Each Find Usages goes into the chosen tab, named for the symbol, unless that tab is pinned (a pinned tab's
 name starts with `* `), in which case a new tab is made.  A tab is closed by its cross.  The groupings and
@@ -606,8 +608,9 @@ always shows every usage, and [Rename](refactoring/rename.md) always changes eve
 
 Ctrl+Shift+F looks for text in a scope's files.  Its dialog has a tab for each [scope](#scopes); Match
 case, Words (whole words only) and Regex (a [regular expression](#regular-expressions)); a file mask;
-and a preview of the first results as you type, each with its file's code under it.  Text selected in the editor (on one line) is what it looks for; otherwise what you looked
-for last.  Enter opens the result selected.
+and a preview of the first results as you type, each with its file's code under it.  It looks for the text
+selected in the editor, if that is on one line, and otherwise for what you looked for last.  Enter opens the
+result selected.
 
 ![Find in Files with Area typed in the solution: 13 matches in 5 files, each line with its file and line number, and the selected one's code under them](images/nav-find-in-files.png)
 
@@ -715,8 +718,10 @@ same key again while the keys are still in it, and the window is hidden and the 
 editor: so Alt+6 looks at the build's errors and Alt+6 again gets them out of the way.  If the window
 is showing but the keys are elsewhere, its key just moves the keys to it.  Alt+1 is the exception: it
 always shows Solution Explorer with the file you are editing selected, and never hides it.  Duplicates
-and Indexing have no keys, but you can give them some; all of them are in the View menu, each with its
-keys beside its name, and the keys can be changed in [Settings](settings.md#the-keymap).
+and Indexing have no keys, but you can give them some; the keys can be changed in
+[Settings](settings.md#the-keymap).  Problems and TODO have no command of their own to give keys to; the
+Profiler is shown by the Debug menu's Show Profile, and Breakpoints by Ctrl+Shift+F8.  Every tool window is in
+the View menu, each with its keys beside its name.
 
 **Hide All Tool Windows** (Ctrl+Shift+F12, in the View menu) hides every tool window, docked, floating
 or auto hidden on an edge, so the editor has the whole window.  Press it again and they come back as
@@ -736,6 +741,7 @@ window that last had the keys, if it has been hidden since, and puts the keys ba
 ## Next and Previous Occurrence
 
 Ctrl+Alt+Down and Ctrl+Alt+Up step through the results of the tool window with the keys: Find Usages',
-Find's, Duplicates', a [hierarchy's](#hierarchies) rows, or the [Build tab's](building.md#the-build-tab) errors.  From an editor, they step through the one
-such tool window that can be seen and has something to step to; if there are none, or more than one, the
+Find's, Duplicates', Bookmarks', Problems', TODO's or Indexing's rows, a [hierarchy's](#hierarchies) rows, or the
+[Build tab's](building.md#the-build-tab) errors.  From an editor, they step through the one such tool window
+that can be seen and has something to step to; if there are none, or more than one, the
 status line says so.  Each step opens the place in the editor.

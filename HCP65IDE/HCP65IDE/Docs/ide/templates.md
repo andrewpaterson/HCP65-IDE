@@ -26,9 +26,8 @@ The dialog asks for the name, and for any variable the template uses that has no
 
 The files are written, added to the project and its filters, added to any `CMakeLists.txt` that lists the
 files beside them (after them on a line that lists more, or on a line of its own after theirs), staged in git,
-and opened.  One undo takes them all away again.  A name another file of
-the solution already has is refused, and so is one with `&`, `<`, `>`, `"`, `;`, `%`, `$`, `@`, `'`, `?` or `*`
-in it, which a project file can't name.
+and opened.  One undo takes them all away again.  A name another file of the solution already has is refused,
+and so is one with `&`, `<`, `>`, `"`, `;`, `%`, `$`, `@`, `'`, `?` or `*` in it, which a project file can't name.
 
 On a class in the editor, Alt+Insert also offers [Copy Class...](refactoring/move.md#copy-class).
 
@@ -148,8 +147,9 @@ A line with nothing on it but directives and white space leaves no blank line be
 "lines" whitespace), so a template can be laid out readably.
 
 A value can have methods called on it, as Java strings do: `toUpperCase()`, `toLowerCase()`, `trim()`,
-`length()`, `isEmpty()`, `substring(i, j)`, `replace(a, b)`, `startsWith(s)`, `endsWith(s)`, `contains(s)`,
-`equals(s)`, `indexOf(s)`.  The IDE adds three of its own:
+`length()`, `isEmpty()`, `substring(i)` and `substring(i, j)`, `replace(a, b)`, `startsWith(s)`, `endsWith(s)`,
+`contains(s)`, `equals(s)`, `equalsIgnoreCase(s)`, `indexOf(s)` and `lastIndexOf(s)`; a list has `size()`,
+`isEmpty()`, `contains(s)` and `get(i)`.  The IDE adds three of its own:
 
 | Method | Example |
 |---|---|
@@ -191,7 +191,8 @@ What a refactoring gives the template it uses:
 This is the built-in C++ Class template:
 
 ```text
-## New's C++ Class: the class's header (its source is the C++ Class Source under it).
+## New's C++ Class: the class's header (its source is the C++ Class Source under it).  ${CLASS_NAME} is the name the
+## New dialog is given ("CKeg"), and the files are named by ${CLASS_STEM} ("Keg").
 #parse("File Header")
 #parse("Include Guard Open")
 

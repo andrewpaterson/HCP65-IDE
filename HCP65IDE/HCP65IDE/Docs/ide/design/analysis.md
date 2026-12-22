@@ -10,10 +10,10 @@ measurements, its questions and the order the checks come in, is [`AnalysisPlan.
 
 | Part | Is |
 |---|---|
-| InspectionLib (`HCP65-IDE/Libraries/InspectionLib`) | The checks and their run.  It depends on CppCompilerLib's index and BaseLib only, so the IDE, `hcp65index` and the inspections to come share it. |
+| InspectionLib (`HCP65-IDE/Libraries/InspectionLib`) | The checks and their run.  It depends on CppCompilerLib's index, IndexLib's workspace (its projects, #includes and pages) and BaseLib only, not on the IDE, so the IDE, `hcp65index` and the inspections to come share it. |
 | [`CInspection`] | A check: its name (the one a `//noinspection` comment gives), its tier, and [`CInspection::Inspect`], which adds its findings to the run. |
 | [`CAnalysis`] | One run: every check over an index ([`CAnalysis::Run`]), its findings in the files under a root, those a comment suppresses taken out, printed with a summary ([`CAnalysis::Print`]). |
-| [`CUnusedStaticFunction`] | The first check. |
+| [`CUnusedStaticFunction`] | A static function nothing in its file calls: the first check. |
 | [`CDuplicatedCode`] | R1: bodies and runs of statements written again. |
 | [`CCPPIndexBodies`] | Each function body's tokens and statements, kept by the index for the checks that read code. |
 | [`CValueTests`] | Each body's tests of one expression against values: case groups, chains of `==` or `!=`, single compares. |
@@ -68,11 +68,11 @@ measurements, its questions and the order the checks come in, is [`AnalysisPlan.
 | [`CClassInspection`] | Each class with member functions in the analysed code, for the checks of a class's functions as a whole (LargeClass, ClassCohesion, FeatureEnvy). |
 | [`CLargeClass`] | A class of 80 member functions or more, and the members only forwarding to one field. |
 | [`CClassCohesion`] | A class whose member functions fall into groups sharing no field and no call (LCOM4). |
-| [`CSymbolInspection`] | Each symbol of a kind the index has, for the checks of one symbol (ClassFieldsMissing, MemberPrefix, SupersededCall). |
-| [`CBodyInspection`] | Each analysed function body, for the checks of one body at a time (HouseCalls, ByValueParameter). |
+| [`CSymbolInspection`] | Each symbol of a kind the index has, for the checks of one symbol (ClassFieldsMissing, MemberPrefix, ObjectRules, SupersededCall). |
+| [`CBodyInspection`] | Each analysed function body, for the checks of one body at a time (HouseCalls, ByValueParameter, CoChange). |
 | [`CClassFields`] | Each class's fields, linked, for the checks of a class's fields as a whole (MemberNotInitialised, ByValueParameter). |
 | [`CMemberPrefix`] | A member whose prefix doesn't follow its type. |
-| [`CHouseCalls`] | A call the house writes another way: strcmp, new and delete. |
+| [`CHouseCalls`] | A call the house writes another way: strcmp and its forms ignoring case, new and delete. |
 | [`CSupersededCall`] | A call of a function the code's own comment says not to call. |
 | [`CObjectRules`] | A Ptr, a Weak or an object held by a class that isn't an object. |
 | [`CTransientMark`] | A UI project's class whose `Class()` chain has no `Transient()`, and a transient class's Save or Load returning only false. |
@@ -153,8 +153,8 @@ are a list of work to do, not a failure.
 
 A check is a Warning once its precision has been measured on this code, by reading a sample of its findings.  A new
 check comes in as Review, and is promoted when its false positives are gone (AnalysisPlan.txt Step 0, S1).  A
-library's public function the open solution doesn't call will be Review, not a Warning, because the other solutions
-that use the library can't all be known.
+library's public function the open solution doesn't call is Review (UnusedLibraryFunction), not a Warning, because
+the other solutions that use the library can't all be known.
 
 ## Suppression
 
@@ -245,8 +245,8 @@ resampler's (2026-12-15: the optimiser's table of remainder widths had been the 
 Boilerplate doesn't start a run, and doesn't count towards a run's six statements or a body's 30 tokens.  But a run
 goes on over it: chaining windows into a run steps to the next statement that isn't boilerplate
 ([`CDuplicatedCode::NextCounted`]), so a `break;` in a copied switch doesn't cut the copy in two.
-[`CDuplicatedCode::FindBoilerplate`] finds whether each statement is boilerplate once a run of the check, as a
-table's lines look at the switch they are in.
+[`CDuplicatedCode::FindBoilerplate`] finds whether each statement is boilerplate once in each run of the check, as a
+table's lines depend on the switch they are in.
 
 A literal may be another of its kind, as Find Duplicates' option lets it.  But a copy with a place in a test must have
 the same literals ([`CDuplicatedCode::KeepTestsLiterals`]): a test written again with other values is how tests are
@@ -320,8 +320,7 @@ The size of an enum doesn't separate them (enums of 4 values were both).  Review
 
 A result's type is left out: an enum more functions return than fields, locals, parameters, globals and aliases
 declare together (the index's [`CPPUT_Function`] places against the others).  [`ETristate`] is returned 533 times
-against 320; of the other enums listed, the most returned, [`EDockSide`], is 14 against 63.  Left: 1 and 18.  Its own
-files stay those of its file's name: functions in other files count against it.
+against 320; of the other enums listed, the most returned, [`EDockSide`], is 14 against 63.  Left: 1 and 18.
 
 Not done: an enum's own files are only those of its file's name, so functions of it written elsewhere
 (`DockPane.cpp` for [`EDockPaneState`]) count against it.
@@ -821,8 +820,8 @@ case each.
    subsequence, NiCad's measure), a local matching any local and a literal any of its kind
    ([`CNearDuplicates::Compare`]).  Two that share all of them are DuplicatedCode's.
 3. The pair's tokens aligned, each gap where one has a single name and the other another is a swap, and the tokens of
-   every other gap are other differences ([`CNearDuplicates::CountDifferences`]).  A pair with
-   [`NEAR_DUPLICATES_SWAP_WEIGHT`] times as many swaps as other differences, or more, is a family's
+   every other gap are other differences ([`CNearDuplicates::CountDifferences`]).  A pair whose swaps, times
+   [`NEAR_DUPLICATES_SWAP_WEIGHT`], are as many as its other differences or more is a family's
    ([`SNearPair::IsFamily`]): the same shape calling another function or naming another field, merged only through a
    function pointer.
 4. [`CNearDuplicate`] reports each body of a near pair at its definition, naming the body most like it and how many
@@ -1243,7 +1242,7 @@ projects' units reach the header ([`CIncludeHygiene::CountUnits`]): one unit def
 
 IWYU's other half, a thing named through another header's #include that the file should #include itself, isn't
 reported: Optimise #includes doesn't add those (only a name the file can't see, and the #includes a removal takes
-away), and the plan's check is what it finds.
+away), and the check reports only what the command would change.
 
 Measured 2026-12-08 (Release): 53 in HCP65-IDE and 690 in CommonLibraries, 397 of them in headers; none of the second
 part. First the second part found 37, all [`FORCE_INLINE`] or `__inline` functions or headers only one unit #includes;
@@ -1391,7 +1390,8 @@ a script outside worked carets out from line numbers and had to go bottom-up thr
   a member or global the body uses, which it would hide ([`CIDERename::IsNameInScope`]); the fix is kept and says
   so. A parameter's name in comments is looked for in its own function's text only, as IntelliJ searches a
   local's use scope ([`CIDERename::SearchScopeComments`]): the comment lines above each declaration and definition,
-  and the body, whose code an `#if` leaves out is renamed too (a Windows branch the Linux index doesn't see).  The step 15 renames (AnalysisPlan.txt) were made by it.
+  and the body, whose code an `#if` leaves out is renamed too (a Windows branch the Linux index doesn't see).  The
+  step 15 renames (AnalysisPlan.txt) were made by it.
 - Fix All of This Check ([`CIDEFindingFixes::ApplyAll`]) applies a check's fixes one a tick, each once the index has
   the last one's edit, from the last finding back. A parameter's key is its place (`@file:line:column:name`), and
   renaming one moves only what comes after it on its own function's lines, so the keys of the findings before it
@@ -1403,9 +1403,10 @@ findings are its configuration's (D4): [`CIDEFindingFixes::Apply`] compares the 
 one chosen now. `hcp65index`'s findings never reach this code, so a run made outside in another configuration
 can't be applied by mistake; its summary names the configuration it read.
 
-Checks `analyse-fix` (each kind of fix, by the script's `fixfinding:` step, which applies without dialogs),
-`analyse-fix-all` (Fix All of ParameterPrefix: a declaration's and a definition's parameters renamed with their
-comments, a comment outside left) and `analyse-fix-menu` (Apply Fix, Alt+Enter, a dim item, another configuration).
+The IDE's checks cover the fixes: `analyse-fix` (each kind of fix, by the script's `fixfinding:` step, which applies
+without dialogs), `analyse-fix-all` (Fix All of ParameterPrefix: a declaration's and a definition's parameters renamed
+with their comments, a comment outside left), `analyse-fix-all-members` (Fix All of MemberPrefix: another class's
+field of the same name left) and `analyse-fix-menu` (Apply Fix, Alt+Enter, a dim item, another configuration).
 
 ## NotForNewCode
 
@@ -1680,12 +1681,12 @@ taken in: text classes, unions, an `#!text a` for each dimension, `#!text pa`, U
 
 The plan's step 18 (2026-12-18) renamed the 51 fields the full run then found, each to the prefix the finding gives
 (renames only, so no layout changes): CommonLibraries' 47 and HCP65's 4, with the IDE's Fix All, solution by solution,
-then a whole-word search for what a solution doesn't compile (the Windows and 65C64 [`CDiskFile`]s).  One
-[`CImageCelMask`]'s `Class()` declares (its mask), whose name only [`CClass::GetField`] looks up; nothing writes a
-field's name. Fix All renamed the old names in every comment and string of the workspace at first: a finding's fix
-searched comments whatever Rename's settings said, meant for a parameter, whose search is its own function's.  Only a
-parameter's fix does now ([`CIDERename::RenameSymbol`]). MemberPrefix became a Warning after the renames, as
-ParameterPrefix did, so a new field's prefix is answered at its commit. A Warning.
+then a whole-word search for what a solution doesn't compile (the Windows and 65C64 [`CDiskFile`]s).  One of them,
+[`CImageCelMask`]'s mask, is a field its `Class()` declares, whose name only [`CClass::GetField`] looks up; nothing
+writes a field's name. Fix All renamed the old names in every comment and string of the workspace at first: a
+finding's fix searched comments whatever Rename's settings said, meant for a parameter, whose search is its own
+function's.  Only a parameter's fix does now ([`CIDERename::RenameSymbol`]). MemberPrefix became a Warning after the
+renames, as ParameterPrefix did, so a new field's prefix is answered at its commit. A Warning.
 
 ## HouseCalls and SupersededCall
 
@@ -1720,8 +1721,9 @@ the function's class, and not of the same name: a file class's own `#!text Write
 implementing what the comment speaks of.  A mention of `#!text [[deprecated]]` in a comment doesn't count: the
 attribute's own warnings, [`CCPPAttributes::WarnDeprecated`], were the first run's false ones.
 
-The plan's table of superseded functions mined from the history isn't built: what it would hold isn't confirmed yet
-(Step 0's S5).  Measured then: 43, from two comments only:
+There is no table of superseded functions mined from the history (the plan's step 14): mined by name, its 86
+candidates were mostly a name changed in one class while still current in another.  The marks are written by hand
+instead, one added by the commit that replaces a function.  Measured: 43, from two comments only:
 
 - [`CMarkupTag::GetAttribute`]'s "Do not use this method.  I can't remember why." (26 calls).  It had a reason after
   all: it gave any attribute's data as text, unchecked, a JSON number's too.  It is gone, its 53 calls in InputLib and
@@ -1764,7 +1766,8 @@ the mark or one class of its chain has it, the answer memoised ([`CTransientMark
 `#!text Class()` defined has none.
 
 A UI project is one of the names `gaszTransientMarkProjects` lists; the workspace finds a body's project from its file
-([`CWorkspaceIndex::FindProjectOfFile`]). A program's new application project is added to the list. The files looked
+([`CWorkspaceIndex::FindProjectOfFile`]). A new program's application project has to be added to the list by
+hand. The files looked
 at are those under the root ([`CAnalysis::IsAnalysed`]), tests' files included, as no test is an item of a UI project.
 
 An unmarked class is reported at its `#!text Class()` only when no class of a UI project is above it in its chain
@@ -1777,7 +1780,7 @@ the body's name, as StubBody finds it. An overloaded name finds no symbol, so a 
 beside its `#!text Save(CObjectWriter*)` isn't looked at.
 
 Measured 2026-12-20 over HCP65IDE.sln and LogiCim.sln, after the 292 overrides were removed and every top class
-marked: no findings.
+marked: no findings.  A Warning.
 
 ## InitKillMembers and MemberNotInitialised
 
@@ -2103,9 +2106,10 @@ local tested for not 0 (`if (b)`, `p != NULL`), or compared with a literal or an
 one atom.  Its local must be a scalar no address, reference or lambda reaches ([`CLocalFlow::FindConditionLocals`]),
 and not a counter (stepped with `++` or `+=`).
 
-It keeps at most [`LOCAL_FLOW_CONDITIONS`] atoms (3), first in the body first: those two conditions or more make, or
-whose local a literal is assigned to (a flag: `bFound = false; ... bFound = true;`).  The state is then 2^K worlds,
-each the check's bits and a bit for whether a path is in it, so [`CFlowAnalysis`]'s union and Solve are unchanged:
+It keeps the atoms that two conditions or more make, or whose local a literal is assigned to (a flag:
+`bFound = false; ... bFound = true;`), at most [`LOCAL_FLOW_CONDITIONS`] of them (3), the first in the body first.
+The state is then 2^K worlds for K atoms, each the check's bits and a bit for whether a path is in it, so
+[`CFlowAnalysis`]'s union and Solve are unchanged:
 
 - a condition's way out drops the worlds it contradicts;
 - a write to an atom's local forgets the atom, joining each pair of worlds that differ only in it;
@@ -2152,8 +2156,8 @@ It follows the same conditions as UninitialisedLocal: a local Init under `#!text
 again, or with a flag set beside its Init, isn't left Init.  That took it from 75 to 71 over the IDE's and the
 emulator's solutions.  The 4 gone were two flags, a name tested before a return and a path that couldn't be taken.
 
-DeadStore (a Warning) a value stored to a scalar local, by `=` or an initialiser, that no path from it reads: each
-sets the local again or leaves first (liveness, backward).  An assignment nested in an expression
+DeadStore (a Warning) reports a value stored to a scalar local, by `=` or an initialiser, that no path from it reads:
+each path sets the local again or leaves first (liveness, backward).  An assignment nested in an expression
 (`if ((e = F()) != 0)`) isn't reported, nor is a literal or an enumerator stored (a reset: 0, NULL, false), nor a
 local whose address is taken, that is passed to a reference a call may set, or that a lambda names.
 
@@ -2378,4 +2382,8 @@ TestInspectionLib tests the run and each check on indexed text.  Every check nam
 the second check's copy of the first's.  The IDE's checks `analyse`, `analyse-last-run`,
 `analyse-duplicated` and `analyse-edited` (building) run the command on a copy of `Checks/Input/Analysis`: its
 findings, a suppression, a last run's counts read from the file, a copied body and an edit that makes it differ, and a
-comment typed and not yet saved.
+comment typed and not yet saved.  `analyse-fix`, `analyse-fix-all`, `analyse-fix-all-members` and `analyse-fix-menu`
+apply findings' fixes, one at a time, all of one check, and from the Build tab's menu.  `analyse-unlisted-header`
+reads the includes of a header no project lists; `analyse-running`, `analyse-cancel`, `analyse-edit-waits`,
+`analyse-edit-cancel`, `analyse-extend-selection` and `analyse-reindex-cancels` check the run on its thread: the IDE
+going on beside it, Cancel, an edit waiting for it or cancelling it, and indexing everything again cancelling it.

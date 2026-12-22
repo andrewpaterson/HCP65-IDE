@@ -86,9 +86,10 @@ time its name is written, with
       `#!case TestCppIndexWriteRead`;
     - [`CPPIF_TYPEDEF`]: a typedef's or an alias's declaration.  The index makes a typedef and a class of the same
       key one symbol, so this flag is how a file that declares a name with a typedef is told apart; not a class's
-      declaration, nor either name's uses.  The flags are 16 bits, and a place is still 24 bytes
-      `#!case TestCppIndexTypedefFlag`;
-    - a name in a template's body that an instance resolved (below).
+      declaration, nor either name's uses.  The flags are 16 bits wide, and a place is 24 bytes, as it was when
+      they were 8 `#!case TestCppIndexTypedefFlag`;
+    - [`CPPIF_INSTANCE`]: a name in a template's body that an instance resolved (below);
+    - [`CPPIF_MACRO_BODY`]: a name a macro's body gives its expansions, placed at the body's token (below).
 
 ### The class hierarchy and template families
 
@@ -146,9 +147,9 @@ where a macro's use declares something, the macro is the symbol at that place.  
 compiler defines has no definition.
 
 A class whose name a macro makes is defined where the macro was used ([`CPPIF_MACRO`]), so Go to Class and Go to
-Definition find it.  BaseLib's `ARRAY_BLOCK` once made [`CArrayBlock`] this way and, included again,
-[`CArrayLargeBlock`].  The names a macro's body only uses aren't references where the macro is used
-`#!case TestCppIndexMacroNames`.
+Definition find it.  BaseLib's `ARRAY_BLOCK` macro once made [`CArrayBlock`] this way and, with its header
+included again, [`CArrayLargeBlock`]; both are now declared without it.  The names a macro's body only uses aren't
+references where the macro is used `#!case TestCppIndexMacroNames`.
 
 A name a macro's body gives its expansions is instead one reference at the body's token in the `#define`
 ([`CPPIF_MACRO_BODY`]), of what the expansion resolved it to, in whichever unit expands it, once however often it is
@@ -172,7 +173,8 @@ headers too; the merge leaves out what it gathered in a file another job gave th
 skipped it ([`CWorkspaceIndex::MergeJob`], [`SCPPIndexEntry::bKeptIndexed`]), and makes the symbols and texts what it
 keeps names in the order a unit gathers them ([`CCPPIndex::AddKeptSymbols`]).  So a header is the first unit's that
 includes it and the index is the same on any number of threads, run after run, as the Analyse command's findings are
-(the analysis plan's step 13f, f2: before it, 864 to 866 warnings on TestBaseLib's solution).
+([`AnalysisPlan.txt`] step 13f2: before it, the Analyse command over TestBaseLib's solution on 12 threads gave 864
+to 866 warnings from run to run).
 
 ### What the checks read
 
@@ -307,18 +309,18 @@ the skipped text as it was written `#!case TestCppParserErrorRecovery`.  The res
   itself (`_MSC_VER`, `_WIN32`, `_WIN64` for x64, `_DEBUG` for Debug).  The build configuration's compile options
   ([`CBuildConfiguration::SetCompileOptions`]: exceptions, the conversions allowed) go to the type checker, so a
   file is checked as it is built.
-- **A 65 configuration.**  A project whose solution is read with an HCP65 build configuration (the W65C816's or
-  the 65C64's) is indexed as `hcp65build` compiles it.  It has the target's own defines in place of MSVC's, made
-  by the code the build uses ([`CCPPTarget::AddDefines`]: `__W65C816__` or `__65C64__`, `__LIBC65__`), so the two
-  can't differ, and its machine's define, `__HCP65__` or `__SFT65__` ([`CBuildConfiguration::GetMachineDefine`],
-  which the build gives the compiler too).  Its system headers are Libc65's, not this machine's: those of the project called Libc65 that the
-  solution's configuration builds, with that project's include directories, as the build finds them
-  ([`CWorkspaceIndex::AddLibc65`]); a solution that builds none has the directory the index was handed
-  ([`CWorkspaceIndex::SetLibc65Directory`]).  A project's own compile options take the place of the program's
-  where it has any ([`CWorkspaceIndex::SetOwnOptions`]), as its build compiles it.
-  And it is type checked for its target ([`CBuildConfiguration::GetTarget`]), so an `int` is the size it is
-  there.  The code in `#ifdef __W65C816__` is what Find Usages and Rename see; the `#ifdef _WIN32` beside it
-  isn't indexed.
+- **A 65 configuration.**  A project whose solution is read with a 65 build configuration (platform `HCP65C816`,
+  `SFT65C816` or `HCP65C64`: the W65C816's or the 65C64's) is indexed as `hcp65build` compiles it.  It has the
+  target's own defines in place of MSVC's, made by the code the build uses ([`CCPPTarget::AddDefines`]:
+  `__W65C816__` or `__65C64__`, `__LIBC65__`), so the two can't differ, and its machine's define, `__HCP65__` or
+  `__SFT65__` ([`CBuildConfiguration::GetMachineDefine`], which the build gives the compiler too).  Its system
+  headers are Libc65's, not this machine's: those of the project called Libc65 that the solution's configuration
+  builds, with that project's include directories, as the build finds them ([`CWorkspaceIndex::AddLibc65`]); a
+  solution that builds none has the directory the index was handed ([`CWorkspaceIndex::SetLibc65Directory`]).  A
+  project's own compile options take the place of the program's where it has any
+  ([`CWorkspaceIndex::SetOwnOptions`]), as its build compiles it.  And it is type checked for its target
+  ([`CBuildConfiguration::GetTarget`]), so an `int` is the size it is there.  The code in `#ifdef __W65C816__` is
+  what Find Usages and Rename see; the `#ifdef _WIN32` beside it isn't indexed.
 - **A GCC configuration.**  A project whose solution is read with a GCC build configuration (`Release|GCC-x64`) is
   indexed as `g++` compiles it on Linux: with the defines of the project's own GCC-x64 configuration
   ([`CBuildConfiguration::FindProjectConfiguration`], which the build finds it with too), `g++`'s for 64-bit Linux
@@ -340,8 +342,9 @@ the skipped text as it was written `#!case TestCppParserErrorRecovery`.  The res
 - **The files.**  Every `ClCompile` item that is C or C++ ([`IsIndexedSourceFile`]; an HCP65 project's `.asm` items
   aren't), each a job on 12 worker threads.  Headers are indexed through the units that include them, their
   preprocessed output kept for all the units in one [`CPPHeaderCache`].  The first unit, in the jobs' order, to
-  include a header is its includer ([`CWorkspaceIndex::GetIncluder`]): an edited header is parsed in that unit.  Once every unit is indexed,
-  each `ClInclude` header that none included is indexed as a unit of its own, and is its own includer
+  include a header is its includer ([`CWorkspaceIndex::GetIncluder`]): an edited header is parsed in that unit.
+  Once every unit is indexed, each `ClInclude` header that none included is indexed as a unit of its own, and is its
+  own includer
   ([`CWorkspaceIndex::AddUnincludedHeaders`], [`IsIndexedHeaderFile`]): a class nothing uses yet, a template only
   a test instantiates, is still in the index, so Navigate, Find Usages and the website's references to code see it.
 - **Problems.**  What a unit couldn't include is kept once and shown on the Indexing tab ([`CIDEIndexing`]), with
@@ -389,7 +392,8 @@ with the edits thread idle.
 
 The merges are the edits thread's.  Each file is merged once every file before it is merged, in the order given
 ([`CIDECodeModel::MergeEditedFile`]), so the index ends as it would one file at a time.  (A merge keeps a place two
-units share once, so the order could show.)  A page is worked out in its place.
+units share once, so the order could show.)  A documentation page among the files isn't parsed on a worker: it is
+resolved again when its turn in that order comes.
 
 A Find Usages straight after Move to Namespace of `CChars` (906 uses) first indexes again every tab the move edited.
 It took 44.4-44.8 s one file at a time and takes 7.2 s on the workers, its results the same (TestBaseLib's
@@ -397,15 +401,16 @@ solution, Release x64, two runs each, 2026-12-14; opening indexes the whole work
 `ExistingFacilitiesPlan.txt` question 20).
 
 Each file is still checked twice, once as the index reads it (templates as themselves) and once as a build does,
-since the two check different things.  The checks set the number with `HCP65_IDE_EDITS_ON_WORKERS`
-(`rename-file-then-class-workers` sends every edit to the workers).
+since the two check different things.  The IDE checks set the number of files with `HCP65_IDE_EDITS_ON_WORKERS`:
+the check rename-file-then-class-workers sets it to 0, so every edit goes to the workers.
 
 An edited tab is indexed again only once the workspace's indexing has finished, and again whenever the index is
 built afresh from the files.  A documentation page edited is resolved again the same way, and parsed for its
 preview ([`CIDECodeModel::ParsePage`]): IndexLib's [`CMarkdownParser`] reads it against the website's map of pages
 ([`CWorkspaceIndex::GetDocsSiteMap`], read once when the site is found), and each reference link is given what the
 page's resolve found for it on that line (its kind, the line it goes to, or its error).  The [`CMarkdownDocument`]
-goes to the UI thread with the highlights, which gives it to the tab's preview ([Editing](editing.md#the-markdown-preview)).
+goes to the UI thread with the highlights, which gives it to the tab's preview
+([Editing](editing.md#the-markdown-preview)).
 
 ## The index's locks
 
@@ -416,15 +421,16 @@ progress, problems and time ([`CWorkspaceIndex::IsIndexing`], [`CWorkspaceIndex:
 `mcCountsMutex`, and whether the edits thread is busy and its jobs' counts
 ([`CIDECodeModel::IsProcessingEditedFiles`], [`CIDECodeModel::IsEditsJobDone`]) behind `mcEditsMutex`.  Before, they
 shared the index's mutex, and the IDE stopped answering while Analyse Solution held it.  Where both are taken the
-index's comes first.  TestIndexLib asks the counts while another thread holds the index (TestWorkspaceIndexProgressWhileHeld).
+index's comes first.  TestIndexLib asks the counts while another thread holds the index
+(TestWorkspaceIndexProgressWhileHeld).
 
 The index's mutex is a [`CSharedMutex`] (part B): the queries, the include checks' reads and the pages' getters hold
 it shared, so they run side by side, and only the merges (an indexed unit, an edited file, a resolved page) and
-what empties the index ([`CWorkspaceIndex::StartIndexing`], [`CWorkspaceIndex::Reset`]) hold it alone.  A [`CMutex`]'s
-LockShared was shared only on Windows, so it went: [`CSharedMutex`] is an SRW lock there and a `pthread_rwlock_t` on
-Linux, asked to let a waiting writer in before later readers, as the SRW lock does.  A query never writes: the
-project items' map ([`CWorkspaceIndex::FindProjectFiles`]) is filled outside the index's lock, and only on threads
-the IDE waits for before it forgets it ([`CIDECodeModel::ForgetProjectFiles`]).
+what empties the index ([`CWorkspaceIndex::StartIndexing`], [`CWorkspaceIndex::Reset`]) hold it alone.  It replaced a
+[`CMutex`], whose shared lock was shared only on Windows.  [`CSharedMutex`] is an SRW lock on Windows and a
+`pthread_rwlock_t` on Linux, asked to let a waiting writer in before later readers, as the SRW lock does.  A query
+never writes: the project items' map ([`CWorkspaceIndex::FindProjectFiles`]) is filled outside the index's lock, and
+only on threads the IDE waits for before it forgets it ([`CIDECodeModel::ForgetProjectFiles`]).
 
 Analyse Solution runs on a thread of its own (part C, [`CIDECodeModel::StartAnalysis`]).  It holds the index shared
 from start to end, so the index it reads doesn't change under it and the UI's queries go on beside it.  A writer
@@ -480,7 +486,8 @@ what a class diagram's lines are labelled with:
 [`CClassRings`] chooses what a class's two ring diagrams show: out (what it derives from, holds and uses) and in
 (what derives from, holds and uses it).  It builds them as SupportLib's diagram model, which [`CDiagramRingLayout`]
 lays out, so the IDE's class explorer and the website's class pages use the same code.  Its rules were worked out
-class by class over the prototype in `reports/Class explorer measurements` (`ClassExplorerPlan.txt` steps 0 and 3):
+class by class over the prototype in the repository's `reports/Class explorer measurements` (`ClassExplorerPlan.txt`
+steps 0 and 3):
 
 - **Ring 1** is a side's links, at most 16, ranked by their kind and then by their share of links among the centre
   and its neighbours.  The everyday classes (the object system, text, numbers, geometric types and BaseLib's and
@@ -512,9 +519,8 @@ at once (built 2026-11-26, [`NextIDEWork.txt`]'s item 5; the user page is
   with a note that it is working, and closes if the parse has nothing either.  In a header it is a parse of a unit
   that includes it, the header's text given to that parse alone ([`CWorkspaceIndex::ParseUnit`], which has the
   preprocessor read it in the header's place: [`CCPPPreprocessor::AddFileOverride`], any number of headers in one
-  parse): set for everyone
-  ([`CWorkspaceIndex::SetHeaderText`]), from the edits thread, it waited for the edits thread's own jobs, this one
-  among them, and the IDE hung (CleanupPlan3 H1).
+  parse).  It isn't set for every parse ([`CWorkspaceIndex::SetHeaderText`]): set that way from the edits thread, it
+  waited for the edits thread's own jobs, this one among them, and the IDE hung (`CleanupPlan3.txt` H1).
 
 After `goto` the list is the function's labels ([`CIDELightTyper::FindLabels`]): a label is in no scope, so the
 other names are left out of it, and labels out of every other list.
@@ -547,9 +553,9 @@ the website's sources with it.
 Two kinds of mermaid fence are read too:
 
 - A flowchart ([`CMermaidFlowchart`]): its nodes, labels and edges.
-- A class diagram, read as strict Mermaid ([`CMermaidClassDiagram`], DiagramPlan.txt F1).  It has classes, their
-  annotations (`<<interface>>`, `<<abstract>>`) and their members.  A member has a visibility; a generic written
-  `Ptr~CImage~` is shown as `Ptr<CImage>`; a method's return type is shown before its name as C++ declares it,
+- A class diagram, read as strict Mermaid ([`CMermaidClassDiagram`], SupportLib's `DiagramPlan.txt` F1).  It has
+  classes, their annotations (`<<interface>>`, `<<abstract>>`) and their members.  A member has a visibility; a
+  generic written `Ptr~CImage~` is shown as `Ptr<CImage>`; a method's return type is shown before its name as C++ declares it,
   `bool AddSprite(...)`; `*` makes it abstract, and `$` static and underlined when drawn.  Its relations are
   inheritance, realisation, composition, aggregation, association, dependency and plain links, with labels.  What
   strict Mermaid leaves out (notes, namespaces, cardinality, other annotations, a class's label or generic, styles) is
@@ -578,7 +584,7 @@ class whose section the diagram is in ([`CPageDiagrams::FindSubject`]: the last 
 members.
 
 Given the site's symbol table (`-table`, the folder of `symbols.txt`, `files.txt` and `relations.txt`), a class
-diagram is checked ([`CPageDiagrams::CheckClassNames`]; DiagramPlan.txt F6).  A box must name a class, and a member
+diagram is checked ([`CPageDiagrams::CheckClassNames`]; `DiagramPlan.txt` F6).  A box must name a class, and a member
 line's name must be one of its class's members, one it inherits too.  Each is resolved through
 [`CReferenceResolver::ResolveSymbol`] as a page's reference is; types and parameters stay free text.  A name that
 fails stops the build at its line.
@@ -647,18 +653,18 @@ instruction counts (other sessions loaded the machine): the startup index went f
 - a header another unit indexed isn't gathered again ([`CCPPIndexedFiles`]), but the semantic pass's names in it
   are.
 
+What is left is structural: every unit parses and type checks all its headers again (parse about 35% of the time,
+the semantic pass about 45%), and only a cache of parsed headers across units would cut that.  On that run 16
+threads took 11.6 s against 8's 13.6 s, for 700 MB more, which wasn't worth it then.
+
 Measured 2026-12-13 on nine solutions opened as one workspace (2,322 files, Windows Release, 8 cores): more than 8
 indexing threads were slower (8: 318 s, 12: 368 s, 16: 453 s), and stack samples at 16 had 60% of the threads waiting
-for the heap's lock, taking and giving back the 64 KB chunks of each unit's syntax tree.  An indexing thread now
+for the heap's lock, taking and giving back the 64 KB chunks of each unit's syntax tree.  So an indexing thread
 parses with a workspace of the compiler's ([`CCPP65UnitWorkspace`], [`CWorkspaceIndex::TakeUnitWorkspace`]), which
 keeps a unit's tokens' and tree's memory for the next unit, as the compiler's own parallel builds do; the workspaces
 are freed when the last unit is indexed ([`CWorkspaceIndex::KillUnitWorkspaces`]).  With it 8 threads take 302 s, 12
 take 235 s and 16 take 231 s, each about 1 GB more at its peak than before (16.1 GB at 12 threads), so the index uses
 12.
-
-What is left is structural: every unit parses and type checks all its headers again (parse about 35% of the time,
-the semantic pass about 45%).  Only a cache of headers across units would cut that.  16 threads took 11.6 s against
-8's 13.6 s on the same run, for 700 MB more: not worth it.
 
 Checking each template as itself in the index was measured on 2026-11-15 on HCP65ModPlay.sln (793 files,
 Debug|HCP65C816, a Release x64 IDE, three runs each): 25.1 to 25.3 s without, 26.7 to 27.0 s with, about 6% more.  It

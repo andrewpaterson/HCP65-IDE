@@ -41,9 +41,8 @@ Then the file is checked as it would be, and a header in the units that include 
 Settings' [Refactoring](../settings.md#refactoring) page says how many, 0 for all; when fewer were checked than include
 it, the status line says so: "checked in 20 of 33 files that `#include` it").  Each of those checks is of the whole
 change: the header as it would be, and every file that is given its own `#include` as it would be, headers among them.
-If one has an error it hadn't, the
-`#include`s that went are tried back one at a time, and those it needs are kept (a header that needs another before it),
-saying which file didn't compile without it.  The errors are compared, not counted: an error the change takes away
+If one has an error it hadn't, the `#include`s that went are tried back one at a time, and those it needs are kept (a
+header that needs another before it), saying which file didn't compile without it.  The errors are compared, not counted: an error the change takes away
 doesn't hide one it brings.
 
 ### The order

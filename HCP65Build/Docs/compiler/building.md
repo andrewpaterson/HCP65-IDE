@@ -17,8 +17,8 @@ IDE does.  It builds in one of two ways:
 - **From a plain command line.**  The sources, include directories and output are all given as
   arguments, with no solution.
 
-It is built with the HCP65 IDE (`HCP65-IDE/HCP65Build`).  On Linux it's `hcp65build`; on Windows
-`hcp65build.exe`.
+Its source is in the HCP65 IDE's repository (`HCP65-IDE/HCP65Build`), and it is built with the IDE.  On Linux
+it's `hcp65build`; on Windows `hcp65build.exe`.
 
 ## Building a solution
 
@@ -71,11 +71,12 @@ compiler builds imports, has `Debug` for the Debug configurations.
 They are of two kinds:
 
 - **The whole program's**: `NoFloats`, `MathTables`, `PreferSize`, `Exceptions`, `KeepUnusedObjects`,
-  `StubMissing` and `UseProfile`.  They are read from the program's own project (the solution's startup project) and apply to every
-  library linked into it, so one BaseLib is built without floats in the kernal and with them in a program.
+  `StubMissing` and `UseProfile`.  They are read from the program's own project (the solution's startup project)
+  and apply to every library linked into it, so one BaseLib is built without floats in the kernal and with them in
+  a program.
 - **A project's own**: `Debug`, `Unoptimised`, `WarnMissingOverride`, `WarnStringToPointer`, `WarnNarrowing`,
-  `MultiWordCasts` and `CConversions`.  Each project's are its own code's.  A project that says nothing of one, and the runtime, have
-  what the program's project says.
+  `MultiWordCasts` and `CConversions`.  Each project's settings apply to its own code.  A project that says nothing
+  of one, and the runtime, have what the program's project says.
 
 | Setting of `HCP65Compile` | Meaning |
 |---|---|
@@ -109,8 +110,8 @@ a project with none is only compiled.
 
 `Limit` is the highest address the linker may place anything at.  Numbers are decimal or `0x` hexadecimal.  A
 program the kernal loads can go up to `0xFB0000`, where a process sees the maths tables; the kernal's programs keep
-`0x200000` as a check that they haven't grown by accident, and only one that needs more (TestBaseLib's) is given
-more ([Memory Management](../hcp65/memory.md#a-processs-memory)).
+`0x200000` as a check that they haven't grown by accident, and only those that need more (DRGView, and the BaseLib
+and StandardLib test programs) are given `0xFB0000` ([Memory Management](../hcp65/memory.md#a-processs-memory)).
 
 A program that starts threads (the kernal's [`KernalStartThread`]) asks for them by defining `__HCP65_THREADS__` in
 its own project's preprocessor definitions.  The build gives the define to every unit, the libraries' it links as
@@ -181,7 +182,7 @@ units are linked only when something uses them.  Sources can be `.cpp` or `.asm`
 | `-debug` | As `Debug="true"`: built for the debugger. |
 | `-unoptimised <project>` | As `Unoptimised`: the project isn't optimised.  Give it again for each project. |
 | `-exe <file> -entry <symbol> [-limit <n>] [-symbol <name>=<n>]...` | Link an executable. |
-| `-image <file> -size <n> [-fill <n>] [-limit <n>] [-load <n>] -region <start>,<end>,<offset>...` | Link an image. |
+| `-image <file> -size <n> [-fill <n>] [-limit <n>] [-load <n>] [-text <n>] -region <start>,<end>,<offset>...` | Link an image (`-text`: where its code starts, if not `$10000`). |
 | `-hex <file>` | Write the image as Intel hex too. |
 | `-late <file>,<start>,<end> -late-entry <symbol>...` | The image's late code. |
 | `-seldom <file> -seldom-entry <symbol>... [-seldom-forbidden <symbol>...]` | The image's seldom code. |
@@ -276,7 +277,9 @@ hcp65build -target 65C64 -program Hello -I+ CommonLibraries/Libraries
            -lib BaseLib -dir CommonLibraries/Libraries/BaseLib @BaseLib.units
            -image hello.bin -size 0x100000 -load 0x10000 -region 0x10000,0x110000,0x0
 X65C64Emulator Output/HCP65C64/Plain/hello.bin
-```  Without BaseLib the link fails, naming what is missing (`_CBankMallocator__Malloc.ax
+```
+
+Without BaseLib the link fails, naming what is missing (`_CBankMallocator__Malloc.ax
 is used by stdlib.cpp but no unit defines it`).  The easiest way to get a working command line for a
 real program is to let `-show-plain` write it from a solution, with a `.units` file for each project.
 

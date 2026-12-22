@@ -1,15 +1,15 @@
 # The Debugger
 
-The IDE debugs W65C816 programs in the HCP65 Emulator and 65C64 programs in the X65C64 Emulator, with Visual
-Studio's Debug menu, keys and windows.  What it shows and how it is used is on [Debugging](../debugging.md).  This
-page is how it is put together, from the compiler to the windows.
+The IDE debugs W65C816 programs in the HCP65 Emulator (an SFT board's in the SFT Emulator) and 65C64 programs in
+the X65C64 Emulator, with Visual Studio's Debug menu, keys and windows.  What it shows and how it is used is on
+[Debugging](../debugging.md).  This page is how it is put together, from the compiler to the windows.
 
 | Part | Where | Does |
 |---|---|---|
 | The compiler | CppCompilerLib | Writes debug records into the assembly: functions, frames, variables and where they are, types, inlined calls. |
 | The linker | Assembler65Lib | Links them into `<program>.debug` beside the program ([`CAsmDebugInfo`], CommonLibraries' AssemblerLib's: the line table and [`CAsmDebugRecords`]). |
 | The stack walker | Assembler65Lib | [`CAsm65StackWalker`]: the calls a stopped processor is in, from its registers, memory and records, as AssemblerLib's frames ([`SAsmStackFrame`]). |
-| Values and watches | CppCompilerLib | [`CCPP65DebugValues`] (a value formatted, its children, an edit) and [`CCPP65DebugWatch`] (a watch expression). |
+| Values and watches | CppCompiler65Lib | [`CCPP65DebugValues`] (a value formatted, its children, an edit) and [`CCPP65DebugWatch`] (a watch expression). |
 | The protocol | EmulatorDebugLib | [`CDebugClient`], [`CDebugServer`], [`CDebugTarget`]: the debugger and an emulator, over shared memory or the network. |
 | The emulators | HCP65 | [`CHCP65DebugTarget`] in the HCP65 Emulator; [`CFlat65C64DebugTarget`] in the X65C64 Emulator. |
 | The IDE | HCP65IDE | [`CIDEDebugging`] (the Debug menu), [`CIDEDebugger`] (the client's owner), [`CIDEDebugStop`] (a stop), [`CIDEDebugWindows`] and [`CIDEValuesPane`] (the windows). |
@@ -17,17 +17,16 @@ page is how it is put together, from the compiler to the windows.
 The walker, values and watches are libraries, not the IDE's, so the compiler's tests use the same code: a compiled
 program is run on the fast emulator, stopped, walked and its variables read with nothing of the IDE's.
 
-The plans this was built from were `DebuggerPlan.txt` (last changed in HCP65-IDE f8523d8), `Debugger65C64Plan.txt`
-(04f4dfe), `DebuggerGapsPlan.txt` (e4c9499), `DebuggerFPlan.txt` (8788ce5) and `DebuggerFixesPlan.txt` (e874819),
-in `HCP65IDE/HCP65IDE`.
+It was built from `DebuggerPlan.txt`, `Debugger65C64Plan.txt`, `DebuggerGapsPlan.txt`, `DebuggerFPlan.txt` and
+`DebuggerFixesPlan.txt`, in `HCP65IDE/HCP65IDE`: finished, and kept as the record the code cites.
 
 ## The emulator and the protocol
 
 The IDE knows nothing of a processor.  The emulator says what it is in its welcome: its registers (with their
 flags' letters), how its addresses are written, whether it decodes instructions, has processes, loads modules or
-takes data breakpoints or profiles (`DEBUG_CAN_*`); and it disassembles its own code ([`EDebugMessage::DM_Disassemble`]).  The
-Debug tab ([`CIDEDebugView`]) shows what it was told.  So one debugger serves both processors; the only processor
-knowledge on the IDE's side is what the debug records carry.
+takes data breakpoints or profiles (`DEBUG_CAN_*`); and it disassembles its own code
+([`EDebugMessage::DM_Disassemble`]).  The Debug tab ([`CIDEDebugView`]) shows what it was told.  So one debugger
+serves both processors; the only processor knowledge on the IDE's side is what the debug records carry.
 
 [`EmulatorDebugLib/DebugProtocol.h`] (version 17) is a request and reply protocol.  Each request has an ID, and a
 request that moves the processor (continue, pause, step, step range, step over, step out, reset) is always answered
@@ -110,10 +109,11 @@ tick a frame.
 
 [`CIDEBreakpoints`], a feature, keeps the breakpoints, by address, on data and by source line, whether or not it
 is debugging, with their UI: the editors' glyph columns, F9 and the Debug menu's breakpoint commands.
-[`CIDEDebugger`] gives them all to the emulator whenever one changes, and draws its arrows over them
-([`CIDEDebugging`]'s `ShowArrows`).  A source breakpoint is bound through the line tables ([`CIDELineTables`], the
+[`CIDEDebugger`] gives them all to the emulator whenever one changes, and [`CIDEDebugging::ShowArrows`] draws the
+debugger's arrows over them.  A source breakpoint is bound through the line tables ([`CIDELineTables`], the
 debugger's) of up to eight programs ([`SIDESourceBreakpoint`], [`IDE_DEBUG_LINE_TABLES`]): to each place its line's
-code starts, or the next line with code.  Whose a table's breakpoints are says where they go ([`SIDELineTableTarget`]):
+code starts, or the next line with code.  Which program a table is for says where its breakpoints go
+([`SIDELineTableTarget`]):
 
 | The table's program | Its breakpoints |
 |---|---|
@@ -151,11 +151,11 @@ them, and a session binding them, which [`CIDEDebugger::BindSourceBreakpoint`] d
 directly.  So each tick [`CIDEBreakpointsWindow::Poll`] describes them all as text and makes the list again when the
 text differs from what it last listed.  There are only ever a few breakpoints, so this costs little.
 
-[`CIDEBreakpoints::ShowGutter`] draws a source breakpoint in the editor's glyph column as Visual Studio does: a circle
-on its bound line, a diamond on its own line while it is unbound, filled while it is enabled and an outline while it is
-disabled ([`CCodeEditor::SetLineGlyph`] with a shape).  The line stopped at, or the frame chosen in Call Stack, has an
-arrow over it ([`CIDEDebugging::ShowLineArrow`], [`CCodeEditor::SetLineArrow`]).  The checks read the column with
-the `printglyphs` step (debug-breakpoint-kinds).
+[`CIDEBreakpoints::ShowGutter`] draws a source breakpoint in the editor's glyph column as Visual Studio does: a
+circle on its bound line, a diamond on its own line while it is unbound, filled while it is enabled and an outline
+while it is disabled ([`CCodeEditor::SetLineGlyph`] with a shape).  The line stopped at, or the frame chosen in
+Call Stack, has an arrow over it ([`CIDEDebugging::ShowLineArrow`], [`CCodeEditor::SetLineArrow`]).  The checks
+read the column with the `edit:printglyphs` script step (the check debug-breakpoint-kinds).
 
 A disabled source breakpoint is saved as `Enabled="false"`.  The emulator is given a disabled one
 marked so, but isn't given a disabled data breakpoint at all.
@@ -170,10 +170,11 @@ binds it again.
 The line tables are read when a build finishes and when the configuration changes, but never while a session is
 live: the stopped calls, the values' types and the inline-call state point into them, and the emulator runs the
 program they were read for.  [`CIDEDebugging::ReadLineTables`] then only marks them due, and they are read when the
-session ends ([`CIDEDebugging::CheckSession`], which also stops the toolbar's configuration and platform being chosen
-while debugging, as Visual Studio's can't be).  Build and Rebuild All while debugging ask whether to stop debugging first
-([`CIDEBuilding::AskToStopDebugging`]), as Visual Studio does.  (Before CleanupPlan3 H2, a build, the run
-configuration or a file renamed while stopped read them again under the stopped frames.)
+session ends ([`CIDEDebugging::CheckSession`], which also stops the toolbar's configuration and platform being
+chosen while debugging, as Visual Studio's can't be).  Build and Rebuild All while debugging ask whether to stop
+debugging first ([`CIDEBuilding::AskToStopDebugging`]), as Visual Studio does.  (Before `CleanupPlan3.txt` step
+H2, a build, a change of run configuration or a file renamed while stopped read them again, freeing the records the
+stopped frames pointed into.)
 
 ## Stepping
 
@@ -197,8 +198,9 @@ of the walk).  Step Into from there enters it without running anything; Step Ove
 ## A stop: walking the stack
 
 At each stop [`CIDEDebugStop`] ([`CIDEDebugging`]'s, beside the debugger) walks the stack, works out each call's
-line, and makes the values each window shows, all read through [`CIDEDebugMemory`], the client's page cache as the walker's memory.  When memory it missed comes,
-it walks and shows again ([`CIDEDebugStop::Update`]).
+line, and makes the values each window shows.  It reads all of them through [`CIDEDebugMemory`], which gives the
+walker the client's page cache as its memory.  When memory it missed comes, it walks and shows again
+([`CIDEDebugStop::Update`]).
 
 - **The registers** are matched to the records' by name ([`CIDEDebugger::GetStackRegisters`]), the names from the
   description of the processor the emulator says it is ([`Asm65DebugProcessorNamed`]), so the walker needs nothing
@@ -252,7 +254,8 @@ checks the value is one it held in the Debug run.
 [`CCPP65DebugValues`] formats a value as Visual Studio's Locals do, lists its children (bases, fields, elements,
 what a pointer points at), finds an object's dynamic class from its vtable's type information (`CShape* {CSquare}`,
 no records needed), and turns typed text into a write ([`SCPP65DebugWrite`]: memory in a space, or a register).  It
-lives in CppCompilerLib because the vtable layout and the records' reader are there.  The processor's address width
+is in HCP65's CppCompiler65Lib, beside the compiler's W65C816 and 65C64 back ends, and reads an object's vtable by
+CppCompilerLib's layout ([`CppCompilerLib/CPPVtable.h`]).  The processor's address width
 and `int` size come from the records, which say which processor they are for.
 
 [`CCPP65DebugWatch`] evaluates watch expressions with a small grammar of its own, not [`CCPPParser`]: the parser needs
@@ -284,8 +287,8 @@ own ([`CIDEDebugWindows::QuickWatchTick`]) that takes the debugger's replies and
 does; its values pane is made for the dialog's window, and its body is the expression's row over the table, which
 fills the rest (as a form's row the table kept its own height).  A data tip is a popup sized by its table
 ([`CIDEValuesPane::SetSizedByContent`]: a popup is its content's desired size, and a table has none of its own), with
-the panel's colour and a border, as the change bars' popup.  Both were drawn empty until the pages' pictures showed
-it (2026-12-07).
+the panel's colour and a border, as the change bars' popup.  Both were drawn empty until the pictures drawn for
+these pages showed it (2026-12-07).
 
 ## What the compiler records
 
@@ -381,14 +384,17 @@ The **HCP65 Emulator** is the HCP65's W65C816, memory map, kernal and devices ([
 HCP65 emulator](../../hcp65/emulator.md)).  `HCP65EmulatorRef`, built beside it, is the same emulator
 drawn into memory with no display or sound, for the IDE's checks ([`HCP65Emulator/HCP65EmulatorRef.cpp`]).
 
+The **SFT Emulator**, in the SFT65 repository, is an SFT board's W65C816 and devices, with a debug target of its
+own for the same debugger.
+
 The **X65C64 Emulator** ([`X65C64Emulator/X65C64Emulator.h`]) is a console program: a 65C64 on [`CAsm65Memory`]'s
 flat 2MB with its console and host file device, what the 65C64's compiler tests run programs on, through
 [`CFlat65C64DebugTarget`].  There is no 65C64 computer to emulate, so it has no kernal, processes, interrupts or
 timers.  Console input is a register the program writes to take the next byte ([`CAsm65Memory::SetConsoleInput`]),
 so a debugger reading memory changes nothing; the IDE starts it with no input, so [`stdin`] reads end of file.  A
 65C64 program lists Libc65's [`Libc65/Start65C64.asm`] as a source, as a W65C816 program lists
-[`User/UserStart.asm`]; it is the compiler's own startup, and a test keeps the two the same.  BuildLib adds
-nothing.
+[`User/UserStart.asm`]; it is the compiler's own startup, and a test keeps the two the same.  BuildLib doesn't add
+it: the project lists it as it lists any other source.
 
 Each platform has a default emulator ([`CIDEDebugging::SetDefaultEmulator`]), looked up by the configuration's
 platform ([`CIDEDebugging::FindDefaultEmulator`]): the HCP65 Emulator for `HCP65C816`, the SFT Emulator for
@@ -460,10 +466,10 @@ A driver (a module) is counted as a kernal is, in kernel mode in every process, 
 it: at the module's stop ([`CIDEDebugger::SendModuleProfile`]) the program is moved to where it was put
 ([`CAsmProfileProgram::Move`]), as the debugger's line tables are, and sent with the module's range as its code
 ([`CAsmProfileProgram::msCode`], version 11): the kernal's code round it, which has no lines, would otherwise be
-counted as the driver's runtime.  Its map is at the link's addresses
-(from `__text_start`) and its line table from the module's start, so [`CIDEProfileRun::Prepare`] first moves the
-line table to the map's.  Nothing it does ends the run, so it ends when stopped, as a kernal's does
-(NextIDEWork.txt item 17).
+counted as the driver's runtime.  Its map is at the link's addresses (from `__text_start`) and its line table
+counts from the module's start, so [`CIDEProfileRun::Prepare`] first moves the line table to the map's addresses.  A
+driver never ends the run, so its counting ends when the session is stopped, as a kernal's does (`NextIDEWork.txt`
+item 17).
 
 What it costs, measured with callgrind on TestHCP65Lib's profiled card program (64-bit Release, 2026-12-07): a
 step of the HCP65 is about 88 host instructions, and a counted instruction about 147 more (describing it, then
@@ -492,7 +498,8 @@ Showing TestBaseLib's W65C816 profile (from TestBaseLib65 with `TEST_PROJECT65_P
 78,245 lines in 572 files) takes 0.54 s (Reference x64, 2026-12-15).  It took 188 to 297 s, nearly all of it
 [`CAsmProfile::Read`] giving `sscanf` the rest of the file for each line.  Then it took 3.3 to 5.1 s, 82% of it
 [`CIDEProfiler::MakeNotes`] walking every line once for each file.  Now it makes two passes over the lines, each
-file numbered as it is first named (ExistingFacilitiesPlan.txt item 29).  Filling the two tabs doesn't show.
+file numbered as it is first named (CommonLibraries' `ExistingFacilitiesPlan.txt` item 29).  Filling the two tabs
+takes too little time to show in the measure.
 
 What counting a coprocessor costs (`TestHCP65CoprocessorProfile`'s 100,000 CPU cycles, coprocessor 0 counted and
 coprocessor 1 not, 64-bit Release, callgrind, 2026-12-10): the run's host instructions go from 21.3 million to 48.2

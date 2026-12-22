@@ -3,8 +3,8 @@
 Each open file is a tab in the editor: its text in a fixed width font, line numbers in the gutter,
 and C++ coloured as it is parsed.  A tab's name ends with `*` while it has changes that aren't saved.
 Ctrl+S saves the file, Ctrl+Shift+S saves them all, and Ctrl+F4 closes the tab.  Window, **Close All
-Documents** closes every tab, the diffs too, asking first about each file with changes that aren't saved.  A file is saved with
-the line ends it had: lines typed into a file whose lines end with a carriage return and line feed get
+Documents** closes every tab, the diffs too, asking first about each file with changes that aren't saved.  A file
+is saved with the line ends it had: lines typed into a file whose lines end with a carriage return and line feed get
 both too.
 
 The keys are Visual Studio's and IntelliJ IDEA's where those agree, and IntelliJ's where they don't.
@@ -35,7 +35,7 @@ Over text you can edit or select (an editor, a text field, a preview) the pointe
 | Ctrl+Shift+/ | **Comment with Block Comment**: makes the selection a comment, or stops it being one. |
 | Insert | Overwrite on or off. |
 
-The last five are in the Edit menu too.
+Move Line Up and Down and the three comment commands are in the Edit menu too.
 
 ### Indenting
 

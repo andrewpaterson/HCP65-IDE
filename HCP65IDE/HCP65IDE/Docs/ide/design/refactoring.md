@@ -6,9 +6,9 @@ refactoring does is on the [Refactoring](../refactoring/index.md) pages; this pa
 why.
 
 The IDE refactors C++ as IntelliJ IDEA refactors Java, each refactoring whole, with its dialog, its preview and its
-conflicts, and templates planned for from the start rather than left as a limit.  Every refactoring the plan named is
-built: IntelliJ's, and C++ ones IntelliJ hasn't (declarations and definitions, `#include`s, macros, templates,
-namespaces, pointers and references).
+conflicts, and templates planned for from the start rather than left as a limit.  Every refactoring its plan,
+`Refactorings.txt`, named is built: IntelliJ's, and C++ ones IntelliJ hasn't (declarations and definitions,
+`#include`s, macros, templates, namespaces, pointers and references).
 
 ## The building blocks
 
@@ -18,7 +18,7 @@ namespaces, pointers and references).
 | [`CIDERefactorUnit`] | One file parsed as its project builds it, from its editor's text (a header in a unit that includes it), with its syntax tree to find the node at a place, and if asked a kept check of it ([`CCPPSemanticPass`]): the type of any expression, the type written as C++, and how a variable is changed where it is used ([`CCPPSemanticPass::FindChanges`]). |
 | [`CIDERefactorUnits`] | The files a refactoring parses while it works: each parsed once, when it is first asked for ([`CIDERefactorUnits::Get`]), and kept until the refactoring is done with them ([`CIDERefactorUnits::Clear`]).  A member of each refactoring that has them, not a base: Move Members has two, the second made checked, for the types of its expressions. |
 | [`CIDERefactorUnit::AppendDeclaredType`] | A variable's or function's type copied from its declaration, so [`uint32`] and [`size`] stay what they are: the compiler's types have no typedefs in them. |
-| [`CIDETextEdits`] | One file's changes, given against its text as it is now and made as one edit of its editor.  Edits that overlap aren't made: [`CIDEFileEdits::Apply`] is false, nothing changes, and the refactoring says "its edits would overlap" ([`IDE_EDITS_OVERLAP`]) rather than write the two run together (CleanupPlan3 R1).  The same edit given twice is made once, and two deletions that overlap are one.  An insert at the start of a range replaced goes before what replaces it, whichever was given first (CleanupPlan3 R4). |
+| [`CIDETextEdits`] | One file's changes, given against its text as it is now and made as one edit of its editor.  Edits that overlap aren't made: [`CIDEFileEdits::Apply`] is false, nothing changes, and the refactoring says "its edits would overlap" ([`IDE_EDITS_OVERLAP`]) rather than write the two run together (`CleanupPlan3.txt` R1).  The same edit given twice is made once, and two deletions that overlap are one.  An insert at the start of a range replaced goes before what replaces it, whichever was given first (`CleanupPlan3.txt` R4). |
 | [`CIDEFileEdits`] | The changes to several files: each file's editor opened, not shown, when first asked for, and all applied as one undo group ([`CIDEFileEdits::Apply`]). |
 | [`CIDEFileEdits::CountNewErrors`] | The errors the files would have that they haven't as they are: a refactoring that can't tell by itself whether what it leaves compiles asks, and does nothing if there are any.  Errors are compared as keys ([`CIDERefactorUnit::FindErrorKeys`]: the file's name and the message without its places or the macro use it was made in), not counted, so an error a change takes away doesn't hide one it brings. |
 | [`CIDEConflicts::ShowConflicts`] | IntelliJ's Problems Detected, shared by the refactorings: what stands in the way, with Continue and Cancel, before anything changes.  A feature of its own, [`CIDEConflicts`] ([`CIDEContent::GetConflicts`]), not Change Signature's. |
@@ -56,8 +56,8 @@ The new name is checked by [`CIDERename::FindNameProblem`], which the dialog and
 a C++ name, not a keyword, not the old name, not a name the symbol's scope has (its key with the new name), and for a
 `goto` label not another label's of its function ([`CIDECodeModel::HasOtherLabel`]).  A label is a local, keyed by
 where it is, so its function is told by the function definition its place is in (the index's container): a lambda's
-labels are counted as its function's, which refuses a name only a lambda's own label has (NextIDEWork item 14b,
-2026-12-05).
+labels are counted as its function's, which refuses a name only a lambda's own label has (`NextIDEWork.txt` item
+14b).
 
 [`CIDERename::RenameSymbol`] then changes each place in its file's editor, opening it unshown if it isn't open, one
 edit per file ([`CTextArea::ReplaceRanges`]) and one undo across them all.  It first checks each place still reads
@@ -117,8 +117,8 @@ may be a finding's fix applied from that tab, whose other findings must stay.
 of a file does:
 
 1. Every `#include` that finds the file, found as the compiler would find it ([`CIDECodeModel::FindIncludesOf`],
-   each resolved from its own file and project), so `"Preprocessor.h"`, `"CppCompilerLib/Preprocessor.h"` and
-   `"../CppCompilerLib/Preprocessor.h"` all change and an `#include` of another file of the same name doesn't.  The
+   each resolved from its own file and project), so `"CPPPreprocessor.h"`, `"CppCompilerLib/CPPPreprocessor.h"` and
+   `"../CppCompilerLib/CPPPreprocessor.h"` all change and an `#include` of another file of the same name doesn't.  The
    files are scanned as text, so `#include`s in code an `#if` leaves out change too.  Only the name changes.
 2. The documentation pages' links and snippet paths that name it (through the website's map, [`CDocsSite`]).
 3. The item in every project that has it, in the `.vcxproj` and its `.filters` ([`CVcxProject::RenameItem`]).  Not
@@ -130,13 +130,14 @@ of a file does:
 Everything is checked first (the new names are file names, none is taken on disk or in a project, every file is in
 the workspace), and nothing changes if one check fails.  The files edited are saved, since the files on disk moved.
 
-A type's files are found by one rule ([`CIDEFileRename::FindClassFiles`]): its name without the one letter prefix
-is the stem (`CPreprocessor`: `Preprocessor`), and its files are `Stem.h`, `.hpp`, `.inl`, `.cpp` and `.c`, and the
-house style's platform parts `Stem_Anything.cpp`, in the directory of the file that declares it, in the workspace's
-projects, the index having it declared in one of them.  A file that only shares the name is never taken.  A header's
-description, `Stem.md` beside `Stem.h` (the website makes its classes' pages from it), is one of them too, so it
-keeps its header's name.  Rename File offers the same files as a file's related files.  The new stem is the new name without the same prefix
-([`CCPPPreprocessor`]: `CPPPreprocessor_Linux.cpp`).
+A type's files are found by one rule ([`CIDEFileRename::FindClassFiles`]): its name without the one letter prefix is
+the stem ([`CCPPPreprocessor`]: `CPPPreprocessor`), and its files are `Stem.h`, `.hpp`, `.inl`, `.cpp` and `.c`, and
+the house style's platform parts `Stem_Anything.cpp`, in the directory of the file that declares it, in the
+workspace's projects, the index having it declared in one of them.  A file that only shares the name is never taken.
+A header's description, `Stem.md` beside `Stem.h` (the website makes its classes' pages from it), is one of them too,
+so it keeps its header's name.  Rename File offers the same files as a file's related files.  The new stem is the new
+name without the same prefix (renaming `CPreprocessor` to [`CCPPPreprocessor`] renames `Preprocessor_Linux.cpp` to
+`CPPPreprocessor_Linux.cpp`).
 
 **Macros.**  Rename refuses a macro with no `#define` (the configuration's or the compiler's: to
 [`CIDECodeModel::FindRenameTarget`] the index's symbol has no definition), and [`CIDERename::FindNameProblem`] a new
@@ -147,7 +148,7 @@ directive with its continuation lines, then a statement's comment and blank line
 
 **Units that didn't parse.**  The index has no place in code the parser didn't read, so a function such a unit
 defines and calls has no usages there: Safe Delete once took `CCPPTokeniser::Floating`'s declaration and left the
-definition (RefactoringGapsPlan.txt A1).  [`CIDEFeature::FindUnparsedOccurrences`] reads each unit whose last parse
+definition (`RefactoringGapsPlan.txt` A1).  [`CIDEFeature::FindUnparsedOccurrences`] reads each unit whose last parse
 had errors ([`CWorkspaceIndex::GetUnparsedUnits`]) as text.  It gives the symbol's name where it is in code and the
 index has no place ([`FindIDECppOccurrences`]; a comment's or a string's isn't one).  The refactorings use them:
 
@@ -174,17 +175,17 @@ reference is in those ranges, if nothing outside the solution can name it: a dec
 or [`CPPIF_PRIVATE`], or a variable declared only in files something is taken out of.  It doesn't keep one a macro
 declares, one with an overrider, nor a constructor, destructor or operator.
 
-The command asks about them ([`CIDESafeDelete::AskLeftUnused`], RefactoringGapsPlan.txt A3) before it changes
+The command asks about them ([`CIDESafeDelete::AskLeftUnused`], `RefactoringGapsPlan.txt` A3) before it changes
 anything.  Those chosen are planned as symbols of their own, and their keys and ranges are added to the deletion's
 ([`CIDESafeDelete::AddLeftUnused`]).  So [`CIDESafeDelete::Delete`] takes all of it out as one edit of each file and
 one undo group, and what is left unused is found again over the larger deletion for the next round.
 
 A path with no dialog (a script's step, a finding's fix applied without asking) names them on the status line and
-leaves them.  Before, a second Analyse found them, at minutes a run.
+leaves them.  Without this, only a second run of Analyse would find them, and a run takes minutes.
 
 ## Refactorings that make and delete files
 
-Move Class, Move to File, Copy Class, Extract Superclass, Interface and Class make files; Safe Delete deletes a
+Move Class, Copy Class, Extract Superclass, Extract Interface and Extract Class make files; Safe Delete deletes a
 class's files when nothing else is left in them.  A file made is an item of every project the old one is an item of,
 beside it ([`CVcxProject::AddItemBeside`]), a line of a `CMakeLists.txt` that lists the old one, staged in git
 ([`CGitRepository::Add`]), and a step of the undo log ([`CUndoLog::Created`]), so undo takes it away again (off the
@@ -235,42 +236,43 @@ log.
 ## Optimise #includes
 
 [`CIDEIncludes::FindFilePlan`] works out what becomes of each of a file's `#include`s ([`SIDEIncludePlan`]) before
-anything changes, and [`CIDEIncludes::Optimise`] makes it and checks it (IncludesPlan.txt, 2026-12-08).
+anything changes, and [`CIDEIncludes::Optimise`] makes it and checks it (`IncludesPlan.txt`).
 
 - **What the file names** is the index's answer ([`CWorkspaceIndex::FindNeeds`]): each thing it names that another
   file declares, but a name it declares itself with a `typedef` or an alias, or a member of one: the index makes a
   typedef and a class of the same key one symbol, of the kind of whichever unit it read first, so the declaration's
-  place is marked ([`CPPIF_TYPEDEF`], [`CWorkspaceIndex::IsTypedefOf`]).  A name a macro's body gives its expansions is
-  a reference at the body's token in the `#define` ([`CCPPIndex::Gather`], [`CPPIF_MACRO_BODY`]), so the macro's own
-  file needs what its expansions call; where expansions resolve it differently (`#!text #define CLEAR(o) (o).Init()`)
-  the place is shared ([`CCPPIndex::IsSharedPlace`]) and isn't a need, and the symbols are a family
-  ([`CCPPIndex::FindFamily`]), as a template's are, for Rename.  A name the file writes that the index has no use of
-  (a macro never expanded, code an `#if` leaves out) still keeps the `#include` that brings it ([`CWrittenNames`]).  A
-  macro used in another macro's body is a use the expansion rescanned ([`SMacroPlace`]'s `bBody`), a need of the outer
-  macro's file ([`CWorkspaceIndex::FindFileMacroNeeds`], [`CIDEIncludes::AddMacroHeaders`]); until that file has the
-  `#include`, a file expanding the macro keeps the one the inner macro comes from
-  ([`CIncludeGraph::FindUsedThroughMacro`], which IncludeHygiene shares).
+  place is marked ([`CPPIF_TYPEDEF`], [`CWorkspaceIndex::IsTypedefOf`]).  A name a macro's body gives its expansions
+  is a reference at the body's token in the `#define` ([`CCPPIndex::Gather`], [`CPPIF_MACRO_BODY`]), so the macro's
+  own file needs what its expansions call; where expansions resolve it differently
+  (`#!text #define CLEAR(o) (o).Init()`) the place is shared ([`CCPPIndex::IsSharedPlace`]) and isn't a need, and the
+  symbols are a family ([`CCPPIndex::FindFamily`]), as a template's are, for Rename.  A name the file writes that the
+  index has no use of (a macro never expanded, code an `#if` leaves out) still keeps the `#include` that brings it
+  ([`CWrittenNames`]).  A macro used in another macro's body is a use the expansion rescanned ([`SMacroPlace`]'s
+  `bBody`), a need of the outer macro's file ([`CWorkspaceIndex::FindFileMacroNeeds`],
+  [`CIDEIncludes::AddMacroHeaders`]); until that file has the `#include`, a file expanding the macro keeps the one the
+  inner macro comes from ([`CIncludeGraph::FindUsedThroughMacro`], which IncludeHygiene shares).
 - **An `#include` is written** only with a spelling the file's own project's include directories resolve to the file
   meant ([`CIDEIncludes::AddPlannedWhy`]); a dependant whose build can't find a header keeps the header's `#include`
-  that brought it instead ([`CIDEIncludes::KeepBringing`]).  Each `#include` the plan adds is tried, last first, and one
-  the file has a new error with isn't added ([`CIDEIncludes::TakeBackAdditions`]).
+  that brought it instead ([`CIDEIncludes::KeepBringing`]).  Each `#include` the plan adds is tried, last first, and
+  one the file has a new error with isn't added ([`CIDEIncludes::TakeBackAdditions`]).
 - **Which `#include` a thing comes from** is [`CIncludeGraph::FindProvider`]: the one of its header, else the first
   exported header that reaches it, else the first that reaches it.
 - **Forward declarations** are tried in the file's check one at a time ([`CIDEIncludes::FindWholeClasses`]): the type
   checker reports each use of a class not yet defined, which a forward declaration's place in the text can't say.
-- **The check**: the file's unit, and for a header the units that include it, the nearest first, as many as Settings'
-  Refactoring page allows ([`CIDEIncludes::FindUnitsChecked`], [`CIDEIncludes::IsPlanWorse`]; each trial compiles the unit with the header's new text and the new text of every
-  dependant that is given an #include, [`CIDEIncludes::MakeDependantTexts`], since a unit reaches dependant headers
-  too and one left as it is on disk failed the trial for nothing; it counts the units it
-  passed over, and the status says "checked in N of M").  An `#include` whose removal gives any of them an error it
-  hadn't is put back.  Errors placed in a system header aren't counted: they are the front end's, not the file's.
+- **The check** compiles the file's unit, and for a header the units that include it, the nearest first, as many as
+  Settings' Refactoring page allows ([`CIDEIncludes::FindUnitsChecked`], [`CIDEIncludes::IsPlanWorse`]).  Each trial
+  compiles the unit with the header's new text and the new text of every dependant that is given an `#include`
+  ([`CIDEIncludes::MakeDependantTexts`]): a unit reaches dependant headers too, and one left as it is on disk would
+  fail the trial for nothing.  The check counts the units it passed over, and the status line says "checked in N of
+  M".  An `#include` whose removal gives any of them an error it hadn't is put back.  Errors placed in a system header
+  aren't counted: they are the front end's, not the file's.
 - **The solution's settings** ([`SSolutionSettings`], `<solution>.hcp65solution`) name its test data and exported
-  headers; [`CWorkspaceIndex::FindSolutionOfFile`] gives the solution a file is judged by, its project's, else the first
-  whose folder has it.  A per-user file was no place for them: everyone who opens the solution needs the same answer.
-  Its third list, `Needed`, is the command's own ([`CWorkspaceIndex::SetNeededIncludes`], from
-  [`CIDEIncludes::Optimise`]): each #include the trial put back, and each kept for the <> header it brings, as
-  `File>Include`, a file's entries replaced each run.  It is there for IncludeHygiene
-  ([`CWorkspaceIndex::IsNeededInclude`]; RefactoringGapsPlan.txt C3), and the Solution page keeps it when it writes
+  headers; [`CWorkspaceIndex::FindSolutionOfFile`] gives the solution a file is judged by, its project's, else the
+  first whose folder has it.  They aren't in a per-user file, as everyone who opens the solution needs the same
+  answer.  Its third list, `Needed`, is the command's own ([`CWorkspaceIndex::SetNeededIncludes`], from
+  [`CIDEIncludes::Optimise`]): each `#include` the trial put back, and each kept for the `<>` header it brings,
+  written `File>Include`; a file's entries are replaced on each run.  It is there for IncludeHygiene
+  ([`CWorkspaceIndex::IsNeededInclude`]; `RefactoringGapsPlan.txt` C3), and the Solution page keeps it when it writes
   the file.
 - **Order.**  Optimise #includes sorts too (there is no Sort #includes): `<>` first, then each library's, the lowest
   library first ([`COrderer`] orders them), then the file's own directory's.  Forward declarations go after the
@@ -306,8 +308,7 @@ Most of what each refactoring writes is on its own page.  These parts are not:
   `cOther.Kind()`.
 - **A member added to a class** goes in the column the class keeps for virtual and static.
 - **Extract Class** leaves the members it extracts public.  An extracted interface has no virtual destructor.
-- **Convert Macro** keeps the one-line form, the macro's name and its brackets; renaming is a separate step of the
-  user's.
+- **Convert Macro** keeps the one-line form, the macro's name and its brackets; renaming is left as a separate step.
 - **Convert Pointer to Reference** doesn't rename; a reference is named as the object it refers to.  A field may be
   made a pointer, but a pointer field is never made a reference: the classes here set fields in `Init`.
 - **Write Template's Interface**'s class form offers, unticked, to make the classes used with it derive from it; the
@@ -336,15 +337,13 @@ Most of what each refactoring writes is on its own page.  These parts are not:
   Function const and static, the function and member function conversions, Introduce Typedef and the template
   refactorings check the changed files with [`CIDEFileEdits::CountNewErrors`] (Convert Macro with its own list of
   files, [`CIDEConvertMacro::FindErrors`]) and change nothing if there would be an error the files haven't now.  The
-  check is the IDE's, not a build: a net, not a proof.  The checker is made stricter rather than a build run after a
-  refactoring, as the user can build after refactoring: a type used before it is declared is an error in every kind
+  check is the IDE's, not a build: a net, not a proof.  Rather than run a build after a refactoring, which the user
+  can do, the checker is made stricter: a type used before it is declared is an error in every kind
   of declaration ([`CCPPCheck::ReportUndeclaredTypes`]).
 - **Code an `#if` leaves out**, and files only another configuration builds, aren't in the index: Rename's text
   search finds them, as unsure.
 
 ## Not done
-
-From the plan's last state (`Refactorings.txt`, 2026-11-16):
 
 - **Specialisations.**  A template and its explicit and partial specialisations aren't taken together: an explicit
   specialisation of a function template is another symbol to the index, and Change Signature doesn't change it.
@@ -353,12 +352,12 @@ From the plan's last state (`Refactorings.txt`, 2026-11-16):
   initialiser.
 - **Safe Delete**: not from Solution Explorer on a file; a member of a template nothing instantiates doesn't say
   its uses may be incomplete; a parameter is refused (it is Change Signature's).
-- **Move**: Pull Members Up and Push Members Down don't add the `#include`s the target class then needs, don't
-  offer nested types and enums, and don't check a member's use of the source template's parameters; members going
-  down to more than one class keep their assembly labels.  Move Class refuses a class defined across several source
-  files (`Preprocessor_Linux.cpp` and `Preprocessor_Windows.cpp`) and one that each needs the other with its
-  header, and leaves a source file it emptied with only its `#include`s.  Move to File refuses a static function
-  and makes no new file.  What is in an unnamed or inline namespace can't be moved.
+- **Move**: Pull Members Up and Push Members Down don't add the `#include`s the target class then needs, don't offer
+  nested types and enums, and don't check a member's use of the source template's parameters; members going down to
+  more than one class keep their assembly labels.  Move Class refuses a class defined across several source files
+  ([`CppCompilerLib/CPPPreprocessor_Linux.cpp`] and [`CppCompilerLib/CPPPreprocessor_Windows.cpp`]) and one that each
+  needs the other with its header, and leaves a source file it emptied with only its `#include`s.  Move to File
+  refuses a static function and makes no new file.  What is in an unnamed or inline namespace can't be moved.
 - **Extract Method**: a variable declared in the selection and used after it is handled only when it is the one
   returned; no name is suggested.
 - **Inline Function** refuses a function that returns before its end, and a function template.
@@ -376,8 +375,9 @@ From the plan's last state (`Refactorings.txt`, 2026-11-16):
 - **Make Member Function const** of a family has no check input.
 - **The check's calls**: where the type checker reports an error in one of a call's arguments, it doesn't check the
   call's other arguments (CCL's overload resolution, [`CCPPBinder::Resolve`]), so a false error there can hide a real
-  one the change brings in the same call.  g++'s `#!text NULL`, `#!text __null`, unknown to the tokeniser until
-  2026-12-09, was such a false error, and hid 57 forward declarations that didn't compile (IncludesPlan.txt H7).  Left
-  so: the calls that needed it are right since, and overload resolution is the compiler's riskiest code.
+  one the change brings in the same call.  g++'s `#!text NULL`, `#!text __null`, unknown to the tokeniser before
+  2026-12-09, was such a false error, and hid 57 forward declarations that didn't compile (`IncludesPlan.txt` H7).
+  It is left so: the calls that needed it have been right since, and overload resolution is the compiler's riskiest
+  code.
 - **Rename**: no preview of the non-code places it finds, and files outside the workspace's projects (plans, notes)
   aren't searched.

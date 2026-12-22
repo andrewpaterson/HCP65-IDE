@@ -1,11 +1,11 @@
 # Checking the IDE
 
 The IDE is tested by running it: `HCP65-IDE/HCP65IDE/Checks/IDEChecks.py` starts it scripted, has it open a solution,
-press keys, run refactorings, answer dialogs and print what it did, and checks what it printed.  There are over 380
+press keys, run refactorings, answer dialogs and print what it did, and checks what it printed.  There are over 800
 checks, one or more for every feature on these pages.
 
 ```text
-IDEChecks.py [ide executable] [-native] [-outputs <directory>] [-open <file>...] [check name...]
+IDEChecks.py [ide executable] [-native] [-outputs <directory>] [-open <file>...] [-jobs N] [check name...]
 ```
 
 | Option | Meaning |
@@ -14,6 +14,7 @@ IDEChecks.py [ide executable] [-native] [-outputs <directory>] [-open <file>...]
 | `-native` | Runs every check on the IDE in a real window instead. |
 | `-outputs <directory>` | Writes what each check printed to `<directory>/<check>.txt`, to compare runs, and `<directory>/times.txt`: each check's seconds and how many of them were fixed waits (`wait:<ms>`). |
 | `-open <file>` | Opens a workspace, a solution, or several solutions (one `-open` each) instead of the default ModPlay workspace.  `-open user` opens whatever you had open last. |
+| `-jobs N` | Runs N checks at once, each in its own IDE (one after another without it).  Checks that share a folder still run one after another. |
 | check name... | Runs only those checks. |
 
 Checks normally run on `HCP65IDERef`, the IDE drawn on a reference screen in memory: no display is needed, and nothing you

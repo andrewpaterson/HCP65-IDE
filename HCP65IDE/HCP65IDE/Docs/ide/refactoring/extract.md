@@ -188,8 +188,8 @@ The new class gets an empty `Init`, and the class's own `Init`, where it has one
 ### Templates
 
 Where the class is a class template and what moves names its parameters, or the bases a superclass takes do
-(`CBox<M>`), the new class is a template of the same parameters, and the class derives from (or has) it with them.  A function defined outside the class then goes with
-its body in the new class, as a class template's must.
+(`CBox<M>`), the new class is a template of the same parameters, and the class derives from (or has) it with them.
+A function defined outside the class then goes with its body in the new class, as a class template's must.
 
 ### Problems Detected
 

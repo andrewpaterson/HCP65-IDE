@@ -10,7 +10,8 @@ be changed.
 Most of it was built from one plan, NavigationPlan.txt (2026-11-20 and 21, kept beside the code as the record), whose
 aim was code kept reusable.  It was arranged by what the features share, twelve shared pieces built once each with
 their first user, and the features thin users of them.  Find Usages' tool window, the Go to dialog and Find in Files
-came before it; the plan made them users of the same pieces.  [`Navigation.txt`] lists what IntelliJ has that
+came before it; the plan made them users of the same pieces.  Most of what it left was built from
+NavigationGapsPlan.txt (2026-12-06), also kept as the record.  [`Navigation.txt`] lists what IntelliJ has that
 the IDE hasn't: a list to choose from, not to finish.
 
 ## The symbol at the caret
@@ -68,9 +69,9 @@ When a tab is closed with edits that weren't saved, the places go back to where 
 place's line is looked up, since an edit that took lines out doesn't say enough to be run backwards.  The file is
 indexed again from the disk too ([`CIDEEditedFiles::ReindexDiscarded`]).
 
-Control+click is the text area's link press ([`CTextArea::SetLinkEvent`]): Control and button one, which used to
-start a selection drag, is the link's, and [`CIDENavigator::LinkPressed`] puts the caret on the name and goes where
-Go to Source would.  There is no middle click to go to a declaration.
+Control+click is the text area's link press ([`CTextArea::SetLinkEvent`]): with it set, Control and the left button
+press the link instead of starting a selection drag, and [`CIDENavigator::LinkPressed`] puts the caret on the name
+and goes where Go to Source would.  There is no middle click to go to a declaration.
 
 ## What a name is
 
@@ -114,7 +115,7 @@ gives a name's declared type as it is written; for an expression it is the check
 
 Type Info and Go to Type Declaration on an expression parse and check the file at each press, and only where the
 symbol at the caret gives nothing: 47 ms in BaseLib's CalculatorParser.cpp, 1.7 s in IDEUsages.cpp (2026-11-21), over
-the plan's 100 ms rule.  The wait is kept rather than leaving the feature out or parsing on a thread.
+NavigationPlan.txt's 100 ms rule.  The wait is kept rather than leaving the feature out or parsing on a thread.
 
 A macro's name the index hasn't (in code a configuration leaves out) falls back to [`CIDEConvertMacro::FindDefine`],
 which reads the files' text: a place the name is written is its `#define`'s if `# define` is all before it on its
@@ -138,7 +139,7 @@ before it, and a `#define` of its name next) and a name `##` pasting made.  A `#
 `#define` the caret is on, as CLion's do.  The breadcrumbs, the sticky lines and Next Method don't stop at them.  The
 Structure window's Hide Macros is [`CIDEStructurePane::SetShowMacros`], kept in the settings.
 
-A tab keeps its outline with the change count it was parsed at.  What needs the outline now (File Structure, Next
+A tab keeps its outline with the change count it was parsed at.  What needs the outline at once (File Structure, Next
 Method) has the tab parsed then and there, as Extend Selection does; what only shows it waits for the thread.
 
 [`CIDEStructure`] reads it for File Structure, the Structure tool window ([`CIDEStructurePane`]), Next and Previous
@@ -166,11 +167,13 @@ worked out on the main thread when the active tab's outline or the index changes
 
 The gutter's right-click menu is [`CIDEBookmarks`]'s ([`CIDEBookmarks::CreateGutterMenu`], given to every editor
 with [`CCodeEditor::SetGutterContextMenu`]).  Its items are made as it opens ([`CIDEBookmarks::GutterMenuOpening`])
-for the line under the pointer ([`CCodeEditor::FindPointerLine`]), and are IntelliJ's bookmark items from its
-`EditorGutterPopupMenu` group: Add or Delete Bookmark, Remove Mnemonic, and Add Mnemonic Bookmark..., Assign
-Mnemonic... or Change Mnemonic....  IntelliJ's Rename Bookmark and Add Bookmark to Another List are left out, as the
-bookmarks here have no descriptions or lists, and so are its soft wrap, appearance and gutter icon settings, which
-the IDE doesn't have.  The checks are bookmarks-gutter-menu, with the steps `#!text guttermenu:L` and
+for the line and column under the pointer ([`CCodeEditor::FindPointerColumn`]).  They are Annotate with Git Blame
+and a separator ([`CIDEAnnotate::AddGutterItems`]), then IntelliJ's bookmark items from its `EditorGutterPopupMenu`
+group: Add or Delete Bookmark, Remove Mnemonic, and Add Mnemonic Bookmark..., Assign Mnemonic... or Change
+Mnemonic....  On the git annotations' column the menu is [`CIDEAnnotate`]'s alone: Close Annotations, Copy Revision
+Number and Show Diff.  IntelliJ's Rename Bookmark and Add Bookmark to Another List are left out, as the bookmarks
+here have no descriptions or lists, and so are its soft wrap, appearance and gutter icon settings, which the IDE
+doesn't have.  The check is bookmarks-gutter-menu, with the steps `#!text guttermenu:L` and
 `#!text guttermenuclick:<item>`.
 
 The scroll bar's marks ([`CScrollBar::SetMarks`]) are on its own track, under the thumb: Find's matches, bookmarks,
@@ -183,7 +186,8 @@ tab's last check found ([`CIDEEditorTab::GetProblems`], the ones it underlines),
 file's ends: its errors, or its warnings when it has none, as IntelliJ's default.  A problem is a place of no width,
 so the caret on one steps to the next.
 
-Show Bookmarks has no key, as Shift+F11 is Step Out: the Bookmarks tool window is the list.  The bookmarks, the
+IntelliJ's Show Bookmarks popup (its Shift+F11, here Step Out) isn't built: the Bookmarks tool window (Alt+2) is
+the list.  The bookmarks, the
 recent files and Go to's recent classes and symbols are parts ([`CIDEUserPart`]) of the
 workspace's `.hcp65user` ([`CIDEUserFile`]), which several features write a part of.
 
@@ -191,19 +195,19 @@ workspace's `.hcp65user` ([`CIDEUserFile`]), which several features write a part
 
 [`CIDERecent`] keeps the files shown in editors, most recent first and closed ones too.  It hears of the editor in
 front from [`CIDEDocuments::SetActiveTab`], which every change of the active tab goes through, and of a closing tab
-from [`CIDEContent::PaneClosed`].  The places edited are Back's and Forward's owner's,
-[`CIDENavigationHistory`], which hears of edits from [`CIDEDocumentAnchors::DocumentChanged`] (an edit within three
-lines of the last is the same place) and has Last and Next Edit Location.  The fifty most recent files are
+from [`CIDEContent::PaneClosed`].  The places edited are kept by [`CIDENavigationHistory`], which keeps Back's and
+Forward's places too: it hears of edits from [`CIDEDocumentAnchors::DocumentChanged`] (an edit within three lines of
+the last is the same place) and has Last and Next Edit Location.  The fifty most recent files are
 written to the `.hcp65user` two seconds after they change, only where settings are kept
 ([`CIDEContent::IsKeepingSettings`]), so a check on a solution in the repository leaves no file beside it.
 
 The Switcher, with Select Next and Previous Tab, is [`CIDESwitcher`]: a [`CIDEChooser`] of its own with nothing to
 type in, whose list hears Control let go.  It lists the open files in [`CIDERecent`]'s order, then the tool windows.
 
-The tool windows' keys, Hide All Tool Windows and Jump to Last Tool Window are [`CIDEToolWindows`].  "Has the keys"
-is in front with the window's focus in the pane.  The last tool window is found as the content ticks
-([`CIDEToolWindows::Poll`]), not from the dock's active pane event: as a pane is hidden, the tab that comes to the
-front is the active pane for a moment.
+The tool windows' keys, Hide All Tool Windows and Jump to Last Tool Window are [`CIDEToolWindows`].  A tool window
+"has the keys" when it is in front and the window's focus is in its pane.  The last tool window is found as the
+content ticks ([`CIDEToolWindows::Poll`]), not from the dock's active pane event: as a pane is hidden, the tab that
+comes to the front is the active pane for a moment.
 
 What Hide All hid is kept, each with its dock restore place ([`SIDEHiddenToolWindow`]), until it is put back.  The
 restore place says what the window was (docked, floating or auto hidden), and WindowLib puts a hidden pane back as
@@ -217,12 +221,13 @@ workspace's layout file, a `<HiddenByHideAll>` tag of the IDE's own ([`CIDEToolW
 
 [`CIDEPaths`] shows a path as the user reads it ([`CIDEPaths::AppendShown`]): from the folder above its git
 repository, else from the folder of the open solution it is in, else in full, with the platform's separator.  The
-repository is found with GitLib's [`FindGitRoot`], and the folder each path's folder is shown from is kept
-(`mcShownFrom`), so a list of results asks git once a folder; the solutions changing forget them.  It doesn't ask
-[`CGitRepositories::FindRepository`], which would add the repository to the git status polling.  The root is found
-from git, not set in Settings, so it needs nothing set up and follows any checkout; nothing gives it to every
-program (CMake has one helper, `CODAPHELA_ROOT` in `CommonLibraries/CMake/Codaphela.cmake`, Python none).  A file
-built into `build/`, outside every repository and solution, is shown in full.
+repository is found with GitLib's [`FindGitRoot`], which looks for a `.git` in the path's folder and each folder
+above it, and the folder each path is shown from is kept (`mcShownFrom`), so a path shown many times in a list of
+results is looked up once; what is kept is forgotten when the solutions change ([`CIDEPaths::Forget`]).  It doesn't
+ask [`CGitRepositories::FindRepository`], which would add the repository to the git status polling.  The root is
+found from the repository, not set in Settings, so it needs nothing set up and follows any checkout; nothing gives it
+to every program (CMake has one helper, `CODAPHELA_ROOT` in `CommonLibraries/CMake/Codaphela.cmake`, Python none).
+A file built into `build/`, outside every repository and solution, is shown in full.
 
 Everything that shows a path calls it: the Go to and chooser previews through [`CIDELocationPreview`]; Find in
 Files through its searcher ([`CFindInFilesSearcher::FindPreviewShownTitle`]); the Switcher's, choosers' and Find
@@ -313,12 +318,12 @@ the index has changed ([`CWorkspaceIndex::GetIndexChanges`]).
 
 ## Results windows
 
-Find Usages, Find, Duplicates, Hierarchy, Bookmarks, Problems, TODO and Breakpoints each show a [`CIDEResultsPane`]: a tree, a
-[`CCodePreview`] across a sash ([`CSplitContainer`]), and a toolbar down its left.  Its owner, a
-[`CIDEResultsSource`], fills it between `#!text BeginShow` and `#!text EndShow` and says where each result is.  The
-pane opens a result on Enter, steps through them, gives the keys back on Escape, and has Rerun, Expand and Collapse
-All, Preview, Navigate with Single Click, Autoscroll from Source and Export ([`CIDEResultsPane::AddViewCommands`]).
-Its commands are its own, with no keys.
+Find Usages, Find, Duplicates, Hierarchy, Bookmarks, Problems, TODO and Breakpoints each show a
+[`CIDEResultsPane`]: a tree, a [`CCodePreview`] across a sash ([`CSplitContainer`]), and a toolbar down its left.
+Its owner, a [`CIDEResultsSource`], fills it between `#!text BeginShow` and `#!text EndShow` and says where each
+result is.  The pane opens a result on Enter, steps through them, gives the keys back on Escape, and has Rerun,
+Expand and Collapse All, Preview, Navigate with Single Click, Autoscroll from Source and Export
+([`CIDEResultsPane::AddViewCommands`]).  Its commands are its own, with no keys.
 
 The preview's gutter has an editor's columns ([`SetIDEGutterColumns`]), and [`CIDELocationPreview::ShowMarks`] fills
 them with the shown file's breakpoints and bookmarks each time a place is shown, as IntelliJ IDEA's previews show
@@ -341,10 +346,11 @@ opens nothing.  The tree makes rows only for what is in view: with 20,004 usages
 4800 ms to 1 to 3 ms (Release x64, 2026-11-17), so every file starts open.
 
 Exclude, Include and Remove are the pane's, as IntelliJ's usage view's, for an owner whose
-[`CIDEResultsSource::ExcludesResults`] says so.  An owner makes its whole tree again from its own list each time, a
-result's data its index there plus one, so the pane keeps which results are excluded and which removed by their data,
-and they outlive the tree being made again (a grouping changed).  Each time it is made, [`CIDEResultsPane::EndShow`]
-strikes through the excluded and every row all of whose rows are ([`CTreeContainer::SetNodeStruck`]).  An owner
+[`CIDEResultsSource::ExcludesResults`] says so.  An owner makes its whole tree again from its own list each time, each
+result's data being its index in that list plus one, so the pane keeps which results are excluded and which removed
+by their data, and they outlive the tree being made again (when a grouping changes).  Each time it is made,
+[`CIDEResultsPane::EndShow`] strikes through the excluded results, and every row all of whose rows are excluded
+([`CTreeContainer::SetNodeStruck`]).  An owner
 leaves the removed out ([`CIDEResultsPane::IsResultRemoved`]), and any group then empty, counting without them; a
 Remove has it make the tree again ([`CIDEResultsSource::ShowResultsAgain`]).  A new search clears both
 ([`CIDEResultsPane::ClearMarks`]).  Find in Files carries them through the search again after a replace by place
@@ -374,8 +380,8 @@ time a dialog opens, and that mustn't index an edited file early.  A usage is in
 class [`CIDECodeModel::GetUsageGroup`] gives it (the index's container) is the class or one inside it
 ([`CIDEScope::ContainsLocation`]).  Find in Files has only text, so it looks in the class's files
 ([`CIDECodeModel::FindClassFiles`]) and parses each for the ranges of the class's definition and its member functions'
-([`CIDEScope::FindClassRanges`], from the file's outline): a parse of each file searched, which is a few files.  The usages popup is
-[`CIDEUsages::ShowUsagesPopup`]'s chooser, always of every usage.
+([`CIDEScope::FindClassRanges`], from the file's outline): a parse of each file searched, which is a few files.
+The usages popup is [`CIDEUsages::ShowUsagesPopup`]'s chooser, always of every usage.
 
 ## Finding text
 
@@ -386,14 +392,14 @@ editor's; of a layer with very many ranges the 2000 nearest the current one are 
 edit by polling at each tick ([`CIDEFindBar::Update`]).  [`CIDEFind`] keeps what every bar shares.
 
 Find in Files is WindowLib's [`CFindInFilesDialog`], whose searcher ([`CFindInFilesSearcher`]) is the IDE's
-[`CIDEFindInFiles`].  The search ([`CIDEFindEngine`]) is a step at a time between the dialog's ticks ([`CIDEFindEngine::SearchSome`]),
-starting again with each character typed, so typing never waits.  Each result row is a grid of its own, the line on
-the left and its file on the right, each shrinking in proportion to its width, rather than columns of a table
-(2026-11-11).  The preview is coloured by the edits thread ([`CIDEEditedFiles::HighlightPreview`]), and the
-dialog's ticks ask for what it made.  Replace in Files edits the files in their editors, all as one undo group
-([`CIDEEdit::BeginUndoGroup`]), and leaves them for Save All, as Rename does.  A result whose text has changed
-since it was found is left.  The Find tool window is [`CIDEFindWindow`], a feature of its own with its own search, so Open in Find
-Window and Rerun don't use the dialog's.
+[`CIDEFindInFiles`].  The search ([`CIDEFindEngine`]) is a step at a time between the dialog's ticks
+([`CIDEFindEngine::SearchSome`]), starting again with each character typed, so typing never waits.  Each result row
+is a grid of its own, the line on the left and its file on the right, each shrinking in proportion to its width,
+rather than columns of a table.  The preview is coloured by the edits thread ([`CIDEEditedFiles::HighlightPreview`]),
+and the dialog's ticks ask for what it made.  Replace in Files edits the files in their editors, all as one undo
+group ([`CIDEEdit::BeginUndoGroup`]), and leaves them for Save All, as Rename does.  A result whose text has changed
+since it was found is left.  The Find tool window is [`CIDEFindWindow`], a feature of its own with its own search, so
+Open in Find Window and Rerun don't use the dialog's.
 
 ## Find Duplicates
 
@@ -421,8 +427,8 @@ runs of its statements written elsewhere ([`SIDEDuplicateGroup`]), longest first
 scope is a [`CIDEScope`], as Find Usages' and Find in Files' are.  The search is [`CIDEDuplicateSearch`], the
 feature's: its files are searched a few at a time at each window tick, and a file is parsed ([`CIDERefactorUnit`])
 only if it has every name some statement looked for must be written with.  What it finds goes in the feature's
-lists, which outlive the search.  The Duplicates tool window is a [`CIDEResultsPane`] with a group for each part of what was looked
-for; its places follow edits and Next Occurrence steps through them.  It has no tabs.
+lists, which outlive the search.  The Duplicates tool window is a [`CIDEResultsPane`] with a group for each part of
+what was looked for; its places follow edits and Next Occurrence steps through them.  It has no tabs.
 
 ## TODO
 
@@ -449,7 +455,8 @@ preview and the results panes' preview).
 ## The Go to dialog
 
 Go to Class, File, Symbol and Action is WindowLib's [`CGoToDialog`], a native window, not a popup, with no All tab,
-no Shift Shift and no Text tab; key chords take Alt for Control+Alt+Shift+N.  Its searcher
+no Shift Shift and no Text tab.  WindowLib's key chords take Alt, so Go to Symbol has IntelliJ's
+Control+Alt+Shift+N.  Its searcher
 ([`CGoToSearcher`]) is [`CIDENavigator`] ([`CIDENavigator::GoToSearch`]).  Names are matched by BaseLib's
 [`CNameMatcher`]: camel humps ("CTA" finds CTextArea), `*` or a space letting the next character be anywhere, and
 paths by folder pieces ([`CNameMatcher::MatchPath`]: "wl/tf" finds WindowLib/TextField.h).  Classes and symbols

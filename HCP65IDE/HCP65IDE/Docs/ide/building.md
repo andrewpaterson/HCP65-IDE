@@ -28,14 +28,14 @@ GCC.  The HCP65 compiler's W65C816 toolchain has a second, `SFT65C816`, for a pr
 single-board W65C816 computer (SFT65's `SFTBoard/SFTBoard.props` is its ROM's layout).  A platform says the
 machine as well as the processor: each unit an HCP65 or SFT board configuration builds is compiled with the machine's
 define, `__HCP65__=1` for `HCP65C816` and `HCP65C64`, `__SFT65__=1` for `SFT65C816`, and is indexed with it.  An
-MSVC configuration has the solution's platform.  A solution's platforms are names of its own.  The
+MSVC configuration's platform is one of the solution's own, and a solution names its platforms as it likes.  The
 Codaphela solutions call Visual Studio's platforms `MSVC-x86` and `MSVC-x64`, and each builds its projects' `Win32`
 or `x64` configurations, which keep those names.  A solution that calls them `Win32` and `x64`, as Visual Studio does
 itself, is read the same.
 
-A name with a platform's old name is still read, as the name it has now, in a workspace file and in
-`hcp65build -config`.  The old names are `Release|W65C816`, `Release|65C64` and `Release|GCC`, and `Release|Win32`
-or `Release|x64` where the solution now says `Release|MSVC-x86` or `Release|MSVC-x64`.
+A configuration named with a platform's old name is still read, and taken as the name it has now, in a workspace
+file and in `hcp65build -config`.  The old names are `Release|W65C816`, `Release|65C64` and `Release|GCC`, and
+`Release|Win32` or `Release|x64` where the solution now says `Release|MSVC-x86` or `Release|MSVC-x64`.
 
 | Toolchain | What builds it |
 |---|---|
@@ -44,20 +44,21 @@ or `Release|x64` where the solution now says `Release|MSVC-x86` or `Release|MSVC
 | MSVC | MSBuild, as Visual Studio builds the solution configuration (Windows only; the newest Visual Studio's MSBuild, found with vswhere, or the one on the path). |
 | GCC | `g++` and `ar` from the path, on Linux: each project compiled into `Output\GCC-x64\<configuration>\Objects\<project>\`, each static library archived (`lib<project>.a`), each application linked with all of the solution's libraries into `Output\GCC-x64\<configuration>\<project>`. |
 
-A project can have a configuration of its own for a toolchain, a group in it or in a property sheet it imports for
-the toolchain's platform (`Release|GCC-x64`), which Visual Studio never sees.  A GCC or HCP65 build uses it when the
-project has it, whichever solution configuration the build configuration names:
+A project can have a configuration of its own for a toolchain: a group for the toolchain's platform
+(`Release|GCC-x64`), in the project or in a property sheet it imports, which Visual Studio never sees.  A GCC or
+HCP65 build uses it when the project has it, whichever solution configuration the build configuration names:
 
 - GCC is given the configuration's defines, then its `ClCompile` `AdditionalOptions` as `g++`'s own arguments; the
-  link its `Link` `AdditionalOptions` and its `AdditionalDependencies`, a bare name as `-l<name>` (`X11` is `-lX11`).
+  link is given its `Link` `AdditionalOptions` and its `AdditionalDependencies`, a bare name as `-l<name>` (`X11` is
+  `-lX11`).
   The configuration's type (library or application) and include directories are those of the project's x64
   configuration of the same name.
 - A project without one is built as its x64 configuration, with that one's include directories and defines and no
   options, and the build says which projects those are.  The Codaphela projects get theirs from a property sheet
   (`CommonLibraries/Common.props`), which CommonLibraries' CMake builds read too.
 
-The HCP65 compiler and GCC compile a project's source files except those excluded from the solution configuration built
-(Visual Studio's Excluded From Build, on the file or on every file of a project), as MSBuild does.
+The HCP65 compiler and GCC compile a project's source files except those excluded from the solution configuration
+built (Visual Studio's Excluded From Build, on the file or on every file of a project), as MSBuild does.
 
 A solution can list a toolchain's configurations itself: a solution configuration whose platform is a toolchain's
 (`Release|GCC-x64`) is that toolchain's build configuration, and its rows say which projects it builds, as they do
@@ -97,10 +98,12 @@ An HCP65 configuration's:
 | C++ exceptions | The program is compiled with `throw`, `try` and `catch`, which are errors without it. |
 | Keep unused globals that are made or destroyed | A global nothing refers to is linked, made and destroyed; without it, it is left out with its constructor and destructor. |
 | A missing function stops the program, not the build | A function used but defined by no unit is a warning, and the program stops if it gets there; without it, it is an error in the Build tab, naming it. |
+| Built with the profile beside the project | Ticked to begin with: a W65C816 build reads the program's [profile](profiling.md), the file beside the startup project, when there is one.  Unticked builds without it. |
 | Executable, Module, Coprocessor program, Image | The file the program is linked into: one of the four. |
 | Entry, Limit | An executable's, a module's or a coprocessor program's entry, and the address the program must end before. |
 | Executable's symbols | `Name=Value`, separated by semicolons. |
 | Image's size, fill, load address, text address, regions | An image's; its regions are `Start-End@Offset`, separated by semicolons. |
+| Image's Intel hex file; late code file, region and entries; seldom code file and entries; Roots seldom code is forbidden to | An image's other files: the same image as Intel hex, and the late and seldom code it loads itself (the kernal's `OS2.SYS` and `OS3.SYS`), as [Building Programs](../compiler/building.md#the-projects-hcp65-settings) says. |
 | Built for the debugger | Every variable is kept where the [debugger](debugging.md) reads it, nothing is inlined and every function has a frame of its own, the rest still optimised. |
 | Compiled without the optimiser | The project is built for the debugger without the optimiser at all, so stepping follows every line. |
 | Warn about overrides not declared override | Ticked to begin with: a function that overrides a base class's virtual function without `override` (or `final`) is a warning in the Build tab. |
@@ -120,14 +123,15 @@ A GCC configuration's:
 | Additional include directories, Include directories | The project's include directories, separated by semicolons: the compiler's setting, and the project's `IncludePath`. |
 | Compiler options | g++'s options when it compiles the project, separated by spaces. |
 
-These add up.  Each place has a line of its own, and a line that names the setting itself
-(`%(AdditionalOptions) -g`) adds to what the less particular places say, so the option is all of them: the line
-under the field, **In all**, says what they come to.  The field shows one place's line and the drop-down chooses
-whose, moving nothing.  It starts on the project's own line, so what is typed is the project's: a sheet's line,
-which every project that imports it has, is changed only by choosing the sheet first.  A line typed for the project is written so that it adds (its options after the sheet's,
-where one can undo one of theirs); a field emptied takes that place's line away.  A sheet has a line for the
-platform and may have one for the configuration too: each is its own place in the drop-down, and changing either
-changes it for every project that imports the sheet.
+These add up.  Each place that says an option (the project, or a property sheet it imports) has a line of its own,
+and a line that names the setting itself (`%(AdditionalOptions) -g`) adds to what the less particular places say, so
+the option is all of them: the line under the field, **In all**, says what they come to.  The field shows one
+place's line, and the drop-down beside it chooses which place, without moving anything.  It starts on the project's
+own line, so what is typed is the project's: a sheet's line, which every project that imports the sheet shares, is
+changed only by choosing the sheet first.  A line typed for the project is written so that it adds (its options
+after the sheet's, where one of them can undo one of the sheet's); emptying a field takes that place's line away.  A
+sheet has a line for the platform and may have one for the configuration too: each is its own place in the
+drop-down, and changing either changes it for every project that imports the sheet.
 
 An HCP65 or a GCC configuration is read beside one of Visual Studio's (Release|HCP65C816 beside Release|Win32),
 and its include directories are that one's.  So those rows show that configuration's lines, and their drop-down
@@ -176,9 +180,9 @@ platform.  Choosing another place moves the value: one of the project's own make
 the sheet, the program or the default again takes the project's lines away.  A sheet that doesn't say an option
 isn't offered for it: add it to the sheet's file.
 
-**Add** copies the configuration selected under a new name, on the same toolchain; **Remove** takes one away, and
-the name renames it.  All three change the solution's rows only: a new configuration builds each project as the
-one it copies does, and the projects keep the configurations they have.  A project is given a configuration of
+**Add** copies the configuration selected under a new name, on the same toolchain; **Remove** takes one away; and
+editing the name renames it.  All three change only the solution's rows: a new configuration builds each project as
+the one it copies does, and the projects keep the configurations they have.  A project is given a configuration of
 its own, a copy of the one it was built as, when one of its options is first made to differ for the new one alone;
 the note under the options says so before OK does it, and the status line after.
 
@@ -196,16 +200,18 @@ Build, Build (Ctrl+F9) builds every solution of the workspace in the chosen buil
 order, a solution whose program another loads (a kernal) first.  The IDE goes on working while it builds.
 It builds the files as they are on disk, so save first (Ctrl+Shift+S saves them all).
 
-**Build > Cancel** (Ctrl+Pause, as in Visual Studio) stops the build, and the Build tab ends `build cancelled.`  An HCP65 build stops at once: the units being compiled finish, no more are started and nothing is
-linked, so no program is written.  An MSVC or GCC build is asked to stop as Ctrl+C in a terminal asks it, with every
-program it started: MSBuild cancels its build, and make and the compilers delete what they were half way through
-writing.  What hasn't stopped three seconds later is stopped outright.  It cancels Analyse Solution too ([Analysing a Solution](analysis.md#while-it-runs)).
+**Build > Cancel** (Ctrl+Pause, as in Visual Studio) stops the build, and the Build tab ends `build cancelled.`  An
+HCP65 build stops at once: the units being compiled finish, no more are started and nothing is linked, so no
+program is written.  An MSVC or GCC build is asked to stop as Ctrl+C in a terminal asks it, with every program it
+started: MSBuild cancels its build, and make and the compilers delete what they were half way through writing.
+What hasn't stopped three seconds later is stopped outright.  Cancel stops Analyse Solution too ([Analysing a
+Solution](analysis.md#while-it-runs)).
 
-A GCC build leaves what is up to date.  A source is compiled again only if it, a header it includes or the
-command line it is compiled with has changed since its object was made; a library is archived and a program
-linked only if something they are made from was.  The Build tab says how much was left (`Up to date: 41 of
-43.`).  Build, **Rebuild All** builds everything whatever is there.  An MSVC build is MSBuild's, which keeps its
-own account of what is up to date and is told to rebuild; an HCP65 build compiles everything either way.
+A GCC build leaves what is up to date.  A source is compiled again only if it, a header it includes or the command
+line it is compiled with has changed since its object was made; a library is archived and a program linked only if
+something they are made from was.  The Build tab says how much was left (`Up to date: 41 of 43.`).  Build, **Rebuild
+All** builds everything whatever is there.  An MSVC build is MSBuild's, which keeps its own account of what is up to
+date and is told to rebuild; an HCP65 build compiles everything either way.
 
 ### The Build tab
 
@@ -264,24 +270,25 @@ are edited.
 
 Paths may be relative to where the run configuration is kept: the workspace's file for a private one, its
 solution's folder for a shared one.  Without a tool, one that builds with the HCP65 compiler starts its
-platform's emulator (the HCP65 Emulator, the SFT Emulator or the X65C64 Emulator), and one that builds with GCC starts what it linked of the startup solution's startup project, in
-the project's folder.  It works on copies, so Cancel changes nothing; OK isn't allowed while a name is empty or
+platform's emulator (the HCP65 Emulator, the SFT Emulator or the X65C64 Emulator), and one that builds with GCC
+starts the program it linked for the startup solution's startup project, in the project's folder.  It works on
+copies, so Cancel changes nothing; OK isn't allowed while a name is empty or
 used twice, and neither OK nor another row is while the address of the file loaded first isn't a number.
 
 ### Private and shared
 
 A private run configuration is kept in the [workspace file](solutions.md#workspaces-several-solutions-at-once),
-which is yours alone (Stored in: My workspace).  A shared one is a file of its own, `<Name>.hcp65run` in the `.run` folder beside a solution,
-committed with the solution so everyone has it, as IntelliJ IDEA's "Store as project file" does.  It is read with
-its solution, and its paths are relative to the solution's folder.
+which is yours alone (Stored in: My workspace (private)).  A shared one is a file of its own, `<Name>.hcp65run` in
+the `.run` folder beside a solution, committed with the solution so everyone has it, as IntelliJ IDEA's "Store as
+project file" does.  It is read with its solution, and its paths are relative to the solution's folder.
 
 A shared run configuration says how its solution's program is debugged, so the toolbar's boxes choosing its pair
-also make its solution the startup solution; making a solution the startup solution chooses its run configuration for the
-configuration being built (Debug stays Debug).  A private one belongs to no solution and leaves the startup
-solution as it is.  If a private one has the name of a shared one, the private one is renamed (`ModPlay
-(private)`).  A private one that is nothing but a build configuration's name, as each build configuration is given
-when there are no others, goes once a shared one builds that configuration, or once no open solution has
-that configuration (its platforms changed outside the IDE).
+also make its solution the startup solution, and making a solution the startup solution chooses its run
+configuration for the configuration being built (Debug stays Debug).  A private one belongs to no solution and
+leaves the startup solution as it is.  If a private one has the name of a shared one, the private one is renamed
+(`ModPlay (private)`).  A private one that is nothing but a build configuration's name, as each build configuration
+is given when there are no others, is removed once a shared one builds that configuration, or once no open solution
+has that configuration (its platforms changed outside the IDE).
 
 ### Debugging an HCP65 program
 
@@ -289,13 +296,14 @@ A run configuration for an HCP65 program also says how it is debugged.  This is
 `HCP65/ModPlay/.run/ModPlay Debug.hcp65run`:
 
 ```xml
-<RunConfiguration Name="ModPlay Debug" Configuration="Debug|HCP65C816" Card="..\Cards\BootCard.hcp65card">
+<RunConfiguration Name="ModPlay Debug" Configuration="Debug|HCP65C816" Arguments="--machine Machines/Sound.xml" Card="..\Cards\BootCard.hcp65card">
 	<Load File="..\Boot\Output\HCP65C816\Release\Boot.rom" Address="0x0"/>
 </RunConfiguration>
 ```
 
 | | Meaning |
 |---|---|
+| `Arguments` | The emulator's: here the machine with the Sound Board, which ModPlay plays through. |
 | `Card` | The card it runs on: a card file (below). |
 | `<Load File Address/>` | A file the debugger loads into the emulator first: the boot loader's ROM. |
 | `BreakpointSpace` | The emulator's address space the breakpoints go in (`Kernel` or `User`).  Left out, it is worked out: `User` for an executable, `Kernel` for a module or an image. |
@@ -320,12 +328,15 @@ debugs on it.  This is `HCP65/Cards/VIACard.hcp65card`:
 Each `<Program>` is a file a build makes and its path on the card's FAT volume; paths are relative to the card
 file.  `$(Configuration)` and `$(Platform)` are those of the build configuration being debugged, so one line
 serves Debug and Release.  When debugging starts, each solution of the workspace whose program the card lists is
-built and written to the card at its path, and its line table is read as the kernal starts or loads it; an image's
-late and seldom files (the kernal's `OS2.SYS` and `OS3.SYS`) go on with it, beside it.  `Lines` marks a program
-that runs where it is linked, the kernal: when the workspace hasn't its solution, its line table is read from the
-file as it is, its breakpoints in that breakpoint space, and the Build tab says if the card's copy isn't the one
-built.  On a module, the kernal's seldom code `OS3.SYS`, it marks one the kernal loads from its path: its line
-table is moved to where the kernal put it.
+built, its program is written to the card at its path, and its line table is read as the kernal starts or loads
+it.  An image's late and seldom code files (the kernal's `OS2.SYS` and `OS3.SYS`) are written to the card beside
+it.
+
+`Lines` names a breakpoint space, and is for a program whose solution the workspace hasn't.  On a program that runs
+where it is linked, as the kernal does, its line table is read from the file as it is, its breakpoints go in that
+breakpoint space, and the Build tab says if the card's copy isn't the one built.  On a module, such as the kernal's
+seldom code `OS3.SYS`, it says the kernal loads the module from its path, and the module's line table is moved to
+where the kernal put it.
 
 ### Running a test suite on the HCP65
 
@@ -374,11 +385,11 @@ A run needs TestHCP65Lib run first, as it makes the base card, and the kernal an
 (`Release|HCP65C816`): the card file and the run configuration take them from their `Output` folders.  The tests the
 `65` suites leave out are left out here too (the guards in `TestBaseLib.cpp`).  A test file added to TestBaseLib is
 added to TestBaseLibHCP65's project too.  TestStandardLib has the same, `HCP65/Tests/TestStandardLibHCP65` with its
-run configuration TestStandardLib HCP65 (`TESTSTD.EXE`).  A failed assert stops the program
-under the debugger, at the assert; run without it, the failure is counted and the run goes on to its totals, as
-`BASELIB_BREAK=0` does on the host.  On the Large machine the whole run passes: 263,857 asserts, none failed, exit
-code 0, about five and a half minutes built and run from the IDE (2026-12-04; HCP65-IDE's TestBaseLibOnHCP65Plan.txt,
-question 14).
+run configuration TestStandardLib HCP65 (`TESTSTD.EXE`).  A failed assert stops the program under the debugger, at
+the assert; run without the debugger, the failure is counted and the run goes on to its totals, as `BASELIB_BREAK=0`
+does on the host.  On the Large machine the whole TestBaseLib run passed when last measured (2026-12-04,
+`TestBaseLibOnHCP65Plan.txt`, question 14): 263,857 asserts, none failed, exit code 0, in about five and a half
+minutes built and run from the IDE.
 
 ## Running
 
@@ -391,8 +402,8 @@ debugging would load into the emulator is loaded first, as debugging loads it: t
 first files (the boot loader), then a ROM built for no card (an SFT board program's).  The emulator is started
 on a debug channel, the files go in, and it is reset running and let go, so the Run tab says what was loaded
 and the emulator runs the program just built, not the one it had.  Stop
-Running (the Run button, a red square while the tool runs) ends it, and it is stopped when the IDE closes.  Right-clicking in the tab gives Copy, Copy All, Select All, Clear All, Start Without
-Debugging and Stop Running.
+Running (the Run button, a red square while the tool runs) ends it, and it is stopped when the IDE closes.
+Right-clicking in the tab gives Copy, Copy All, Select All, Clear All, Start Without Debugging and Stop Running.
 
 ![The Run tab after Start Without Debugging: the program written onto its card, the emulator's command line, what the emulator printed, the boot loader loaded into it, and "Exited with code 0." over a green line: the program checked its answer and returned 0](images/run-output.png)
 

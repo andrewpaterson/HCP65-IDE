@@ -34,7 +34,7 @@ again opens the whole workspace, with the solutions it was open with last time.
 <Workspace RunConfiguration="ModPlay" Configuration="Release|HCP65C816">
 	<Solution File="ModPlay\HCP65ModPlay.sln" Startup="true" StartupProject="HCP65ModPlay"/>
 	<Solution File="..\HCP65Lib\Kernal\HCP65Kernal.sln"/>
-	<RunConfiguration Name="ModPlay" Configuration="Release|HCP65C816" Tool="..\Emulator.exe" Arguments="--fill"/>
+	<RunConfiguration Name="ModPlay" Configuration="Release|HCP65C816" Tool="..\Emulator.exe" Arguments="--fill-memory"/>
 </Workspace>
 ```
 
@@ -42,8 +42,9 @@ Paths in it are relative to the workspace file.  It keeps:
 
 - the solutions, and which is the **startup solution** (the one that is debugged);
 - each solution's **startup project**, where one was chosen;
-- the [run configurations](building.md#run-configurations), and the run and build configuration
-  chosen last.
+- the private [run configurations](building.md#run-configurations) (a shared one is a file of its own in its
+  solution's `.run` folder: see [Private and shared](building.md#private-and-shared)), and the run and build
+  configuration chosen last.
 
 A project two solutions both have (BaseLib, say) is one project to the IDE: indexed once, searched
 once, renamed once.
@@ -78,7 +79,9 @@ Its right-click menu has:
 | Set as Startup Project | Makes the selected application the solution's startup project: the one an HCP65 build links into the solution's program, and the one a GCC build's run starts. |
 | Remove Solution | Takes the solution out of the workspace.  Its files aren't touched. |
 | Rename... | [Rename File](refactoring/rename.md#rename-file) on the selected file. |
+| Open with System Program | Opens the selected file in the program the system has for it (a PDF's, a spreadsheet's): `xdg-open`'s on Linux, the file type's on Windows.  The IDE doesn't wait for it. |
 | Reformat Code | [Reformat Code](editor.md#reformat-code) on the selected file, or on every C and C++ file of the selected folder, project or solution. |
+| Optimise #includes | [Optimise #includes](refactoring/includes.md) on the selected file, or on every file of the selected folder, project or solution. |
 | Properties... | On a project: the licence its new files are written with (LGPL 3, AGPL 3 or None), kept in `<project>.hcp65project` beside the `.vcxproj`.  See [New Files and Templates](templates.md#a-projects-licence). |
 | Always Select Opened File | Ticked, the tree selects the file of whichever editor is shown as you go from tab to tab, without Alt+1. |
 | Open Files with Single Click | Ticked, one click on a file opens it. |
@@ -99,12 +102,12 @@ with Set as Startup Project, or the solution's first application if none was cho
 
 | File | What is in it |
 |---|---|
-| `<workspace>.hcp65workspace` | The workspace, as above.  Shared. |
+| `<workspace>.hcp65workspace` | The workspace, as above.  Yours alone, as Visual Studio's `.suo` is: it isn't committed. |
 | `<solution>.hcp65solution` | The solution's [test data and exported headers](settings.md#solution), and the `#include`s Optimise #includes found needed.  Shared. |
 | `<project>.hcp65project` | A project's licence for new files.  Shared. |
 | `fileTemplates\` | The workspace's [file and code templates](templates.md#schemes), where it has changed any.  Shared. |
 | `<workspace>.layout.user` | The window layout and the files that were open.  Yours alone. |
-| `<workspace>.hcp65user` | Your [breakpoints](debugging.md#breakpoints), [bookmarks](navigation.md#bookmarks), [recent files](navigation.md#recent-files), the classes and symbols [Go to](navigation.md#go-to-class-file-symbol-and-action) went to last, and the layout each page's [preview](documentation.md#the-preview) was left in.  Yours alone. |
+| `<workspace>.hcp65user` | Your [breakpoints](debugging.md#breakpoints) and watch expressions, [bookmarks](navigation.md#bookmarks), [recent files](navigation.md#recent-files), the classes and symbols [Go to](navigation.md#go-to-class-file-symbol-and-action) went to last, and the layout each page's [preview](documentation.md#the-preview) was left in.  Yours alone. |
 
 With no workspace, the `.layout.user` and `.hcp65user` files are named for the solution, or for the
 project opened on its own.
@@ -144,5 +147,5 @@ notices, as IntelliJ IDEA does, and the status line says what changed and what w
 
 Changes are noticed in the folders of the files the solutions hold.  When the IDE's window is activated it also
 looks at every file again, in the background, in case something was missed; **File | Reload All from Disk**
-(Ctrl+Alt+Y) does the same at once, and the status line says if nothing had changed.  Files the IDE writes itself (Save, a
-refactoring, a file added from Solution Explorer) aren't reported.
+(Ctrl+Alt+Y) does the same at once, and the status line says if nothing had changed.  Files the IDE writes itself
+(Save, a refactoring, a file added from Solution Explorer) aren't reported.

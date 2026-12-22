@@ -48,13 +48,12 @@ the open solutions, the startup solution first.
 - **Test data, left as it is**: the files [Optimise #includes](refactoring/includes.md#left-alone) and the
   IncludeHygiene inspection leave alone, as a test reads them.
 - **Exported headers**: the headers whose `#include`s are what they give the files that include them.
-
 - **#includes found needed**: the `#include`s [Optimise #includes](refactoring/includes.md#left-alone) found a
   file doesn't compile without, though nothing the file names comes from them.  The command writes this list
   itself, each time it runs on a file, and the IncludeHygiene inspection doesn't report what is in it.  Each entry
   is `File>Include` (`Sink.cpp>Units.h`: the file, relative to the solution's folder, then the `#include` as the
-  file writes it), `;` between.  It is shown
-  so that you can take an entry out, and have the inspection report that `#include` again, or put one in by hand.
+  file writes it), `;` between.  It is shown so that you can take an entry out, and have the inspection report
+  that `#include` again, or put one in by hand.
 
 The first two are lists of files, `;` between, relative to the solution's folder; see [Left
 alone](refactoring/includes.md#left-alone).  OK writes the file of each solution whose settings changed.
@@ -86,7 +85,7 @@ line, each a [regular expression](navigation.md#regular-expressions) whatever it
 | File | What is in it |
 |---|---|
 | `Keymap.xml` | The keys you have changed. |
-| `Settings.xml` | How you left the IDE: Find Usages' groupings, filters, scope and preview; Find in Files' options and scope; Find Duplicates' scope, tick and minimums; the Call Hierarchy's scope; the template Author; the units Optimise #includes checks; where Claude is started; the Editor page's ticks, key repeat and code font size; the TODO patterns; the Structure tree's sorting and whether it shows fields and macros; Find's Match Case, Words and Regex; Solution Explorer's Always Select Opened File and Open Files with Single Click; the commands Go to Action ran last; and New Project's template and location. |
+| `Settings.xml` | How you left the IDE: Find Usages' groupings, filters, scope and preview; Find in Files' options and scope; Find Duplicates' scope, tick and minimums; the Call Hierarchy's scope; Rename's and Rename File's ticks; the template Author; the units Optimise #includes checks; where Claude is started; the Editor page's ticks, key repeat and code font size; the TODO patterns; the Structure tree's sorting and whether it shows fields and macros; Find's Match Case, Words and Regex; Solution Explorer's Always Select Opened File and Open Files with Single Click; the commands Go to Action ran last; and New Project's template and location. |
 | `RecentSolutions.xml` | File, Recent Solutions, and what was open last. |
 | `fileTemplates\` | Your Default scheme's [templates](templates.md#schemes). |
 
@@ -103,6 +102,7 @@ Workspaces](solutions.md#files-kept-beside-the-solution).
 | Ctrl+S, Ctrl+Shift+S | Save, Save All |
 | Alt+Insert | New (a file from a template) |
 | Ctrl+Alt+S | Settings |
+| Ctrl+Alt+Y | Reload All from Disk |
 | Ctrl+F4 | Close the document |
 | Alt+1 | Solution Explorer, with the active file selected |
 | Alt+2, Alt+3, Alt+4, Alt+5, Alt+6 | Bookmarks, Find Usages, Run, Debug, Build: shown, or hidden if the keys are in it |

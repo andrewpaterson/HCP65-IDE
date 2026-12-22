@@ -2,9 +2,9 @@
 
 ## Rename
 
-**Shift+F6**, or Rename... in the editor's right-click menu: the symbol at the caret, or the name the selection is in, is renamed
-everywhere the index has it.  Any symbol can be: a class, struct, union or enum; an enumerator; a typedef;
-a namespace; a function; a member function; a variable; a field; a parameter; a local variable; a template;
+**Shift+F6**, or Rename... in the editor's right-click menu: the symbol at the caret, or the name the selection is
+in, is renamed everywhere the index has it.  Any symbol can be: a class, struct, union or enum; an enumerator; a
+typedef; a namespace; a function; a member function; a variable; a field; a parameter; a local variable; a template;
 a template's parameter; or a `goto` label.  A label is renamed with its `goto`s, and the dialog refuses a name
 another label of its function has (a label's scope is its function).  A field named in `offsetof(S, m)` is
 renamed there too.
@@ -98,7 +98,8 @@ renames a file and everything that names it, as IntelliJ's rename of a file does
 3. the item in every project that has the file, in the `.vcxproj` and its `.vcxproj.filters`, changing only
    the file's name there, so the rest of the project file stays as Visual Studio wrote it (the Linux CMake
    builds read their sources from them);
-4. its editor tab, its place in the undo history, and the index.
+4. every link and snippet path in the workspace's documentation pages that names the file;
+5. its editor tab, its place in the undo history, and the index.
 
 The dialog has the new name (its stem selected, not its extension), and:
 
@@ -110,10 +111,10 @@ The dialog has the new name (its stem selected, not its extension), and:
 
 It saves the files it changes, and one undo renames everything back.  What the IDE keeps of the file goes with
 it: its open tab; its places in the navigation history, the recent files and edit locations; its bookmarks and
-breakpoints; and its results in Find Usages, Find in Files, Find Duplicates, Problems and the hierarchies.  The file stays in its directory: to
-move a class to other files, see [Move](move.md).
+breakpoints; and its results in Find Usages, Find in Files, Find Duplicates, Problems and the hierarchies.  The
+file stays in its directory: to move a class to other files, see [Move](move.md).
 
-The status line says what it did: "Renamed Preprocessor.h to CPPPreprocessor.h and 3 related files: 14
+The status line says what it did: "Renamed Preprocessor.h to CPPPreprocessor.h and 3 more files: 14
 #includes in 13 files, 2 projects."
 
 It refuses a name that isn't a file name, one taken on disk or in a project, and a file that isn't one of

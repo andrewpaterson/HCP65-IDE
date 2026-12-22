@@ -37,8 +37,9 @@ void CTank::SetLevel(int iLevel) { miLevel = iLevel; }
 
 How each place uses the field is the compiler's answer: a read becomes the getter; all of what an `=` assigns becomes
 the setter; a `+=` or `++` that is a statement by itself becomes the setter of the getter's value changed
-(`SetLevel(GetLevel() + 2)`, `SetLevel(GetLevel() * (iA + iB))` for a `*=` of a sum).  A field that is an object has a getter that gives a pointer to it and no setter, as
-functions here give objects: a member named through it goes through the getter (`GetBox()->Get()`).
+(`SetLevel(GetLevel() + 2)`, `SetLevel(GetLevel() * (iA + iB))` for a `*=` of a sum).  A field that is an object
+has a getter that gives a pointer to it and no setter, as functions here give objects: a member named through it goes
+through the getter (`GetBox()->Get()`).
 
 A place that uses the field another way (its address taken, a reference bound to it, a `++` inside an expression)
 stays as it is and is shown first in Problems Detected: it won't compile if the field is made protected.
@@ -76,8 +77,8 @@ declaration or any use):
   `p` and anything else `&c`); a local variable's initialiser changes the same way.
 
 Refused, to a reference: a pointer that is assigned to, stepped, compared or tested (a reference never changes and is
-never `#!text NULL`), used as an array, or deleted; one with a default value; a call that gives it `#!text NULL`; a local variable with
-no initialiser.  Either way: a function named without being called, and a use or argument a macro makes.
+never `#!text NULL`), used as an array, or deleted; one with a default value; a call that gives it `#!text NULL`; a
+local variable with no initialiser.  Either way: a function named without being called, and a use or argument a macro makes.
 
 ## Convert Enum to Enum Class
 
@@ -101,8 +102,9 @@ eFlags = (EFlags)((int)eFlags | (int)EFlags::FLAG_B);      // was: eFlags |= FLA
 
 The places are shown first.  Unticked, an enum whose values are used as integers is refused, with the places it would
 need.  `++` and `--` on its value have no cast, so they refuse it, and so does a `|=` (or another compound assignment)
-whose left side does something (`aeFlags[i++] |= FLAG_B`): written out, it would be done twice.  Refused too: an enum with no name, one that is an
-enum class already, a declaration or use a macro makes, a file that isn't one of the solutions'.
+whose left side does something (`aeFlags[i++] |= FLAG_B`): written out, it would be done twice.  Refused too: an enum
+with no name, one that is an enum class already, a declaration or use a macro makes, a file that isn't one of the
+solutions'.
 
 ## Make Member Function const
 

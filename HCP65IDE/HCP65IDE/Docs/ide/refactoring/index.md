@@ -80,7 +80,7 @@ are renamed with it) save what they change, since the files on disk move.
 
 **A dialog first, where there is a choice.**  The name, the options, the members to move.  Its OK button is
 **Refactor**, and it isn't allowed while what is typed can't be used: the reason is shown under the fields
-("Another function of the class has this name").
+("The class has that name already.").
 
 **Problems Detected.**  What could go wrong is found before anything changes, and listed: a name that would
 clash, a use that would stop compiling, an argument that would be worked out twice.  **Continue** goes ahead

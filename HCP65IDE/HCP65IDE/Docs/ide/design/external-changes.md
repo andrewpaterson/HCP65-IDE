@@ -45,7 +45,7 @@ emptied, then written) is one change.
 
 The tick ([`CIDEExternalChanges::PollExternalChanges`], every 250 ms while watching) takes the paths: WindowLib
 has no way for another thread to wake a window.  Activating the window asks the watcher to compare everything
-([`CIDEExternalChanges::WindowActivated`]), as IntelliJ IDEA synchronises on frame activation, and so does File |
+([`CIDEExternalChanges::WindowActivated`]), as IntelliJ IDEA synchronises on frame activation, and so does File >
 Reload All from Disk ([`CIDEExternalChanges::ReloadAllFromDisk`]), which says on the status line if nothing had
 changed once the watcher's compare is done and taken.
 
@@ -95,5 +95,5 @@ again instead, which is quicker than so many one by one.
 The scripted checks change files on the disk as another program would: `diskwrite:`, `diskreplace:` and
 `diskdelete:` (each waits until the watcher is running, so it is told), then `waitexternal` waits until the change
 is noticed and its index work is done, and `printexternal` prints what is watched.  The checks are
-`external-changes`, `external-open-files`, `external-conflict` and `external-projects`, on a copy of
-TestVisualStudioLib's configurations solution.
+`external-changes`, `external-open-files`, `external-conflict`, `external-projects` and `external-reload`, on a copy
+of TestVisualStudioLib's configurations solution.

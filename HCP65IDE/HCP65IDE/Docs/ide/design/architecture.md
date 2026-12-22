@@ -12,13 +12,16 @@ a StandardLib [`CObject`], and each feature a [`CIDEFeature`], held by the conte
 the content when it is made (`Init(CIDEContent*)`) and keeps it as a plain pointer, not held: the content holds it.
 [`CIDEFeature`] is that pointer and what every feature would otherwise write for itself.  It is transient (its
 `Class` calls `Transient`), so no feature is ever saved.  It answers the two enabled checks most commands have,
-[`CIDEFeature::IsSymbolAtCaret`] and [`CIDEFeature::HasActiveTab`].  It makes a feature's tabs and its menu in the
-content's window and theme ([`CIDEFeature::CreateTabs`], [`CIDEFeature::CreateMenu`]).  Each feature still has its own
-`Init`, which sets the pointer.  [`CIDEFeature`] is no more than that: the content still makes, holds and names each
-feature.
+[`CIDEFeature::IsSymbolAtCaret`] and [`CIDEFeature::HasActiveTab`].  It finds the symbol at the editor's caret, which
+every refactoring works on ([`CIDEFeature::FindCaretSymbol`]), and the places that units which didn't parse name a
+symbol in as text ([`CIDEFeature::FindUnparsedOccurrences`]).  It says whether a tip shown by the pointer resting
+on a name may open while other popups are open ([`CIDEFeature::CanShowRestingTip`]).  It makes a feature's tabs and
+its menu in the content's window and theme ([`CIDEFeature::CreateTabs`], [`CIDEFeature::CreateMenu`]).  Each feature
+still has its own `Init`, which sets the pointer.  [`CIDEFeature`] is no more than that: the content still makes,
+holds and names each feature.
 
 One class per feature, in its own `IDE*.cpp`: [`CIDERename`], [`CIDEUsages`], [`CIDEDocuments`], [`CIDENavigator`],
-[`CIDEFindInFiles`], [`CIDEBuilding`], [`CIDEDebugging`], [`CIDEGitStatus`], [`CIDEAskClaude`]: 67 in all, among
+[`CIDEFindInFiles`], [`CIDEBuilding`], [`CIDEDebugging`], [`CIDEGitStatus`], [`CIDEAskClaude`]: 80 in all, among
 them one for each refactoring.  The content's header lists them with a line each.  The getters are of two kinds:
 
 | Getters | For |
@@ -98,10 +101,12 @@ listener: it makes a document's pane from its ID when a layout is read ([`CIDECo
 
 Each tool window is made by the feature it shows, with a fixed ID that the layout file keeps:
 `#!text SolutionExplorer`, `#!text Structure`, `#!text FindUsages`, `#!text Find`, `#!text Duplicates`,
-`#!text Bookmarks`, `#!text Hierarchy`, `#!text Build`, `#!text Indexing`, `#!text Problems`, `#!text Run`,
-`#!text Debug` and `#!text Claude`.  The windows of results (Find Usages, Find, Duplicates, Hierarchy, Bookmarks,
-Problems) are all one [`CIDEResultsPane`], a tree with a preview and IntelliJ's toolbar, and those that keep a tab
-per search are [`CIDEResultsTabs`].  Their keys, Hide All and Jump to Last are [`CIDEToolWindows`]'.
+`#!text Bookmarks`, `#!text Hierarchy`, `#!text Build`, `#!text Indexing`, `#!text Problems`, `#!text TODO`,
+`#!text Profiler`, `#!text Run`, `#!text Debug` and `#!text Claude`, and the debugger's windows (`#!text Breakpoints`,
+`#!text CallStack`, `#!text Locals`, `#!text Autos`, `#!text Watch1` and the rest).  The windows of results (Find
+Usages, Find, Duplicates, Hierarchy, Bookmarks, Problems, TODO, Breakpoints) are all one [`CIDEResultsPane`], a
+tree with a preview and IntelliJ's toolbar, and those that keep a tab per search are [`CIDEResultsTabs`].  Their
+keys, Hide All and Jump to Last are [`CIDEToolWindows`]'.
 
 An open file is a [`CIDEEditorTab`] (a [`CCodeEditor`] with its file, project and git state), and the tabs are
 [`CIDEDocuments`]'; the places in them that follow their edits are [`CIDEDocumentAnchors`]', and their traffic with
@@ -134,7 +139,8 @@ A project is read as MSBuild reads it, as far as the IDE needs ([`CVcxProject::R
   makes the project a configuration Visual Studio never sees, since it isn't in `<ProjectConfigurations>`
   ([`CVcxConfiguration::IsToolchain`]).  It has its own defines, options and HCP65 settings, and takes what a
   project says once per Visual Studio configuration, its type and include directories, from the configuration it is
-  built like (the include directories always, since a project adds its own to Visual Studio's configurations): `Release|x64` for `Release|GCC-x64`, `Release|Win32` for the HCP65's.
+  built like (the include directories always, since a project adds its own to Visual Studio's configurations):
+  `Release|x64` for `Release|GCC-x64`, `Release|Win32` for the HCP65's.
 - **Files left out.**  `ExcludedFromBuild` on an item, or on every source through an item definition
   ([`CVcxProject::IsCompiled`]).
 
@@ -200,11 +206,7 @@ the startup solution's folder, its repository, or a folder chosen).  That folder
 
 ## Not done
 
-- Exclude and Remove in the Find Usages and Duplicates trees' menus (IntelliJ's): the results are kept by
-  their index, the tree can't lose a node, and nothing here reads an exclusion as IntelliJ's refactoring
-  previews do; [`NextIDEWork.txt`], item 8.
-- No Windows run has been tried since 2026-11-17 ([`NextIDEWork.txt`]).  The MSVC build was last tried
-  on 2026-11-30: `HCP65IDE.sln` built with MSBuild (Visual Studio 2019 under Wine, Release, MSVC-x64), no errors
-  (`CleanupPlan2.txt`).
+- On Windows the IDE builds with MSBuild (Release|MSVC-x64) and runs, and its checks run there (`runchecks.py`
+  beside `IDEChecks.py`), but no one has used it there with a real keyboard and pointer ([`NextIDEWork.txt`]).
 - On Windows Claude Code is started with `CreateProcess` and the name `claude`, which finds only a `claude.exe` on
   the path, not the `claude.cmd` an npm install makes.  Not tried.

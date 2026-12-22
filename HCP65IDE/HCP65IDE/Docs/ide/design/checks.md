@@ -119,8 +119,8 @@ With `HCP65_IDE_STEP_TIMES` each step of `HCP65_IDE_EDIT` and each command print
 
 A step that no table has, or whose argument isn't what it takes (a place that isn't `<line>:<column>`), prints
 `Script step <step>: <what is wrong>` ([`CIDEScript::SayScriptStepProblem`]).  A check fails on that line unless it
-expects it.  Before, a mistyped step was passed over in silence, or waited for a stop that never came.  The debugger's
-steps with too few parts say `Debug script: [...] isn't ...` the same way.
+expects it, so a mistyped step isn't passed over in silence or left waiting for a stop that never comes.  The
+debugger's steps with too few parts say `Debug script: [...] isn't ...` the same way.
 
 A dialog the IDE shows is watched ([`CIDEScript::WatchDialog`]), so no feature asks for it.  The script is the
 watcher of the content's dialog look, [`SDialogLook`], which [`CDialog::Show`] tells as each dialog is shown and
@@ -162,22 +162,22 @@ later check on the default workspace opened nothing.
 Some checks share a folder, so they run one after another in a lane (`Lane`):
 
 - The checks that build and debug the run's one copy of `Input/Debugging` have a lane for each of its folders
-  (`Debugging`, `Debugging65C64`, `DebuggingDriver`, `DebuggingThreads`).  Each lane's start empties only its own
-  folder (`CleanDebugging` takes the folders).
-- The two TestBaseLib checks share their copy, so they have a lane too.
+  (`Debugging`, `Debugging65C64`, `DebuggingDriver`, `DebuggingThreads`, `DebuggingSFT`).  Each lane's start empties
+  only its own folder (`CleanDebugging` takes the folders).
+- A check that makes something first (its `PREPARE` function) is in that function's lane: the two TestBaseLib checks
+  share their copy, so they have a lane.
 
 The lanes start first, the longest first, beside the others.  The report is in the checks' order, and the kernal's
-breakpoints file is tidied once at the end.  The plan also gave each worker its own copies of ModPlay and Kernal and
-its own settings folder.  That wasn't needed: a scripted run writes none of them (`WATCHED`), and nothing in them
-changed in the trial runs.
+breakpoints file is tidied once at the end.  Workers don't need their own copies of ModPlay and Kernal or their own
+settings folders: a scripted run writes none of them (`WATCHED`), and nothing in them changed in the trial runs.
 
-An IDE still running after `RUN_LIMIT` seconds (300) is stopped, and when it ends, by itself or so, everything it
+An IDE still running after `RUN_LIMIT` seconds (300) is stopped, and when it ends, by itself or stopped, everything it
 started is stopped too (`RunLimited`: a job object on Windows that the IDE is put in as it starts, its process group
 on Linux), and what it printed is waited for for ten seconds at most.  Python's own
 time limit killed the IDE alone and then waited for its output pipes without one; an emulator the IDE had started
 had them, inherited, and kept running, so on 13 December 2026 a run waited an hour each on three checks.  The
 emulator also held the lane's card open, so the debugging checks after it found no debugging session, and their
-emulators, never attached to, never closed either.  The IDE now starts its emulator to end with it
+emulators, never attached to, never closed either.  So the IDE starts its emulator to end with it
 ([`CProcess::SetEndsWithThis`]), however it ends; `IDEImages.py` runs its IDEs with `RunLimited` too.
 
 A stopped IDE's output is only what it had flushed, and the scripted waits (`stopped`, `ended`, `built`) print
@@ -194,7 +194,7 @@ twelve at once).  The machine's cores are the limit, not the number of jobs.
 ## Fixtures, and the user's files
 
 A check works on a solution of its own wherever it can: the small solutions in `Checks/Input` (one per refactoring
-and feature: `Calculator`, `Navigation`, `RenameFile`, `Debugging`: 37 in all), each copied into a temporary folder
+and feature: `Calculator`, `Navigation`, `RenameFile`, `Debugging`: 47 in all), each copied into a temporary folder
 for the run by its `Make...Copy` function, so a check can save, rename and build without touching the repository
 and its results don't move as other code changes.  Opening all of BaseLib for the checks that only look at its
 calculator files was 90% of each one's time; they open `Checks/Input/Calculator`, a project of just those files.
@@ -211,6 +211,10 @@ and a float) for each processor and debug it in its emulator:
 - the W65C816's in `HCP65EmulatorRef`, the HCP65 Emulator drawn into memory, as the startup program of a sparse copy
   of TestHCP65Lib's boot card (so TestHCP65Lib must have run);
 - the 65C64's in the X65C64 Emulator, a console program.
+
+A solution of its own, `Checks/Input/DebuggingSFT`, is built for the SFT65C816 and debugged in `SFTEmulatorRef`,
+SFT65's emulator drawn into memory, which the IDE starts as that platform's emulator when the run configuration
+names none.
 
 Each run works on a copy of its own beside `Input`, so two runs side by side don't empty each other's build
 (CleanupPlan2 K5).  Each run starts from nothing: no build, and no saved breakpoints or watches.  A saved
@@ -240,8 +244,9 @@ covers most keyboard bugs, and found the editor's Control+End not scrolling that
 
 ## Not done
 
-- `HCP65EmulatorRef` on Windows: `HCP65Emulator.vcxproj`'s Reference|x64 configuration builds
-  `HCP65-Emulator/x64/Reference/HCP65EmulatorRef.exe`, where the debugger's checks look for it (2026-12-04), but no
-  Windows run of them has been tried.
+- On Windows the checks run through `Checks/runchecks.py`, which takes the CRs off the IDE's lines, and the debugger's
+  checks there use `HCP65EmulatorRef.exe`, which `HCP65Emulator.vcxproj`'s Reference|x64 configuration builds.  The
+  last full run recorded there (`NextIDEWork.txt`, 2026-12-10) had debug-coprocessor failing every time: its
+  Processors window showed `Main: $01:5C38` without host.exe's function.
 - Whether the Windows window, like X11's before its fix, reports no size before it is shown: noted to check on
   Windows (2026-11-13), and nothing records that it was.

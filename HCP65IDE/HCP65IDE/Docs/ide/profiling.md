@@ -3,19 +3,18 @@
 Profile (in the Debug menu, or the toolbar's stopwatch) runs the chosen run configuration's program in its emulator,
 as Start Debugging does, and the emulator counts where the program spends its time: each function's calls and
 cycles; each source line's cycles and entries; and the calls by the path of functions that made them.  Only the
-program's own code is counted: on the HCP65 its process, not the kernal it calls or the other programs; a kernal's
-configuration counts the kernal's code wherever it runs, and a driver's the driver's, where the kernal loaded it,
-under whatever the run configuration runs.  The program runs on the whole emulated machine, devices and all, a
-little slower than unprofiled.
+program's own code is counted.  On the HCP65 that is its process, not the kernal it calls or the other programs.
+A kernal's configuration counts the kernal's code wherever it runs, and a driver's configuration counts the
+driver's code where the kernal loaded it, under whatever program the run configuration runs.  The program runs on
+the whole emulated machine, devices and all, a little slower than unprofiled.
 
 A profiled run takes no breakpoints and ends with the program: when its process ends, or when it stops the processor
 (a 65C64 program).  Stop Debugging ends it early, keeping what was counted; a kernal's or a driver's run ends only
-so.  What it counted is added to the
-configuration's profile, the file beside the startup project that a W65C816 build
-[reads](../compiler/building.md#the-programs-profile): `<project>.<configuration>.profile`
+that way.  What it counted is added to the configuration's profile, the file beside the startup project that a
+W65C816 build [reads](../compiler/building.md#the-programs-profile): `<project>.<configuration>.profile`
 (`HCP65ModPlay.Release-HCP65C816.profile`).  The Build tab says which file it adds to, and the status line when it
 was written.  Each run adds to it, so a profile can hold many runs; a function whose code has changed since it was
-measured starts again from that run.  Clear Profile deletes the file.
+measured has its counts started again from that run.  Clear Profile deletes the file.
 
 A host that loads coprocessor programs is profiled with them: each coprocessor program on the run configuration's
 card (a solution of the workspace) is counted on each coprocessor given it, from when it is given it, and its counts
@@ -41,10 +40,11 @@ startup program's first and shown; choosing another shows that one, and the gutt
   own cycles and its calls, its children the most cycles first, open down the hottest path.  A function that calls
   itself is one node, its inner calls counted there.
 
-A double click (or Enter) on a function goes to the first line of it that was measured.  While the Profiler is open,
-each editor shows its lines' cycles in the gutter, after the line numbers (the code of every function on the line added
-up: `1234` as it is, then `34k` from 10,000 and `56M` from 10 million); closed, they go.  A function is shown by the C++
-name its label stands for: `Sum`, `CCounter::Add`.
+A double click (or Enter) on a function goes to the first line of it that was measured.  While the Profiler is
+open, each editor shows its lines' cycles in the gutter, after the line numbers: the code of every function on the
+line added up, shown as it is below 10,000 (`1234`), in thousands below 10 million (`34k`) and in millions above
+(`56M`).  When the Profiler is closed, they go.  A function is shown by the C++ name its label stands for: `Sum`,
+`CCounter::Add`.
 
 The profile is the [profile file](../compiler/reference/listings.md#the-profile-file), so the Profiler shows one the
 Lib65 suites' runner wrote just as well.

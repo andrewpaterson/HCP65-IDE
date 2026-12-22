@@ -95,8 +95,8 @@ shown.  Change the layout with the bar open and it searches what is shown.
 
 It shows what the website's pages use: headings; paragraphs with bold, italic and code; lists; tables (the raw HTML
 `<table>` too); code blocks; quotes; admonitions; collapsible blocks; pictures; rules; and mermaid flowcharts and class
-diagrams, drawn as the website draws them.  Other raw HTML is shown as its source.  The colours are the IDE's: a ```` ```cpp ```` block is
-coloured as the editor colours C++; a reference is in the colour of what it names, or the error colour when it names
+diagrams, drawn as the website draws them.  Other raw HTML is shown as its source.  The colours are the IDE's: a
+```` ```cpp ```` block is coloured as the editor colours C++; a reference is in the colour of what it names, or the error colour when it names
 nothing, as is a link to a page the website hasn't.
 
 A press on a link:

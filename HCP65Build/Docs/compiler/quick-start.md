@@ -44,10 +44,9 @@ TEST_HCP65_KERNAL_ONLY=Shell ctest --test-dir build/TestHCP65Lib64Release
 ## 3. Make a program
 
 Copy the Program template, `HCP65/Templates/Program`, to a folder of your own **beside it**, here
-`HCP65/Templates/MyHello` (its project
-finds HCP65's libraries, the kernal and CommonLibraries by relative paths, so it must stay at the same
-depth), or make one in the IDE with File, New, Project..., which writes the paths again for wherever the
-project goes ([New Projects](../ide/templates.md#new-projects)).  Its program is `Hello/Hello.cpp`:
+`HCP65/Templates/MyHello` (its project finds HCP65's libraries, the kernal and CommonLibraries by relative
+paths, so it must stay at the same depth), or make one in the IDE with File, New, Project..., which writes the
+paths again for wherever the project goes ([New Projects](../ide/templates.md#new-projects)).  Its program is `Hello/Hello.cpp`:
 
 ```cpp
 #include <stdio.h>
@@ -86,12 +85,11 @@ The build compiles `Hello.cpp`, Libc65 (the C library) and BaseLib, which Libc65
 links them into `hello.exe`.  `-card` then makes the card it runs from, `Hello/Output/Hello.img`: the
 kernal, the drivers, the console's font, `hello.exe`, and an `\OS\STARTUP.TXT` that runs it and sends
 the console to the UART as well as the screen (`console uart`; [STARTUP.TXT](../hcp65/boot.md#startuptxt)).
-What goes on the card is in
-`Hello/Hello.hcp65card`, and what `STARTUP.TXT` says is in the run configuration,
+What goes on the card is in `Hello/Hello.hcp65card`, and what `STARTUP.TXT` says is in the run configuration,
 `Hello/.run/Hello.hcp65run` ([Run configurations](../ide/building.md#run-configurations)).
 
-`-card` makes the card of the run configuration that builds the configuration, and the template's,
-`Hello`, builds `Debug|HCP65C816`.  With `-config "Release|HCP65C816"` there is no card to make, and
+`-card` makes the card of the run configuration that builds the configuration, and the template's run
+configuration, `Hello`, builds `Debug|HCP65C816`.  With `-config "Release|HCP65C816"` there is no card to make, and
 `hcp65build` says so and builds nothing:
 
 ```text

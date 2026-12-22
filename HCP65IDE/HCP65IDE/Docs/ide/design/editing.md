@@ -1,8 +1,8 @@
 # Editing
 
-How the IDE's editing is built: the editor tab, the selection, the clipboard history, the file and code templates
-new files and generated code are written from, the startup project and a page's Markdown preview.  What they do for the user is [The
-Editor](../editor.md), [New Files and Templates](../templates.md) and [Solutions and
+How the IDE's editing is built: the editor tab, the selection, the clipboard history, the file and code templates new
+files and generated code are written from, the startup project and a page's Markdown preview.  What they do for the
+user is [The Editor](../editor.md), [New Files and Templates](../templates.md) and [Solutions and
 Workspaces](../solutions.md#the-startup-project).
 
 The editing itself (the caret, the selection, box selection, Extend Selection, drag and drop, undo of one text and
@@ -54,8 +54,9 @@ The preprocessor's tables the spans come from are in [the front end's design](..
 
 ## Selection
 
-The selection was built from Selection.txt in nine steps, each a commit, all on 2026-11-12 (the plan is in the
-history up to HCP65-IDE a8a62b0).  Most of it is in the libraries, so every text area has it:
+The selection was built from `Selection.txt` in nine steps, each a commit, all on 2026-11-12; the plan is no longer
+kept, but is in HCP65-IDE's git history up to commit a8a62b0.  Most of it is in the libraries, so every text area has
+it:
 
 | Step | Where | What |
 |---|---|---|
@@ -95,13 +96,12 @@ text's own occurrences.
 <!-- tests TestCppHighlighterSyntaxRanges -->
 
 The parse the edits thread makes for an edited file's colours also gives every syntax node's range
-([`CCPPHighlighter::FindSyntaxRanges`]): each node whose first and last tokens are written in that file (not made
-by a macro, not from another file), as lines and columns, sorted, each once.  A node ending in a macro's tokens has none
-`#!case TestCppHighlighterSyntaxRanges`.  The
-thread puts them in [`SIDEEditedFile::asSyntaxRanges`]; the tab converts them once to ranges of its text
-([`CIDEEditorTab::masSyntaxRanges`]) and gives Extend Selection those around the selection, mixed with the text's
-own ranges (inside a string or a comment the parser has no nodes).  Lines and columns rather than bytes, as the
-highlights are, so a file's carriage returns don't matter.
+([`CCPPHighlighter::FindSyntaxRanges`]): each node whose first and last tokens are written in that file (not made by a
+macro, not from another file), as lines and columns, sorted, each once.  A node ending in a macro's tokens has none
+`#!case TestCppHighlighterSyntaxRanges`.  The thread puts them in [`SIDEEditedFile::asSyntaxRanges`]; the tab converts
+them once to ranges of its text ([`CIDEEditorTab::masSyntaxRanges`]) and gives Extend Selection those around the
+selection, mixed with the text's own ranges (inside a string or a comment the parser has no nodes).  Lines and columns
+rather than bytes, as the highlights are, so a file's carriage returns don't matter.
 
 When the ranges are behind the text, the tab raises [`CIDEEditorTab::GetSyntaxBehindEvent`] and the documents work the
 edited tabs out there and then ([`CIDEEditedFiles::UpdateEditedTabsNow`]), on the UI thread, as Find Usages does: the
@@ -112,12 +112,11 @@ reached.
 
 The history, its dialog and Paste from History are WindowLib's
 ([Input](../../libraries/windowlib/input.md#clipboard-history-and-paste-from-history)), as close to IntelliJ's as
-possible.  The IDE's part is
-[`CIDEPasteHistory`], the history's [`CClipboardChooser`]: it shows WindowLib's [`CPasteHistoryDialog`] over
-whichever window asked (the IDE's, or a dialog whose field had the keys), its preview in the code font; the script
-watches it, as it does every dialog ([`CIDEScript::WatchDialog`]), so a check can answer it.  Every text in the IDE cuts and copies into
-the one history.  Scripted runs detach the clipboard ([`CClipboard::SetDetached`]), so a check never touches what
-the person at the machine copied.
+possible.  The IDE's part is [`CIDEPasteHistory`], the history's [`CClipboardChooser`]: it shows WindowLib's
+[`CPasteHistoryDialog`] over whichever window asked (the IDE's, or a dialog whose field had the keys), its preview in
+the code font; the script watches it, as it does every dialog ([`CIDEScript::WatchDialog`]), so a check can answer it.
+Every text in the IDE cuts and copies into the one history.  Scripted runs detach the clipboard
+([`CClipboard::SetDetached`]), so a check never touches what the person at the machine copied.
 
 ## Undo
 
@@ -130,10 +129,10 @@ Area](../../libraries/windowlib/text-area.md#undo).
 ## File and code templates
 
 Every file the IDE makes and every piece of code its generators write comes from a template, as IntelliJ IDEA's File
-and Code Templates, so new files come out consistent.  Built from CodeTemplates.txt in five steps on 2026-11-16 (the
-plan is kept beside the code as the record).  Before it, a refactoring that made a file copied the old file's licence
-comment, guard form and blank lines; that inference is gone, and only what a template can't know (the class's text,
-its includes) is taken from the code.
+and Code Templates, so new files come out consistent.  They were built from `CodeTemplates.txt` in five steps on
+2026-11-16, and the plan is kept beside the code as the record.  Before it, a refactoring that made a file copied the
+old file's licence comment, guard form and blank lines; that inference is gone, and only what a template can't know
+(the class's text, its includes) is taken from the code.
 
 ### TemplateLib
 
@@ -175,12 +174,12 @@ a scheme's away ([`CIDEFileTemplates::Remove`]) gives the one under it back, as 
   user.name) and the project's licence.
 - A project's licence is kept in a file of the IDE's beside its `.vcxproj`, `#!text <Project>.hcp65project`
   ([`SProjectProperties`], IndexLib's), as the `.vcxproj.user` is the user's own: LGPL 3 unless set, chosen in the
-  project's Properties.  The File Header picks the licence by this setting, with `${PROJECT_NAME}` in it.  Every
-  project is meant to be LGPL (the AGPL on GitHub was chosen by mistake).  The checks' projects have
-  `#!text Licence="None"`, as their files have no licence comment.
-- The refactorings that make files (Move Class, Copy Class, Extract Superclass, Interface and Class) write them
-  from C++ Header and C++ Source ([`CIDEMoveClass::AppendNewFileText`]); the generators write from the Code tab
-  (Definition Banner, New Function Body, Getter and Setter Body, Template Interface Comment).
+  project's Properties, which also offers AGPL 3 and None.  The File Header picks the licence by this setting, with
+  `${PROJECT_NAME}` in it.  Every project is meant to be LGPL (the AGPL on GitHub was chosen by mistake).  The checks'
+  projects have `#!text Licence="None"`, as their files have no licence comment.
+- The refactorings that make files (Move Class, Copy Class, Extract Superclass, Extract Interface and Extract Class)
+  write them from C++ Header and C++ Source ([`CIDEMoveClass::AppendNewFileText`]); the generators write from the Code
+  tab (Definition Banner, New Function Body, Getter Body, Setter Body, Template Interface Comment).
 - The built-in templates write, byte for byte, what the IDE wrote before there were templates: every check passed
   unchanged when the generators moved onto them, which was the proof that nothing changed.
 - [`CIDEFileTemplatesPage`] is the Settings page; [`CIDENewFile`] is New (Alt+Insert, not Control+Shift+A; File, New)
@@ -299,16 +298,16 @@ answer to it isn't taken as a new scroll and the two don't chase each other.  Th
 the editor's top line; an edit after it keeps the caret's line in view, scrolling as little as it can.  A view that
 isn't laid out yet can't place a line, so those scrolls wait ([`CIDEMarkdownPreview::Poll`], from the content's tick).
 
-Find in Preview Only searches the preview: [`CIDEFindBar`] keeps whether it is searching
-the preview, and then runs its search over the rich view's text areas in page order ([`CRichView::GetTextArea`]), each
-match a range in its area and its area's index beside it.  Each area that has matches gets its own layer of highlights,
-made the first time; the layers are forgotten when the view makes its components again ([`CRichView::NumBuilds`]), which
-is also the change count [`CIDEFindBar::Update`] searches again on.  The matches are marked on the preview's scroll bar
+Find in Preview Only searches the preview: [`CIDEFindBar`] keeps whether it is searching the preview, and then runs
+its search over the rich view's text areas in page order ([`CRichView::GetTextArea`]), each match a range in its area
+and its area's index beside it.  Each area that has matches gets its own layer of highlights, made the first time; the
+layers are forgotten when the view makes its components again ([`CRichView::NumBuilds`]), which is also the change
+count [`CIDEFindBar::Update`] searches again on.  The matches are marked on the preview's scroll bar
 ([`CIDEFindBar::ShowPreviewMarks`]), a mark for each line of an area with one, at the area's place in the view's body;
 as a new width wraps the text again, the marks are placed again whenever the body's height changes, or once a match's
-area is laid out.  The current match is selected in its area, whose [`CTextArea::ShowCaret`] scrolls the preview's pane
-to it.  Replace and Replace All do nothing there, F3 with no bar open opens it on the preview, and In Selection is
-taken out of the bar's row ([`CIDEFindBar::ShowInSelection`]), shown only where it applies: in the editor it is
+area is laid out.  The current match is selected in its area, whose [`CTextArea::ShowCaret`] scrolls the preview's
+pane to it.  Replace and Replace All do nothing there, F3 with no bar open opens it on the preview, and In Selection
+is taken out of the bar's row ([`CIDEFindBar::ShowInSelection`]), shown only where it applies: in the editor it is
 always shown, selection or not.  The bar checks the layout at each tick, so it changes over to the editor and back.
 
 The preview's family is Inter at 14 pixels (its italic `InterVariable-Italic.ttf`), with the symbols the pages use
@@ -329,7 +328,7 @@ made to have every construct (`Checks/Input/Docs/Docs/preview.md`), with `#!text
 `#!text previewlink:<text>` and `#!text previewscroll:<line>`.  The compiler's index page, its flowchart drawn, was
 looked at in a snapshot.
 
-Two things met building the selection: two presses within 4 pixels in quick succession are now a double click, so a
+Two things met building the selection: two presses within 4 pixels in quick succession are a double click, so a
 test presses somewhere else first; and the scripted IDE has no keyboard device to hold Control, so dragging text to
 copy it is tested in TestWindowLib, not by the checks.
 

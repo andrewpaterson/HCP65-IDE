@@ -117,10 +117,12 @@ A program for the kernal runs from an SD card image, which the boot loader boots
   `hcp65build HCP65/Boot/HCP65Boot.sln -config "Release|HCP65C816"`.
 - Build the kernal, which the card holds as `\OS\OS.SYS`: `hcp65build HCP65/Kernal/HCP65Kernal.sln -config
   "Release|HCP65C816"`.
+- For VIATest, build the VIA board's driver too, which its card (`HCP65/Cards/VIACard.hcp65card`) holds as
+  `\OS\Drivers\VIA.DRV`: `hcp65build HCP65/Drivers/VIABoard/HCP65VIABoard.sln -config "Release|HCP65C816"`.
 - Make the card images by running the HCP65's tests once (`HCP65/HCP65-Emulator/TestHCP65Lib`): they write
   `BootCard.img`, `VIACard.img` and the others to their `Output` folder, where the card files expect them.
 
 Then build the program (Ctrl+F9) and Start Debugging (F5): it writes the program onto the card, starts the emulator
-and runs it.  Start Without Debugging (Ctrl+F5) runs it without the debugger.  How a run configuration chooses the card and what is
-loaded is in [Building and Running](building.md#debugging-an-hcp65-program); the debugger itself is in
+and runs it.  Start Without Debugging (Ctrl+F5) runs it without the debugger.  How a run configuration chooses the
+card and what is loaded is in [Building and Running](building.md#debugging-an-hcp65-program); the debugger itself is in
 [Debugging](debugging.md).

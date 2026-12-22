@@ -26,8 +26,8 @@ Return type  [ int                          ]
 ```
 
 The parameters are a table whose cells are edited where they are.  **Add** makes a new parameter's row;
-**Remove** takes the selected one out, and **Up** and **Down** move it.  For a new parameter, **Value in calls** is what the
-calls already there pass for it.  Under the table is the signature as it would be declared, changing as you
+**Remove** takes the selected one out, and **Up** and **Down** move it.  For a new parameter, **Value in calls** is
+what the calls already there pass for it.  Under the table is the signature as it would be declared, changing as you
 type.  **Refactor** isn't allowed while what is written can't be a signature, and the reason is shown.  Cancel
 changes nothing.
 
@@ -73,8 +73,8 @@ Adding `int iTimes` to `Geometry::Detail::Twice`, passed 2 in its calls: before,
   `(` and `{`, `new`, a temporary, a base class's and a member's initialiser.  These are found by how many
   arguments they have.  An object made with no brackets (`CLid cLid;`, `new CLid`) is given them when it gets
   an argument.
-- **A documentation page's reference** that writes the parameters (`CShape::Init(int)` in the page's square brackets) is written with the
-  new ones' types when they change.  One that names only the function, [`CShape::Init`], still names it and is
+- **A documentation page's reference** that writes the parameters (`CShape::Init(int)` in the page's square
+  brackets) is written with the new ones' types when they change.  One that names only the function, [`CShape::Init`], still names it and is
   left; neither stands in the way.
 - **Hand written assembly**: a function's label has its parameters' types in it where it is overloaded or isn't a
   member.  The compiler is asked for each changed function's label before and after, for each processor (an

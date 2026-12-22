@@ -1,6 +1,7 @@
 # Debugging
 
-The IDE debugs W65C816 programs in the [HCP65 emulator](../hcp65/emulator.md), and 65C64 programs in
+The IDE debugs W65C816 programs in the [HCP65 emulator](../hcp65/emulator.md) (an SFT board's in the SFT
+Emulator), and 65C64 programs in
 the X65C64 Emulator (see [Debugging a 65C64 program](#debugging-a-65c64-program)), with Visual Studio's
 Debug menu and keys.  It knows nothing of the processor itself: the emulator describes its registers and
 addresses and disassembles its own code, so the same debugger works for the W65C816 and the 65C64.  It
@@ -20,15 +21,15 @@ runs the emulator with a shared memory channel to it, or attaches to one already
 | Restart | Ctrl+Shift+F5 | Starts it again from the beginning. |
 | Break All | Ctrl+Alt+Pause | Stops it where it is. |
 | Attach to Emulator... | | Connects to an emulator already running, by the port it printed (started with `--debug-tcp`). |
-| Step Into | F11 | One step, into a call (stopped at an inlined call, into it without running anything).  Not debugging, starts the emulator stopped at its first instruction. |
-| Step Over | F10 | One step, over a call (and over a call the optimiser inlined there; a step that comes to an inlined call stops at the call, before any of it runs).  Not debugging, as F11. |
+| Step Into | F11 | One step, into a call (stopped at an inlined call, into it without running anything).  When not debugging, it starts the emulator stopped at its first instruction. |
+| Step Over | F10 | One step, over a call (and over a call the optimiser inlined there; a step that comes to an inlined call stops at the call, before any of it runs).  When not debugging, it does as F11 does. |
 | Step Out | Shift+F11 | Runs until the function returns; in a call the optimiser inlined, until its code is left. |
 | Toggle Breakpoint | F9 | A breakpoint on the caret's line, or at the disassembly's instruction under the caret. |
 | New Breakpoint at Address... | | A breakpoint at an address typed in hexadecimal (a leading `$` is allowed). |
 | New Data Breakpoint... | | A [data breakpoint](#data-breakpoints) on an expression's value or at an address. |
 | Delete All Breakpoints | | Takes them all away, data breakpoints too. |
 | Edit Configurations... | | The [run configurations](building.md#run-configurations). |
-| Windows > | | Breakpoints (Ctrl+Shift+F8, see [The Breakpoints window](#the-breakpoints-window)), Call Stack, Processors, Threads, Locals, Autos, Watch 1-4, and Hexadecimal Display (see [The debugger's windows](#the-debuggers-windows)). |
+| Windows > | | Breakpoints (Ctrl+Shift+F8, see [The Breakpoints window](#the-breakpoints-window)), Call Stack, Processors, Threads, Locals, Autos, Watch > Watch 1-4, and Hexadecimal Display (see [The debugger's windows](#the-debuggers-windows)). |
 | QuickWatch... | Shift+F9 | The expression at the caret, in a dialog (see [QuickWatch](#quickwatch)). |
 
 A step is one instruction when the disassembly has the keys, and one source line in a source file.
@@ -42,8 +43,8 @@ Start Debugging uses the chosen run configuration's build configuration:
 
 1. It starts the emulator: the run configuration's tool, or the default emulator for the
    configuration's platform (the HCP65 Emulator for `HCP65C816`, the SFT Emulator for `SFT65C816`, the
-   X65C64 Emulator for `HCP65C64`).  An emulator for another processor than the configuration's is refused as soon as it
-   says what it is.  MSVC and GCC configurations can't be debugged.
+   X65C64 Emulator for `HCP65C64`).  An emulator for another processor than the configuration's is refused as soon
+   as it says what it is.  MSVC and GCC configurations can't be debugged.
 2. It loads each `<Load>` of the configuration (the HCP65's boot loader ROM) into the emulator at its
    address, then the configuration's own built image if it has no card, while the emulator waits at
    its first instruction.
@@ -59,9 +60,10 @@ Start Debugging uses the chosen run configuration's build configuration:
 
 What it did, and the emulator's own output, go in the Build tab.
 
-A program on the card needn't be the one the boot loader starts: TestBaseLib's is run by `INIT.EXE` (its
-`STARTUP.TXT` line `run \TESTBASE\TESTBASE.EXE`), and a breakpoint in one of its tests stops there all the same, as
-its line table is read when the kernal loads it.
+A program on the card needn't be the one the kernal starts: TestBaseLib's is run by `INIT.EXE`, which its
+`STARTUP.TXT` names, told to run it by the line `run \TESTBASE\TESTBASE.EXE`.  A breakpoint in one of its tests stops
+there all the same, as the emulator stops before its process runs so its breakpoints can be given (see [A program
+the kernal runs](#a-program-the-kernal-runs)).
 
 ## The Debug tab
 
@@ -184,8 +186,8 @@ kept when debugging stops and saved in `<workspace>.hcp65user`, yours alone.
 A breakpoint can be turned off without taking it away, as IntelliJ IDEA's can: Alt+click it in the
 gutter, or press Alt+Enter on its line (or at its instruction in the disassembly) and choose **Disable
 Breakpoint**; **Enable Breakpoint** turns it on again.  A disabled breakpoint is drawn as an outline,
-a hollow circle or diamond, doesn't stop the program, and is saved disabled.  A data breakpoint is turned off and on from its row's menu in
-Locals, Autos or Watch: **Disable Data Breakpoint** and **Enable Data Breakpoint**.
+a hollow circle or diamond, doesn't stop the program, and is saved disabled.  A data breakpoint is turned off
+and on from its row's menu in Locals, Autos or Watch: **Disable Data Breakpoint** and **Enable Data Breakpoint**.
 
 ### The Breakpoints window
 
@@ -272,7 +274,8 @@ At a stop the processor that stopped is chosen, with the yellow arrow.  Enter or
 on another chooses it.  The Call Stack, Locals, Autos, the Watches, Registers, Disassembly and the
 editor's arrow show the chosen processor: its registers, its memory and its program's lines only.
 Steps step the chosen processor, the others running beside it; Continue runs them all.  A value
-written goes to the chosen processor.  While a coprocessor running no program, `(idle)`, is chosen, the steps are greyed.
+written goes to the chosen processor.  While a coprocessor running no program, `(idle)`, is chosen, the steps
+are greyed.
 
 A data breakpoint made while a coprocessor is chosen (Break When Value Changes, or New Data
 Breakpoint...) watches that coprocessor's memory, not the others': the whole machine stops after
@@ -312,7 +315,8 @@ MPU2 is chosen watches that MPU's memory.
 A 65C64 program runs from reset in the X65C64 Emulator (`HCP65/X65C64-Emulator`): a 65C64 with 2MB of
 memory, a console at `00FF:0100` and the host file device at `00FF:0200` (so [`printf`] and [`fopen`] work), as
 the compiler's own tests run their programs.  It is a console program, with no window: what the program
-prints goes in the Build tab.  The IDE gives it no input, so [`getchar`] and [`fgets`] on [`stdin`] read [`EOF`].  It stops when the program does (`stp`), or when the debugger goes.
+prints goes in the Build tab.  The IDE gives it no input, so [`getchar`] and [`fgets`] on [`stdin`] read
+[`EOF`].  It stops when the program does (`stp`), or when the debugger goes.
 
 The program is an image the IDE loads at its address, and reset starts it there: the emulator's reset
 vector is the load address, `$10000`.  As a W65C816 program lists `UserStart.asm`, a 65C64 project lists

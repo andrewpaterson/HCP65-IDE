@@ -27,8 +27,9 @@ build W65C816 programs with it.
 - **The documents.**  Each open file is a tab in the editor, a [diff](git.md#diffs) is a tab of its
   own, and a tab's name ends with `*` while it has changes that aren't saved.
 - **The tool windows.**  Solution Explorer and Structure on the left; Find Usages, Find, Duplicates,
-  Bookmarks, Hierarchy, Build, Indexing, Run, Debug and Claude underneath.  Each can be dragged to another edge, tabbed with others, floated in a window of its
-  own, auto hidden on an edge, or closed.  View opens a closed one again, and Window, Reset
+  Bookmarks, Breakpoints, Hierarchy, Build, Indexing, Problems, TODO, Run, Debug, Profiler and Claude underneath.
+  Each can be dragged to another edge, tabbed with others, floated in a window of its own, auto hidden on an edge,
+  or closed.  View opens a closed one again, and Window, Reset
   Window Layout puts them all back where they start.  Shift+Escape hides the tool window that has
   the keys; most have [a key of their own](navigation.md#the-tool-windows-keys) (Alt+1 to Alt+9) that
   shows or hides them, and Ctrl+Shift+F12 hides them all to give the editor the whole window.
@@ -68,8 +69,11 @@ menu of what has the keys.  An item that can't be used where the menu was opened
 | [The Editor](editor.md) | Typing, moving and selecting, indenting, comments, box selection, Extend Selection, drag and drop, undo across files, paste history, code completion, the highlights and the gutter. |
 | [Finding Your Way](navigation.md) | Go to Class, File, Symbol and Action; Go to Source, Implementation and Super Method; what a name is (its declaration, Quick Definition, Parameter Info, Type Info, Quick Documentation, its tool tip); the Type, Method and Call Hierarchies; Recent Files, the Switcher and edit locations; File Structure, breadcrumbs, bookmarks; Find and Replace, in the file and in files; Find Usages; Next and Previous Occurrence. |
 | [Building and Running](building.md) | Build configurations and toolchains, the Build and Indexing tabs, listings in the gutter, run configurations and the Run tab. |
+| [Analysing a Solution](analysis.md) | Analyse Solution's checks, applying their fixes, keeping a finding out, and `hcp65index -analyse`. |
 | [Debugging](debugging.md) | Debugging in the HCP65 emulator: breakpoints, stepping, the Debug tab, loading a kernal, attaching. |
-| [Git](git.md) | File colours, change bars, Rollback, and diffs against HEAD, a branch, a revision or another file. |
+| [Profiling](profiling.md) | Counting where a program spends its time in the emulator, and the Profiler tool window that shows it. |
+| [Git](git.md) | File colours, change bars, Rollback, Annotate with Git Blame, and diffs against HEAD, a branch, a revision or another file. |
+| [Documentation Pages](documentation.md) | Markdown pages in the projects: references to code, examples that compile, the preview. |
 | [New Files and Templates](templates.md) | New C++ Class, Header and Source, the File and Code Templates, their language and variables, project licences, Save File as Template. |
 | [Refactoring](refactoring/index.md) | What every refactoring does, and how they all behave. |
 | [The Claude Tab](claude-tab.md) | Asking Claude Code to make changes from inside the IDE. |

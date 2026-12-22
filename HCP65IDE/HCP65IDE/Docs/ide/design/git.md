@@ -124,4 +124,3 @@ project in a repository of its own, with two commits at fixed times ([The IDE Ch
   revision, and closing them with a middle click on the column.
 - After a save or a commit the column is blamed again, but no check drives that.
 - An editable right side in a diff ([The Diff View](../../libraries/windowlib/diff-view.md#not-done)).
-- [`CProcess`]'s capture on Windows was written with the Linux half but, as of 2026-11-05, never run.
