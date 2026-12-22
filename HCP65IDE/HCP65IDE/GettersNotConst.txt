@@ -1,5 +1,5 @@
-Status: in progress 2026-11-20 — item 1 (const CChars::Text) done in most libraries, nothing since; item 3 tried: 39 made const, 396 accessors left
-Next: item 1 in BuildLib, GitLib, ClaudeLib, TemplateLib, HCP65IDE, LogiCim's libraries and LogiCim, then the loop again over what they free
+Status: in progress 2026-12-22 — item 1 (const CChars::Text) done in every library; item 3 tried: 39 made const, 396 accessors left
+Next: item 1's loop again over what it frees: 600 held-back getters still not const, every repository's
 Waiting on the user: For you to decide 2-7 (Ptr<>'s operator->, the 396 accessors, the containers' element getters, getters that lock, getters that do work, virtual families)
 
 The getters task b couldn't make const (EndOfPlanTasks.txt, b)
@@ -51,10 +51,14 @@ back what breaks) can be run again over what it frees.
      returning const char*, a library at a time).  CChars and CCharsImmutable have the const Text, and these
      libraries' getters are done, each with its callers: BaseLib, StandardLib, SupportLib, WindowLib, InputLib,
      MicroprocessorLib, VulkanLib, GerberLib, EmulatorDebugLib, KicadLib and CppCompilerLib (CommonLibraries);
-     Assembler65Lib, DeviceRomLib and TestHCP65Lib (HCP65); VisualStudioLib (HCP65-IDE).  Nothing since 2026-11-20.
-     Left: BuildLib, GitLib, ClaudeLib, TemplateLib and HCP65IDE (HCP65-IDE); LogicimLib, KicadImporterLib's own
-     getters and LogiCim (LogiCim); the GetConnectionName family (CComponentView, CTunnelView).  Then the loop run
-     again over what they free.
+     Assembler65Lib, DeviceRomLib and TestHCP65Lib (HCP65); VisualStudioLib (HCP65-IDE).  On 2026-12-22 the rest:
+     BuildLib, GitLib, ClaudeLib, TemplateLib, IndexLib and HCP65IDE (HCP65-IDE 255ab6e7), LogicimLib,
+     KicadImporterLib and LogiCim (LogiCim 54750c1), with the GetConnectionName family and the 34 text getters
+     written since 2026-11-20; CUndoLog's names became const char* for them (CommonLibraries 315471ac4).  Three
+     return const char* but aren't const, as they call a Ptr<>'s or an array's getter: both GetSelectedName and
+     CLogicimCircuit::GetFilename.
+     Left: the loop run again over what they free.  Of the 853 getters held back for calling something that
+     isn't const (C2662, C2663 and the like), 232 are const now and 20 are gone; the other 600 are to try.
   2. Ptr<>'s operator-> isn't const: 169 getters' first error (C2678).  You ruled out a const operator-> and
      operator& on 2026-11-17 (it skipped the copy constructor's memory management), so these stay unless Ptr<> is
      given another way to read through a const Ptr.
