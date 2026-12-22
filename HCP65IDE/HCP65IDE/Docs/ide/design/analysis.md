@@ -108,6 +108,7 @@ measurements, its questions and the order the checks come in, is [`AnalysisPlan.
 | [`CSharedPool`] | A thread object waited for from two threads. |
 | [`CLockConsistency`] | A field used on two threads with no lock held at both. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
+| [`CVariableTypes`] | Which fields and locals the unused checks leave out for their type or their union. |
 | [`CIDECodeModel::StartAnalysis`] | The run in the IDE, on a thread of its own ([`CIDECodeModel::RunAnalysisThread`]), with the index held shared and the units that didn't parse added.  The index's mutex isn't re-entrant, so the checks ask the index only through what doesn't take it: the `Held` forms ([`CWorkspaceIndex::FindNeedsHeld`], [`CWorkspaceIndex::FindWrittenNamesHeld`], [`CWorkspaceIndex::FindIncludesInHeld`]) and the include graph made with [`CIncludeGraph::InitHeld`].  One that takes it would wait behind a writer waiting for the run. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, starts the run over the open files' texts as they are then ([`CIDEAnalysisTexts`]), shows its progress and writes it to the Build tab once it has ended ([`CIDEBuilding::PollAnalysis`]).  Build > Cancel ([`CIDEBuilding::Cancel`]) cancels it ([`CAnalysis::Cancel`]). |
 | `hcp65index -analyse` | The same run from the command line, after indexing the solutions cold. |
@@ -366,11 +367,8 @@ symbol is used: read (any reference but a write or a documentation page's) or wr
 (CommonLibraries, 2026-12-07) and keeps its usage a write, which the refactorings rely on.  A reader found the first
 version reporting such a counter.
 
-- **UnusedLocal**: a local (a `@file:line:column:name` key) with no read.  Not one a macro declares, nor one of a
-  class with a destructor: a guard (`CUnknownsGuard cGuard(&mcLock)`) or a holder (`Ptr<CWindow> pHeld = this`)
-  does its work as it is made, assigned and destroyed.  The index keeps a destructor's name as its class's, so a class
-  with two definitions has one; the local's class is the class named as a local's type on its line, nearest before
-  its name.
+- **UnusedLocal**: a local (a `@file:line:column:name` key) with no read.  Not one a macro declares, nor one whose
+  writes do something though nothing reads it (below).
 - **UnusedParameter**: a parameter whose container is a function (a parameter of a declaration that isn't a definition
   has its class or none) and that has no reference.  Not when something else sets the signature: a virtual function or
   an override ([`CCPPIndex::FindOverrides`]); a function whose address is taken (a reference that isn't a call);
@@ -624,6 +622,25 @@ and 46 in CommonLibraries, and each rule after it came from reading them:
 Measured 2026-12-07 (Release): none in HCP65-IDE; 6 in CommonLibraries, all options nothing changes:
 [`CMD5HashFile`]'s two reset flags, `CGerberParser`'s `mbSkipWhitespace`, [`SBC7Settings`]'s least squares and
 partition filter, and [`CWinInput`]'s `mbNotInitialised`.  Review: a tuning switch kept for experiments is one too.
+
+### Writes that do something
+
+A write to some variables does something though nothing reads the variable.  UnusedLocal, UnusedField and
+UnusedPrivateMember leave them out ([`CVariableTypes::FindLeftOut`]), and Remove field and Remove variable refuse
+them:
+
+- One of a class with a destructor: a guard (`CUnknownsGuard cGuard(&mcLock)`) or a holder
+  (`Ptr<CWindow> pHeld = this`) does its work as it is made, assigned and destroyed.
+- A reference: what is written is the variable it is bound to.
+- A volatile one: the write is a device's register's.  In `volatile int* pi` it is what `pi` points at that is
+  volatile, so `pi` itself is judged.
+- A union's field: another field of the union reads what is written.
+
+The index keeps a destructor's name as its class's, so a class with two definitions has one
+([`CVariableTypes::HasDestructor`]).  A variable's class is the one named as a local's or a field's type on its
+declaration's line, nearest before its name; a template's argument isn't it.  The rest is read from the
+declaration's line ([`CVariableTypes::ReadDeclarator`]) and from the braces around it
+([`CVariableTypes::IsInUnion`]).
 
 ## UnusedField
 

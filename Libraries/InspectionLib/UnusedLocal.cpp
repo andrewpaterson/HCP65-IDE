@@ -19,9 +19,9 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Chars.h"
-#include "BaseLib/MapStringInt.h"
 #include "CppCompilerLib/CPPSymbol.h"
 #include "Analysis.h"
+#include "VariableTypes.h"
 #include "UnusedLocal.h"
 
 
@@ -49,9 +49,10 @@ EInspectionTier CUnusedLocal::GetTier(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each local, in a file analysed, whose references are none or only
-// writes.  A local a macro declares isn't judged, nor one of a class with
-// a destructor: a guard or a holder does its work as it is made, assigned
-// and destroyed (CMutexGuard cGuard(&mcLock), Ptr<CWindow> pHeld = this).
+// writes.  A local a macro declares isn't judged, nor one whose writes do
+// something though nothing reads it (CVariableTypes): one of a class with
+// a destructor (CMutexGuard cGuard(&mcLock), Ptr<CWindow> pHeld = this), a
+// reference or a volatile one.
 //
 //////////////////////////////////////////////////////////////////////////
 void CUnusedLocal::Inspect(CAnalysis* pcAnalysis)
@@ -61,7 +62,8 @@ void CUnusedLocal::Inspect(CAnalysis* pcAnalysis)
 	SCPPIndexLocation*	psDeclaration;
 	CArrayInt			aiLocals;
 	CArrayInt			aiUses;
-	CArrayInt			aiTypes;
+	CArrayInt			aiLeftOut;
+	CSourceLines		cLines;
 	size				i;
 	int					iUses;
 
@@ -88,19 +90,18 @@ void CUnusedLocal::Inspect(CAnalysis* pcAnalysis)
 		}
 	}
 
-	aiTypes.Init();
-	if (aiLocals.NumElements() > 0)
-	{
-		FindTypes(pcIndex, &aiLocals, &aiTypes);
-	}
+	aiLeftOut.Init();
+	cLines.Init();
+	CVariableTypes::FindLeftOut(pcIndex, &cLines, &aiLocals, &aiLeftOut);
 	for (i = 0; i < aiLocals.NumElements(); i++)
 	{
-		if ((aiTypes.GetValue(i) < 0) || !HasDestructor(pcIndex->GetSymbol((size)aiTypes.GetValue(i))))
+		if (aiLeftOut.GetValue(i) == 0)
 		{
 			AddFinding(pcAnalysis, pcIndex->GetSymbol((size)aiLocals.GetValue(i)), aiUses.GetValue(i));
 		}
 	}
-	aiTypes.Kill();
+	cLines.Kill();
+	aiLeftOut.Kill();
 	aiUses.Kill();
 	aiLocals.Kill();
 }
@@ -135,105 +136,3 @@ void CUnusedLocal::AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcLocal, i
 	szMessage.Kill();
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Each local's class (paiDest, in the order of paiLocals), -1 if it has
-// none: the class named as a local's type on its declaration's line,
-// nearest before its name.
-//
-//////////////////////////////////////////////////////////////////////////
-void CUnusedLocal::FindTypes(CCPPIndex* pcIndex, CArrayInt* paiLocals, CArrayInt* paiDest)
-{
-	CMapStringInt		cLines;
-	CArrayInt			aiColumns;
-	CCPPIndexSymbol*	pcSymbol;
-	SCPPIndexLocation*	psLocation;
-	SCPPIndexLocation*	psDeclaration;
-	CChars				szLine;
-	size				i;
-	size				j;
-	size				k;
-
-	cLines.Init();
-	aiColumns.Init();
-	for (i = 0; i < paiLocals->NumElements(); i++)
-	{
-		psDeclaration = pcIndex->GetSymbol((size)paiLocals->GetValue(i))->GetDeclaration();
-		AppendLine(psDeclaration, &szLine);
-		cLines.Put(szLine.Text(), 1);
-		szLine.Kill();
-		paiDest->Add(-1);
-		aiColumns.Add(-1);
-	}
-	for (i = 0; (i < pcIndex->NumSymbols()) && (paiLocals->NumElements() > 0); i++)
-	{
-		pcSymbol = pcIndex->GetSymbol(i);
-		if (!IsCPPClassKind(pcSymbol->meKind))
-		{
-			continue;
-		}
-		for (j = 0; j < pcSymbol->NumLocations(); j++)
-		{
-			psLocation = pcSymbol->GetLocation(j);
-			if ((psLocation->uiRole != CPPIR_Reference) || (psLocation->uiUsage != CPPUT_Local))
-			{
-				continue;
-			}
-			AppendLine(psLocation, &szLine);
-			if (cLines.Get(szLine.Text(), 0) != 0)
-			{
-				for (k = 0; k < paiLocals->NumElements(); k++)
-				{
-					psDeclaration = pcIndex->GetSymbol((size)paiLocals->GetValue(k))->GetDeclaration();
-					if ((psDeclaration->uiFile == psLocation->uiFile) && (psDeclaration->iLine == psLocation->iLine) && (psLocation->iColumn < psDeclaration->iColumn) && (psLocation->iColumn > aiColumns.GetValue(k)))
-					{
-						aiColumns.SetValue(k, psLocation->iColumn);
-						paiDest->SetValue(k, (int)i);
-					}
-				}
-			}
-			szLine.Kill();
-		}
-	}
-	aiColumns.Kill();
-	cLines.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A place's file and line as a key, "3:41", in pszDest (initialised).
-//
-//////////////////////////////////////////////////////////////////////////
-void CUnusedLocal::AppendLine(SCPPIndexLocation* psLocation, CChars* pszDest)
-{
-	pszDest->Init();
-	pszDest->Append(psLocation->uiFile);
-	pszDest->Append(':');
-	pszDest->Append(psLocation->iLine);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the class pcClass has a destructor.  The index keeps a
-// destructor's name as its class's: a second definition of the class, its
-// destructor's, in it or out of it.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CUnusedLocal::HasDestructor(CCPPIndexSymbol* pcClass)
-{
-	size	i;
-	size	uiDefinitions;
-
-	uiDefinitions = 0;
-	for (i = 0; i < pcClass->NumLocations(); i++)
-	{
-		if (pcClass->GetLocation(i)->uiRole == CPPIR_Definition)
-		{
-			uiDefinitions++;
-		}
-	}
-	return uiDefinitions > 1;
-}

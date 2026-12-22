@@ -32,7 +32,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 //whose name a unit that didn't parse has.  Not a static one (a template may name it through its parameter), one of a
 //class whose code isn't all in the solution (a member function declared and not defined), one of a hash's key (hashed
 //and compared whole), nor one of a layout: a struct with a pad, reserved, unused or spare field, or one in a file with
-//#pragma pack (a file's or a protocol's).
+//#pragma pack (a file's or a protocol's).  Nor one of a class with a destructor, a reference, a volatile one or a
+//union's (CVariableTypes): its writes do something though nothing reads it.
 class CUnusedField : public CInspection
 {
 protected:
@@ -46,6 +47,7 @@ public:
 	void			Inspect(CAnalysis* pcAnalysis) override;
 
 protected:
+	void			AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcField, int iUses);
 	bool			IsCandidate(CCPPIndexSymbol* pcField, SCPPIndexLocation** ppsDeclaration);
 	void			FindLeftOutClasses(void);
 	bool			IsHashKey(CCPPIndexSymbol* pcClass);

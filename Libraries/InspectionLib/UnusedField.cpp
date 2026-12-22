@@ -23,6 +23,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/TextNavigation.h"
 #include "CppCompilerLib/CPPSymbol.h"
 #include "Analysis.h"
+#include "VariableTypes.h"
 #include "UnusedField.h"
 
 
@@ -48,7 +49,8 @@ EInspectionTier CUnusedField::GetTier(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each public or protected field nothing reads, at its declaration.
+// Each public or protected field nothing reads, at its declaration, but
+// those whose writes do something all the same (CVariableTypes).
 //
 //////////////////////////////////////////////////////////////////////////
 void CUnusedField::Inspect(CAnalysis* pcAnalysis)
@@ -58,9 +60,13 @@ void CUnusedField::Inspect(CAnalysis* pcAnalysis)
 	const char*			szFileName;
 	size				i;
 	int					iUses;
-	CChars				szMessage;
+	CArrayInt			aiFields;
+	CArrayInt			aiUses;
+	CArrayInt			aiLeftOut;
 
 	mpcIndex = pcAnalysis->GetIndex();
+	aiFields.Init();
+	aiUses.Init();
 	mcLines.Init();
 	FindLeftOutClasses();
 	for (i = 0; i < mpcIndex->NumSymbols(); i++)
@@ -81,26 +87,56 @@ void CUnusedField::Inspect(CAnalysis* pcAnalysis)
 			continue;
 		}
 
-		szMessage.Init(pcField->mszKey);
-		if (iUses & ANALYSIS_USE_WRITE)
-		{
-			szMessage.Append(" is written but never read");
-		}
-		else
-		{
-			szMessage.Append(" is never used");
-		}
-		if (!pcAnalysis->IsProgramFile(szFileName))
-		{
-			szMessage.Append(" in this solution");
-		}
-		szMessage.Append((iUses & ANALYSIS_USE_WRITE) ? ".  Remove it and its writes (Remove field), keeping any calls in them." : ".  Delete it (Safe Delete).");
-		CAnalysis::AppendPages(mpcIndex, pcField, "It", &szMessage);
-		pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), (iUses & ANALYSIS_USE_WRITE) ? IF_RemoveVariable : IF_SafeDelete, pcField->mszKey.Text());
-		szMessage.Kill();
+		aiFields.Add((int)i);
+		aiUses.Add(iUses);
 	}
+
+	aiLeftOut.Init();
+	CVariableTypes::FindLeftOut(mpcIndex, &mcLines, &aiFields, &aiLeftOut);
+	for (i = 0; i < aiFields.NumElements(); i++)
+	{
+		if (aiLeftOut.GetValue(i) == 0)
+		{
+			AddFinding(pcAnalysis, mpcIndex->GetSymbol((size)aiFields.GetValue(i)), aiUses.GetValue(i));
+		}
+	}
+	aiLeftOut.Kill();
+	aiUses.Kill();
+	aiFields.Kill();
 	mcLeftOut.Kill();
 	mcLines.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CUnusedField::AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcField, int iUses)
+{
+	SCPPIndexLocation*	psDeclaration;
+	const char*			szFileName;
+	CChars				szMessage;
+
+	IsCandidate(pcField, &psDeclaration);
+	szFileName = mpcIndex->GetFileName(psDeclaration->uiFile);
+	szMessage.Init(pcField->mszKey);
+	if (iUses & ANALYSIS_USE_WRITE)
+	{
+		szMessage.Append(" is written but never read");
+	}
+	else
+	{
+		szMessage.Append(" is never used");
+	}
+	if (!pcAnalysis->IsProgramFile(szFileName))
+	{
+		szMessage.Append(" in this solution");
+	}
+	szMessage.Append((iUses & ANALYSIS_USE_WRITE) ? ".  Remove it and its writes (Remove field), keeping any calls in them." : ".  Delete it (Safe Delete).");
+	CAnalysis::AppendPages(mpcIndex, pcField, "It", &szMessage);
+	pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), (iUses & ANALYSIS_USE_WRITE) ? IF_RemoveVariable : IF_SafeDelete, pcField->mszKey.Text());
+	szMessage.Kill();
 }
 
 

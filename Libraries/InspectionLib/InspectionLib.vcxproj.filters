@@ -318,6 +318,9 @@
     <ClCompile Include="UnusedField.cpp">
       <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
+    <ClCompile Include="VariableTypes.cpp">
+      <Filter>Source\Checks\Unused</Filter>
+    </ClCompile>
     <ClCompile Include="UnusedEnumerator.cpp">
       <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
@@ -690,6 +693,9 @@
       <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="UnusedField.h">
+      <Filter>Source\Checks\Unused</Filter>
+    </ClInclude>
+    <ClInclude Include="VariableTypes.h">
       <Filter>Source\Checks\Unused</Filter>
     </ClInclude>
     <ClInclude Include="UnusedEnumerator.h">

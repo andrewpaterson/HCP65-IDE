@@ -87,6 +87,74 @@ Analysed 1 files: 0 warnings, 3 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A field whose writes do something though nothing reads it isn't found:
+// one of a class with a destructor, a reference, a volatile one, and a
+// union's, the union named or not.  A pointer to a class with a destructor
+// is, and so is a field after a union's end.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUnusedFieldWritesElsewhere(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "UnusedField");
+	cText.AddWritten("Output/UnusedField/Elsewhere.cpp", "\
+class CGuard { public: CGuard(void); ~CGuard(void); };\n\
+CGuard::CGuard(void) {}\n\
+CGuard::~CGuard(void) {}\n\
+template<class T> class CKeeper { public: T* mpcT; ~CKeeper() { mpcT = 0; } T* Get(void) { return mpcT; } };\n\
+template<class T> class CPlain { public: T* mpcT; T* Get(void) { return mpcT; } };\n\
+struct SPort\n\
+{\n\
+	volatile int	iControl;\n\
+	volatile int*	piMapped;\n\
+	int&	iAlias;\n\
+	CGuard	cGuard;\n\
+	CGuard*	pcGuard;\n\
+	CKeeper<SPort>	cKeeper;\n\
+	CPlain<CGuard>	cPlain;\n\
+};\n\
+union UBits\n\
+{\n\
+	float	fValue;\n\
+	int		iBits;\n\
+};\n\
+struct SValue\n\
+{\n\
+	union //Either.\n\
+	{\n\
+		float	fEither;\n\
+		int		iOr;\n\
+	};\n\
+	int		iAfter;\n\
+};\n\
+int Run(SPort* psPort, UBits* puBits, SValue* psValue)\n\
+{\n\
+	psPort->iControl = 1;\n\
+	psPort->piMapped = 0;\n\
+	psPort->iAlias = 2;\n\
+	psPort->pcGuard = 0;\n\
+	puBits->fValue = 1.0f;\n\
+	psValue->fEither = 1.0f;\n\
+	psValue->iAfter = 1;\n\
+	return puBits->iBits + psValue->iOr;\n\
+}\n");
+
+	AssertString("\
+Output/UnusedField/Elsewhere.cpp:9:16: note: [UnusedField] SPort::piMapped is written but never read in this solution.  Remove it and its writes (Remove field), keeping any calls in them.\n\
+Output/UnusedField/Elsewhere.cpp:12:10: note: [UnusedField] SPort::pcGuard is written but never read in this solution.  Remove it and its writes (Remove field), keeping any calls in them.\n\
+Output/UnusedField/Elsewhere.cpp:14:17: note: [UnusedField] SPort::cPlain is never used in this solution.  Delete it (Safe Delete).\n\
+Output/UnusedField/Elsewhere.cpp:28:7: note: [UnusedField] SValue::iAfter is written but never read in this solution.  Remove it and its writes (Remove field), keeping any calls in them.\n\
+Analysed 1 files: 0 warnings, 4 for review, 0 suppressed.\n\
+  UnusedField (review): 4\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUnusedField(void)
@@ -94,6 +162,7 @@ void TestUnusedField(void)
 	BeginTests();
 
 	TestUnusedFieldFound();
+	TestUnusedFieldWritesElsewhere();
 
 	TestStatistics();
 }

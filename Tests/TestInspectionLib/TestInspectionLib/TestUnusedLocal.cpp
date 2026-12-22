@@ -76,6 +76,57 @@ Analysed 1 files: 3 warnings, 0 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A local whose writes do something though nothing reads it isn't found: a
+// reference (what it is bound to is written), a volatile one, and one of a
+// class whose destructor is defined out of it.  A pointer to such a class,
+// a pointer to volatile, and one declared beside a reference are.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUnusedLocalWritesElsewhere(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "UnusedLocal");
+	cText.AddWritten("Output/UnusedLocal/A.cpp", "\
+class CGuard { public: CGuard(void); ~CGuard(void); };\n\
+CGuard::CGuard(void) {}\n\
+CGuard::~CGuard(void) {}\n\
+template<class T> class CKeeper { public: T* mpcT; ~CKeeper() { mpcT = 0; } T* Get(void) { return mpcT; } };\n\
+template<class T> class CPlain { public: T* mpcT; T* Get(void) { return mpcT; } };\n\
+int Run(int* pi)\n\
+{\n\
+	int&	iAlias = pi[1];\n\
+	volatile int	iDelay;\n\
+	CGuard	cGuard;\n\
+	CGuard*	pcGuard;\n\
+	volatile int*	piPort;\n\
+	int&	iOther = pi[2], iBeside;\n\
+	CKeeper<CGuard>	cKeeper;\n\
+	CPlain<CGuard>	cPlain;\n\
+	iAlias = 4;\n\
+	iDelay = 0;\n\
+	pcGuard = 0;\n\
+	piPort = 0;\n\
+	iOther = 3;\n\
+	iBeside = 3;\n\
+	return pi[1];\n\
+}\n");
+
+	AssertString("\
+Output/UnusedLocal/A.cpp:11:10: warning: [UnusedLocal] Local pcGuard in Run(int*) is assigned but never read.  Remove it and its assignments (Remove variable), keeping any calls in them.\n\
+Output/UnusedLocal/A.cpp:12:16: warning: [UnusedLocal] Local piPort in Run(int*) is assigned but never read.  Remove it and its assignments (Remove variable), keeping any calls in them.\n\
+Output/UnusedLocal/A.cpp:13:23: warning: [UnusedLocal] Local iBeside in Run(int*) is assigned but never read.  Remove it and its assignments (Remove variable), keeping any calls in them.\n\
+Output/UnusedLocal/A.cpp:15:17: warning: [UnusedLocal] Local cPlain in Run(int*) is never used.  Remove it (Remove variable), keeping any call in its initialiser.\n\
+Analysed 1 files: 4 warnings, 0 for review, 0 suppressed.\n\
+  UnusedLocal (warning): 4\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUnusedLocal(void)
@@ -83,6 +134,7 @@ void TestUnusedLocal(void)
 	BeginTests();
 
 	TestUnusedLocalReads();
+	TestUnusedLocalWritesElsewhere();
 
 	TestStatistics();
 }

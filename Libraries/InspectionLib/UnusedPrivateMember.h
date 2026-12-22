@@ -26,7 +26,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A class's private member function nothing calls, or private field nothing reads: only the class and its friends
-//can use it, and all of them are in the solution.  Not a virtual one, a constructor, destructor or operator.
+//can use it, and all of them are in the solution.  Not a virtual one, a constructor, destructor or operator, nor a field of a class with a
+//destructor, a reference, a volatile one or a union's (CVariableTypes).
 class CUnusedPrivateMember : public CInspection
 {
 public:
@@ -35,6 +36,7 @@ public:
 	void			Inspect(CAnalysis* pcAnalysis) override;
 
 protected:
+	void			AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcSymbol, int iUses);
 	bool			IsPrivate(CCPPIndexSymbol* pcSymbol, SCPPIndexLocation** ppsDeclaration);
 };
 

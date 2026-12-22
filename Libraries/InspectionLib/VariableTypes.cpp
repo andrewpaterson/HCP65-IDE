@@ -1,0 +1,312 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela InspectionLib
+
+Codaphela InspectionLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela InspectionLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include <string.h>
+#include "BaseLib/Chars.h"
+#include "BaseLib/MapStringInt.h"
+#include "BaseLib/TextNavigation.h"
+#include "CppCompilerLib/CPPSymbol.h"
+#include "VariableTypes.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which of paiVariables (symbols of the index: fields and locals) are left
+// out, each's place in it a 1 or a 0 in paiDest.  A function never is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVariableTypes::FindLeftOut(CCPPIndex* pcIndex, CSourceLines* pcLines, CArrayInt* paiVariables, CArrayInt* paiDest)
+{
+	CArrayInt			aiClasses;
+	CArrayChars*		paszLines;
+	CCPPIndexSymbol*	pcVariable;
+	SCPPIndexLocation*	psDeclaration;
+	const char*			szLine;
+	size				i;
+	bool				bIndirect;
+	bool				bReference;
+	bool				bVolatile;
+	bool				bLeftOut;
+
+	aiClasses.Init();
+	FindClasses(pcIndex, paiVariables, &aiClasses);
+	for (i = 0; i < paiVariables->NumElements(); i++)
+	{
+		pcVariable = pcIndex->GetSymbol((size)paiVariables->GetValue(i));
+		if (IsCPPFunctionKind(pcVariable->meKind))
+		{
+			//UnusedPrivateMember's: what comes before its name is what it returns.
+			paiDest->Add(0);
+			continue;
+		}
+		psDeclaration = pcVariable->GetDeclarationOrDefinition();
+		bIndirect = false;
+		bReference = false;
+		bVolatile = false;
+		szLine = pcLines->GetPlaceLine(pcIndex, psDeclaration);
+		if ((szLine != NULL) && (psDeclaration->iColumn >= 0) && ((size)psDeclaration->iColumn <= strlen(szLine)))
+		{
+			ReadDeclarator(szLine, (size)psDeclaration->iColumn, &bIndirect, &bReference, &bVolatile);
+		}
+		bLeftOut = bReference || bVolatile || (!bIndirect && (aiClasses.GetValue(i) >= 0) && HasDestructor(pcIndex->GetSymbol((size)aiClasses.GetValue(i))));
+		if (!bLeftOut && (szLine != NULL) && (pcVariable->meKind == CPPSK_Field))
+		{
+			paszLines = pcLines->Get(pcIndex->GetFileName(psDeclaration->uiFile));
+			bLeftOut = (paszLines != NULL) && IsInUnion(paszLines, psDeclaration->iLine, psDeclaration->iColumn);
+		}
+		paiDest->Add(bLeftOut ? 1 : 0);
+	}
+	aiClasses.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a declaration says of the name at uiName in szLine, from what comes
+// before it: whether it is a pointer or a reference (*pbIndirect), a
+// reference, and volatile itself ("volatile int* pi" isn't: what it points
+// at is).  A template's arguments aren't looked at, and what another
+// declarator of the declaration has isn't this one's ("int* a, b").
+//
+//////////////////////////////////////////////////////////////////////////
+void CVariableTypes::ReadDeclarator(const char* szLine, size uiName, bool* pbIndirect, bool* pbReference, bool* pbVolatile)
+{
+	size	uiStart;
+	size	uiWord;
+	size	i;
+	int		iDepth;
+	bool	bVolatile;
+	bool	bVolatileType;
+
+	//From the statement's start: past what ends another, or an access specifier.
+	for (uiStart = uiName; uiStart > 0; uiStart--)
+	{
+		if ((szLine[uiStart - 1] == ';') || (szLine[uiStart - 1] == '{') || (szLine[uiStart - 1] == '}'))
+		{
+			break;
+		}
+		if ((szLine[uiStart - 1] == ':') && (szLine[uiStart] != ':') && ((uiStart < 2) || (szLine[uiStart - 2] != ':')))
+		{
+			break;
+		}
+	}
+
+	*pbIndirect = false;
+	*pbReference = false;
+	bVolatile = false;
+	bVolatileType = false;
+	iDepth = 0;
+	for (i = uiStart; i < uiName; i++)
+	{
+		if (CTextNavigation::IsWordChar(szLine[i]))
+		{
+			uiWord = i;
+			while ((i + 1 < uiName) && CTextNavigation::IsWordChar(szLine[i + 1]))
+			{
+				i++;
+			}
+			if ((iDepth == 0) && (i + 1 - uiWord == 8) && (strncmp(&szLine[uiWord], "volatile", 8) == 0))
+			{
+				bVolatile |= *pbIndirect;
+				bVolatileType |= !*pbIndirect;
+			}
+		}
+		else if ((szLine[i] == '<') || (szLine[i] == '>'))
+		{
+			iDepth += (szLine[i] == '<') ? 1 : -1;
+		}
+		else if ((iDepth == 0) && ((szLine[i] == '*') || (szLine[i] == '&')))
+		{
+			*pbReference |= (szLine[i] == '&');
+			*pbIndirect = true;
+			bVolatile = false;
+		}
+		else if ((iDepth == 0) && (szLine[i] == ','))
+		{
+			*pbIndirect = false;
+			*pbReference = false;
+			bVolatile = false;
+		}
+	}
+	*pbVolatile = *pbIndirect ? bVolatile : bVolatileType;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the place is inside a union's braces, however deep, read from
+// the file's lines (a line's // comment left out).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVariableTypes::IsInUnion(CArrayChars* paszLines, int32 iLine, int32 iColumn)
+{
+	const char*	szLine;
+	const char*	szComment;
+	size		uiAt;
+	size		uiEnd;
+	int			iClosed;
+	bool		bHead;
+
+	iClosed = 0;
+	bHead = false;
+	for (; (iLine >= 0) && ((size)iLine < paszLines->NumElements()); iLine--)
+	{
+		szLine = paszLines->GetText((size)iLine);
+		szComment = strstr(szLine, "//");
+		uiEnd = (szComment != NULL) ? (size)(szComment - szLine) : strlen(szLine);
+		if ((iColumn >= 0) && ((size)iColumn < uiEnd))
+		{
+			uiEnd = (size)iColumn;
+		}
+		iColumn = -1;
+		for (uiAt = uiEnd; uiAt > 0; uiAt--)
+		{
+			switch (szLine[uiAt - 1])
+			{
+			case '}':
+				iClosed++;
+				bHead = false;
+				break;
+			case '{':
+				//One that isn't closed before the place holds it: what is written before it says what it opens.
+				bHead = (iClosed == 0);
+				iClosed -= (iClosed > 0) ? 1 : 0;
+				break;
+			case ';':
+				bHead = false;
+				break;
+			case 'n':
+				if (bHead && (uiAt >= 5) && (strncmp(&szLine[uiAt - 5], "union", 5) == 0) && ((uiAt == 5) || !CTextNavigation::IsWordChar(szLine[uiAt - 6])) && !CTextNavigation::IsWordChar(szLine[uiAt]))
+				{
+					return true;
+				}
+				break;
+			default:
+				break;
+			}
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class pcClass has a destructor.  The index keeps a
+// destructor's name as its class's: a second definition of the class, its
+// destructor's, in it or out of it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVariableTypes::HasDestructor(CCPPIndexSymbol* pcClass)
+{
+	size	i;
+	size	uiDefinitions;
+
+	uiDefinitions = 0;
+	for (i = 0; i < pcClass->NumLocations(); i++)
+	{
+		if (pcClass->GetLocation(i)->uiRole == CPPIR_Definition)
+		{
+			uiDefinitions++;
+		}
+	}
+	return uiDefinitions > 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each variable's class (paiDest, in the order of paiVariables), -1 if it
+// has none: the class named as a local's or a field's type on its
+// declaration's line, nearest before its name.  A template's argument
+// isn't its type (CPPUT_TemplateArgument).
+//
+//////////////////////////////////////////////////////////////////////////
+void CVariableTypes::FindClasses(CCPPIndex* pcIndex, CArrayInt* paiVariables, CArrayInt* paiDest)
+{
+	CMapStringInt		cLines;
+	CArrayInt			aiColumns;
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psLocation;
+	SCPPIndexLocation*	psDeclaration;
+	CChars				szLine;
+	size				i;
+	size				j;
+	size				k;
+
+	cLines.Init();
+	aiColumns.Init();
+	for (i = 0; i < paiVariables->NumElements(); i++)
+	{
+		psDeclaration = pcIndex->GetSymbol((size)paiVariables->GetValue(i))->GetDeclarationOrDefinition();
+		AppendLine(psDeclaration, &szLine);
+		cLines.Put(szLine.Text(), 1);
+		szLine.Kill();
+		paiDest->Add(-1);
+		aiColumns.Add(-1);
+	}
+	for (i = 0; (i < pcIndex->NumSymbols()) && (paiVariables->NumElements() > 0); i++)
+	{
+		pcSymbol = pcIndex->GetSymbol(i);
+		if (!IsCPPClassKind(pcSymbol->meKind))
+		{
+			continue;
+		}
+		for (j = 0; j < pcSymbol->NumLocations(); j++)
+		{
+			psLocation = pcSymbol->GetLocation(j);
+			if ((psLocation->uiRole != CPPIR_Reference) || ((psLocation->uiUsage != CPPUT_Local) && (psLocation->uiUsage != CPPUT_Field)))
+			{
+				continue;
+			}
+			AppendLine(psLocation, &szLine);
+			if (cLines.Get(szLine.Text(), 0) != 0)
+			{
+				for (k = 0; k < paiVariables->NumElements(); k++)
+				{
+					psDeclaration = pcIndex->GetSymbol((size)paiVariables->GetValue(k))->GetDeclarationOrDefinition();
+					if ((psDeclaration->uiFile == psLocation->uiFile) && (psDeclaration->iLine == psLocation->iLine) && (psLocation->iColumn < psDeclaration->iColumn) && (psLocation->iColumn > aiColumns.GetValue(k)))
+					{
+						aiColumns.SetValue(k, psLocation->iColumn);
+						paiDest->SetValue(k, (int)i);
+					}
+				}
+			}
+			szLine.Kill();
+		}
+	}
+	aiColumns.Kill();
+	cLines.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A place's file and line as a key, "3:41", in pszDest (initialised).
+//
+//////////////////////////////////////////////////////////////////////////
+void CVariableTypes::AppendLine(SCPPIndexLocation* psLocation, CChars* pszDest)
+{
+	pszDest->Init();
+	pszDest->Append(psLocation->uiFile);
+	pszDest->Append(':');
+	pszDest->Append(psLocation->iLine);
+}
+

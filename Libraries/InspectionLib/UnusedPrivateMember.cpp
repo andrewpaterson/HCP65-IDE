@@ -21,6 +21,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "CppCompilerLib/CPPSymbol.h"
 #include "Analysis.h"
+#include "VariableTypes.h"
 #include "UnusedPrivateMember.h"
 
 
@@ -50,7 +51,8 @@ EInspectionTier CUnusedPrivateMember::GetTier(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each private member, declared in a file analysed: a function with no
-// call outside its own body, a field with no reference that reads it.
+// call outside its own body, a field with no reference that reads it (but
+// one whose writes do something all the same: CVariableTypes).
 //
 //////////////////////////////////////////////////////////////////////////
 void CUnusedPrivateMember::Inspect(CAnalysis* pcAnalysis)
@@ -64,9 +66,14 @@ void CUnusedPrivateMember::Inspect(CAnalysis* pcAnalysis)
 	bool				bFunction;
 	CArrayInt			aiOverrides;
 	bool				bOverrides;
-	CChars				szMessage;
+	CArrayInt			aiMembers;
+	CArrayInt			aiUses;
+	CArrayInt			aiLeftOut;
+	CSourceLines		cLines;
 
 	pcIndex = pcAnalysis->GetIndex();
+	aiMembers.Init();
+	aiUses.Init();
 	for (i = 0; i < pcIndex->NumSymbols(); i++)
 	{
 		pcSymbol = pcIndex->GetSymbol(i);
@@ -104,23 +111,59 @@ void CUnusedPrivateMember::Inspect(CAnalysis* pcAnalysis)
 			continue;
 		}
 
-		szMessage.Init(pcSymbol->mszKey);
-		if (bFunction)
-		{
-			szMessage.Append(" is private and nothing calls it.  Delete it (Safe Delete).");
-		}
-		else if (iUses & ANALYSIS_USE_WRITE)
-		{
-			szMessage.Append(" is private and written but never read.  Remove it and its writes (Remove field), keeping any calls in them.");
-		}
-		else
-		{
-			szMessage.Append(" is private and never used.  Delete it (Safe Delete).");
-		}
-		CAnalysis::AppendPages(pcIndex, pcSymbol, "It", &szMessage);
-		pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), (bFunction || !(iUses & ANALYSIS_USE_WRITE)) ? IF_SafeDelete : IF_RemoveVariable, pcSymbol->mszKey.Text());
-		szMessage.Kill();
+		aiMembers.Add((int)i);
+		aiUses.Add(iUses);
 	}
+
+	aiLeftOut.Init();
+	cLines.Init();
+	CVariableTypes::FindLeftOut(pcIndex, &cLines, &aiMembers, &aiLeftOut);
+	for (i = 0; i < aiMembers.NumElements(); i++)
+	{
+		if (aiLeftOut.GetValue(i) == 0)
+		{
+			AddFinding(pcAnalysis, pcIndex->GetSymbol((size)aiMembers.GetValue(i)), aiUses.GetValue(i));
+		}
+	}
+	cLines.Kill();
+	aiLeftOut.Kill();
+	aiUses.Kill();
+	aiMembers.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CUnusedPrivateMember::AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcSymbol, int iUses)
+{
+	CCPPIndex*			pcIndex;
+	SCPPIndexLocation*	psDeclaration;
+	const char*			szFileName;
+	bool				bFunction;
+	CChars				szMessage;
+
+	pcIndex = pcAnalysis->GetIndex();
+	bFunction = IsCPPFunctionKind(pcSymbol->meKind);
+	IsPrivate(pcSymbol, &psDeclaration);
+	szFileName = pcIndex->GetFileName(psDeclaration->uiFile);
+	szMessage.Init(pcSymbol->mszKey);
+	if (bFunction)
+	{
+		szMessage.Append(" is private and nothing calls it.  Delete it (Safe Delete).");
+	}
+	else if (iUses & ANALYSIS_USE_WRITE)
+	{
+		szMessage.Append(" is private and written but never read.  Remove it and its writes (Remove field), keeping any calls in them.");
+	}
+	else
+	{
+		szMessage.Append(" is private and never used.  Delete it (Safe Delete).");
+	}
+	CAnalysis::AppendPages(pcIndex, pcSymbol, "It", &szMessage);
+	pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), (bFunction || !(iUses & ANALYSIS_USE_WRITE)) ? IF_SafeDelete : IF_RemoveVariable, pcSymbol->mszKey.Text());
+	szMessage.Kill();
 }
 
 

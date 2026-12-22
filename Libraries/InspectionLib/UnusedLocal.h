@@ -21,13 +21,13 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __UNUSED_LOCAL_H__
 #define __UNUSED_LOCAL_H__
 #include "CppCompilerLib/CPPIndex.h"
-#include "BaseLib/ArrayInt.h"
 #include "Inspection.h"
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A local variable nothing reads: never named again, or only assigned.  What its initialiser or assignments call
-//still runs, so the fix keeps their calls.  Not one of a class with a destructor (a guard or a holder).
+//still runs, so the fix keeps their calls.  Not one of a class with a destructor (a guard or a holder), a reference
+//or a volatile one (CVariableTypes).
 class CUnusedLocal : public CInspection
 {
 public:
@@ -37,9 +37,6 @@ public:
 
 protected:
 	void			AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcLocal, int iUses);
-	void			FindTypes(CCPPIndex* pcIndex, CArrayInt* paiLocals, CArrayInt* paiDest);
-	void			AppendLine(SCPPIndexLocation* psLocation, CChars* pszDest);
-	bool			HasDestructor(CCPPIndexSymbol* pcClass);
 };
 
 

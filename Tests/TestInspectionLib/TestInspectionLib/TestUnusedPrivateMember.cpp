@@ -71,6 +71,47 @@ Analysed 1 files: 6 warnings, 0 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A private field of a class with a destructor, a reference and a volatile
+// one aren't found; a pointer to such a class is, and so is a function
+// returning a reference.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUnusedPrivateMemberWritesElsewhere(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "UnusedPrivateMember");
+	cText.AddWritten("Output/UnusedPrivateMember/A.cpp", "\
+class CGuard { public: CGuard(void); ~CGuard(void); };\n\
+CGuard::CGuard(void) {}\n\
+CGuard::~CGuard(void) {}\n\
+template<class T> class CKeeper { public: T* mpcT; ~CKeeper() { mpcT = 0; } T* Get(void) { return mpcT; } };\n\
+template<class T> class CPlain { public: T* mpcT; T* Get(void) { return mpcT; } };\n\
+class CPort\n\
+{\n\
+	volatile int	miControl;\n\
+	int&	miAlias;\n\
+	CGuard	mcGuard;\n\
+	CGuard*	mpcGuard;\n\
+	CKeeper<CPort>	mcKeeper;\n\
+	int&	Alias(void) { return miAlias; }\n\
+public:\n\
+	CPort(int& i) : miAlias(i) { miControl = 1; miAlias = 2; mpcGuard = 0; }\n\
+};\n");
+
+	AssertString("\
+Output/UnusedPrivateMember/A.cpp:11:10: warning: [UnusedPrivateMember] CPort::mpcGuard is private and written but never read.  Remove it and its writes (Remove field), keeping any calls in them.\n\
+Output/UnusedPrivateMember/A.cpp:13:7: warning: [UnusedPrivateMember] CPort::Alias() is private and nothing calls it.  Delete it (Safe Delete).\n\
+Analysed 1 files: 2 warnings, 0 for review, 0 suppressed.\n\
+  UnusedPrivateMember (warning): 2\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUnusedPrivateMember(void)
@@ -78,6 +119,7 @@ void TestUnusedPrivateMember(void)
 	BeginTests();
 
 	TestUnusedPrivateMemberClass();
+	TestUnusedPrivateMemberWritesElsewhere();
 
 	TestStatistics();
 }
