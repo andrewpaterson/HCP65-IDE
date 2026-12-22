@@ -1,6 +1,6 @@
 Status: built 2026-12-22 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D1-D4 (B7 proposed no change), and item 13's Remove field and Remove variable (2026-12-22)
 Next: nothing until the user says: every answer of 2026-12-13 is built or looked at, and question 16's follow-on (the index threads keep their memory, 12 threads) is built; owed: the 32 debugger and profiler checks run in main with the IDE rebuilt there (the private copy has no card images of its own)
-Waiting on the user: questions 17-22 (Remove field and Remove variable, item 13)
+Waiting on the user: whether to build the answers to questions 20-22 (Remove field and Remove variable, item 13)
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
 ===================================================================================
@@ -442,20 +442,26 @@ Questions kept while building (for the user, when the work is done)
 17. Item 13: UnusedLocal's finding for a local that is never used has Remove variable for its fix, not Safe Delete
    as planned: Safe Delete would take out a call in its initialiser, which the message says is kept, and IntelliJ's
    fix for an unused local is Remove variable too.  Keep it so?  Recommended: yes.
+   Answered 2026-12-22: "Keep Remove variable".  As built.
 18. Item 13: a value that does something where a field is declared ("int miCount = Load();" in its class), or where
    a static one is defined, has nowhere to be kept, so Extract refuses the field (Delete takes the value with it).
    Should Extract put the call first in each constructor's body instead?  Recommended: no, keep refusing; it is
    rare, and a call moved into every constructor is a change of its own.
+   Answered 2026-12-22: "Keep refusing".  As built.
 19. Item 13: the layout check reads each sizeof's operand as text against the index: the class named, or a variable
    whose declaration's line names the class.  It misses a class held as a field of another whose size is taken, a
    typedef, a macro's body, and a variable declared on another line than its type.  Should it parse the files with
    a sizeof to follow them?  It costs a check of each such file.  Recommended: no, until a miss is met.
+   Answered 2026-12-22: "Leave it until a miss".  As built.
 20. Item 13: Safe Delete has no layout check, so Fix All of UnusedField deletes a field that is never used from a
    struct whose size is taken (remove-variable-finding: SRecord::miKind), where Remove field would stop.  Should
    Safe Delete of a field show the same Problems Detected, and Fix All leave it?  Recommended: yes.
+   Answered 2026-12-22: "Same check in Safe Delete".  Not built yet.
 21. Item 13: a field or local of a class with a destructor is refused, as UnusedLocal leaves such locals out; but
    UnusedField and UnusedPrivateMember report such fields, so their fix refuses.  Should those checks leave such
    fields out too?  Recommended: yes, as UnusedLocal does.
+   Answered 2026-12-22: "Leave them out".  Not built yet.
 22. Item 13: Apply Fix from a finding, where the writes do something besides, shows the chooser; the finding keeps
    its fix even after the choice has removed the variable (applied again, the status line says it is gone).  Should
    the fix be forgotten once the choice is made?  Recommended: yes.
+   Answered 2026-12-22: "Drop it after the choice" (Escape keeps it).  Not built yet.
