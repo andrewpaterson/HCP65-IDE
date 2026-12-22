@@ -144,60 +144,57 @@ void CIDETextEdits::Insert(size uiAt, const char* szText)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// The edits made in pEditor as one: the text from the first's start to
-// the last's end is replaced by what it is with them all made.  False if
-// there are none or the editor wouldn't take it.
-//
-//////////////////////////////////////////////////////////////////////////
 bool CIDETextEdits::HasOverlap(void) const { return mbOverlap; }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The edits made as one edit of the editor.  False if there were none, or
-// some overlapped (Replace): then nothing is changed.
+// The edits made as one edit of the editor, which one undo takes back, each
+// in its own place: what is kept by its line between them (a bookmark, a
+// breakpoint, a usage, a finding) moves with its text, where one
+// replacement of all of it would have put it at its end.  False if there
+// were none, or some overlapped (Replace): then nothing is changed.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDETextEdits::Apply(Ptr<CTextArea> pEditor)
 {
-	CChars			szNew;
-	STextRange		sRange;
-	SIDETextEdit*	psEdit;
-	const char*		szText;
-	size			uiAt;
-	size			i;
-	bool			bResult;
+	CArrayTextRange		asRanges;
+	CArrayChars			aszTexts;
+	SIDETextEdit*		psEdit;
+	STextRange*			psRange;
+	size				i;
+	bool				bResult;
 
 	if ((masEdits.NumElements() == 0) || mbOverlap)
 	{
 		return false;
 	}
-	szText = pEditor->GetText();
-	sRange.uiStart = masEdits.Get(0)->uiStart;
-	sRange.uiEnd = sRange.uiStart;
-	szNew.Init();
-	uiAt = sRange.uiStart;
+	asRanges.Init();
+	aszTexts.Init();
 	for (i = 0; i < masEdits.NumElements(); i++)
 	{
 		psEdit = masEdits.Get(i);
-		if (psEdit->uiStart > uiAt)
+		psRange = asRanges.SafeGet(asRanges.NumElements() - 1);
+		if (psRange && (psEdit->uiStart < psRange->uiEnd))
 		{
-			szNew.AppendSubString(szText, uiAt, psEdit->uiStart);
+			//A deletion that grew over this one (Replace).
+			aszTexts.Get(aszTexts.NumElements() - 1)->Append(psEdit->szText);
+			if (psEdit->uiEnd > psRange->uiEnd)
+			{
+				psRange->uiEnd = psEdit->uiEnd;
+			}
 		}
-		szNew.Append(psEdit->szText);
-		if (psEdit->uiEnd > uiAt)
+		else
 		{
-			uiAt = psEdit->uiEnd;
-		}
-		if (uiAt > sRange.uiEnd)
-		{
-			sRange.uiEnd = uiAt;
+			psRange = asRanges.Add();
+			psRange->uiStart = psEdit->uiStart;
+			psRange->uiEnd = psEdit->uiEnd;
+			aszTexts.Add(psEdit->szText.Text());
 		}
 	}
-	bResult = pEditor->ReplaceRanges(&sRange, 1, szNew.Text());
-	szNew.Kill();
+	bResult = pEditor->ReplaceRanges(asRanges.GetData(), asRanges.NumElements(), &aszTexts);
+	aszTexts.Kill();
+	asRanges.Kill();
 	return bResult;
 }
 

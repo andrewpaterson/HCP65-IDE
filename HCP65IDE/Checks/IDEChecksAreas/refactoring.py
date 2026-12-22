@@ -535,6 +535,13 @@ CHECKS = [
 		 r'^11\|\tint\t\t\t\tMix\(int iBlue, int iR2, int iGreen\);$', r'^19\|int CBrush::Mix\(int iBlue, int iR2, int iGreen\)$', r'^23\|\tiTotal = iR2 \+ iGreen \* 2;$',
 		 r'^24\|\treturn iTotal \+ iBlue \+ iR2;$', r'^16\|\tiMixed = cBrush\.Mix\(3, 1, Next\(\)\);$'],
 		[r'^Conflict', r'not changed']),
+	('change-signature-bookmark', dict(MakeChangeSignatureCopy(), **{
+		#What is kept by its line between two of a refactoring's edits of a file stays on its text: a bookmark in Mix's
+		#body, between its signature (19) and its parameters' uses (23, 24).
+		'WAIT_INDEX': '1', 'OPEN': 'Paint.cpp', 'CARET': '21:1',
+		'DEBUG': 'edit:renamesearch:---s,command:Bookmarks.Toggle,placesshown,edit:printbookmarks,edit:open:Paint.h,edit:caret:11:9,edit:changesignature:2;0=iR2;1,placesshown,edit:printbookmarks'}),
+		[r'^Bookmarks: 1$', r'^  Paint\.cpp:21$', r"^Status: Changed CBrush::Mix's signature: ", r'^Bookmarks: 1$', r'^  Paint\.cpp:21$'],
+		[r'not changed']),
 	('change-signature-from-call', dict(MakeChangeSignatureCopy(), **{
 		#From a call of it: the same function, the same change.
 		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '16:19',
