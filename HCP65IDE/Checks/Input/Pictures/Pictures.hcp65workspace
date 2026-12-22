@@ -1,0 +1,4 @@
+<Workspace Configuration="Debug|Win32">
+	<Solution File="Shapes.sln" Startup="true" StartupProject="Namespaces"/>
+	<Solution File="Drawing\Drawing.sln"/>
+</Workspace>
