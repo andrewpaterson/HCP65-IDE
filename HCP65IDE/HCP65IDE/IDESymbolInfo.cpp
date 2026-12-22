@@ -1036,7 +1036,7 @@ void AppendIDEDeclaredType(SIDESymbolInfo* psInfo, CChars* pszDest)
 	bool				bFound;
 	bool				bValue;
 
-	bValue = (psInfo->uiKind == CPPSK_Variable) || (psInfo->uiKind == CPPSK_Field) || (psInfo->uiKind == CPPSK_Parameter) || (psInfo->uiKind == CPPSK_ValueParameter);
+	bValue = IsCPPVariableKind(psInfo->uiKind) || (psInfo->uiKind == CPPSK_ValueParameter);
 	if ((!bValue && !psInfo->bFunction) || (psInfo->uiNameLength == 0))
 	{
 		pszDest->Append(psInfo->szDeclaration);

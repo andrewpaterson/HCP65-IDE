@@ -890,8 +890,7 @@ bool CIDEConvertPointer::Convert(bool bToReference, CChars* pszStatus)
 	cFiles.Init(mpcContent);
 
 	//Where it is declared: its parameter, or its declarator with its value.
-	bResult = FindCaretSymbol(&szKey, &uiKind) &&
-			  ((uiKind == CPPSK_Parameter) || (uiKind == CPPSK_Variable) || (uiKind == CPPSK_Field));
+	bResult = FindCaretSymbol(&szKey, &uiKind) && IsCPPVariableKind(uiKind);
 	bField = bResult && (uiKind == CPPSK_Field);
 	if (bResult)
 	{

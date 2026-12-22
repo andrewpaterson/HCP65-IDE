@@ -109,7 +109,7 @@ static bool IsLayoutOperand(CIDEContent* pcContent, const char* szText, size uiS
 	iColumn = (int32)(uiName - psLines->uiLineStart);
 	szKey.Init();
 	bResult = false;
-	if (pcContent->GetCodeModel()->GetSymbolAt(szFileName, iLine, iColumn, &szKey, &uiKind) && ((uiKind == CPPSK_Variable) || (uiKind == CPPSK_Field) || (uiKind == CPPSK_Parameter)))
+	if (pcContent->GetCodeModel()->GetSymbolAt(szFileName, iLine, iColumn, &szKey, &uiKind) && IsCPPVariableKind(uiKind))
 	{
 		asVariable.Init();
 		pcContent->GetCodeModel()->GetSymbolLocations(szKey.Text(), &asVariable, &uiKind);

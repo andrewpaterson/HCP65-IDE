@@ -615,7 +615,7 @@ size CIDECompletion::AddSymbols(CArrayIDEScopeSymbols* pasSymbols, bool bMembers
 		szDetail.Init();
 		sInfo.Init();
 		bRead = (masEntries.NumElements() < IDE_COMPLETION_TYPED) && ReadIDESymbolInfo(mpcContent, psSymbol->szKey.Text(), &sInfo);
-		if (bRead && ((psSymbol->uiKind == CPPSK_Variable) || (psSymbol->uiKind == CPPSK_Field) || (psSymbol->uiKind == CPPSK_Parameter) || bFunction))
+		if (bRead && (IsCPPVariableKind(psSymbol->uiKind) || bFunction))
 		{
 			AppendIDEDeclaredType(&sInfo, &szDetail);
 		}

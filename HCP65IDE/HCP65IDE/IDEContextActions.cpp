@@ -362,7 +362,7 @@ void CIDEContextActions::FindSymbol(SIDECaretContext* psDest)
 	}
 	psDest->bSymbol = true;
 	psDest->bFunction = IsCPPFunctionKind(psDest->uiKind);
-	bVariable = (psDest->uiKind == CPPSK_Variable) || (psDest->uiKind == CPPSK_Parameter) || (psDest->uiKind == CPPSK_Field);
+	bVariable = IsCPPVariableKind(psDest->uiKind);
 
 	szScope.Init();
 	GetIDESymbolScope(psDest->szKey.Text(), &szScope);

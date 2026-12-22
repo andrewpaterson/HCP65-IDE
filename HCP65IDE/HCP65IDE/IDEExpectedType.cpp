@@ -433,8 +433,7 @@ EIDETypeFit CIDEExpectedTypes::GetFit(SIDEScopeSymbol* psSymbol)
 	size				i;
 	bool				bTyped;
 
-	if ((psSymbol->uiKind != CPPSK_Variable) && (psSymbol->uiKind != CPPSK_Field) && (psSymbol->uiKind != CPPSK_Parameter) && (psSymbol->uiKind != CPPSK_Enumerator) &&
-		!IsCPPFunctionKind(psSymbol->uiKind))
+	if (!IsCPPVariableKind(psSymbol->uiKind) && (psSymbol->uiKind != CPPSK_Enumerator) && !IsCPPFunctionKind(psSymbol->uiKind))
 	{
 		return ITF_None;
 	}

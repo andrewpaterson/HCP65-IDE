@@ -328,7 +328,7 @@ void CIDEInlineVariable::FindValueConflicts(CIDERefactorUnit* pcUnit, SCPPSyntax
 	for (i = 0; i < aszKeys.NumElements(); i++)
 	{
 		asLocations.Init();
-		if (pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind) && ((uiKind == CPPSK_Variable) || (uiKind == CPPSK_Parameter) || (uiKind == CPPSK_Field)))
+		if (pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind) && IsCPPVariableKind(uiKind))
 		{
 			for (j = 0; j < asLocations.NumElements(); j++)
 			{
@@ -913,7 +913,7 @@ bool CIDEInlineVariable::FindConstantInlining(SIDEConstantInlining* psDest)
 							szNamed.Init();
 							if (pcUnit->GetTokeniser()->Get((size)iToken)->IsIdentifier() && pcUnit->GetTokensRange(iToken, iToken, &sRange) &&
 								pcModel->GetSymbolAt(psLocation->szFileName.Text(), sRange.iLine, sRange.iColumn, &szNamed, &uiKind) &&
-								((uiKind == CPPSK_Variable) || (uiKind == CPPSK_Field) || (uiKind == CPPSK_Parameter)) && !mpcContent->GetMemberQualifier()->IsDeclaredWith(szNamed.Text(), "const"))
+								IsCPPVariableKind(uiKind) && !mpcContent->GetMemberQualifier()->IsDeclaredWith(szNamed.Text(), "const"))
 							{
 								szWhy.Set("its value names ");
 								szWhy.Append(psSource->szText, psSource->uiLength);

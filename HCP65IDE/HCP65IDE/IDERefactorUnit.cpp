@@ -1865,7 +1865,7 @@ bool CIDERefactorUnit::AppendDeclaredType(CCPPSyntax* pcExpression, CChars* pszD
 		return false;
 	}
 
-	if (!pcSymbol || ((pcSymbol->meKind != CPPSK_Variable) && (pcSymbol->meKind != CPPSK_Field) && (pcSymbol->meKind != CPPSK_Parameter)))
+	if (!pcSymbol || !IsCPPVariableKind(pcSymbol->meKind))
 	{
 		return false;
 	}
