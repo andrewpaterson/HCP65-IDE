@@ -93,3 +93,40 @@ It can't be deleted, and the status line says why, when a declaration of it is m
 by the configuration, is in a file that isn't one of the solutions', or when it is a parameter: a
 parameter is removed with [Change Signature](change-signature.md), which changes the calls too.  A macro
 the project's configuration or the compiler defines can't be deleted: it has no `#define`.
+
+## Remove field and Remove variable
+
+A field or a function's own variable that is written but never read has a quick fix in Show Context Actions
+(**Alt+Enter**), as IntelliJ has: **Remove field 'miLevel'**, or **Remove variable 'iCount'**.  It is offered on
+its declaration or anywhere it is named, and on a local that is never used at all.  It has no key and isn't in the
+Refactor menu.  Safe Delete would refuse such a variable, since its writes are uses of it.
+
+Its declarations go, as Safe Delete takes a declaration out, and so does every place it is written:
+
+- a statement that is the write alone (`miLevel = 3;`, `++miLevel;`, `miLevel += 2;`) is deleted;
+- where that statement is an `if`'s or a loop's whole body it is left an empty statement (`if (bFull) ;`);
+- a write in a `for` statement's increment, or a side of a comma (`i++, miTicks++`), is taken out of it;
+- an entry of a constructor's initialiser list goes with its comma, or with the colon if it was the only one.
+
+A local's value where it is declared is one of its writes.
+
+**Side effects.**  A write may do something besides: `miLevel = Measure() * 2;` calls `Measure`.  When one does,
+the **Remove Unused Variable** popup asks what to do with it:
+
+- **Extract possible side effects** keeps each call (or `new`, `++`, assignment) as a statement of its own where
+  the write was, so `miLevel = Measure() * 2;` becomes `Measure();`.  An initialiser list's entry's call goes first
+  in the constructor's body.
+- **Delete possible side effects** takes them out with the writes.
+
+Escape changes nothing.  Where nothing besides is done, it is removed without asking.
+
+**A layout.**  If the field's class has its size taken anywhere (`sizeof(SHeader)`, or `sizeof(*psHeader)`), it may
+be a file's or a device's layout, which losing the field changes.  **Problems Detected** names each place first:
+Continue removes it, Cancel changes nothing.  A pointer's size (`sizeof(psHeader)`) doesn't count.
+
+It is refused, with why, for a variable something reads; one written where its value is used too
+(`if ((miLast = Next()) != 0)`); one a macro names; one declared in a `for` statement; and one of a class that
+has a destructor, which does its work as it is made and destroyed.  A value that does something where a field is
+declared, or where a static one is defined, has nowhere to be kept, so Extract refuses it.
+
+It is also the fix of the [Analyse](../analysis.md#applying-a-findings-fix) findings for such fields and locals.

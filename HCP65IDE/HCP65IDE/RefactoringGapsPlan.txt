@@ -1,6 +1,6 @@
-Status: built 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D1-D4 (B7 proposed no change)
-Next: nothing until the user says: every answer of 2026-12-13 is built or looked at, and question 16's follow-on (the index threads keep their memory, 12 threads) is built; owed: the 32 debugger and profiler checks run in main with the IDE rebuilt there (the private copy has no card images of its own), and item 13 (a later item of its own)
-Waiting on the user: nothing
+Status: built 2026-12-22 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D1-D4 (B7 proposed no change), and item 13's Remove field and Remove variable (2026-12-22)
+Next: nothing until the user says: every answer of 2026-12-13 is built or looked at, and question 16's follow-on (the index threads keep their memory, 12 threads) is built; owed: the 32 debugger and profiler checks run in main with the IDE rebuilt there (the private copy has no card images of its own)
+Waiting on the user: questions 17-22 (Remove field and Remove variable, item 13)
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
 ===================================================================================
@@ -373,6 +373,13 @@ Questions kept while building (for the user, when the work is done)
    assignments are there.  Should a fix delete the assignments too (keeping any calls in them, as the message
    says)?  That is a new refactoring.  Recommended: yes, later, as its own item.
    Answered 2026-12-13: "Built later, as its own plan item".  Not built in this round; kept as a later item.
+   Planned 2026-12-22: IntelliJ's Remove Unused Variable quick fix, for fields and locals; side effects as IntelliJ
+   asks (Extract or Delete); offered in Show Context Actions too; an initialiser list's side effect first in the
+   constructor's body; Problems Detected where the field's class's size is taken.
+   Built 2026-12-22: CIDERemoveVariable (c84821df), the findings' fix IF_RemoveVariable (4d80377b), and the pages
+   (refactoring/safe-delete.md, analysis.md, design/refactoring.md).  Checks remove-field, remove-field-extract,
+   remove-field-delete, remove-variable-local, remove-variable-context, remove-field-layout and
+   remove-variable-finding; TestInspectionLib 1017 passed.  Questions 17-22 came of it.
 14. D1: the reference IDE ends with an access violation when it exits under VTune after the nine-solution load,
    and not without VTune.  Should I find out whether it is the IDE's (a fault at exit that only shows with the
    profiler's timing) or the profiler's?  Recommended: yes, a short look with cdb.
@@ -432,3 +439,23 @@ Questions kept while building (for the user, when the work is done)
    profile-coprocessor, analyse-edit-waits, the last at 12 threads; it passed three times of three alone).
    Left: the waits in the semantic pass's teardown (CCPPUnit::Kill and its parts, about an eighth of the waits at
    16 threads) are the compiler's own small frees and weren't touched.
+17. Item 13: UnusedLocal's finding for a local that is never used has Remove variable for its fix, not Safe Delete
+   as planned: Safe Delete would take out a call in its initialiser, which the message says is kept, and IntelliJ's
+   fix for an unused local is Remove variable too.  Keep it so?  Recommended: yes.
+18. Item 13: a value that does something where a field is declared ("int miCount = Load();" in its class), or where
+   a static one is defined, has nowhere to be kept, so Extract refuses the field (Delete takes the value with it).
+   Should Extract put the call first in each constructor's body instead?  Recommended: no, keep refusing; it is
+   rare, and a call moved into every constructor is a change of its own.
+19. Item 13: the layout check reads each sizeof's operand as text against the index: the class named, or a variable
+   whose declaration's line names the class.  It misses a class held as a field of another whose size is taken, a
+   typedef, a macro's body, and a variable declared on another line than its type.  Should it parse the files with
+   a sizeof to follow them?  It costs a check of each such file.  Recommended: no, until a miss is met.
+20. Item 13: Safe Delete has no layout check, so Fix All of UnusedField deletes a field that is never used from a
+   struct whose size is taken (remove-variable-finding: SRecord::miKind), where Remove field would stop.  Should
+   Safe Delete of a field show the same Problems Detected, and Fix All leave it?  Recommended: yes.
+21. Item 13: a field or local of a class with a destructor is refused, as UnusedLocal leaves such locals out; but
+   UnusedField and UnusedPrivateMember report such fields, so their fix refuses.  Should those checks leave such
+   fields out too?  Recommended: yes, as UnusedLocal does.
+22. Item 13: Apply Fix from a finding, where the writes do something besides, shows the chooser; the finding keeps
+   its fix even after the choice has removed the variable (applied again, the status line says it is gone).  Should
+   the fix be forgotten once the choice is made?  Recommended: yes.

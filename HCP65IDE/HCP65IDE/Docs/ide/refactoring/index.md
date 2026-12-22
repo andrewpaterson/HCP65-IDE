@@ -65,6 +65,9 @@ Each works on the symbol at the caret (the name the caret is in), or on what is 
 
 An item is greyed out where it can't be used (Extract Method with nothing selected).
 
+Remove field and Remove variable, for a field or local nothing reads, are in Show Context Actions only, as IntelliJ
+has them: see [Safe Delete](safe-delete.md#remove-field-and-remove-variable).
+
 ![The editor's right-click menu on CPoint::Sum with its Refactor menu open beside it, from Rename File... to Remove Template Parameter; Introduce Typedef... and Extract Method... greyed](../images/refactor-menu.png)
 
 ## How they all behave

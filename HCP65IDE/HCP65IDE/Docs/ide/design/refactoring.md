@@ -193,6 +193,32 @@ disk, out of the projects, unstaged) and redo makes it again with its text.  A f
 round ([`CUndoLog::Deleted`]).  Safe Delete deletes a class's emptied files outright, not to a recycle bin.  New files
 are written from the [file templates](../templates.md), so they come out as the New commands make them.
 
+## Remove field and Remove variable
+
+[`CIDERemoveVariable`] is IntelliJ's Remove Unused Variable quick fix.  It is a quick fix and not a menu item, as in
+IntelliJ: Show Context Actions offers it under a caption naming what it removes ([`SIDECaretContext::OfferAs`]),
+and the Analyse findings' fix ([`IF_RemoveVariable`]) runs it.
+
+What counts as written but never read is the unused checks' test ([`CIDERemoveVariable::IsWrittenOnly`], as
+[`CAnalysis::GetUses`]).  The index marks an assignment, a `++` or `--`, and an initialiser list's entry as writes,
+and a write whose value is used as a read too ([`CPPIF_WRITE_READ`]).  So every write of such a variable is a
+statement of its own, a `for` statement's increment, a comma's side or an initialiser list's entry.  The refactor
+unit's syntax tree says which; anything else is refused.
+
+What a write does besides writing is found by [`FindIDEEffects`], on [`CIDEEffectFinder`]'s rules: a call, `new`,
+`delete`, `throw`, `++`, `--` or assignment is taken whole, and so is a `?:`, `&&` or `||` that holds one, since its
+parts run only as its condition says.  Extract writes each as a statement where the write was
+([`JoinIDEStatements`]), or first in a constructor's body for an initialiser list's entry.  A declaration goes as Safe
+Delete takes one out ([`FindIDEDeclarationRange`], shared with it).
+
+A field whose class has its size taken may be a layout ([`CIDERemoveVariable::FindLayoutConflicts`]).  Each
+`sizeof` in the solution's files is read as text and its operand matched against the index: the class named in it,
+or a variable whose declaration's line names the class before it, a pointer counting only dereferenced.  The units
+aren't parsed for it, so it is a net: it finds the common cases cheaply, and a miss is listed in Not done.
+
+Fix All asks nothing ([`CIDERemoveVariable::Remove`] with `bAsk` false): it keeps the side effects, and what would
+be shown in Problems Detected is a reason not to remove the field, which keeps its fix.
+
 ## Templates
 
 Templates are a large part of this code, and a name in a template's body is one of three kinds: one that doesn't
@@ -379,3 +405,11 @@ Most of what each refactoring writes is on its own page.  These parts are not:
   that needed it have been right since, and overload resolution is the compiler's riskiest code.
 - **Rename**: no preview of the non-code places it finds, and files outside the workspace's projects (plans, notes)
   aren't searched.
+- **Remove field and Remove variable**:
+    - A write whose value is used is a read to the index, so it is refused.  IntelliJ replaces such a write with its
+      right side (`if ((miLast = Next()) != 0)` would become `if (Next() != 0)`).
+    - The layout check misses a class's size taken through a class that holds it as a field, through a typedef, in
+      a macro's body, or of a variable declared on another line than its type.
+    - Applied from a finding with its chooser shown, the finding keeps its fix even after the chooser's choice has
+      removed the variable: the status line says it is gone if it is applied again.
+    - Safe Delete, which Fix All uses for a field never used, has no layout check.
