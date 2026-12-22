@@ -1,6 +1,4 @@
-Status: in progress 2026-12-09 — parts A-G built 2026-12-08; H2-H6, H8 and H9 built (H1 dropped); H7's run paused at the user's word after 27 of 175 files
-Next: H7: optimise the rest of files.txt, then build, syntax and mingw of src, code and test
-Waiting on the user: Q8 (the other refactorings to compared errors), Q9 (H3's second half), Q10 (H5's second half); H7 resumes at the user's word
+Status: finished 2026-12-09 — every step built or ruled out (H1 dropped, question 9 a limit on the design page); H7's run finished and H10 merged its files (CommonLibraries 0329ff71b, HCP65 dd6447c, HCP65-IDE 5c2eceb, LogiCim 36bec8d, HCP65-Sculpt 985a5eb); kept as the record the code cites
 
 Optimise #includes put right (plan, 2026-12-08)
 ===============================================
