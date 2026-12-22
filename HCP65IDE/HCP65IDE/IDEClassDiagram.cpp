@@ -590,6 +590,37 @@ bool CIDEClassDiagram::Forward(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The popup shows eSide of the class it shows, the selected class kept
+// selected if that side has it too; later centres are on that side.  The
+// centres it has shown are kept.  False if it already shows that side,
+// or the class has no diagram of it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEClassDiagram::ShowSide(EClassRingSide eSide)
+{
+	CChars			szSelected;
+	EClassRingSide	eBefore;
+	bool			bResult;
+
+	if (mpPopup.IsNull() || (meSide == eSide))
+	{
+		return false;
+	}
+	szSelected.Init((GetSelectedKey() != NULL) ? GetSelectedKey() : "");
+	eBefore = meSide;
+	meSide = eSide;
+	bResult = ShowCentre(szSelected.Empty() ? NULL : szSelected.Text());
+	if (!bResult)
+	{
+		meSide = eBefore;
+	}
+	szSelected.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A press selects the box under it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -656,7 +687,8 @@ void CIDEClassDiagram::EnterAction(SComponentInputEvent* psEvent) { MakeCentre()
 //
 // The keys of Go to Source, Back and Forward, whatever the keymap binds
 // them to, are the popup's while it has the focus: they jump to the
-// selected class's source and step through its centres.  Any other
+// selected class's source and step through its centres.  The two diagram
+// commands' keys switch to their side of the class shown.  Any other
 // command's keys go on to run it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -678,6 +710,14 @@ void CIDEClassDiagram::CommandAction(SComponentInputEvent* psEvent)
 	else if (StringCompare(szName, "Navigate.Forward") == 0)
 	{
 		Forward();
+	}
+	else if (StringCompare(szName, "Navigate.ClassUsesDiagram") == 0)
+	{
+		ShowSide(CRS_Out);
+	}
+	else if (StringCompare(szName, "Navigate.ClassUsersDiagram") == 0)
+	{
+		ShowSide(CRS_In);
 	}
 	else
 	{

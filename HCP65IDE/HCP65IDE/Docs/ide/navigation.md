@@ -238,6 +238,7 @@ commands are in the Navigate menu and the editor's context menu.
 - A double click, or Enter, puts the selected class in the middle, on the same side.
 - Back and Forward (Ctrl+Alt+Left and Right) step through the classes the popup has had in the middle.
   The editor's own Back and Forward are left alone.
+- Ctrl+Alt+Shift+U and Ctrl+Alt+Shift+I switch to that side of the class in the middle.
 - F4, Go to Source (Ctrl+B) or Jump to Source in the context menu opens the selected class's
   declaration and closes the popup.
 - Escape, or a click outside the popup, closes it.

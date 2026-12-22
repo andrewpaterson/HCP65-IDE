@@ -274,8 +274,10 @@ press would close the popup as a press outside it.
 - A double click ([`SDoubleClick`]) or Enter makes the selected class the centre.
 - The popup keeps the centres it has shown, so Back and Forward step through them.  Making a class the centre after
   Back forgets the centres after the one shown, as a browser does.
-- The keys of Go to Source, Back and Forward reach the popup first, as [`CIC_Command`]: it looks up which command
-  they are bound to ([`CCommandSet::FindKeys`]) and acts on those three.  So they are whatever the keymap binds.
+- The keys of Go to Source, Back, Forward and the two diagram commands reach the popup first, as [`CIC_Command`]: it
+  looks up which command they are bound to ([`CCommandSet::FindKeys`]) and acts on those.  So they are whatever the
+  keymap binds.  The diagram commands' keys switch to their side of the class shown ([`CIDEClassDiagram::ShowSide`]),
+  keeping the centres it has shown, rather than open the caret's class again.
 
 The class links ([`CClassRelations`]) are made when the popup first asks, under the index's lock, and made again once
 the index has changed ([`CWorkspaceIndex::GetIndexChanges`]).
@@ -472,8 +474,7 @@ From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
   only the usages popup's callers use the shared pieces; each of the rest moves when it is next changed.
 - The class diagram popup is the class explorer's first step.  It has no keys to move between boxes, no levels
   of detail and no zoom.  The class links are made again whole after any change to the index; how long that takes
-  on a large solution isn't measured.  While the popup is open, the two diagram commands' keys open the caret's
-  class's diagram again, not the other side of the class shown: which is wanted is unsettled.
+  on a large solution isn't measured.
 - F4 typed through the checks' script keyboard doesn't reach the class diagram popup, nor the Hierarchy tree; the
   checks give Jump to Source as its command instead.  Whether a real F4 reaches them isn't checked.
 - Not run: the IDE on Windows, and a real pointer beyond the checks' script.  The MSVC build of the navigation work

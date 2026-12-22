@@ -46,8 +46,9 @@ class CIDEContent;
 //In it, as in IntelliJ's diagrams, a press selects a box, and F4, Go to Source's keys (Control+B) and its context
 //menu's Jump to Source open the selected class's declaration, closing the popup.  A double-click or Enter makes the
 //selected class the centre, on the same side.  Back and Forward's keys (Control+Alt+Left and Right) step through
-//the centres it has shown since it opened; the editor's navigation history is left alone.  The keys are whatever
-//the keymap binds those commands to: the popup takes them before the commands run.
+//the centres it has shown since it opened; the editor's navigation history is left alone.  The two diagram commands'
+//keys switch to that side of the class shown.  The keys are whatever the keymap binds those commands to: the popup
+//takes them before the commands run.
 //
 //The diagram is built from the code model's class links (CIDECodeModel::BuildClassDiagram), made again once the
 //index has changed.
@@ -88,6 +89,7 @@ public:
 	bool	MakeCentre(void);
 	bool	Back(void);
 	bool	Forward(void);
+	bool	ShowSide(EClassRingSide eSide);
 	bool	HasSelectedClass(void);
 	bool	FindBoxPoint(const char* szKey, int32* px, int32* py);
 	void	Print(CChars* pszDest);

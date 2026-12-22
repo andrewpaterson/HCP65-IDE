@@ -142,8 +142,8 @@ Rulings (the user, 2026-12-18)
   CDiagramRingLayout and drawn by CRichDiagram (Placed, HitTest, SetSelected new).  The keys of Go to Source, Back
   and Forward reach the popup as CIC_Command and are taken by the command they are bound to, so they follow the
   keymap.  The class-diagram check (IDEChecksAreas/navigation.py) walks it on the Navigation solution.  Open:
-    a. What the two diagram commands' keys do while the popup is open: they open the caret's class's diagram again
-       (the popup passes them on), where switching the side of the class shown might be wanted.
+    a. Settled 2026-12-22: the two diagram commands' keys, while the popup is open, switch to their side of the
+       class shown (CIDEClassDiagram::ShowSide), keeping its centres.  Built the same day.
     b. F4 typed through the script keyboard reaches neither the popup nor the Hierarchy tree (the check gives it as
        Jump to Source's command, key:f4); a real F4 isn't checked.
     c. Making the links again after every index change isn't measured on a large solution.
