@@ -107,6 +107,10 @@ public:
 	virtual bool	RemovesResults(void);
 	virtual void	ExcludedResultsChanged(CIDEResultsPane* pcPane);
 
+	//The selected result has changed, or the right side is shown again: for a source that shows more of it there than its
+	//code (CIDEResultsPane::SetPreviewHolder).
+	virtual void	ShowResultDetail(CIDEResultsPane* pcPane);
+
 	//Whether a result has been dealt with (an Inspection Results finding whose fix was made): its row is dim, as a group's
 	//with only such rows under it is, and Next and Previous Occurrence pass over it.  False, the default, for none.
 	virtual bool	IsResultResolved(CIDEResultsPane* pcPane, int64 iData);
@@ -303,6 +307,7 @@ public:
 	void				SetNavigateOnSelect(bool bNavigate);
 	bool				IsNavigateOnSelect(void);
 	void				SetPreviewShown(bool bShown);
+	void				SetPreviewHolder(Ptr<CComponent> pHolder);
 	bool				IsPreviewShown(void);
 	const char*			GetShownEmptyText(void);
 	Ptr<CCodePreview>	GetPreview(void) const;

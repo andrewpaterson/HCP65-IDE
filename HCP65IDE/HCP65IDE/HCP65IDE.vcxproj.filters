@@ -450,6 +450,9 @@
     <ClCompile Include="IDEProblems.cpp">
       <Filter>Source\Build</Filter>
     </ClCompile>
+    <ClCompile Include="IDEInspectionDetail.cpp">
+      <Filter>Source\Build</Filter>
+    </ClCompile>
     <ClCompile Include="IDEInspectionResults.cpp">
       <Filter>Source\Build</Filter>
     </ClCompile>
@@ -870,6 +873,9 @@
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="IDEProblems.h">
+      <Filter>Source\Build</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEInspectionDetail.h">
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="IDEInspectionResults.h">

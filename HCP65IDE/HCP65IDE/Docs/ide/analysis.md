@@ -185,9 +185,12 @@ Project.sln in Debug|x64  2 warnings 4 for review
 ```
 
 A finding's icon says which it is: a triangle for a warning, a ring with a question mark for one to review.
-Double-click a finding, or press Enter or F4 on it, to go to its place; Ctrl+Alt+Down and Ctrl+Alt+Up
-[step through them](navigation.md#next-and-previous-occurrence), opening the checks as they come to them.  The selected
-finding's code is shown at the right.  The findings follow your edits: change a file and they stay on the same code.
+Double-click a finding, or press Enter or F4 on it, to go to its place; Ctrl+Alt+Down and Ctrl+Alt+Up [step through
+them](navigation.md#next-and-previous-occurrence), opening the checks as they come to them.  The findings follow your
+edits: change a file and they stay on the same code.
+
+The selected finding is shown at the right: a button for its fix, named for what it does ("Safe Delete Dead()"), its
+whole message, and its code.  The toolbar's **Preview** hides all three.
 
 A finding with a fix can be [fixed from the tab](#applying-a-findings-fix).  It is then **resolved**: it leaves the
 counts, and **Filter Resolved Items** on the toolbar, on to start, takes its row out, with its file's and its check's

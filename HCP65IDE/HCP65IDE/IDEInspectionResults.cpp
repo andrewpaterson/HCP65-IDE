@@ -24,6 +24,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "IDEContent.h"
 #include "IDEInspectionResults.h"
+#include "IDEInspectionDetail.h"
 
 
 #define IDE_INSPECTIONS_REFRESH		500		//Milliseconds edits must stop for before the tab shows where they moved its findings.
@@ -48,8 +49,8 @@ void SIDEInspectionFinding::Init(SInspectionFinding* psFinding, int32 iLastRunCo
 	eTier = psFinding->eTier;
 	szCheck.Init(psFinding->szName);
 	szMessage.Init(psFinding->szMessage);
+	szFix.Init();
 	iLastRun = iLastRunCount;
-	bFix = psFinding->eFix != IF_None;
 	bResolved = false;
 }
 
@@ -60,6 +61,7 @@ void SIDEInspectionFinding::Init(SInspectionFinding* psFinding, int32 iLastRunCo
 //////////////////////////////////////////////////////////////////////////
 void SIDEInspectionFinding::Kill(void)
 {
+	szFix.Kill();
 	szMessage.Kill();
 	szCheck.Kill();
 	szFile.Kill();
@@ -77,6 +79,7 @@ void CIDEInspectionResults::Init(CIDEContent* pcContent)
 	masFindings.Init();
 	mszTitle.Init();
 	mbRun = false;
+	mbCanFix = false;
 	maszKeys.Init();
 	mcOpen.Init();
 	muiShownFixes = 0;
@@ -97,6 +100,8 @@ void CIDEInspectionResults::Class(void)
 {
 	CIDEFeature::Class();
 	M_Pointer(mpPane);
+	M_Pointer(mpDetail);
+	U_Bool(mbCanFix);
 	U_Unknown(CArrayIDEInspectionFindings, masFindings);
 	U_String(mszTitle);
 	U_Bool(mbRun);
@@ -151,6 +156,9 @@ void CIDEInspectionResults::CreatePane(void)
 	pCommand = pCommands->AddPosted("Inspections.ApplyFix", "Apply Fix", "Alt+Enter", mpcContent->GetToolIcon(ITI_ApplyFix), this, &CIDEInspectionResults::ApplyFix);
 	pCommand->SetEnabledCheck(this, &CIDEInspectionResults::CanApplyFix);
 	mpPane->AddToolbarCommand(pCommand, ITI_ApplyFix);
+	OTMallocHeld<CIDEInspectionDetail>(mpDetail, mpcContent, pCommand);
+	mpPane->SetPreviewHolder(mpDetail->GetHolder());
+	mpDetail->AddPreview(mpPane->GetPreview());
 	mpPane->AddMenuCommand(pCommand);
 	pCommand = pCommands->Add("Inspections.FixAll", "Fix All of This Check", "", Ptr<CImageCel>(), this, &CIDEInspectionResults::FixAll);
 	pCommand->SetEnabledCheck(this, &CIDEInspectionResults::CanFixAll);
@@ -216,7 +224,7 @@ void CIDEInspectionResults::Keep(CAnalysis* pcAnalysis, const char* szSolution, 
 	mszTitle.Append(mpcContent->GetBuildConfigurations()->GetConfigurationName());
 	mbRun = true;
 	miMoved = -1;
-	muiShownFixes = mpcContent->GetBuilding()->GetFixes()->NumChanges();
+	FindResolved();
 
 	if (masFindings.NumElements() == 0)
 	{
@@ -314,6 +322,13 @@ int64 CIDEInspectionResults::Poll(int64 iNow)
 		mpPane->RefreshToolbar();
 	}
 	pFixes = mpcContent->GetBuilding()->GetFixes();
+	if (mbCanFix != CanApplyFix())
+	{
+		//Another configuration was chosen, or a run started or ended.
+		mbCanFix = !mbCanFix;
+		mpPane->RefreshToolbar();
+		ShowResultDetail(&mpPane);
+	}
 	if (IsShownNow() || pFixes->IsFixing())
 	{
 		return -1;
@@ -354,11 +369,14 @@ void CIDEInspectionResults::FindResolved(void)
 	for (i = 0; i < pFixes->NumFixes(); i++)
 	{
 		aiFixable.SetValue(pFixes->GetFinding(i), 1);
+		psFinding = masFindings.Get(pFixes->GetFinding(i));
+		psFinding->szFix.Clear();
+		pFixes->AppendFixName(i, &psFinding->szFix);
 	}
 	for (i = 0; i < masFindings.NumElements(); i++)
 	{
 		psFinding = masFindings.Get(i);
-		psFinding->bResolved |= psFinding->bFix && (aiFixable.GetValue(i) == 0);
+		psFinding->bResolved |= !psFinding->szFix.Empty() && (aiFixable.GetValue(i) == 0);
 	}
 	aiFixable.Kill();
 }
@@ -410,6 +428,29 @@ void CIDEInspectionResults::FileRenamed(const char* szFrom, const char* szTo)
 		}
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The selected finding's fix and message, over its code.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::ShowResultDetail(CIDEResultsPane* pcPane)
+{
+	SIDEInspectionFinding*	psFinding;
+
+	mbCanFix = CanApplyFix();
+	psFinding = GetSelectedFinding();
+	if (psFinding)
+	{
+		mpDetail->ShowFinding(psFinding->szFix.Text(), mbCanFix, psFinding->szMessage.Text());
+	}
+	else
+	{
+		mpDetail->Clear();
+	}
+}
+Ptr<CIDEInspectionDetail> CIDEInspectionResults::GetDetail(void) const { return mpDetail; }
 
 
 //////////////////////////////////////////////////////////////////////////

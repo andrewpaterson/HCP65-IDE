@@ -56,6 +56,7 @@ bool CIDEResultsSource::ExcludesResults(void) { return false; }
 void CIDEResultsSource::ShowResultsAgain(CIDEResultsPane* pcPane) {}
 bool CIDEResultsSource::RemovesResults(void) { return true; }
 void CIDEResultsSource::ExcludedResultsChanged(CIDEResultsPane* pcPane) {}
+void CIDEResultsSource::ShowResultDetail(CIDEResultsPane* pcPane) {}
 bool CIDEResultsSource::IsResultResolved(CIDEResultsPane* pcPane, int64 iData) { return false; }
 
 
@@ -1515,6 +1516,7 @@ void CIDEResultsPane::ShowPreview(void)
 	{
 		return;
 	}
+	mpcSource->ShowResultDetail(this);
 	iData = GetResultData(mpTree->GetSelectedNode());
 	if ((iData == 0) || !mpcSource->GetResultLocation(this, iData, &sLocation))
 	{
@@ -1546,6 +1548,18 @@ void CIDEResultsPane::SetPreviewShown(bool bShown)
 		}
 		RefreshToolbar();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pHolder in the preview's place at the right, for a source that shows
+// more there: the preview is then its to add to it (GetPreview).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEResultsPane::SetPreviewHolder(Ptr<CComponent> pHolder)
+{
+	mpSplit->SetComponents(mpScrollPane, pHolder);
 }
 
 

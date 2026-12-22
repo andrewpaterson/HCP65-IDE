@@ -1432,6 +1432,11 @@ script outside worked carets out from line numbers and had to go bottom-up throu
   when they are off ([`CIDEInspectionResults::GetNextLevel`]).  The findings are sorted by the levels there are, and a
   row is made for each run of findings alike down to its level, so one function makes every grouping's tree
   ([`CIDEInspectionResults::AddRows`]).
+- The right side is [`CIDEInspectionDetail`]'s: it takes the pane's own preview into a grid under a strip of buttons and
+  the message ([`CIDEResultsPane::SetPreviewHolder`]), so Preview off hides them together.  The pane says when the row
+  selected changes ([`CIDEResultsSource::ShowResultDetail`]), and the tab shows it again when what can be done to the
+  finding has changed with no other row selected: a run started, or another configuration chosen
+  ([`CIDEInspectionResults::Poll`]).
 - MemberPrefix's and ParameterPrefix's fix is Rename to the message's name ([`CIDERename::RenameAtCaret`]), without
   the dialog. A parameter isn't renamed to a name its function's code already has: another parameter's, a local's, or
   a member or global the body uses, which it would hide ([`CIDERename::IsNameInScope`]); the fix is kept and says
@@ -2431,13 +2436,14 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
 ## Checks
 
 TestInspectionLib tests the run and each check on indexed text.  Every check names places alike
-([`CAnalysis::AppendPlace`], [`CAnalysis::AppendOtherPlaces`], [`CAnalysis::ComparePlaces`]): DuplicatedCode found
-the second check's copy of the first's.  The IDE's checks `analyse`, `analyse-last-run`,
-`analyse-duplicated` and `analyse-edited` (building) run the command on a copy of `Checks/Input/Analysis`: its
-findings, a suppression, a last run's counts read from the file, a copied body and an edit that makes it differ, and a
-comment typed and not yet saved.  `analyse-fix`, `analyse-fix-all`, `analyse-fix-all-members` and `analyse-fix-menu`
-apply findings' fixes, one at a time, all of one check, and from the tab's menu; the tab's own checks are
-`inspections-tree`, `inspections-none`, `inspections-step`, `inspections-resolved` and `inspections-exclude`.  `analyse-unlisted-header`
-reads the includes of a header no project lists; `analyse-running`, `analyse-cancel`, `analyse-edit-waits`,
-`analyse-edit-cancel`, `analyse-extend-selection` and `analyse-reindex-cancels` check the run on its thread: the IDE
-going on beside it, Cancel, an edit waiting for it or cancelling it, and indexing everything again cancelling it.
+([`CAnalysis::AppendPlace`], [`CAnalysis::AppendOtherPlaces`], [`CAnalysis::ComparePlaces`]): DuplicatedCode found the
+second check's copy of the first's.  The IDE's checks `analyse`, `analyse-last-run`, `analyse-duplicated` and
+`analyse-edited` (building) run the command on a copy of `Checks/Input/Analysis`: its findings, a suppression, a last
+run's counts read from the file, a copied body and an edit that makes it differ, and a comment typed and not yet
+saved.  `analyse-fix`, `analyse-fix-all`, `analyse-fix-all-members` and `analyse-fix-menu` apply findings' fixes, one
+at a time, all of one check, and from the tab's menu; the tab's own checks are `inspections-tree`, `inspections-none`,
+`inspections-step`, `inspections-resolved`, `inspections-exclude`, `inspections-group` and
+`inspections-finding`.  `analyse-unlisted-header` reads the includes of a header no project lists; `analyse-running`,
+`analyse-cancel`, `analyse-edit-waits`, `analyse-edit-cancel`, `analyse-extend-selection` and
+`analyse-reindex-cancels` check the run on its thread: the IDE going on beside it, Cancel, an edit waiting for it or
+cancelling it, and indexing everything again cancelling it.

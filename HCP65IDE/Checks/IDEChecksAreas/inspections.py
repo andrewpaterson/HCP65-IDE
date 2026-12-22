@@ -115,4 +115,20 @@ CHECKS = [
 		 r'^  <InspectionResults GroupBySeverity="false" GroupByDirectory="true" FilterResolved="true" NavigateWithSingleClick="false" Preview="true" ',
 		 r'^Toolbar: Rerun\(disabled\), ', r'^Toolbar: Rerun, .*, Group by Severity, Group by Directory\(on\), Filter Resolved Items\(on\), ', r'^  UnusedStaticFunction  3 warnings, last run 3$', r'^    Tools  1 warning$', r"^Results selected: 2  Sum's body "],
 		[r'ERROR', r'Script step']),
+	('inspections-finding', dict(MakeAnalysisCopy(bFixes=True), **{
+		#The right side for the selected finding: its fix's button, named for what it does, its whole message, and its code
+		#under them; only the message and the code for one with no fix.  A row that groups others has none of it.  The
+		#button makes the fix, as Apply Fix does.  Another configuration chosen, it is dim.
+		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:printinspectiondetail,resultstool:inspections:Expand All,'
+		         'resultsselect:inspections:36,edit:printinspectiondetail,resultsselect:inspections:7,edit:printinspectiondetail,resultsselect:inspections:20,edit:printinspectiondetail,'
+		         'resultsselect:inspections:36,edit:inspectionfix,answered:1,fixed,placesshown,printstatus,edit:printinspectiondetail,'
+		         'configuration:Release|Win32,edit:printinspectiondetail'}),
+		[r'^Buttons:$', r'^Message: $',
+		 r'^Buttons: \[Safe Delete Unused\(\)\]$', r'^Message: Unused\(\) is static and nothing in its file calls it, so nothing can\.  Delete it \(Safe Delete\)\.$',
+		 r'^Buttons:$', r"^Message: Sum's body is the same as Total \(Copied\.cpp:16\)\.  Keep one and call it from the others\.$",
+		 r'^Buttons: \[Safe Delete EShade::SH_Green, EShade::SH_Blue\]$', r"^Message: 2 of EShade's 3 enumerators are never used: ",
+		 r'^Status: Deleted Unused: 1 declaration in 1 file\.$', r'^Buttons: \[Safe Delete Dead\(\)\]$', r'^Message: Dead\(\) is static ',
+		 r'^Buttons: \[Safe Delete Dead\(\)\]\(disabled\)$', r'^Message: Dead\(\) is static '],
+		[r'ERROR', r'Script step']),
 ]

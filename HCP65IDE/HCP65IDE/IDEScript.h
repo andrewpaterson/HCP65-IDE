@@ -469,6 +469,8 @@ protected:
 	void	OutputProblems(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	OutputProblemsopen(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	OutputInspectionsclose(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	OutputPrintinspectiondetail(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	OutputInspectionfix(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	OutputAnalysisdelay(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	OutputTodo(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	OutputPrinttodocolours(const char* szArgument, Ptr<CIDEEditorTab> pTab);

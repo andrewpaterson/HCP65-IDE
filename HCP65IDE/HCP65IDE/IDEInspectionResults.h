@@ -31,6 +31,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CIDEContent;
+class CIDEInspectionDetail;
 
 
 //A finding of the last Analyse Solution, kept for its row after the run has gone.  Its index in the run, and one, is
@@ -43,9 +44,9 @@ struct SIDEInspectionFinding
 	EInspectionTier	eTier;
 	CChars			szCheck;
 	CChars			szMessage;
+	CChars			szFix;		//What its fix does (CIDEFindingFixes::AppendFixName), empty if it had none.
 	int32			iLastRun;	//How many its check found in the run before, -1 if that isn't known.
-	bool			bFix;		//CIDEFindingFixes was given its fix,
-	bool			bResolved;	//and has it no longer: it was made.
+	bool			bResolved;	//CIDEFindingFixes was given its fix and has it no longer: it was made.
 
 	void	Init(SInspectionFinding* psFinding, int32 iLastRunCount);
 	void	Kill(void);
@@ -103,6 +104,8 @@ CONSTRUCTABLE(CIDEInspectionResults);
 DESTRUCTABLE(CIDEInspectionResults);
 protected:
 	Ptr<CIDEResultsPane>		mpPane;
+	Ptr<CIDEInspectionDetail>	mpDetail;		//Its right side.
+	bool						mbCanFix;		//CanApplyFix when it was last shown.
 	CArrayIDEInspectionFindings	masFindings;	//The last run's, in its order: by file, line and column.
 	CChars						mszTitle;		//The root's row: the solution and the configuration the run read.
 	bool						mbRun;			//A run has ended since the tab was last forgotten.
@@ -153,6 +156,8 @@ public:
 	bool					RerunsResults(void) override;
 	bool					CanRerunResults(CIDEResultsPane* pcPane) override;
 	void					RerunResults(CIDEResultsPane* pcPane) override;
+	void					ShowResultDetail(CIDEResultsPane* pcPane) override;
+	Ptr<CIDEInspectionDetail>	GetDetail(void) const;
 	bool					ExcludesResults(void) override;
 	bool					RemovesResults(void) override;
 	void					ExcludedResultsChanged(CIDEResultsPane* pcPane) override;

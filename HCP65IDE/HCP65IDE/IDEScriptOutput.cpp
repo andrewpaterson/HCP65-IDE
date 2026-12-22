@@ -27,6 +27,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/CompletionField.h"
 #include "WindowLib/TreeContainer.h"
 #include "IDEContent.h"
+#include "IDEInspectionDetail.h"
 #include "WindowLib/ComponentInput.h"
 #include "InputLib/ProgramDeviceDetail.h"
 #include "WindowLib/ComponentInput.h"
@@ -253,6 +254,36 @@ void CIDEScript::OutputProblemsopen(const char* szArgument, Ptr<CIDEEditorTab>)
 void CIDEScript::OutputInspectionsclose(const char*, Ptr<CIDEEditorTab>)
 {
 	mpcContent->GetProblems()->CloseInspections();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printinspectiondetail:
+// The Inspection Results tab's right side: its buttons and its message.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::OutputPrintinspectiondetail(const char*, Ptr<CIDEEditorTab>)
+{
+	CChars	szText;
+
+	szText.Init();
+	mpcContent->GetInspectionResults()->GetDetail()->Print(&szText);
+	printf("%s", szText.Text());
+	fflush(stdout);
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// inspectionfix:
+// The fix's button there pressed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::OutputInspectionfix(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetInspectionResults()->GetDetail()->GetFixButton()->Click();
 }
 
 
