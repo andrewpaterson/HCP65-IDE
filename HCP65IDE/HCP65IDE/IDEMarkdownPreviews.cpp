@@ -220,7 +220,6 @@ void CIDEMarkdownPreviews::LinkPressed(CRichView* pcView, const char* szTarget)
 	CMarkdownDocument*			pcMarkdown;
 	SMarkdownLinkTarget*		psLink;
 	int							iLink;
-	CChars						szStatus;
 
 	pTab = FindViewTab(pcView);
 	if (pTab.IsNull())
@@ -236,6 +235,28 @@ void CIDEMarkdownPreviews::LinkPressed(CRichView* pcView, const char* szTarget)
 	}
 
 	psLink = pcMarkdown->GetLink((size)iLink);
+	if (psLink->eKind == MLK_Anchor)
+	{
+		GoToAnchor(pPreview, psLink->szAnchor.Text());
+	}
+	else
+	{
+		FollowLink(psLink);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a page's link goes, shown: the code a reference names, another
+// page, or another website's address, which is shown and copied as the IDE
+// opens no browser.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMarkdownPreviews::FollowLink(SMarkdownLinkTarget* psLink)
+{
+	CChars	szStatus;
+
 	switch (psLink->eKind)
 	{
 	case MLK_Reference:
@@ -244,11 +265,7 @@ void CIDEMarkdownPreviews::LinkPressed(CRichView* pcView, const char* szTarget)
 	case MLK_Page:
 		OpenPage(psLink);
 		break;
-	case MLK_Anchor:
-		GoToAnchor(pPreview, psLink->szAnchor.Text());
-		break;
 	default:
-		//Another website's: its address is shown and copied, as the IDE opens no browser.
 		mpcContent->GetWindow()->GetClipboard()->SetText(psLink->szTarget.Text());
 		szStatus.Init(psLink->szTarget.Text());
 		szStatus.Append(" (copied)");

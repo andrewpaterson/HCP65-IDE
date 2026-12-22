@@ -13,6 +13,14 @@ def MakeStaleCommentCopy():
 	return asCopy
 
 
+def MakePtrCopy(bPtr):
+	#MakeAnalysisCopy's with a struct whose fields nothing reads, for UnusedField's report, which names Ptr; with bPtr the
+	#solution has a class of that name.
+	asCopy = MakeAnalysisCopy(bClean=True)
+	open(os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Copied.cpp'), 'a', newline='\n').write(('template<class M>\nclass Ptr\n{\npublic:\n\tM*\tmpObject;\n};\n\n\n' if bPtr else '') + 'struct SHolder\n{\n\tint\tiNever;\n};\nSHolder gsHolder;\n')
+	return asCopy
+
+
 CHECKS = [
 	('inspections-tree', dict(MakeAnalysisCopy('UnusedStaticFunction\t5\n'), **{
 		#What a run found is a tree: the solution and the configuration read, each check in alphabetical order, its files
@@ -131,7 +139,7 @@ CHECKS = [
 		         'resultsselect:inspections:36,edit:printinspectiondetail,resultsselect:inspections:7,edit:printinspectiondetail,resultsselect:inspections:20,edit:printinspectiondetail,'
 		         'resultsselect:inspections:36,edit:inspectionfix,answered:1,fixed,placesshown,printstatus,edit:printinspectiondetail,'
 		         'configuration:Release|Win32,edit:printinspectiondetail'}),
-		[r'^Buttons:$', r'^Message: $',
+		[r'^Buttons:$',
 		 r'^Buttons: \[Safe Delete Unused\(\)\] \[Suppress\]$', r'^Message: Unused\(\) is static and nothing in its file calls it, so nothing can\.  Delete it \(Safe Delete\)\.$',
 		 r'^Buttons: \[Suppress\]$', r"^Message: Sum's body is the same as Total \(Copied\.cpp:16\)\.  Keep one and call it from the others\.$",
 		 r'^Buttons: \[Safe Delete EShade::SH_Green, EShade::SH_Blue\] \[Suppress\]$', r"^Message: 2 of EShade's 3 enumerators are never used: ",
@@ -170,4 +178,28 @@ CHECKS = [
 		[r'^Buttons: \[Suppress\]$', r'^Message: The comment names EHue::HU_Gone', r"^Status: The finding can't be suppressed: it is in no declaration or statement a comment can go above\.$",
 		 r'^  StaleCommentName  1 for review$'],
 		[r'ERROR', r'Script step', r'^Status: Suppressed', r'^Unsaved at exit']),
+	('inspections-report', dict(MakeAnalysisCopy(bFixes=True), **{
+		#The right side for the selected check: its name and tier, what it finds and what to do, over it Fix All of This
+		#Check, dim or not, where its findings have fixes.  A link to another page opens it.
+		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,'
+		         'resultsselect:inspections:1,edit:printinspectiondetail,resultsselect:inspections:2,edit:printinspectiondetail,resultsselect:inspections:9,edit:printinspectiondetail,resultsselect:inspections:0,edit:printinspectiondetail,'
+		         'resultsselect:inspections:2,edit:inspectionlink:Extract Method,wait:100,edit:print'}),
+		[r'^Buttons:$', r'^Heading 0-0 level 1 "DeadCluster"$', r'^Paragraph 2-2 "For review"i$', r'^Paragraph 4-4 "A program.s function that only functions never run call', r'^Paragraph 6-6 "What to do:"b " Delete them ',
+		 r'^Buttons:$', r'^Heading 0-0 level 1 "DuplicatedCode"$', r'^Paragraph 2-2 "Warning"i$', r'^Paragraph 6-6 "What to do:"b .* "Extract Method"@0 ',
+		 r'^Buttons: \[Fix All of This Check\]$', r'^Heading 0-0 level 1 "UnusedStaticFunction"$', r'^Paragraph 4-4 "A function declared " "static"c ', r'"Safe Delete"@0 ',
+		 r'^Buttons:$', r'extract\.md \(focus\) line \d+: \[## Extract Method\]$'],
+		[r'ERROR', r'Script step', r'has no link']),
+	('inspections-report-reference', dict(MakePtrCopy(True), **{
+		#A class a report names is a link to it when the solution has it.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,printresults:inspections,resultsselect:inspections:1,edit:printinspectiondetail,edit:inspectionlink:Ptr,wait:100,edit:print'}),
+		[r'^  NamingConvention  1 warning$', r'^Heading 0-0 level 1 "NamingConvention"$', r'"Ptr"c@\d+ ', r'Copied\.cpp \(focus\) line 3: \[class Ptr\]$'],
+		[r'ERROR', r'Script step', r'has no link']),
+	('inspections-report-no-reference', dict(MakePtrCopy(False), **{
+		#And plain text, not an error, when it hasn't.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,printresults:inspections,resultsselect:inspections:1,edit:printinspectiondetail,edit:inspectionlink:Ptr,wait:100,edit:print'}),
+		[r'^  UnusedField  1 for review$', r'^Heading 0-0 level 1 "UnusedField"$', r' "Ptr"c " reported with no fix', r'^The report has no link Ptr$'],
+		[r'ERROR', r'Script step', r'"Ptr"c@']),
 ]

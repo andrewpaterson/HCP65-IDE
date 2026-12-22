@@ -30,6 +30,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/TreeContainer.h"
 #include "WindowLib/RichDiagram.h"
 #include "IDEContent.h"
+#include "IDEInspectionDetail.h"
 #include "WindowLib/ComponentInput.h"
 #include "InputLib/ProgramDeviceDetail.h"
 #include "WindowLib/ComponentInput.h"
@@ -1273,6 +1274,32 @@ void CIDEScript::ViewPreviewlink(const char* szArgument, Ptr<CIDEEditorTab> pTab
 		return;
 	}
 	mpcContent->GetMarkdownPreviews()->LinkPressed(&pPreview->GetView(), pcDocument->GetLink(iLink));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// inspectionlink:<text>:
+// As a press on the first link whose run's text is <text> in the report of
+// the check selected in the Inspection Results tab.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewInspectionlink(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CRichView>	pReport;
+	CRichDocument*	pcDocument;
+	int32			iLink;
+
+	pReport = mpcContent->GetInspectionResults()->GetDetail()->GetReport();
+	pcDocument = pReport.IsNotNull() ? pReport->GetDocument() : NULL;
+	iLink = pcDocument ? FindPreviewLink(pcDocument->GetRoot(), szArgument) : -1;
+	if (iLink < 0)
+	{
+		printf("The report has no link %s\n", szArgument);
+		fflush(stdout);
+		return;
+	}
+	pReport->GetLinkEvent()->Call(&pReport, pcDocument->GetLink(iLink));
 }
 
 

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — steps 0 to 8 of 0 to 12 built: the Inspection Results tab with its tree, groupings, view options and Rerun, its findings' fixes, findings excluded or suppressed, and the right side for a finding, and the checks' descriptions in InspectionLib; the Build tab keeps the progress and the summary.
-Next: step 9, the right side for a check.
+Status: in progress 2026-12-22 — steps 0 to 9 of 0 to 12 built: the Inspection Results tab with its tree, view options, fixes, Exclude, Suppress, and its right side for a finding and a check; the checks' descriptions in InspectionLib.
+Next: step 10, the profile file.
 
 The Inspection Results tab (plan, 2026-12-22)
 =============================================
@@ -331,6 +331,7 @@ commit starts the commit hook's run (about eight minutes), whose findings are an
      taken as Docs/ide/analysis.md's and opened in the IDE from the Docs folder beside it (gap s); plain text
      without that folder.  A reference the open solutions' index doesn't have is shown as code, not as an error.
    - Checks: inspections-report.
+   Built 2026-12-22.
 
 10. The profile file.
    - InspectionLib reads .inspections files: lines "Check off" or "Check on", "#" comments; for a file inspected and

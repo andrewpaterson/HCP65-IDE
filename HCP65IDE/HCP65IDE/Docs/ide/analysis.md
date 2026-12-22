@@ -196,6 +196,10 @@ edits: change a file and they stay on the same code.
 The selected finding is shown at the right: a button for its fix, named for what it does ("Safe Delete Dead()"), its
 whole message, and its code.  The toolbar's **Preview** hides all three.
 
+On a check's row the right side is the check's report: what it finds and what to do about it, as in
+[the table above](#the-checks), with **Fix All of This Check** as a button if its findings have fixes.  Click a class
+or a function it names to go to its code, and a link to open its page.
+
 A finding with a fix can be [fixed from the tab](#applying-a-findings-fix).  It is then **resolved**: it leaves the
 counts, and **Filter Resolved Items** on the toolbar, on to start, takes its row out, with its file's and its check's
 when nothing is left in them, and selects the next finding.  Turn the filter off to see the resolved findings, dim.
@@ -239,10 +243,10 @@ function, doesn't matter.  A finding whose fix has been applied has none left.  
 changed, the status line says so.
 
 To apply every fix of one check, right-click the check or one of its findings and choose **Fix All of This Check**
-(IntelliJ's "Fix all problems" of an inspection).  The fixes are made one after another, each once the index has the last one's
-edit; the status line then says how many were made, and a finding whose fix couldn't be made (a name something
-else already has) keeps it.  Nothing is asked: Remove field keeps what the writes do besides, and leaves a field
-whose class's size is taken, or whose class is given its values in order, which would ask; Safe Delete does too.
+(IntelliJ's "Fix all problems" of an inspection).  The fixes are made one after another, each once the index has the
+last one's edit; the status line then says how many were made, and a finding whose fix couldn't be made (a name
+something else already has) keeps it.  Nothing is asked: Remove field keeps what the writes do besides, and leaves a
+field whose class's size is taken, or whose class is given its values in order, which would ask; Safe Delete does too.
 
 The findings belong to the configuration Analyse ran in.  After you choose another configuration their fixes are
 refused, and the status line asks you to run Analyse again: what nothing uses in one configuration may be used in

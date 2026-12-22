@@ -78,6 +78,9 @@ void CIDEInspectionResults::Init(CIDEContent* pcContent)
 	PreInit();
 	mpcContent = pcContent;
 	masFindings.Init();
+	mcChecks.Init(NULL, NULL);
+	mcChecks.AddInspections();
+	mcChecks.SortInspections();
 	mszTitle.Init();
 	mbRun = false;
 	mbCanFix = false;
@@ -102,6 +105,7 @@ void CIDEInspectionResults::Class(void)
 	CIDEFeature::Class();
 	M_Pointer(mpPane);
 	M_Pointer(mpDetail);
+	U_Unknown(CAnalysis, mcChecks);
 	U_Bool(mbCanFix);
 	U_Unknown(CArrayIDEInspectionFindings, masFindings);
 	U_String(mszTitle);
@@ -132,6 +136,7 @@ void CIDEInspectionResults::Free(void)
 	maszKeys.Kill();
 	mszTitle.Kill();
 	masFindings.Kill();
+	mcChecks.Kill();
 }
 
 
@@ -164,7 +169,7 @@ void CIDEInspectionResults::CreatePane(void)
 	pCommand = pCommands->AddPosted("Inspections.Suppress", "Suppress", "", Ptr<CImageCel>(), this, &CIDEInspectionResults::Suppress);  //Posted: it may open the file.
 	pCommand->SetEnabledCheck(this, &CIDEInspectionResults::CanSuppress);
 	mpPane->AddMenuCommand(pCommand);
-	OTMallocHeld<CIDEInspectionDetail>(mpDetail, mpcContent, pCommands->Find("Inspections.ApplyFix"), pCommand);
+	OTMallocHeld<CIDEInspectionDetail>(mpDetail, mpcContent, pCommands->Find("Inspections.ApplyFix"), pCommand, pCommands->Find("Inspections.FixAll"));
 	mpPane->SetPreviewHolder(mpDetail->GetHolder());
 	mpDetail->AddPreview(mpPane->GetPreview());
 	pCommand = pCommands->Add("Inspections.GroupBySeverity", "Group by Severity", "", mpcContent->GetToolIcon(ITI_GroupBySeverity), this, &CIDEInspectionResults::ToggleBySeverity);
@@ -326,7 +331,7 @@ int64 CIDEInspectionResults::Poll(int64 iNow)
 		mpPane->RefreshToolbar();
 	}
 	pFixes = mpcContent->GetBuilding()->GetFixes();
-	if (mbCanFix != CanApplyFix())
+	if (mbCanFix != (CanApplyFix() || CanFixAll()))
 	{
 		//Another configuration was chosen, or a run started or ended.
 		mbCanFix = !mbCanFix;
@@ -436,23 +441,50 @@ void CIDEInspectionResults::FileRenamed(const char* szFrom, const char* szTo)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The selected finding's fix and message, over its code.
+// The selected finding's fix and message over its code, or the selected
+// check's report.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEInspectionResults::ShowResultDetail(CIDEResultsPane* pcPane)
 {
 	SIDEInspectionFinding*	psFinding;
+	const char*				szCheck;
 
-	mbCanFix = CanApplyFix();
+	mbCanFix = CanApplyFix() || CanFixAll();
 	psFinding = GetSelectedFinding();
+	szCheck = GetSelectedCheck();
 	if (psFinding)
 	{
-		mpDetail->ShowFinding(psFinding->szFix.Text(), mbCanFix, CanSuppress(), psFinding->szMessage.Text());
+		mpDetail->ShowFinding(psFinding->szFix.Text(), CanApplyFix(), CanSuppress(), psFinding->szMessage.Text());
+	}
+	else if (szCheck && mcChecks.GetInspection(szCheck))
+	{
+		mpDetail->ShowCheck(mcChecks.GetInspection(szCheck), HasFixes(szCheck), CanFixAll());
 	}
 	else
 	{
 		mpDetail->Clear();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether any finding of a check has, or had, a fix.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInspectionResults::HasFixes(const char* szCheck)
+{
+	size	i;
+
+	for (i = 0; i < masFindings.NumElements(); i++)
+	{
+		if (!masFindings.Get(i)->szFix.Empty() && masFindings.Get(i)->szCheck.Equals(szCheck))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 Ptr<CIDEInspectionDetail> CIDEInspectionResults::GetDetail(void) const { return mpDetail; }
 

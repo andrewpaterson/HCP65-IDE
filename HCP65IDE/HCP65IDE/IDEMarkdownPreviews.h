@@ -68,6 +68,7 @@ public:
 	int64						GetWait(void);
 
 	void						LinkPressed(CRichView* pcView, const char* szTarget);
+	void						FollowLink(SMarkdownLinkTarget* psLink);
 	void						LayoutChanged(CIDEMarkdownPreview* pcPreview);
 	EIDEPreviewLayout			GetPageLayout(const char* szFileName);
 

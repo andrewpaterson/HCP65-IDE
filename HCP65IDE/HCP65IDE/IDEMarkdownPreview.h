@@ -122,7 +122,7 @@ public:
 	void					EditorScrolled(CScrollPane* pcPane);
 	void					ViewScrolled(CScrollPane* pcPane);
 
-	CRichDocument*			MakeRichDocument(CMarkdownDocument* pcMarkdown);
+	static CRichDocument*	MakeRichDocument(CIDEContent* pcContent, CMarkdownDocument* pcMarkdown);
 	static const char*		GetLayoutName(EIDEPreviewLayout eLayout);
 	static EIDEPreviewLayout	FindLayout(const char* szName);
 
@@ -131,9 +131,9 @@ protected:
 	bool					IsScrollSync(void);
 	int32					GetEditorLineHeight(void);
 	void					ShowCaretLine(void);
-	void					AddBlock(CMarkdownDocument* pcMarkdown, CMarkdownBlock* pcBlock, CRichBlock* pcParent);
-	void					AddChildren(CMarkdownDocument* pcMarkdown, CMarkdownBlock* pcBlock, CRichBlock* pcDest);
-	void					AddRuns(CMarkdownDocument* pcMarkdown, CMarkdownBlock* pcBlock, CRichBlock* pcDest);
+	static void				AddBlock(CIDEContent* pcContent, CMarkdownDocument* pcMarkdown, CMarkdownBlock* pcBlock, CRichBlock* pcParent);
+	static void				AddChildren(CIDEContent* pcContent, CMarkdownDocument* pcMarkdown, CMarkdownBlock* pcBlock, CRichBlock* pcDest);
+	static void				AddRuns(CIDEContent* pcContent, CMarkdownDocument* pcMarkdown, CMarkdownBlock* pcBlock, CRichBlock* pcDest);
 	static void				AddCode(CMarkdownBlock* pcBlock, CRichBlock* pcParent);
 	static void				AddDiagram(CMarkdownBlock* pcBlock, CRichBlock* pcParent);
 	static void				AddClassDiagram(CMarkdownDocument* pcMarkdown, CMarkdownBlock* pcBlock, CRichBlock* pcParent);

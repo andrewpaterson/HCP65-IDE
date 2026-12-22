@@ -105,7 +105,8 @@ DESTRUCTABLE(CIDEInspectionResults);
 protected:
 	Ptr<CIDEResultsPane>		mpPane;
 	Ptr<CIDEInspectionDetail>	mpDetail;		//Its right side.
-	bool						mbCanFix;		//CanApplyFix when it was last shown.
+	CAnalysis					mcChecks;		//Every check, by name, for what each says of itself; never run.
+	bool						mbCanFix;		//Whether CanApplyFix or CanFixAll when it was last shown.
 	CArrayIDEInspectionFindings	masFindings;	//The last run's, in its order: by file, line and column.
 	CChars						mszTitle;		//The root's row: the solution and the configuration the run read.
 	bool						mbRun;			//A run has ended since the tab was last forgotten.
@@ -182,6 +183,7 @@ protected:
 	bool					IsFindingShown(size uiFinding);
 	SIDEInspectionFinding*	GetSelectedFinding(void);
 	const char*				GetSelectedCheck(void);
+	bool					HasFixes(const char* szCheck);
 	int32					FindKeyNode(const char* szKey);
 	int32					FindLikeNode(SIDEInspectionFinding* psWanted, const char* szKey);
 	int32					FindNodeAfter(CArrayInt64* paiOldData, CArrayChars* paszOldKeys, int32 iOldNode);

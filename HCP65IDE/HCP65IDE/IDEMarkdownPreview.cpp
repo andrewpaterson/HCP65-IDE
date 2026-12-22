@@ -228,7 +228,7 @@ void CIDEMarkdownPreview::SetMarkdown(CMarkdownDocument* pcDocument, size uiChan
 	SafeKill(mpcMarkdown);
 	mpcMarkdown = pcDocument;
 	muiChanges = uiChanges;
-	mpView->SetDocument(MakeRichDocument(pcDocument));
+	mpView->SetDocument(MakeRichDocument(mpcContent, pcDocument));
 	if (bFirst && (miPendingLine < 0))
 	{
 		miPendingLine = mpEditorPane->GetScrollPosition().y / GetEditorLineHeight();
@@ -484,7 +484,7 @@ int32 CIDEMarkdownPreview::GetEditorLineHeight(void)
 // blocks, and its links in the same order, each link's target its index.
 //
 //////////////////////////////////////////////////////////////////////////
-CRichDocument* CIDEMarkdownPreview::MakeRichDocument(CMarkdownDocument* pcMarkdown)
+CRichDocument* CIDEMarkdownPreview::MakeRichDocument(CIDEContent* pcContent, CMarkdownDocument* pcMarkdown)
 {
 	CRichDocument*	pcDocument;
 	CChars			szTarget;
@@ -500,7 +500,7 @@ CRichDocument* CIDEMarkdownPreview::MakeRichDocument(CMarkdownDocument* pcMarkdo
 		pcDocument->AddLink(szTarget.Text());
 	}
 	szTarget.Kill();
-	AddChildren(pcMarkdown, pcMarkdown->GetRoot(), pcDocument->GetRoot());
+	AddChildren(pcContent, pcMarkdown, pcMarkdown->GetRoot(), pcDocument->GetRoot());
 	return pcDocument;
 }
 
@@ -509,13 +509,13 @@ CRichDocument* CIDEMarkdownPreview::MakeRichDocument(CMarkdownDocument* pcMarkdo
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEMarkdownPreview::AddChildren(CMarkdownDocument* pcMarkdown, CMarkdownBlock* pcBlock, CRichBlock* pcDest)
+void CIDEMarkdownPreview::AddChildren(CIDEContent* pcContent, CMarkdownDocument* pcMarkdown, CMarkdownBlock* pcBlock, CRichBlock* pcDest)
 {
 	size	i;
 
 	for (i = 0; i < pcBlock->NumChildren(); i++)
 	{
-		AddBlock(pcMarkdown, pcBlock->GetChild(i), pcDest);
+		AddBlock(pcContent, pcMarkdown, pcBlock->GetChild(i), pcDest);
 	}
 }
 
@@ -527,7 +527,7 @@ void CIDEMarkdownPreview::AddChildren(CMarkdownDocument* pcMarkdown, CMarkdownBl
 // source.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEMarkdownPreview::AddBlock(CMarkdownDocument* pcMarkdown, CMarkdownBlock* pcBlock, CRichBlock* pcParent)
+void CIDEMarkdownPreview::AddBlock(CIDEContent* pcContent, CMarkdownDocument* pcMarkdown, CMarkdownBlock* pcBlock, CRichBlock* pcParent)
 {
 	CRichBlock*	pcDest;
 
@@ -535,16 +535,16 @@ void CIDEMarkdownPreview::AddBlock(CMarkdownDocument* pcMarkdown, CMarkdownBlock
 	switch (pcBlock->meKind)
 	{
 	case MBK_Document:
-		AddChildren(pcMarkdown, pcBlock, pcParent);
+		AddChildren(pcContent, pcMarkdown, pcBlock, pcParent);
 		return;
 	case MBK_Heading:
 		pcDest = pcParent->AddChild(RBK_Heading, pcBlock->miFirstLine, pcBlock->miLastLine);
 		pcDest->iLevel = pcBlock->miLevel;
-		AddRuns(pcMarkdown, pcBlock, pcDest);
+		AddRuns(pcContent, pcMarkdown, pcBlock, pcDest);
 		return;
 	case MBK_Paragraph:
 		pcDest = pcParent->AddChild(RBK_Paragraph, pcBlock->miFirstLine, pcBlock->miLastLine);
-		AddRuns(pcMarkdown, pcBlock, pcDest);
+		AddRuns(pcContent, pcMarkdown, pcBlock, pcDest);
 		return;
 	case MBK_BulletList:
 	case MBK_OrderedList:
@@ -566,7 +566,7 @@ void CIDEMarkdownPreview::AddBlock(CMarkdownDocument* pcMarkdown, CMarkdownBlock
 		pcDest = pcParent->AddChild(RBK_TableCell, pcBlock->miFirstLine, pcBlock->miLastLine);
 		pcDest->iLevel = pcBlock->miColumnSpan;
 		pcDest->bHeader = pcBlock->mbHeader;
-		AddRuns(pcMarkdown, pcBlock, pcDest);
+		AddRuns(pcContent, pcMarkdown, pcBlock, pcDest);
 		return;
 	case MBK_Code:
 		if (pcBlock->mpcFlowchart != NULL)
@@ -620,7 +620,7 @@ void CIDEMarkdownPreview::AddBlock(CMarkdownDocument* pcMarkdown, CMarkdownBlock
 	}
 	if (pcDest != NULL)
 	{
-		AddChildren(pcMarkdown, pcBlock, pcDest);
+		AddChildren(pcContent, pcMarkdown, pcBlock, pcDest);
 	}
 }
 
@@ -633,7 +633,7 @@ void CIDEMarkdownPreview::AddBlock(CMarkdownDocument* pcMarkdown, CMarkdownBlock
 // too, when the workspace has the website's map of its pages.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEMarkdownPreview::AddRuns(CMarkdownDocument* pcMarkdown, CMarkdownBlock* pcBlock, CRichBlock* pcDest)
+void CIDEMarkdownPreview::AddRuns(CIDEContent* pcContent, CMarkdownDocument* pcMarkdown, CMarkdownBlock* pcBlock, CRichBlock* pcDest)
 {
 	size					i;
 	SMarkdownRun*			psRun;
@@ -643,7 +643,7 @@ void CIDEMarkdownPreview::AddRuns(CMarkdownDocument* pcMarkdown, CMarkdownBlock*
 	bool					bSite;
 
 	//Without the website's map a link to a page elsewhere in it can't be found: it isn't shown as an error.
-	bSite = mpcContent->GetCodeModel()->GetDocsSiteMap() != NULL;
+	bSite = pcContent->GetCodeModel()->GetDocsSiteMap() != NULL;
 	for (i = 0; i < pcBlock->NumRuns(); i++)
 	{
 		psRun = pcBlock->GetRun(i);
@@ -678,7 +678,7 @@ void CIDEMarkdownPreview::AddRuns(CMarkdownDocument* pcMarkdown, CMarkdownBlock*
 		else if (((psLink->eKind == MLK_Reference) && (psLink->eReference == MR_Error)) || ((psLink->eKind == MLK_Page) && !psLink->bFound && bSite))
 		{
 			psRich->bColour = true;
-			psRich->sColour = mpcContent->GetTheme()->GetColour(TC_Failure);
+			psRich->sColour = pcContent->GetTheme()->GetColour(TC_Failure);
 		}
 	}
 }

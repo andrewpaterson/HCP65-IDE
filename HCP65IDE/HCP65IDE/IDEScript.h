@@ -541,6 +541,7 @@ protected:
 	void	ViewScroll(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintpreview(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPreviewlink(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewInspectionlink(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPreviewscroll(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintprompt(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintoutline(const char* szArgument, Ptr<CIDEEditorTab> pTab);
