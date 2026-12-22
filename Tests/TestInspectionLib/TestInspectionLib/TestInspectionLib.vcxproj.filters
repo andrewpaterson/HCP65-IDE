@@ -58,6 +58,42 @@
     <Filter Include="Source\Checks\Threads">
       <UniqueIdentifier>{8F91C1D8-A511-4928-B249-CFC92C735A91}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Checks\Slips\Arithmetic">
+      <UniqueIdentifier>{3AF9540F-03B5-493A-9DFC-F3B6A7521F12}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Design\Function">
+      <UniqueIdentifier>{77B3D227-ECB4-402D-86C5-C8D555ECA8D4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Facilities\ByHand">
+      <UniqueIdentifier>{289BEEFD-4FA9-49C5-B348-0A74299A63B9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Duplication\Repeated">
+      <UniqueIdentifier>{8159A328-BE0F-4072-9364-E91BC0F2ACF1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Duplication\Clone">
+      <UniqueIdentifier>{57DE19A5-2B83-4F30-B89F-2CD05A212A3E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Design\Class">
+      <UniqueIdentifier>{72E26074-4D4C-48A2-B561-BC93159B3B62}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Design\Abstraction">
+      <UniqueIdentifier>{7DAD0BFE-85F1-466F-84C7-CA5661E113B0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Constant">
+      <UniqueIdentifier>{216DC1AD-2A42-4132-86E9-EA7045A49A4B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Slips\Condition">
+      <UniqueIdentifier>{23D919FB-15A3-4CBD-AEE7-1A4DE4D906D7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Slips\Variable">
+      <UniqueIdentifier>{7AD0A6A3-55E7-459F-9B31-E0446D17F6DB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Dead">
+      <UniqueIdentifier>{F6AA5AFD-EBD6-46EC-AD2C-5A45BEC77A00}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Checks\Slips\Call">
+      <UniqueIdentifier>{EDEF590B-03D9-4782-9D03-43FD3C706199}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestInspectionLib.cpp">
@@ -67,10 +103,10 @@
       <Filter>Source\Analysis</Filter>
     </ClCompile>
     <ClCompile Include="TestDuplicatedCode.cpp">
-      <Filter>Source\Checks\Duplication</Filter>
+      <Filter>Source\Checks\Duplication\Clone</Filter>
     </ClCompile>
     <ClCompile Include="TestRepeatedValueSet.cpp">
-      <Filter>Source\Checks\Duplication</Filter>
+      <Filter>Source\Checks\Duplication\Repeated</Filter>
     </ClCompile>
     <ClCompile Include="TestEnumFactScatter.cpp">
       <Filter>Source\Checks\Duplication</Filter>
@@ -91,52 +127,52 @@
       <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="TestDeadCluster.cpp">
-      <Filter>Source\Checks\Unused</Filter>
+      <Filter>Source\Checks\Dead</Filter>
     </ClCompile>
     <ClCompile Include="TestForwardingFunction.cpp">
-      <Filter>Source\Checks\Design</Filter>
+      <Filter>Source\Checks\Design\Function</Filter>
     </ClCompile>
     <ClCompile Include="TestConstantParameter.cpp">
-      <Filter>Source\Checks\Unused</Filter>
+      <Filter>Source\Checks\Constant</Filter>
     </ClCompile>
     <ClCompile Include="TestConstantResult.cpp">
-      <Filter>Source\Checks\Unused</Filter>
+      <Filter>Source\Checks\Constant</Filter>
     </ClCompile>
     <ClCompile Include="TestVirtuals.cpp">
       <Filter>Source\Checks\Design</Filter>
     </ClCompile>
     <ClCompile Include="TestTemplateOneInstantiation.cpp">
-      <Filter>Source\Checks\Design</Filter>
+      <Filter>Source\Checks\Design\Abstraction</Filter>
     </ClCompile>
     <ClCompile Include="TestRedundantDeclaration.cpp">
       <Filter>Source\Checks\Includes</Filter>
     </ClCompile>
     <ClCompile Include="TestUnreachableCode.cpp">
-      <Filter>Source\Checks\Unused</Filter>
+      <Filter>Source\Checks\Dead</Filter>
     </ClCompile>
     <ClCompile Include="TestSelfAssignment.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Variable</Filter>
     </ClCompile>
     <ClCompile Include="TestRedundantExpression.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Condition</Filter>
     </ClCompile>
     <ClCompile Include="TestIdenticalBranches.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Condition</Filter>
     </ClCompile>
     <ClCompile Include="TestAssignmentInCondition.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Condition</Filter>
     </ClCompile>
     <ClCompile Include="TestBitwiseLogicalMix.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Condition</Filter>
     </ClCompile>
     <ClCompile Include="TestSimplifyBooleanReturn.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Condition</Filter>
     </ClCompile>
     <ClCompile Include="TestNoEffectStatement.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Variable</Filter>
     </ClCompile>
     <ClCompile Include="TestSuspiciousMemset.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Arithmetic</Filter>
     </ClCompile>
     <ClCompile Include="TestUnboundedFormat.cpp">
       <Filter>Source\Checks\Buffers</Filter>
@@ -148,28 +184,28 @@
       <Filter>Source\Checks\Buffers</Filter>
     </ClCompile>
     <ClCompile Include="TestSizeofPointer.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Arithmetic</Filter>
     </ClCompile>
     <ClCompile Include="TestStubBody.cpp">
-      <Filter>Source\Checks\Unused</Filter>
+      <Filter>Source\Checks\Dead</Filter>
     </ClCompile>
     <ClCompile Include="TestShadowedName.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Variable</Filter>
     </ClCompile>
     <ClCompile Include="TestCheckAfterUse.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Variable</Filter>
     </ClCompile>
     <ClCompile Include="TestIntegerDivisionToFloat.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Arithmetic</Filter>
     </ClCompile>
     <ClCompile Include="TestUnnecessaryCast.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Arithmetic</Filter>
     </ClCompile>
     <ClCompile Include="TestRedundantCondition.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Condition</Filter>
     </ClCompile>
     <ClCompile Include="TestSwappedArguments.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Call</Filter>
     </ClCompile>
     <ClCompile Include="TestTautologicalAssert.cpp">
       <Filter>Source\Checks\Tests</Filter>
@@ -178,19 +214,19 @@
       <Filter>Source\Checks\Tests</Filter>
     </ClCompile>
     <ClCompile Include="TestIntegerWidth.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Arithmetic</Filter>
     </ClCompile>
     <ClCompile Include="TestFlowGraph.cpp">
       <Filter>Source\Flow</Filter>
     </ClCompile>
     <ClCompile Include="TestUninitialisedLocal.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Variable</Filter>
     </ClCompile>
     <ClCompile Include="TestKillPaths.cpp">
       <Filter>Source\Checks\Objects</Filter>
     </ClCompile>
     <ClCompile Include="TestDeadStore.cpp">
-      <Filter>Source\Checks\Unused</Filter>
+      <Filter>Source\Checks\Dead</Filter>
     </ClCompile>
     <ClCompile Include="TestSwallowedError.cpp">
       <Filter>Source\Checks\Mined</Filter>
@@ -208,7 +244,7 @@
       <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="TestDeadOption.cpp">
-      <Filter>Source\Checks\Unused</Filter>
+      <Filter>Source\Checks\Dead</Filter>
     </ClCompile>
     <ClCompile Include="TestUnusedField.cpp">
       <Filter>Source\Checks\Unused</Filter>
@@ -220,52 +256,52 @@
       <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="TestFieldNeverWrittenAfterInit.cpp">
-      <Filter>Source\Checks\Unused</Filter>
+      <Filter>Source\Checks\Constant</Filter>
     </ClCompile>
     <ClCompile Include="TestLongParameterList.cpp">
-      <Filter>Source\Checks\Design</Filter>
+      <Filter>Source\Checks\Design\Function</Filter>
     </ClCompile>
     <ClCompile Include="TestHiddenArgumentMember.cpp">
-      <Filter>Source\Checks\Design</Filter>
+      <Filter>Source\Checks\Design\Class</Filter>
     </ClCompile>
     <ClCompile Include="TestDataClump.cpp">
-      <Filter>Source\Checks\Design</Filter>
+      <Filter>Source\Checks\Design\Function</Filter>
     </ClCompile>
     <ClCompile Include="TestStringDispatch.cpp">
-      <Filter>Source\Checks\Facilities</Filter>
+      <Filter>Source\Checks\Facilities\ByHand</Filter>
     </ClCompile>
     <ClCompile Include="TestNearDuplicate.cpp">
-      <Filter>Source\Checks\Duplication</Filter>
+      <Filter>Source\Checks\Duplication\Clone</Filter>
     </ClCompile>
     <ClCompile Include="TestCloneInconsistency.cpp">
-      <Filter>Source\Checks\Duplication</Filter>
+      <Filter>Source\Checks\Duplication\Clone</Filter>
     </ClCompile>
     <ClCompile Include="TestCoChange.cpp">
       <Filter>Source\Checks\Duplication</Filter>
     </ClCompile>
     <ClCompile Include="TestRepeatedExpression.cpp">
-      <Filter>Source\Checks\Duplication</Filter>
+      <Filter>Source\Checks\Duplication\Repeated</Filter>
     </ClCompile>
     <ClCompile Include="TestRepeatedPattern.cpp">
-      <Filter>Source\Checks\Duplication</Filter>
+      <Filter>Source\Checks\Duplication\Repeated</Filter>
     </ClCompile>
     <ClCompile Include="TestHandLoop.cpp">
-      <Filter>Source\Checks\Facilities</Filter>
+      <Filter>Source\Checks\Facilities\ByHand</Filter>
     </ClCompile>
     <ClCompile Include="TestWordInList.cpp">
-      <Filter>Source\Checks\Facilities</Filter>
+      <Filter>Source\Checks\Facilities\ByHand</Filter>
     </ClCompile>
     <ClCompile Include="TestCharacterTest.cpp">
-      <Filter>Source\Checks\Facilities</Filter>
+      <Filter>Source\Checks\Facilities\ByHand</Filter>
     </ClCompile>
     <ClCompile Include="TestMallocObject.cpp">
-      <Filter>Source\Checks\Facilities</Filter>
+      <Filter>Source\Checks\Facilities\ByHand</Filter>
     </ClCompile>
     <ClCompile Include="TestScratchArray.cpp">
-      <Filter>Source\Checks\Facilities</Filter>
+      <Filter>Source\Checks\Facilities\ByHand</Filter>
     </ClCompile>
     <ClCompile Include="TestListByHand.cpp">
-      <Filter>Source\Checks\Facilities</Filter>
+      <Filter>Source\Checks\Facilities\ByHand</Filter>
     </ClCompile>
     <ClCompile Include="TestChangedLines.cpp">
       <Filter>Source\Analysis\Facts</Filter>
@@ -277,25 +313,25 @@
       <Filter>Source\Checks\Comments</Filter>
     </ClCompile>
     <ClCompile Include="TestFacilityCopy.cpp">
-      <Filter>Source\Checks\Facilities</Filter>
+      <Filter>Source\Checks\Facilities\ByHand</Filter>
     </ClCompile>
     <ClCompile Include="TestFeatureEnvy.cpp">
-      <Filter>Source\Checks\Design</Filter>
+      <Filter>Source\Checks\Design\Class</Filter>
     </ClCompile>
     <ClCompile Include="TestClassCohesion.cpp">
-      <Filter>Source\Checks\Design</Filter>
+      <Filter>Source\Checks\Design\Class</Filter>
     </ClCompile>
     <ClCompile Include="TestLargeClass.cpp">
-      <Filter>Source\Checks\Design</Filter>
+      <Filter>Source\Checks\Design\Class</Filter>
     </ClCompile>
     <ClCompile Include="TestLongFunction.cpp">
-      <Filter>Source\Checks\Design</Filter>
+      <Filter>Source\Checks\Design\Function</Filter>
     </ClCompile>
     <ClCompile Include="TestOptionalCollaborator.cpp">
-      <Filter>Source\Checks\Design</Filter>
+      <Filter>Source\Checks\Design\Class</Filter>
     </ClCompile>
     <ClCompile Include="TestRepeatedBranch.cpp">
-      <Filter>Source\Checks\Duplication</Filter>
+      <Filter>Source\Checks\Duplication\Repeated</Filter>
     </ClCompile>
     <ClCompile Include="TestClassFieldsMissing.cpp">
       <Filter>Source\Checks\Objects</Filter>
@@ -316,7 +352,7 @@
       <Filter>Source\Checks\Objects</Filter>
     </ClCompile>
     <ClCompile Include="TestByValueParameter.cpp">
-      <Filter>Source\Checks\Design</Filter>
+      <Filter>Source\Checks\Design\Function</Filter>
     </ClCompile>
     <ClCompile Include="TestNamingConvention.cpp">
       <Filter>Source\Checks\Naming</Filter>
@@ -328,16 +364,16 @@
       <Filter>Source\Checks\Comments</Filter>
     </ClCompile>
     <ClCompile Include="TestLookupDowncast.cpp">
-      <Filter>Source\Checks\Design</Filter>
+      <Filter>Source\Checks\Design\Class</Filter>
     </ClCompile>
     <ClCompile Include="TestBaseKnowsDerived.cpp">
-      <Filter>Source\Checks\Design</Filter>
+      <Filter>Source\Checks\Design\Class</Filter>
     </ClCompile>
     <ClCompile Include="TestInconsistentDeclarationParameterName.cpp">
       <Filter>Source\Checks\Naming</Filter>
     </ClCompile>
     <ClCompile Include="TestVirtualNearMiss.cpp">
-      <Filter>Source\Checks\Slips</Filter>
+      <Filter>Source\Checks\Slips\Call</Filter>
     </ClCompile>
     <ClCompile Include="TestStaleCommentName.cpp">
       <Filter>Source\Checks\Comments</Filter>

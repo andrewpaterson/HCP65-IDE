@@ -16,16 +16,16 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="HCP65IDE_Windows.cpp">
-      <Filter>Source\App</Filter>
+      <Filter>Source\App\Main</Filter>
     </ClCompile>
     <ClCompile Include="HCP65IDE_Linux.cpp">
-      <Filter>Source\App</Filter>
+      <Filter>Source\App\Main</Filter>
     </ClCompile>
     <ClCompile Include="HCP65IDERef.cpp">
-      <Filter>Source\App</Filter>
+      <Filter>Source\App\Main</Filter>
     </ClCompile>
     <ClCompile Include="IDEMain.cpp">
-      <Filter>Source\App</Filter>
+      <Filter>Source\App\Main</Filter>
     </ClCompile>
     <ClCompile Include="IDECodeModel.cpp">
       <Filter>Source\CodeModel</Filter>
@@ -61,7 +61,7 @@
       <Filter>Source\Claude</Filter>
     </ClCompile>
     <ClCompile Include="IDEEdit.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Edit</Filter>
     </ClCompile>
     <ClCompile Include="IDENavigator.cpp">
       <Filter>Source\Navigation</Filter>
@@ -106,7 +106,7 @@
       <Filter>Source\Solutions</Filter>
     </ClCompile>
     <ClCompile Include="IDEContextActions.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Caret</Filter>
     </ClCompile>
     <ClCompile Include="IDETemplateParameter.cpp">
       <Filter>Source\Refactoring\Extract</Filter>
@@ -175,7 +175,7 @@
       <Filter>Source\Navigation</Filter>
     </ClCompile>
     <ClCompile Include="IDELinkInfo.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Caret</Filter>
     </ClCompile>
     <ClCompile Include="IDEParameterInfo.cpp">
       <Filter>Source\Editor\Completion</Filter>
@@ -220,10 +220,10 @@
       <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="IDEMarks.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Marks</Filter>
     </ClCompile>
     <ClCompile Include="IDEBookmarks.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Marks</Filter>
     </ClCompile>
     <ClCompile Include="IDEUserFile.cpp">
       <Filter>Source\App</Filter>
@@ -319,22 +319,22 @@
       <Filter>Source\Navigation</Filter>
     </ClCompile>
     <ClCompile Include="IDECaretUsages.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Caret</Filter>
     </ClCompile>
     <ClCompile Include="IDEPasteHistory.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Edit</Filter>
     </ClCompile>
     <ClCompile Include="IDEOccurrences.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Caret</Filter>
     </ClCompile>
     <ClCompile Include="IDEDocumentAnchors.cpp">
       <Filter>Source\Solutions</Filter>
     </ClCompile>
     <ClCompile Include="IDEMarkdownPreview.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Markdown</Filter>
     </ClCompile>
     <ClCompile Include="IDEMarkdownPreviews.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Markdown</Filter>
     </ClCompile>
     <ClCompile Include="IDEEditedFiles.cpp">
       <Filter>Source\Solutions</Filter>
@@ -436,7 +436,7 @@
       <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="IDEReformat.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Edit</Filter>
     </ClCompile>
     <ClCompile Include="IDEProblemList.cpp">
       <Filter>Source\Build</Filter>
@@ -445,7 +445,7 @@
       <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="IDETodo.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Marks</Filter>
     </ClCompile>
     <ClCompile Include="IDETodoPage.cpp">
       <Filter>Source\Settings</Filter>
@@ -531,7 +531,7 @@
       <Filter>Source\Claude</Filter>
     </ClInclude>
     <ClInclude Include="IDEEdit.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Edit</Filter>
     </ClInclude>
     <ClInclude Include="IDENavigator.h">
       <Filter>Source\Navigation</Filter>
@@ -570,7 +570,7 @@
       <Filter>Source\Solutions</Filter>
     </ClInclude>
     <ClInclude Include="IDEContextActions.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Caret</Filter>
     </ClInclude>
     <ClInclude Include="IDETemplateParameter.h">
       <Filter>Source\Refactoring\Extract</Filter>
@@ -639,7 +639,7 @@
       <Filter>Source\Navigation</Filter>
     </ClInclude>
     <ClInclude Include="IDELinkInfo.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Caret</Filter>
     </ClInclude>
     <ClInclude Include="IDEParameterInfo.h">
       <Filter>Source\Editor\Completion</Filter>
@@ -684,10 +684,10 @@
       <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="IDEMarks.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Marks</Filter>
     </ClInclude>
     <ClInclude Include="IDEBookmarks.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Marks</Filter>
     </ClInclude>
     <ClInclude Include="IDEUserFile.h">
       <Filter>Source\App</Filter>
@@ -783,22 +783,22 @@
       <Filter>Source\Navigation</Filter>
     </ClInclude>
     <ClInclude Include="IDECaretUsages.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Caret</Filter>
     </ClInclude>
     <ClInclude Include="IDEPasteHistory.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Edit</Filter>
     </ClInclude>
     <ClInclude Include="IDEOccurrences.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Caret</Filter>
     </ClInclude>
     <ClInclude Include="IDEDocumentAnchors.h">
       <Filter>Source\Solutions</Filter>
     </ClInclude>
     <ClInclude Include="IDEMarkdownPreview.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Markdown</Filter>
     </ClInclude>
     <ClInclude Include="IDEMarkdownPreviews.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Markdown</Filter>
     </ClInclude>
     <ClInclude Include="IDEEditedFiles.h">
       <Filter>Source\Solutions</Filter>
@@ -846,7 +846,7 @@
       <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="IDEReformat.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Edit</Filter>
     </ClInclude>
     <ClInclude Include="IDEProblemList.h">
       <Filter>Source\Build</Filter>
@@ -855,7 +855,7 @@
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="IDETodo.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Marks</Filter>
     </ClInclude>
     <ClInclude Include="IDETodoPage.h">
       <Filter>Source\Settings</Filter>
@@ -876,7 +876,7 @@
       <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="IDEMain.h">
-      <Filter>Source\App</Filter>
+      <Filter>Source\App\Main</Filter>
     </ClInclude>
     <ClInclude Include="IDEWindowTick.h">
       <Filter>Source\App</Filter>
@@ -972,6 +972,21 @@
     </Filter>
     <Filter Include="Source\Script">
       <UniqueIdentifier>{98af90ef-4396-4510-9fe6-84c111a40c11}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Editor\Markdown">
+      <UniqueIdentifier>{7f5941d8-4106-4551-8059-6665cb580411}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Editor\Edit">
+      <UniqueIdentifier>{e08bf22c-96ab-4b18-8798-febac592476c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Editor\Caret">
+      <UniqueIdentifier>{824e0c6d-96b3-4a79-ade2-6124ddf65d40}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Editor\Marks">
+      <UniqueIdentifier>{aed2836f-bfee-4776-a6a6-68f3d4f50d9b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\App\Main">
+      <UniqueIdentifier>{8a21ac08-427e-4f81-8720-3d5bc6760a04}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
