@@ -128,6 +128,7 @@ void CReferenceResolver::Init(CSymbolTable* pcTable, CArrayChars* paszFiles)
 	mpcTable = pcTable;
 	mpaszFiles = paszFiles;
 	masNames.Init();
+	mszPageFolder.Init();
 
 	szName.Init();
 	szRest.Init();
@@ -177,8 +178,85 @@ void CReferenceResolver::Kill(void)
 		masNames.Get(i)->szName.Kill();
 	}
 	masNames.Kill();
+	mszPageFolder.Kill();
 	mpaszFiles = NULL;
 	mpcTable = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The page the references after are on, by its path (absolute, or
+// relative as the files are); NULL for none.  Its own folder is the one
+// its Docs folder is in, the last in its path: a page with none has none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CReferenceResolver::SetPage(const char* szPageFile)
+{
+	const char*	szText;
+	const char*	szDocs;
+	const char*	szLast;
+
+	mszPageFolder.Clear();
+	if (szPageFile == NULL)
+	{
+		return;
+	}
+	mszPageFolder.Append(szPageFile);
+	mszPageFolder.Replace('\\', '/');
+	szText = mszPageFolder.Text();
+	szLast = NULL;
+	for (szDocs = strstr(szText, "/Docs/"); szDocs != NULL; szDocs = strstr(szDocs + 1, "/Docs/"))
+	{
+		szLast = szDocs;
+	}
+	if (szLast == NULL)
+	{
+		mszPageFolder.Clear();
+	}
+	else
+	{
+		mszPageFolder.SetLength((size)(szLast - szText));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szFile (relative to the table's root) is in the page's own
+// folder, and if it is, where its path in that folder starts.  The
+// folder's path may be absolute: the file is in it when the folder's path
+// ends with the folders szFile starts with.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CReferenceResolver::IsInPageFolder(const char* szFile, size* puiInside)
+{
+	const char*	szSlash;
+	size		uiPrefix;
+	size		uiFolder;
+	const char*	szFolder;
+
+	uiFolder = mszPageFolder.Length();
+	if (uiFolder == 0)
+	{
+		return false;
+	}
+	szFolder = mszPageFolder.Text();
+	for (szSlash = strchr(szFile, '/'); szSlash != NULL; szSlash = strchr(szSlash + 1, '/'))
+	{
+		uiPrefix = (size)(szSlash - szFile);
+		if ((uiPrefix == uiFolder) && (memcmp(szFolder, szFile, uiPrefix) == 0))
+		{
+			SafeAssign(puiInside, uiPrefix + 1);
+			return true;
+		}
+		if ((uiPrefix < uiFolder) && (szFolder[uiFolder - uiPrefix - 1] == '/') && (memcmp(&szFolder[uiFolder - uiPrefix], szFile, uiPrefix) == 0))
+		{
+			SafeAssign(puiInside, uiPrefix + 1);
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -457,6 +535,8 @@ size CReferenceResolver::ResolveFiles(const char* szText, CArrayChars* paszDest)
 	CChars*	pszFile;
 	size	i;
 	size	uiFound;
+	size	uiInFolder;
+	size	uiFirst;
 
 	szWanted.Init();
 	SetStripped(&szWanted, szText, strlen(szText));
@@ -472,6 +552,7 @@ size CReferenceResolver::ResolveFiles(const char* szText, CArrayChars* paszDest)
 	szEnd.Append(szWanted.Text());
 
 	uiFound = 0;
+	uiInFolder = 0;
 	for (i = 0; (mpaszFiles != NULL) && (i < mpaszFiles->NumElements()); i++)
 	{
 		pszFile = mpaszFiles->Get(i);
@@ -479,11 +560,52 @@ size CReferenceResolver::ResolveFiles(const char* szText, CArrayChars* paszDest)
 		{
 			paszDest->Add(pszFile->Text());
 			uiFound++;
+			if (IsInPageFolder(pszFile->Text(), NULL))
+			{
+				uiInFolder++;
+			}
 		}
+	}
+
+	//A name more than one file ends with is the page's own folder's, when that folder has some of them.
+	if ((uiFound > 1) && (uiInFolder > 0) && (uiInFolder < uiFound))
+	{
+		uiFirst = paszDest->NumElements() - uiFound;
+		for (i = paszDest->NumElements(); i > uiFirst; i--)
+		{
+			if (!IsInPageFolder(paszDest->GetText(i - 1), NULL))
+			{
+				paszDest->Remove((size)(i - 1));
+			}
+		}
+		uiFound = uiInFolder;
 	}
 	szEnd.Kill();
 	szWanted.Kill();
 	return uiFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How long a file reference's path is without the white space and the
+// '/'s around it, as ResolveFiles reads it.
+//
+//////////////////////////////////////////////////////////////////////////
+static size FileReferenceLength(const char* szText)
+{
+	size	uiStart;
+	size	uiEnd;
+
+	uiEnd = StrLen(szText);
+	for (uiStart = 0; (uiStart < uiEnd) && (IsAsciiSpace(szText[uiStart]) || (szText[uiStart] == '/')); uiStart++)
+	{
+	}
+	while ((uiEnd > uiStart) && (IsAsciiSpace(szText[uiEnd - 1]) || (szText[uiEnd - 1] == '/')))
+	{
+		uiEnd--;
+	}
+	return uiEnd - uiStart;
 }
 
 
@@ -566,6 +688,7 @@ void CReferenceResolver::ResolveReference(const char* szText, SPageReference* ps
 	SSymbolTableEntry*	psEntry;
 	size				uiFound;
 	size				i;
+	size				uiInside;
 
 	psDest->eKind = PRK_Error;
 	psDest->psSymbol = NULL;
@@ -575,7 +698,18 @@ void CReferenceResolver::ResolveReference(const char* szText, SPageReference* ps
 	{
 		aszFiles.Init();
 		uiFound = ResolveFiles(szText, &aszFiles);
-		if (uiFound == 1)
+		if ((uiFound == 1) && IsInPageFolder(aszFiles.GetText(0), &uiInside) && (FileReferenceLength(szText) > StrLen(&aszFiles.GetText(0)[uiInside])))
+		{
+			//A file of the page's own folder is named by its path in that folder.
+			psDest->szMessage.Append("[`");
+			psDest->szMessage.Append(szText);
+			psDest->szMessage.Append("`] is in this page's own folder, ");
+			psDest->szMessage.Append(aszFiles.GetText(0), uiInside - 1);
+			psDest->szMessage.Append(": write [`");
+			psDest->szMessage.Append(&aszFiles.GetText(0)[uiInside]);
+			psDest->szMessage.Append("`]");
+		}
+		else if (uiFound == 1)
 		{
 			psDest->eKind = PRK_Link;
 			psDest->szFile.Set(aszFiles.GetText(0));

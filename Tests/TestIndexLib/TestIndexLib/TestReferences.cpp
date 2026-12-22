@@ -178,6 +178,83 @@ void TestReferencesTable(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file named on a page in a folder's Docs folder: a name more than one
+// file ends with is the page's own folder's, and a reference that names a
+// file of the page's own folder with its folder too is an error saying
+// what to write.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestReferencesPageFolder(void)
+{
+	CSymbolTable		cTable;
+	CArrayChars			aszFiles;
+	CReferenceResolver	cResolver;
+	SPageReference		sReference;
+
+	cTable.Init(NULL);
+	AssertTrue(cTable.Read(TEST_REFERENCES_FOLDER "Symbols.txt"));
+	aszFiles.Init();
+	AssertTrue(CReferenceResolver::ReadFiles(TEST_REFERENCES_FOLDER "Files.txt", &aszFiles));
+	cResolver.Init(&cTable, &aszFiles);
+	sReference.szText.Init();
+	sReference.szFile.Init();
+	sReference.szMessage.Init();
+
+	//No page: two files end with Shape.h.
+	cResolver.ResolveReference("Shape.h", &sReference);
+	AssertInt(PRK_Error, sReference.eKind);
+
+	//On Lib's pages, Lib's; on Other's, Other's.  The page's path may be absolute, and Windows'.
+	cResolver.SetPage("/home/user/Root/Lib/Docs/libraries/lib/index.md");
+	sReference.szMessage.Clear();
+	cResolver.ResolveReference("Shape.h", &sReference);
+	AssertInt(PRK_Link, sReference.eKind);
+	AssertString("Lib/Shapes/Shape.h", sReference.szFile.Text());
+	sReference.szFile.Clear();
+	cResolver.ResolveReference("Shapes/Shape.h", &sReference);
+	AssertInt(PRK_Link, sReference.eKind);
+	AssertString("Lib/Shapes/Shape.h", sReference.szFile.Text());
+	sReference.szFile.Clear();
+	cResolver.SetPage("C:\\Root\\Other\\Docs\\other.md");
+	cResolver.ResolveReference("Shape.h", &sReference);
+	AssertInt(PRK_Link, sReference.eKind);
+	AssertString("Other/Shapes/Shape.h", sReference.szFile.Text());
+	sReference.szFile.Clear();
+
+	//A file of the page's own folder named with that folder is an error; one of another folder isn't.
+	cResolver.SetPage("Lib/Docs/index.md");
+	cResolver.ResolveReference("Lib/Shapes/Shape.h", &sReference);
+	AssertInt(PRK_Error, sReference.eKind);
+	AssertString("[`Lib/Shapes/Shape.h`] is in this page's own folder, Lib: write [`Shapes/Shape.h`]", sReference.szMessage.Text());
+	sReference.szMessage.Clear();
+	cResolver.ResolveReference("Lib/Notes Plan.txt", &sReference);
+	AssertInt(PRK_Error, sReference.eKind);
+	AssertString("[`Lib/Notes Plan.txt`] is in this page's own folder, Lib: write [`Notes Plan.txt`]", sReference.szMessage.Text());
+	sReference.szMessage.Clear();
+	cResolver.ResolveReference("Other/Shapes/Shape.h", &sReference);
+	AssertInt(PRK_Link, sReference.eKind);
+	AssertString("Other/Shapes/Shape.h", sReference.szFile.Text());
+	sReference.szFile.Clear();
+	cResolver.ResolveReference("Main.cpp", &sReference);
+	AssertInt(PRK_Link, sReference.eKind);
+	AssertString("Lib/Tools/Main.cpp", sReference.szFile.Text());
+	sReference.szFile.Clear();
+
+	//A page with no Docs folder in its path has no own folder.
+	cResolver.SetPage("Lib/Notes.md");
+	cResolver.ResolveReference("Lib/Shapes/Shape.h", &sReference);
+	AssertInt(PRK_Link, sReference.eKind);
+	cResolver.SetPage(NULL);
+
+	sReference.Kill();
+	cResolver.Kill();
+	aszFiles.Kill();
+	cTable.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestReferences(void)
@@ -187,6 +264,7 @@ void TestReferences(void)
 	TestReferencesTable();
 	TestReferencesResolve();
 	TestReferencesPage();
+	TestReferencesPageFolder();
 
 	TestStatistics();
 }

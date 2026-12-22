@@ -77,7 +77,10 @@ typedef CArrayTemplate<SPageReference>	CArrayPageReferences;
 //    template base (the class's own members first, then each base's in the order they are written, depth first).
 //    An enumerator can be named without its enum, as C++ allows an unscoped one.  A macro by its name,
 //    [`MAX_ITEMS`] (its key is "#MAX_ITEMS").
-//  - A file by the end of its path among the files given: [`BaseLib/Chars.h`].
+//  - A file by the end of its path among the files given: [`BaseLib/Chars.h`].  Given the page's path (SetPage), a
+//    name more than one file ends with is the one in the page's own folder, the folder its Docs folder is in.  A
+//    reference that names a file of the page's own folder with more than its path in that folder is an error:
+//    ProceduralLib's pages write [`SolidFlat.h`], not [`ProceduralLib/SolidFlat.h`].
 //A plain code span that names a symbol whose place is in a header, by a name of three letters or more, could be a
 //reference: a warning.  Not one in another language (`#!asm lda`, `#!text abs`), nor a file, nor a keyword (`__cdecl`,
 //`restrict`: the language's, even where a header #defines it for another compiler).
@@ -87,6 +90,7 @@ protected:
 	CSymbolTable*			mpcTable;
 	CArrayChars*			mpaszFiles;		//Relative to the table's root, '/' between folders.
 	CArrayReferenceNames	masNames;		//Sorted by name, then the order a name's symbols are chosen in.
+	CChars					mszPageFolder;	//The page's own folder (SetPage), '/' between folders; empty for none.
 
 public:
 	void				Init(CSymbolTable* pcTable, CArrayChars* paszFiles);
@@ -94,8 +98,11 @@ public:
 
 	SSymbolTableEntry*	ResolveSymbol(const char* szText);
 	size				ResolveFiles(const char* szText, CArrayChars* paszDest);
+	void				SetPage(const char* szPageFile);
 	void				ResolvePage(const char* szPage, CArrayPageReferences* pasDest);
 	void				ResolveReference(const char* szText, SPageReference* psDest);
+
+	bool				IsInPageFolder(const char* szFile, size* puiInside);
 
 	static bool			IsFileReference(const char* szText);
 	static bool			CouldBeReference(const char* szText);

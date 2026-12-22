@@ -580,6 +580,11 @@ void CWorkspaceIndex::ResolvePage(SWorkspacePage* psPage, const char* szText, CR
 	bool					bSite;
 
 	asFound.Init();
+	pcLive->SetPage(psPage->szFile.Text());
+	if (pcSite)
+	{
+		pcSite->SetPage(psPage->szFile.Text());
+	}
 	pcLive->ResolvePage(szText, &asFound);
 	cPlaces.Init();
 	for (i = 0; i < asFound.NumElements(); i++)
@@ -617,6 +622,11 @@ void CWorkspaceIndex::ResolvePage(SWorkspacePage* psPage, const char* szText, CR
 			}
 		}
 		psReference->psSymbol = NULL;
+	}
+	pcLive->SetPage(NULL);
+	if (pcSite)
+	{
+		pcSite->SetPage(NULL);
 	}
 
 	mcIndexMutex.Lock();

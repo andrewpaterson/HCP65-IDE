@@ -1112,7 +1112,9 @@ static int ResolvePages(const char* szTable, const char* szFiles, CArrayChars* p
 			else
 			{
 				asReferences.Init();
+				cResolver.SetPage(paszPages->GetText(i));
 				cResolver.ResolvePage(cPage.Text(), &asReferences);
+				cResolver.SetPage(NULL);
 				szPrinted.Clear();
 				CReferenceResolver::PrintPageReferences(paszPages->GetText(i), &asReferences, &szPrinted);
 				fputs(szPrinted.Text(), stdout);
