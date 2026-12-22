@@ -499,12 +499,13 @@ CHECKS = [
 	                                      **{'EMULATOR': REFERENCE_EMULATOR}),
 		#The host made to run its job twice, closing cubes.cop between: the coprocessor's count ends when it is idle and
 		#another starts when it is given the program again (protocol 15, the user's ruling 2026-12-10), under a free ID;
-		#both are added to Cubes' profile, so its job's functions were called twice, and the host's checks pass.
+		#both are added to Cubes' profile, so its job's functions were called twice, and the host's checks pass.  The
+		#host ends as its coprocessor goes idle, so which of the two is said first depends on the tick they are read in.
 		[r'^Dialog \[New Project\] answered OK$', r'^Profiler: Cubes\.Debug-HCP65C816\.profile \(shown\), sorted by Own Cycles$',
 		 r'^Function: CoprocFinishJob \d+ \d+ 2$', r'^Profiling \\cubes\.cop on Coprocessor 0\.$', r'^\\cubes\.cop on Coprocessor 0 is counted until here\.$',
-		 r'^Profiling \\cubes\.cop on Coprocessor 0\.$', r'exit code 0\)', r'^\\cubes\.cop on Coprocessor 0 is counted until here\.$',
+		 r'^Profiling \\cubes\.cop on Coprocessor 0\.$', r'^\\cubes\.cop on Coprocessor 0 is counted until here\.$', r"^The profile's counts came\.$",
 		 r'^Profile written: .*Host\.Debug-HCP65C816\.profile, .*Cubes\.Debug-HCP65C816\.profile\.$'],
-		[r'ERROR', r"can't profile", r'Not profiling', r'nothing was written', r'no more programs']),
+		[r'ERROR', r"can't profile", r'Not profiling', r'nothing was written', r'no more programs', r'exit code (?!0\))']),
 	('profile-coprocessors-two', dict(MakeNewProject('Coprocessor program', 'Cubes', 'edit:open:Host.cpp,edit:replacefile:'
 	                                  + os.path.join(HERE, 'Input', 'Coprocessors', 'TwoHost.cpp') + ','
 	                                  'command:File.SaveAll,command:Run.Profile,ended,profilerchoose:1,printprofiler,printbuild'),
