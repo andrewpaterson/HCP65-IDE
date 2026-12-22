@@ -69,14 +69,14 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
   It has no Decisions section: a decision is said where its subject is, as what the code does and why (the user:
   "it reads really strangely", 2026-12-20).  Nor does it say who chose what or when ("I asked for", "my ruling",
   "the user's choice", "(decided 2026-12-04)"); something chosen but not yet confirmed is listed in Not done.
-- Plans beside the code in `HCP65IDE/HCP65IDE`, still being built from: `NextIDEWork.txt` (what's missing),
-  `IDEDocsPlan.txt` (the compiler's parts only the IDE uses, written up in the IDE's pages, and the pages' pictures),
-  `Navigation.txt` (the IntelliJ navigation gap list), `Refactorings.txt`, `GettersNotConst.txt` (questions for the
-  user), `ClassExplorerPlan.txt` (a navigable class diagram around the current class).  Finished and kept only as
-  the record the code cites (a note at the end names the page; don't add to them):
-  `ExternalChangesPlan.txt`, `IncludesPlan.txt`, `IndexLockPlan.txt`, `NavigationPlan.txt`, `CodeTemplates.txt`, `RenameFile.txt`, `RefactoringQuestions.txt`,
-  `EndOfPlanTasks.txt`, `DebuggerPlan.txt`, `Debugger65C64Plan.txt`, `DebuggerFPlan.txt`, `DebuggerFixesPlan.txt`,
-  `DebuggerGapsPlan.txt`, `NewProjectPlan.txt`.
+- Plans beside the code in `HCP65IDE/HCP65IDE`, still being built from: `IncludesPlan.txt` (Optimise #includes'
+  fixes and its run over the repositories), `Navigation.txt` (the IntelliJ navigation gap list), `GettersNotConst.txt`
+  (questions for the user), `ClassExplorerPlan.txt` (a navigable class diagram around the current class).  Finished
+  and kept only as the record the code cites (a note at the end names the page; don't add to them):
+  `NextIDEWork.txt`, `IDEDocsPlan.txt`, `Refactorings.txt`, `ExternalChangesPlan.txt`, `IndexLockPlan.txt`,
+  `NavigationPlan.txt`, `CodeTemplates.txt`, `RenameFile.txt`, `RefactoringQuestions.txt`, `EndOfPlanTasks.txt`,
+  `DebuggerPlan.txt`, `Debugger65C64Plan.txt`, `DebuggerFPlan.txt`, `DebuggerFixesPlan.txt`, `DebuggerGapsPlan.txt`,
+  `NewProjectPlan.txt`.
 
 ## Building and testing
 
