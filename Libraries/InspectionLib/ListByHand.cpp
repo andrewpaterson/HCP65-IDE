@@ -90,7 +90,7 @@ void CListByHand::Inspect(CAnalysis* pcAnalysis)
 			szMessage.Append(psWalk->uiWalks);
 			szMessage.Append(" loops walk it)");
 		}
-		szMessage.Append(".  A CArrayTemplatePtr does it if the list is only added to, a CLinkedListTemplate if elements leave its middle (BaseLib's Choosing a Container).  Use one, or keep the finding out if the list is a chain hanging off a map's entry (the next of the same key), saying so.");
+		szMessage.Append(".  A CArrayTemplatePtr does it if the list is only added to, a CLinkedListTemplate if elements leave its middle (BaseLib's Choosing a Collection).  Use one, or keep the finding out if the list is a chain hanging off a map's entry (the next of the same key), saying so.");
 		mpcAnalysis->AddStatementFinding(this, psBody, psStatement, szMessage.Text());
 		szMessage.Kill();
 	}

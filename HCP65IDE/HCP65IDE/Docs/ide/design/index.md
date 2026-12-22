@@ -31,7 +31,7 @@ It also builds HCP65 programs and debugs them in the emulators.
 | ClaudeLib | HCP65-IDE/Libraries | [`CClaudeCommand`]: Claude Code run headless for the Claude tab. |
 | TemplateLib | HCP65-IDE/Libraries | [`CTemplateText`]: the file and code templates new files and generated code are written from. |
 | InspectionLib | HCP65-IDE/Libraries | [`CAnalysis`]: the checks Analyse Solution runs over a solution's index. |
-| StandardLib, BaseLib | CommonLibraries | Objects and [`Ptr`] (every part of the IDE is a [`CObject`]), text, containers, [`CUndoLog`]. |
+| StandardLib, BaseLib | CommonLibraries | Objects and [`Ptr`] (every part of the IDE is a [`CObject`]), text, collections, [`CUndoLog`]. |
 
 The IDE itself is `HCP65IDE/HCP65IDE`: one class per feature, reached through [`CIDEContent`]
 ([Architecture](architecture.md)).  `hcp65index` (`HCP65Index`) indexes solutions with the same [`CWorkspaceIndex`]

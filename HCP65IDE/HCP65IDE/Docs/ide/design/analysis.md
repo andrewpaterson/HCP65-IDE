@@ -50,7 +50,7 @@ measurements, its questions and the order the checks come in, is [`AnalysisPlan.
 | [`CScratchArray`] | An array allocated and freed in one function by hand, where a local [`CArrayTemplate`] does it. |
 | [`CListByHand`] | A linked list walked by hand along a next or previous field. |
 | [`CUndescribedMethod`] | A method of a described class given its first caller from another class, with no section in the description. |
-| [`CNotForNewCode`] | A class Choosing a Container marks "not for new code" used on a changed line. |
+| [`CNotForNewCode`] | A class Choosing a Collection marks "not for new code" used on a changed line. |
 | [`CFacilityCopy`] | A function body near a facility's the facility pages name. |
 | [`CChangedLines`] | The lines a change touches, from `git diff -U0` and the files git doesn't track: Print shows only the findings on them ([`CAnalysis::SetChanged`]). |
 | [`CStatementTokens`] | A statement's tokens, its grouping parentheses (and its braces, unless asked to keep them) left out, each with its index in the body, as the shape checks read them. |
@@ -1087,7 +1087,7 @@ BaseLib, SupportLib, MicroprocessorLib, ThreadLib, VisualStudioLib and LogicimLi
 A facility written again, found by its shape: an array a function allocates and frees by hand,
 `#!text p = (T*)malloc(n * sizeof(T))` or `#!text (T*)calloc(n, sizeof(T))`, n not 1, then `#!text free(p)` or
 [`SafeFree`]`(p)` later in the same body, where a local [`CArrayTemplate`] counts its elements and frees itself
-(Choosing a Container's row). [`CScratchArray`] is a [`CMallocObject`] reading the same tokens: the name before the
+(Choosing a Collection's row). [`CScratchArray`] is a [`CMallocObject`] reading the same tokens: the name before the
 `=` must be one name, not a field reached through `.` or `->`, nor through `*`; the size must have the sizeof beside a
 `*` at its own level ([`CScratchArray::IsCounted`]); the name must be freed after it ([`CScratchArray::IsFreedHere`])
 and not handed on, returned or copied into something else ([`CScratchArray::IsHandedOn`]), as an array given to its
@@ -1101,13 +1101,13 @@ shown on a change's lines. Review.
 
 ## ListByHand
 
-A container written by hand, found by its shape: a linked list walked by hand, a for or while loop stepping a pointer
+A collection written by hand, found by its shape: a linked list walked by hand, a for or while loop stepping a pointer
 along a field of what it points at (`#!text p = p->psNext`).  A [`CArrayTemplatePtr`] does it if the list is only
 added to, and a [`CLinkedListTemplate`] if elements leave its middle.
 
 [`CListByHand`] reads each body's raw tokens for `p = p -> f`, not itself after a `.` or `->` and not followed by
 `(`, `->`, `.` or `[` ([`CListByHand::InspectBody`]).  It must be inside a for or while statement, and is placed at
-the innermost one ([`CListByHand::FindLoop`]).  Tests' bodies aren't read, nor any in BaseLib, whose own containers
+the innermost one ([`CListByHand::FindLoop`]).  Tests' bodies aren't read, nor any in BaseLib, whose own collections
 are there.
 
 The field's name must say it is the next or previous element: Next or Prev in it, or starting `next` or `prev`
@@ -1440,10 +1440,10 @@ field of the same name left) and `analyse-fix-menu` (Apply Fix, Alt+Enter, a dim
 
 ## NotForNewCode
 
-A container that costs more than its use needs (InspectionLib took CMapStringInt once and used it 52 times): a class
-Choosing a Container marks "not for new code" used where a change is, CMapStringInt and the other sorted maps of texts
-where [`CHashMapString`] does it, CSetString where [`CHashSetString`] does. The page lets code that has one keep it
-until it is changed for a reason, so [`CNotForNewCode`] reports only in a run with changed lines
+A collection that costs more than its use needs (InspectionLib took CMapStringInt once and used it 52 times): a class
+Choosing a Collection marks "not for new code" used where a change is, CMapStringInt and the other sorted maps of
+texts where [`CHashMapString`] does it, CSetString where [`CHashSetString`] does. The page lets code that has one keep
+it until it is changed for a reason, so [`CNotForNewCode`] reports only in a run with changed lines
 ([`CAnalysis::GetChanged`]), and only the uses on them: each reference to a class of its table
 (`gasNotForNewCodeClasses`, the page's rows), from the symbol's places in the index, in an analysed file outside
 BaseLib. A run without changed lines, the IDE's Analyse Solution among them, counts 0. Review.
@@ -1472,7 +1472,7 @@ descriptions leave out in the same order: by class, the methods most other class
 ## FacilityCopy
 
 [`CFacilityCopy`] finds a body that is a facility written again, by likeness rather than shape.  The facilities are
-what the Existing Facilities page and Choosing a Container name, read from the index.  A symbol with a place of usage
+what the Existing Facilities page and Choosing a Collection name, read from the index.  A symbol with a place of usage
 [`CPPUT_Documentation`] in one of the two pages ([`CFacilityCopy::IsFacilityPage`]) is named.  But a class's place
 that is only the first name of a member's reference ([`CShape::Init`] makes one for CShape) isn't: the place after it
 on its line, past the `::`, says so.  A function named is a facility; a class named makes all its members facilities.
@@ -1512,14 +1512,14 @@ declaration's line, and reads each of its calls' lines back from the call's name
 `.`, `->`, `::`, and bracketed groups) to a `(T*)`, `static_cast<T*>(` or `reinterpret_cast<T*>(`
 ([`CLookupDowncast::MatchCast`]). A function cast to a class below its own three times or more
 ([`LOOKUP_DOWNCAST_FEWEST_CASTS`]), to two classes or more ([`LOOKUP_DOWNCAST_FEWEST_CLASSES`]), is reported. The
-casts are counted where the code is analysed, so a library's container used by the analysed code is reported at the
+casts are counted where the code is analysed, so a library's collection used by the analysed code is reported at the
 first cast.
 
 Measured 2026-12-17 (as BaseKnowsDerived): 13.  Reading each cast's line:
 
 - 4 were real: [`CIDERefactorUnit::FindAncestor`], 33 casts to 11 classes; [`CHCP65Mainboard::FindBoard`] and
   [`CHCP65Mainboard::GetBoard`]; the kernal tests' [`TestKernalBoard`], 88 casts;
-- 9 were a container's own business: an array's object at a position, a pointer's object, a tree's node of the
+- 9 were a collection's own business: an array's object at a position, a pointer's object, a tree's node of the
   tree's kind, a token after its kind is tested.
 
 So the function must take a key ([`CLookupDowncast::IsKeyedLookup`]): not nothing, and not one integer.  That leaves
@@ -1835,7 +1835,7 @@ of that name.
   which may still use it.
 
 The plan asked for `#!text Kill` in the reverse of `#!text Init`'s order.  Measured 2026-12-17, that was 98
-findings, nearly all independent containers whose order doesn't matter.  So it is narrowed to the order that does
+findings, nearly all independent collections whose order doesn't matter.  So it is narrowed to the order that does
 matter, the last rule above.  Measured then: 8.  They are:
 
 - [`CKeyboardKeyList::Init`], which inits `#!text masKeys` while its `#!text Kill` kills `#!text maszKeys` (a leak);

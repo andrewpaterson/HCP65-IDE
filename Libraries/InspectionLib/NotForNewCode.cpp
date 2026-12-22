@@ -23,7 +23,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "NotForNewCode.h"
 
 
-//Choosing a Container's "Not for new code" rows (CommonLibraries' Libraries/BaseLib/Docs/libraries/baselib/choosing.md).
+//Choosing a Collection's "Not for new code" rows (CommonLibraries' Libraries/BaseLib/Docs/libraries/baselib/choosing.md).
 static SNotForNewCodeClass gasNotForNewCodeClasses[] =
 {
 	{ "CMapStringInt", "CHashMapString" },
@@ -99,7 +99,7 @@ void CNotForNewCode::Inspect(CAnalysis* pcAnalysis)
 			}
 			szMessage.Init();
 			szMessage.Append(psClass->szClass);
-			szMessage.Append(" is not for new code (BaseLib's Choosing a Container): use a ");
+			szMessage.Append(" is not for new code (BaseLib's Choosing a Collection): use a ");
 			szMessage.Append(psClass->szInstead);
 			szMessage.Append(".");
 			pcAnalysis->AddFinding(this, szFileName, psLocation->iLine, psLocation->iColumn, szMessage.Text());

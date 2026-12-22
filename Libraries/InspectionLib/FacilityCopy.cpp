@@ -206,7 +206,7 @@ bool CFacilityCopy::IsFacilityBody(SCPPIndexBody* psBody, CHashSetString<>* pcFa
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether szFileName is one of the pages naming the facilities: BaseLib's
-// Existing Facilities (facilities.md) and Choosing a Container
+// Existing Facilities (facilities.md) and Choosing a Collection
 // (choosing.md).
 //
 //////////////////////////////////////////////////////////////////////////

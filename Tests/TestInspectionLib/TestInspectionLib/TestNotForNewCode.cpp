@@ -51,8 +51,8 @@ diff --git a/A.cpp b/A.cpp\n\
 	cText.SetChanged(&cChanged);
 
 	AssertString("\
-A.cpp:7:2: note: [NotForNewCode] CMapStringInt is not for new code (BaseLib's Choosing a Container): use a CHashMapString.\n\
-A.cpp:8:2: note: [NotForNewCode] CSetString is not for new code (BaseLib's Choosing a Container): use a CHashSetString.\n\
+A.cpp:7:2: note: [NotForNewCode] CMapStringInt is not for new code (BaseLib's Choosing a Collection): use a CHashMapString.\n\
+A.cpp:8:2: note: [NotForNewCode] CSetString is not for new code (BaseLib's Choosing a Collection): use a CHashSetString.\n\
 Analysed 1 files: 0 warnings, 2 for review, 0 suppressed.\n\
 On the changed lines: 2 findings, shown above.\n\
   NotForNewCode (review): 2\n", cText.Run(&sz));
