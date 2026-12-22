@@ -975,9 +975,10 @@ CHECKS = [
 		 r'^Inline Function: CList::FindPointer, returns before its end, 1 call$',
 		 r'^  Returns\.cpp line 393: assigned, on pcList->, outside the class, its returns one exit$',
 		 r'^Status: Inlined CList::FindPointer: 1 call\.$',
-		 r'^Inline Function: CList::Contains, returns before its end, 1 call$',
+		 r'^Inline Function: CList::Contains, returns before its end, 2 calls$',
 		 r'^  Returns\.cpp line 538: taken out of an expression, on pcList->, outside the class, its returns one exit$',
-		 r'^Status: Inlined CList::Contains: 1 call\.$',
+		 r'^  Returns\.cpp line 640: taken out of an expression, its returns one exit$',
+		 r'^Status: Inlined CList::Contains: 2 calls\.$',
 		 r'^Inline Function: IsPair, returns before its end, 1 call$',
 		 r'^  Returns\.cpp line 453: assigned, its returns one exit$',
 		 r'^Status: Inlined IsPair: 1 call\.$',
@@ -1030,6 +1031,30 @@ CHECKS = [
 		 r'^Conflict: Argument 2 of the call at Returns\.cpp line 580 does something, and would be written 2 times\.$'] +
 		WrittenLines(513, 'int UseGuarded(int iValue)\n{\n\tint\tiGuarded;\n\n\tiGuarded = Guarded(iValue);\n\treturn iGuarded;\n}'),
 		[r'^Status: Inlined']),
+	('inline-function-returns-braces', dict(MakeInlineReturnsCopy(), **{
+		#What the body names of its class's base gets the call's object too.  A body that declares something after its first
+		#statements is written in braces, whether it returns early or not; one whose variable has the name of an argument is a
+		#conflict.  An argument that is a cast goes in parentheses before a ->.
+		'WAIT_INDEX': '1', 'OPEN': 'Returns.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:open:Returns.cpp,edit:caret:693:8,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:601:26,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:634:10,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:615:11,edit:inlinefunction:keep,printdisklines:Returns.cpp'}),
+		[r'^Inline Function: Size, returns before its end, 1 call$',
+		 r'^  Returns\.cpp line 709: returned, its returns kept$',
+		 r'^Status: Inlined Size: 1 call\.$',
+		 r'^Inline Function: CNamedList::CountNamed, returns before its end, 1 call$',
+		 r'^  Returns\.cpp line 650: assigned, on pcNamed->, outside the class, its returns one exit$',
+		 r'^Status: Inlined CNamedList::CountNamed: 1 call\.$',
+		 r'^Inline Function: Halved, statements, 1 call$',
+		 r'^  Returns\.cpp line 691: taken out of an expression, its returns one exit$',
+		 r'^Status: Inlined Halved: 1 call\.$',
+		 r'^Inline Function: Doubled, returns before its end, 3 calls$',
+		 r'^  Returns\.cpp line 668: taken out of an expression, its returns one exit$',
+		 r'^  Returns\.cpp line 668: taken out of an expression, its returns one exit$',
+		 r'^  Returns\.cpp line 679: returned, its returns kept$',
+		 r'^Conflict: Its variable iTwice would hide an argument of the call at Returns\.cpp line 679\.$'] +
+		WrittenLines(646, 'int UseNamed(CNamedList* pcNamed, int iValue)\n{\n\tint\tiNamed;\n\n\tif (!pcNamed->Contains(iValue))\n\t{\n\t\tiNamed = -pcNamed->miName;\n\t}\n\telse\n\t{\n\t\tiNamed = pcNamed->miCount + pcNamed->miName;\n\t}\n\treturn iNamed;\n}') +
+		WrittenLines(687, 'int UseHalved(int iValue)\n{\n\tint\tiHalf;\n\tint\tiHalved;\n\n\t{\n\t\tgiNotes++;\n\t\tint\tiHalf = iValue / 2;\n\t\tiHalved = iHalf + 1;\n\t}\n\tiHalf = iHalved + 3;\n\treturn iHalf;\n}') +
+		WrittenLines(720, 'int UseSize(void* pvList)\n{\n\tif (!((CList*)pvList))\n\t{\n\t\treturn 0;\n\t}\n\treturn ((CList*)pvList)->miCount;\n}'),
+		[r'overlap']),
 	('inline-function-temporaries', dict(MakeInlineFunctionCopy(), **{
 		#A function that changes its parameter is inlined with a variable for it (numbered where the function it
 		#goes into has the name), and a call inside a bigger expression is taken out of it: the statements before

@@ -20,6 +20,15 @@ public:
 };
 
 
+class CNamedList : public CList
+{
+public:
+	int		miName;
+
+	int		CountNamed(int iValue);
+};
+
+
 int		Clamp(int iValue, int iMost);
 int		Grade(int iValue);
 int		Nested(int iValue);
@@ -33,6 +42,8 @@ int		Conditional(int iValue);
 void	Note(int iValue);
 int		Next(void);
 int		Late(int iValue, int iBy);
+int		Doubled(int iValue);
+int		Halved(int iValue);
 
 
 #endif // __RETURNS_H__

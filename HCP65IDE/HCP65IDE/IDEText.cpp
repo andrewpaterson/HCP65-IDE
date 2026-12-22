@@ -354,7 +354,8 @@ bool FindIDEClassHead(const char* szText, size uiAt, bool* pbBases, size* puiLas
 //
 // Whether what is written is more than one thing: it has an operator
 // outside any brackets ("iA + 1", "-iA", "a ? b : c"; not "pc->mi",
-// "Get(1, 2)", "asz[i]").
+// "Get(1, 2)", "asz[i]"), or is a cast ("(CTank*)pcTank") or two words
+// ("new CTank", "sizeof iA").
 //
 //////////////////////////////////////////////////////////////////////////
 bool IsIDECompoundText(const char* szText)
@@ -362,11 +363,16 @@ bool IsIDECompoundText(const char* szText)
 	size	i;
 	size	uiLength;
 	size	uiNext;
+	size	uiAfter;
+	size	uiFirst;
 	int		iDepth;
+	bool	bFirst;
 	char	c;
 
 	iDepth = 0;
 	uiLength = strlen(szText);
+	uiFirst = strspn(szText, " \t\r\n");
+	bFirst = (szText[uiFirst] == '(');
 	for (i = 0; szText[i] != '\0'; i++)
 	{
 		c = szText[i];
@@ -382,6 +388,20 @@ bool IsIDECompoundText(const char* szText)
 		else if ((c == ')') || (c == ']'))
 		{
 			iDepth--;
+			if (bFirst && (iDepth == 0))
+			{
+				//What it starts with in brackets, straight before something else.
+				bFirst = false;
+				uiAfter = i + 1 + strspn(&szText[i + 1], " \t\r\n");
+				if (IsAsciiNameCharacter(szText[uiAfter]) || (szText[uiAfter] == '(') || (szText[uiAfter] == '"') || (szText[uiAfter] == '\''))
+				{
+					return true;
+				}
+			}
+		}
+		else if ((iDepth == 0) && (c == ' ') && (i > 0) && IsAsciiNameCharacter(szText[i - 1]) && IsAsciiNameCharacter(szText[i + 1]))
+		{
+			return true;
 		}
 		else if ((c == '-') && (szText[i + 1] == '>'))
 		{

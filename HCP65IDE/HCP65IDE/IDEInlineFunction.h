@@ -141,7 +141,8 @@ struct SIDEFunctionInlining
 	CChars					szClassKey;			//Its class, empty if it has none.
 	CChars					szClassName;		//...as it is written before a type or constant of it.
 	bool					bExpression;		//Its body is "return <expression>;": it can go wherever a call is.
-	bool					bEarly;				//It returns before its end: cExit writes its body, and the places of its statements aren't set.
+	bool					bExits;				//cExit writes its body, and the places of its statements aren't set: it returns before its end, or is in braces.
+	bool					bBraces;			//It declares something after its first statements: written in braces, which that ends in as it does in it.
 	CIDESingleExit			cExit;
 	bool					bVoid;				//It returns nothing.
 	size					uiValue;			//What it returns: the expression of its last statement's return,
@@ -152,6 +153,7 @@ struct SIDEFunctionInlining
 	CChars					szBodyIndent;		//Their indentation.
 	CArrayChars				aszDeclarations;	//Its own variables' declarations, each as its line without indentation,
 	CArrayChars				aszDeclared;		//and their names.
+	CArrayChars				aszInner;			//The names of what is declared after those, or inside its statements.
 	CArrayIDEInlineReplaces	asReplaces;			//In the order they are written.
 	CArrayInt				aiParameterUses;	//How many times the body names each parameter.
 	CArrayChars				aszOwnParameters;	//For each parameter: its name if the body changes it (it gets a variable), or empty,
@@ -242,6 +244,8 @@ protected:
 	void							ReadCallExits(CIDERefactorUnit* pcUnit, const char* szFile, CCPPSyntaxCallExpression* pcCall, CCPPSyntaxFunctionDefinition* pcFunction, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline);
 	int								FindCallEnds(CIDERefactorUnit* pcUnit, CCPPSyntax* pcStatement, CCPPSyntaxFunctionDefinition* pcFunction);
 	void							ReadCallBranch(CIDERefactorUnit* pcUnit, const char* szFile, CCPPSyntax* pcCall, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline);
+	const char*						FindHidden(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, size uiInner);
+	bool							IsDeclared(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, const char* szName);
 	bool							IsOwnVariable(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctionDefinition* pcFunction, SIDEInlineCall* psInline);
 	void							ChooseReturns(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall);
 	bool	IsInlined(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, int iMode);
