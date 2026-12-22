@@ -30,6 +30,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IndexLib/ClassRings.h"
 #include "IDEFeature.h"
 #include "WindowLib/DockTitleBar.h"
+#include "WindowLib/Toolbar.h"
 #include "IDEEditorTab.h"
 
 
@@ -51,7 +52,8 @@ class CIDEContent;
 //Enter does the selected box's (a press selects it).  F4, Go to Source's keys (Control+B) and the context menu's Jump
 //to Source open the declaration of the class under the pointer, else of the selected one, the popup staying open
 //with the keys.  Back and Forward's keys (Control+Alt+Left
-//and Right) step through the centres it has shown since it opened; the editor's navigation history is left alone.
+//and Right), or the two arrows at its bottom right, step through the centres it has shown since it opened; the editor's
+//navigation history is left alone.
 //The two diagram commands' keys switch to that side of the class shown.  The keys are whatever the keymap binds
 //those commands to: the popup takes them before the commands run.
 //
@@ -63,13 +65,14 @@ class CIDEClassDiagram : public CIDEFeature
 CONSTRUCTABLE(CIDEClassDiagram);
 DESTRUCTABLE(CIDEClassDiagram);
 protected:
-	Ptr<CGridContainer>		mpFrame;	//The popup's content while it shows: the title bar over the pane.
+	Ptr<CGridContainer>		mpFrame;	//The popup's content while it shows: the title bar, the pane, and the toolbar under it.
 	Ptr<CDockTitleBar>		mpTitleBar;
 	Ptr<CScrollPane>		mpPane;		//The diagram, scrolled if it is bigger than the window leaves room for.
+	Ptr<CToolbar>			mpToolbar;	//Back and Forward's buttons, at its right.
 	Ptr<CRichDiagram>		mpDiagram;
 	Ptr<CPopup>				mpPopup;
 	Ptr<CIDEEditorTab>		mpTab;		//The editor it was opened over.
-	Ptr<CCommandSet>		mpMenuCommands;	//Its context menu's commands: their keys are the diagram's own actions, only shown.
+	Ptr<CCommandSet>		mpMenuCommands;	//Its context menu's and toolbar's commands: their keys are the diagram's own actions, only shown.
 	Ptr<CMenuContainer>		mpMenu;
 	EClassRingSide			meSide;
 	CArrayChars				maszCentres;	//The classes it has been centred on since it opened, by key, the first first.
@@ -101,6 +104,9 @@ public:
 	bool	Back(void);
 	bool	Forward(void);
 	bool	ShowSide(EClassRingSide eSide);
+	bool	CanGoBack(void);
+	bool	CanGoForward(void);
+	Ptr<CToolbar>	GetToolbar(void);
 	bool	HasSelectedClass(void);
 	bool	FindBoxPoint(const char* szKey, int32* px, int32* py);
 	bool	FindTitlePoint(int32* px, int32* py);
@@ -121,6 +127,8 @@ protected:
 	void	Select(int32 iBox);
 	void	JumpToSourceCommand(void);
 	void	MakeCentreCommand(void);
+	void	BackCommand(void);
+	void	ForwardCommand(void);
 
 	void	PressAction(int x, int y);
 	void	ReleaseAction(int x, int y);

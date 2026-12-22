@@ -74,6 +74,8 @@ enum EIDEToolIcon
 	ITI_EditorOnly,		//A pane of lines of text.
 	ITI_EditorAndPreview,	//A pane split down the middle: lines of text, and a hill.
 	ITI_PreviewOnly,	//A pane with a hill and a sun in it.
+	ITI_Back,			//An arrow to the left.
+	ITI_Forward,		//An arrow to the right, short and pointed as Back's.
 	ITI_Count
 };
 

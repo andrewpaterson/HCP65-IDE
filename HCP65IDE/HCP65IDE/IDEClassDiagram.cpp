@@ -54,6 +54,12 @@ void CIDEClassDiagram::Init(CIDEContent* pcContent)
 	pCommand = mpMenuCommands->Add("ClassDiagram.MakeCentre", "Make Centre", "Enter", Ptr<CImageCel>(), this, &CIDEClassDiagram::MakeCentreCommand);
 	pCommand->SetEnabledCheck(this, &CIDEClassDiagram::HasSelectedClass);
 	mpMenu->AddItem(pCommand);
+
+	//The toolbar's: their keys are Navigate's Back and Forward, which the popup takes (CommandAction).
+	pCommand = mpMenuCommands->Add("ClassDiagram.Back", "Back", "", pcContent->GetToolIcon(ITI_Back), this, &CIDEClassDiagram::BackCommand);
+	pCommand->SetEnabledCheck(this, &CIDEClassDiagram::CanGoBack);
+	pCommand = mpMenuCommands->Add("ClassDiagram.Forward", "Forward", "", pcContent->GetToolIcon(ITI_Forward), this, &CIDEClassDiagram::ForwardCommand);
+	pCommand->SetEnabledCheck(this, &CIDEClassDiagram::CanGoForward);
 	PostInit();
 }
 
@@ -68,6 +74,7 @@ void CIDEClassDiagram::Class(void)
 	M_Pointer(mpFrame);
 	M_Pointer(mpTitleBar);
 	M_Pointer(mpPane);
+	M_Pointer(mpToolbar);
 	M_Pointer(mpDiagram);
 	M_Pointer(mpPopup);
 	M_Pointer(mpTab);
@@ -131,6 +138,11 @@ bool CIDEClassDiagram::IsShown(void) { return mpPopup.IsNotNull(); }
 bool CIDEClassDiagram::HasSelectedClass(void) { return GetSelectedKey() != NULL; }
 void CIDEClassDiagram::JumpToSourceCommand(void) { JumpToSource(); }
 void CIDEClassDiagram::MakeCentreCommand(void) { MakeCentre(); }
+void CIDEClassDiagram::BackCommand(void) { Back(); }
+void CIDEClassDiagram::ForwardCommand(void) { Forward(); }
+bool CIDEClassDiagram::CanGoBack(void) { return mpPopup.IsNotNull() && (muiCentre > 0); }
+bool CIDEClassDiagram::CanGoForward(void) { return mpPopup.IsNotNull() && (muiCentre + 1 < maszCentres.NumElements()); }
+Ptr<CToolbar> CIDEClassDiagram::GetToolbar(void) { return mpToolbar; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -266,7 +278,7 @@ bool CIDEClassDiagram::ShowCentre(const char* szSelect)
 	sSize.y = (sSize.y > msShownSize.y) ? sSize.y : msShownSize.y;
 	sRoom = pWindow->GetContainer()->GetActualSize();
 	sRoom.x -= 2 * IDE_CLASS_DIAGRAM_MARGIN;
-	sRoom.y -= 2 * IDE_CLASS_DIAGRAM_MARGIN + mpTitleBar->GetDesiredSize().y;
+	sRoom.y -= 2 * IDE_CLASS_DIAGRAM_MARGIN + mpTitleBar->GetDesiredSize().y + mpToolbar->GetDesiredSize().y;
 	if ((sRoom.x > 0) && (sSize.x > sRoom.x))
 	{
 		sSize.x = sRoom.x;
@@ -277,9 +289,10 @@ bool CIDEClassDiagram::ShowCentre(const char* szSelect)
 	}
 	msShownSize = sSize;
 	mpPane->SetDesiredSize(sSize.x, sSize.y);
-	mpFrame->SetDesiredSize(sSize.x, sSize.y + mpTitleBar->GetDesiredSize().y);
+	mpFrame->SetDesiredSize(sSize.x, sSize.y + mpTitleBar->GetDesiredSize().y + mpToolbar->GetDesiredSize().y);
 	mpPane->SetScrollPosition(0, 0);
 	mpTitleBar->SetTitle(GetTitle());
+	mpToolbar->Refresh();
 	if (mpPopup.IsNull())
 	{
 		Open();
@@ -297,7 +310,7 @@ bool CIDEClassDiagram::ShowCentre(const char* szSelect)
 //
 // The popup's content: a diagram in the theme's colours, measured with
 // the website's fonts at the preview's size, taking the presses and keys,
-// in a scroll pane under a title bar.
+// in a scroll pane between a title bar and a toolbar.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEClassDiagram::CreateDiagram(Ptr<CWindow> pWindow)
@@ -333,9 +346,17 @@ void CIDEClassDiagram::CreateDiagram(Ptr<CWindow> pWindow)
 	OTMallocHeld<CDockTitleBar>(mpTitleBar, pWindow, mpcContent->GetDock(), GetTitle(), false, false, true);
 	mpTitleBar->GetDragEvent()->Add(this, &CIDEClassDiagram::TitleDragged);
 	mpTitleBar->GetButtonEvent(DTB_Close)->Add(this, &CIDEClassDiagram::ClosePressed);
+	//Back and Forward as two small arrows at the bottom right, dimmed when there is no centre to go to.
+	OTMallocHeld<CToolbar>(mpToolbar, pWindow, mpcContent->GetTheme(), false);
+	mpToolbar->SetAlignment(CSH_Stretch, CSV_Center);
+	mpToolbar->AddStretch();
+	mpToolbar->AddCommand(mpMenuCommands->Find("ClassDiagram.Back"), mpcContent->GetToolIcon(ITI_Back, true));
+	mpToolbar->AddCommand(mpMenuCommands->Find("ClassDiagram.Forward"), mpcContent->GetToolIcon(ITI_Forward, true));
+
 	OTMallocHeld<CGridContainer>(mpFrame, pWindow);
 	mpFrame->AddComponent(mpTitleBar, 0, 0, 1, 1, 1, 0);
 	mpFrame->AddComponent(mpPane, 0, 1, 1, 1, 1, 1);
+	mpFrame->AddComponent(mpToolbar, 0, 2, 1, 1, 1, 0);
 	mpFrame->AddInputAction(CIC_ContDragSelect, this, &CIDEClassDiagram::FrameDragged);
 	mpFrame->AddInputAction(CIC_StopDragSelect, this, &CIDEClassDiagram::FrameDropped);
 }
@@ -441,6 +462,7 @@ void CIDEClassDiagram::Forget(void)
 	mpFrame = NULL;
 	mpTitleBar = NULL;
 	mpPane = NULL;
+	mpToolbar = NULL;
 	mpDiagram = NULL;
 	mpTab = NULL;
 	maszCentres.ReInit();
@@ -1005,7 +1027,8 @@ bool CIDEClassDiagram::FindClosePoint(int32* px, int32* py)
 //
 // What the popup shows, for the checks: its title, how far it has been
 // moved, whether the pane is bigger than the diagram (one smaller than a
-// diagram shown before it), whether it has the keys, its side and centre, the centres it has
+// diagram shown before it), its toolbar's buttons, whether it has the
+// keys, its side and centre, the centres it has
 // shown, the selected class and the one under the pointer, and each
 // box's class and ring.
 //
@@ -1035,6 +1058,17 @@ void CIDEClassDiagram::Print(CChars* pszDest)
 	pszDest->AppendNewLine();
 	pszDest->Append("Pane bigger than the diagram: ");
 	pszDest->Append(((msShownSize.x > sSize.x) || (msShownSize.y > sSize.y)) ? "yes" : "no");
+	pszDest->AppendNewLine();
+	pszDest->Append("Toolbar:");
+	for (i = 0; i < mpToolbar->NumCommandButtons(); i++)
+	{
+		pszDest->Append(' ');
+		pszDest->Append(mpToolbar->GetCommandButton(i)->GetCommand()->GetCaption());
+		if (mpToolbar->IsShownDisabled(i))
+		{
+			pszDest->Append("(disabled)");
+		}
+	}
 	pszDest->AppendNewLine();
 	pszDest->Append("Has the keys: ");
 	pszDest->Append((mpDiagram->GetWindow()->GetFocus()->GetFocussedComponent() == mpDiagram) ? "yes" : "no");

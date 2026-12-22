@@ -347,6 +347,18 @@ static const float64 gafPreviewOnly[] =
 	10.0, 8.5, 11.5, 10.5,
 	10.5, 5.5, 11.0, 5.5,
 };
+static const float64 gafBack[] =
+{
+	13.0, 8.0, 3.0, 8.0,
+	3.0, 8.0, 7.0, 4.0,
+	3.0, 8.0, 7.0, 12.0,
+};
+static const float64 gafForward[] =
+{
+	3.0, 8.0, 13.0, 8.0,
+	13.0, 8.0, 9.0, 4.0,
+	13.0, 8.0, 9.0, 12.0,
+};
 static const float64 gafSingleClick[] =
 {
 	4.5, 2.5, 4.5, 12.5,
@@ -502,6 +514,8 @@ static const SIDEIconLines	gasIDEToolIcons[] =
 	IDE_ICON_LINES(EditorOnly),
 	IDE_ICON_LINES(EditorAndPreview),
 	IDE_ICON_LINES(PreviewOnly),
+	IDE_ICON_LINES(Back),
+	IDE_ICON_LINES(Forward),
 };
 static_assert(sizeof(gasIDEToolIcons) / sizeof(SIDEIconLines) == ITI_Count, "Each EIDEToolIcon needs its lines in gasIDEToolIcons.");
 

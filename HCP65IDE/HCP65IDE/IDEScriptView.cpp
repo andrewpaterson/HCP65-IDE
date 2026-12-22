@@ -674,6 +674,24 @@ void CIDEScript::ViewClassdiagrammove(const char* szArgument, Ptr<CIDEEditorTab>
 
 //////////////////////////////////////////////////////////////////////////
 //
+// classdiagramtool:<caption>: the class diagram popup's toolbar button of
+// that command clicked (Back, Forward).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewClassdiagramtool(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	if (mpcContent->GetClassDiagram()->GetToolbar().IsNull())
+	{
+		printf("Class diagram: no toolbar\n");
+		fflush(stdout);
+		return;
+	}
+	ClickToolbarButton(mpcContent->GetClassDiagram()->GetToolbar(), szArgument);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // classdiagramclose: the class diagram popup's cross clicked.
 //
 //////////////////////////////////////////////////////////////////////////

@@ -1247,6 +1247,7 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 		{ "classdiagramhover:", true, false, &CIDEScript::ViewClassdiagramhover },
 		{ "classdiagrammove:", true, false, &CIDEScript::ViewClassdiagrammove },
 		{ "classdiagramclose", false, false, &CIDEScript::ViewClassdiagramclose },
+		{ "classdiagramtool:", true, false, &CIDEScript::ViewClassdiagramtool },
 		{ "hierarchyexpand:", true, false, &CIDEScript::ViewHierarchyexpand },
 		{ "hierarchytool:", true, false, &CIDEScript::ViewHierarchytool },
 		{ "printhierarchytoolbar", false, false, &CIDEScript::ViewPrinthierarchytoolbar },
@@ -1796,10 +1797,19 @@ void CIDEScript::PrintPaneToolbar(Ptr<CIDEResultsPane> pPane)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::ClickPaneTool(Ptr<CIDEResultsPane> pPane, const char* szCaption)
 {
-	Ptr<CToolbar>	pToolbar;
-	size			i;
+	ClickToolbarButton(pPane->GetToolbar(), szCaption);
+}
 
-	pToolbar = pPane->GetToolbar();
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The button of pToolbar whose command has szCaption is clicked.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ClickToolbarButton(Ptr<CToolbar> pToolbar, const char* szCaption)
+{
+	size	i;
+
 	for (i = 0; i < pToolbar->NumCommandButtons(); i++)
 	{
 		if (StringCompare(pToolbar->GetCommandButton(i)->GetCommand()->GetCaption(), szCaption) == 0)

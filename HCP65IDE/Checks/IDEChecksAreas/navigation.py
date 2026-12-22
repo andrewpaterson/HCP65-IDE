@@ -715,7 +715,7 @@ CHECKS = [
 		#side of the ring diagram of the class at the caret, its centre selected, under a title bar naming the side's
 		#command.  Dragging the title bar moves it; it grows for a bigger diagram and never shrinks; it stays open until
 		#its cross is clicked or Escape is pressed in it.  The box under the pointer is drawn round; a click on a box makes
-		#it the centre, as Enter does the selected one; Back and Forward's keys step through the centres; the diagram
+		#it the centre, as Enter does the selected one; Back and Forward's keys, or its arrows, step through the centres; the diagram
 		#commands' keys switch to their side of the class shown, and given in the editor show the caret's class in it;
 		#F4 and Go to Source's keys open the declaration of the class under the pointer, else of the selected one, the
 		#popup keeping the keys.  Where there is no class the status line says
@@ -726,6 +726,7 @@ CHECKS = [
 		         'edit:classdiagramclick:CSquare,edit:printclassdiagram,'
 		         'edit:press:Left Control,edit:press:Left Alt,edit:tap:Cursor Left,edit:release:Left Alt,edit:release:Left Control,edit:printclassdiagram,'
 		         'edit:press:Left Control,edit:press:Left Alt,edit:tap:Cursor Right,edit:release:Left Alt,edit:release:Left Control,edit:printclassdiagram,'
+		         'edit:classdiagramtool:Back,edit:printclassdiagram,edit:classdiagramtool:Forward,edit:printclassdiagram,'
 		         'edit:keys:Control+Alt+Shift+I,edit:printclassdiagram,edit:keys:Control+Alt+Shift+U,edit:printclassdiagram,'
 		         'edit:press:Left Control,edit:press:Left Alt,edit:tap:Cursor Left,edit:release:Left Alt,edit:release:Left Control,edit:tap:Enter,edit:printclassdiagram,'
 		         'edit:classdiagramclick:CShape,edit:printclassdiagram,edit:key:f4,edit:printclassdiagram,edit:print,'
@@ -735,13 +736,16 @@ CHECKS = [
 		         'edit:focus:editor,edit:tap:Escape,edit:printclassdiagram,edit:classdiagramclick:CCircle,edit:tap:Escape,edit:printclassdiagram,'
 		         'command:Navigate.ClassUsesDiagram,edit:printclassdiagram,edit:classdiagramclose,edit:printclassdiagram,'
 		         'edit:caret:1:1,command:Navigate.ClassUsesDiagram,printstatus'},
-		[r'^Class diagram: closed$', r'^Title: Show Class Uses Diagram$', r'^Moved: 0, 0$', r'^Class diagram: uses of CRoundedSquare$',
+		[r'^Class diagram: closed$', r'^Title: Show Class Uses Diagram$', r'^Moved: 0, 0$', r'^Toolbar: Back\(disabled\) Forward\(disabled\)$',
+		 r'^Class diagram: uses of CRoundedSquare$',
 		 r'^Centres: \[CRoundedSquare\]$', r'^Selected: CRoundedSquare$', r'^Hovered: \(none\)$',
 		 r'^  Ring 0: CRoundedSquare$', r'^  Ring 1: CShape$', r'^  Ring 1: CSquare$',
 		 r'^Moved: 120, -90$', r'^Selected: CRoundedSquare$', r'^Hovered: CShape$',
 		 r'^Class diagram: uses of CSquare$', r'^Centres: CRoundedSquare \[CSquare\]$', r'^Selected: CSquare$',
 		 r'^Class diagram: uses of CRoundedSquare$', r'^Centres: \[CRoundedSquare\] CSquare$', r'^Selected: CSquare$',
-		 r'^Class diagram: uses of CSquare$', r'^Centres: CRoundedSquare \[CSquare\]$',
+		 r'^Toolbar: Back Forward\(disabled\)$', r'^Class diagram: uses of CSquare$', r'^Centres: CRoundedSquare \[CSquare\]$',
+		 r'^Toolbar: Back\(disabled\) Forward$', r'^Class diagram: uses of CRoundedSquare$', r'^Centres: \[CRoundedSquare\] CSquare$',
+		 r'^Toolbar: Back Forward\(disabled\)$', r'^Class diagram: uses of CSquare$', r'^Centres: CRoundedSquare \[CSquare\]$',
 		 r'^Title: Show Class Users Diagram$', r'^Class diagram: users of CSquare$', r'^Centres: CRoundedSquare \[CSquare\]$', r'^  Ring 1: CRoundedSquare$',
 		 r'^Title: Show Class Uses Diagram$', r'^Class diagram: uses of CSquare$', r'^Class diagram: uses of CSquare$', r'^Centres: CRoundedSquare \[CSquare\]$',
 		 r'^Moved: 120, -90$', r'^Pane bigger than the diagram: yes$', r'^Class diagram: uses of CShape$', r'^Centres: CRoundedSquare CSquare \[CShape\]$',
@@ -752,7 +756,7 @@ CHECKS = [
 		 r'Shapes\.h line 6: \[class CCircle : public CShape\]',
 		 r'^Class diagram: users of CCircle$', r'^Class diagram: closed$',
 		 r'^Class diagram: uses of CCircle$', r'^Class diagram: closed$',
-		 r'^Status line: There is no class at the caret to show the diagram of\.$'], [r'ERROR', r'not found, not enabled', r'no box of', r'no title bar', r'no close button']),
+		 r'^Status line: There is no class at the caret to show the diagram of\.$'], [r'ERROR', r'not found, not enabled', r'no box of', r'no title bar', r'no close button', r'No tool button', r'no toolbar']),
 	('hierarchy-follows-edits', dict(MakeNavigationCopy(), **{
 		#Lines put in above a class in the hierarchy move its row's place with it: enter goes where it is now
 		#(CleanupPlan3 G1, question 10: it went to the old line).

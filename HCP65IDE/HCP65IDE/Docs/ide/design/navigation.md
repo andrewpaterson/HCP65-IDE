@@ -289,7 +289,9 @@ pointer moved, so the next press would go to a component no longer in the popup.
 - A press hit-tests the diagram ([`CRichDiagramDraw::HitTest`]) and selects the box, drawn round
   ([`CRichDiagram::Select`]); its release on the same box makes the class the centre.  Enter makes the
   selected class the centre.
-- The popup keeps the centres it has shown, so Back and Forward step through them.  Making a class the centre after
+- The popup keeps the centres it has shown, so Back and Forward step through them: their keys, or the arrows of a
+  [`CToolbar`] under the diagram, whose commands are dimmed when there is no centre that way
+  ([`CIDEClassDiagram::CanGoBack`]).  Making a class the centre after
   Back forgets the centres after the one shown, as a browser does.
 - F4 and Go to Source open the class under the pointer, else the selected one, so a class can be opened by pointing
   at it without making it the centre.  Opening it gives the editor the keys ([`CIDEDocuments::OpenLocation`]), so the popup takes them back and the

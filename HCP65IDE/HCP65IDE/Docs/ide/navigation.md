@@ -237,7 +237,8 @@ commands are in the Navigate menu and the editor's context menu.
 - The box under the pointer is drawn round.
 - A click on a class's box puts that class in the middle, on the same side.  Enter does the same for the
   selected class: the one in the middle when the popup opens, or the last one pressed.
-- Back and Forward (Ctrl+Alt+Left and Right) step through the classes the popup has had in the middle.
+- Back and Forward (Ctrl+Alt+Left and Right), or the two arrows at the popup's bottom right, step
+  through the classes the popup has had in the middle.  An arrow is dimmed when there is nowhere to go.
   The editor's own Back and Forward are left alone.
 - Ctrl+Alt+Shift+U and Ctrl+Alt+Shift+I switch to that side of the class in the middle.
 - F4 or Go to Source (Ctrl+B) opens the declaration of the class under the pointer, or of the selected

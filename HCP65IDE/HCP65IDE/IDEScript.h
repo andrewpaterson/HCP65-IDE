@@ -176,6 +176,7 @@ public:
 	void		PrintPanePreview(Ptr<CIDEResultsPane> pPane);
 	void		PrintPaneToolbar(Ptr<CIDEResultsPane> pPane);
 	void		ClickPaneTool(Ptr<CIDEResultsPane> pPane, const char* szCaption);
+	void		ClickToolbarButton(Ptr<CToolbar> pToolbar, const char* szCaption);
 	void		RunDockMove(const char* szMove);
 	void		RunDockSize(const char* szPaneAndSize);
 
@@ -507,6 +508,7 @@ protected:
 	void	ViewClassdiagramhover(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewClassdiagrammove(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewClassdiagramclose(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewClassdiagramtool(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ClickClassDiagram(int32 iClicks, const char* szKey);
 	void	ViewHierarchyexpand(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewHierarchytool(const char* szArgument, Ptr<CIDEEditorTab> pTab);
