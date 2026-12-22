@@ -431,6 +431,7 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 	muiIndexings = 0;
 	mcIncluders.Init();
 	muiMerged = 0;
+	muiIndexChanges = 0;
 	maszUnparsed.Init();
 	mcUnparsedMutex.Init();
 
@@ -1059,6 +1060,7 @@ void CWorkspaceIndex::StartIndexing(void)
 	mcIndex.Init();
 	mcIncluders.ReInit();
 	muiMerged = 0;
+	muiIndexChanges++;
 	mcIndexMutex.Unlock();
 	mcUnparsedMutex.Lock();
 	maszUnparsed.ReInit();
@@ -1587,6 +1589,7 @@ void CWorkspaceIndex::MergeJobs(void)
 		psJob->pcGathered->Kill();
 		SafeFree(psJob->pcGathered);
 		muiMerged++;
+		muiIndexChanges++;
 	}
 }
 
@@ -2222,6 +2225,7 @@ void CWorkspaceIndex::Reset(void)
 	mcProjectsMutex.Unlock();
 	mcIndexMutex.Lock();
 	KillPages();
+	muiIndexChanges++;
 	mcIndexMutex.Unlock();
 	mcCountsMutex.Lock();
 	mbPagesIndexed = true;
@@ -2283,4 +2287,14 @@ size CWorkspaceIndex::NumCachedHeaders(void) const { return mcHeaderCache.NumHea
 CArrayChars* CWorkspaceIndex::GetSystemDirectories(void) { return &maszSystemDirectories; }
 bool CWorkspaceIndex::IsMissingSystemDirectories(void) const { return mbSystemDirectoriesMissing; }
 CCPPIndex* CWorkspaceIndex::GetIndex(void) { return &mcIndex; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many times the index has changed since it was made: anything worked
+// out from it (CIDECodeModel's class links) is out of date once this
+// moves on.  Ask it with mcIndexMutex held, shared or alone.
+//
+//////////////////////////////////////////////////////////////////////////
+size CWorkspaceIndex::GetIndexChanges(void) { return muiIndexChanges; }
 

@@ -734,6 +734,7 @@ void CIDECodeModel::ForgetFiles(CArrayChars* paszFiles)
 	{
 		mcIndex.RemoveFile(paszFiles->GetText(i));
 	}
+	muiIndexChanges++;
 	mcIndexMutex.Unlock();
 }
 
@@ -755,6 +756,7 @@ void CIDECodeModel::MergeEditedFile(SIDEEditedFile* psFile, CCPPIndexUnit* pcGat
 		mcIndex.RemoveFile(psFile->szFileName.Text());
 	}
 	mcIndex.Merge(pcGathered);
+	muiIndexChanges++;
 	mcIndexMutex.Unlock();
 	psFile->bIndexed = true;
 }

@@ -182,6 +182,8 @@ protected:
 	size						muiIndexings;			//How many times the index has been started (StartIndexing).
 	CHashMapString<int32>		mcIncluders;			//A file to the first indexed unit that included it (the job's index).
 	size						muiMerged;				//The jobs merged into the index, in their order (MergeJobs, with mcIndexMutex).
+	size						muiIndexChanges;		//Counts each change to the index (with mcIndexMutex held alone): what is
+														//worked out from it can tell it is out of date (GetIndexChanges).
 	CArrayChars					maszUnparsed;			//The units whose last parse had errors, by full path (with mcUnparsedMutex): no
 	CMutex						mcUnparsedMutex;		//check sees what the parser skipped (GetUnparsedUnits).
 
@@ -248,6 +250,7 @@ public:
 	bool			GetIncluder(const char* szFileName, size* puiProject, CChars* pszUnit);
 	void			ReindexAll(void);
 	CCPPIndex*		GetIndex(void);
+	size			GetIndexChanges(void);
 
 	void			IndexUnit(SWorkspaceIndexJob* psJob);
 	CCPP65UnitWorkspace*	TakeUnitWorkspace(void);

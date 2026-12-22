@@ -324,6 +324,7 @@ void CWorkspaceIndex::AddPages(void)
 	szFile.Init();
 	mcIndexMutex.Lock();
 	KillPages();
+	muiIndexChanges++;
 	for (i = 0; i < mpcWorkspace->NumProjects(); i++)
 	{
 		pcProject = mpcWorkspace->GetSolutionProject(i)->GetProject();
@@ -621,6 +622,7 @@ void CWorkspaceIndex::ResolvePage(SWorkspacePage* psPage, const char* szText, CR
 	mcIndexMutex.Lock();
 	mcIndex.RemoveFile(psPage->szFile.Text());
 	mcIndex.Merge(&cPlaces);
+	muiIndexChanges++;
 	CReferenceResolver::KillPageReferences(&psPage->asReferences);
 	memcpy(&psPage->asReferences, &asFound, sizeof(CArrayPageReferences));
 	mcIndexMutex.Unlock();
