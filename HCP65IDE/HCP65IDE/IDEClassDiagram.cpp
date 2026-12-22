@@ -331,7 +331,7 @@ void CIDEClassDiagram::Open(void)
 
 	pWindow = mpTab->GetCodeEditor()->GetWindow();
 	pEditorPane = mpTab->GetPane();
-	sInsets.Init(6, 6);
+	sInsets.Init(IDE_CLASS_DIAGRAM_INSET, IDE_CLASS_DIAGRAM_INSET);
 	sSize = mpPane->GetDesiredSize();
 	sSize.x += sInsets.GetLeftAndRight();
 	sSize.y += sInsets.GetTopAndBottom();

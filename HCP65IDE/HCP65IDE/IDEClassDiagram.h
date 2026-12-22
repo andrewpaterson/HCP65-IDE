@@ -34,6 +34,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define IDE_CLASS_DIAGRAM_MARGIN	40		//Pixels kept clear round the popup inside the editor it is over.
+#define IDE_CLASS_DIAGRAM_INSET		10		//Pixels of the popup's background between its border and the diagram.
 
 
 class CIDEContent;
