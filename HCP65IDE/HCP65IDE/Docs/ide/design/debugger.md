@@ -393,8 +393,9 @@ flat 2MB with its console and host file device, what the 65C64's compiler tests 
 timers.  Console input is a register the program writes to take the next byte ([`CAsm65Memory::SetConsoleInput`]),
 so a debugger reading memory changes nothing; the IDE starts it with no input, so [`stdin`] reads end of file.  A
 65C64 program lists Libc65's [`Libc65/Start65C64.asm`] as a source, as a W65C816 program lists
-[`User/UserStart.asm`]; it is the compiler's own startup, and a test keeps the two the same.  BuildLib doesn't add
-it: the project lists it as it lists any other source.
+[`User/UserStart.asm`].  Start65C64.asm is the startup the compiler writes itself
+([`CCPPTarget65C64::AppendStartUp`]), and TestCppCompiler65Lib checks that the file and the compiler's agree.  BuildLib
+doesn't add it: the project lists it as it lists any other source.
 
 Each platform has a default emulator ([`CIDEDebugging::SetDefaultEmulator`]), looked up by the configuration's
 platform ([`CIDEDebugging::FindDefaultEmulator`]): the HCP65 Emulator for `HCP65C816`, the SFT Emulator for
