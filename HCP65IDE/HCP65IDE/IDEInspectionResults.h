@@ -46,7 +46,7 @@ struct SIDEInspectionFinding
 	CChars			szMessage;
 	CChars			szFix;		//What its fix does (CIDEFindingFixes::AppendFixName), empty if it had none.
 	int32			iLastRun;	//How many its check found in the run before, -1 if that isn't known.
-	bool			bResolved;	//CIDEFindingFixes was given its fix and has it no longer: it was made.
+	bool			bResolved;	//CIDEFindingFixes was given its fix and has it no longer: it was made.  Or it was suppressed.
 
 	void	Init(SInspectionFinding* psFinding, int32 iLastRunCount);
 	void	Kill(void);
@@ -89,7 +89,7 @@ enum EIDEInspectionLevel
 //A row that groups others says how many findings under it are open, by tier; a finding is open until its fix is made
 //or it is excluded.
 //The fixes are CIDEFindingFixes': a finding given to it with a fix is resolved once it hasn't that fix any more,
-//however the fix went (Poll sees that its fixes changed).
+//however the fix went (Poll sees that its fixes changed), and one suppressed (CIDESuppression) is resolved at once.
 //
 //The tree can't have a row taken out or changed, so it is made again whenever what it shows changes (ShowFindings),
 //its rows known by their keys (a check's name, a file's under its check): those that were open are open again, and the
@@ -130,11 +130,14 @@ public:
 	size					NumFindings(void) const;
 	bool					IsShownNow(void);
 	bool					IsFindingExcluded(size uiFinding);
+	bool					IsFindingOpen(size uiFinding);
 	bool					HasKeys(void);
 	void					ApplyFix(void);
 	bool					CanApplyFix(void);
 	void					FixAll(void);
 	bool					CanFixAll(void);
+	void					Suppress(void);
+	bool					CanSuppress(void);
 	void					ToggleFilterResolved(void);
 	bool					IsFilterResolved(void);
 	void					ToggleBySeverity(void);
@@ -176,7 +179,6 @@ protected:
 	void					AppendKey(SIDEInspectionFinding* psFinding, EIDEInspectionLevel eLevel, CChars* pszDest);
 	void					AddKey(int32 iNode, const char* szKey, bool bOpen);
 	void					AppendCounts(SIDEInspectionRow* pasRows, size uiCount, CChars* pszDest);
-	bool					IsFindingOpen(size uiFinding);
 	bool					IsFindingShown(size uiFinding);
 	SIDEInspectionFinding*	GetSelectedFinding(void);
 	const char*				GetSelectedCheck(void);

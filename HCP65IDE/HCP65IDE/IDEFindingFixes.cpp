@@ -212,7 +212,7 @@ bool CIDEFindingFixes::IsFixOfCheck(size uiFix, const char* szCheck)
 	SIDEFindingFix*	psFix;
 
 	psFix = masFixes.Get(uiFix);
-	return psFix->szCheck.Equals(szCheck) && !mpcContent->GetInspectionResults()->IsFindingExcluded(psFix->uiFinding);
+	return psFix->szCheck.Equals(szCheck) && mpcContent->GetInspectionResults()->IsFindingOpen(psFix->uiFinding);
 }
 
 

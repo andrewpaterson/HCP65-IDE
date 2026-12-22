@@ -262,6 +262,15 @@ Name several checks with commas: `//noinspection UnusedLocal, UnusedStaticFuncti
 findings kept out.  A copy that names only one other (DuplicatedCode, NearDuplicate) is kept out at both places by a
 comment at either.
 
+The Inspection Results tab writes the comment for you: **Suppress** on a finding's menu, or its button at the right.
+The comment goes above the declaration or statement the finding is in, as one edit that Ctrl+Z takes back, or the
+check's name is added to a `noinspection` comment already there.  Add your reason after a colon.  The finding is
+resolved at once, and the next run counts it as suppressed.
+
+A comment can't keep out a finding that is in no declaration or statement: one on an `#include` or a `#define`, or in a
+comment above a function.  Suppress is dim on a line that starts with `#`, and says why it can't on the others.  Exclude
+such a finding instead.
+
 ## Marking threads
 
 ThreadRole, SharedPool and LockConsistency know which thread each function runs on from marks in the code, macros

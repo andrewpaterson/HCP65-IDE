@@ -25,6 +25,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEContent.h"
 #include "IDEInspectionResults.h"
 #include "IDEInspectionDetail.h"
+#include "IDESuppression.h"
 
 
 #define IDE_INSPECTIONS_REFRESH		500		//Milliseconds edits must stop for before the tab shows where they moved its findings.
@@ -156,13 +157,16 @@ void CIDEInspectionResults::CreatePane(void)
 	pCommand = pCommands->AddPosted("Inspections.ApplyFix", "Apply Fix", "Alt+Enter", mpcContent->GetToolIcon(ITI_ApplyFix), this, &CIDEInspectionResults::ApplyFix);
 	pCommand->SetEnabledCheck(this, &CIDEInspectionResults::CanApplyFix);
 	mpPane->AddToolbarCommand(pCommand, ITI_ApplyFix);
-	OTMallocHeld<CIDEInspectionDetail>(mpDetail, mpcContent, pCommand);
-	mpPane->SetPreviewHolder(mpDetail->GetHolder());
-	mpDetail->AddPreview(mpPane->GetPreview());
 	mpPane->AddMenuCommand(pCommand);
 	pCommand = pCommands->Add("Inspections.FixAll", "Fix All of This Check", "", Ptr<CImageCel>(), this, &CIDEInspectionResults::FixAll);
 	pCommand->SetEnabledCheck(this, &CIDEInspectionResults::CanFixAll);
 	mpPane->AddMenuCommand(pCommand);
+	pCommand = pCommands->AddPosted("Inspections.Suppress", "Suppress", "", Ptr<CImageCel>(), this, &CIDEInspectionResults::Suppress);  //Posted: it may open the file.
+	pCommand->SetEnabledCheck(this, &CIDEInspectionResults::CanSuppress);
+	mpPane->AddMenuCommand(pCommand);
+	OTMallocHeld<CIDEInspectionDetail>(mpDetail, mpcContent, pCommands->Find("Inspections.ApplyFix"), pCommand);
+	mpPane->SetPreviewHolder(mpDetail->GetHolder());
+	mpDetail->AddPreview(mpPane->GetPreview());
 	pCommand = pCommands->Add("Inspections.GroupBySeverity", "Group by Severity", "", mpcContent->GetToolIcon(ITI_GroupBySeverity), this, &CIDEInspectionResults::ToggleBySeverity);
 	pCommand->SetCheckedCheck(this, &CIDEInspectionResults::IsBySeverity);
 	mpPane->AddToolbarCommand(pCommand, ITI_GroupBySeverity);
@@ -443,7 +447,7 @@ void CIDEInspectionResults::ShowResultDetail(CIDEResultsPane* pcPane)
 	psFinding = GetSelectedFinding();
 	if (psFinding)
 	{
-		mpDetail->ShowFinding(psFinding->szFix.Text(), mbCanFix, psFinding->szMessage.Text());
+		mpDetail->ShowFinding(psFinding->szFix.Text(), mbCanFix, CanSuppress(), psFinding->szMessage.Text());
 	}
 	else
 	{
@@ -607,7 +611,7 @@ void CIDEInspectionResults::ApplyFix(void)
 	int32					iFix;
 
 	psFinding = GetSelectedFinding();
-	iFix = psFinding ? mpcContent->GetBuilding()->GetFixes()->FindFixOf(masFindings.GetIndex(psFinding)) : -1;
+	iFix = (psFinding && !psFinding->bResolved) ? mpcContent->GetBuilding()->GetFixes()->FindFixOf(masFindings.GetIndex(psFinding)) : -1;
 	if (iFix == -1)
 	{
 		mpcContent->ShowStatus("There is no fix for this row.");
@@ -622,7 +626,7 @@ bool CIDEInspectionResults::CanApplyFix(void)
 	SIDEInspectionFinding*	psFinding;
 
 	psFinding = GetSelectedFinding();
-	return psFinding && !mpcContent->GetBuilding()->IsAnalysing() && mpcContent->GetBuilding()->GetFixes()->IsForConfiguration()
+	return psFinding && !psFinding->bResolved && !mpcContent->GetBuilding()->IsAnalysing() && mpcContent->GetBuilding()->GetFixes()->IsForConfiguration()
 		   && (mpcContent->GetBuilding()->GetFixes()->FindFixOf(masFindings.GetIndex(psFinding)) != -1);
 }
 
@@ -653,6 +657,74 @@ bool CIDEInspectionResults::CanFixAll(void)
 	szCheck = GetSelectedCheck();
 	return szCheck && !mpcContent->GetBuilding()->IsAnalysing() && mpcContent->GetBuilding()->GetFixes()->IsForConfiguration()
 		   && mpcContent->GetBuilding()->GetFixes()->HasFixOfCheck(szCheck);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The selected finding kept out of the next run by a comment
+// (CIDESuppression), and resolved in this one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::Suppress(void)
+{
+	CIDESuppression			cSuppression;
+	SIDEInspectionFinding*	psFinding;
+	CChars					szStatus;
+	CChars					szWhyNot;
+
+	psFinding = GetSelectedFinding();
+	if (!CanSuppress())
+	{
+		return;
+	}
+	szWhyNot.Init();
+	cSuppression.Init(mpcContent);
+	if (cSuppression.Suppress(psFinding->szFile.Text(), psFinding->iLine, psFinding->iColumn, psFinding->szCheck.Text(), &szWhyNot))
+	{
+		szStatus.Init("Suppressed ");
+		szStatus.Append(psFinding->szCheck);
+		psFinding->bResolved = true;
+		ShowFindings();
+	}
+	else
+	{
+		szStatus.Init("The finding can't be suppressed: ");
+		szStatus.Append(szWhyNot);
+	}
+	szStatus.Append('.');
+	mpcContent->ShowStatus(szStatus.Text());
+	szStatus.Kill();
+	cSuppression.Kill();
+	szWhyNot.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Not a finding on a preprocessor line, which is in no declaration or
+// statement.  One elsewhere that is in none is refused when it is chosen
+// (CIDESuppression::Suppress): its file has to be read as C++ to know.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInspectionResults::CanSuppress(void)
+{
+	SIDEInspectionFinding*	psFinding;
+	CTextFile				cFile;
+	const char*				szText;
+	size					uiLength;
+	bool					bResult;
+
+	psFinding = GetSelectedFinding();
+	if ((psFinding == NULL) || psFinding->bResolved || mpcContent->GetBuilding()->IsAnalysing())
+	{
+		return false;
+	}
+	cFile.Init();
+	bResult = mpcContent->GetDocuments()->GetFileText(psFinding->szFile.Text(), &cFile, &szText, &uiLength);
+	bResult = bResult && !CIDESuppression::IsDirective(szText, psFinding->iLine);
+	cFile.Kill();
+	return bResult;
 }
 
 

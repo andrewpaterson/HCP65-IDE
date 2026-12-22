@@ -1213,6 +1213,7 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 		{ "inspectionsclose", false, false, &CIDEScript::OutputInspectionsclose },
 		{ "printinspectiondetail", false, false, &CIDEScript::OutputPrintinspectiondetail },
 		{ "inspectionfix", false, false, &CIDEScript::OutputInspectionfix },
+		{ "inspectionsuppress", false, false, &CIDEScript::OutputInspectionsuppress },
 		{ "analysisdelay:", true, false, &CIDEScript::OutputAnalysisdelay },
 		{ "todo:", true, false, &CIDEScript::OutputTodo },
 		{ "printtodocolours", false, false, &CIDEScript::OutputPrinttodocolours },

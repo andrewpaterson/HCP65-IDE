@@ -1437,6 +1437,12 @@ script outside worked carets out from line numbers and had to go bottom-up throu
   selected changes ([`CIDEResultsSource::ShowResultDetail`]), and the tab shows it again when what can be done to the
   finding has changed with no other row selected: a run started, or another configuration chosen
   ([`CIDEInspectionResults::Poll`]).
+- Suppress is [`CIDESuppression`]'s.  A comment covers the outermost declaration or statement whose first token follows
+  it, so it parses the finding's file and looks from the finding's line up for the nearest line whose first token starts
+  one that holds the finding, by the index's own rule ([`CCPPIndex::FindAppliedTo`]).  A comment already above that line
+  gets the name after its others and before its reason, where [`CCPPIndex::ReadSuppressedNames`] stopped reading.  The
+  file isn't parsed each time a row is selected, so the command is dim only where the text alone shows that no comment
+  can reach the finding: on a preprocessor line.
 - MemberPrefix's and ParameterPrefix's fix is Rename to the message's name ([`CIDERename::RenameAtCaret`]), without
   the dialog. A parameter isn't renamed to a name its function's code already has: another parameter's, a local's, or
   a member or global the body uses, which it would hide ([`CIDERename::IsNameInScope`]); the fix is kept and says
@@ -2442,8 +2448,8 @@ second check's copy of the first's.  The IDE's checks `analyse`, `analyse-last-r
 run's counts read from the file, a copied body and an edit that makes it differ, and a comment typed and not yet
 saved.  `analyse-fix`, `analyse-fix-all`, `analyse-fix-all-members` and `analyse-fix-menu` apply findings' fixes, one
 at a time, all of one check, and from the tab's menu; the tab's own checks are `inspections-tree`, `inspections-none`,
-`inspections-step`, `inspections-resolved`, `inspections-exclude`, `inspections-group` and
-`inspections-finding`.  `analyse-unlisted-header` reads the includes of a header no project lists; `analyse-running`,
-`analyse-cancel`, `analyse-edit-waits`, `analyse-edit-cancel`, `analyse-extend-selection` and
-`analyse-reindex-cancels` check the run on its thread: the IDE going on beside it, Cancel, an edit waiting for it or
-cancelling it, and indexing everything again cancelling it.
+`inspections-step`, `inspections-resolved`, `inspections-exclude`, `inspections-group`, `inspections-finding`, and
+`inspections-suppress` with its two others.  `analyse-unlisted-header` reads the includes of a header no project
+lists; `analyse-running`, `analyse-cancel`, `analyse-edit-waits`, `analyse-edit-cancel`, `analyse-extend-selection`
+and `analyse-reindex-cancels` check the run on its thread: the IDE going on beside it, Cancel, an edit waiting for it
+or cancelling it, and indexing everything again cancelling it.

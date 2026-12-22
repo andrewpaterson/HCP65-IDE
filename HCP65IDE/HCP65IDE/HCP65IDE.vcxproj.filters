@@ -456,6 +456,9 @@
     <ClCompile Include="IDEInspectionResults.cpp">
       <Filter>Source\Build</Filter>
     </ClCompile>
+    <ClCompile Include="IDESuppression.cpp">
+      <Filter>Source\Build</Filter>
+    </ClCompile>
     <ClCompile Include="IDETodo.cpp">
       <Filter>Source\Editor\Marks</Filter>
     </ClCompile>
@@ -879,6 +882,9 @@
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="IDEInspectionResults.h">
+      <Filter>Source\Build</Filter>
+    </ClInclude>
+    <ClInclude Include="IDESuppression.h">
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="IDETodo.h">

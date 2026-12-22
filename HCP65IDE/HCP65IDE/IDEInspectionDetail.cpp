@@ -30,10 +30,11 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pFixCommand is run by the fix's button (the tab's Apply Fix).
+// The commands are run by the strip's buttons: the tab's Apply Fix and its
+// Suppress.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEInspectionDetail::Init(CIDEContent* pcContent, Ptr<CCommand> pFixCommand)
+void CIDEInspectionDetail::Init(CIDEContent* pcContent, Ptr<CCommand> pFixCommand, Ptr<CCommand> pSuppressCommand)
 {
 	Ptr<CWindow>		pWindow;
 	Ptr<CWindowTheme>	pTheme;
@@ -42,7 +43,9 @@ void CIDEInspectionDetail::Init(CIDEContent* pcContent, Ptr<CCommand> pFixComman
 	mpcContent = pcContent;
 	mbStrip = false;
 	mbMessage = false;
+	mbFix = false;
 	mbFixEnabled = true;
+	mbSuppressEnabled = true;
 	pWindow = pcContent->GetWindow();
 	pTheme = pcContent->GetTheme();
 
@@ -52,7 +55,9 @@ void CIDEInspectionDetail::Init(CIDEContent* pcContent, Ptr<CCommand> pFixComman
 	mpStrip->SetInsets(4, 8, 4, 8);
 	OTMallocHeld<CButton>(mpFix, pWindow, pTheme, "");
 	mpFix->SetCommand(pFixCommand);
-	mpStrip->AddComponent(mpFix);
+	OTMallocHeld<CButton>(mpSuppress, pWindow, pTheme, pSuppressCommand->GetCaption());
+	mpSuppress->SetCommand(pSuppressCommand);
+	mpStrip->AddComponent(mpSuppress);
 
 	//Wrapped to the width the split gives it, so as tall as its lines.  Its text can be selected and copied.
 	OTMallocHeld<CTextArea>(mpMessage, pWindow, pTheme, pTheme->GetFont(), "");
@@ -81,17 +86,21 @@ void CIDEInspectionDetail::Class(void)
 	M_Pointer(mpHolder);
 	M_Pointer(mpStrip);
 	M_Pointer(mpFix);
+	M_Pointer(mpSuppress);
 	M_Pointer(mpMessage);
 	M_Pointer(mpMessageHolder);
 	U_Bool(mbStrip);
 	U_Bool(mbMessage);
+	U_Bool(mbFix);
 	U_Bool(mbFixEnabled);
+	U_Bool(mbSuppressEnabled);
 }
 
 
 void CIDEInspectionDetail::Free(void) {}
 Ptr<CComponent> CIDEInspectionDetail::GetHolder(void) const { return mpHolder; }
 Ptr<CButton> CIDEInspectionDetail::GetFixButton(void) const { return mpFix; }
+Ptr<CButton> CIDEInspectionDetail::GetSuppressButton(void) const { return mpSuppress; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -111,10 +120,10 @@ void CIDEInspectionDetail::AddPreview(Ptr<CComponent> pPreview)
 //////////////////////////////////////////////////////////////////////////
 //
 // A finding's message over the code, and over that its fix's button, dim if
-// the fix can't be made; with no szFix the finding has none.
+// the fix can't be made (with no szFix the finding has none), and Suppress.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEInspectionDetail::ShowFinding(const char* szFix, bool bFixEnabled, const char* szMessage)
+void CIDEInspectionDetail::ShowFinding(const char* szFix, bool bFixEnabled, bool bSuppressEnabled, const char* szMessage)
 {
 	CChars	szCaption;
 
@@ -128,18 +137,26 @@ void CIDEInspectionDetail::ShowFinding(const char* szFix, bool bFixEnabled, cons
 		}
 		mpFix->SetCaption(szCaption.Text());
 		mpFix->SetToolTip(szFix);
-		if (mbFixEnabled != bFixEnabled)
-		{
-			mbFixEnabled = bFixEnabled;
-			mpFix->GetCaptionLabel()->SetFont(bFixEnabled ? mpcContent->GetTheme()->GetFont() : mpcContent->GetDimFont());
-		}
 		szCaption.Kill();
+		SetEnabled(mpFix, &mbFixEnabled, bFixEnabled);
+	}
+	SetEnabled(mpSuppress, &mbSuppressEnabled, bSuppressEnabled);
+	if (mbFix != (szFix[0] != '\0'))
+	{
+		//The fix goes before Suppress, so both are put in again.
+		mbFix = !mbFix;
+		mpStrip->RemoveAllComponents();
+		if (mbFix)
+		{
+			mpStrip->AddComponent(mpFix);
+		}
+		mpStrip->AddComponent(mpSuppress);
 	}
 	if (StringCompare(mpMessage->GetText(), szMessage) != 0)
 	{
 		mpMessage->SetText(szMessage);
 	}
-	SetShown(mpStrip, &mbStrip, szFix[0] != '\0', 0);
+	SetShown(mpStrip, &mbStrip, true, 0);
 	SetShown(mpMessageHolder, &mbMessage, true, 1);
 }
 
@@ -153,6 +170,21 @@ void CIDEInspectionDetail::Clear(void)
 {
 	SetShown(mpStrip, &mbStrip, false, 0);
 	SetShown(mpMessageHolder, &mbMessage, false, 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A button has no dim look of its own: its caption is in the dim font.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionDetail::SetEnabled(Ptr<CButton> pButton, bool* pbEnabled, bool bEnabled)
+{
+	if (*pbEnabled != bEnabled)
+	{
+		*pbEnabled = bEnabled;
+		pButton->GetCaptionLabel()->SetFont(bEnabled ? mpcContent->GetTheme()->GetFont() : mpcContent->GetDimFont());
+	}
 }
 
 
@@ -188,9 +220,13 @@ void CIDEInspectionDetail::SetShown(Ptr<CComponent> pComponent, bool* pbShown, b
 void CIDEInspectionDetail::Print(CChars* pszDest)
 {
 	pszDest->Append("Buttons:");
-	if (mbStrip)
+	if (mbStrip && mbFix)
 	{
 		pszDest->Append(" [")->Append(mpFix->GetCaption())->Append("]")->Append(mbFixEnabled ? "" : "(disabled)");
+	}
+	if (mbStrip)
+	{
+		pszDest->Append(" [")->Append(mpSuppress->GetCaption())->Append("]")->Append(mbSuppressEnabled ? "" : "(disabled)");
 	}
 	pszDest->Append("\nMessage: ")->Append(mbMessage ? mpMessage->GetText() : "")->Append("\n");
 }

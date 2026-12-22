@@ -289,6 +289,18 @@ void CIDEScript::OutputInspectionfix(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// inspectionsuppress:
+// Its Suppress button pressed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::OutputInspectionsuppress(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetInspectionResults()->GetDetail()->GetSuppressButton()->Click();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // analysisdelay:<ms>:
 // The next Analyse Solution waits this long, the index held, before its checks, as HCP65_IDE_ANALYSIS_DELAY has the
 // first wait.

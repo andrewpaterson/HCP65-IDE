@@ -304,6 +304,7 @@
     <ClCompile Include="IDEProblems.cpp" />
     <ClCompile Include="IDEInspectionDetail.cpp" />
     <ClCompile Include="IDEInspectionResults.cpp" />
+    <ClCompile Include="IDESuppression.cpp" />
     <ClCompile Include="IDETodo.cpp" />
     <ClCompile Include="IDETodoPage.cpp" />
     <ClCompile Include="IDEClaudePane.cpp" />
@@ -448,6 +449,7 @@
     <ClInclude Include="IDEProblems.h" />
     <ClInclude Include="IDEInspectionDetail.h" />
     <ClInclude Include="IDEInspectionResults.h" />
+    <ClInclude Include="IDESuppression.h" />
     <ClInclude Include="IDETodo.h" />
     <ClInclude Include="IDETodoPage.h" />
     <ClInclude Include="IDEClaudePane.h" />

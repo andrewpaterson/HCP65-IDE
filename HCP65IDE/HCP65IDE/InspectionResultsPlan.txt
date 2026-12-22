@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — steps 0 to 6 of 0 to 12 built: the Inspection Results tab with its tree, groupings, view options and Rerun, its findings' fixes, findings excluded, and the right side for a finding; the Build tab keeps the progress and the summary.
-Next: step 7, Suppress.
+Status: in progress 2026-12-22 — steps 0 to 7 of 0 to 12 built: the Inspection Results tab with its tree, groupings, view options and Rerun, its findings' fixes, findings excluded or suppressed, and the right side for a finding; the Build tab keeps the progress and the summary.
+Next: step 8, the checks' descriptions in InspectionLib.
 
 The Inspection Results tab (plan, 2026-12-22)
 =============================================
@@ -307,6 +307,8 @@ commit starts the commit hook's run (about eight minutes), whose findings are an
    - The finding is resolved at once; the next run counts it suppressed.
    - Checks: inspections-suppress (the comment written, added to one already there, undone in one step, and a run
      after it not finding it).
+   Built 2026-12-22, with one difference: Suppress is dim only on a preprocessor line, and elsewhere says in the status
+   line why it can't (question 3).
 
 8. The checks' descriptions, in InspectionLib.
    - CInspection::GetFinds and GetDo (or one GetDescription): the text of the check's row in Docs/ide/analysis.md's
@@ -399,6 +401,9 @@ Kept while building, to be answered at the end; each is built as it says here un
      closed (choice j says no more than that).  Or should the files start closed too?
   2. Fix All of This Check leaves out the findings that are excluded, as Find's Replace All leaves out an
      excluded result.  Or should it fix every one of the check's?
+  3. Suppress is dim on a line that starts with "#", but on another finding no comment can reach (in a comment above a
+     function) it is offered, and the status line says why nothing was written: to dim it, the finding's file would
+     be parsed at each row selected.  Is that good enough?
 
 
 Not done

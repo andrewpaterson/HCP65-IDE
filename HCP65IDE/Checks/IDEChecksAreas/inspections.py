@@ -3,7 +3,14 @@
 #IDEChecks.py runs them, and its constants and the fixtures several areas use are theirs (CleanupPlan2 K4).
 from IDEChecks import *
 from .building import MakeAnalysisCopy, UNUSED_ROW
+from .refactoring import MakeIncludesCopy
 
+
+def MakeStaleCommentCopy():
+	#MakeAnalysisCopy's with a comment, at the end of Copied.cpp, naming an enumerator that isn't there.
+	asCopy = MakeAnalysisCopy(bClean=True)
+	open(os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Copied.cpp'), 'a', newline='\n').write('enum EHue\n{\n\tHU_Red,\n};\n\n\n//What EHue::HU_Gone was.\n')
+	return asCopy
 
 
 CHECKS = [
@@ -85,17 +92,17 @@ CHECKS = [
 		         'resultstool:inspections:Filter Resolved Items,printshownresults:inspections,'
 		         'configuration:Release|Win32,resultsselect:inspections:22,resultsmenu:inspections,edit:key:escape,edit:focus:inspections,command:Refactor.ContextActions,printstatus'}),
 		[r'^Toolbar: Rerun, Previous Occurrence\(disabled\), Next Occurrence, Expand All, Collapse All, Apply Fix\(disabled\), .*Filter Resolved Items\(on\), ',
-		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\)$', r'^Status line: There is no fix for this row\.$',
-		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\], Fix All of This Check$', r'^Status line: Deleted Unused: 1 declaration in 1 file\.$',
+		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\), Suppress$', r'^Status line: There is no fix for this row\.$',
+		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\], Fix All of This Check, Suppress$', r'^Status line: Deleted Unused: 1 declaration in 1 file\.$',
 		 r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 14 for review$', r'^  UnusedStaticFunction  1 warning$', r'^    Analysed\.cpp  1 warning$', r'^      ' + UNUSED_ROW % (8, 'Dead'),
 		 r'^Results selected: ' + UNUSED_ROW % (8, 'Dead'), r'^Status line: Deleted Dead: 1 declaration in 1 file\.$', r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 14 for review$',
 		 r'^Results selected: 37  No call of Count\(int\)', r'^Status: Deleted EShade::SH_Green: ', r'^Status: Deleted EShade::SH_Blue: ',
 		 r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 13 for review$', r'^  \(resolved\) UnusedEnumerator$', r'^    \(resolved\) Analysed\.cpp$', r"^      \(resolved\) 23  2 of EShade's 3 enumerators",
 		 r'^  \(resolved\) UnusedStaticFunction$', r'^      \(resolved\) ' + UNUSED_ROW % (8, 'Dead'), r'^Results selected: 41  Run\(\) is never called\.',
-		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check$', r'^Status line: Fixed 2 findings of UnusedParameter\.$',
+		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check, Suppress\(disabled\)$', r'^Status line: Fixed 2 findings of UnusedParameter\.$',
 		 r'^      35  Count\(int\) is called only by functions that are never run', r'^      41  Run\(\) is never called\.', r'^  \(resolved\) UnusedParameter$', r'^Results selected: UnusedParameter$',
 		 r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 11 for review$', r'^  UnusedFunction  3 for review$', r'^  UnusedResult  1 for review$', r'^Results selected: UnusedResult  1 for review$',
-		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\)$', r'^Status line: Analyse Solution read Debug\|Win32 and the configuration is now Release\|Win32: '],
+		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\), Suppress$', r'^Status line: Analyse Solution read Debug\|Win32 and the configuration is now Release\|Win32: '],
 		[r'ERROR']),
 	('inspections-group', dict(MakeAnalysisCopy(bFolder=True), **{
 		#Group by Severity puts the checks under Warnings and For review, and Group by Directory a check's files under
@@ -125,10 +132,42 @@ CHECKS = [
 		         'resultsselect:inspections:36,edit:inspectionfix,answered:1,fixed,placesshown,printstatus,edit:printinspectiondetail,'
 		         'configuration:Release|Win32,edit:printinspectiondetail'}),
 		[r'^Buttons:$', r'^Message: $',
-		 r'^Buttons: \[Safe Delete Unused\(\)\]$', r'^Message: Unused\(\) is static and nothing in its file calls it, so nothing can\.  Delete it \(Safe Delete\)\.$',
-		 r'^Buttons:$', r"^Message: Sum's body is the same as Total \(Copied\.cpp:16\)\.  Keep one and call it from the others\.$",
-		 r'^Buttons: \[Safe Delete EShade::SH_Green, EShade::SH_Blue\]$', r"^Message: 2 of EShade's 3 enumerators are never used: ",
-		 r'^Status: Deleted Unused: 1 declaration in 1 file\.$', r'^Buttons: \[Safe Delete Dead\(\)\]$', r'^Message: Dead\(\) is static ',
-		 r'^Buttons: \[Safe Delete Dead\(\)\]\(disabled\)$', r'^Message: Dead\(\) is static '],
+		 r'^Buttons: \[Safe Delete Unused\(\)\] \[Suppress\]$', r'^Message: Unused\(\) is static and nothing in its file calls it, so nothing can\.  Delete it \(Safe Delete\)\.$',
+		 r'^Buttons: \[Suppress\]$', r"^Message: Sum's body is the same as Total \(Copied\.cpp:16\)\.  Keep one and call it from the others\.$",
+		 r'^Buttons: \[Safe Delete EShade::SH_Green, EShade::SH_Blue\] \[Suppress\]$', r"^Message: 2 of EShade's 3 enumerators are never used: ",
+		 r'^Status: Deleted Unused: 1 declaration in 1 file\.$', r'^Buttons: \[Safe Delete Dead\(\)\] \[Suppress\]$', r'^Message: Dead\(\) is static ',
+		 r'^Buttons: \[Safe Delete Dead\(\)\]\(disabled\) \[Suppress\]$', r'^Message: Dead\(\) is static '],
 		[r'ERROR', r'Script step']),
+	('inspections-suppress', dict(MakeAnalysisCopy(), **{
+		#Suppress writes a //noinspection comment on a line of its own above the declaration the finding is in, indented as
+		#it is, and resolves the finding; a second check's on the same declaration is added to the comment there.  One undo
+		#takes a comment out.  The next run finds neither.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstool:inspections:Expand All,'
+		         'resultsselect:inspections:18,resultsmenu:inspections,resultsmenuclick:inspections:Suppress,printstatus,placesshown,edit:printline:14,edit:printline:15,edit:printline:16,printshownresults:inspections,'
+		         'resultsselect:inspections:9,edit:inspectionsuppress,printstatus,placesshown,edit:printline:15,edit:undo,edit:printline:15,edit:undo,edit:printline:15,edit:redo,edit:redo,edit:printline:15,'
+		         'command:Build.Analyse,analysed,printshownresults:inspections,printbuild'}),
+		[r'^Menu Results: .*, Apply Fix \[Alt\+Enter\], Fix All of This Check, Suppress$', r'^Status: Suppressed UnusedStaticFunction\.$',
+		 r'^Line 14: \[\]$', r'^Line 15: \[//noinspection UnusedStaticFunction\]$', r'^Line 16: \[static int Dead\(void\)\]$',
+		 r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 6 for review$', r'^      16  This function only returns 3', r'^  UnusedStaticFunction  1 warning$',
+		 r'^Status: Suppressed StubBody\.$', r'^Line 15: \[//noinspection UnusedStaticFunction, StubBody\]$', r'^Line 15: \[//noinspection UnusedStaticFunction\]$',
+		 r'^Line 15: \[static int Dead\(void\)\]$', r'^Line 15: \[//noinspection UnusedStaticFunction, StubBody\]$',
+		 r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 5 for review$', r'^  StubBody  3 for review, last run 4$', r'^  UnusedStaticFunction  1 warning, last run 2$',
+		 r'^Analysed 2 files: 3 warnings, 5 for review, 3 suppressed\.$', r'^  UnusedStaticFunction \(warning\): 1, last run 2, 2 suppressed$'],
+		[r'ERROR', r'Script step']),
+	('inspections-suppress-dim', dict(MakeIncludesCopy(), **{
+		#On an #include's finding Suppress is dim, on the menu and at the right: no comment reaches one.
+		'WAIT_INDEX': '1', 'OPEN': 'Sink.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstool:inspections:Expand All,'
+		         'resultsselect:inspections:8,resultsmenu:inspections,edit:printinspectiondetail,edit:inspectionsuppress,printstatus,printshownresults:inspections'}),
+		[r'^Menu Results: .*, Suppress\(disabled\)$', r'^Buttons: \[Optimise #includes of Main\.cpp\] \[Suppress\]\(disabled\)$', r'^Status line: $', r'^Includes\.vcxproj in Debug\|Win32  16 for review$'],
+		[r'ERROR', r'Script step', r'^Status: Suppressed']),
+	('inspections-suppress-comment', dict(MakeStaleCommentCopy(), **{
+		#A finding in a comment that is in no declaration: Suppress says why it writes nothing, and the finding stays.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstool:inspections:Expand All,'
+		         'resultsselect:inspections:3,edit:printinspectiondetail,edit:inspectionsuppress,printstatus,printshownresults:inspections'}),
+		[r'^Buttons: \[Suppress\]$', r'^Message: The comment names EHue::HU_Gone', r"^Status: The finding can't be suppressed: it is in no declaration or statement a comment can go above\.$",
+		 r'^  StaleCommentName  1 for review$'],
+		[r'ERROR', r'Script step', r'^Status: Suppressed', r'^Unsaved at exit']),
 ]

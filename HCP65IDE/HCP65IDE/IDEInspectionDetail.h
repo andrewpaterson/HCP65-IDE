@@ -34,7 +34,7 @@ class CIDEContent;
 
 
 //The right side of the Inspection Results tab (CIDEInspectionResults), as IntelliJ's: for a finding, a strip of buttons
-//of what can be done with it (its fix, named for what it does), its whole message wrapped on lines of its own, and the
+//of what can be done with it (its fix, named for what it does, and Suppress), its whole message wrapped on lines of its own, and the
 //code at its place, which is the results pane's own preview.  For any other row there is only the preview, empty.
 //Design page: Docs/ide/design/analysis.md
 class CIDEInspectionDetail : public CIDEFeature
@@ -44,26 +44,31 @@ DESTRUCTABLE(CIDEInspectionDetail);
 protected:
 	Ptr<CGridContainer>	mpHolder;
 	Ptr<CButtonBar>		mpStrip;
-	Ptr<CButton>		mpFix;
+	Ptr<CButton>		mpFix;  //In the strip only for a finding that had a fix.
+	Ptr<CButton>		mpSuppress;
 	Ptr<CTextArea>		mpMessage;
 	Ptr<CGridContainer>	mpMessageHolder;  //The message, in from the edges.
 	bool				mbStrip;  //Whether the strip and the message are in the holder: a component is shown by being in it.
 	bool				mbMessage;
+	bool				mbFix;
 	bool				mbFixEnabled;
+	bool				mbSuppressEnabled;
 
 public:
-	void				Init(CIDEContent* pcContent, Ptr<CCommand> pFixCommand);
+	void				Init(CIDEContent* pcContent, Ptr<CCommand> pFixCommand, Ptr<CCommand> pSuppressCommand);
 	void				Class(void) override;
 	void				Free(void) override;
 
 	Ptr<CComponent>		GetHolder(void) const;
 	Ptr<CButton>		GetFixButton(void) const;
+	Ptr<CButton>		GetSuppressButton(void) const;
 	void				AddPreview(Ptr<CComponent> pPreview);
-	void				ShowFinding(const char* szFix, bool bFixEnabled, const char* szMessage);
+	void				ShowFinding(const char* szFix, bool bFixEnabled, bool bSuppressEnabled, const char* szMessage);
 	void				Clear(void);
 	void				Print(CChars* pszDest);
 
 protected:
+	void				SetEnabled(Ptr<CButton> pButton, bool* pbEnabled, bool bEnabled);
 	void				SetShown(Ptr<CComponent> pComponent, bool* pbShown, bool bShow, int iRow);
 };
 
