@@ -1892,9 +1892,8 @@ void CIDERename::AddCommands(Ptr<CCommandSet> pCommands)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The editors' context menu's Rename, and Refactor's Rename File, Safe
-// Delete, Introduce Variable, Change Signature and Extract Method (not
-// done yet, so always disabled).
+// The editors' context menu's Rename, and its Refactor submenu: Rename
+// File, then each refactoring's own items, which add themselves.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDERename::AddEditorItems(Ptr<CMenuContainer> pMenu)

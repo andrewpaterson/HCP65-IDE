@@ -84,8 +84,8 @@ enum EIDEToolIcon
 enum EIDERunIcon
 {
 	IRI_Run,		//A green triangle pointing right: Start Without Debugging.
-	IRI_Debug,		//A green bug: Start Debugging.
-	IRI_Profile,	//A green stopwatch: Profile.
+	IRI_Debug,		//A grey bug with a green triangle: Start Debugging.
+	IRI_Profile,	//A grey stopwatch with a green triangle: Profile.
 	IRI_Stop,		//A red square: Run while its tool runs (Stop Running).
 	IRI_Count
 };
