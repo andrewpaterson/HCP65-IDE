@@ -390,8 +390,8 @@ version reporting such a counter.
 A documentation page's reference isn't a use, but Safe Delete refuses on it.  So the unused checks' findings (the
 function checks, UnusedPrivateMember, UnusedField and UnusedEnumerator) end with [`CAnalysis::AppendPages`]: "It is
 named only in front-end.md:124 and 1 more place: change the page with it."  (In a run over CppCompilerLib,
-`InvalidCPPNameCharacter` and `IRI_Memcpy` were reported unused and Safe Delete refused both, rightly for the second,
-which a page says is kept on purpose).
+[`InvalidCPPNameCharacter`] and [`IRI_Memcpy`] were reported unused and Safe Delete refused both, rightly for the
+second, which a page says is kept on purpose).
 
 A unit that didn't parse has no places in the index, so what it uses looks unused.  The checks that report a
 symbol unused (UnusedFunction and UnusedLibraryFunction, UnusedPrivateMember, UnusedParameter, UnusedField,
@@ -400,7 +400,7 @@ when such a unit's text has the symbol's name ([`CAnalysis::FindUnparsedNames`],
 [`CAnalysis::IsUnseenName`] takes a function's name from its key), the check leaves the symbol out, and the
 summary's count ([`CAnalysis::NumLeftOut`]) says how many were.
 
-Code the configuration leaves out is the same gap.  `CCPPPreprocessor::AddNumberDefine` has 13 calls, all in a file
+Code the configuration leaves out is the same gap.  [`CCPPPreprocessor::AddNumberDefine`] has 13 calls, all in a file
 that is `#ifdef _WIN32` from its first line.  A run over CppCompilerLib read a GCC configuration and reported it
 unused; Safe Delete, in an MSVC configuration, refused.
 
@@ -415,7 +415,7 @@ has something to report.  A parameter is left out only when the unit has its fun
 -analyse` prints each solution's configuration after the summary ([`CWorkspaceIndex::GetSolutionConfiguration`]),
 as the answer depends on it.
 
-Before 2026-12-12 only the field and enumerator checks did this, without a count.  `CCPPTokeniser::Floating`,
+Before 2026-12-12 only the field and enumerator checks did this, without a count.  [`CCPPTokeniser::Floating`],
 defined and called in `CppTokeniser.cpp`, was reported unused while that unit didn't parse, and Safe Delete took
 its declaration out, leaving the definition and a build that failed.  UnusedLocal and UnusedStaticFunction don't
 ask: what they report is in one unit, and a unit that didn't parse has nothing reported.
@@ -534,7 +534,7 @@ The first run listed 282; samples read 3 and then 3 real of 20.  The rules:
 - not a test's helper ([`CAnalysis::IsTestFile`]): tests are parameterised on purpose.
 
 Left: 7 in HCP65-IDE, 1 in CommonLibraries.  Of those read, `AppendSignature`'s `bQualified`, `AppendBlockLines`'
-indent and `SceneViewPhrases`' separator are real.  [`FindIDEVisualColumn`]'s tab width is `IDE_TAB_WIDTH` at some
+indent and `SceneViewPhrases`' separator are real.  [`FindIDEVisualColumn`]'s tab width is [`IDE_TAB_WIDTH`] at some
 calls and `4` at others: the macro is expanded before the check sees it.
 
 ConstantResult: a function that does some work and returns success on every path (`true` or [`TRITRUE`]), so its
@@ -999,9 +999,9 @@ parentheses and braces left out.  [`CWordInList::MatchLoop`] then wants `for ( i
 or `int i =`), then one `if`, its condition a compare, and nothing after the `return` or `break` that leaves.
 
 [`CWordInList::MatchCompare`] takes `compare ( a , b ) == 0`, `0 == compare ( a , b )` and `! compare ( a , b )`.
-The compare is `StringCompare` or `strcmp`, or one ignoring letters' case.  One side must be the list's text at the
-index ([`CWordInList::IsIndexed`]: `list [ i ]`, or `rows [ i ] . name` for a table).  The other must not use the
-index: two lists compared side by side aren't a look-up.
+The compare is [`StringCompare`] or `#!text strcmp`, or one ignoring letters' case.  One side must be the list's text
+at the index ([`CWordInList::IsIndexed`]: `list [ i ]`, or `rows [ i ] . name` for a table).  The other must not use
+the index: two lists compared side by side aren't a look-up.
 
 Tests' bodies and the helpers' own aren't read.  The finding names the helper: [`FindStringInListIgnoreCase`] for a
 compare ignoring case, [`FindStringInTable`] for a row's field, else [`FindStringInList`].
@@ -1447,9 +1447,9 @@ descriptions leave out in the same order: by class, the methods most other class
 
 [`CFacilityCopy`] finds a body that is a facility written again, by likeness rather than shape.  The facilities are
 what the Existing Facilities page and Choosing a Container name, read from the index.  A symbol with a place of usage
-`CPPUT_Documentation` in one of the two pages ([`CFacilityCopy::IsFacilityPage`]) is named.  But a class's place that
-is only the first name of a member's reference ([`CShape::Init`] makes one for CShape) isn't: the place after it on
-its line, past the `::`, says so.  A function named is a facility; a class named makes all its members facilities.
+[`CPPUT_Documentation`] in one of the two pages ([`CFacilityCopy::IsFacilityPage`]) is named.  But a class's place
+that is only the first name of a member's reference ([`CShape::Init`] makes one for CShape) isn't: the place after it
+on its line, past the `::`, says so.  A function named is a facility; a class named makes all its members facilities.
 
 [`CNearDuplicates::SetAgainst`] marks their bodies.  [`CNearDuplicates`] then compares every other body with them
 only, never two others.  It keeps a copy the same but for its locals, which NearDuplicate leaves to DuplicatedCode.
@@ -2066,7 +2066,7 @@ macro is reported in each unit that uses it, not skipped with the header the fir
 
 Measured 2026-12-18, `hcp65index -analyse -config "Release|HCP65C816"` over HCP65ModPlay.sln (Release x64): 53, the
 same places as the 54 warnings `hcp65build` prints for that build but one, a macro's body in VirtualTexture.h the
-build names both there and where it was used.  43 are loop counters (an `int` counted up to a 32 bit `size`, as
+build names both there and where it was used.  43 are loop counters (an `int` counted up to a 32 bit [`size`], as
 `#!text NumElements` returns), 10 products widened (MOD_NOTE_SIZE times a count).  Each is true of 16 bit
 code; whether a count ever passes 32,767 is the reader's to say, so it stays Review.  The IDE's and the emulator's
 solutions in their host configurations: none.
@@ -2082,7 +2082,7 @@ a loop's condition names it and its true and false successors.  A body with a st
 checked.
 
 [`CFlowAnalysis`] is Møller and Schwartzbach's lattice of sets, its own words of bits for each block, since BaseLib's
-`CArrayBit` has no union or intersection.  Solve runs a worklist to the fixed point.  Report runs each reached block
+[`CArrayBit`] has no union or intersection.  Solve runs a worklist to the fixed point.  Report runs each reached block
 once more, for the check to report from; a block nothing reaches is never run.  A derived check gives the entry's
 state, what an element does, the end of the body, and what a condition's way out says (`Edge`).  A backward one
 (liveness) starts at the exit and goes against the edges, each block's elements last first, and reports only from
@@ -2172,11 +2172,12 @@ KillPaths 75 (64 leaving at a return, 4 at the end, 5 used after a Kill, 2 Kille
 seen: 840 s of processor time against 825 s without them, back to back.
 
 KillPaths was 164 before a Kill in a name, a tested Init, a Read and empty Kills were followed: 58 were
-`CInt32Rect`'s, whose Kill is `{}`.  Of what is left:
+[`CInt32Rect`]'s, whose Kill is `{}`.  Of what is left:
 
-- most is a leak on an error path (FatDebug's `RETURN_ON_FAT_FAILURE`, a `CTextParser`'s positions, a `CXMLFile`);
+- most is a leak on an error path (FatDebug's [`RETURN_ON_FAT_FAILURE`], a [`CTextParser`]'s positions, a
+  [`CXMLFile`]);
 - one is a use after a Kill: `InputDevicesReader.cpp`'s log line reads the string it just killed;
-- `CHuffmanDecoder`'s 11 lose nothing (its Kill zeroes a count);
+- [`CHuffmanDecoder`]'s 11 lose nothing (its Kill zeroes a count);
 - the rest, and most of UninitialisedLocal's, are two conditions alike: a local set under `bFirst` and read under
   `!bFirst`, or Init under `uiUses == 0` and used under `uiUses > 0`.  MeshUnwrap's 14 are these.
 
@@ -2206,15 +2207,15 @@ as [`CUnusedResult`] does.  It sorts each call statement, and each if whose cond
 - or tested that it worked.
 
 They are counted by the function each call resolved to.  The bodies keep tokens, not what a name resolved to, but the
-index keeps each call's name as a `CPPUT_Call` usage.  So [`CCallOutcomes::Resolve`] joins a call to the usages of its
-name inside its statement's span (the index's calls sorted by place, [`CCallOutcomes::AddPlaces`]).  When the
+index keeps each call's name as a [`CPPUT_Call`] usage.  So [`CCallOutcomes::Resolve`] joins a call to the usages of
+its name inside its statement's span (the index's calls sorted by place, [`CCallOutcomes::AddPlaces`]).  When the
 statement calls two functions of the name (`#!text if (a.Read()) b.Read();`), it takes the one in its order.  The
 parser's `Accept(token)` and a visitor's `Accept(this)` are two rules now.
 
 A call the index didn't resolve is counted by its name and argument count (`#!text F/1`), with the others of its
 name.  Those are:
 
-- a call in a macro's body (indexed at the `#define`, not the use: `M_Pointer`'s, `SafeFree`'s);
+- a call in a macro's body (indexed at the `#define`, not the use: [`M_Pointer`]'s, [`SafeFree`]'s);
 - one in a template no instance resolved;
 - one of the C library;
 - one in code the configuration doesn't compile (Windows');
@@ -2231,7 +2232,7 @@ Measured 2026-12-18 over the IDE's and the emulator's solutions (Release x64):
 
 - SwallowedError 1: `RLEBitmapDecoder`'s pad byte, whose failed read returns true;
 - IgnoredResult 10, about four of them real: `FileWriter::WriteString` ignores `WriteSize` and returns true, two
-  `ReadData` calls are unchecked, `CWinRefCanvas::CopyCanvas` calls `IsLent()` for nothing.  The rest are names
+  `ReadData` calls are unchecked, [`CWinRefCanvas::CopyCanvas`] calls `IsLent()` for nothing.  The rest are names
   shared (the data orderer's `Get` and `HasKey`, a visitor's `Accept`).
 
 Both are Review: a mined rule is shown to the user before it is enforced, since the majority it is mined from is the
@@ -2241,10 +2242,10 @@ tells them apart, which the bodies don't keep.  The four real ones were fixed th
 
 Counted by the function each call resolved to (2026-12-18, Release x64, the IDE's and the emulator's solutions): of
 the analysed code's 92,166 call sites, 86,964 resolve to one function, 84 to more than one and 5,118 to none.  Most of
-those are field declarations' `M_Pointer` and the like, and the C library's.  IgnoredResult went from 5 to 4: the data
-orderer's `Get` and a visitor's `Accept(this)` are gone, both names shared, and `WinRefScreen`'s frame hash written
-unchecked is found (12 of `CFileBasic::WriteData`'s 13 calls test it). SwallowedError 1.  The join costs 3.8 MB
-(236,810 calls' places) and 161 million instructions over TestBaseLib.sln for the two checks (359 to 520 million,
+those are field declarations' [`M_Pointer`] and the like, and the C library's.  IgnoredResult went from 5 to 4: the
+data orderer's `Get` and a visitor's `Accept(this)` are gone, both names shared, and `WinRefScreen`'s frame hash
+written unchecked is found (12 of [`CFileBasic::WriteData`]'s 13 calls test it). SwallowedError 1.  The join costs
+3.8 MB (236,810 calls' places) and 161 million instructions over TestBaseLib.sln for the two checks (359 to 520 million,
 callgrind).
 
 A virtual function's calls are counted with its whole family's, the base's and every override's, under the family's
@@ -2294,7 +2295,7 @@ access, or before it in the body (`if (i == 0) return true;`), tests it, and `&a
 Reported first for any array, it found 51 over the IDE's and the emulator's solutions, nearly all of those.  Once
 the condition had to count the array, it found 27, most of them pairs and triples (`i += 2` reading `i + 1`, within
 the record).  With the step, and only Get calls (`InsertAt(x, i + 1)` writes at the end, which is allowed), it found
-2.  Neither is a fault: `CModSong::GetSample` counts from 1, and `IDESymbolInfo.cpp`'s `i - 1` is under a condition
+2.  Neither is a fault: [`CModSong::GetSample`] counts from 1, and `IDESymbolInfo.cpp`'s `i - 1` is under a condition
 that implies `i > 0`.
 
 ## On a change's lines

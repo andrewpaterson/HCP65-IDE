@@ -394,7 +394,7 @@ The merges are the edits thread's.  Each file is merged once every file before i
 units share once, so the order could show.)  A documentation page among the files isn't parsed on a worker: it is
 resolved again when its turn in that order comes.
 
-A Find Usages straight after Move to Namespace of `CChars` (906 uses) first indexes again every tab the move edited.
+A Find Usages straight after Move to Namespace of [`CChars`] (906 uses) first indexes again every tab the move edited.
 It took 44.4-44.8 s one file at a time and takes 7.2 s on the workers, its results the same (TestBaseLib's
 solution, Release x64, two runs each, 2026-12-14; opening indexes the whole workspace in 8 s).
 
@@ -475,7 +475,7 @@ Each link also keeps the members making it ([`SClassRelationMember`], [`CClassRe
 what a class diagram's lines are labelled with:
 
 - the fields holding the other class, and whether a collection of pointers holds it (a template named `...Ptr`,
-  StandardLib's `CArray`, `CSet` and `CIndex`, or a pointer argument, `CHashMapTemplate<CImageCel*, size>`);
+  StandardLib's [`CArray`], [`CSet`] and [`CIndex`], or a pointer argument, `CHashMapTemplate<CImageCel*, size>`);
 - the member functions whose declarations name it (the one declared last at or before the place, as parameters run
   on over lines), or whose bodies do;
 - the functions overriding its virtual functions.
@@ -584,7 +584,7 @@ one of its class's members, one it inherits too.  Each is resolved through [`CRe
 page's reference is; types and parameters stay free text.  A name that fails stops the build at its line.
 
 The boxes are ranked by the class explorer's own choice ([`CPageDiagrams::FindMinorBoxes`]).  Around the subject, a
-box that [`CClassRings::Choose`] wouldn't draw on either side is drawn lighter, `DBS_Minor`: one not in ring 1 nor
+box that [`CClassRings::Choose`] wouldn't draw on either side is drawn lighter, [`DBS_Minor`]: one not in ring 1 nor
 among ring 2's most important (an everyday class among them), or one naming no class.  The class links come from
 `relations.txt` ([`CClassRelations::Read`]: its classes and links, without the index, enough to choose but not to
 build a ring diagram).
@@ -615,7 +615,7 @@ For the page's Javadoc-like members:
 
 - Each member function is followed by the functions it overrides, nearest first ([`CClassPages::PrintOverridden`],
   [`GatherOverridden`]).  Such a function is an ancestor's function of the same name and parameters that is
-  virtual, or below one that is, as `CSquare::Area` is between `CShape`'s virtual `Area` and `CCircle`'s.  So a
+  virtual, or below one that is, as `CSquare::Area` is between [`CShape`]'s virtual `Area` and `CCircle`'s.  So a
   member without a description of its own shows the one it overrides.
 - Each class has the classes it derives from, nearest first ([`CClassPages::PrintAncestors`]).
 - Each of those ancestors that no description describes is printed once, with its members, so a page lists what it
