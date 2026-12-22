@@ -325,14 +325,14 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
 		'DEBUG': 'built,edit:outputmenu:build:giMissing],edit:outputmenuclick:Select All,edit:outputmenu:build:build failed,'
 		         'edit:outputmenuclick:Copy,edit:printclipboard,edit:print,edit:tap:Cursor Up,edit:outputmenu:build:giMissing],edit:outputmenuclick:Jump to Source,edit:print'}),
-		[r'^Tab window: main$', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\], Clear All, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\)$', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\]\(disabled\), Clear All, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\)$',
-		 r'^Clipboard:$', r'^Kernel: ', r'^Kernel\.cpp \(2, 22\): .*giMissing', r'Kernel\.cpp line 1: ', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\], Clear All, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\)$', r'Kernel\.cpp \(focus\) line 2: '], [r'Menu Output: none']),
+		[r'^Tab window: main$', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\], Clear All$', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\]\(disabled\), Clear All$',
+		 r'^Clipboard:$', r'^Kernel: ', r'^Kernel\.cpp \(2, 22\): .*giMissing', r'Kernel\.cpp line 1: ', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\], Clear All$', r'Kernel\.cpp \(focus\) line 2: '], [r'Menu Output: none']),
 	('build-text-menu-floated', dict(MakeBrokenKernel(), **{
 		#Floated in a tool window of its own, the Build tab has its menu too, and its Copy copies there.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1', 'DOCK': 'float:Build',
 		'DEBUG': 'built,edit:outputmenu:build:build failed,edit:outputmenuclick:Select All,edit:outputmenu:build:build failed,'
 		         'edit:outputmenuclick:Copy,edit:printclipboard'}),
-		[r'^Tab window: floated$', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\]\(disabled\), Clear All, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\)$', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\]\(disabled\), Clear All, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\)$', r'^Clipboard:$', r'^Kernel: '], [r'Menu Output: none', r'Tab window: main']),
+		[r'^Tab window: floated$', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\]\(disabled\), Clear All$', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\]\(disabled\), Clear All$', r'^Clipboard:$', r'^Kernel: '], [r'Menu Output: none', r'Tab window: main']),
 	('build-menu-copy-clear', dict(MakeBrokenKernel(), **{
 		#Copy All in the Build tab's menu copies the whole output with nothing selected, and Clear All empties the
 		#tab.
