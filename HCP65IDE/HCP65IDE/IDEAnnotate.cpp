@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/StringHelper.h"
 #include "IDEContent.h"
@@ -713,6 +714,7 @@ bool CIDEAnnotate::ShowCommit(Ptr<CIDEEditorTab> pTab, size uiLine)
 	CChars				szPreviousFile;
 	CChars				szRevision;
 	CChars				szPrevious;
+	CFileUtil			cFileUtil;
 	bool				bResult;
 
 	psCommit = FindLineCommit(pTab, uiLine);
@@ -721,13 +723,17 @@ bool CIDEAnnotate::ShowCommit(Ptr<CIDEEditorTab> pTab, size uiLine)
 	{
 		return false;
 	}
+
+	//The repository's folder and git's paths have '/'s; the diff is given the files named as an editor's file is.
 	szFile.Init(pcRepository->GetRoot());
 	szFile.Append('/');
 	szFile.Append(psCommit->szPath);
+	cFileUtil.FixSeparators(&szFile);
 	szRevision.Init(psCommit->szHash.Text(), 0, IDE_ANNOTATE_HASH);
 	szPreviousFile.Init(pcRepository->GetRoot());
 	szPreviousFile.Append('/');
 	szPreviousFile.Append(psCommit->szPreviousPath);
+	cFileUtil.FixSeparators(&szPreviousFile);
 	szPrevious.Init();
 	if (!psCommit->szPrevious.Empty())
 	{
