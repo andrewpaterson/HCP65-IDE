@@ -213,10 +213,10 @@ parts run only as its condition says.  Extract writes each as a statement where 
 Delete takes one out ([`FindIDEDeclarationRange`], shared with it).
 
 A variable whose writes do something though nothing reads it is refused ([`CIDERemoveVariable::FindTypeRefusal`]): a
-reference, a volatile one, a union's field and one of a class with a destructor.  They are the ones the unused checks
-leave out ([`CVariableTypes`], on the [analysis page](analysis.md#writes-that-do-something)), so their findings' fix
-isn't refused for it.  The declaration is read with the same function ([`CVariableTypes::ReadDeclarator`]), from its
-tokens.
+reference that is written, a volatile one, a union's field and one of a class with a destructor, its own or a base's.
+They are the ones the unused checks leave out or report with no fix ([`CVariableTypes`], on the [analysis
+page](analysis.md#writes-that-do-something)), so their findings' fix isn't refused for it.  The declaration is read
+with the same function ([`CVariableTypes::ReadDeclarator`]), from its tokens.
 
 Taking a field out may change something without an error, and [`FindIDELayoutConflicts`] finds where, for Remove
 field and for Safe Delete ([`CIDESafeDelete::FindLayoutConflicts`]):
@@ -433,6 +433,6 @@ Most of what each refactoring writes is on its own page.  These parts are not:
       a macro's body, or of a variable declared on another line than its type.  It misses values given in order to an
       object inside another's braces, through a typedef, or returned (`return {1, 2};`).
     - A reference, a volatile type or a class with a destructor behind a typedef isn't seen, nor a class whose
-      destructor is its base's or its fields' alone, so such a variable isn't refused.
+      destructor is its fields' alone, so such a variable isn't refused.
     - A class's constructor or assignment operator that does something isn't a side effect: a local of a class with
       no destructor goes with what its constructor does.

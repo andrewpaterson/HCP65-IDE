@@ -139,8 +139,9 @@ where a field is declared, or where a static one is defined, has nowhere to be k
 
 It is also refused for a variable whose writes do something though nothing reads it:
 
-- one of a class that has a destructor, which does its work as it is made and destroyed (a guard, or a `Ptr`);
-- a reference, as a write to it is a write to what it is bound to;
+- one of a class that has a destructor, its own or a base's, which does its work as it is made and destroyed (a
+  guard, or a `Ptr`);
+- a reference that is written, as a write to it is a write to what it is bound to;
 - a volatile one, as a write to it may do something in a device;
 - a union's field, as another field of the union may read what is written to it.
 

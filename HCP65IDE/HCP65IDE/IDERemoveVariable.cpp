@@ -590,6 +590,7 @@ bool CIDERemoveVariable::FindRemoval(SIDERemoval* psDest, EIDERemoveEffects eEff
 		{
 			bResult = Refuse("it is named in a file that isn't in the solution", psLocation->szFileName.Text(), psLocation->iLine);
 		}
+		psDest->uiWrites += (psLocation->uiRole == CPPIR_Reference) ? 1 : 0;
 	}
 	if (!bResult && mszProblem.Empty())
 	{
@@ -602,7 +603,6 @@ bool CIDERemoveVariable::FindRemoval(SIDERemoval* psDest, EIDERemoveEffects eEff
 		if (psLocation->uiRole == CPPIR_Reference)
 		{
 			bResult = PlanWrite(psLocation, eEffects, pcFiles, &psDest->uiEffects);
-			psDest->uiWrites++;
 		}
 		else
 		{
@@ -1005,7 +1005,7 @@ bool CIDERemoveVariable::PlanDeclaration(SIDERemoval* psRemoval, SIDELocation* p
 	{
 		return Refuse("it is declared in a for statement", szFileName, psLocation->iLine);
 	}
-	szWhyNot = FindTypeRefusal(pcUnit, pcInit, iToken, szFileName, psRemoval->bField);
+	szWhyNot = FindTypeRefusal(pcUnit, pcInit, iToken, szFileName, psRemoval);
 	if (szWhyNot)
 	{
 		return Refuse(szWhyNot, szFileName, psLocation->iLine);
@@ -1073,11 +1073,12 @@ bool CIDERemoveVariable::PlanDeclaration(SIDERemoval* psRemoval, SIDELocation* p
 //
 // Why a variable of the type the declarator pcInit gives it, its name the
 // token iToken, can't be removed though nothing reads it, as its writes do
-// something (UnusedLocal, UnusedField and UnusedPrivateMember leave such
-// variables out: CVariableTypes): NULL if they don't.
+// something (UnusedLocal, UnusedField and UnusedPrivateMember have no fix
+// for such variables: CVariableTypes): NULL if they don't.  A reference
+// nothing writes may still keep an object with a destructor.
 //
 //////////////////////////////////////////////////////////////////////////
-const char* CIDERemoveVariable::FindTypeRefusal(CIDERefactorUnit* pcUnit, CCPPSyntax* pcInit, int32 iToken, const char* szFileName, bool bField)
+const char* CIDERemoveVariable::FindTypeRefusal(CIDERefactorUnit* pcUnit, CCPPSyntax* pcInit, int32 iToken, const char* szFileName, SIDERemoval* psRemoval)
 {
 	CCPPSyntaxSimpleDeclaration*	pcSimple;
 	CCPPSyntax*						pcAt;
@@ -1095,7 +1096,7 @@ const char* CIDERemoveVariable::FindTypeRefusal(CIDERefactorUnit* pcUnit, CCPPSy
 	pcUnit->AppendTokens(pcSimple->miFirstToken, iToken - 1, &szBefore);
 	CVariableTypes::ReadDeclarator(szBefore.Text(), szBefore.Length(), &bIndirect, &bReference, &bVolatile);
 	szBefore.Kill();
-	if (bReference)
+	if (bReference && (psRemoval->uiWrites > 0))
 	{
 		return "it is a reference: a write to it is a write to what it is bound to";
 	}
@@ -1103,14 +1104,14 @@ const char* CIDERemoveVariable::FindTypeRefusal(CIDERefactorUnit* pcUnit, CCPPSy
 	{
 		return "it is volatile: a write to it may do something in a device";
 	}
-	for (pcAt = pcSimple; bField && pcAt; pcAt = pcAt->mpcParent)
+	for (pcAt = pcSimple; psRemoval->bField && pcAt; pcAt = pcAt->mpcParent)
 	{
 		if ((pcAt->GetKind() == CPPS_ClassSpecifier) && (((CCPPSyntaxClassSpecifier*)pcAt)->meKey == CT_union))
 		{
 			return "it is a union's: another field of it may read what is written to it";
 		}
 	}
-	if (!bIndirect && HasDestructor(pcUnit, pcSimple, szFileName))
+	if ((!bIndirect || bReference) && HasDestructor(pcUnit, pcSimple, szFileName))
 	{
 		return "its class has a destructor: what it does as it is made and destroyed would go with it";
 	}
@@ -1121,27 +1122,24 @@ const char* CIDERemoveVariable::FindTypeRefusal(CIDERefactorUnit* pcUnit, CCPPSy
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the class the declaration names as its type (not one of its
-// template's arguments) has a destructor: a guard, or a holder, does its
-// work as it is made and destroyed, which its writes don't show.  The index
-// keeps a destructor's name as its class's, a second definition of it
-// (CVariableTypes::HasDestructor).
+// template's arguments) has a destructor, its own or a base's: a guard, or
+// a holder, does its work as it is made and destroyed, which its writes
+// don't show.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDERemoveVariable::HasDestructor(CIDERefactorUnit* pcUnit, CCPPSyntaxSimpleDeclaration* pcSimple, const char* szFileName)
 {
-	CArrayIDELocations	asClass;
-	SCPPSyntaxRange		sRange;
-	CChars				szKey;
-	uint8				uiKind;
-	int32				iToken;
-	int					iDepth;
-	size				i;
-	size				uiDefinitions;
+	SCPPSyntaxRange	sRange;
+	CChars			szKey;
+	uint8			uiKind;
+	int32			iToken;
+	int				iDepth;
+	bool			bResult;
 
 	szKey.Init();
 	iDepth = 0;
-	uiDefinitions = 0;
-	for (iToken = pcSimple->mpcSpecifiers->miFirstToken; (iToken <= pcSimple->mpcSpecifiers->miLastToken) && (uiDefinitions <= 1); iToken++)
+	bResult = false;
+	for (iToken = pcSimple->mpcSpecifiers->miFirstToken; (iToken <= pcSimple->mpcSpecifiers->miLastToken) && !bResult; iToken++)
 	{
 		if (pcUnit->IsToken(iToken, "<") || pcUnit->IsToken(iToken, ">") || pcUnit->IsToken(iToken, ">>"))
 		{
@@ -1151,17 +1149,10 @@ bool CIDERemoveVariable::HasDestructor(CIDERefactorUnit* pcUnit, CCPPSyntaxSimpl
 		szKey.Clear();
 		if ((iDepth == 0) && pcUnit->GetTokensRange(iToken, iToken, &sRange) && mpcContent->GetCodeModel()->GetSymbolAt(szFileName, sRange.iLine, sRange.iColumn, &szKey, &uiKind) && IsCPPClassKind(uiKind))
 		{
-			uiDefinitions = 0;
-			asClass.Init();
-			mpcContent->GetCodeModel()->GetSymbolLocations(szKey.Text(), &asClass, &uiKind);
-			for (i = 0; i < asClass.NumElements(); i++)
-			{
-				uiDefinitions += (asClass.Get(i)->uiRole == CPPIR_Definition) ? 1 : 0;
-			}
-			KillIDELocations(&asClass);
+			bResult = mpcContent->GetCodeModel()->HasDestructor(szKey.Text());
 		}
 	}
 	szKey.Kill();
-	return uiDefinitions > 1;
+	return bResult;
 }
 

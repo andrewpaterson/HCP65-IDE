@@ -1714,17 +1714,17 @@ CHECKS = [
 		[r'^\d+\|.*(miVolume|mfLevel|miTicks|miFlag\b|iSpare|iCount|mpsNext|miMark)']),
 	('remove-variable-refused', dict(MakeRemoveVariableCopy('RemoveVariableKept'), **{
 		#Not removed though nothing reads them, as their writes do something: a reference, a volatile field, a union's
-		#field, and a local and fields of a class with a destructor, a template's among them.  A pointer to a class with
-		#a destructor is.  Analyse finds none of those refused.
+		#field, and locals and fields of a class with a destructor, a template's and a base's among them.  A pointer to a class with
+		#a destructor is, and a reference nothing writes.  Analyse finds none of those refused.
 		'WAIT_INDEX': '1', 'OPEN': 'Port.cpp',
 		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:printfixes,edit:caret:68:12,edit:removevariable,edit:caret:62:3,edit:removevariable,edit:caret:65:9,edit:removevariable,'
-				 'edit:caret:66:12,edit:removevariable,edit:caret:67:12,edit:removevariable,edit:open:Port.h,edit:caret:35:20,edit:removevariable,printdisklines:Port.cpp'}),
+				 'edit:caret:66:12,edit:removevariable,edit:caret:67:12,edit:removevariable,edit:open:Port.h,edit:caret:35:20,edit:removevariable,edit:open:Port.cpp,edit:caret:83:8,edit:removevariable,edit:caret:81:8,edit:removevariable,printdisklines:Port.cpp'}),
 		[r'^  Remove field SPort::pcGuard$', r'^Status: Removed field SPort::pcGuard: 1 declaration and 1 write\.$',
 		 r"^Status: Can't remove iAlias: it is a reference: a write to it is a write to what it is bound to \(Port\.cpp line 57\)\.$",
 		 r"^Status: Can't remove UBits::fValue: it is a union's: another field of it may read what is written to it \(Port\.h line 25\)\.$",
 		 r"^Status: Can't remove SPort::iControl: it is volatile: a write to it may do something in a device \(Port\.h line 32\)\.$",
 		 r"^Status: Can't remove SPort::cGuard: its class has a destructor: what it does as it is made and destroyed would go with it \(Port\.h line 34\)\.$",
-		 r"^Status: Can't remove SPort::cKeeper: its class has a destructor: ",
+		 r"^Status: Can't remove SPort::cKeeper: its class has a destructor: ", r"^Status: Can't remove sHold: its class has a destructor: ", r'^Status: Removed variable iFirst: 1 declaration\.$',
 		 r'^62\|\tiAlias = 4;$', r'^65\|\tuBits\.fValue = fValue;$', r'^66\|\tpsPort->iControl = 1;$', r'^67\|\tpsPort->cGuard = cGuard;$'],
 		[r'^  (Remove|Safe).*(iAlias|fValue|iControl|::cGuard|cKeeper)', r'^\d+\|.*pcGuard']),
 	('remove-field-values', dict(MakeRemoveVariableCopy('RemoveVariableKept'), **{
@@ -1760,8 +1760,8 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Port.cpp', 'SETTINGS': MakeSettingsFile(),
 		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:outputmenu:build:Local iDeadB,edit:outputmenuclick:Apply Fix,edit:printpopup,edit:key:escape,edit:printfixes,'
 				 'edit:outputmenu:build:Local iDeadB,edit:outputmenuclick:Apply Fix,edit:printpopup,edit:key:enter,printstatus,edit:printfixes'}),
-		[r'^Popup: Remove Unused Variable \| Extract', r'^Fixes: 15$', r'^  Remove variable iDeadB$', r'^Popup: Remove Unused Variable \| Extract',
-		 r'^Status line: Removed variable iDeadB: 1 declaration and 1 write, 1 side effect kept\.$', r'^Fixes: 14$'],
+		[r'^Popup: Remove Unused Variable \| Extract', r'^Fixes: 17$', r'^  Remove variable iDeadB$', r'^Popup: Remove Unused Variable \| Extract',
+		 r'^Status line: Removed variable iDeadB: 1 declaration and 1 write, 1 side effect kept\.$', r'^Fixes: 16$'],
 		[]),
 	('safe-delete-layout', dict(MakeRemoveVariableCopy('RemoveVariableKept'), **{
 		#Safe Delete of a field never used whose class's size is taken: Problems Detected says where, and Cancel leaves

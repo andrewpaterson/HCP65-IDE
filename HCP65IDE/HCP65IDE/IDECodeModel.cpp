@@ -34,6 +34,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/NameRow.h"
 #include "InspectionLib/Analysis.h"
 #include "InspectionLib/UnitInspections.h"
+#include "InspectionLib/VariableTypes.h"
 #include "IDETemplateVariables.h"
 #include "IDECodeModel.h"
 #include "IDEText.h"
@@ -2942,6 +2943,24 @@ bool CIDECodeModel::HasConstructor(const char* szClassKey)
 	mcIndexMutex.UnlockShared();
 	szStart.Kill();
 	szName.Kill();
+	return bFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class szClassKey has a destructor, its own or a base's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDECodeModel::HasDestructor(const char* szClassKey)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	bool				bFound;
+
+	mcIndexMutex.LockShared();
+	pcSymbol = mcIndex.FindSymbol(szClassKey);
+	bFound = (pcSymbol != NULL) && CVariableTypes::HasDestructor(&mcIndex, pcSymbol);
+	mcIndexMutex.UnlockShared();
 	return bFound;
 }
 

@@ -157,12 +157,55 @@ Analysed 1 files: 0 warnings, 4 for review, 0 suppressed.\n\
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestUnusedFieldPtr(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "UnusedField");
+	cText.AddWritten("Output/UnusedField/Held.cpp", "\
+class CPointer { public: void* mpv; ~CPointer(); void operator=(void* pv) { mpv = pv; } }; template<class T> class Ptr : public CPointer { public: using CPointer::operator=; T* Get(void) { return (T*)mpv; } };\n\
+class CShape { public: int miSides; };\n\
+class CHolder\n\
+{\n\
+public:\n\
+	Ptr<CShape>	mpLast;\n\
+	Ptr<CShape>	mpNever;\n\
+	Ptr<CShape>	mpDrawn;\n\
+	Ptr<CShape>*	mppList;\n\
+	void Set(CShape* pcShape) { mpLast = pcShape; mpDrawn = pcShape; mppList = 0; }\n\
+	int Draw(void) { return mpDrawn.Get()->miSides; }\n\
+};\n\
+int Run(CHolder* pcHolder, CShape* pcShape)\n\
+{\n\
+	Ptr<CShape>	pHeld;\n\
+	pHeld = pcShape;\n\
+	pcHolder->Set(pcShape);\n\
+	return pcHolder->Draw();\n\
+}\n");
+
+	AssertString("\
+Output/UnusedField/Held.cpp:6:14: note: [UnusedField] CHolder::mpLast is written but never read in this solution.  It is a Ptr, so it may be there to keep its object alive: if nothing needs that, remove it by hand.\n\
+Output/UnusedField/Held.cpp:7:14: note: [UnusedField] CHolder::mpNever is never used in this solution.  It is a Ptr, so it may be there to keep its object alive: if nothing needs that, remove it by hand.\n\
+Output/UnusedField/Held.cpp:9:15: note: [UnusedField] CHolder::mppList is written but never read in this solution.  Remove it and its writes (Remove field), keeping any calls in them.\n\
+Analysed 1 files: 0 warnings, 3 for review, 0 suppressed.\n\
+  UnusedField (review): 3\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestUnusedField(void)
 {
 	BeginTests();
 
 	TestUnusedFieldFound();
 	TestUnusedFieldWritesElsewhere();
+	TestUnusedFieldPtr();
 
 	TestStatistics();
 }

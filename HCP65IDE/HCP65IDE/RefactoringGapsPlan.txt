@@ -1,6 +1,5 @@
 Status: built 2026-12-22 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D1-D4 (B7 proposed no change), and item 13's Remove field and Remove variable (2026-12-22)
 Next: nothing until the user says: every answer of 2026-12-13 is built or looked at, and question 16's follow-on (the index threads keep their memory, 12 threads) is built; owed: the 32 debugger and profiler checks run in main with the IDE rebuilt there (the private copy has no card images of its own)
-Waiting on the user: questions 23 and 24 (what the unused checks leave out, item 13)
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
 ===================================================================================
@@ -485,6 +484,11 @@ Questions kept while building (for the user, when the work is done)
 23. Item 13: a Ptr has a destructor, so question 21's answer leaves every Ptr field out of UnusedField and
    UnusedPrivateMember: one only ever set to NULL is no longer reported.  About 1,340 Ptr fields are declared in the
    four repositories; how many are dead isn't counted.  Should the two checks report a Ptr field nothing reads, with no
-   fix, as removing one may free its object earlier?  Recommended: yes.  Built as question 21 was answered.
+   fix, as removing one may free its object earlier?  Recommended: yes.
+   Answered 2026-12-22: "Your recommendation for all 3".  Built 2026-12-22 (VR_NoFix).  The question had it wrong: the
+   real Ptr has no destructor of its own, only CPointer's, which question 21's work didn't look for, so a Ptr field or local was still
+   reported with Remove field or Remove variable for its fix, and the refactoring didn't refuse it.  A base's destructor
+   counts now, and one only declared.  A local Ptr is left out.
 24. Item 13: a reference is left out and refused whether it is written or not.  One never named again
    ("int& iFirst = ai[0];") does nothing, and could be found and removed as before.  Should it be?  Recommended: yes.
+   Answered 2026-12-22: "Your recommendation for all 3".  Built 2026-12-22, but for one of a class with a destructor.

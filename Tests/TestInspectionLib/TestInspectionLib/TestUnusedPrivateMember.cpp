@@ -114,12 +114,46 @@ Analysed 1 files: 2 warnings, 0 for review, 0 suppressed.\n\
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestUnusedPrivateMemberPtr(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "UnusedPrivateMember");
+	cText.AddWritten("Output/UnusedPrivateMember/Held.cpp", "\
+class CPointer { public: void* mpv; ~CPointer(); void operator=(void* pv) { mpv = pv; } }; template<class T> class Ptr : public CPointer { public: using CPointer::operator=; T* Get(void) { return (T*)mpv; } };\n\
+class CShape { public: int miSides; };\n\
+class CHolder\n\
+{\n\
+	Ptr<CShape>	mpLast;\n\
+	Ptr<CShape>	mpNever;\n\
+	int&	miFirst;\n\
+public:\n\
+	void Set(CShape* pcShape) { mpLast = pcShape; }\n\
+};\n");
+
+	AssertString("\
+Output/UnusedPrivateMember/Held.cpp:5:14: warning: [UnusedPrivateMember] CHolder::mpLast is private and written but never read.  It is a Ptr, so it may be there to keep its object alive: if nothing needs that, remove it by hand.\n\
+Output/UnusedPrivateMember/Held.cpp:6:14: warning: [UnusedPrivateMember] CHolder::mpNever is private and never used.  It is a Ptr, so it may be there to keep its object alive: if nothing needs that, remove it by hand.\n\
+Output/UnusedPrivateMember/Held.cpp:7:7: warning: [UnusedPrivateMember] CHolder::miFirst is private and never used.  Delete it (Safe Delete).\n\
+Analysed 1 files: 3 warnings, 0 for review, 0 suppressed.\n\
+  UnusedPrivateMember (warning): 3\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestUnusedPrivateMember(void)
 {
 	BeginTests();
 
 	TestUnusedPrivateMemberClass();
 	TestUnusedPrivateMemberWritesElsewhere();
+	TestUnusedPrivateMemberPtr();
 
 	TestStatistics();
 }

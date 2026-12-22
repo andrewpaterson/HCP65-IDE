@@ -52,7 +52,7 @@ EInspectionTier CUnusedLocal::GetTier(void)
 // writes.  A local a macro declares isn't judged, nor one whose writes do
 // something though nothing reads it (CVariableTypes): one of a class with
 // a destructor (CMutexGuard cGuard(&mcLock), Ptr<CWindow> pHeld = this), a
-// reference or a volatile one.
+// reference it writes or a volatile one.
 //
 //////////////////////////////////////////////////////////////////////////
 void CUnusedLocal::Inspect(CAnalysis* pcAnalysis)
@@ -62,7 +62,7 @@ void CUnusedLocal::Inspect(CAnalysis* pcAnalysis)
 	SCPPIndexLocation*	psDeclaration;
 	CArrayInt			aiLocals;
 	CArrayInt			aiUses;
-	CArrayInt			aiLeftOut;
+	CArrayInt			aiReports;
 	CSourceLines		cLines;
 	size				i;
 	int					iUses;
@@ -90,18 +90,18 @@ void CUnusedLocal::Inspect(CAnalysis* pcAnalysis)
 		}
 	}
 
-	aiLeftOut.Init();
+	aiReports.Init();
 	cLines.Init();
-	CVariableTypes::FindLeftOut(pcIndex, &cLines, &aiLocals, &aiLeftOut);
+	CVariableTypes::FindReports(pcIndex, &cLines, &aiLocals, &aiUses, &aiReports);
 	for (i = 0; i < aiLocals.NumElements(); i++)
 	{
-		if (aiLeftOut.GetValue(i) == 0)
+		if (aiReports.GetValue(i) != VR_LeftOut)
 		{
 			AddFinding(pcAnalysis, pcIndex->GetSymbol((size)aiLocals.GetValue(i)), aiUses.GetValue(i));
 		}
 	}
 	cLines.Kill();
-	aiLeftOut.Kill();
+	aiReports.Kill();
 	aiUses.Kill();
 	aiLocals.Kill();
 }

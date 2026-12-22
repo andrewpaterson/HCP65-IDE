@@ -47,7 +47,7 @@ public:
 	void			Inspect(CAnalysis* pcAnalysis) override;
 
 protected:
-	void			AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcField, int iUses);
+	void			AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcField, int iUses, bool bFix);
 	bool			IsCandidate(CCPPIndexSymbol* pcField, SCPPIndexLocation** ppsDeclaration);
 	void			FindLeftOutClasses(void);
 	bool			IsHashKey(CCPPIndexSymbol* pcClass);

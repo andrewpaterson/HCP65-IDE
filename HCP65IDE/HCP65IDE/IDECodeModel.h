@@ -357,6 +357,7 @@ public:
 	void	FindAssemblyRename(CCPPIndexSymbol* pcSymbol, SIDERenameTarget* psDest);
 	bool	HasSymbol(const char* szKey);
 	bool	HasConstructor(const char* szClassKey);
+	bool	HasDestructor(const char* szClassKey);
 	size	FindLocals(const char* szFunctionKey, const char* szFileName, const char* szName, CArrayChars* paszKeys);
 	bool	HasOtherLabel(const char* szKey, const char* szName);
 	bool	GetSymbolAt(const char* szFileName, int iLine, int iColumn, CChars* pszKey, uint8* puiKind);

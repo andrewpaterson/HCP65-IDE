@@ -437,18 +437,27 @@ to the vector parsers.  It has passed them on since CommonLibraries commit 5fd35
 ### Writes that do something
 
 A write to some variables does something though nothing reads the variable.  UnusedLocal, UnusedField and
-UnusedPrivateMember leave them out ([`CVariableTypes::FindLeftOut`]), and Remove field and Remove variable refuse
+UnusedPrivateMember leave them out ([`CVariableTypes::FindReports`]), and Remove field and Remove variable refuse
 them:
 
-- One of a class with a destructor: a guard (`CUnknownsGuard cGuard(&mcLock)`) or a holder
+- One of a class with a destructor, its own or a base's: a guard (`CUnknownsGuard cGuard(&mcLock)`) or a holder
   (`Ptr<CWindow> pHeld = this`) does its work as it is made, assigned and destroyed.
-- A reference: what is written is the variable it is bound to.
+- A reference that is written: what is written is the variable it is bound to.  One never named again is judged,
+  unless its class has a destructor (`const CGuard& cGuard = CGuard();` keeps the guard to the scope's end).  A field
+  bound in a constructor's initialiser list counts as written.
 - A volatile one: the write is a device's register's.  In `volatile int* pi` it is what `pi` points at that is
   volatile, so `pi` itself is judged.
 - A union's field: another field of the union reads what is written.
 
-The index keeps a destructor's name as its class's, so a class with two definitions has one
-([`CVariableTypes::HasDestructor`]).  A variable's class is the one named as a local's or a field's type on its
+A member that is a [`Ptr`] is reported all the same, with no fix ([`EVariableReport::VR_NoFix`]).  It is dead unless it
+is there to keep its object alive, and only a person can say which.  A local [`Ptr`] nothing reads is nearly always
+there for that, so is left out.
+
+The index keeps a destructor's name as its class's.  So a class has one if it has two definitions, or a declaration
+after its definition begins, in its file (a destructor whose definition isn't in the solution); its base classes are
+asked too, as [`Ptr`]'s destructor is [`CPointer`]'s ([`CVariableTypes::HasDestructor`]).
+
+A variable's class is the one named as a local's or a field's type on its
 declaration's line, nearest before its name; a template's argument isn't it.  The rest is read from the
 declaration's line ([`CVariableTypes::ReadDeclarator`]) and from the braces around it
 ([`CVariableTypes::IsInUnion`]).

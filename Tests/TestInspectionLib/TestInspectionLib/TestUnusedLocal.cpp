@@ -129,12 +129,47 @@ Analysed 1 files: 4 warnings, 0 for review, 0 suppressed.\n\
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestUnusedLocalReferenceNotWritten(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "UnusedLocal");
+	cText.AddWritten("Output/UnusedLocal/Bound.cpp", "\
+class CGuard { public: CGuard(void); ~CGuard(void); };\n\
+CGuard::CGuard(void) {}\n\
+CGuard::~CGuard(void) {}\n\
+class CDerived : public CGuard { public: int mi; };\n\
+int Run(int* pi)\n\
+{\n\
+	CDerived	cDerived;\n\
+	int&	iFirst = pi[0];\n\
+	int&	iSecond = pi[1];\n\
+	const CGuard&	cHeld = CGuard();\n\
+	iSecond = 3;\n\
+	return pi[1];\n\
+}\n");
+
+	AssertString("\
+Output/UnusedLocal/Bound.cpp:8:7: warning: [UnusedLocal] Local iFirst in Run(int*) is never used.  Remove it (Remove variable), keeping any call in its initialiser.\n\
+Analysed 1 files: 1 warnings, 0 for review, 0 suppressed.\n\
+  UnusedLocal (warning): 1\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestUnusedLocal(void)
 {
 	BeginTests();
 
 	TestUnusedLocalReads();
 	TestUnusedLocalWritesElsewhere();
+	TestUnusedLocalReferenceNotWritten();
 
 	TestStatistics();
 }

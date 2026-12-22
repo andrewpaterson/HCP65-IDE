@@ -23,26 +23,32 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/MapStringInt.h"
 #include "BaseLib/TextNavigation.h"
 #include "CppCompilerLib/CPPSymbol.h"
+#include "Analysis.h"
 #include "VariableTypes.h"
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Which of paiVariables (symbols of the index: fields and locals) are left
-// out, each's place in it a 1 or a 0 in paiDest.  A function never is.
+// How each of paiVariables (symbols of the index: fields and locals) is
+// reported, an EVariableReport in its place in paiDest.  paiUses are their
+// uses (CAnalysis::GetUses): a reference nothing writes does nothing,
+// unless it keeps an object with a destructor until its scope ends.  A
+// function is always reported.
 //
 //////////////////////////////////////////////////////////////////////////
-void CVariableTypes::FindLeftOut(CCPPIndex* pcIndex, CSourceLines* pcLines, CArrayInt* paiVariables, CArrayInt* paiDest)
+void CVariableTypes::FindReports(CCPPIndex* pcIndex, CSourceLines* pcLines, CArrayInt* paiVariables, CArrayInt* paiUses, CArrayInt* paiDest)
 {
 	CArrayInt			aiClasses;
 	CArrayChars*		paszLines;
 	CCPPIndexSymbol*	pcVariable;
+	CCPPIndexSymbol*	pcClass;
 	SCPPIndexLocation*	psDeclaration;
 	const char*			szLine;
 	size				i;
 	bool				bIndirect;
 	bool				bReference;
 	bool				bVolatile;
+	bool				bDestructor;
 	bool				bLeftOut;
 
 	aiClasses.Init();
@@ -53,7 +59,7 @@ void CVariableTypes::FindLeftOut(CCPPIndex* pcIndex, CSourceLines* pcLines, CArr
 		if (IsCPPFunctionKind(pcVariable->meKind))
 		{
 			//UnusedPrivateMember's: what comes before its name is what it returns.
-			paiDest->Add(0);
+			paiDest->Add(VR_Report);
 			continue;
 		}
 		psDeclaration = pcVariable->GetDeclarationOrDefinition();
@@ -65,13 +71,20 @@ void CVariableTypes::FindLeftOut(CCPPIndex* pcIndex, CSourceLines* pcLines, CArr
 		{
 			ReadDeclarator(szLine, (size)psDeclaration->iColumn, &bIndirect, &bReference, &bVolatile);
 		}
-		bLeftOut = bReference || bVolatile || (!bIndirect && (aiClasses.GetValue(i) >= 0) && HasDestructor(pcIndex->GetSymbol((size)aiClasses.GetValue(i))));
+		pcClass = (aiClasses.GetValue(i) >= 0) ? pcIndex->GetSymbol((size)aiClasses.GetValue(i)) : NULL;
+		bDestructor = (pcClass != NULL) && HasDestructor(pcIndex, pcClass);
+		if (bDestructor && !bIndirect && !bVolatile && (pcVariable->mszKey.Text()[0] != '@') && pcClass->mszKey.Equals("Ptr"))
+		{
+			paiDest->Add(VR_NoFix);
+			continue;
+		}
+		bLeftOut = bVolatile || (bReference && ((paiUses->GetValue(i) & ANALYSIS_USE_WRITE) || bDestructor)) || (!bIndirect && bDestructor);
 		if (!bLeftOut && (szLine != NULL) && (pcVariable->meKind == CPPSK_Field))
 		{
 			paszLines = pcLines->Get(pcIndex->GetFileName(psDeclaration->uiFile));
 			bLeftOut = (paszLines != NULL) && IsInUnion(paszLines, psDeclaration->iLine, psDeclaration->iColumn);
 		}
-		paiDest->Add(bLeftOut ? 1 : 0);
+		paiDest->Add(bLeftOut ? VR_LeftOut : VR_Report);
 	}
 	aiClasses.Kill();
 }
@@ -209,25 +222,45 @@ bool CVariableTypes::IsInUnion(CArrayChars* paszLines, int32 iLine, int32 iColum
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the class pcClass has a destructor.  The index keeps a
-// destructor's name as its class's: a second definition of the class, its
-// destructor's, in it or out of it.
+// Whether the class pcClass has a destructor of its own.  The index keeps
+// a destructor's name as its class's: a second definition of the class,
+// its destructor's, or, where that isn't in the solution, a declaration
+// after the class's definition begins, in its file (a forward declaration
+// comes before it).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CVariableTypes::HasDestructor(CCPPIndexSymbol* pcClass)
+static bool HasOwnDestructor(CCPPIndexSymbol* pcClass, const void*)
 {
-	size	i;
-	size	uiDefinitions;
+	SCPPIndexLocation*	psClass;
+	SCPPIndexLocation*	psLocation;
+	size				i;
 
-	uiDefinitions = 0;
-	for (i = 0; i < pcClass->NumLocations(); i++)
+	psClass = pcClass->GetDefinition();
+	for (i = 0; (i < pcClass->NumLocations()) && (psClass != NULL); i++)
 	{
-		if (pcClass->GetLocation(i)->uiRole == CPPIR_Definition)
+		psLocation = pcClass->GetLocation(i);
+		if ((psLocation->uiRole == CPPIR_Definition) && (psLocation != psClass))
 		{
-			uiDefinitions++;
+			return true;
+		}
+		if ((psLocation->uiRole == CPPIR_Declaration) && (psLocation->uiFile == psClass->uiFile) && ((psLocation->iLine > psClass->iLine) || ((psLocation->iLine == psClass->iLine) && (psLocation->iColumn > psClass->iColumn))))
+		{
+			return true;
 		}
 	}
-	return uiDefinitions > 1;
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class pcClass has a destructor, its own or a base class's:
+// Ptr's is CPointer's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVariableTypes::HasDestructor(CCPPIndex* pcIndex, CCPPIndexSymbol* pcClass)
+{
+	return pcIndex->AnyBase(pcClass, HasOwnDestructor, NULL);
 }
 
 

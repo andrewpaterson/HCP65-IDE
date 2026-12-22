@@ -68,7 +68,7 @@ void CUnusedPrivateMember::Inspect(CAnalysis* pcAnalysis)
 	bool				bOverrides;
 	CArrayInt			aiMembers;
 	CArrayInt			aiUses;
-	CArrayInt			aiLeftOut;
+	CArrayInt			aiReports;
 	CSourceLines		cLines;
 
 	pcIndex = pcAnalysis->GetIndex();
@@ -115,43 +115,54 @@ void CUnusedPrivateMember::Inspect(CAnalysis* pcAnalysis)
 		aiUses.Add(iUses);
 	}
 
-	aiLeftOut.Init();
+	aiReports.Init();
 	cLines.Init();
-	CVariableTypes::FindLeftOut(pcIndex, &cLines, &aiMembers, &aiLeftOut);
+	CVariableTypes::FindReports(pcIndex, &cLines, &aiMembers, &aiUses, &aiReports);
 	for (i = 0; i < aiMembers.NumElements(); i++)
 	{
-		if (aiLeftOut.GetValue(i) == 0)
+		if (aiReports.GetValue(i) != VR_LeftOut)
 		{
-			AddFinding(pcAnalysis, pcIndex->GetSymbol((size)aiMembers.GetValue(i)), aiUses.GetValue(i));
+			AddFinding(pcAnalysis, pcIndex->GetSymbol((size)aiMembers.GetValue(i)), aiUses.GetValue(i), aiReports.GetValue(i) != VR_NoFix);
 		}
 	}
 	cLines.Kill();
-	aiLeftOut.Kill();
+	aiReports.Kill();
 	aiUses.Kill();
 	aiMembers.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
-//
+// bFix is false for a field a person has to look at: a Ptr (VR_NoFix).
 //
 //////////////////////////////////////////////////////////////////////////
-void CUnusedPrivateMember::AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcSymbol, int iUses)
+void CUnusedPrivateMember::AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcSymbol, int iUses, bool bFix)
 {
 	CCPPIndex*			pcIndex;
 	SCPPIndexLocation*	psDeclaration;
 	const char*			szFileName;
 	bool				bFunction;
 	CChars				szMessage;
+	EInspectionFix		eFix;
 
 	pcIndex = pcAnalysis->GetIndex();
 	bFunction = IsCPPFunctionKind(pcSymbol->meKind);
+	eFix = (bFunction || !(iUses & ANALYSIS_USE_WRITE)) ? IF_SafeDelete : IF_RemoveVariable;
+	if (!bFix)
+	{
+		eFix = IF_None;
+	}
 	IsPrivate(pcSymbol, &psDeclaration);
 	szFileName = pcIndex->GetFileName(psDeclaration->uiFile);
 	szMessage.Init(pcSymbol->mszKey);
 	if (bFunction)
 	{
 		szMessage.Append(" is private and nothing calls it.  Delete it (Safe Delete).");
+	}
+	else if (!bFix)
+	{
+		szMessage.Append((iUses & ANALYSIS_USE_WRITE) ? " is private and written but never read" : " is private and never used");
+		szMessage.Append(".  It is a Ptr, so it may be there to keep its object alive: if nothing needs that, remove it by hand.");
 	}
 	else if (iUses & ANALYSIS_USE_WRITE)
 	{
@@ -162,7 +173,7 @@ void CUnusedPrivateMember::AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pc
 		szMessage.Append(" is private and never used.  Delete it (Safe Delete).");
 	}
 	CAnalysis::AppendPages(pcIndex, pcSymbol, "It", &szMessage);
-	pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), (bFunction || !(iUses & ANALYSIS_USE_WRITE)) ? IF_SafeDelete : IF_RemoveVariable, pcSymbol->mszKey.Text());
+	pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), eFix, bFix ? pcSymbol->mszKey.Text() : NULL);
 	szMessage.Kill();
 }
 

@@ -79,6 +79,9 @@ int CPort::Run(int* piOut, float fValue, SPort* psPort)
 int CPort::Sizes(SPlain* psPlain, SSized* psSized)
 {
 	psPlain->iGone = 1;
+	int&	iFirst = psPlain->iKept;
+	struct SHold : public CGuard { int iAny; };
+	SHold	sHold;
 	return psPlain->iKept + psSized->iKept + (int)sizeof(SPlain*) + (int)sizeof(SSized);
 }
 

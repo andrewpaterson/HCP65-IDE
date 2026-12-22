@@ -36,7 +36,7 @@ public:
 	void			Inspect(CAnalysis* pcAnalysis) override;
 
 protected:
-	void			AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcSymbol, int iUses);
+	void			AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcSymbol, int iUses, bool bFix);
 	bool			IsPrivate(CCPPIndexSymbol* pcSymbol, SCPPIndexLocation** ppsDeclaration);
 };
 
