@@ -42,6 +42,7 @@ void SIDEFindingFix::Init(SInspectionFinding* psFinding)
 	szSymbol.Init(psFinding->szSymbol);
 	iParameter = psFinding->iParameter;
 	szNewName.Init(psFinding->szNewName);
+	szFunction.Init();
 }
 
 
@@ -51,6 +52,7 @@ void SIDEFindingFix::Init(SInspectionFinding* psFinding)
 //////////////////////////////////////////////////////////////////////////
 void SIDEFindingFix::Kill(void)
 {
+	szFunction.Kill();
 	szNewName.Kill();
 	szSymbol.Kill();
 	szMessage.Kill();
@@ -145,6 +147,7 @@ void CIDEFindingFixes::Keep(CAnalysis* pcAnalysis)
 		if (psFinding->eFix != IF_None)
 		{
 			masFixes.Add()->Init(psFinding);
+			FindLocalFunction(masFixes.Get(masFixes.NumElements() - 1));
 		}
 	}
 }
@@ -787,6 +790,10 @@ void CIDEFindingFixes::KeyChanged(const char* szOldKey, const char* szNewKey, in
 	for (i = 0; i < masFixes.NumElements(); i++)
 	{
 		psFix = masFixes.Get(i);
+		if (psFix->szFunction.Equals(szOldKey))
+		{
+			psFix->szFunction.Set(szNewKey);
+		}
 		if (psFix->szSymbol.Equals(szOldKey))
 		{
 			psFix->szSymbol.Set(szNewKey);
@@ -869,27 +876,123 @@ bool CIDEFindingFixes::Rename(SIDEFindingFix* psFix)
 // UnusedField's, UnusedPrivateMember's and UnusedLocal's fix for a field
 // or local nothing reads: Remove field (or Remove variable) at its
 // declaration.  Asked (bAsk), its chooser is shown if its writes do
-// something besides, and the fix stays until it is removed; otherwise
+// something besides, and the fix stays until what is chosen there has
+// removed it (ForgetRemoved); otherwise
 // what they do is kept (Extract), and a layout Problems Detected would
 // show stops it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEFindingFixes::RemoveVariable(SIDEFindingFix* psFix, bool bAsk)
 {
-	CChars	szName;
-
+	if (psFix->szSymbol.StartsWith("@"))
+	{
+		if (!FindLocal(psFix))
+		{
+			return false;
+		}
+	}
 	if (!OpenSymbol(psFix->szSymbol.Text()))
 	{
-		szName.Init();
-		if (psFix->szSymbol.StartsWith("@"))
-		{
-			GetIDESymbolName(psFix->szSymbol.Text(), &szName);
-		}
-		ShowGone(szName.Empty() ? psFix->szSymbol.Text() : szName.Text());
-		szName.Kill();
+		ShowGone(psFix->szSymbol.Text());
 		return false;
 	}
 	return mpcContent->GetRemoveVariable()->Remove(bAsk ? IRE_Ask : IRE_Extract, bAsk);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function a local's fix is in, kept for FindLocal: nothing for any
+// other fix.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::FindLocalFunction(SIDEFindingFix* psFix)
+{
+	CArrayIDELocations	asLocations;
+	uint8				uiKind;
+	size				i;
+
+	if ((psFix->eFix != IF_RemoveVariable) || !psFix->szSymbol.StartsWith("@"))
+	{
+		return;
+	}
+	asLocations.Init();
+	mpcContent->GetCodeModel()->GetSymbolLocations(psFix->szSymbol.Text(), &asLocations, &uiKind);
+	for (i = 0; (i < asLocations.NumElements()) && psFix->szFunction.Empty(); i++)
+	{
+		if ((asLocations.Get(i)->uiRole != CPPIR_Reference) && (asLocations.Get(i)->iContainer >= 0))
+		{
+			mpcContent->GetCodeModel()->GetSymbolKey(asLocations.Get(i)->iContainer, &psFix->szFunction, &uiKind);
+		}
+	}
+	KillIDELocations(&asLocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a local a fix is for is now: its key is its place, which an edit
+// above it moves, so it is found by its function and its name, and the fix
+// given its key.  False, and the status line says why, if the function has
+// no local of that name, or has several and none is where it was.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::FindLocal(SIDEFindingFix* psFix)
+{
+	CArrayChars	aszKeys;
+	CChars		szName;
+	CChars		szMessage;
+	bool		bResult;
+
+	szName.Init();
+	GetIDESymbolName(psFix->szSymbol.Text(), &szName);
+	aszKeys.Init();
+	mpcContent->GetCodeModel()->FindLocals(psFix->szFunction.Text(), psFix->szFile.Text(), szName.Text(), &aszKeys);
+	bResult = aszKeys.Contains(psFix->szSymbol.Text());
+	if (!bResult && (aszKeys.NumElements() == 1))
+	{
+		psFix->szSymbol.Set(aszKeys.GetText(0));
+		bResult = true;
+	}
+	else if (!bResult && (aszKeys.NumElements() == 0))
+	{
+		ShowGone(szName.Text());
+	}
+	else if (!bResult)
+	{
+		szMessage.Init(psFix->szFunction);
+		szMessage.Append(" has ")->Append((int32)aszKeys.NumElements())->Append(" variables named ")->Append(szName)->Append(", moved since Analyse Solution ran: run it again.");
+		mpcContent->ShowStatus(szMessage.Text());
+		szMessage.Kill();
+	}
+	aszKeys.Kill();
+	szName.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A field or local was removed by what was chosen in Remove Variable's
+// chooser, after its fix was applied: the fix is forgotten.  Not while Fix
+// All goes through the fixes by their places.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::ForgetRemoved(const char* szKey)
+{
+	size	i;
+
+	if (IsFixing())
+	{
+		return;
+	}
+	for (i = masFixes.NumElements(); i > 0; i--)
+	{
+		if ((masFixes.Get(i - 1)->eFix == IF_RemoveVariable) && masFixes.Get(i - 1)->szSymbol.Equals(szKey))
+		{
+			RemoveFix(i - 1);
+		}
+	}
 }
 
 

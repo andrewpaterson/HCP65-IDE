@@ -29,6 +29,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDESafeDelete.h"
 #include "IDEConflicts.h"
 #include "IDELayout.h"
+#include "IDEBuilding.h"
+#include "IDEFindingFixes.h"
 #include "IDEContextActions.h"
 #include "IDERemoveVariable.h"
 
@@ -260,6 +262,7 @@ void CIDERemoveVariable::Init(CIDEContent* pcContent)
 	mpcContent = pcContent;
 	mcUnits.Init(pcContent, true);
 	mszProblem.Init();
+	mszRemoved.Init();
 	PostInit();
 }
 
@@ -274,6 +277,7 @@ void CIDERemoveVariable::Class(void)
 	U_Unknown(CIDERefactorUnits, mcUnits);
 	M_Pointer(mpChooser);
 	U_Unknown(CChars, mszProblem);
+	U_Unknown(CChars, mszRemoved);
 }
 
 
@@ -283,6 +287,7 @@ void CIDERemoveVariable::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDERemoveVariable::Free(void)
 {
+	mszRemoved.Kill();
 	mszProblem.Kill();
 	mcUnits.Kill();
 }
@@ -385,8 +390,8 @@ bool CIDERemoveVariable::IsWrittenOnly(CIDECodeModel* pcModel, const char* szKey
 
 
 void CIDERemoveVariable::RemoveQueued(void) { Remove(IRE_Ask, true); }
-void CIDERemoveVariable::ExtractQueued(void) { Remove(IRE_Extract, true); }
-void CIDERemoveVariable::DeleteQueued(void) { Remove(IRE_Delete, true); }
+void CIDERemoveVariable::ExtractQueued(void) { RemoveChosen(IRE_Extract); }
+void CIDERemoveVariable::DeleteQueued(void) { RemoveChosen(IRE_Delete); }
 Ptr<CMenuContainer> CIDERemoveVariable::GetChooser(void) const { return mpChooser; }
 bool CIDERemoveVariable::Refuse(const char* szWhyNot, const char* szFileName, int32 iLine) { return KeepIDERefusal(&mszProblem, szWhyNot, szFileName, iLine); }
 
@@ -406,6 +411,22 @@ void CIDERemoveVariable::ChooserClicked(CMenuItem* pcItem)
 	else if (&mpChooser->GetItem(2) == pcItem)
 	{
 		mpcContent->GetWindow()->Post(this, &CIDERemoveVariable::DeleteQueued);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The chooser's choice made.  Once the variable is gone a finding of
+// Analyse Solution's for it has no fix left, as when a fix is applied
+// without a chooser (CIDEFindingFixes::Apply).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDERemoveVariable::RemoveChosen(EIDERemoveEffects eEffects)
+{
+	if (Remove(eEffects, true))
+	{
+		mpcContent->GetBuilding()->GetFixes()->ForgetRemoved(mszRemoved.Text());
 	}
 }
 
@@ -481,6 +502,7 @@ bool CIDERemoveVariable::Remove(EIDERemoveEffects eEffects, bool bAsk, CChars* p
 	if (bResult)
 	{
 		cFiles.Apply();
+		mszRemoved.Set(sRemoval.szKey);
 		szMessage.Append(sRemoval.bField ? "Removed field " : "Removed variable ")->Append(sRemoval.szName)->Append(": ");
 		AppendIDECount(&szMessage, sRemoval.uiDeclarations, " declaration", " declarations");
 		if (sRemoval.uiWrites > 0)

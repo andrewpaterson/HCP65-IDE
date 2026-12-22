@@ -2948,6 +2948,50 @@ bool CIDECodeModel::HasConstructor(const char* szClassKey)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The local variables named szName that the function szFunctionKey declares
+// in szFileName, their keys (each its place, "@file:line:column:name") added
+// to paszKeys: more than one where blocks of it each have their own.  How
+// many.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDECodeModel::FindLocals(const char* szFunctionKey, const char* szFileName, const char* szName, CArrayChars* paszKeys)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psLocation;
+	CChars				szEnd;
+	int					iFunction;
+	int					iFile;
+	size				i;
+	size				uiAdded;
+
+	szEnd.Init(":");
+	szEnd.Append(szName);
+	uiAdded = 0;
+	mcIndexMutex.LockShared();
+	iFunction = mcIndex.FindSymbolIndex(szFunctionKey);
+	iFile = mcIndex.FindFileIndex(szFileName);
+	for (i = 0; (i < mcIndex.NumSymbols()) && (iFunction >= 0) && (iFile >= 0); i++)
+	{
+		pcSymbol = mcIndex.GetSymbol(i);
+		if ((pcSymbol->meKind != CPPSK_Variable) || (pcSymbol->mszKey.Text()[0] != '@') || !pcSymbol->mszKey.EndsWith(szEnd.Text()))
+		{
+			continue;
+		}
+		psLocation = pcSymbol->GetDeclarationOrDefinition();
+		if (psLocation && (psLocation->iContainer == iFunction) && ((int)psLocation->uiFile == iFile))
+		{
+			paszKeys->Add(pcSymbol->mszKey.Text());
+			uiAdded++;
+		}
+	}
+	mcIndexMutex.UnlockShared();
+	szEnd.Kill();
+	return uiAdded;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where a label is declared: its labelled statement, its one place that
 // isn't a goto.
 //

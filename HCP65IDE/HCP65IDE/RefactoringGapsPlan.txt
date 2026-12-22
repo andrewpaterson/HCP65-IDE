@@ -1,6 +1,6 @@
 Status: built 2026-12-22 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D1-D4 (B7 proposed no change), and item 13's Remove field and Remove variable (2026-12-22)
 Next: nothing until the user says: every answer of 2026-12-13 is built or looked at, and question 16's follow-on (the index threads keep their memory, 12 threads) is built; owed: the 32 debugger and profiler checks run in main with the IDE rebuilt there (the private copy has no card images of its own)
-Waiting on the user: whether to build the answers to questions 20-22 (Remove field and Remove variable, item 13)
+Waiting on the user: questions 23 and 24 (what the unused checks leave out, item 13)
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
 ===================================================================================
@@ -380,6 +380,15 @@ Questions kept while building (for the user, when the work is done)
    (refactoring/safe-delete.md, analysis.md, design/refactoring.md).  Checks remove-field, remove-field-extract,
    remove-field-delete, remove-variable-local, remove-variable-context, remove-field-layout and
    remove-variable-finding; TestInspectionLib 1017 passed.  Questions 17-22 came of it.
+   Checked again 2026-12-22, which found eight faults in it, fixed the same day with questions 20-22:
+     - a class's destructor was never found, so a guard or a holder was removed;
+     - several calls kept from an if's whole body were left without braces, all but the first run always;
+     - a reference, a volatile variable and a union's field were removed though their writes do something;
+     - a class given its values in order ("{1, 2}") had them go to other fields: Problems Detected says so now;
+     - sizeof(SPlain*) was taken for the class's size;
+     - a local's fix failed once an edit above had moved it.
+   Checks remove-variable-refused, remove-field-values, remove-field-block and remove-variable-moved; TestInspectionLib
+   1029 passed.  Questions 23 and 24 came of it.
 14. D1: the reference IDE ends with an access violation when it exits under VTune after the nine-solution load,
    and not without VTune.  Should I find out whether it is the IDE's (a fault at exit that only shows with the
    profiler's timing) or the profiler's?  Recommended: yes, a short look with cdb.
@@ -456,12 +465,20 @@ Questions kept while building (for the user, when the work is done)
 20. Item 13: Safe Delete has no layout check, so Fix All of UnusedField deletes a field that is never used from a
    struct whose size is taken (remove-variable-finding: SRecord::miKind), where Remove field would stop.  Should
    Safe Delete of a field show the same Problems Detected, and Fix All leave it?  Recommended: yes.
-   Answered 2026-12-22: "Same check in Safe Delete".  Not built yet.
+   Answered 2026-12-22: "Same check in Safe Delete".  Built 2026-12-22 (FindIDELayoutConflicts; check
+   safe-delete-layout).
 21. Item 13: a field or local of a class with a destructor is refused, as UnusedLocal leaves such locals out; but
    UnusedField and UnusedPrivateMember report such fields, so their fix refuses.  Should those checks leave such
    fields out too?  Recommended: yes, as UnusedLocal does.
-   Answered 2026-12-22: "Leave them out".  Not built yet.
+   Answered 2026-12-22: "Leave them out".  Built 2026-12-22 (CVariableTypes).
 22. Item 13: Apply Fix from a finding, where the writes do something besides, shows the chooser; the finding keeps
    its fix even after the choice has removed the variable (applied again, the status line says it is gone).  Should
    the fix be forgotten once the choice is made?  Recommended: yes.
-   Answered 2026-12-22: "Drop it after the choice" (Escape keeps it).  Not built yet.
+   Answered 2026-12-22: "Drop it after the choice" (Escape keeps it).  Built 2026-12-22 (check
+   remove-variable-chosen).
+23. Item 13: a Ptr has a destructor, so question 21's answer leaves every Ptr field out of UnusedField and
+   UnusedPrivateMember: one only ever set to NULL is no longer reported.  About 1,340 Ptr fields are declared in the
+   four repositories; how many are dead isn't counted.  Should the two checks report a Ptr field nothing reads, with no
+   fix, as removing one may free its object earlier?  Recommended: yes.  Built as question 21 was answered.
+24. Item 13: a reference is left out and refused whether it is written or not.  One never named again
+   ("int& iFirst = ai[0];") does nothing, and could be found and removed as before.  Should it be?  Recommended: yes.

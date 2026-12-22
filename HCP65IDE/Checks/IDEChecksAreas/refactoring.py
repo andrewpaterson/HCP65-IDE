@@ -1748,6 +1748,21 @@ CHECKS = [
 		 r'^40\|\tif \(bFlag\)$', r'^41\|\t\{$', r'^42\|\t\tFirst\(\);$', r'^43\|\t\tSecond\(\);$', r'^44\|\t\}$', r'^45\|\telse$', r'^46\|\t\tFirst\(\);$',
 		 r'^47\|\tfor \(i = 0; i < 3; i\+\+\)$', r'^48\|\t\{$', r'^49\|\t\tFirst\(\);$', r'^50\|\t\tSecond\(\);$', r'^51\|\t\}$', r'^52\|\tif \(bFlag\) \{ First\(\); Second\(\); \}$', r'^53\|\}$'],
 		[]),
+	('remove-variable-moved', dict(MakeRemoveVariableCopy('RemoveVariableKept'), **{
+		#A local's fix is applied after an earlier one in its function moved it: iDeadA's takes a line out above iDeadB.
+		'WAIT_INDEX': '1', 'OPEN': 'Port.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:fixfinding:Local iDeadA,printstatus,fixed,edit:fixfinding:Local iDeadB,printstatus,fixed,printdisklines:Port.cpp'}),
+		[r'^Status line: Removed variable iDeadA: 1 declaration and 1 write\.$', r'^Status line: Removed variable iDeadB: 1 declaration and 1 write, 1 side effect kept\.$', r'^61\|\tFirst\(\);$'],
+		[r'no longer in the code', r'^\d+\|.*iDead']),
+	('remove-variable-chosen', dict(MakeRemoveVariableCopy('RemoveVariableKept'), **{
+		#Apply Fix of a finding whose writes make calls shows the chooser: Escape leaves the finding its fix, and Extract,
+		#chosen, takes it away.
+		'WAIT_INDEX': '1', 'OPEN': 'Port.cpp', 'SETTINGS': MakeSettingsFile(),
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:outputmenu:build:Local iDeadB,edit:outputmenuclick:Apply Fix,edit:printpopup,edit:key:escape,edit:printfixes,'
+				 'edit:outputmenu:build:Local iDeadB,edit:outputmenuclick:Apply Fix,edit:printpopup,edit:key:enter,printstatus,edit:printfixes'}),
+		[r'^Popup: Remove Unused Variable \| Extract', r'^Fixes: 15$', r'^  Remove variable iDeadB$', r'^Popup: Remove Unused Variable \| Extract',
+		 r'^Status line: Removed variable iDeadB: 1 declaration and 1 write, 1 side effect kept\.$', r'^Fixes: 14$'],
+		[]),
 	('safe-delete-layout', dict(MakeRemoveVariableCopy('RemoveVariableKept'), **{
 		#Safe Delete of a field never used whose class's size is taken: Problems Detected says where, and Cancel leaves
 		#it.  Deleting a whole class asks nothing of its fields.

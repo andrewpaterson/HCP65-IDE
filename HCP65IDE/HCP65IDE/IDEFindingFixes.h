@@ -43,6 +43,7 @@ struct SIDEFindingFix
 	CChars			szSymbol;	//The index's key of what is fixed (several: a line each).
 	int32			iParameter;
 	CChars			szNewName;	//Rename's new name.
+	CChars			szFunction;	//A local's function's key, to find it once lines above it have moved (its own key is its place).
 
 	void	Init(SInspectionFinding* psFinding);
 	void	Kill(void);
@@ -63,9 +64,10 @@ typedef CArrayTemplate<SIDEFindingFix>	CArrayIDEFindingFixes;
 //
 //The fix is made where the symbol is now, found by its key in the index, not at the line the finding says: an
 //earlier fix above it has moved the lines since.  A symbol no longer in the index was fixed or changed, and the
-//status line says so.  Taking a parameter out changes its function's key, so the findings kept for that function
-//are given the new one.  A finding of several symbols (a library's family, an enum's unused enumerators) is fixed
-//one after another, each once the index has the last one's edit (Continue, on the window's tick).
+//status line says so.  A local's key is its place, so one is found by its function and its name.  Taking a
+//parameter out changes its function's key, so the findings kept for that function are given the new one.  A finding
+//of several symbols (a library's family, an enum's unused enumerators) is fixed one after another, each once the
+//index has the last one's edit (Continue, on the window's tick).
 //
 //Fix All (the tab's menu's, IntelliJ's "Fix all problems" of an inspection) applies every fix of one check, one at a
 //time, each once the index has the last one's edit; one that can't be made keeps its fix, and why is kept for the
@@ -111,6 +113,7 @@ public:
 	bool	IsFixing(void) const;
 	void	Continue(void);
 	char*	AppendFixName(size uiFix, CChars* pszDest);
+	void	ForgetRemoved(const char* szKey);
 
 	static bool	RemoveKeyParameter(const char* szKey, size uiParameter, CChars* pszDest);
 
@@ -123,6 +126,8 @@ protected:
 	bool	OptimiseIncludes(SIDEFindingFix* psFix);
 	bool	Rename(SIDEFindingFix* psFix);
 	bool	RemoveVariable(SIDEFindingFix* psFix, bool bAsk);
+	bool	FindLocal(SIDEFindingFix* psFix);
+	void	FindLocalFunction(SIDEFindingFix* psFix);
 	void	ApplyNextOfAll(void);
 	void	RemoveFix(size uiFix);
 	void	KeyChanged(const char* szOldKey, const char* szNewKey, int32 iRemoved);

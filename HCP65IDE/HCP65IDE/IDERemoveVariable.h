@@ -92,6 +92,7 @@ protected:
 	CIDERefactorUnits	mcUnits;	//The files parsed for the removal being found.
 	Ptr<CMenuContainer>	mpChooser;	//Extract or Delete possible side effects, made when it is first shown.
 	CChars				mszProblem;	//Why it can't be removed, the first reason found.
+	CChars				mszRemoved;	//The key of the last variable removed.
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -110,6 +111,7 @@ protected:
 	void	RemoveQueued(void);
 	void	ExtractQueued(void);
 	void	DeleteQueued(void);
+	void	RemoveChosen(EIDERemoveEffects eEffects);
 	void	ChooserClicked(CMenuItem* pcItem);
 	bool	Refuse(const char* szWhyNot, const char* szFileName = NULL, int32 iLine = -1);
 	bool	FindRemoval(SIDERemoval* psDest, EIDERemoveEffects eEffects, CIDEFileEdits* pcFiles);

@@ -234,6 +234,12 @@ Not done.
 Fix All asks nothing ([`CIDERemoveVariable::Remove`] with `bAsk` false): it keeps the side effects, and what would
 be shown in Problems Detected is a reason not to remove the field, which keeps its fix.
 
+A finding's fix runs where its variable is now.  A field is found by its key, but a local's key is its place, which
+an edit above it moves.  So the function each local is in is kept with its fix, and the local is found by that and
+its name ([`CIDEFindingFixes::FindLocal`], [`CIDECodeModel::FindLocals`]).  Where the chooser is shown, the fix is
+applied by what is chosen in it, after [`CIDEFindingFixes::Apply`] has returned: the finding's fix is forgotten then
+([`CIDEFindingFixes::ForgetRemoved`]), and Escape leaves it.
+
 ## Templates
 
 Templates are a large part of this code, and a name in a template's body is one of three kinds: one that doesn't
@@ -426,8 +432,6 @@ Most of what each refactoring writes is on its own page.  These parts are not:
     - The layout check misses a class's size taken through a class that holds it as a field, through a typedef, in
       a macro's body, or of a variable declared on another line than its type.  It misses values given in order to an
       object inside another's braces, through a typedef, or returned (`return {1, 2};`).
-    - Applied from a finding with its chooser shown, the finding keeps its fix even after the chooser's choice has
-      removed the variable: the status line says it is gone if it is applied again.
     - A reference, a volatile type or a class with a destructor behind a typedef isn't seen, nor a class whose
       destructor is its base's or its fields' alone, so such a variable isn't refused.
     - A class's constructor or assignment operator that does something isn't a side effect: a local of a class with
