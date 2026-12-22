@@ -40,7 +40,6 @@ CONSTRUCTABLE(CIDETodoPage);
 DESTRUCTABLE(CIDETodoPage);
 protected:
 	CIDEContent*		mpcContent;  //Not held.
-	Ptr<CDialog>		mpDialog;  //The settings dialog's.
 	Ptr<CCodeEditor>	mpPatterns;
 	Ptr<CLabel>			mpError;
 	Ptr<CGridContainer>	mpBody;

@@ -40,7 +40,6 @@ void CIDERefactoringPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	PreInit();
 	CSettingsPage::Init();
 	mpcContent = pcContent;
-	mpDialog = pDialog;
 	pWindow = pDialog->GetWindow();
 	psLook = pDialog->GetLook();
 
@@ -65,7 +64,6 @@ void CIDERefactoringPage::Class(void)
 {
 	CSettingsPage::Class();
 	U_Pointer(mpcContent);
-	M_Pointer(mpDialog);
 	M_Pointer(mpUnits);
 	M_Pointer(mpBody);
 }

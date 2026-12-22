@@ -42,7 +42,6 @@ void CIDETodoPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	PreInit();
 	CSettingsPage::Init();
 	mpcContent = pcContent;
-	mpDialog = pDialog;
 	pWindow = pDialog->GetWindow();
 	psLook = pDialog->GetLook();
 
@@ -78,7 +77,6 @@ void CIDETodoPage::Class(void)
 {
 	CSettingsPage::Class();
 	U_Pointer(mpcContent);
-	M_Pointer(mpDialog);
 	M_Pointer(mpPatterns);
 	M_Pointer(mpError);
 	M_Pointer(mpBody);

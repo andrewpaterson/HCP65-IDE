@@ -40,7 +40,6 @@ CONSTRUCTABLE(CIDEDuplicatesPage);
 DESTRUCTABLE(CIDEDuplicatesPage);
 protected:
 	CIDEContent*		mpcContent;  //Not held.
-	Ptr<CDialog>		mpDialog;  //The settings dialog's.
 	Ptr<CTextField>		mpStatements;
 	Ptr<CTextField>		mpTokens;
 	Ptr<CCheckBox>		mpLiterals;

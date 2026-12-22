@@ -494,8 +494,9 @@ Questions kept while building (for the user, when the work is done)
    reported with Remove field or Remove variable for its fix, and the refactoring didn't refuse it.  A base's destructor
    counts now, and one only declared.  A local Ptr is left out.  A Ptr's entry in its class's Class() counted as a read,
    so none was found until it didn't: 12 are, over HCP65IDE.sln.  Kept to hold an object: CWindow's and CSoundMixer's
-   mpFactory, CCircuit::mpSimulation, CModuleVoice's mpModSong and mpXMSong.  To look at: mpDialog of CIDEDuplicatesPage,
-   CIDERefactoringPage, CIDESolutionPage and CIDETodoPage, CIDEProfiler::mpCallTreeTab, CMeshBake's mpImage and mpNormals.
+   mpFactory, CCircuit::mpSimulation, CModuleVoice's mpModSong and mpXMSong; and CMeshBake's mpImage and mpNormals
+   are its results.  Taken out as dead, 2026-12-22: mpDialog of CIDEDuplicatesPage, CIDERefactoringPage, CIDESolutionPage
+   and CIDETodoPage, and CIDEProfiler::mpCallTreeTab.
 24. Item 13: a reference is left out and refused whether it is written or not.  One never named again
    ("int& iFirst = ai[0];") does nothing, and could be found and removed as before.  Should it be?  Recommended: yes.
    Answered 2026-12-22: "Your recommendation for all 3".  Built 2026-12-22, but for one of a class with a destructor.

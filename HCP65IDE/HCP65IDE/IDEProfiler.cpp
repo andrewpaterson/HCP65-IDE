@@ -119,7 +119,6 @@ void CIDEProfiler::Class(void)
 	M_Pointer(mpFunctions);
 	M_Pointer(mpCallTree);
 	M_Pointer(mpFunctionsTab);
-	M_Pointer(mpCallTreeTab);
 	M_Pointer(mpMenu);
 	M_Pointer(mpTool);
 	M_Pointer(mpChooser);
@@ -187,7 +186,7 @@ void CIDEProfiler::CreatePane(SDockPlace* psPlace)
 
 	CreateTabs(mpTabs);
 	mpFunctionsTab = mpTabs->AddTab("Functions", mpFunctions);
-	mpCallTreeTab = mpTabs->AddTab("Call Tree", mpCallTree);
+	mpTabs->AddTab("Call Tree", mpCallTree);
 	mpTabs->Select(mpFunctionsTab);
 
 	OTMallocHeld<CComboBox>(mpChooser, mpcContent->GetWindow(), mpcContent->GetTheme());

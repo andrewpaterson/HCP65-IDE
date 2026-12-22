@@ -62,7 +62,6 @@ CONSTRUCTABLE(CIDESolutionPage);
 DESTRUCTABLE(CIDESolutionPage);
 protected:
 	CIDEContent*				mpcContent;  //Not held.
-	Ptr<CDialog>				mpDialog;  //The settings dialog's.
 	Ptr<CComboBox>				mpSolution;
 	Ptr<CTextField>				mpTestData;
 	Ptr<CTextField>				mpExported;

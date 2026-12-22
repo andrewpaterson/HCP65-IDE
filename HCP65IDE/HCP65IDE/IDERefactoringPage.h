@@ -39,7 +39,6 @@ CONSTRUCTABLE(CIDERefactoringPage);
 DESTRUCTABLE(CIDERefactoringPage);
 protected:
 	CIDEContent*		mpcContent;  //Not held.
-	Ptr<CDialog>		mpDialog;  //The settings dialog's.
 	Ptr<CTextField>		mpUnits;
 	Ptr<CForm>			mpBody;
 

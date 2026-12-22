@@ -44,7 +44,6 @@ void CIDEDuplicatesPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	PreInit();
 	CSettingsPage::Init();
 	mpcContent = pcContent;
-	mpDialog = pDialog;
 	pWindow = pDialog->GetWindow();
 	psLook = pDialog->GetLook();
 	pDuplicates = pcContent->GetDuplicates();
@@ -79,7 +78,6 @@ void CIDEDuplicatesPage::Class(void)
 {
 	CSettingsPage::Class();
 	U_Pointer(mpcContent);
-	M_Pointer(mpDialog);
 	M_Pointer(mpStatements);
 	M_Pointer(mpTokens);
 	M_Pointer(mpLiterals);

@@ -92,7 +92,6 @@ void CIDESolutionPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	PreInit();
 	CSettingsPage::Init();
 	mpcContent = pcContent;
-	mpDialog = pDialog;
 	pWindow = pDialog->GetWindow();
 	psLook = pDialog->GetLook();
 	masItems.Init();
@@ -165,7 +164,6 @@ void CIDESolutionPage::Class(void)
 {
 	CSettingsPage::Class();
 	U_Pointer(mpcContent);
-	M_Pointer(mpDialog);
 	M_Pointer(mpSolution);
 	M_Pointer(mpTestData);
 	M_Pointer(mpExported);

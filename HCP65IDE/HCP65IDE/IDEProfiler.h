@@ -70,7 +70,6 @@ protected:
 	Ptr<CTreeTable>			mpFunctions;
 	Ptr<CTreeTable>			mpCallTree;
 	Ptr<CTabComponent>		mpFunctionsTab;
-	Ptr<CTabComponent>		mpCallTreeTab;
 	Ptr<CMenuContainer>		mpMenu;
 	Ptr<CDockPane>			mpTool;
 	Ptr<CComboBox>			mpChooser;		//The profiles (maszFiles), the one shown chosen.
