@@ -297,6 +297,9 @@ pointer moved, so the next press would go to a component no longer in the popup.
   [`CToolbar`] under the diagram, whose commands are dimmed when there is no centre that way
   ([`CIDEClassDiagram::CanGoBack`]).  Making a class the centre after
   Back forgets the centres after the one shown, as a browser does.
+- The open popup's diagram slides to each new one over 300 milliseconds ([`CRichDiagram::StartSlide`]): the classes
+  in both move from their old places to their new ones, and the rest fade.  The ring layout isn't turned or
+  reordered to keep them still; the movement is what keeps the reader's place.
 - F4 and Go to Source open the class under the pointer, else the selected one, so a class can be opened by pointing
   at it without making it the centre.  Opening it gives the editor the keys ([`CIDEDocuments::OpenLocation`]), so the popup takes them back and the
   diagram can go on being explored.

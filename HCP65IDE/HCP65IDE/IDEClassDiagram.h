@@ -36,6 +36,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 #define IDE_CLASS_DIAGRAM_MARGIN	40		//Pixels kept clear round the popup inside the editor it is over.
 #define IDE_CLASS_DIAGRAM_PADDING	10		//Pixels of the diagram's background round it, inside the popup's border.
+#define IDE_CLASS_DIAGRAM_SLIDE		300		//Milliseconds the diagram takes to slide to its next centre.
 
 
 class CIDEContent;

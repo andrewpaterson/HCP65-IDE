@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — steps 0, 1 and 3 done, and step 2's IndexLib part: the popup (CIDEClassDiagram) shows a side of a class's ring diagram, navigated by clicks, Enter, Back and Forward and F4, moved by its title bar and kept open until closed; the user is done with it
-Next: step 4 (staying oriented) or the explorer used on real code first (step 5 looks at importance again after use)
+Status: in progress 2026-12-22 — steps 0, 1, 3 and 4 done, and step 2's IndexLib part: the popup (CIDEClassDiagram) shows a side of a class's ring diagram, navigated by clicks, Enter, Back and Forward and F4, moved by its title bar and kept open until closed, and slides to each new centre
+Next: the explorer used on real code, then step 5 (importance looked at again after use)
 
 The class explorer: a navigable local class diagram (plan, 2026-12-18)
 =======================================================================
@@ -227,6 +227,13 @@ Rulings (the user, 2026-12-18)
 -------------------
   Re-centring or resizing keeps the boxes still shown near where they were (CGraphLayout started from the last
   order and positions), and they slide to their new places.
+  Settled 2026-12-22, over turning ring 1 to keep the shared boxes' directions or reordering it: slide only.  The ring layout (CDiagramRingLayout, which replaced CGraphLayout here) is left as it is, rank order from the
+  top; the boxes in both diagrams slide from their old places to their new ones and the rest fade.  Resizing needs
+  nothing: the popup only grows, and its diagram is centred in it.
+  Built 2026-12-22: CRichDiagram::SetSlideTime and StartSlide (WindowLib, TestRichView's TestRichViewSlide); the
+  popup slides over 300 ms.  Shared boxes move eased in and out with their new text; boxes only before fade out,
+  boxes only now fade in; the old lines and labels fade out over the first four tenths and the new ones in over the
+  last four, as the layout's routes wouldn't follow the moving boxes.
 
 5. Importance again
 -------------------

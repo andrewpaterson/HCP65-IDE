@@ -237,6 +237,8 @@ commands are in the Navigate menu and the editor's context menu.
 - The box under the pointer is drawn round.
 - A click on a class's box puts that class in the middle, on the same side.  Enter does the same for the
   selected class: the one in the middle when the popup opens, or the last one pressed.
+- When the class in the middle changes, the diagram slides to the new one: the classes in both move to
+  their new places, and the rest fade out and in.
 - Back and Forward (Ctrl+Alt+Left and Right), or the two arrows at the popup's bottom right, step
   through the classes the popup has had in the middle.  An arrow is dimmed when there is nowhere to go.
   The editor's own Back and Forward are left alone.

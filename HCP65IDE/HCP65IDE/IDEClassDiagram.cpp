@@ -226,7 +226,9 @@ bool CIDEClassDiagram::Show(EClassRingSide eSide)
 // what was shown kept, if the class has no diagram.  The diagram
 // component is kept while the popup is open and only its diagram
 // replaced: the window would otherwise press a component no longer in
-// the popup until the pointer moved, and close it.
+// the popup until the pointer moved, and close it.  The open popup's
+// diagram slides to the new one: the boxes in both move to their new
+// places and the rest fade (CRichDiagram::StartSlide).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEClassDiagram::ShowCentre(const char* szSelect)
@@ -251,6 +253,10 @@ bool CIDEClassDiagram::ShowCentre(const char* szSelect)
 	if (mpDiagram.IsNull())
 	{
 		CreateDiagram(pWindow);
+	}
+	if (mpPopup.IsNotNull())
+	{
+		mpDiagram->StartSlide();
 	}
 	mpDiagram->GetDiagram()->Kill();
 	mpDiagram->GetDiagram()->Init();
@@ -332,6 +338,7 @@ void CIDEClassDiagram::CreateDiagram(Ptr<CWindow> pWindow)
 	mpDiagram->SetCanGetFocus(true);
 	mpDiagram->SetHoverColour(mpcContent->GetTheme()->GetColour(TC_Accent));
 	mpDiagram->SetPadding(IDE_CLASS_DIAGRAM_PADDING);
+	mpDiagram->SetSlideTime(IDE_CLASS_DIAGRAM_SLIDE);
 	mpDiagram->AddInputAction(CIC_ActivateComponent, this, &CIDEClassDiagram::PressAction);
 	mpDiagram->AddInputAction(CIC_ExecuteComponent, this, &CIDEClassDiagram::ReleaseAction);
 	mpDiagram->AddInputAction(CIC_ContextMenu, this, &CIDEClassDiagram::ContextMenuAction);
