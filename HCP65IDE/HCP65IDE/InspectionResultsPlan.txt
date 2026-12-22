@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — steps 0 to 11 of 0 to 12 built: the Inspection Results tab with its tree, view options, fixes, Exclude, Suppress, and its right side for a finding and a check; the checks' descriptions in InspectionLib; .inspections files that turn checks off, Disable Inspection and Settings' Inspections page.
-Next: step 12, the pages and the pictures.
+Status: in progress 2026-12-22 — every step (0 to 12) built: Analyse Solution's findings in the Inspection Results tab, .inspections files that turn checks off, and Settings' Inspections page.  Only the three questions below are open.
+Waiting on the user: the three questions ("Questions for me"), each built as it says there until answered.
 
 The Inspection Results tab (plan, 2026-12-22)
 =============================================
@@ -377,6 +377,7 @@ commit starts the commit hook's run (about eight minutes), whose findings are an
    - AnalysisPlan.txt's Later: a note of what is built here (the results tab, on and off in the profile).
    - CLAUDE.md lists this plan, and HCP65IDE.vcxproj has it as an item (both with step 1's commit; here they are
      checked).
+   Built 2026-12-22.
 
 
 Checks

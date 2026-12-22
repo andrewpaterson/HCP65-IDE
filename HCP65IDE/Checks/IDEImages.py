@@ -243,6 +243,18 @@ IMAGES = [
 		'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Pictures', 'Claude', 'claude'),
 		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:What does Area return for the point Plot makes?,'
 		         'edit:claudeclick:send,claudedone'}},
+	{'image': 'ide/images/inspection-results.png', 'copy': 'Analysis', 'solution': 'Analysis.vcxproj', 'part': 'Problems', 'variables': {
+		#Analyse Solution's findings in the Inspection Results tab: the first check's open, one finding selected, and at the
+		#right its message and its code.
+		'WAIT_INDEX': '1', 'DOCK': 'size:Problems:380', 'OPEN': 'Copied.cpp',
+		'DEBUG': 'command:Build.Analyse,analysed,resultstool:inspections:Expand All,resultsselect:inspections:17'}},
+	{'image': 'ide/images/inspection-report.png', 'copy': 'Analysis', 'solution': 'Analysis.vcxproj', 'part': 'Problems', 'variables': {
+		#A check selected: what it finds and what to do.
+		'WAIT_INDEX': '1', 'DOCK': 'size:Problems:380', 'OPEN': 'Copied.cpp',
+		'DEBUG': 'command:Build.Analyse,analysed,resultsselect:inspections:4'}},
+	{'image': 'ide/images/settings-inspections.png', 'copy': 'Analysis', 'solution': 'Analysis.vcxproj', 'neutral': True, 'dialog': True, 'variables': {
+		#Settings' Inspections page: the checks with their ticks and tiers, and the selected one's report.
+		'WAIT_INDEX': '1', 'SETTINGS_PAGE': 'Inspections', 'INSPECTIONS_EDITS': 'select:DuplicatedCode', 'DEBUG': 'command:File.Settings'}},
 	{'image': 'ide/images/settings.png', 'dialog': True, 'variables': {
 		#File, Settings...: its pages on the left, the keymap first.
 		'OPEN': 'Shapes.cpp', 'DEBUG': 'command:File.Settings'}},

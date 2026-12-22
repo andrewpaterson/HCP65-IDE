@@ -9,21 +9,19 @@ Analysed 214 files: 1 warnings, 0 for review, 0 suppressed.
   UnusedStaticFunction (warning): 1, last run 3
 ```
 
-The same findings are in the [Inspection Results tab](#the-inspection-results-tab), grouped by check.
+Each finding says what is wrong and what to do.  A **warning** comes from a check known to be right on this code.  A
+finding **for review** comes from a newer check, and some of what it finds may be fine.
 
-Each line names its check in brackets, says what is wrong, and says what to do.  A **warning** comes from a check
-known to be right on this code.  A **note** is for review: its check is newer, and some of what it finds may be
-fine.
+![The Inspection Results tab: the findings by check and file, and at the right the selected one's buttons, Safe Delete Unused() and Suppress, its message and its code](images/inspection-results.png)
 
-The summary after the findings gives the number of files analysed and the findings of each check.  From the second
-run on, it also gives each check's count from the last run, so you can see the list shrink as you work through it.
-The counts are kept beside the first solution, in a file named as it is with `.analysis` for its extension
-(`Project.analysis` beside `Project.sln`), whether the IDE or `hcp65index` made the run.  The repositories' git
-settings ignore it.
-The summary also lists any files that didn't parse: the checks can't see code the parser couldn't read, so fix those
-first.  Until you do, the unused checks say nothing of a function, field, enumerator or parameter whose name is in
-one of those files, since it may be used there; the summary counts how many were left out
-(`Left out of the unused checks, named in those units: 3`).
+The summary gives the number of files analysed and the findings of each check.  From the second run on, it also gives
+each check's count from the last run, so you can see the list shrink as you work through it.  The counts are kept
+beside the first solution, in a file named as it is with `.analysis` for its extension (`Project.analysis` beside
+`Project.sln`), whether the IDE or `hcp65index` made the run.  The repositories' git settings ignore it.  The summary
+also lists any files that didn't parse: the checks can't see code the parser couldn't read, so fix those first.  Until
+you do, the unused checks say nothing of a function, field, enumerator or parameter whose name is in one of those
+files, since it may be used there; the summary counts how many were left out (`Left out of the unused checks, named in
+those units: 3`).
 
 Code the configuration leaves out is treated the same way.  A function whose only calls are inside
 `#ifdef _WIN32` has none when the solution is read in a GCC configuration, so the unused checks leave out a symbol
@@ -199,6 +197,8 @@ whole message, and its code.  The toolbar's **Preview** hides all three.
 On a check's row the right side is the check's report: what it finds and what to do about it, as in [the table
 above](#the-checks), with **Disable Inspection** as a button, and **Fix All of This Check** if its findings have
 fixes.  Click a class or a function it names to go to its code, and a link to open its page.
+
+![A check selected in the Inspection Results tab: at the right its name, its tier, what it finds and what to do, under Fix All of This Check and Disable Inspection](images/inspection-report.png)
 
 A finding with a fix can be [fixed from the tab](#applying-a-findings-fix).  It is then **resolved**: it leaves the
 counts, and **Filter Resolved Items** on the toolbar, on to start, takes its row out, with its file's and its check's

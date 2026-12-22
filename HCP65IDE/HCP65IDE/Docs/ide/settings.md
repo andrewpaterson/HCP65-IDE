@@ -88,6 +88,8 @@ selected check finds, and what to do about it, is shown under the list.  OK writ
 folder if it is in none), and keeps that file's comments.  The findings already listed stay as they are until the next
 run.
 
+![Settings' Inspections page: the checks with their ticks and tiers, and under them what the selected one, DuplicatedCode, finds](images/settings-inspections.png)
+
 The page shows the root's file only: a folder that has one of its own can differ.  With no solution open the ticks
 can't be changed.
 

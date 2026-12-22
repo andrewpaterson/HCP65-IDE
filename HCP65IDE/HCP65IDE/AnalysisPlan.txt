@@ -1068,6 +1068,10 @@ A profile turns inspections on and off and sets severities.  It is the solution'
 project customisation, not user customisation), so Claude working on the solution is held to the same one (question
 4).
 
+Built since, 2026-12-22 (InspectionResultsPlan.txt): the results pane, as the Problems window's Inspection Results tab;
+quick-fixes in its menu and Fix All; suppression from it; and the profile's on and off, in .inspections files and on
+Settings' Inspections page.  Severities, a scope and the rest of what is below are not.
+
 Where the results show:
   - Problems' Current File tab: the local inspections beside the compiler's errors and warnings.
   - Code > Inspect Code... with a scope (IDEScope: file, project, solution, workspace, uncommitted, a range of

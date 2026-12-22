@@ -644,6 +644,9 @@
     <Image Include="Docs\ide\images\run-configurations.png" />
     <Image Include="Docs\ide\images\run-output.png" />
     <Image Include="Docs\ide\images\settings.png" />
+    <Image Include="Docs\ide\images\settings-inspections.png" />
+    <Image Include="Docs\ide\images\inspection-results.png" />
+    <Image Include="Docs\ide\images\inspection-report.png" />
     <Image Include="Docs\ide\images\solution-explorer.png" />
     <Image Include="Docs\ide\images\templates.png" />
     <Image Include="Docs\ide\images\new-project.png" />

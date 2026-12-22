@@ -1346,6 +1346,15 @@
     <Image Include="Docs\ide\images\settings.png">
       <Filter>Docs\ide\images</Filter>
     </Image>
+    <Image Include="Docs\ide\images\settings-inspections.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\inspection-results.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\inspection-report.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
     <Image Include="Docs\ide\images\solution-explorer.png">
       <Filter>Docs\ide\images</Filter>
     </Image>

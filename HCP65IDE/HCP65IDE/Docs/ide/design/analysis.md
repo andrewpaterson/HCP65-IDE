@@ -2476,7 +2476,16 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
   objects of a class are one lock.
 - DuplicatedCode's groups ranked in the Duplicates tool window, and Merge Duplicates (one kept, the others made calls
   to it): the Inspection Results tab lists them.
-- A profile of the checks turned on, and the inspections as you type.
+- A check's findings can't be made a warning or a review by a `.inspections` file, which only turns a check off or on,
+  and a check has no options.  The checks don't run as you type.
+- Analyse Solution runs every check over the whole solution: there is no run of one check, or over some of the files,
+  and the tab keeps one run.
+- Export writes the tree as text, not as XML, SARIF or HTML.
+- A finding fixed by hand, or whose fix is undone, isn't noticed until the next run, and a file changed outside the IDE
+  leaves its findings' places as the run had them.
+- Suppress works on one finding at a time, not on a file's or a folder's row, doesn't ask for a reason, and can't reach
+  a finding that is in no declaration or statement.
+- Settings' Inspections page shows the root's `.inspections` file only.
 
 ## Checks
 

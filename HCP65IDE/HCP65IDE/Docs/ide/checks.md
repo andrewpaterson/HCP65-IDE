@@ -86,5 +86,16 @@ first run (the index held), the step `edit:analysisdelay:<ms>` holds the next on
 build, each for that many milliseconds, unless cancelled.  `printanalysis` says whether a run is going and whether
 Analyse Solution and Build > Cancel are offered.  A check whose IDE runs past 300 s fails, timed out.
 
+The Inspection Results tab is a results pane, so the steps that select, open and print a pane's rows
+(`resultsselect:`, `resultsmenu:`, `resultstool:`, `printshownresults:`) work on it as `inspections`.  Its right side
+has steps of its own:
+
+- `edit:printinspectiondetail` prints its buttons, those that are dim marked, and the message or the report under them.
+- `edit:inspectionfix` and `edit:inspectionsuppress` press the finding's fix and Suppress.
+- `edit:inspectionlink:<text>` presses the link of a check's report that has that text.
+
+`INSPECTIONS_EDITS` works Settings' Inspections page when the dialog opens: `tick:<check>`, `select:<check>` and
+`print`, with a `;` between them.
+
 With `HCP65_IDE_VERIFY_REDRAW`, `HCP65_IDE_VERIFY_LAYOUT` or `HCP65_IDE_VERIFY_PRESENT` set, every paint, layout or
 present is checked as well, and one that went wrong fails its check.
