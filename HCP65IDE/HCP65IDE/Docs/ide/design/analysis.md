@@ -1419,6 +1419,7 @@ script outside worked carets out from line numbers and had to go bottom-up throu
   is gone: the fixes kept for the old key are moved to the new one, and those for a later parameter down one
   ([`CIDEFindingFixes::RemoveKeyParameter`]). Without that, the second unused parameter of a function would find
   nothing.
+- A fix whose symbol the index no longer has says so and does nothing.
 - A fix is forgotten once it is applied, and that is how the Inspection Results tab knows its finding is resolved:
   [`CIDEInspectionResults`] keeps every finding of the run, and one that was given to [`CIDEFindingFixes`] with a fix
   is resolved when it has none there ([`CIDEInspectionResults::FindResolved`], when
@@ -1426,7 +1427,11 @@ script outside worked carets out from line numbers and had to go bottom-up throu
   the editor takes its finding's, resolves it too.  The tree can't have a row taken out, so it is made again, once
   after a Fix All.  Which findings are excluded is the results pane's to keep, as it is for the other tool windows; it
   tells the tab when that changes ([`CIDEResultsSource::ExcludedResultsChanged`]), so the counts are made again, and Fix
-  All asks the tab before it makes a fix ([`CIDEInspectionResults::IsFindingExcluded`]).  One whose symbol the index no longer has says so and does nothing.
+  All asks the tab before it makes a fix ([`CIDEInspectionResults::IsFindingExcluded`]).
+- The tree's levels are [`EIDEInspectionLevel`]'s, and Group by Severity's and Group by Directory's are passed over
+  when they are off ([`CIDEInspectionResults::GetNextLevel`]).  The findings are sorted by the levels there are, and a
+  row is made for each run of findings alike down to its level, so one function makes every grouping's tree
+  ([`CIDEInspectionResults::AddRows`]).
 - MemberPrefix's and ParameterPrefix's fix is Rename to the message's name ([`CIDERename::RenameAtCaret`]), without
   the dialog. A parameter isn't renamed to a name its function's code already has: another parameter's, a local's, or
   a member or global the body uses, which it would hide ([`CIDERename::IsNameInScope`]); the fix is kept and says

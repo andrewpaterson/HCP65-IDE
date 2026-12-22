@@ -84,7 +84,7 @@ CHECKS = [
 		         'resultsselect:inspections:27,resultsmenu:inspections,resultsmenuclick:inspections:Fix All of This Check,fixed,placesshown,printstatus,printshownresults:inspections,'
 		         'resultstool:inspections:Filter Resolved Items,printshownresults:inspections,'
 		         'configuration:Release|Win32,resultsselect:inspections:22,resultsmenu:inspections,edit:key:escape,edit:focus:inspections,command:Refactor.ContextActions,printstatus'}),
-		[r'^Toolbar: Previous Occurrence\(disabled\), Next Occurrence, Expand All, Collapse All, Apply Fix\(disabled\), Filter Resolved Items\(on\)$',
+		[r'^Toolbar: Rerun, Previous Occurrence\(disabled\), Next Occurrence, Expand All, Collapse All, Apply Fix\(disabled\), .*Filter Resolved Items\(on\), ',
 		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\)$', r'^Status line: There is no fix for this row\.$',
 		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\], Fix All of This Check$', r'^Status line: Deleted Unused: 1 declaration in 1 file\.$',
 		 r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 14 for review$', r'^  UnusedStaticFunction  1 warning$', r'^    Analysed\.cpp  1 warning$', r'^      ' + UNUSED_ROW % (8, 'Dead'),
@@ -97,4 +97,22 @@ CHECKS = [
 		 r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 11 for review$', r'^  UnusedFunction  3 for review$', r'^  UnusedResult  1 for review$', r'^Results selected: UnusedResult  1 for review$',
 		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\)$', r'^Status line: Analyse Solution read Debug\|Win32 and the configuration is now Release\|Win32: '],
 		[r'ERROR']),
+	('inspections-group', dict(MakeAnalysisCopy(bFolder=True), **{
+		#Group by Severity puts the checks under Warnings and For review, and Group by Directory a check's files under
+		#their folders; alone, together and neither.  The finding selected stays selected, and the settings keep the
+		#options.  Rerun runs it again with them, and is dim while a run is going.
+		'WAIT_INDEX': '1', 'SETTINGS': MakeSettingsFile(),
+		'DEBUG': 'command:Build.Analyse,analysed,resultstoolbar:inspections,resultstool:inspections:Expand All,resultsselect:inspections:3,'
+		         'resultstool:inspections:Group by Severity,printshownresults:inspections,resultstool:inspections:Group by Directory,printshownresults:inspections,'
+		         'resultstool:inspections:Group by Severity,printshownresults:inspections,printsettings,'
+		         'edit:analysisdelay:60000,resultstool:inspections:Rerun,resultstoolbar:inspections,command:Build.Cancel,analysed,resultstool:inspections:Rerun,analysed,resultstoolbar:inspections,printshownresults:inspections'}),
+		[r'^Toolbar: Rerun, Previous Occurrence\(disabled\), Next Occurrence, Expand All, Collapse All, Apply Fix\(disabled\), Group by Severity, Group by Directory, Filter Resolved Items\(on\), Preview\(on\), Navigate with Single Click, Autoscroll from Source, Export',
+		 r'^Analysis\.vcxproj in Debug\|Win32  5 warnings 6 for review$', r'^  Warnings  5 warnings$', r'^    DuplicatedCode  2 warnings$', r'^      Copied\.cpp  2 warnings$', r"^        2  Sum's body ", r'^    UnusedStaticFunction  3 warnings$', r'^      Nested\.cpp  1 warning$',
+		 r'^  For review  6 for review$', r'^    StubBody  4 for review$', r"^Results selected: 2  Sum's body ",
+		 r'^  Warnings  5 warnings$', r'^    UnusedStaticFunction  3 warnings$', r'^      .*Analysis  2 warnings$', r'^        Analysed\.cpp  2 warnings$', r'^          ' + UNUSED_ROW % (2, 'Unused'), r'^      Tools  1 warning$', r'^        Nested\.cpp  1 warning$', r'^          ' + UNUSED_ROW % (1, 'Nested'),
+		 r'^  For review  6 for review$', r"^Results selected: 2  Sum's body ",
+		 r'^Analysis\.vcxproj in Debug\|Win32  5 warnings 6 for review$', r'^  DuplicatedCode  2 warnings$', r'^    .*Analysis  2 warnings$', r'^  UnusedStaticFunction  3 warnings$', r'^    Tools  1 warning$', r'^      Nested\.cpp  1 warning$', r"^Results selected: 2  Sum's body ",
+		 r'^  <InspectionResults GroupBySeverity="false" GroupByDirectory="true" FilterResolved="true" NavigateWithSingleClick="false" Preview="true" ',
+		 r'^Toolbar: Rerun\(disabled\), ', r'^Toolbar: Rerun, .*, Group by Severity, Group by Directory\(on\), Filter Resolved Items\(on\), ', r'^  UnusedStaticFunction  3 warnings, last run 3$', r'^    Tools  1 warning$', r"^Results selected: 2  Sum's body "],
+		[r'ERROR', r'Script step']),
 ]

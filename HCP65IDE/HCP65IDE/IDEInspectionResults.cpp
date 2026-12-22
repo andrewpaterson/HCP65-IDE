@@ -30,6 +30,11 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_INSPECTIONS_ROOT_KEY	"root"
 #define IDE_INSPECTIONS_CHECK_KEY	"check "
 
+#define IDE_INSPECTIONS_SETTINGS_TAG		"InspectionResults"
+#define IDE_INSPECTIONS_SEVERITY_ATTRIBUTE	"GroupBySeverity"
+#define IDE_INSPECTIONS_DIRECTORY_ATTRIBUTE	"GroupByDirectory"
+#define IDE_INSPECTIONS_FILTER_ATTRIBUTE	"FilterResolved"
+
 
 //////////////////////////////////////////////////////////////////////////
 //
@@ -75,6 +80,9 @@ void CIDEInspectionResults::Init(CIDEContent* pcContent)
 	maszKeys.Init();
 	mcOpen.Init();
 	muiShownFixes = 0;
+	mbBySeverity = false;
+	mbByDirectory = false;
+	mbCanRerun = false;
 	mbFilterResolved = true;
 	miMoved = -1;
 	PostInit();
@@ -95,6 +103,9 @@ void CIDEInspectionResults::Class(void)
 	U_Unknown(CArrayChars, maszKeys);
 	U_Unknown(CHashMapString<bool>, mcOpen);
 	U_Size(muiShownFixes);
+	U_Bool(mbBySeverity);
+	U_Bool(mbByDirectory);
+	U_Bool(mbCanRerun);
 	U_Bool(mbFilterResolved);
 	U_Int64(miMoved);
 }
@@ -144,9 +155,16 @@ void CIDEInspectionResults::CreatePane(void)
 	pCommand = pCommands->Add("Inspections.FixAll", "Fix All of This Check", "", Ptr<CImageCel>(), this, &CIDEInspectionResults::FixAll);
 	pCommand->SetEnabledCheck(this, &CIDEInspectionResults::CanFixAll);
 	mpPane->AddMenuCommand(pCommand);
+	pCommand = pCommands->Add("Inspections.GroupBySeverity", "Group by Severity", "", mpcContent->GetToolIcon(ITI_GroupBySeverity), this, &CIDEInspectionResults::ToggleBySeverity);
+	pCommand->SetCheckedCheck(this, &CIDEInspectionResults::IsBySeverity);
+	mpPane->AddToolbarCommand(pCommand, ITI_GroupBySeverity);
+	pCommand = pCommands->Add("Inspections.GroupByDirectory", "Group by Directory", "", mpcContent->GetToolIcon(ITI_GroupByDirectory), this, &CIDEInspectionResults::ToggleByDirectory);
+	pCommand->SetCheckedCheck(this, &CIDEInspectionResults::IsByDirectory);
+	mpPane->AddToolbarCommand(pCommand, ITI_GroupByDirectory);
 	pCommand = pCommands->Add("Inspections.FilterResolved", "Filter Resolved Items", "", mpcContent->GetToolIcon(ITI_Filter), this, &CIDEInspectionResults::ToggleFilterResolved);
 	pCommand->SetCheckedCheck(this, &CIDEInspectionResults::IsFilterResolved);
 	mpPane->AddToolbarCommand(pCommand, ITI_Filter);
+	mpPane->AddViewCommands();
 }
 
 
@@ -289,6 +307,12 @@ int64 CIDEInspectionResults::Poll(int64 iNow)
 {
 	Ptr<CIDEFindingFixes>	pFixes;
 
+	if (mbCanRerun != CanRerunResults(&mpPane))
+	{
+		//A run or a build started or ended.
+		mbCanRerun = !mbCanRerun;
+		mpPane->RefreshToolbar();
+	}
 	pFixes = mpcContent->GetBuilding()->GetFixes();
 	if (IsShownNow() || pFixes->IsFixing())
 	{
@@ -593,17 +617,107 @@ bool CIDEInspectionResults::CanFixAll(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Filter Resolved Items, on to start as IntelliJ's is.
+// The view options, as IntelliJ's: Group by Severity and Group by
+// Directory, off to start, and Filter Resolved Items, on.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::ToggleBySeverity(void)
+{
+	mbBySeverity = !mbBySeverity;
+	ViewChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::ToggleByDirectory(void)
+{
+	mbByDirectory = !mbByDirectory;
+	ViewChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEInspectionResults::ToggleFilterResolved(void)
 {
 	mbFilterResolved = !mbFilterResolved;
-	ShowFindings();
+	ViewChanged();
 }
 
 
+bool CIDEInspectionResults::IsBySeverity(void) { return mbBySeverity; }
+bool CIDEInspectionResults::IsByDirectory(void) { return mbByDirectory; }
 bool CIDEInspectionResults::IsFilterResolved(void) { return mbFilterResolved; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A view option was changed: the tree is made again with it, and it is
+// kept in the settings' file.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::ViewChanged(void)
+{
+	ShowFindings();
+	mpPane->RefreshToolbar();
+	mpcContent->GetSettings()->WriteSettings();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::ReadSettings(CMarkupTag* pcSettings)
+{
+	CMarkupTag*	pcTag;
+
+	pcTag = pcSettings->GetTag(IDE_INSPECTIONS_SETTINGS_TAG);
+	if ((pcTag == NULL) || mpPane.IsNull())
+	{
+		return;
+	}
+	mbBySeverity = ReadIDEBoolAttribute(pcTag, IDE_INSPECTIONS_SEVERITY_ATTRIBUTE, false);
+	mbByDirectory = ReadIDEBoolAttribute(pcTag, IDE_INSPECTIONS_DIRECTORY_ATTRIBUTE, false);
+	mbFilterResolved = ReadIDEBoolAttribute(pcTag, IDE_INSPECTIONS_FILTER_ATTRIBUTE, true);
+	mpPane->ReadSettings(pcTag);
+	ShowFindings();
+	mpPane->RefreshToolbar();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::WriteSettings(CXMLWriter* pcWriter)
+{
+	if (mpPane.IsNull())
+	{
+		return;
+	}
+	pcWriter->Begin(IDE_INSPECTIONS_SETTINGS_TAG);
+	pcWriter->Attribute(IDE_INSPECTIONS_SEVERITY_ATTRIBUTE, mbBySeverity);
+	pcWriter->Attribute(IDE_INSPECTIONS_DIRECTORY_ATTRIBUTE, mbByDirectory);
+	pcWriter->Attribute(IDE_INSPECTIONS_FILTER_ATTRIBUTE, mbFilterResolved);
+	mpPane->WriteSettings(pcWriter);
+	pcWriter->End();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Rerun is Analyse Solution again, in this tab.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::RerunResults(CIDEResultsPane* pcPane) { mpcContent->GetBuilding()->Analyse(); }
+bool CIDEInspectionResults::CanRerunResults(CIDEResultsPane* pcPane) { return mpcContent->GetBuilding()->CanAnalyse(); }
+bool CIDEInspectionResults::RerunsResults(void) { return true; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -689,6 +803,12 @@ void CIDEInspectionResults::AddTree(void)
 			psRow = asRows.Add();
 			psRow->psFinding = masFindings.Get(i);
 			psRow->uiFinding = i;
+			psRow->eTier = mbBySeverity ? psRow->psFinding->eTier : IT_Warning;
+			psRow->uiFolder = 0;
+			if (mbByDirectory)
+			{
+				psRow->uiFolder = (size)(FindPathFileName(psRow->psFinding->szFile.Text()) - psRow->psFinding->szFile.Text());
+			}
 		}
 	}
 	asRows.QuickSort(&CompareRows);
@@ -700,26 +820,41 @@ void CIDEInspectionResults::AddTree(void)
 	iRoot = mpPane->AddGroup(TREE_NO_NODE, mszTitle.Text(), szDetail.Text());
 	szDetail.Kill();
 	AddKey(iRoot, IDE_INSPECTIONS_ROOT_KEY, true);
-	AddRows(iRoot, asRows.GetData(), asRows.NumElements(), IIL_Check);
+	AddRows(iRoot, asRows.GetData(), asRows.NumElements(), mbBySeverity ? IIL_Tier : IIL_Check);
 	asRows.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The checks in alphabetical order, each one's findings in the run's: by
-// file, line and column.
+// The tiers if they are grouped by severity, the checks in alphabetical
+// order, the folders if they are grouped by directory, and each one's
+// findings in the run's order: by file, line and column.
 //
 //////////////////////////////////////////////////////////////////////////
 int CIDEInspectionResults::CompareRows(const void* pvLeft, const void* pvRight)
 {
 	const SIDEInspectionRow*	psLeft;
 	const SIDEInspectionRow*	psRight;
+	size						uiShorter;
 	int							iResult;
 
 	psLeft = (const SIDEInspectionRow*)pvLeft;
 	psRight = (const SIDEInspectionRow*)pvRight;
-	iResult = StringInsensitiveCompare(psLeft->psFinding->szCheck.Text(), psRight->psFinding->szCheck.Text());
+	iResult = (int)psLeft->eTier - (int)psRight->eTier;
+	if (iResult == 0)
+	{
+		iResult = StringInsensitiveCompare(psLeft->psFinding->szCheck.Text(), psRight->psFinding->szCheck.Text());
+	}
+	if (iResult == 0)
+	{
+		uiShorter = (psLeft->uiFolder < psRight->uiFolder) ? psLeft->uiFolder : psRight->uiFolder;
+		iResult = memcmp(psLeft->psFinding->szFile.Text(), psRight->psFinding->szFile.Text(), uiShorter);
+	}
+	if (iResult == 0)
+	{
+		iResult = CAnalysis::CompareInts((int64)psLeft->uiFolder, (int64)psRight->uiFolder);
+	}
 	if (iResult == 0)
 	{
 		iResult = CAnalysis::CompareInts((int64)psLeft->uiFinding, (int64)psRight->uiFinding);
@@ -737,8 +872,12 @@ bool CIDEInspectionResults::IsSameGroup(SIDEInspectionRow* psLeft, SIDEInspectio
 {
 	switch (eLevel)
 	{
+	case IIL_Tier:
+		return psLeft->eTier == psRight->eTier;
 	case IIL_Check:
 		return psLeft->psFinding->szCheck.Equals(psRight->psFinding->szCheck);
+	case IIL_Folder:
+		return (psLeft->uiFolder == psRight->uiFolder) && (memcmp(psLeft->psFinding->szFile.Text(), psRight->psFinding->szFile.Text(), psLeft->uiFolder) == 0);
 	case IIL_File:
 		return psLeft->psFinding->szFile.Equals(psRight->psFinding->szFile);
 	default:
@@ -777,8 +916,23 @@ void CIDEInspectionResults::AddRows(int32 iParent, SIDEInspectionRow* pasRows, s
 		{
 		}
 		iNode = AddGroupRow(iParent, pasRows, uiRows, i, uiEnd - i, eLevel);
-		AddRows(iNode, &pasRows[i], uiEnd - i, (EIDEInspectionLevel)(eLevel + 1));
+		AddRows(iNode, &pasRows[i], uiEnd - i, GetNextLevel(eLevel));
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The level inside eLevel in the tree as it is grouped.
+//
+//////////////////////////////////////////////////////////////////////////
+EIDEInspectionLevel CIDEInspectionResults::GetNextLevel(EIDEInspectionLevel eLevel)
+{
+	if (eLevel == IIL_Check)
+	{
+		return mbByDirectory ? IIL_Folder : IIL_File;
+	}
+	return (EIDEInspectionLevel)(eLevel + 1);
 }
 
 
@@ -786,9 +940,9 @@ void CIDEInspectionResults::AddRows(int32 iParent, SIDEInspectionRow* pasRows, s
 //
 // The row grouping the uiCount findings from uiFirst of pasRows, the
 // findings under iParent: a check's, "StubBody  4 for review, last run 5",
-// closed when it is first shown; or a file's, open, with its folder after
-// the counts if the file before or after it is another of its name, as
-// Find Usages' has.
+// closed when it is first shown; or, open, a tier's, a folder's, or a
+// file's, with its folder after the counts if it isn't under it and the
+// file before or after it is another of its name, as Find Usages' has.
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CIDEInspectionResults::AddGroupRow(int32 iParent, SIDEInspectionRow* pasRows, size uiRows, size uiFirst, size uiCount, EIDEInspectionLevel eLevel)
@@ -797,6 +951,7 @@ int32 CIDEInspectionResults::AddGroupRow(int32 iParent, SIDEInspectionRow* pasRo
 	CChars					szDetail;
 	CChars					szKey;
 	CChars					szFolder;
+	CChars					szShown;
 	const char*				szFile;
 	const char*				szName;
 	int32					iNode;
@@ -816,16 +971,32 @@ int32 CIDEInspectionResults::AddGroupRow(int32 iParent, SIDEInspectionRow* pasRo
 		iNode = mpPane->AddGroup(iParent, psFinding->szCheck.Text(), szDetail.Text());
 		AddKey(iNode, szKey.Text(), false);
 	}
+	else if (eLevel == IIL_Tier)
+	{
+		iNode = mpPane->AddGroup(iParent, (psFinding->eTier == IT_Warning) ? "Warnings" : "For review", szDetail.Text());
+		AddKey(iNode, szKey.Text(), true);
+	}
+	else if (eLevel == IIL_Folder)
+	{
+		szFolder.Init();
+		AppendFolder(psFinding, &szFolder);
+		szShown.Init();
+		mpcContent->GetPaths()->AppendShown(&szShown, szFolder.Text());
+		iNode = mpPane->AddGroup(iParent, szShown.Text(), szDetail.Text());
+		szShown.Kill();
+		szFolder.Kill();
+		AddKey(iNode, szKey.Text(), true);
+	}
 	else
 	{
 		szFile = psFinding->szFile.Text();
 		szName = FindPathFileName(szFile);
 		bShared = (uiFirst > 0) && (StringCompare(FindPathFileName(pasRows[uiFirst - 1].psFinding->szFile.Text()), szName) == 0);
 		bShared = bShared || ((uiFirst + uiCount < uiRows) && (StringCompare(FindPathFileName(pasRows[uiFirst + uiCount].psFinding->szFile.Text()), szName) == 0));
-		if (bShared && (szName > szFile + 1))
+		if (bShared && !mbByDirectory)
 		{
 			szFolder.Init();
-			szFolder.AppendSubString(szFile, szName - 1);
+			AppendFolder(psFinding, &szFolder);
 			szDetail.Append("  ");
 			mpcContent->GetPaths()->AppendShown(&szDetail, szFolder.Text());
 			szFolder.Kill();
@@ -841,16 +1012,46 @@ int32 CIDEInspectionResults::AddGroupRow(int32 iParent, SIDEInspectionRow* pasRo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The folder a finding's file is in, with no slash after it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::AppendFolder(SIDEInspectionFinding* psFinding, CChars* pszDest)
+{
+	const char*	szFile;
+	const char*	szName;
+
+	szFile = psFinding->szFile.Text();
+	szName = FindPathFileName(szFile);
+	if (szName > szFile + 1)
+	{
+		pszDest->AppendSubString(szFile, szName - 1);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What the row of eLevel over a finding is known by when the tree is made
-// again.
+// again, however it is grouped then.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEInspectionResults::AppendKey(SIDEInspectionFinding* psFinding, EIDEInspectionLevel eLevel, CChars* pszDest)
 {
-	pszDest->Append((eLevel == IIL_Check) ? IDE_INSPECTIONS_CHECK_KEY : "file ")->Append(psFinding->szCheck);
-	if (eLevel == IIL_File)
+	switch (eLevel)
 	{
-		pszDest->Append('\n')->Append(psFinding->szFile);
+	case IIL_Tier:
+		pszDest->Append("tier ")->Append((int32)psFinding->eTier);
+		break;
+	case IIL_Check:
+		pszDest->Append(IDE_INSPECTIONS_CHECK_KEY)->Append(psFinding->szCheck);
+		break;
+	case IIL_Folder:
+		pszDest->Append("folder ")->Append(psFinding->szCheck)->Append('\n');
+		AppendFolder(psFinding, pszDest);
+		break;
+	default:
+		pszDest->Append("file ")->Append(psFinding->szCheck)->Append('\n')->Append(psFinding->szFile);
+		break;
 	}
 }
 

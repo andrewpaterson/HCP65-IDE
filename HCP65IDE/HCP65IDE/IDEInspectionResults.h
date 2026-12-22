@@ -60,6 +60,8 @@ struct SIDEInspectionRow
 {
 	SIDEInspectionFinding*	psFinding;
 	size					uiFinding;
+	EInspectionTier			eTier;		//What it is grouped by before its check: its tier if they are grouped by severity, all alike if not.
+	size					uiFolder;	//How much of its file's name is the folder it is grouped by, 0 if they aren't.
 };
 
 
@@ -69,14 +71,17 @@ typedef CArrayTemplate<SIDEInspectionRow>	CArrayIDEInspectionRows;
 //The levels of the tree under its root, outermost first.
 enum EIDEInspectionLevel
 {
+	IIL_Tier,	//Group by Severity's,
 	IIL_Check,
+	IIL_Folder,	//and Group by Directory's: the tree hasn't these two otherwise.
 	IIL_File,
 	IIL_Finding,
 };
 
 
 //The Inspection Results tab of the Problems tool window, as IntelliJ IDEA shows what Inspect Code found: the findings
-//of the last Analyse Solution (Build.Analyse) in a tree, each check with its files and each file with its findings.
+//of the last Analyse Solution (Build.Analyse) in a tree, each check with its files and each file with its findings,
+//and the checks under Warnings and For Review, or the files under their folders, if they are grouped by those.
 //The run is kept here when it ends (Keep, from CIDEBuilding::FinishAnalysis).  The tab comes with the first run that
 //finds something, is used again by each run after it, and has a cross, which forgets the run (Forget).
 //
@@ -104,6 +109,9 @@ protected:
 	CArrayChars					maszKeys;		//Each of the tree's nodes' key, empty for a finding's.
 	CHashMapString<bool>		mcOpen;			//Every key shown, and whether its row was open when the tree was last made again.
 	size						muiShownFixes;	//CIDEFindingFixes::NumChanges when the findings were last told of their fixes.
+	bool						mbBySeverity;		//Group by Severity,
+	bool						mbByDirectory;		//and Group by Directory.
+	bool						mbCanRerun;			//Whether CanRerunResults when the toolbar was last refreshed (Poll).
 	bool						mbFilterResolved;	//Filter Resolved Items: only the open findings have rows.
 	int64						miMoved;		//When an edit last moved a finding (GetDebugTickCount), -1 if none has since they were shown.
 
@@ -126,16 +134,25 @@ public:
 	bool					CanFixAll(void);
 	void					ToggleFilterResolved(void);
 	bool					IsFilterResolved(void);
+	void					ToggleBySeverity(void);
+	bool					IsBySeverity(void);
+	void					ToggleByDirectory(void);
+	bool					IsByDirectory(void);
 
 	const char*				GetResultsWindowName(void) override;
 	Ptr<CIDEResultsPane>	GetResultsPane(void) override;
 	void					Clear(void) override;
 	void					AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange) override;
 	int64					Poll(int64 iNow) override;
+	void					ReadSettings(CMarkupTag* pcSettings) override;
+	void					WriteSettings(CXMLWriter* pcWriter) override;
 
 	bool					GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SIDELocation* psDest) override;
 	void					GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest) override;
 	bool					IsResultResolved(CIDEResultsPane* pcPane, int64 iData) override;
+	bool					RerunsResults(void) override;
+	bool					CanRerunResults(CIDEResultsPane* pcPane) override;
+	void					RerunResults(CIDEResultsPane* pcPane) override;
 	bool					ExcludesResults(void) override;
 	bool					RemovesResults(void) override;
 	void					ExcludedResultsChanged(CIDEResultsPane* pcPane) override;
@@ -144,10 +161,13 @@ protected:
 	void					KillFindings(void);
 	void					FindResolved(void);
 	void					ShowFindings(void);
+	void					ViewChanged(void);
 	void					KeepOpenRows(void);
 	void					AddTree(void);
 	void					AddRows(int32 iParent, SIDEInspectionRow* pasRows, size uiRows, EIDEInspectionLevel eLevel);
 	int32					AddGroupRow(int32 iParent, SIDEInspectionRow* pasRows, size uiRows, size uiFirst, size uiCount, EIDEInspectionLevel eLevel);
+	EIDEInspectionLevel		GetNextLevel(EIDEInspectionLevel eLevel);
+	void					AppendFolder(SIDEInspectionFinding* psFinding, CChars* pszDest);
 	void					AppendKey(SIDEInspectionFinding* psFinding, EIDEInspectionLevel eLevel, CChars* pszDest);
 	void					AddKey(int32 iNode, const char* szKey, bool bOpen);
 	void					AppendCounts(SIDEInspectionRow* pasRows, size uiCount, CChars* pszDest);

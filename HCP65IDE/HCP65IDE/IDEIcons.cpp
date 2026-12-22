@@ -276,6 +276,26 @@ static const float64 gafGroupByType[] =
 	7.0, 4.5, 13.0, 4.5,
 	10.0, 4.5, 10.0, 11.5,
 };
+static const float64 gafGroupBySeverity[] =
+{
+	4.5, 3.0, 2.5, 3.0,
+	2.5, 3.0, 2.5, 13.0,
+	2.5, 13.0, 4.5, 13.0,
+	10.0, 3.5, 10.0, 9.0,
+	10.0, 11.0, 10.0, 12.5,
+};
+static const float64 gafGroupByDirectory[] =
+{
+	4.5, 3.0, 2.5, 3.0,
+	2.5, 3.0, 2.5, 13.0,
+	2.5, 13.0, 4.5, 13.0,
+	6.5, 5.0, 9.0, 5.0,
+	9.0, 5.0, 10.0, 6.5,
+	10.0, 6.5, 14.0, 6.5,
+	14.0, 6.5, 14.0, 11.5,
+	14.0, 11.5, 6.5, 11.5,
+	6.5, 11.5, 6.5, 5.0,
+};
 static const float64 gafGroupByProject[] =
 {
 	4.5, 3.0, 2.5, 3.0,
@@ -540,6 +560,8 @@ static const SIDEIconLines	gasIDEToolIcons[] =
 	IDE_ICON_LINES(Forward),
 	IDE_ICON_LINES(ApplyFix),
 	IDE_ICON_LINES(Filter),
+	IDE_ICON_LINES(GroupBySeverity),
+	IDE_ICON_LINES(GroupByDirectory),
 };
 static_assert(sizeof(gasIDEToolIcons) / sizeof(SIDEIconLines) == ITI_Count, "Each EIDEToolIcon needs its lines in gasIDEToolIcons.");
 

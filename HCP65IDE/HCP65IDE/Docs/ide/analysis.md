@@ -199,9 +199,14 @@ or a file's row that excludes every finding under it.  An excluded finding is ou
 filter; with the filter off it is struck through, and **Insert** (**Include**) brings it back.  Stepping and Fix All of
 This Check pass over excluded findings.  They are excluded in this run only: the next one has them again.
 
-The next run takes the last one's place in the same tab, with the checks you had open still open.  A run that finds
-nothing doesn't open the tab, and the status line says so; a cancelled one leaves the tab as it was.  The tab's cross
-closes it and forgets the run.
+The toolbar's **Group by Severity** puts the checks under Warnings and For review, and **Group by Directory** puts a
+check's files under their folders; both are off to start.  **Preview**, **Navigate with Single Click**, **Autoscroll
+from Source** and **Export** are as in [Find Usages](navigation.md#find-usages), but the preview is on to start.  These
+and the filter are remembered between sessions.
+
+**Rerun** on the toolbar analyses the solution again.  The next run takes the last one's place in the same tab, with
+the checks you had open still open.  A run that finds nothing doesn't open the tab, and the status line says so; a
+cancelled one leaves the tab as it was.  The tab's cross closes it and forgets the run.
 
 ## Applying a finding's fix
 
