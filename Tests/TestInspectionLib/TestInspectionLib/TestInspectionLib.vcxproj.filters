@@ -351,6 +351,9 @@
     <ClCompile Include="TestInitKillMembers.cpp">
       <Filter>Source\Checks\Objects</Filter>
     </ClCompile>
+    <ClCompile Include="TestInspectionProfile.cpp">
+      <Filter>Source\Checks\Objects</Filter>
+    </ClCompile>
     <ClCompile Include="TestByValueParameter.cpp">
       <Filter>Source\Checks\Design\Function</Filter>
     </ClCompile>

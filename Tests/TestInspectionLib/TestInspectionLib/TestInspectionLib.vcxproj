@@ -155,6 +155,7 @@
     <ClCompile Include="TestSupersededCall.cpp" />
     <ClCompile Include="TestObjectRules.cpp" />
     <ClCompile Include="TestInitKillMembers.cpp" />
+    <ClCompile Include="TestInspectionProfile.cpp" />
     <ClCompile Include="TestByValueParameter.cpp" />
     <ClCompile Include="TestNamingConvention.cpp" />
     <ClCompile Include="TestParameterPrefix.cpp" />

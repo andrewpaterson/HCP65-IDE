@@ -110,6 +110,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupersededCall.h"
 #include "ObjectRules.h"
 #include "InitKillMembers.h"
+#include "InspectionProfile.h"
 #include "MemberNotInitialised.h"
 #include "ByValueParameter.h"
 #include "NamingConvention.h"
@@ -207,6 +208,8 @@ void CAnalysis::Init(CCPPIndex* pcIndex, const char* szRoot)
 	mfRunGit = NULL;
 	maszRepositories.Init();
 	mpcHistory = NULL;
+	mpcProfile = NULL;
+	maiOff.Init();
 	miCancelled = 0;
 	miInspected = 0;
 }
@@ -221,6 +224,8 @@ void CAnalysis::Kill(void)
 	size			i;
 	CInspection*	pcInspection;
 
+	maiOff.Kill();
+	SafeKill(mpcProfile);
 	SafeKill(mpcHistory);
 	maszRepositories.Kill();
 	SafeKill(mpcIncludeGraph);
@@ -716,21 +721,25 @@ bool CAnalysis::IsProgramFile(const char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Runs every check, then takes out what a //noinspection comment
-// suppresses.
+// Runs every check the .inspections files don't turn off, then takes out
+// what a //noinspection comment suppresses.
 //
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::Run(void)
 {
 	size	i;
 
+	ReadProfile();
 	for (i = 0; i < mapcInspections.NumElements(); i++)
 	{
 		if (IsCancelled())
 		{
 			return;
 		}
-		mapcInspections.GetPtr(i)->Inspect(this);
+		if (!IsOff(i))
+		{
+			mapcInspections.GetPtr(i)->Inspect(this);
+		}
 		AtomicStore(&miInspected, (int32)(i + 1));
 	}
 	if (IsCancelled())
@@ -740,6 +749,34 @@ void CAnalysis::Run(void)
 	masFindings.TimSort(CompareInspectionFindings);
 	Suppress();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The .inspections files over the files analysed, up to the root, and
+// which checks they leave nothing to do.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::ReadProfile(void)
+{
+	size	i;
+
+	mpcProfile = NewMalloc<CInspectionProfile>();
+	mpcProfile->Init(mszRoot.Text(), mpcTexts);
+	for (i = 0; i < mpcIndex->NumFiles(); i++)
+	{
+		if (IsAnalysed(mpcIndex->GetFileName(i)))
+		{
+			mpcProfile->AddFolders(mpcIndex->GetFileName(i));
+		}
+	}
+	for (i = 0; i < mapcInspections.NumElements(); i++)
+	{
+		maiOff.Add(mpcProfile->IsOnAnywhere(mapcInspections.GetPtr(i)->GetName()) ? 0 : 1);
+	}
+}
+bool CAnalysis::IsOff(size uiInspection) { return (uiInspection < maiOff.NumElements()) && (maiOff.GetValue(uiInspection) != 0); }
+CInspectionProfile* CAnalysis::GetProfile(void) { return mpcProfile; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -929,7 +966,7 @@ SInspectionFinding* CAnalysis::AddFinding(CInspection* pcInspection, const char*
 {
 	SInspectionFinding*	psFinding;
 
-	if (!IsAnalysed(szFileName) || IsThirdParty(szFileName))
+	if (!IsAnalysed(szFileName) || IsThirdParty(szFileName) || (mpcProfile && !mpcProfile->IsOn(pcInspection->GetName(), szFileName)))
 	{
 		return NULL;
 	}
@@ -2046,6 +2083,10 @@ void CAnalysis::GetCounts(CMapStringInt* pcDest)
 
 	for (i = 0; i < mapcInspections.NumElements(); i++)
 	{
+		if (IsOff(i))
+		{
+			continue;
+		}
 		iCount = 0;
 		for (j = 0; j < masFindings.NumElements(); j++)
 		{
@@ -2155,6 +2196,10 @@ bool CAnalysis::WriteCounts(const char* szFileName)
 	szText.Init();
 	for (i = 0; i < mapcInspections.NumElements(); i++)
 	{
+		if (IsOff(i))
+		{
+			continue;
+		}
 		szName = mapcInspections.GetPtr(i)->GetName();
 		szText.Append(szName);
 		szText.Append('\t');
@@ -2222,6 +2267,72 @@ void CAnalysis::PrintChecks(CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The summary's lines on the .inspections files: the checks each turns
+// off, so it is seen why a count is missing; those a change shown
+// (SetChanged) turns off itself; and the lines that say nothing the run
+// understands, a name that is no check's among them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::PrintProfile(CChars* pszDest, bool bRelative)
+{
+	SInspectionProfileFile*	psFile;
+	SInspectionProfileLine*	psLine;
+	CChars					szOff;
+	CChars					szChanged;
+	CChars					szWrong;
+	const char*				szShown;
+	size					i;
+	size					j;
+
+	for (i = 0; mpcProfile && (i < mpcProfile->NumFiles()); i++)
+	{
+		psFile = mpcProfile->GetFile(i);
+		szShown = Shown(psFile->szFile.Text(), bRelative);
+		szOff.Init();
+		szChanged.Init();
+		szWrong.Init();
+		for (j = 0; j < psFile->asLines.NumElements(); j++)
+		{
+			psLine = psFile->asLines.Get(j);
+			if (FindInspection(psLine->szCheck.Text()) == mapcInspections.NumElements())
+			{
+				szWrong.Append(szShown)->Append(':')->Append(psLine->iLine + 1)->Append(":1: warning: ")->Append(psLine->szCheck)->Append(" is no check of Analyse's.");
+				szWrong.AppendNewLine();
+			}
+			else if (!psLine->bOn && (psFile->Find(psLine->szCheck.Text()) == psLine))
+			{
+				szOff.Append(szOff.Empty() ? "" : ", ")->Append(psLine->szCheck);
+				if (mpcChanged && mpcChanged->IsChanged(psFile->szFile.Text(), psLine->iLine))
+				{
+					szChanged.Append(szChanged.Empty() ? "" : ", ")->Append(psLine->szCheck);
+				}
+			}
+		}
+		for (j = 0; j < psFile->aiWrong.NumElements(); j++)
+		{
+			szWrong.Append(szShown)->Append(':')->Append(psFile->aiWrong.GetValue(j) + 1)->Append(":1: warning: a line is a check's name and on or off.");
+			szWrong.AppendNewLine();
+		}
+		if (!szOff.Empty())
+		{
+			pszDest->Append("Turned off by ")->Append(szShown)->Append(": ")->Append(szOff);
+			pszDest->AppendNewLine();
+		}
+		if (!szChanged.Empty())
+		{
+			pszDest->Append("This change turns off: ")->Append(szChanged)->Append(" (")->Append(szShown)->Append(").");
+			pszDest->AppendNewLine();
+		}
+		pszDest->Append(szWrong);
+		szWrong.Kill();
+		szChanged.Kill();
+		szOff.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The Warnings, then the Review findings (neither without bFindings, for
 // who shows them itself), then the summary: each check's count (against
 // pcLastCounts, the last run's, if given), the suppressions, and the
@@ -2276,6 +2387,10 @@ void CAnalysis::Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCoun
 	GetCounts(&cCounts);
 	for (i = 0; i < mapcInspections.NumElements(); i++)
 	{
+		if (IsOff(i))
+		{
+			continue;
+		}
 		pcInspection = mapcInspections.GetPtr(i);
 		iCount = cCounts.Get(pcInspection->GetName(), 0);
 		pszDest->Append("  ");
@@ -2300,6 +2415,7 @@ void CAnalysis::Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCoun
 		pszDest->AppendNewLine();
 	}
 	cCounts.Kill();
+	PrintProfile(pszDest, bRelative);
 
 	if (maszUnparsed.NumElements() > 0)
 	{

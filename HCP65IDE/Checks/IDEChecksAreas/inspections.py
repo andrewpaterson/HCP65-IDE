@@ -202,4 +202,15 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,printresults:inspections,resultsselect:inspections:1,edit:printinspectiondetail,edit:inspectionlink:Ptr,wait:100,edit:print'}),
 		[r'^  UnusedField  1 for review$', r'^Heading 0-0 level 1 "UnusedField"$', r' "Ptr"c " reported with no fix', r'^The report has no link Ptr$'],
 		[r'ERROR', r'Script step', r'"Ptr"c@']),
+	('inspections-profile', dict(MakeAnalysisCopy(szProfile='# Not wanted here.\nStubBody off\nDuplicatedCode off\nNoSuchCheck off\n'), **{
+		#A .inspections file beside the solution turns checks off: their findings aren't in the tab, they have no count, and
+		#the summary names them and a name that is no check.  Open in an editor and changed, it is read as the editor has it.
+		'WAIT_INDEX': '1', 'OPEN': '.inspections',
+		'DEBUG': 'command:Build.Analyse,analysed,printshownresults:inspections,printbuild,edit:replace:2|StubBody off|UnusedFunction off,edit:print,command:Build.Analyse,analysed,printshownresults:inspections,printbuild'}),
+		[r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 2 for review$', r'^  UnusedFunction  2 for review$', r'^  UnusedStaticFunction  2 warnings$',
+		 r'^Results selected: ', r'^Analysed 2 files: 2 warnings, 2 for review, 1 suppressed\.$', r'^Turned off by \S*\.inspections: StubBody, DuplicatedCode$',
+		 r'^\S*\.inspections:4:1: warning: NoSuchCheck is no check of Analyse\'s\.$',
+		 r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 4 for review$', r'^  StubBody  4 for review$', r'^  UnusedStaticFunction  2 warnings, last run 2$',
+		 r'^Results selected: ', r'^  StubBody \(review\): 4$', r'^Turned off by \S*\.inspections: UnusedFunction, DuplicatedCode$'],
+		[r'ERROR', r'Script step', r'^  DuplicatedCode \(']),
 ]

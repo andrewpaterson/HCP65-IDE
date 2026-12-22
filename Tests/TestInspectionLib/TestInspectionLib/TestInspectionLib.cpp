@@ -89,6 +89,7 @@ void TestHouseCalls(void);
 void TestSupersededCall(void);
 void TestObjectRules(void);
 void TestInitKillMembers(void);
+void TestInspectionProfile(void);
 void TestByValueParameter(void);
 void TestNamingConvention(void);
 void TestParameterPrefix(void);
@@ -202,6 +203,7 @@ int __cdecl main(void)
 	TestSupersededCall();
 	TestObjectRules();
 	TestInitKillMembers();
+	TestInspectionProfile();
 	TestByValueParameter();
 	TestNamingConvention();
 	TestParameterPrefix();

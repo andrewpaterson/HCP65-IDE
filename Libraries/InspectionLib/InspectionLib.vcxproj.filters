@@ -96,6 +96,9 @@
     <ClCompile Include="Inspection.cpp">
       <Filter>Source\Analysis</Filter>
     </ClCompile>
+    <ClCompile Include="InspectionProfile.cpp">
+      <Filter>Source\Analysis</Filter>
+    </ClCompile>
     <ClCompile Include="Analysis.cpp">
       <Filter>Source\Analysis</Filter>
     </ClCompile>
@@ -471,6 +474,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Inspection.h">
+      <Filter>Source\Analysis</Filter>
+    </ClInclude>
+    <ClInclude Include="InspectionProfile.h">
       <Filter>Source\Analysis</Filter>
     </ClInclude>
     <ClInclude Include="Analysis.h">

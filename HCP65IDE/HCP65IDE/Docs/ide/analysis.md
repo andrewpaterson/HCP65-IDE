@@ -279,6 +279,29 @@ A comment can't keep out a finding that is in no declaration or statement: one o
 comment above a function.  Suppress is dim on a line that starts with `#`, and says why it can't on the others.  Exclude
 such a finding instead.
 
+## Turning a check off
+
+A file named `.inspections` turns checks off for the folder it is in and every folder under it.  Each line is a
+check's name and `off`; a `#` starts a comment:
+
+```text
+# The tests' stand-ins are meant to return a constant.
+StubBody off
+TodoComment off
+```
+
+A folder further down can have its own file, whose `StubBody on` turns the check on again there.  The nearest file over
+a source file that names a check decides for it, up to the root of the run: the git repository, or `-root`'s folder.  A
+check no file names is on.
+
+The checks turned off have no line in the summary, which says instead what each file turns off
+(`Turned off by .inspections: StubBody, TodoComment`), and warns of a line it can't read or a name that is no check's.
+The IDE, `hcp65index -analyse` and the run on each commit all read these files.  A file open in the IDE is read as its
+editor has it.
+
+A run over a change's lines (`-changed`) says when the change itself turns a check off: `This change turns off:
+UnusedLocal (.inspections).`
+
 ## Marking threads
 
 ThreadRole, SharedPool and LockConsistency know which thread each function runs on from marks in the code, macros

@@ -34,6 +34,7 @@ class CWorkspaceFileTexts;
 class CIncludeGraph;
 class CChangedLines;
 class CChangeHistory;
+class CInspectionProfile;
 
 
 //The git command line, as GitLib's RunGit: git run in szDirectory, its output added to pszOutput, why it failed to
@@ -80,6 +81,8 @@ protected:
 	CChangeHistory*				mpcHistory;			//Read as a check first asks for it (GetHistory).
 	int32						miCancelled;		//1 once Cancel is called (AtomicStore): Run stops at the next check, the long
 													//checks inside their loops (IsCancelled).
+	CInspectionProfile*			mpcProfile;			//Which checks the .inspections files turn off (Run makes it).
+	CArrayInt					maiOff;				//Whether each check is off everywhere, so wasn't run.
 	int32						miInspected;		//The checks Run has finished (AtomicStore).
 
 public:
@@ -107,6 +110,8 @@ public:
 			bool					IsProgramFile(const char* szFileName);
 			void					Run(void);
 			void					Cancel(void);
+			bool					IsOff(size uiInspection);
+			CInspectionProfile*		GetProfile(void);
 			bool					IsCancelled(void);
 			size					NumInspected(void);
 			size					NumInspections(void);
@@ -188,6 +193,8 @@ protected:
 			bool					IsSuppressed(SInspectionFinding* psFinding, int32 iFile);
 			bool					IsPlaceSuppressed(const char* szName, int32 iFile, int32 iLine, int32 iColumn);
 			size					FindInspection(const char* szName);
+			void					ReadProfile(void);
+			void					PrintProfile(CChars* pszDest, bool bRelative);
 			const char*				Shown(const char* szFileName, bool bRelative);
 	static	bool					IsIncludeGuard(CArrayChars* paszLines, size uiLine, bool bOutermost);
 };

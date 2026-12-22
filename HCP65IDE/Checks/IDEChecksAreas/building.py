@@ -124,11 +124,12 @@ int Run(void)
 '''
 
 
-def MakeAnalysisCopy(szCounts=None, bUnlistedHeader=False, bFixes=False, bPrefixes=False, bMembers=False, bClean=False, bFolder=False):
+def MakeAnalysisCopy(szCounts=None, bUnlistedHeader=False, bFixes=False, bPrefixes=False, bMembers=False, bClean=False, bFolder=False, szProfile=None):
 	#A copy of Input/Analysis, so the counts a run keeps beside its solution (Analysis.analysis) are its own; szCounts
 	#is a last run's, written there first.  With bUnlistedHeader Analysed.cpp #includes, at its end, a header that isn't
 	#an item of the project (Unlisted.h, which #includes another, Deeper.h).  With bClean there is nothing to find.  With
-	#bFolder the project has a file in a folder, Tools/Nested.cpp, with an unused static function.
+	#bFolder the project has a file in a folder, Tools/Nested.cpp, with an unused static function.  szProfile is
+	#its .inspections file, an item of the project; with bFolder, Tools has one that turns UnusedStaticFunction on.
 	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
 	atexit.register(shutil.rmtree, szRoot, True)
 	szFolder = os.path.join(szRoot, 'Analysis')
@@ -143,6 +144,12 @@ def MakeAnalysisCopy(szCounts=None, bUnlistedHeader=False, bFixes=False, bPrefix
 		open(os.path.join(szFolder, 'Tools', 'Nested.cpp'), 'w', newline='\n').write('static int Nested(void)\n{\n\tint\tiValue;\n\n\tiValue = 4;\n\treturn iValue * iValue;\n}\n')
 		szProject = open(os.path.join(szFolder, 'Analysis.vcxproj'), newline='').read()
 		open(os.path.join(szFolder, 'Analysis.vcxproj'), 'w', newline='').write(szProject.replace('<ClCompile Include="Copied.cpp" />', '<ClCompile Include="Copied.cpp" /><ClCompile Include="Tools\\Nested.cpp" />'))
+	if szProfile is not None:
+		open(os.path.join(szFolder, '.inspections'), 'w', newline='\n').write(szProfile)
+		szProject = open(os.path.join(szFolder, 'Analysis.vcxproj'), newline='').read()
+		open(os.path.join(szFolder, 'Analysis.vcxproj'), 'w', newline='').write(szProject.replace('<ClCompile Include="Copied.cpp" />', '<ClCompile Include="Copied.cpp" /><None Include=".inspections" />'))
+		if bFolder:
+			open(os.path.join(szFolder, 'Tools', '.inspections'), 'w', newline='\n').write('UnusedStaticFunction on\n')
 	if bUnlistedHeader:
 		open(os.path.join(szFolder, 'Unlisted.h'), 'w', newline='\n').write('#ifndef UNLISTED_H\n#define UNLISTED_H\n#include "Deeper.h"\n#endif\n')
 		open(os.path.join(szFolder, 'Deeper.h'), 'w', newline='\n').write('#ifndef DEEPER_H\n#define DEEPER_H\n#endif\n')

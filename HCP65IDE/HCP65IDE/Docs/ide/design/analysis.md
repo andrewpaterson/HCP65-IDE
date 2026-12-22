@@ -193,6 +193,21 @@ the index: a comment just typed and not saved counts once it is indexed.  What t
 their test, are on [The Code Model](code-model.md#what-the-checks-read).  [`CAnalysis::IsSuppressed`] matches a
 finding's file, check name and place against them.
 
+## Checks turned off
+
+[`CInspectionProfile`] reads the `.inspections` files over the files a run analyses, as far up as the run's root, so a
+root above several repositories finds each one's own.  Each folder's file is read once, through the run's texts
+([`CWorkspaceFileTexts`]), which give an open file as its editor has it.
+
+- [`CAnalysis::Run`] reads the files first ([`CAnalysis::ReadProfile`]).  A check that the root's file turns off and no
+  other file turns on isn't run at all ([`CInspectionProfile::IsOnAnywhere`]).
+- Any other check runs over every file, as one that compares files must, and [`CAnalysis::AddFinding`] drops what it
+  finds in a file it is off for ([`CInspectionProfile::IsOn`]).
+- A check that wasn't run has no count, in the summary or in the counts kept for the next run, as a 0 would read as
+  "nothing left to fix".  The summary names what each file turns off ([`CAnalysis::PrintProfile`]).
+- A line that a change adds or changes and that turns a check off is named in the summary of a run over the change's
+  lines ([`CAnalysis::SetChanged`]): a change can't hide its own findings without the run saying so.
+
 ## UnusedStaticFunction
 
 The first check, chosen because the index answers it exactly.  A free function with internal linkage (`static`, or
@@ -2467,7 +2482,8 @@ run's counts read from the file, a copied body and an edit that makes it differ,
 saved.  `analyse-fix`, `analyse-fix-all`, `analyse-fix-all-members` and `analyse-fix-menu` apply findings' fixes, one
 at a time, all of one check, and from the tab's menu; the tab's own checks are `inspections-tree`, `inspections-none`,
 `inspections-step`, `inspections-resolved`, `inspections-exclude`, `inspections-group`, `inspections-finding`,
-`inspections-suppress` with its two others, and `inspections-report` with its two.  `analyse-unlisted-header` reads
-the includes of a header no project lists; `analyse-running`, `analyse-cancel`, `analyse-edit-waits`,
-`analyse-edit-cancel`, `analyse-extend-selection` and `analyse-reindex-cancels` check the run on its thread: the IDE
-going on beside it, Cancel, an edit waiting for it or cancelling it, and indexing everything again cancelling it.
+`inspections-suppress` with its two others, `inspections-report` with its two, and
+`inspections-profile`.  `analyse-unlisted-header` reads the includes of a header no project lists; `analyse-running`,
+`analyse-cancel`, `analyse-edit-waits`, `analyse-edit-cancel`, `analyse-extend-selection` and
+`analyse-reindex-cancels` check the run on its thread: the IDE going on beside it, Cancel, an edit waiting for it or
+cancelling it, and indexing everything again cancelling it.
