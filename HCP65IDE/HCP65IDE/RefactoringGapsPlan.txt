@@ -393,7 +393,11 @@ Questions kept while building (for the user, when the work is done)
    fails on a build from before it too: rename-while-reindexing and recolour-off-ui-thread (the edits thread is still
    busy where they expect it idle; both pass on a build of 2026-12-12), profile-coprocessor-reloaded (no "is counted
    until here" line where it is expected) and undo-out-of-view (about half the time: the second Ctrl+Z only shows the
-   edit again).  Not looked into further.
+   edit again).  All four fixed the same day, and the suite run again, all passing (888):
+     - the edits thread was parsing a preview for the Breakpoints window, hidden: its list is made only while it can be
+       seen (check breakpoints-window-hidden);
+     - the second Ctrl+Z came before the window was laid out: a script's command has it laid out first;
+     - the host's end and its coprocessor's going idle can be read in one tick: the check takes either order.
 14. D1: the reference IDE ends with an access violation when it exits under VTune after the nine-solution load,
    and not without VTune.  Should I find out whether it is the IDE's (a fault at exit that only shows with the
    profiler's timing) or the profiler's?  Recommended: yes, a short look with cdb.

@@ -569,6 +569,13 @@ CHECKS = [
 		         'edit:glyphclick:12:alt,printbreakpoints,edit:glyphclick:12:alt,printbreakpoints,edit:glyphclick:14:alt,printbreakpoints'},
 		[r'^Context actions:.* Disable Breakpoint$', r'^Breakpoint: Shapes\.cpp:12 -> 0 at \(disabled\)$', r'^Context actions:.* Enable Breakpoint$',
 		 r'^Breakpoint: Shapes\.cpp:12 -> 0 at$', r'^Breakpoint: Shapes\.cpp:12 -> 0 at \(disabled\)$', r'^Breakpoint: Shapes\.cpp:14 -> 0 at$'], [r'ERROR']),
+	('breakpoints-window-hidden', {
+		#While the Breakpoints window can't be seen its list isn't made, so the selected breakpoint's preview isn't given
+		#to the edits thread (held back here, so it would still be busy with it), which the editors' edits wait for.
+		#Shown, it has its list and its preview.
+		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5', 'EDITS_DELAY': '3000',
+		'DEBUG': 'editsdone,command:Debug.ToggleBreakpoint,wait:300,printedits,clickmenu:Debug/Windows/Breakpoints,wait:300,printedits,printresults:breakpoints'},
+		[r'^Edits thread: idle$', r'^Edits thread: busy$', r'^Breakpoints  1$', r'^    \[x\] 12: '], []),
 	('breakpoints-window', {
 		#Debug > Windows > Breakpoints lists the breakpoints as the Bookmarks tool window lists bookmarks: the source
 		#ones by file with their lines (with no program built none has code yet, so each "will not be hit"), then those
