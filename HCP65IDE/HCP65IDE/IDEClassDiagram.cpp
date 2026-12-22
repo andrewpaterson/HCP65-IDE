@@ -278,6 +278,7 @@ void CIDEClassDiagram::CreateDiagram(Ptr<CWindow> pWindow)
 	mpDiagram->SetAlignment(CSH_Left, CSV_Top);
 	mpDiagram->SetCanGetFocus(true);
 	mpDiagram->SetHoverColour(mpcContent->GetTheme()->GetColour(TC_Accent));
+	mpDiagram->SetPadding(IDE_CLASS_DIAGRAM_PADDING);
 	mpDiagram->AddInputAction(CIC_ActivateComponent, this, &CIDEClassDiagram::PressAction);
 	mpDiagram->AddInputAction(CIC_ExecuteComponent, this, &CIDEClassDiagram::ReleaseAction);
 	mpDiagram->AddInputAction(CIC_ContextMenu, this, &CIDEClassDiagram::ContextMenuAction);
@@ -315,8 +316,9 @@ bool CIDEClassDiagram::BuildDiagram(const char* szKey, CDiagram* pcDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The popup opened, centred over the editor, its look a popup's; a press
-// in the editor closes it, as a press anywhere else does.
+// The popup opened, centred over the editor, a popup's border round the
+// diagram's background; a press in the editor closes it, as a press
+// anywhere else does.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEClassDiagram::Open(void)
@@ -326,10 +328,11 @@ void CIDEClassDiagram::Open(void)
 	SInsets				sInsets;
 	SInt32Vec2			sSize;
 	SInt32Vec2			sPosition;
+	SRichViewColours	sView;
 
 	pWindow = mpTab->GetCodeEditor()->GetWindow();
 	pEditorPane = mpTab->GetPane();
-	sInsets.Init(IDE_CLASS_DIAGRAM_INSET, IDE_CLASS_DIAGRAM_INSET);
+	sInsets.Init(1, 1);
 	sSize = mpPane->GetDesiredSize();
 	sSize.x += sInsets.GetLeftAndRight();
 	sSize.y += sInsets.GetTopAndBottom();
@@ -344,7 +347,8 @@ void CIDEClassDiagram::Open(void)
 		sPosition.y = 0;
 	}
 	mpPopup = pWindow->OpenPopup(mpPane, sPosition, mpTab->GetCodeEditor());
-	mpPopup->SetLook(mpcContent->GetTheme()->GetColour(TC_Panel), mpcContent->GetTheme()->GetColour(TC_Separator), &sInsets);
+	sView.Init(mpcContent->GetTheme());
+	mpPopup->SetLook(sView.sBackground, mpcContent->GetTheme()->GetColour(TC_Separator), &sInsets);
 	mpPopup->SetOwnerPressKeepsOpen(false);
 	mpPopup->GetClosedEvent()->Add(this, &CIDEClassDiagram::PopupClosed);
 }
@@ -404,7 +408,7 @@ void CIDEClassDiagram::Select(int32 iBox)
 {
 	if (mpDiagram.IsNotNull())
 	{
-		mpDiagram->GetDraw()->SetSelected(iBox, mpcContent->GetTheme()->GetColour(TC_BrightText));
+		mpDiagram->Select(iBox, mpcContent->GetTheme()->GetColour(TC_BrightText));
 	}
 }
 
