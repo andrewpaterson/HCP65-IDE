@@ -10,6 +10,8 @@ Analysed 214 files: 1 warnings, 0 for review, 0 suppressed.
   UnusedStaticFunction (warning): 1, last run 3
 ```
 
+The same findings are in the [Inspection Results tab](#the-inspection-results-tab), grouped by check.
+
 Each line names its check in brackets, says what is wrong, and says what to do.  A **warning** comes from a check
 known to be right on this code.  A **note** is for review: its check is newer, and some of what it finds may be
 fine.
@@ -165,6 +167,32 @@ to be indexed again, changing the configuration or closing the solution stops th
 | ThreadRole (review) | A job that waits for its own thread's jobs, itself among them, so never finishes: a path from where a thread's job starts to a wait for that thread, written out call by call.  Also a mark in a function's body or before no declaration, and a function marked [`THREAD_ON`] for threads it doesn't only run on.  The threads are found from the [marks](#marking-threads). | Wait for the thread only from other threads: give the job what it waits for. |
 | SharedPool (review) | A thread object waited for from two threads, each wait waiting for the other's jobs too, with a path to a wait from each.  Not one only the window waits for. | Give each thread its own thread object, or wait from one. |
 | LockConsistency (review) | A field used on two threads, written on at least one, with no lock (a [`CMutex`], [`CSharedMutex`], [`CSpinLock`] or [`CRecursiveLock`] field, between its Lock and Unlock) held at both, naming both places; only a field of a class that has a lock field, or that is used under a lock somewhere.  Not when one of the two is made where the other thread is quiet: before it is started, or after it is waited for and before it is given work again, as in a pause.  A field used on one thread, under a lock in three places or more and without it in a third as many or fewer, is reported too.  Not in Init, Kill, constructors or destructors.  Also a wait for a thread made while holding a lock a job on that thread takes, with the path to the wait: if the job is waiting for the lock, neither ever ends. | Hold one lock over both, or release the lock before the wait.  If an order the check doesn't see keeps them apart, keep the finding out, saying why. |
+
+## The Inspection Results tab
+
+When a run ends the Problems tool window comes up on its **Inspection Results** tab, as IntelliJ IDEA shows what
+Inspect Code found.  The findings are in a tree: the solution and the configuration that was analysed, each check in
+alphabetical order, the files it found something in, and each file's findings, by line.  The checks are closed at
+first.  A row that groups others counts the findings under it, warnings and those for review apart, and a check's row
+says how many it found in the last run:
+
+```text
+Project.sln in Debug|x64  2 warnings 4 for review
+  StubBody  4 for review
+  UnusedStaticFunction  2 warnings, last run 5
+    Shapes.cpp  2 warnings
+      41  Unused() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).
+      86  Dead() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).
+```
+
+A finding's icon says which it is: a triangle for a warning, a ring with a question mark for one to review.
+Double-click a finding, or press Enter or F4 on it, to go to its place; Ctrl+Alt+Down and Ctrl+Alt+Up
+[step through them](navigation.md#next-and-previous-occurrence), opening the checks as they come to them.  The selected
+finding's code is shown at the right.  The findings follow your edits: change a file and they stay on the same code.
+
+The next run takes the last one's place in the same tab, with the checks you had open still open.  A run that finds
+nothing doesn't open the tab, and the status line says so; a cancelled one leaves the tab as it was.  The tab's cross
+closes it and forgets the run.
 
 ## Applying a finding's fix
 

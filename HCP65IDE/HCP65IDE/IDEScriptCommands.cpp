@@ -451,6 +451,37 @@ void CIDEScript::CommandPrintresults(const char* szArgument, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// printshownresults:<...>:
+// printshownresults:<window>: the rows of the window's results tree that can be seen, the open nodes', as Export writes
+// them, then the selected one as "Results selected: <text>" (none, if none is).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandPrintshownresults(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEResultsPane>	pPane;
+	CChars					szText;
+
+	pPane = FindResultsPane(szArgument);
+	if (pPane.IsNotNull())
+	{
+		szText.Init();
+		pPane->AppendShownText(&szText);
+		printf("%s", szText.Text());
+		szText.Set("none");
+		if (pPane->GetTree()->GetSelectedNode() != TREE_NO_NODE)
+		{
+			szText.Clear();
+			pPane->GetTree()->GetNodeText(pPane->GetTree()->GetSelectedNode(), &szText);
+		}
+		printf("Results selected: %s\n", szText.Text());
+		fflush(stdout);
+		szText.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // printfindparts:
 // The Find tool window's rows with their parts marked, as the usageparts step's.
 //

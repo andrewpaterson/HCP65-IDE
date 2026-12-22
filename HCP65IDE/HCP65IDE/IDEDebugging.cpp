@@ -1883,7 +1883,7 @@ bool CIDEDebugging::ScriptIndexshown(const char*) { return mpcContent->GetIndexi
 bool CIDEDebugging::ScriptGitread(const char*) { return mpcContent->GetGitStatus()->IsStatusShown(); }
 bool CIDEDebugging::ScriptAnnotated(const char*) { return mpcContent->GetAnnotate()->IsShown(); }
 bool CIDEDebugging::ScriptEditsdone(const char*) { return mpcContent->GetEditedFiles()->IsCaughtUp(); }
-bool CIDEDebugging::ScriptPlacesshown(const char*) { return mpcContent->GetUsages()->IsMovedShown() && mpcContent->GetProblems()->IsMovedShown() && mpcContent->GetBookmarks()->IsMovedShown(); }
+bool CIDEDebugging::ScriptPlacesshown(const char*) { return mpcContent->GetUsages()->IsMovedShown() && mpcContent->GetProblems()->IsMovedShown() && mpcContent->GetInspectionResults()->IsShownNow() && mpcContent->GetBookmarks()->IsMovedShown(); }
 bool CIDEDebugging::ScriptCompleted(const char*) { return !mpcContent->GetCompletion()->IsWorking(); }
 bool CIDEDebugging::ScriptClaudedone(const char*) { return !mpcContent->GetAskClaude()->IsClaudeRunning(); }
 bool CIDEDebugging::ScriptEnded(const char*) { return !mcDebugger.IsDebugging() && !mbProfileAfterBuild; }

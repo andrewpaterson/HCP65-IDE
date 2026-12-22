@@ -64,8 +64,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 //
 // The Problems tool window shown on the tab szTab starts with, file
-// (Current File) or else project (Project), updated and laid out: its
-// pane.
+// (Current File), inspections (Inspection Results) or else project
+// (Project), updated and laid out: its pane.  NULL if it has no such tab,
+// as it hasn't an Inspection Results tab before a run.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CIDEResultsPane> CIDEScript::ShowProblemsTab(const char* szTab)
@@ -76,6 +77,16 @@ Ptr<CIDEResultsPane> CIDEScript::ShowProblemsTab(const char* szTab)
 	pProblems = mpcContent->GetProblems();
 	bFile = FindIDEStepArgument(szTab, "file") != NULL;
 	mpcContent->GetDock()->Show(pProblems->GetTool());
+	if (FindIDEStepArgument(szTab, "inspections") != NULL)
+	{
+		if (!pProblems->HasInspectionsTab())
+		{
+			return NULL;
+		}
+		pProblems->ShowInspections();
+		mpcContent->GetWindow()->Layout();
+		return mpcContent->GetInspectionResults()->GetResultsPane();
+	}
 	pProblems->ShowFileTab(bFile);
 	pProblems->Update();
 	mpcContent->GetWindow()->Layout();
@@ -86,17 +97,26 @@ Ptr<CIDEResultsPane> CIDEScript::ShowProblemsTab(const char* szTab)
 //////////////////////////////////////////////////////////////////////////
 //
 // problems:<tab>:
-// The Problems tool window's tab (file: Current File, project: Project) shown, its tree printed, each row indented
-// by its depth, after "Problems tab: <tab>", and the row selected.
+// The Problems tool window's tab (file: Current File, project: Project, inspections: Inspection Results) shown, its
+// tree printed, each row indented by its depth, after "Problems tab: <tab>", and the row selected; "Problems tab: none"
+// if it hasn't that tab.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::OutputProblems(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	Ptr<CTreeContainer>	pTree;
-	CChars				szNode;
+	Ptr<CIDEResultsPane>	pPane;
+	Ptr<CTreeContainer>		pTree;
+	CChars					szNode;
 
-	pTree = ShowProblemsTab(szArgument)->GetTree();
-	printf("Problems tab: %s\n", (FindIDEStepArgument(szArgument, "file") != NULL) ? "Current File" : "Project");
+	pPane = ShowProblemsTab(szArgument);
+	if (pPane.IsNull())
+	{
+		printf("Problems tab: none\n");
+		fflush(stdout);
+		return;
+	}
+	pTree = pPane->GetTree();
+	printf("Problems tab: %s\n", mpcContent->GetProblems()->IsInspectionsTabShown() ? "Inspection Results" : (mpcContent->GetProblems()->IsFileTabShown() ? "Current File" : "Project"));
 	PrintTree(pTree, MAX_SIZE);
 	if (pTree->GetSelectedNode() != TREE_NO_NODE)
 	{
@@ -215,12 +235,37 @@ void CIDEScript::OutputProblemsopen(const char* szArgument, Ptr<CIDEEditorTab>)
 	int32					iNode;
 
 	pPane = ShowProblemsTab(szArgument);
-	iNode = (strchr(szArgument, ':') != NULL) ? pPane->FindResultNode((int64)atoi(strchr(szArgument, ':') + 1)) : -1;
+	iNode = (pPane.IsNotNull() && (strchr(szArgument, ':') != NULL)) ? pPane->FindResultNode((int64)atoi(strchr(szArgument, ':') + 1)) : -1;
 	if (iNode >= 0)
 	{
 		pPane->GetTree()->SelectNode(iNode);  //A double click's first press selects the row.
 		pPane->OpenResult(iNode, true);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// inspectionsclose:
+// The Problems tool window's Inspection Results tab closed, as its cross closes it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::OutputInspectionsclose(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetProblems()->CloseInspections();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// analysisdelay:<ms>:
+// The next Analyse Solution waits this long, the index held, before its checks, as HCP65_IDE_ANALYSIS_DELAY has the
+// first wait.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::OutputAnalysisdelay(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetCodeModel()->SetAnalysisDelay(atoi(szArgument));
 }
 
 

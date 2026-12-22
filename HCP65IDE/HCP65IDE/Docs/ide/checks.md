@@ -67,8 +67,8 @@ A check waits for what it needs, not for a time.  Each of these steps holds the 
 - `gitread`: git's statuses have been read and shown.
 - `annotated`: every Annotate with Git Blame's blame has ended and is shown as its editor's text is now.
 - `editsdone`: the edits thread has worked out the open files' edits and they have been taken back.
-- `placesshown`: the usages, the Project tab's problems and the bookmarks that edits moved are shown where they are
-  now.
+- `placesshown`: the usages, the Project tab's problems, the Inspection Results tab's findings and the bookmarks that
+  edits moved are shown where they are now, and the findings whose fixes have been made are shown so.
 - `completed`: no completion list is waiting for its parse.
 - `claudedone`: no Claude request is running.
 - `diskfile:<name>`: the file, named from the first solution's folder, is on the disk.
@@ -82,9 +82,9 @@ and a margin.  The names are `tip`, `caretusages`, `userfile`, `recent`, `naviga
 for `EDITS_DELAY`'s.  `wait:<ms>` is left for what has nothing to wait for.
 
 What goes on beside a long piece of work is checked by making it longer.  `ANALYSIS_DELAY` holds Analyse Solution's
-first run (the index held) and `BUILD_DELAY` holds an HCP65 build, each for that many milliseconds, unless cancelled.
-`printanalysis` says whether a run is going and whether Analyse Solution and Build > Cancel are offered.  A check
-whose IDE runs past 300 s fails, timed out.
+first run (the index held), the step `edit:analysisdelay:<ms>` holds the next one, and `BUILD_DELAY` holds an HCP65
+build, each for that many milliseconds, unless cancelled.  `printanalysis` says whether a run is going and whether
+Analyse Solution and Build > Cancel are offered.  A check whose IDE runs past 300 s fails, timed out.
 
 With `HCP65_IDE_VERIFY_REDRAW`, `HCP65_IDE_VERIFY_LAYOUT` or `HCP65_IDE_VERIFY_PRESENT` set, every paint, layout or
 present is checked as well, and one that went wrong fails its check.

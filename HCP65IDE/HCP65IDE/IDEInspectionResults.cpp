@@ -1,0 +1,844 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela HCP65IDE
+
+Codaphela HCP65IDE is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela HCP65IDE is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
+
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
+#include "BaseLib/FileUtil.h"
+#include "StandardLib/ClassDefines.h"
+#include "IDEContent.h"
+#include "IDEInspectionResults.h"
+
+
+#define IDE_INSPECTIONS_REFRESH		500		//Milliseconds edits must stop for before the tab shows where they moved its findings.
+#define IDE_INSPECTIONS_ROOT_KEY	"root"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEInspectionFinding::Init(SInspectionFinding* psFinding, int32 iLastRunCount)
+{
+	szFile.Init(psFinding->szFile);
+	iLine = psFinding->iLine;
+	iColumn = psFinding->iColumn;
+	eTier = psFinding->eTier;
+	szCheck.Init(psFinding->szName);
+	szMessage.Init(psFinding->szMessage);
+	iLastRun = iLastRunCount;
+	bFix = psFinding->eFix != IF_None;
+	bResolved = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEInspectionFinding::Kill(void)
+{
+	szMessage.Kill();
+	szCheck.Kill();
+	szFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::Init(CIDEContent* pcContent)
+{
+	PreInit();
+	mpcContent = pcContent;
+	masFindings.Init();
+	mszTitle.Init();
+	mbRun = false;
+	maszKeys.Init();
+	mcOpen.Init();
+	muiShownFixes = 0;
+	miMoved = -1;
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::Class(void)
+{
+	CIDEFeature::Class();
+	M_Pointer(mpPane);
+	U_Unknown(CArrayIDEInspectionFindings, masFindings);
+	U_String(mszTitle);
+	U_Bool(mbRun);
+	U_Unknown(CArrayChars, maszKeys);
+	U_Unknown(CHashMapString<bool>, mcOpen);
+	U_Size(muiShownFixes);
+	U_Int64(miMoved);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::Free(void)
+{
+	if (mpPane.IsNotNull())
+	{
+		mpPane->Detach();
+	}
+	KillFindings();
+	mcOpen.Kill();
+	maszKeys.Kill();
+	mszTitle.Kill();
+	masFindings.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tab's results pane.  CIDEProblems puts it in a tab once a run has
+// found something (ShowInspections).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::CreatePane(void)
+{
+	OTMallocHeld<CIDEResultsPane>(mpPane, mpcContent, this, "findings", false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A run has ended: its findings are shown in place of the last run's, in
+// the Problems tool window's tab, which comes to the front.  One that found
+// nothing doesn't open the tab, and empties it if it is open; the status
+// line says so.  szSolution is the solution analysed; pcLastCounts how many
+// each check found in the run before, NULL if that isn't known.  Called
+// once CIDEFindingFixes has the run's fixes (its Keep).
+//
+// The rows that were open are open again, and the finding selected is
+// selected again if the run has found it again (FindLikeNode).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::Keep(CAnalysis* pcAnalysis, const char* szSolution, CMapStringInt* pcLastCounts)
+{
+	SInspectionFinding*		psFinding;
+	SIDEInspectionFinding	sWanted;
+	CChars					szWantedKey;
+	int32					iSelected;
+	int64					iData;
+	size					i;
+	bool					bWanted;
+
+	//What is selected, by what the new run's rows can be known by.
+	KeepOpenRows();
+	iSelected = mpPane->GetTree()->GetSelectedNode();
+	iData = mpPane->GetResultData(iSelected);
+	szWantedKey.Init((iSelected != TREE_NO_NODE) ? maszKeys.GetText((size)iSelected) : "");
+	bWanted = iData > 0;
+	if (bWanted)
+	{
+		//Its strings go to sWanted: the finding is forgotten below.
+		sWanted = *masFindings.Get((size)iData - 1);
+		masFindings.RemoveAt((size)iData - 1, true);
+	}
+
+	KillFindings();
+	mpPane->ClearMarks();
+	for (i = 0; i < pcAnalysis->NumFindings(); i++)
+	{
+		psFinding = pcAnalysis->GetFinding(i);
+		masFindings.Add()->Init(psFinding, pcLastCounts ? pcLastCounts->Get(psFinding->szName, -1) : -1);
+	}
+	mszTitle.Set(FindPathFileName(szSolution));
+	mszTitle.Append(" in ");
+	mszTitle.Append(mpcContent->GetBuildConfigurations()->GetConfigurationName());
+	mbRun = true;
+	miMoved = -1;
+	muiShownFixes = mpcContent->GetBuilding()->GetFixes()->NumChanges();
+
+	if (masFindings.NumElements() == 0)
+	{
+		maszKeys.ReInit();
+		mpPane->Clear();
+		mpcContent->ShowStatus("Analyse Solution found nothing");
+	}
+	else
+	{
+		AddTree();
+		mpPane->EndShowAt(FindLikeNode(bWanted ? &sWanted : NULL, szWantedKey.Text()));
+		mpcContent->GetProblems()->ShowInspections();
+		mpPane->ShowSelected();
+	}
+	if (bWanted)
+	{
+		sWanted.Kill();
+	}
+	szWantedKey.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The run forgotten, with its fixes: its tab was closed, or its solutions.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::Forget(void)
+{
+	KillFindings();
+	mcOpen.ReInit();
+	maszKeys.ReInit();
+	mszTitle.Clear();
+	mbRun = false;
+	miMoved = -1;
+	mpcContent->GetBuilding()->GetFixes()->Clear();
+	muiShownFixes = mpcContent->GetBuilding()->GetFixes()->NumChanges();
+	mpPane->ClearMarks();
+	mpPane->Clear();
+}
+
+
+void CIDEInspectionResults::Clear(void) { Forget(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::KillFindings(void)
+{
+	size	i;
+
+	for (i = 0; i < masFindings.NumElements(); i++)
+	{
+		masFindings.Get(i)->Kill();
+	}
+	masFindings.ReInit();
+}
+
+
+size CIDEInspectionResults::NumFindings(void) const { return masFindings.NumElements(); }
+const char* CIDEInspectionResults::GetResultsWindowName(void) { return "inspections"; }
+Ptr<CIDEResultsPane> CIDEInspectionResults::GetResultsPane(void) { return mpPane; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tab shows its findings where they are, with the fixes made since the
+// run: nothing waits for Poll (the script's placesshown).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInspectionResults::IsShownNow(void)
+{
+	return (miMoved < 0) && (muiShownFixes == mpcContent->GetBuilding()->GetFixes()->NumChanges());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each tick: the findings whose fixes have gone are resolved, once no fix
+// is still being made (Fix All's are shown together at its end), and those
+// an edit moved are shown where they are once the edits have stopped for
+// IDE_INSPECTIONS_REFRESH.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CIDEInspectionResults::Poll(int64 iNow)
+{
+	Ptr<CIDEFindingFixes>	pFixes;
+
+	pFixes = mpcContent->GetBuilding()->GetFixes();
+	if (IsShownNow() || pFixes->IsFixing())
+	{
+		return -1;
+	}
+	if (muiShownFixes != pFixes->NumChanges())
+	{
+		FindResolved();
+	}
+	else if (iNow - miMoved < IDE_INSPECTIONS_REFRESH)
+	{
+		return IDE_INSPECTIONS_REFRESH - (iNow - miMoved);
+	}
+	ShowFindings();
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A finding whose fix CIDEFindingFixes no longer has is resolved: its fix
+// was made, however it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::FindResolved(void)
+{
+	Ptr<CIDEFindingFixes>	pFixes;
+	SIDEInspectionFinding*	psFinding;
+	CArrayInt				aiFixable;
+	size					i;
+
+	pFixes = mpcContent->GetBuilding()->GetFixes();
+	muiShownFixes = pFixes->NumChanges();
+	aiFixable.Init();
+	for (i = 0; i < masFindings.NumElements(); i++)
+	{
+		aiFixable.Add(0);
+	}
+	for (i = 0; i < pFixes->NumFixes(); i++)
+	{
+		aiFixable.SetValue(pFixes->GetFinding(i), 1);
+	}
+	for (i = 0; i < masFindings.NumElements(); i++)
+	{
+		psFinding = masFindings.Get(i);
+		psFinding->bResolved |= psFinding->bFix && (aiFixable.GetValue(i) == 0);
+	}
+	aiFixable.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An edit of the open file szFile: the findings in it move with their
+// text, and the tab shows them where they are once the edits stop (Poll).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange)
+{
+	SIDEInspectionFinding*	psFinding;
+	size					i;
+	bool					bMoved;
+
+	bMoved = false;
+	for (i = 0; i < masFindings.NumElements(); i++)
+	{
+		psFinding = masFindings.Get(i);
+		if (psFinding->szFile.EqualsIgnoreCase(szFile))
+		{
+			bMoved |= AdjustIDEPlace(&psFinding->iLine, &psFinding->iColumn, psChange);
+		}
+	}
+	if (bMoved)
+	{
+		miMoved = GetDebugTickCount();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The findings in a renamed file are in it by its new name, which Poll
+// shows.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::FileRenamed(const char* szFrom, const char* szTo)
+{
+	size	i;
+
+	for (i = 0; i < masFindings.NumElements(); i++)
+	{
+		if (RenameIDEFileName(&masFindings.Get(i)->szFile, szFrom, szTo))
+		{
+			miMoved = GetDebugTickCount();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a finding (a row's data, from 1) is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInspectionResults::GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SIDELocation* psDest)
+{
+	SIDEInspectionFinding*	psFinding;
+
+	if ((iData <= 0) || ((size)iData > masFindings.NumElements()))
+	{
+		return false;
+	}
+	psFinding = masFindings.Get((size)iData - 1);
+	psDest->Init(psFinding->szFile.Text());
+	psDest->iLine = psFinding->iLine;
+	psDest->iColumn = psFinding->iColumn;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tab while it has no findings: before any run, and after one that
+// found nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest)
+{
+	pszDest->Append(mbRun ? "Analyse Solution found nothing" : "Build > Analyse Solution shows what it finds here");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a finding is still to be dealt with: not resolved.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInspectionResults::IsFindingOpen(size uiFinding)
+{
+	return !masFindings.Get(uiFinding)->bResolved;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tree made again from the findings as they are now.  The row that was
+// selected is selected again, or the next still there (FindNodeAfter).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::ShowFindings(void)
+{
+	Ptr<CTreeContainer>	pTree;
+	CArrayInt64			aiOldData;
+	CArrayChars			aszOldKeys;
+	int32				iOldNode;
+	int32				iNode;
+
+	miMoved = -1;
+	if (masFindings.NumElements() == 0)
+	{
+		return;
+	}
+	KeepOpenRows();
+	pTree = mpPane->GetTree();
+	iOldNode = pTree->GetSelectedNode();
+	aiOldData.Init();
+	for (iNode = 0; iNode < pTree->NumNodes(); iNode++)
+	{
+		aiOldData.Add(pTree->GetNodeData(iNode));
+	}
+	aszOldKeys.Init();
+	aszOldKeys.Copy(&maszKeys);
+	AddTree();
+	mpPane->EndShowAt(FindNodeAfter(&aiOldData, &aszOldKeys, iOldNode));
+	mpPane->ShowSelected();
+	aszOldKeys.Kill();
+	aiOldData.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which of the tree's rows are open, kept for AddKey before the tree is
+// made again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::KeepOpenRows(void)
+{
+	Ptr<CTreeContainer>	pTree;
+	int32				iNode;
+	bool				bOpen;
+
+	pTree = mpPane->GetTree();
+	for (iNode = 0; iNode < pTree->NumNodes(); iNode++)
+	{
+		if (!maszKeys.Get((size)iNode)->Empty())
+		{
+			bOpen = pTree->IsExpanded(iNode);
+			mcOpen.Put(maszKeys.GetText((size)iNode), &bOpen);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tree made: the root's row and what is under it.  Whoever calls it
+// ends the show (CIDEResultsPane::EndShowAt) with the row to select.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::AddTree(void)
+{
+	CArrayIDEInspectionRows	asRows;
+	SIDEInspectionRow*		psRow;
+	CChars					szDetail;
+	int32					iRoot;
+	size					i;
+
+	asRows.Init();
+	for (i = 0; i < masFindings.NumElements(); i++)
+	{
+		psRow = asRows.Add();
+		psRow->psFinding = masFindings.Get(i);
+		psRow->uiFinding = i;
+	}
+	asRows.QuickSort(&CompareRows);
+
+	mpPane->BeginShow(false);
+	maszKeys.ReInit();
+	szDetail.Init();
+	AppendCounts(asRows.GetData(), asRows.NumElements(), &szDetail);
+	iRoot = mpPane->AddGroup(TREE_NO_NODE, mszTitle.Text(), szDetail.Text());
+	szDetail.Kill();
+	AddKey(iRoot, IDE_INSPECTIONS_ROOT_KEY, true);
+	AddRows(iRoot, asRows.GetData(), asRows.NumElements(), IIL_Check);
+	asRows.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The checks in alphabetical order, each one's findings in the run's: by
+// file, line and column.
+//
+//////////////////////////////////////////////////////////////////////////
+int CIDEInspectionResults::CompareRows(const void* pvLeft, const void* pvRight)
+{
+	const SIDEInspectionRow*	psLeft;
+	const SIDEInspectionRow*	psRight;
+	int							iResult;
+
+	psLeft = (const SIDEInspectionRow*)pvLeft;
+	psRight = (const SIDEInspectionRow*)pvRight;
+	iResult = StringInsensitiveCompare(psLeft->psFinding->szCheck.Text(), psRight->psFinding->szCheck.Text());
+	if (iResult == 0)
+	{
+		iResult = CAnalysis::CompareInts((int64)psLeft->uiFinding, (int64)psRight->uiFinding);
+	}
+	return iResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two findings under one row are under one row of eLevel too.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInspectionResults::IsSameGroup(SIDEInspectionRow* psLeft, SIDEInspectionRow* psRight, EIDEInspectionLevel eLevel)
+{
+	switch (eLevel)
+	{
+	case IIL_Check:
+		return psLeft->psFinding->szCheck.Equals(psRight->psFinding->szCheck);
+	case IIL_File:
+		return psLeft->psFinding->szFile.Equals(psRight->psFinding->szFile);
+	default:
+		return false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rows of eLevel under iParent for its findings (pasRows, sorted), and
+// under each the levels inside it.  A finding's row is its line's number,
+// dim, and its message, with its tier's icon.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::AddRows(int32 iParent, SIDEInspectionRow* pasRows, size uiRows, EIDEInspectionLevel eLevel)
+{
+	SIDEInspectionFinding*	psFinding;
+	size					i;
+	size					uiEnd;
+	int32					iNode;
+
+	if (eLevel == IIL_Finding)
+	{
+		for (i = 0; i < uiRows; i++)
+		{
+			psFinding = pasRows[i].psFinding;
+			mpPane->AddNumberedMessage(iParent, psFinding->iLine, psFinding->szMessage.Text(), mpcContent->GetInspectionIcon(psFinding->eTier), (int64)pasRows[i].uiFinding + 1);
+			maszKeys.Add("");
+		}
+		return;
+	}
+	for (i = 0; i < uiRows; i = uiEnd)
+	{
+		for (uiEnd = i + 1; (uiEnd < uiRows) && IsSameGroup(&pasRows[i], &pasRows[uiEnd], eLevel); uiEnd++)
+		{
+		}
+		iNode = AddGroupRow(iParent, pasRows, uiRows, i, uiEnd - i, eLevel);
+		AddRows(iNode, &pasRows[i], uiEnd - i, (EIDEInspectionLevel)(eLevel + 1));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The row grouping the uiCount findings from uiFirst of pasRows, the
+// findings under iParent: a check's, "StubBody  4 for review, last run 5",
+// closed when it is first shown; or a file's, open, with its folder after
+// the counts if the file before or after it is another of its name, as
+// Find Usages' has.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEInspectionResults::AddGroupRow(int32 iParent, SIDEInspectionRow* pasRows, size uiRows, size uiFirst, size uiCount, EIDEInspectionLevel eLevel)
+{
+	SIDEInspectionFinding*	psFinding;
+	CChars					szDetail;
+	CChars					szKey;
+	CChars					szFolder;
+	const char*				szFile;
+	const char*				szName;
+	int32					iNode;
+	bool					bShared;
+
+	psFinding = pasRows[uiFirst].psFinding;
+	szDetail.Init();
+	AppendCounts(&pasRows[uiFirst], uiCount, &szDetail);
+	szKey.Init();
+	AppendKey(psFinding, eLevel, &szKey);
+	if (eLevel == IIL_Check)
+	{
+		if (psFinding->iLastRun >= 0)
+		{
+			szDetail.Append(szDetail.Empty() ? "  last run " : ", last run ")->Append(psFinding->iLastRun);
+		}
+		iNode = mpPane->AddGroup(iParent, psFinding->szCheck.Text(), szDetail.Text());
+		AddKey(iNode, szKey.Text(), false);
+	}
+	else
+	{
+		szFile = psFinding->szFile.Text();
+		szName = FindPathFileName(szFile);
+		bShared = (uiFirst > 0) && (StringCompare(FindPathFileName(pasRows[uiFirst - 1].psFinding->szFile.Text()), szName) == 0);
+		bShared = bShared || ((uiFirst + uiCount < uiRows) && (StringCompare(FindPathFileName(pasRows[uiFirst + uiCount].psFinding->szFile.Text()), szName) == 0));
+		if (bShared && (szName > szFile + 1))
+		{
+			szFolder.Init();
+			szFolder.AppendSubString(szFile, szName - 1);
+			szDetail.Append("  ");
+			mpcContent->GetPaths()->AppendShown(&szDetail, szFolder.Text());
+			szFolder.Kill();
+		}
+		iNode = mpPane->AddFileGroup(iParent, szFile, szDetail.Text());
+		AddKey(iNode, szKey.Text(), true);
+	}
+	szKey.Kill();
+	szDetail.Kill();
+	return iNode;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the row of eLevel over a finding is known by when the tree is made
+// again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::AppendKey(SIDEInspectionFinding* psFinding, EIDEInspectionLevel eLevel, CChars* pszDest)
+{
+	pszDest->Append((eLevel == IIL_Check) ? "check " : "file ")->Append(psFinding->szCheck);
+	if (eLevel == IIL_File)
+	{
+		pszDest->Append('\n')->Append(psFinding->szFile);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A row that groups others, just added, given its key: it is open or closed
+// as it was when it was last shown, or as bOpen says if it is new.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::AddKey(int32 iNode, const char* szKey, bool bOpen)
+{
+	bool*	pbOpen;
+
+	maszKeys.Add(szKey);
+	pbOpen = mcOpen.Get(szKey);
+	mpPane->GetTree()->SetExpanded(iNode, pbOpen ? *pbOpen : bOpen);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "  4 warnings 6 for review": the open findings of pasRows by tier, a tier
+// with none left out.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::AppendCounts(SIDEInspectionRow* pasRows, size uiCount, CChars* pszDest)
+{
+	size	auiCounts[IT_Review + 1];
+	size	i;
+
+	auiCounts[IT_Warning] = 0;
+	auiCounts[IT_Review] = 0;
+	for (i = 0; i < uiCount; i++)
+	{
+		if (IsFindingOpen(pasRows[i].uiFinding))
+		{
+			auiCounts[pasRows[i].psFinding->eTier]++;
+		}
+	}
+	if (auiCounts[IT_Warning] > 0)
+	{
+		AppendIDECount(pszDest->Append("  "), auiCounts[IT_Warning], " warning", " warnings");
+	}
+	if (auiCounts[IT_Review] > 0)
+	{
+		AppendIDECount(pszDest->Append((auiCounts[IT_Warning] > 0) ? " " : "  "), auiCounts[IT_Review], " for review", " for review");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The row with szKey, TREE_NO_NODE if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEInspectionResults::FindKeyNode(const char* szKey)
+{
+	size	i;
+
+	for (i = 0; i < maszKeys.NumElements(); i++)
+	{
+		if (maszKeys.Get(i)->Equals(szKey))
+		{
+			return (int32)i;
+		}
+	}
+	return TREE_NO_NODE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The row of a new run to select for what was selected in the last: for a
+// finding (psWanted) the one with its file, check and message nearest its
+// line, else its file's row, else its check's; for another row the one with
+// its key.  With none of them, the root's.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEInspectionResults::FindLikeNode(SIDEInspectionFinding* psWanted, const char* szKey)
+{
+	SIDEInspectionFinding*	psFinding;
+	CChars					szGroup;
+	size					i;
+	int64					iData;
+	int32					iDistance;
+	int32					iNearest;
+	int32					iNode;
+
+	iNode = TREE_NO_NODE;
+	if (psWanted)
+	{
+		iData = 0;
+		iNearest = 0;
+		for (i = 0; i < masFindings.NumElements(); i++)
+		{
+			psFinding = masFindings.Get(i);
+			iDistance = (psFinding->iLine > psWanted->iLine) ? psFinding->iLine - psWanted->iLine : psWanted->iLine - psFinding->iLine;
+			if (((iData == 0) || (iDistance < iNearest)) && psFinding->szFile.Equals(psWanted->szFile) && psFinding->szCheck.Equals(psWanted->szCheck) && psFinding->szMessage.Equals(psWanted->szMessage))
+			{
+				iData = (int64)i + 1;
+				iNearest = iDistance;
+			}
+		}
+		if (iData > 0)
+		{
+			iNode = mpPane->FindResultNode(iData);
+		}
+		for (i = IIL_File + 1; (i > IIL_Check) && (iNode == TREE_NO_NODE); i--)
+		{
+			szGroup.Init();
+			AppendKey(psWanted, (EIDEInspectionLevel)(i - 1), &szGroup);
+			iNode = FindKeyNode(szGroup.Text());
+			szGroup.Kill();
+		}
+	}
+	else if (szKey[0] != '\0')
+	{
+		iNode = FindKeyNode(szKey);
+	}
+	return (iNode != TREE_NO_NODE) ? iNode : 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The row to select for iOldNode of the tree there was (its nodes' data and
+// keys): the same one, else the next after it of its kind, a finding or a
+// row that groups them, that is still there, else the last before it.  The
+// root's if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEInspectionResults::FindNodeAfter(CArrayInt64* paiOldData, CArrayChars* paszOldKeys, int32 iOldNode)
+{
+	Ptr<CTreeContainer>		pTree;
+	CHashMapString<int32>	cKeyNodes;
+	CArrayInt				aiDataNodes;
+	int32*					piNode;
+	int32					iNode;
+	int32					iFound;
+	int32					iStep;
+	size					i;
+	int64					iData;
+	bool					bFinding;
+
+	if (iOldNode == TREE_NO_NODE)
+	{
+		return 0;
+	}
+	pTree = mpPane->GetTree();
+	cKeyNodes.Init();
+	aiDataNodes.Init();
+	for (i = 0; i <= masFindings.NumElements(); i++)
+	{
+		aiDataNodes.Add(TREE_NO_NODE);
+	}
+	for (iNode = 0; iNode < pTree->NumNodes(); iNode++)
+	{
+		iData = pTree->GetNodeData(iNode);
+		if (iData > 0)
+		{
+			aiDataNodes.SetValue((size)iData, iNode);
+		}
+		else
+		{
+			cKeyNodes.Put(maszKeys.GetText((size)iNode), &iNode);
+		}
+	}
+
+	iFound = TREE_NO_NODE;
+	bFinding = paiOldData->GetValue((size)iOldNode) > 0;
+	for (iStep = 1; (iStep >= -1) && (iFound == TREE_NO_NODE); iStep -= 2)
+	{
+		for (iNode = iOldNode; (iNode >= 0) && ((size)iNode < paiOldData->NumElements()) && (iFound == TREE_NO_NODE); iNode += iStep)
+		{
+			iData = paiOldData->GetValue((size)iNode);
+			if (bFinding && (iData > 0))
+			{
+				iFound = aiDataNodes.GetValue((size)iData);
+			}
+			else if (!bFinding && (iData == 0))
+			{
+				piNode = cKeyNodes.Get(paszOldKeys->GetText((size)iNode));
+				iFound = piNode ? *piNode : TREE_NO_NODE;
+			}
+		}
+	}
+	aiDataNodes.Kill();
+	cKeyNodes.Kill();
+	return (iFound != TREE_NO_NODE) ? iFound : 0;
+}

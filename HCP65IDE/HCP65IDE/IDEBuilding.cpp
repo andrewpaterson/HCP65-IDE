@@ -224,6 +224,7 @@ bool CIDEBuilding::Analyse(void)
 	{
 		return false;
 	}
+	mpFixes->StopFixing();
 	ClearBuildTab();
 	ShowBuildTab();
 	mpBuildPane->SetProgress(0.0f, mpcContent->GetTheme()->GetColour(TC_Accent));
@@ -377,8 +378,8 @@ void CIDEBuilding::ShowAnalysisProgress(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The run has ended: written to the Build tab, its files in full (the tab
-// opens them), each check's count against the last run's, kept beside the
+// The run has ended: its findings go to the Inspection Results tab, and it
+// is written to the Build tab, its files in full (the tab opens them), each check's count against the last run's, kept beside the
 // first solution (CAnalysis::GetCountsFile) whichever of the IDE and
 // hcp65index ran it.  The bar is green if it found nothing, else the
 // warnings' colour.  A cancelled run's findings are partial: it says only
@@ -414,6 +415,7 @@ void CIDEBuilding::FinishAnalysis(void)
 		mpcAnalysis->Print(&szOutput, false, bLast ? &cLastCounts : NULL);
 		mpcAnalysis->WriteCounts(szCounts.Text());
 		mpFixes->Keep(mpcAnalysis);
+		mpcContent->GetInspectionResults()->Keep(mpcAnalysis, szSolution.Text(), bLast ? &cLastCounts : NULL);
 		cLastCounts.Kill();
 		szCounts.Kill();
 		szSolution.Kill();
@@ -730,7 +732,6 @@ bool CIDEBuilding::StartBuild(bool bRebuild)
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::ClearBuildTab(void)
 {
-	mpFixes->Clear();
 	mpBuildPane->Clear();
 	mpMessages->Clear();
 }

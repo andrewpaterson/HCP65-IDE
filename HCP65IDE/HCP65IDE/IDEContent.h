@@ -126,6 +126,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEClassDiagram.h"
 #include "IDEIndexing.h"
 #include "IDEProblems.h"
+#include "IDEInspectionResults.h"
 #include "IDETodo.h"
 #include "IDEProfiler.h"
 #include "IDEDocuments.h"
@@ -173,7 +174,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_GO_TO_ACTION		3
 
 
-#define IDE_NUM_RESULTS_WINDOWS	8		//Find Usages, Find in Files, Find Duplicates, the Hierarchy, Bookmarks, Problems, TODO, Breakpoints.
+#define IDE_NUM_RESULTS_WINDOWS	9		//Find Usages, Find in Files, Find Duplicates, the Hierarchy, Bookmarks, Problems, TODO, Breakpoints, Inspection Results.
 
 
 //The IDE's window's content: the menu bar and toolbar along the top, and under them Visual Studio's docking (see
@@ -227,7 +228,7 @@ protected:
 	Ptr<CImageCel>				mpFileIcon;
 	CArray<CImageCel>			maFileIcons;		//By ESourceFileKind.
 	CArray<CImageCel>			maSymbolIcons;		//By EIDESymbolType.
-	CArray<CImageCel>			maProblemIcons;		//An error's, then a warning's.
+	CArray<CImageCel>			maProblemIcons;		//An error's, a warning's, then that of a finding for review.
 	CArray<CImageCel>			maOverrideIcons;	//The gutter's override marks: overriding, overridden, both.
 	CArray<CImageCel>			maToolIcons;		//By EIDEToolIcon, then each again dim for a button that can't be used.
 
@@ -299,6 +300,7 @@ protected:
 	Ptr<CIDEPasteHistory>		mpPasteHistory;			//Paste from History: what the clipboard's history chooses with.
 	Ptr<CIDEIndexing>			mpIndexing;			//The Indexing tab.
 	Ptr<CIDEProblems>			mpProblems;			//The Problems tab.
+	Ptr<CIDEInspectionResults>	mpInspectionResults;	//Its Inspection Results tab.
 	Ptr<CIDETodo>				mpTodo;				//The TODO tab.
 	Ptr<CIDEProfiler>			mpProfiler;			//The Profiler tab.
 	Ptr<CIDEDocuments>			mpDocuments;		//The open files' tabs.
@@ -385,6 +387,7 @@ public:
 	Ptr<CImageCel>		GetFileTypeIcon(size uiType);
 	Ptr<CImageCel>		GetSymbolIcon(size uiType);
 	Ptr<CImageCel>		GetProblemIcon(bool bWarning);
+	Ptr<CImageCel>		GetInspectionIcon(EInspectionTier eTier);
 	Ptr<CImageCel>		GetOverrideIcon(bool bUp, bool bDown);
 	Ptr<CImageCel>		GetToolIcon(size uiIcon, bool bDim = false);
 	Ptr<CMenuBar>		GetMenuBar(void) const;
@@ -438,6 +441,7 @@ public:
 	Ptr<CIDEReformat>		GetReformat(void) const;
 	Ptr<CIDEIndexing>		GetIndexing(void) const;
 	Ptr<CIDEProblems>		GetProblems(void) const;
+	Ptr<CIDEInspectionResults>	GetInspectionResults(void) const;
 	Ptr<CIDETodo>			GetTodo(void) const;
 	Ptr<CIDEProfiler>		GetProfiler(void) const;
 	size					GetResultsWindows(CIDEResultsWindow** apcDest);

@@ -874,6 +874,48 @@ Ptr<CImageCel> CIDEIcons::CreateProblemIcon(bool bWarning, Ptr<CWindowTheme> pTh
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A finding for review: a ring in the warnings' colour with a question
+// mark in it, as a warning's triangle has an exclamation mark.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImageCel> CIDEIcons::CreateReviewIcon(Ptr<CWindowTheme> pTheme, CColourFormatHelper* pcFormat)
+{
+	Ptr<CImage>		pImage;
+	CImageDraw		cDraw;
+	CVectorPath		cPath;
+
+	pImage = BeginIcon();
+	cDraw.Init(&pImage);
+
+	//A disc with another of the panel's colour in it.
+	cPath.Init();
+	cPath.BeginPart(true);
+	AddCircle(&cPath, 8.0, 8.0, 7.0);
+	Fill(&cDraw, &cPath, pTheme->GetColour(TC_Warning));
+	cPath.Kill();
+	cPath.Init();
+	cPath.BeginPart(true);
+	AddCircle(&cPath, 8.0, 8.0, 5.5);
+	Fill(&cDraw, &cPath, pTheme->GetColour(TC_Panel));
+	cPath.Kill();
+
+	cPath.Init();
+	cPath.BeginPart(true);
+	AddLine(&cPath, 6.0, 6.3, 6.9, 5.0);
+	AddLine(&cPath, 6.9, 5.0, 9.1, 5.0);
+	AddLine(&cPath, 9.1, 5.0, 10.0, 6.3);
+	AddLine(&cPath, 10.0, 6.3, 8.0, 8.2);
+	AddLine(&cPath, 8.0, 8.2, 8.0, 9.2);
+	AddLine(&cPath, 8.0, 11.2, 8.0, 11.5);
+	Fill(&cDraw, &cPath, pTheme->GetColour(TC_Warning));
+	cPath.Kill();
+	cDraw.Kill();
+	return FinishIcon(pImage, pcFormat);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A circle of the kind's colour with its letter in white.
 //
 //////////////////////////////////////////////////////////////////////////

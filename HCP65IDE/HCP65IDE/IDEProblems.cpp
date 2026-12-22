@@ -51,6 +51,7 @@ void CIDEProblems::Init(CIDEContent* pcContent)
 	muiShownBuild = 0;
 	miProjectMoved = -1;
 	mbShownBuilding = false;
+	mbProjectLast = false;
 	maszProjectFiles.Init();
 	mcProject.Init();
 	PostInit();
@@ -69,6 +70,8 @@ void CIDEProblems::Class(void)
 	M_Pointer(mpProjectPane);
 	M_Pointer(mpFileTab);
 	M_Pointer(mpProjectTab);
+	M_Pointer(mpInspectionsTab);
+	U_Bool(mbProjectLast);
 	M_Pointer(mpTool);
 	U_String(mszShownFile);
 	U_Size(muiShownSet);
@@ -89,6 +92,11 @@ void CIDEProblems::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEProblems::Free(void)
 {
+	if (mpTabs.IsNotNull())
+	{
+		mpTabs->GetSelectionEvent()->Remove(this);
+		mpTabs->GetCloseRequestEvent()->Remove(this);
+	}
 	if (mpFilePane.IsNotNull())
 	{
 		mpFilePane->Detach();
@@ -124,6 +132,8 @@ void CIDEProblems::CreatePane(SDockPlace* psPlace)
 	mpFileTab = mpTabs->AddTab("Current File", mpFilePane->GetComponent());
 	mpProjectTab = mpTabs->AddTab("Project", mpProjectPane->GetComponent());
 	mpTabs->Select(mpFileTab);
+	mpTabs->GetSelectionEvent()->Add(this, &CIDEProblems::TabSelected);
+	mpTabs->GetCloseRequestEvent()->Add(this, &CIDEProblems::TabCloseRequested);
 	mpTool = mpcContent->GetDock()->AddPane(IDE_PROBLEMS_ID, "Problems", NULL, mpTabs, DPK_Tool, psPlace);
 	Update();
 }
@@ -536,7 +546,7 @@ bool CIDEProblems::GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SIDEL
 // What Next and Previous Occurrence need of a tool window: the tab shown.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CIDEResultsPane> CIDEProblems::GetShownPane(void) { return IsFileTabShown() ? mpFilePane : mpProjectPane; }
+Ptr<CIDEResultsPane> CIDEProblems::GetShownPane(void) { return IsInspectionsTabShown() ? mpcContent->GetInspectionResults()->GetResultsPane() : GetResultsPane(); }
 Ptr<CDockPane> CIDEProblems::GetSteppablePane(void) const { return mpTool; }
 const char* CIDEProblems::GetSteppableName(void) { return "Problems"; }
 bool CIDEProblems::HasSteps(void) { return mpTool.IsNotNull() && GetShownPane()->HasResults(); }
@@ -562,12 +572,78 @@ void CIDEProblems::Clear(void)
 }
 
 
-//The tab shown's pane.
-Ptr<CIDEResultsPane> CIDEProblems::GetResultsPane(void) { return IsFileTabShown() ? mpFilePane : mpProjectPane; }
+//Current File's pane or Project's, the one shown last: the Inspection Results tab's is CIDEInspectionResults'.
+Ptr<CIDEResultsPane> CIDEProblems::GetResultsPane(void) { return mbProjectLast ? mpProjectPane : mpFilePane; }
 Ptr<CIDEResultsPane> CIDEProblems::GetFilePane(void) const { return mpFilePane; }
 Ptr<CIDEResultsPane> CIDEProblems::GetProjectPane(void) const { return mpProjectPane; }
 void CIDEProblems::ShowFileTab(bool bFile) { mpTabs->Select(bFile ? mpFileTab : mpProjectTab); }
 bool CIDEProblems::IsFileTabShown(void) { return mpTabs->GetSelected() == mpFileTab; }
+bool CIDEProblems::HasInspectionsTab(void) const { return mpInspectionsTab.IsNotNull(); }
+bool CIDEProblems::IsInspectionsTabShown(void) { return HasInspectionsTab() && (mpTabs->GetSelected() == mpInspectionsTab); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tool window shown with the Inspection Results tab chosen, the tab
+// added first if there isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEProblems::ShowInspections(void)
+{
+	if (mpInspectionsTab.IsNull())
+	{
+		mpInspectionsTab = mpTabs->AddTab("Inspection Results", mpcContent->GetInspectionResults()->GetResultsPane()->GetComponent(), Ptr<CImageCel>(), true);
+	}
+	mpTabs->Select(mpInspectionsTab);
+	mpcContent->GetDock()->Show(mpTool);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Inspection Results tab's cross pressed, as a script presses it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEProblems::CloseInspections(void)
+{
+	if (HasInspectionsTab())
+	{
+		mpTabs->TabClosePressed(mpInspectionsTab);
+	}
+}
+
+
+void CIDEProblems::TabSelected(CTabComponent* pcTab)
+{
+	if (pcTab == &mpFileTab)
+	{
+		mbProjectLast = false;
+	}
+	else if (pcTab == &mpProjectTab)
+	{
+		mbProjectLast = true;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Inspection Results tab's cross: the tab goes, and what the run found
+// is forgotten; the next run brings it back.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEProblems::TabCloseRequested(CTabComponent* pcTab)
+{
+	Ptr<CTabComponent>	pTab;
+
+	if (HasInspectionsTab() && (pcTab == &mpInspectionsTab))
+	{
+		pTab = mpInspectionsTab;
+		mpInspectionsTab = NULL;
+		mpTabs->RemoveTab(pTab);
+		mpcContent->GetInspectionResults()->Forget();
+	}
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -593,7 +669,7 @@ const char* CIDEProblems::GetResultsWindowName(void) { return "problems"; }
 //
 // Its part of how the IDE was left, in the settings' file (see
 // CIDESettings): its panes', <Problems NavigateWithSingleClick="true"
-// .../>, read into both and written from the one shown (before, it
+// .../>, read into both and written from the one shown last (before, it
 // kept none).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -620,7 +696,7 @@ void CIDEProblems::WriteSettings(CXMLWriter* pcWriter)
 		return;
 	}
 	pcWriter->Begin(IDE_PROBLEMS_SETTINGS_TAG);
-	(IsFileTabShown() ? mpFilePane : mpProjectPane)->WriteSettings(pcWriter);
+	GetResultsPane()->WriteSettings(pcWriter);
 	pcWriter->End();
 }
 

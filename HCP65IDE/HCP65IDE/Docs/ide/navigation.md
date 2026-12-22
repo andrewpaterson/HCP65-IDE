@@ -741,7 +741,8 @@ window that last had the keys, if it has been hidden since, and puts the keys ba
 ## Next and Previous Occurrence
 
 Ctrl+Alt+Down and Ctrl+Alt+Up step through the results of the tool window with the keys: Find Usages',
-Find's, Duplicates', Bookmarks', Problems', TODO's or Indexing's rows, a [hierarchy's](#hierarchies) rows, or the
+Find's, Duplicates', Bookmarks', Problems' (the tab shown: Current File, Project or
+[Inspection Results](analysis.md#the-inspection-results-tab)), TODO's or Indexing's rows, a [hierarchy's](#hierarchies) rows, or the
 [Build tab's](building.md#the-build-tab) errors.  From an editor, they step through the one such tool window
 that can be seen and has something to step to; if there are none, or more than one, the
 status line says so.  Each step opens the place in the editor.

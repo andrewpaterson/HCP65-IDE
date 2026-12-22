@@ -43,9 +43,10 @@ struct SIDEFindingFix
 	CChars			szSymbol;	//The index's key of what is fixed (several: a line each).
 	int32			iParameter;
 	CChars			szNewName;	//Rename's new name.
+	size			uiFinding;	//The finding's index in the run (the Inspection Results tab's row).
 	CChars			szFunction;	//A local's function's key, to find it once lines above it have moved (its own key is its place).
 
-	void	Init(SInspectionFinding* psFinding);
+	void	Init(SInspectionFinding* psFinding, size uiIndex);
 	void	Kill(void);
 };
 
@@ -73,6 +74,9 @@ typedef CArrayTemplate<SIDEFindingFix>	CArrayIDEFindingFixes;
 //time, each once the index has the last one's edit; one that can't be made keeps its fix, and why is kept for the
 //end's status line and printnotfixed.
 //
+//The Inspection Results tab has every finding of the run; it asks which of them still have a fix here (NumChanges,
+//GetFinding) to know which are resolved, so however a fix goes its finding is.
+//
 //The findings are the IDE's own run's, in the configuration it ran in (D4): once another configuration is chosen
 //they are refused, since what is unused in one may be used in the other.
 //Design page: Docs/ide/design/analysis.md
@@ -89,6 +93,7 @@ protected:
 	size					muiNextOfAll;		//One past the fix it looks at next: it goes from the last back.
 	size					muiFixedOfAll;
 	CArrayChars				maszNotFixed;		//Each fix it couldn't make: its name and why.
+	size					muiChanges;			//How many times the fixes kept have changed (NumChanges).
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -99,6 +104,9 @@ public:
 	void	Keep(CAnalysis* pcAnalysis);
 	void	Clear(void);
 	size	NumFixes(void) const;
+	size	NumChanges(void) const;
+	size	GetFinding(size uiFix);
+	void	StopFixing(void);
 	int32	FindFixOnLine(const char* szLine);
 	int32	FindFixWith(const char* szText);
 	int32	FindFixAtCaret(void);

@@ -31,8 +31,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SIDEFindingFix::Init(SInspectionFinding* psFinding)
+void SIDEFindingFix::Init(SInspectionFinding* psFinding, size uiIndex)
 {
+	uiFinding = uiIndex;
 	szFile.Init(psFinding->szFile);
 	iLine = psFinding->iLine;
 	iColumn = psFinding->iColumn;
@@ -77,6 +78,7 @@ void CIDEFindingFixes::Init(CIDEContent* pcContent)
 	muiNextOfAll = 0;
 	muiFixedOfAll = 0;
 	maszNotFixed.Init();
+	muiChanges = 0;
 	PostInit();
 }
 
@@ -96,6 +98,7 @@ void CIDEFindingFixes::Class(void)
 	U_Size(muiNextOfAll);
 	U_Size(muiFixedOfAll);
 	U_Unknown(CArrayChars, maszNotFixed);
+	U_Size(muiChanges);
 }
 
 
@@ -146,7 +149,7 @@ void CIDEFindingFixes::Keep(CAnalysis* pcAnalysis)
 		psFinding = pcAnalysis->GetFinding(i);
 		if (psFinding->eFix != IF_None)
 		{
-			masFixes.Add()->Init(psFinding);
+			masFixes.Add()->Init(psFinding, i);
 			FindLocalFunction(masFixes.Get(masFixes.NumElements() - 1));
 		}
 	}
@@ -166,12 +169,27 @@ void CIDEFindingFixes::Clear(void)
 		masFixes.Get(i)->Kill();
 	}
 	masFixes.ReInit();
+	muiChanges++;
+	StopFixing();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What is being fixed over several ticks (Continue) goes no further: a
+// new run is starting, whose findings will take the place of these.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::StopFixing(void)
+{
 	maszPending.ReInit();
 	mszFixingAll.Clear();
 }
 
 
 size CIDEFindingFixes::NumFixes(void) const { return masFixes.NumElements(); }
+size CIDEFindingFixes::NumChanges(void) const { return muiChanges; }
+size CIDEFindingFixes::GetFinding(size uiFix) { return masFixes.Get(uiFix)->uiFinding; }  //Its index in the run.
 bool CIDEFindingFixes::IsFixing(void) const { return (maszPending.NumElements() > 0) || !mszFixingAll.Empty(); }
 size CIDEFindingFixes::NumNotFixed(void) const { return maszNotFixed.NumElements(); }
 const char* CIDEFindingFixes::GetNotFixed(size uiIndex) { return maszNotFixed.GetText(uiIndex); }
@@ -410,6 +428,11 @@ bool CIDEFindingFixes::Apply(size uiFix, bool bAsk)
 		szMessage.Append(": run it again for this configuration's findings.");
 		mpcContent->ShowStatus(szMessage.Text());
 		szMessage.Kill();
+		return false;
+	}
+	if (mpcContent->GetBuilding()->IsAnalysing())
+	{
+		mpcContent->ShowStatus("Analyse Solution is running: its findings will take the place of these.");
 		return false;
 	}
 	if ((maszPending.NumElements() > 0) || IsIndexBusy())
@@ -1098,5 +1121,7 @@ void CIDEFindingFixes::RemoveFix(size uiFix)
 {
 	masFixes.Get(uiFix)->Kill();
 	masFixes.RemoveAt(uiFix, true);
+	muiChanges++;
+	mpcContent->GetWindow()->RequestTick(0);
 }
 

@@ -60,7 +60,8 @@ tell [`CIDENavigationHistory`], so every jump is on Back.  Back and Forward are 
 move of ten lines or more from where the caret had stayed for a second counting as one.
 
 The places kept follow their files' edits: the history's (Back, Forward and the places edited), the results
-windows' (Find Usages, Find in Files, Duplicates, the Hierarchy, Bookmarks, Problems and TODO) and the breakpoints.
+windows' (Find Usages, Find in Files, Duplicates, the Hierarchy, Bookmarks, Problems with its Inspection Results tab,
+and TODO) and the breakpoints.
 [`CIDEDocumentAnchors::DocumentChanged`] calls each one's `#!text AdjustPlaces` (the results windows' through their
 one list, [`CIDEContent::GetResultsWindows`]), and each moves its places with [`AdjustIDEPlace`].
 
@@ -339,6 +340,13 @@ colours its kind ([`GetIDESymbolHighlight`]).  Only the rows seen are looked up:
 "Size", 10,000 matches), 32 µs a row on average and 0.44 ms at most, so a screenful is a few milliseconds.  A row of
 a file whose editor has changed since it was indexed keeps the scan's colours, as the index's places are the old
 text's.
+
+The Problems tool window has a pane for each of its tabs.  Current File's and Project's are [`CIDEProblems`]'; the
+Inspection Results tab's is [`CIDEInspectionResults`]', a results window of its own in the content's list, so that a
+script, an edit and the settings reach it.  It isn't a [`CIDESteppable`] of its own: Next and Previous Occurrence step
+the one steppable tool window that can be seen, so two in one tool window would stop them, and [`CIDEProblems::Step`]
+steps whichever tab is shown.  Stepping passes through closed rows, which open as the row under them is selected
+([`CTreeContainer::SelectNode`]).
 
 Autoscroll from Source is told by [`CIDEOccurrences::Poll`] when the active caret has moved to another line, or
 another editor has become the active one.  Typing in the tree finds a row ([`CListContainer::SetTypeToFind`], the

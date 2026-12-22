@@ -450,6 +450,9 @@
     <ClCompile Include="IDEProblems.cpp">
       <Filter>Source\Build</Filter>
     </ClCompile>
+    <ClCompile Include="IDEInspectionResults.cpp">
+      <Filter>Source\Build</Filter>
+    </ClCompile>
     <ClCompile Include="IDETodo.cpp">
       <Filter>Source\Editor\Marks</Filter>
     </ClCompile>
@@ -867,6 +870,9 @@
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="IDEProblems.h">
+      <Filter>Source\Build</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEInspectionResults.h">
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="IDETodo.h">
@@ -1411,6 +1417,9 @@
       <Filter>Plans</Filter>
     </None>
     <None Include="ClassExplorerPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
+    <None Include="InspectionResultsPlan.txt">
       <Filter>Plans</Filter>
     </None>
     <None Include="MarkdownPreviewPlan.txt">

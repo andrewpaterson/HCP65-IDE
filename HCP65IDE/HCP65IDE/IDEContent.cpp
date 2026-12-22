@@ -321,6 +321,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpPasteHistory);
 	M_Pointer(mpIndexing);
 	M_Pointer(mpProblems);
+	M_Pointer(mpInspectionResults);
 	M_Pointer(mpTodo);
 	M_Pointer(mpProfiler);
 	M_Pointer(mpDocuments);
@@ -522,6 +523,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	}
 	maProblemIcons.Add(CIDEIcons::CreateProblemIcon(false, mpTheme, &cFormat));
 	maProblemIcons.Add(CIDEIcons::CreateProblemIcon(true, mpTheme, &cFormat));
+	maProblemIcons.Add(CIDEIcons::CreateReviewIcon(mpTheme, &cFormat));
 	maOverrideIcons.Add(CIDEIcons::CreateOverrideIcon(true, false, mpTheme, &cFormat));
 	maOverrideIcons.Add(CIDEIcons::CreateOverrideIcon(false, true, mpTheme, &cFormat));
 	maOverrideIcons.Add(CIDEIcons::CreateOverrideIcon(true, true, mpTheme, &cFormat));
@@ -599,6 +601,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	OTMallocHeld<CIDEPasteHistory>(mpPasteHistory, this);
 	OTMallocHeld<CIDEIndexing>(mpIndexing, this);
 	OTMallocHeld<CIDEProblems>(mpProblems, this);
+	OTMallocHeld<CIDEInspectionResults>(mpInspectionResults, this);
 	OTMallocHeld<CIDETodo>(mpTodo, this);
 	OTMallocHeld<CIDEProfiler>(mpProfiler, this);
 	OTMallocHeld<CIDEDocumentAnchors>(mpDocumentAnchors, this);
@@ -655,6 +658,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpBuilding->CreatePane(&sPlace);
 	mpIndexing->CreatePane(&sPlace);
 	mpProblems->CreatePane(&sPlace);
+	mpInspectionResults->CreatePane();
 	mpTodo->CreatePane(&sPlace);
 	mpRunning->CreatePane(&sPlace);
 
@@ -1607,6 +1611,7 @@ Ptr<CIDEReformat> CIDEContent::GetReformat(void) const { return mpReformat; }
 Ptr<CIDENavigationHistory> CIDEContent::GetNavigationHistory(void) const { return mpNavigationHistory; }
 Ptr<CIDEIndexing> CIDEContent::GetIndexing(void) const { return mpIndexing; }
 Ptr<CIDEProblems> CIDEContent::GetProblems(void) const { return mpProblems; }
+Ptr<CIDEInspectionResults> CIDEContent::GetInspectionResults(void) const { return mpInspectionResults; }
 Ptr<CIDETodo> CIDEContent::GetTodo(void) const { return mpTodo; }
 Ptr<CIDEProfiler> CIDEContent::GetProfiler(void) const { return mpProfiler; }
 
@@ -1629,9 +1634,11 @@ size CIDEContent::GetResultsWindows(CIDEResultsWindow** apcDest)
 	apcDest[5] = &mpProblems;
 	apcDest[6] = &mpTodo;
 	apcDest[7] = &mpBreakpointsWindow;
+	apcDest[8] = &mpInspectionResults;
 	return IDE_NUM_RESULTS_WINDOWS;
 }
 Ptr<CImageCel> CIDEContent::GetProblemIcon(bool bWarning) { return maProblemIcons.Get(bWarning ? 1 : 0); }
+Ptr<CImageCel> CIDEContent::GetInspectionIcon(EInspectionTier eTier) { return maProblemIcons.Get((eTier == IT_Warning) ? 1 : 2); }
 Ptr<CImageCel> CIDEContent::GetOverrideIcon(bool bUp, bool bDown) { return maOverrideIcons.Get((bUp && bDown) ? 2 : (bUp ? 0 : 1)); }
 Ptr<CIDERename> CIDEContent::GetRename(void) const { return mpRename; }
 Ptr<CIDEFileRename> CIDEContent::GetFileRename(void) const { return mpFileRename; }

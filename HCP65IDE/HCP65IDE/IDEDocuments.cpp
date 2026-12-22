@@ -1339,5 +1339,6 @@ void CIDEDocuments::FileRenamed(const char* szFrom, const char* szTo)
 	mpcContent->GetFindWindow()->FileRenamed(szFrom, szTo);
 	mpcContent->GetDuplicates()->FileRenamed(szFrom, szTo);
 	mpcContent->GetProblems()->FileRenamed(szFrom, szTo);
+	mpcContent->GetInspectionResults()->FileRenamed(szFrom, szTo);
 	mpcContent->GetHierarchy()->FileRenamed(szFrom, szTo);
 }

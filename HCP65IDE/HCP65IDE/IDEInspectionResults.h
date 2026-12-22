@@ -1,0 +1,150 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela HCP65IDE
+
+Codaphela HCP65IDE is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela HCP65IDE is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
+
+
+** ------------------------------------------------------------------------ **/
+#ifndef __IDE_INSPECTION_RESULTS_H__
+#define __IDE_INSPECTION_RESULTS_H__
+#include "BaseLib/HashMapString.h"
+#include "BaseLib/MapStringInt.h"
+#include "StandardLib/Object.h"
+#include "StandardLib/Pointer.h"
+#include "InspectionLib/Analysis.h"
+#include "IDEFeature.h"
+#include "IDEResultsPane.h"
+
+
+class CIDEContent;
+
+
+//A finding of the last Analyse Solution, kept for its row after the run has gone.  Its index in the run, and one, is
+//its row's data.
+struct SIDEInspectionFinding
+{
+	CChars			szFile;
+	int32			iLine;		//Both from 0, moved as its file is edited (AdjustPlaces).
+	int32			iColumn;
+	EInspectionTier	eTier;
+	CChars			szCheck;
+	CChars			szMessage;
+	int32			iLastRun;	//How many its check found in the run before, -1 if that isn't known.
+	bool			bFix;		//CIDEFindingFixes was given its fix,
+	bool			bResolved;	//and has it no longer: it was made.
+
+	void	Init(SInspectionFinding* psFinding, int32 iLastRunCount);
+	void	Kill(void);
+};
+
+
+typedef CArrayTemplate<SIDEInspectionFinding>	CArrayIDEInspectionFindings;
+
+
+//A finding to be shown, while the tree is made.
+struct SIDEInspectionRow
+{
+	SIDEInspectionFinding*	psFinding;
+	size					uiFinding;
+};
+
+
+typedef CArrayTemplate<SIDEInspectionRow>	CArrayIDEInspectionRows;
+
+
+//The levels of the tree under its root, outermost first.
+enum EIDEInspectionLevel
+{
+	IIL_Check,
+	IIL_File,
+	IIL_Finding,
+};
+
+
+//The Inspection Results tab of the Problems tool window, as IntelliJ IDEA shows what Inspect Code found: the findings
+//of the last Analyse Solution (Build.Analyse) in a tree, each check with its files and each file with its findings.
+//The run is kept here when it ends (Keep, from CIDEBuilding::FinishAnalysis).  The tab comes with the first run that
+//finds something, is used again by each run after it, and has a cross, which forgets the run (Forget).
+//
+//A row that groups others says how many findings under it are open, by tier; a finding is open until its fix is made.
+//The fixes are CIDEFindingFixes': a finding given to it with a fix is resolved once it hasn't that fix any more,
+//however the fix went (Poll sees that its fixes changed).
+//
+//The tree can't have a row taken out or changed, so it is made again whenever what it shows changes (ShowFindings),
+//its rows known by their keys (a check's name, a file's under its check): those that were open are open again, and the
+//row selected is selected again, or the next one of its kind that is still there.
+//
+//It is a results window (CIDEContent::GetResultsWindows) but not one of the steppable ones: CIDEProblems is the tool
+//window's, and steps this pane while its tab is the one shown.
+//Design page: Docs/ide/design/analysis.md
+class CIDEInspectionResults : public CIDEFeature, public CIDEResultsSource, public CIDEResultsWindow
+{
+CONSTRUCTABLE(CIDEInspectionResults);
+DESTRUCTABLE(CIDEInspectionResults);
+protected:
+	Ptr<CIDEResultsPane>		mpPane;
+	CArrayIDEInspectionFindings	masFindings;	//The last run's, in its order: by file, line and column.
+	CChars						mszTitle;		//The root's row: the solution and the configuration the run read.
+	bool						mbRun;			//A run has ended since the tab was last forgotten.
+	CArrayChars					maszKeys;		//Each of the tree's nodes' key, empty for a finding's.
+	CHashMapString<bool>		mcOpen;			//Every key shown, and whether its row was open when the tree was last made again.
+	size						muiShownFixes;	//CIDEFindingFixes::NumChanges when the findings were last told of their fixes.
+	int64						miMoved;		//When an edit last moved a finding (GetDebugTickCount), -1 if none has since they were shown.
+
+public:
+	void					Init(CIDEContent* pcContent);
+	void					Class(void) override;
+	void					Free(void) override;
+
+	void					CreatePane(void);
+	void					Keep(CAnalysis* pcAnalysis, const char* szSolution, CMapStringInt* pcLastCounts);
+	void					Forget(void);
+	void					FileRenamed(const char* szFrom, const char* szTo);
+	size					NumFindings(void) const;
+	bool					IsShownNow(void);
+
+	const char*				GetResultsWindowName(void) override;
+	Ptr<CIDEResultsPane>	GetResultsPane(void) override;
+	void					Clear(void) override;
+	void					AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange) override;
+	int64					Poll(int64 iNow) override;
+
+	bool					GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SIDELocation* psDest) override;
+	void					GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest) override;
+
+protected:
+	void					KillFindings(void);
+	void					FindResolved(void);
+	void					ShowFindings(void);
+	void					KeepOpenRows(void);
+	void					AddTree(void);
+	void					AddRows(int32 iParent, SIDEInspectionRow* pasRows, size uiRows, EIDEInspectionLevel eLevel);
+	int32					AddGroupRow(int32 iParent, SIDEInspectionRow* pasRows, size uiRows, size uiFirst, size uiCount, EIDEInspectionLevel eLevel);
+	void					AppendKey(SIDEInspectionFinding* psFinding, EIDEInspectionLevel eLevel, CChars* pszDest);
+	void					AddKey(int32 iNode, const char* szKey, bool bOpen);
+	void					AppendCounts(SIDEInspectionRow* pasRows, size uiCount, CChars* pszDest);
+	bool					IsFindingOpen(size uiFinding);
+	int32					FindKeyNode(const char* szKey);
+	int32					FindLikeNode(SIDEInspectionFinding* psWanted, const char* szKey);
+	int32					FindNodeAfter(CArrayInt64* paiOldData, CArrayChars* paszOldKeys, int32 iOldNode);
+	static bool				IsSameGroup(SIDEInspectionRow* psLeft, SIDEInspectionRow* psRight, EIDEInspectionLevel eLevel);
+	static int				CompareRows(const void* pvLeft, const void* pvRight);
+};
+
+
+#endif // __IDE_INSPECTION_RESULTS_H__
+

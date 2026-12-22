@@ -122,16 +122,19 @@ int Run(void)
 '''
 
 
-def MakeAnalysisCopy(szCounts=None, bUnlistedHeader=False, bFixes=False, bPrefixes=False, bMembers=False):
+def MakeAnalysisCopy(szCounts=None, bUnlistedHeader=False, bFixes=False, bPrefixes=False, bMembers=False, bClean=False):
 	#A copy of Input/Analysis, so the counts a run keeps beside its solution (Analysis.analysis) are its own; szCounts
 	#is a last run's, written there first.  With bUnlistedHeader Analysed.cpp #includes, at its end, a header that isn't
-	#an item of the project (Unlisted.h, which #includes another, Deeper.h).
+	#an item of the project (Unlisted.h, which #includes another, Deeper.h).  With bClean there is nothing to find.
 	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
 	atexit.register(shutil.rmtree, szRoot, True)
 	szFolder = os.path.join(szRoot, 'Analysis')
 	shutil.copytree(os.path.join(HERE, 'Input', 'Analysis'), szFolder)
 	if szCounts is not None:
 		open(os.path.join(szFolder, 'Analysis.analysis'), 'w').write(szCounts)
+	if bClean:
+		open(os.path.join(szFolder, 'Analysed.cpp'), 'w', newline='\n').write('int main(void)\n{\n\treturn 0;\n}\n')
+		open(os.path.join(szFolder, 'Copied.cpp'), 'w', newline='\n').write('//Nothing.\n')
 	if bUnlistedHeader:
 		open(os.path.join(szFolder, 'Unlisted.h'), 'w', newline='\n').write('#ifndef UNLISTED_H\n#define UNLISTED_H\n#include "Deeper.h"\n#endif\n')
 		open(os.path.join(szFolder, 'Deeper.h'), 'w', newline='\n').write('#ifndef DEEPER_H\n#define DEEPER_H\n#endif\n')

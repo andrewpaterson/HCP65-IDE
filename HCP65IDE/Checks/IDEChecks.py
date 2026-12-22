@@ -22,7 +22,7 @@
 #end in.  A WATCHED file a check changed is still found, but it may be blamed on a check beside it as well.
 #
 #The checks are in IDEChecksAreas, a module for each area of the IDE (moving.py, renaming.py, introducing.py,
-#refactoring.py, navigation.py, usages.py, editor.py, building.py, debugger.py, other.py), and run area by area: a new
+#refactoring.py, navigation.py, usages.py, editor.py, building.py, inspections.py, debugger.py, other.py), and run area by area: a new
 #check goes in its area's CHECKS.  This file is the runner, its options, the constants and the fixtures several areas
 #use.
 #

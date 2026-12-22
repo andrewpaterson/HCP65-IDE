@@ -334,10 +334,22 @@ void CIDEResultsPane::EndShow(int64 iSelectedData)
 {
 	int32	iNode;
 
-	ShowMarks();
 	iNode = (iSelectedData > 0) ? FindResultNode(iSelectedData) : TREE_NO_NODE;
+	EndShowAt((iNode != TREE_NO_NODE) ? iNode : FindResultNode(0));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The nodes are made, as EndShow, and iNode is selected, whether it is a
+// result's or a group's.  Selecting a node opens the rows it is under.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEResultsPane::EndShowAt(int32 iNode)
+{
+	ShowMarks();
 	mbShowing = true;
-	mpTree->SelectNode((iNode != TREE_NO_NODE) ? iNode : FindResultNode(0));
+	mpTree->SelectNode(iNode);
 	mbShowing = false;
 	UpdateEmpty();
 	ShowPreview();
@@ -550,6 +562,30 @@ int32 CIDEResultsPane::AddMessage(int32 iParent, const char* szText, const char*
 	{
 		mpTree->AddNodeRange(iNode, strlen(szText), szRow.Length() - strlen(szText), mpcContent->GetDimFont());
 	}
+	szRow.Kill();
+	return iNode;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A result that is a message on a line (the Inspection Results tab's):
+// pIcon, the line's number (iLine from 0, shown from 1) dim, and its text.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEResultsPane::AddNumberedMessage(int32 iParent, int32 iLine, const char* szText, Ptr<CImageCel> pIcon, int64 iData)
+{
+	CChars	szRow;
+	size	uiNumber;
+	int32	iNode;
+
+	szRow.Init();
+	szRow.Append(iLine + 1);
+	uiNumber = szRow.Length();
+	szRow.Append("  ");
+	szRow.Append(szText);
+	iNode = mpTree->AddNode(iParent, szRow.Text(), pIcon, iData);
+	mpTree->AddNodeRange(iNode, 0, uiNumber, mpcContent->GetDimFont());
 	szRow.Kill();
 	return iNode;
 }

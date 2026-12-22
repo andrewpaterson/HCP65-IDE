@@ -972,6 +972,7 @@ const SIDEScriptStep* CIDEScript::FindCommandStep(const char* szCommand)
 		{ "resultsempty:", true, false, &CIDEScript::CommandResultsempty },
 		{ "resultsmenuclick:", true, false, &CIDEScript::CommandResultsmenuclick },
 		{ "printresults:", true, false, &CIDEScript::CommandPrintresults },
+		{ "printshownresults:", true, false, &CIDEScript::CommandPrintshownresults },
 		{ "printfindparts", false, false, &CIDEScript::CommandPrintfindparts },
 		{ "printfind", false, false, &CIDEScript::CommandPrintfind },
 		{ "rename", false, false, &CIDEScript::CommandRename },
@@ -1209,6 +1210,8 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 	{
 		{ "problems:", true, false, &CIDEScript::OutputProblems },
 		{ "problemsopen:", true, false, &CIDEScript::OutputProblemsopen },
+		{ "inspectionsclose", false, false, &CIDEScript::OutputInspectionsclose },
+		{ "analysisdelay:", true, false, &CIDEScript::OutputAnalysisdelay },
 		{ "todo:", true, false, &CIDEScript::OutputTodo },
 		{ "printtodocolours", false, false, &CIDEScript::OutputPrinttodocolours },
 		{ "outputmenuclick:", true, false, &CIDEScript::OutputOutputmenuclick },
@@ -1388,7 +1391,8 @@ bool CIDEScript::ClickMenuItem(Ptr<CMenuContainer> pMenu, const char* szItem)
 //////////////////////////////////////////////////////////////////////////
 //
 // The results pane of the tool window a step names before its ':' or its
-// end: usages, find, duplicates, hierarchy, bookmarks or problems.
+// end, by its name (CIDEResultsWindow::GetResultsWindowName): usages,
+// find, duplicates, hierarchy, bookmarks, problems, inspections...
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CIDEResultsPane> CIDEScript::FindResultsPane(const char* szWindow)

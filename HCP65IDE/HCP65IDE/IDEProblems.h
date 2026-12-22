@@ -44,6 +44,9 @@ class CIDEEditorTab;
 //double click, enter or Jump to Source (F4) opens a problem's place, and Next and Previous Occurrence step through
 //the tab shown.  The status line's tick keeps them up to date (Update).
 //
+//Its Inspection Results tab, which has a cross, is CIDEInspectionResults', put here once Analyse Solution has found
+//something (ShowInspections).  This is the tool window's one steppable, so it steps that tab's pane too.
+//
 //Next and Previous Highlighted Error (F2, Shift+F2), as IntelliJ IDEA's, step the active editor's caret through its
 //file's problems from where it is, round the ends: its errors, or its warnings when it has no errors.
 class CIDEProblems : public CIDEFeature, public CIDEResultsSource, public CIDESteppable, public CIDEResultsWindow
@@ -56,6 +59,8 @@ protected:
 	Ptr<CIDEResultsPane>	mpProjectPane;
 	Ptr<CTabComponent>		mpFileTab;
 	Ptr<CTabComponent>		mpProjectTab;
+	Ptr<CTabComponent>		mpInspectionsTab;  //NULL while there is no Inspection Results tab.
+	bool					mbProjectLast;  //Of Current File and Project, Project was shown last: its settings are the ones written.
 	Ptr<CDockPane>			mpTool;
 
 	CChars					mszShownFile;  //The Current File tab's file, empty for none.
@@ -97,6 +102,10 @@ public:
 	Ptr<CIDEResultsPane>	GetProjectPane(void) const;
 	void				ShowFileTab(bool bFile);
 	bool				IsFileTabShown(void);
+	void				ShowInspections(void);
+	void				CloseInspections(void);
+	bool				HasInspectionsTab(void) const;
+	bool				IsInspectionsTabShown(void);
 
 	bool				GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SIDELocation* psDest) override;
 
@@ -111,6 +120,8 @@ protected:
 	void				UpdateProject(void);
 	void				ShowProblems(Ptr<CIDEResultsPane> pPane, CIDEProblemList* pcProblems, CArrayChars* paszFiles, const char* szFileName, const char* szNone);
 	Ptr<CIDEResultsPane>	GetShownPane(void);
+	void				TabSelected(CTabComponent* pcTab);
+	void				TabCloseRequested(CTabComponent* pcTab);
 };
 
 

@@ -1,0 +1,437 @@
+Status: in progress 2026-12-22 — steps 0 and 1 of 0 to 12 built: the findings kept and shown in the Inspection Results tab, a tree by check and file.
+Next: step 2, fixes from the tab and resolved findings.
+
+The Inspection Results tab (plan, 2026-12-22)
+=============================================
+
+Build > Analyse Solution's findings shown grouped in a tree, in an Inspection Results tab of the Problems tool window,
+as IntelliJ IDEA 2026.3 shows Inspect Code's results there (its help's Problems tool window page, "Inspection results
+tab").  Today they are lines of text in the Build tab, 8,205 of them in the last full run, and a fix is found by
+matching a line's text back to its finding.
+
+Nothing here is a go-ahead: each step is built only when I say so.  Paths are in HCP65-IDE/HCP65IDE/HCP65IDE unless
+they say otherwise.  Read against the code on 2026-12-22 at HCP65-IDE da81710d, and checked again that day at
+c1f46ccb ("Checked against the code", at the end, lists what that changed).
+
+
+What I decided
+--------------
+
+Before the questions:
+  - The findings open in a new "Inspection Results" tab of the Problems tool window.
+  - The Build tab keeps the run's progress and its summary only: files analysed, counts per check against the last
+    run, files that didn't parse.  The findings themselves are only in the new tab.  hcp65index -analyse still prints
+    every finding.  The IDE checks that read the findings from the Build tab's lines read the tab.
+
+The thirteen questions (2026-12-22):
+  1. The tree: a root row, then check > file > finding.  IntelliJ's default with its group levels left out, as the
+     checks have no groups.  The checks are in alphabetical order, warnings and review mixed.  Two view options, both
+     off to start: Group by Severity puts "Warnings" and "For review" above the checks; Group by Directory puts
+     folders above the files.
+  2. Counts: dim after a grouping row's name, by tier ("UnusedStaticFunction  2 warnings", "StubBody  4 for review",
+     a file or the root over both "4 warnings 6 for review").  A count leaves out the findings under it that are
+     excluded or resolved.  A check's row also says "last run 5", from the .analysis file the Build tab's summary
+     reads.
+  3. A finding selected, the right side: a strip of buttons (its fix, named for what it does: "Safe Delete Dead()";
+     and Suppress), then the finding's whole message wrapped on lines of its own, then the code at its place.  A
+     finding with no fix has Suppress alone.
+  4. A check selected, the right side: its report, with a synopsis.  The description is the check's own, kept in
+     InspectionLib (what it finds, what to do); the table in Docs/ide/analysis.md is made from it by the site build,
+     so there is one copy.
+  5. Suppress writes "//noinspection Check" on its own line above the finding's declaration or statement, indented
+     as it is, one undo step, no dialog; a noinspection comment already there gets ", Check" added.  No reason is
+     asked for: it is typed after, by hand.
+  6. A fixed or suppressed finding is resolved and drawn dim.  An excluded one (Delete) is struck through, and Insert
+     includes it again.  The view option Filter Resolved Items, on to start, hides both, and a group with nothing
+     left in it.
+  7. One tab, reused: it appears after the first run, and each run (the command's or the tab's Rerun) replaces what
+     it shows.  Exclusions start again with each run.
+  8. Code > Inspect Code... with a scope comes later, with the profile's severities (AnalysisPlan.txt's Later), and
+     the menu's Run Inspection On with it.
+  9. The toolbar also has the results pane's own view buttons (Preview, Navigate with Single Click, Autoscroll from
+     Source), and Settings and Disable Inspection are built now.  Export to SARIF is not.
+ 10. The profile, on and off only: a text file named .inspections in a folder, a line for each check turned off under
+     it ("UnusedLocal off").  The nearest file up from the file inspected wins (AnalysisPlan.txt question 4, decided
+     2026-11-29).  The IDE's run, hcp65index -analyse and the commit hook's run all leave a turned-off check out.
+     Disable Inspection writes the line to the repository root's file.  Settings opens a new Inspections page of
+     File > Settings: every check with a tick, its tier and its description.  No severities, no options of a check.
+ 11. Export is the results pane's own: the rows as shown, to a text file or the clipboard.
+ 12. The IDE checks: all four groups (the tree and its options; resolve, exclude and suppress; the right pane; the
+     profile).  They are named under "Checks" below.
+ 13. When a run ends with findings, the Problems tool window is shown with the Inspection Results tab chosen; the
+     Build tab keeps the summary.  With no findings the tab isn't opened (one already open is emptied) and the status
+     line says "Analyse Solution found nothing".  A cancelled run leaves the tab as it was.
+
+The fifteen smaller choices (2026-12-22, asked after the plan was checked):
+  a. Rerun is a button with no key, as the other results panes' is: Ctrl+F5 here is Start Without Debugging.
+  b. Previous and Next Problem are the existing Previous and Next Occurrence (Ctrl+Alt+Up and Down), which pass over
+     resolved and excluded findings.
+  c. A finding's row: the tier's icon, its line number dim, then the message ("41  Count() is never called...").
+  d. The root row: the first solution's file name and the configuration read ("HCP65IDE.sln in Debug|GCC-x64"), then
+     the counts.
+  e. The tab has a cross.  Closing it forgets the run's findings and fixes; the next run brings the tab back.
+  f. A check off for the whole run has no count line in the summary, and a line after the counts names them
+     ("Turned off by .inspections: StubBody, UnusedLocal.").  The .analysis file keeps no count for one.
+  g. The file: lines "Check off" or "Check on", "#" comments, blank lines.  For each check the nearest file that
+     names it decides, and a check no file names is on, so a subfolder's file holds only its differences.  A name
+     that is no check is reported in the summary.
+  h. Suppress is still offered after another configuration is chosen; only the fixes are refused.
+  i. The existing checks keep their names (analyse-...); the new ones are inspections-..., in a new module,
+     Checks/IDEChecksAreas/inspections.py.
+  j. The tree is first shown with the root open and the checks closed.
+  k. The toolbar is in the IDE's order: Rerun, Previous, Next, Expand All, Collapse All; then Apply Fix, Settings,
+     Group by Severity, Group by Directory, Filter Resolved Items; then Preview, Navigate with Single Click,
+     Autoscroll from Source, Export.
+  l. Preview off hides the whole right side: the buttons, the message and a check's report with the code.
+  m. The Settings page's OK writes the file and nothing else: the tab keeps the last run as it was until the next.
+  n. A tree made again keeps open the checks, folders and files that were open, matched by name, and keeps the
+     selection on the same finding or the next open one.  Always: after a fix, Suppress, an exclusion, a grouping
+     changed, and a new run.
+  o. The right side (Preview) is on when the tab is first shown, though off in the two tabs beside it; after that
+     it is as it was left, kept in the settings' file.
+
+The four gaps the second check found (2026-12-22):
+  p. Suppress is dim on a finding no declaration or statement holds (one on an #include line, in a comment above a
+     function, on a #define): no comment can keep those out, as the index keeps a comment's span of code only.
+     They can be excluded, or their check turned off.
+  q. The page's generated table is in alphabetical order, as the tab's tree and the Settings list are.
+  r. The profile is guarded twice.  Every repository's CLAUDE.md says a session never changes .inspections unless
+     told to; and a run over a change's lines (hcp65index -analyse -changed, the commit hook's) says when the change
+     itself turns a check off ("This change turns off: UnusedLocal (.inspections).").
+  s. A link in a check's description opens its page in the IDE, with the Markdown preview, from the Docs folder
+     beside the IDE; without that folder the link is plain text.
+
+
+What is IntelliJ's, and how sure
+--------------------------------
+
+From its 2026.3 help, read 2026-12-22:
+  - The toolbar: Rerun Inspection (Ctrl+F5, "on the same tab"), Previous and Next Problem (Ctrl+Alt+Up and Down),
+    Apply a quickfix (Alt+Enter), Settings, View options (Directory, Severity "otherwise, group the problems by
+    inspection", Filter resolved items), Expand All, Collapse All, Export (XML, SARIF, HTML).
+  - The menu: Jump to Source (F4), Exclude (Delete, "excluded nodes are shown strikethrough"; hidden when the filter
+    is on), Include (Insert, "all nested elements are included too"), the fixes (Alt+Enter), Suppress problem, Edit
+    Settings, Disable inspection ("in the active tab of results"; its nodes hidden when the filter is on), Run
+    inspection on ("on a new tab").
+  - The right pane with an inspection selected: a button for each fix, Suppress, the synopsis, Disable inspection,
+    Run inspection on.
+
+Not in the help.  These were answered from what Claude remembers of IntelliJ, not checked against a running copy:
+if one is wrong, the answer it led to is asked again.
+  - The default tree (groups > inspection > file > problem) and both groupings off to start.
+  - Counts by severity, dim, after each grouping row, leaving out excluded and resolved problems.
+  - A resolved problem drawn dim, and Filter Resolved Items on to start.
+  - A problem selected: its code, with a strip of fix buttons and Suppress above.
+  - Each Inspect Code adding a tab (I chose one reused tab all the same).
+  - The results shown when the run ends, and "No suspicious code found" with no tab when there are none.
+
+
+What it is built on
+-------------------
+
+  - CIDEResultsPane (IDEResultsPane.h): the tree, its rows (AddGroup, AddFileGroup, AddMessage), the preview across
+    a sash, the toolbar and menu, Exclude and Include with their strike-through, Rerun, Export, stepping, Jump to
+    Source, the view buttons (AddViewCommands), its settings.  It has no dim row, no way to hide marked rows but its
+    source making the tree again (ShowResultsAgain), and its right side is the code preview alone.
+  - CIDEProblems (IDEProblems.h): the tool window, its two tabs in a CTabbedContainer (which can add a closable tab
+    and remove one), a CIDEResultsWindow named "problems" and the CIDESteppable for the tab shown.  Next and Previous
+    Occurrence step the one steppable tool window that can be seen (CIDEOccurrences), so the tool window stays one
+    steppable: a second sharing its pane would make two, and nothing would step.
+  - CIDEResultsSource, CIDEResultsWindow and CIDEContent::GetResultsWindows: a results window named in that list
+    gets the script's steps (printresults:, resultsselect:, resultsmenu:, resultsmenuclick:, resultstoolbar:,
+    resultsempty:), AdjustPlaces as an open file is edited, and its settings read and written.
+  - CAnalysis and SInspectionFinding (Libraries/InspectionLib): the run and a finding.  CAnalysis::Print writes the
+    findings and then the summary; AddInspections(szOnly) can limit a run to one check.  CInspection has a name and
+    a tier, no description.
+  - CIDEBuilding (IDEBuilding.cpp): Analyse, PollAnalysis, FinishAnalysis (prints to the Build tab, writes the
+    counts, hands the run to CIDEFindingFixes::Keep, frees the run).
+  - CIDEFindingFixes (IDEFindingFixes.h): keeps the last run's findings that have a fix, and forgets each as it is
+    applied.  Apply, ApplyAll, Continue, the configuration rule (D4) and the key-changed bookkeeping stay as they
+    are.  FindFixOnLine, FindFixAtCaret, IsFocusedOnFix, FixAtCaret, FixAllAtCaret and the Build tab's two menu items
+    are the Build tab's way in, and go in step 4.  RemoveFix takes an applied fix out of the array, so the ones after
+    it move down: NumFixes, FindFixWith (the script's fixfinding: and printfixes) and Fix All's walk from the last
+    back count on that.  Remove field and Remove variable (IF_RemoveVariable, 4d80377b) came on 2026-12-22, with the
+    check remove-variable-finding, and ForgetRemoved (9879e719), a second way a fix goes: the editor's Remove Unused
+    Variable having removed what the finding named.  Another session is at work in this class, so the tab leaves
+    how it keeps its fixes alone (step 1).
+  - A noinspection comment's span (SCPPIndexSuppression, CAnalysis::IsPlaceSuppressed): from the first token of the
+    declaration or statement after it to its last.  A finding outside every such span can't be suppressed.
+  - CIDEResultsPane::Step walks every row, closed ones' too, passing over struck rows, and selects the next; it
+    doesn't open the row's parents.  Exclude and Include strike rows and tell their source nothing.
+  - CIDEContextActions (Alt+Enter): asks the fixes first whether the Build tab has the keys.
+  - WindowLib's CRichView, filled from Markdown by IndexLib's CMarkdownParser as the Markdown preview is: the
+    report's text.
+  - The tree (WindowLib's CTreeContainer): a row can be struck through or given a font (the dim one); a row can't be
+    taken out, so hiding rows is making the tree again.  The other results panes open every group as they add it.
+  - CSettingsDialog and CIDESettings' pages (Keymap, Editor, Refactoring, ...): the Inspections page.
+  - The site build (../HCP65/web.py, Website/tools): tables made from other files by a tool with a --check
+    (device_tables.py's are included by snippet).  References to code are put in from a page's own text, before its
+    snippets are included (tools/code_references.py, on_page_markdown), and 25 of the table's 101 rows have them.
+
+
+The steps
+---------
+
+Each is built, checked and committed on its own, with its IDE checks and the pages it changes in the same commit.
+Until step 4 the Build tab still lists the findings, so the existing analyse checks pass unchanged through steps 1
+to 3.
+
+For every step, as CLAUDE.md has it: git fetch and git status first; a class that holds things (the tab's findings,
+the profile) is looked for with hcp65index -classes before it is declared, and its commit says what was found; each
+commit starts the commit hook's run (about eight minutes), whose findings are answered before the next commit.
+
+0. Where the checks stand.
+   - The whole IDE suite and TestInspectionLib run in Release at the commit step 1 starts from, and their failures
+     written here.  RefactoringGapsPlan.txt's last run (c3533ad8) had four checks failing and three owed on the
+     bigger machine: the runs after steps 4 and 11 are read against this list.
+   Done 2026-12-22: the whole IDE suite had been run that day at the code step 1 starts from (631b906d): 888 checks
+   pass, and three wait for the machine with 128 GB (debug-kernal-seldom, testbaselib-run, testbaselib-breakpoint).
+
+1. The findings kept, and the tab.
+   - The tab keeps every finding of the last run itself (CIDEInspectionResults, from CIDEBuilding::FinishAnalysis
+     before the run is freed): its file, place, tier, check, message, and whether it is open or resolved.  A finding
+     is known by its index in the run, plus one: its row's data.
+   - CIDEFindingFixes keeps its fixes as it does, and gains only each fix's finding's number and a count of its
+     changes.  A finding that had a fix is resolved once CIDEFindingFixes no longer has it, however it went (Apply,
+     Fix All, ForgetRemoved): nothing there is restructured, and a way a fix goes that is written later is covered.
+   - A new feature, CIDEInspectionResults (IDEInspectionResults.h/.cpp): a CIDEResultsSource and a CIDEResultsWindow
+     (named "inspections", the ninth: IDE_NUM_RESULTS_WINDOWS) with its own results pane.  It is not a CIDESteppable:
+     CIDEProblems stays the tool window's one, and steps this pane while its tab is the one shown.  CIDEProblems adds
+     the pane as a third, closable tab, "Inspection Results", when a run first ends with findings.
+   - The tree: the root row (the first solution's name and the configuration read), each check, its files, each
+     file's findings (the tier's icon, the line number dim, the message: the pane's message row gains the dim text
+     before; the warning's icon there is, review needs one drawn).  It is first shown with the root open and the
+     checks closed, and a tree made again keeps the rows that were open, open (choice n).  Counts by tier on the
+     grouping rows; "last run N" on a check, from the counts FinishAnalysis reads before it writes this run's over
+     them.
+   - Measured before it is committed, in Release, on the IDE's own solution's run (about 8,000 findings): the time
+     to fill the tree, and to make it again.  Step 2 makes it again after each fix; if that is slow, it is cured
+     here (a row taken out of the tree without the rest being made again).
+   - Jump to Source (F4), enter and a double click open a finding's place; Next and Previous Occurrence
+     (Ctrl+Alt+Down and Up) step through the findings.  The pane opens a row's parents when it selects a row under
+     a closed one (Step, SelectResult, Autoscroll from Source): with the checks closed, stepping would otherwise
+     select a row that isn't shown.
+   - An edit to an open file moves the findings under it (AdjustPlaces), their rows' line numbers shown again once
+     the edits stop, as the Project tab's are (Poll); a file renamed keeps its findings.
+   - The script's step that shows a Problems tab (problems:) takes this one too.  Docs/ide/navigation.md and
+     design/navigation.md, which describe the Problems window's tabs, name the third.
+   - Question 13's behaviour at a run's end, and the tab emptied when the solutions close.  An emptied tab shows the
+     pane's one dim line (GetEmptyText).
+   - Checks: inspections-tree, inspections-step, the first of Checks/IDEChecksAreas/inspections.py.
+   Built 2026-12-22, with these differences:
+   - The tree opens a selected row's parents itself (CTreeContainer::SelectNode), so the pane needed nothing for it.
+   - Every build and every run forgot the fixes when it began, which would have resolved the tab's findings: only a
+     run that ends with findings, the tab's cross and the solutions closing forget them now.  A fix is refused while a
+     run is going, as the run's end takes the findings away from under it.
+   - Measured on 8,010 findings in 102 files (a solution made for it, not the IDE's own: the same rows, in seconds),
+     Release x64: 28 ms to fill the tree, 81 ms to make it again.  Nothing to cure.
+   - The script's new steps: printshownresults:, edit:inspectionsclose and edit:analysisdelay:.
+
+2. Fixes from the tab, and resolved findings.
+   - The tree's menu: Apply Fix (Alt+Enter) on a finding with a fix; Fix All of This Check on a finding or a check.
+     The toolbar's Apply Fix (an icon to draw, as the filter's is).  CIDEContextActions asks the tab when its tree
+     has the keys; on a row with no fix Alt+Enter then does nothing, and doesn't fall through to the editor's
+     context actions as it does from the Build tab today.
+   - A finding whose fix has gone from CIDEFindingFixes is resolved (step 1): its row dim (a new mark in
+     CIDEResultsPane beside struck), the counts above it lower.  Fix All resolves each as it is made; one that
+     couldn't be made stays open.  The tree is made again once, when Fix All ends, not after each.
+   - The view option Filter Resolved Items, on to start: resolved rows, and a group with none left, are left out
+     when the tree is made again.  The selection goes to the next open finding.
+   - Stepping passes over resolved findings.
+   - Checks: inspections-resolved; analyse-fix-menu gains the tab's menu beside the Build tab's.
+
+3. Exclude and Include.
+   - The source excludes results (ExcludesResults): Delete strikes the selected row and every row under it through,
+     Insert includes them again; excluded findings leave the counts, and the filter hides them.
+   - The pane tells its source when its marks change (it tells it nothing today), so the counts are shown again and,
+     with the filter on, the tree made again.
+   - The pane's Remove (Ctrl+X) is not offered in this tab: IntelliJ's inspection results have none.
+   - A new run clears the exclusions (ClearMarks).
+   - Checks: inspections-exclude.
+
+4. The Build tab keeps the progress and the summary.
+   - CAnalysis::Print can leave the findings out; the IDE asks it to, hcp65index doesn't.
+   - The Build tab's Apply Fix and Fix All of This Check, and FindFixOnLine, FindFixAtCaret, IsOnFix, IsFocusedOnFix,
+     FixAtCaret and FixAllAtCaret, are taken out.
+   - Eighteen checks run Build.Analyse.  Those that read a finding's line from printbuild read it with
+     printresults:inspections (after Expand All), keep printbuild for the summary, and prove the line is not in the
+     Build tab: in building, analyse, analyse-last-run, analyse-duplicated, analyse-edited, analyse-unlisted-header,
+     analyse-running, analyse-cancel, analyse-edit-waits, analyse-edit-cancel, analyse-extend-selection and
+     analyse-reindex-cancels; in refactoring, includes-needed-kept and solution-settings-needed.
+   - analyse-fix-menu is the one check that goes through the Build tab's menu (edit:outputmenu:build): it uses the
+     tab's.  analyse-fix, analyse-fix-all, analyse-fix-all-members and remove-variable-finding apply fixes with
+     fixfinding: and fixall:, which never read the Build tab, and stay as they are.
+   - Docs/ide/analysis.md: the opening, "While it runs" and "Applying a finding's fix" say the tab; so do
+     building.md and index.md where they give the Build tab's menu Apply Fix, and any refactoring page that does.
+
+5. The view options, the view buttons and Rerun.
+   - Group by Severity and Group by Directory (toolbar toggles, as Find Usages' groupings, an icon to draw each),
+     alone and together.  Settings' cog is there already (ITI_Settings).
+   - The pane's Preview, Navigate with Single Click, Autoscroll from Source and Export (AddViewCommands), after the
+     tab's own buttons (choice k).  Preview is on to start in this tab, though off in the two beside it (choice o).
+   - Rerun runs Build.Analyse again; dim while a run is going.  A finding selected before is selected again if the
+     new run has it (its file, check and message).
+   - The three options and the pane's settings are kept in the settings' file (<InspectionResults .../>).
+   - Checks: inspections-group.
+
+6. The right side for a finding.
+   - CIDEResultsPane's right side can take a panel its source fills above the preview.  For a finding: the strip
+     with its fix's button, named as CIDEFindingFixes::AppendFixName names it, then the whole message, wrapped, then
+     the preview.  A resolved finding's button is dim; so is every fix once another configuration is chosen (D4).
+     Suppress joins the strip in step 7.  With the pane's Preview turned off the whole right side is hidden, the
+     strip too (choice l), and the fix is reached from the menu, the toolbar and Alt+Enter.
+   - A row that is neither a finding nor a check (the root, a tier, a folder, a file) has an empty right side, as
+     a group's row has an empty preview in the other panes.
+   - A script step prints the panel (its buttons, dim or not, and its text).
+   - Checks: inspections-finding.
+
+7. Suppress.
+   - On a finding's menu and its strip.  A comment covers the declaration or statement whose first token follows
+     it, the outermost that starts there.  So it goes on a line of its own above the nearest line, at the finding or
+     above it, whose first token starts a declaration or statement holding the finding's place; indented as that
+     line, in the finding's editor (opened if it isn't), as one undo step.  A noinspection comment already on the
+     line above gets ", Check" added after its names, before a ": reason" if it has one.
+   - Suppress is dim where no such line is (gap p): the finding's place is in no declaration or statement.  The
+     user page's "Keeping a finding out" says which findings a comment can't reach.
+   - The finding is resolved at once; the next run counts it suppressed.
+   - Checks: inspections-suppress (the comment written, added to one already there, undone in one step, and a run
+     after it not finding it).
+
+8. The checks' descriptions, in InspectionLib.
+   - CInspection::GetFinds and GetDo (or one GetDescription): the text of the check's row in Docs/ide/analysis.md's
+     table, moved into its check, Markdown as it is there.
+   - hcp65index -checks prints the table's rows, in alphabetical order (gap q), each named by its check's name (a
+     class's can differ: CThreadRoleInspection is ThreadRole).  The tool, not the text in C++, escapes a cell's "|".
+     A site tool (Website/tools, with --check in web.py's checks, and
+     its test) writes them into Docs/ide/analysis.md itself, between two marker comments, in place of the
+     hand-written table.  Not a snippet: the site puts references to code in from a page's own text, so the 25 rows
+     that have them would lose their links, and the page still reads whole in the IDE.
+   - The table's rows and the checks agree today, one row a check, 101 of each (2026-12-22).
+   - TestInspectionLib: every check AddInspections adds has a description.
+   - The site build passes: the cells' references to code resolve, and --check finds the page as the tool writes it.
+
+9. The right side for a check: its report.
+   - The check's name and tier, Fix All of This Check as a button where the check's findings have fixes, the
+     description in a CRichView, and (from step 11) Disable Inspection.  The description is Markdown, read as the
+     Markdown preview reads a page: a reference to code and a link to another page work as they do there, the link
+     taken as Docs/ide/analysis.md's and opened in the IDE from the Docs folder beside it (gap s); plain text
+     without that folder.  A reference the open solutions' index doesn't have is shown as code, not as an error.
+   - Checks: inspections-report.
+
+10. The profile file.
+   - InspectionLib reads .inspections files: lines "Check off" or "Check on", "#" comments; for a file inspected and
+     a check, the nearest file up its folders, as far as the run's root, that names the check decides (choice g).
+     A root above several repositories (hcp65index -root, the commit hook's runs) so finds each repository's own.
+     CAnalysis::AddFinding drops a finding whose check is off for its file, and a check off at the root that no
+     file under it turns on isn't run at all.
+   - The summary leaves out a turned-off check's count line and names the checks turned off, so a terminal's reader
+     sees why a count is missing; it also reports a name in a file that is no check.  The .analysis file keeps no
+     count for a check turned off.
+   - hcp65index -analyse and the commit hook follow, as they make the same run.  The IDE's run reads a .inspections
+     that is open in an editor as the editor has it, as it reads every open file (CIDEAnalysisTexts).
+   - A run over a change's lines (-changed) says when the change itself turns a check off (gap r): "This change
+     turns off: UnusedLocal (.inspections)."  The commit hook's report carries the line.
+   - This plan adds no .inspections to any repository.  One that is made is tracked like any file, and listed as
+     check_files.py wants (a README row or a project item) by whoever commits it.
+   - TestInspectionLib: off at the root, on again in a subfolder, a nearer file winning; hcp65index's summary.
+     Checks: inspections-profile.
+
+11. Disable Inspection and Settings.
+   - Disable Inspection, on a finding's or a check's menu and in the report: writes the check's "off" line to the
+     root's .inspections, making the file if there is none, and resolves in the tab the check's findings the files
+     now turn off (not those in a folder whose own file turns it on).  If the file is open in an editor it is read
+     again as a file changed outside the IDE is.
+   - File > Settings gets an Inspections page: every check with a tick, its tier beside it, the selected one's
+     description below.  OK writes the root's file, keeping its comments and its "on" lines, and changes nothing in
+     the tab (choice m).  The toolbar's Settings and the menu's Edit Settings open the dialog on that page with the
+     selected check chosen.  The page shows the root's file only, not a subfolder's differences, and with no
+     solution open it has no file: its ticks are dim.
+   - Every repository's CLAUDE.md, in the section they share, says a session never changes .inspections unless
+     told to (gap r); changed together, a commit a repository.
+   - Checks: inspections-disable, inspections-settings.
+
+12. The pages and the pictures.
+   - Docs/ide/analysis.md: a section for the tab (the tree, the counts, the options, the right side, Exclude,
+     Suppress, the profile), with pictures (IDEImages.py's IMAGES); settings.md's Inspections page; index.md's lists
+     of tool windows and trees.
+   - Docs/ide/design/analysis.md: how the tab is built, where each decision's subject is; "What isn't done" loses
+     the Inspection Results window and gains what is left out here, said as what the code doesn't do (a page doesn't
+     cite a plan).  CIDEInspectionResults' header names the page.  Docs/ide/checks.md gains the new script steps.
+   - AnalysisPlan.txt's Later: a note of what is built here (the results tab, on and off in the profile).
+   - CLAUDE.md lists this plan, and HCP65IDE.vcxproj has it as an item (both with step 1's commit; here they are
+     checked).
+
+
+Checks
+------
+
+In Checks/IDEChecksAreas, each a scripted run on a copy of Checks/Input/Analysis:
+  - inspections-tree: the default levels, the counts by tier, "last run" on a check, the root row; a run with no
+    findings; a cancelled run.
+  - inspections-step: F4, enter, Next and Previous Problem, an edit above a finding moving its place.
+  - inspections-resolved: a fix applied dims its row and lowers the counts; the filter hides it and its empty group.
+  - inspections-exclude: Delete and Insert on a finding and on a check.
+  - inspections-group: Group by Severity and by Directory, alone and together, kept in the settings.
+  - inspections-finding: a finding's fix button, Suppress, the whole message and the code; one with no fix; the
+    button refused after the configuration changes.
+  - inspections-suppress, inspections-report, inspections-disable, inspections-profile, inspections-settings: as
+    their steps say; inspections-suppress also has Suppress dim on an #include's finding, inspections-step a step
+    into a closed check, and TestInspectionLib the line a change that turns a check off gets.
+The whole IDE suite is run after steps 4 and 11, and TestInspectionLib after steps 4, 8 and 10.
+
+
+Questions for me
+----------------
+
+Kept while building, to be answered at the end; each is built as it says here until then.
+  1. A check that is opened shows its files already open, so its findings are seen at once; only the checks start
+     closed (choice j says no more than that).  Or should the files start closed too?
+
+
+Not done
+--------
+
+  - Code > Inspect Code... with a scope, Run Inspection On, and a tab for each run.
+  - The profile's severities and a check's options; the inspections as you type.
+  - Export to XML, SARIF and HTML.
+  - Suppress or a fix on a row that groups others (a file, a folder, a tier), but for Fix All of This Check on a
+    check.
+  - A reason asked for by Suppress.
+  - Suppress on a finding no declaration or statement holds (gap p): the comment's rule would have to cover the
+    line below it, in CommonLibraries' index.
+  - A finding fixed by hand, or a fix undone, isn't noticed: its row is as it was until the next run.  Nor is a
+    file changed outside the IDE: its findings' places are the run's.
+  - A subfolder's .inspections in the Settings page; a description's link opened on the website.
+
+
+Checked against the code
+------------------------
+
+2026-12-22, at c1f46ccb.  What the check changed in the plan:
+  - CIDEInspectionResults is not a steppable of its own (step 1): two steppables in one tool window stop Next and
+    Previous Occurrence.
+  - The page's table is written into the page, not included by snippet (step 8): a snippet's references to code
+    aren't linked.
+  - Step 4 named 15 checks; 18 run the command.  includes-needed-kept, solution-settings-needed and
+    remove-variable-finding were missed, and only analyse-fix-menu goes through the Build tab's menu.
+  - Suppress's line is the nearest whose first token starts a declaration or statement holding the finding, not the
+    innermost statement (step 7), and a comment that has a reason gets the name before it.
+  - A row can't be taken out of the tree, so hiding resolved rows makes it again: measured in step 1, and Fix All
+    makes it again once.
+  - Icons to draw: Apply Fix, the filter, the two groupings, and review's row icon.
+  - The other session's new fix (IF_RemoveVariable) is committed; nothing of it is in the way.
+2026-12-22 again, at c3533ad8.  What the second check changed:
+  - The tab keeps the findings itself and reads a fix's going from CIDEFindingFixes (step 1), where the plan had
+    that class restructured: another session committed to it three times that day.
+  - Stepping into a closed check selected a row that isn't shown: the pane opens its parents (step 1).
+  - Exclude told its source nothing, so the counts wouldn't have moved (step 3).
+  - Suppress can't work outside a declaration or statement (gap p); the table's order in code isn't the page's
+    (gap q); the profile was a way round the commit hook (gap r); a description's links had nowhere to go (gap s).
+  - Step 0: the suite already has failures, to be known before the first change.
+  - Smaller: Alt+Enter on a row with no fix, the right side for a group's row, the Problems window's pages and
+    its script step, Disable Inspection against a subfolder's file, the Settings page with no solution, and that
+    the plan adds no .inspections itself.
+
+Held as written: the table has one row a check (101 of each); CTabbedContainer adds a closable tab; the settings
+dialog opens on a given page (Show(uiPage)); the script's results steps find a window by its name; an analysis is
+not a build to the Problems window's Project tab.

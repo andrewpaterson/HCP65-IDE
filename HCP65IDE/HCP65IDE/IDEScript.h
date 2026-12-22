@@ -223,6 +223,7 @@ protected:
 	void	CommandResultsempty(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandResultsmenuclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintresults(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintshownresults(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintfindparts(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintfind(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandRename(const char* szArgument, Ptr<CIDEEditorTab> pTab);
@@ -467,6 +468,8 @@ protected:
 	Ptr<CIDEResultsPane>	ShowProblemsTab(const char* szTab);
 	void	OutputProblems(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	OutputProblemsopen(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	OutputInspectionsclose(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	OutputAnalysisdelay(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	OutputTodo(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	OutputPrinttodocolours(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	OutputOutputmenuclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
