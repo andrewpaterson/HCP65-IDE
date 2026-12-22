@@ -531,13 +531,14 @@ void CIDEFindingFixes::ShowGone(const char* szKey)
 //
 // The next of the symbols to delete that the code still has, deleted by
 // Safe Delete: with its dialog if a person asked; else only if nothing
-// is left using it.  One that isn't deleted ends the fix.  True if it
-// was deleted.
+// is left using it and no layout changes (FindLayoutConflicts).  One
+// that isn't deleted ends the fix.  True if it was deleted.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEFindingFixes::DeleteNext(void)
 {
 	SIDESafeDeletion	sDeletion;
+	CArrayChars			aszConflicts;
 	CChars				szKey;
 	CChars				szMessage;
 	bool				bResult;
@@ -589,7 +590,22 @@ bool CIDEFindingFixes::DeleteNext(void)
 		}
 		else
 		{
-			bResult = mpcContent->GetSafeDelete()->Delete(&sDeletion);
+			aszConflicts.Init();
+			mpcContent->GetSafeDelete()->FindLayoutConflicts(&sDeletion, &aszConflicts);
+			if (aszConflicts.NumElements() > 0)
+			{
+				//The first, without its full stop: the status line's sentence ends it.
+				szKey.Init(aszConflicts.GetText(0));
+				szKey.RemoveLastCharacter();
+				AppendIDECannot(&szMessage, "delete ", sDeletion.szName.Text(), szKey.Text());
+				szKey.Kill();
+				mpcContent->ShowStatus(szMessage.Text());
+			}
+			else
+			{
+				bResult = mpcContent->GetSafeDelete()->Delete(&sDeletion);
+			}
+			aszConflicts.Kill();
 		}
 		szMessage.Kill();
 		sDeletion.Kill();

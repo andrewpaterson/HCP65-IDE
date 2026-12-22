@@ -51,12 +51,10 @@ struct SIDERemoval
 	CChars		szKey;
 	CChars		szName;				//A field with its class ("CVat::miCount"), a local alone.
 	bool		bField;
-	bool		bStatic;			//A class's static member: its layout doesn't change.
-	bool		bDestructor;		//Of a class that has a destructor (not a pointer or a reference to one).
 	size		uiDeclarations;		//Its declarations and definitions.
 	size		uiWrites;			//The places it is written,
 	size		uiEffects;			//and what they, and its declarations' values, do besides (each a statement Extract keeps).
-	CArrayChars	aszConflicts;		//What stands in the way, a line each: shown before it is done (a layout its size is taken of).
+	CArrayChars	aszConflicts;		//What stands in the way, a line each: shown before it is done (FindIDELayoutConflicts).
 
 	void	Init(void);
 	void	Kill(void);
@@ -77,11 +75,14 @@ struct SIDERemoval
 //Refused: anything but a field or a local variable; one something reads (a write whose value is used reads it too:
 //"if ((mx = Next()) != 0)"); one written in an expression that isn't a statement of its own, a for statement's
 //increment or a comma's side; one a macro writes or declares; a local declared in a for statement or a condition;
-//a value where a field is declared (or a static member defined) that does something, which has nowhere to be kept.
+//a value where a field is declared (or a static member defined) that does something, which has nowhere to be kept; and
+//one whose writes do something though nothing reads it: a reference, a volatile one, a union's field and one of a
+//class with a destructor.
 //
 //A field's class whose size is taken anywhere (sizeof of the class, or of a variable of it) may be a file's or a
-//device's layout, which losing the field would change: Problems Detected says where first.  The files changed are
-//checked as they would be: nothing is changed if they would have an error they haven't.
+//device's layout, which losing the field would change, and one given its values in order ("{1, 2}") would give them
+//to other fields: Problems Detected says where first (FindIDELayoutConflicts).  The files changed are checked as they
+//would be: nothing is changed if they would have an error they haven't.
 //Design page: Docs/ide/design/refactoring.md
 class CIDERemoveVariable : public CIDEFeature
 {
@@ -115,9 +116,9 @@ protected:
 	bool	PlanWrite(SIDELocation* psLocation, EIDERemoveEffects eEffects, CIDEFileEdits* pcFiles, size* puiEffects);
 	bool	PlanDeclaration(SIDERemoval* psRemoval, SIDELocation* psLocation, EIDERemoveEffects eEffects, CIDEFileEdits* pcFiles, size* puiEffects);
 	bool	PlanInitializer(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyntax* pcEntry, EIDERemoveEffects eEffects, CIDETextEdits* pcEdits, size* puiEffects, SIDELocation* psLocation);
-	bool	HasDestructor(CIDERefactorUnit* pcUnit, CCPPSyntax* pcInit, const char* szFileName);
-	void	FindLayoutConflicts(SIDERemoval* psRemoval);
-	bool	IsLayoutOperand(const char* szText, size uiStart, size uiEnd, SIDELineCounter* psLines, const char* szFileName, CArrayIDELocations* pasClass);
+	bool	HasDestructor(CIDERefactorUnit* pcUnit, CCPPSyntaxSimpleDeclaration* pcSimple, const char* szFileName);
+
+	const char*	FindTypeRefusal(CIDERefactorUnit* pcUnit, CCPPSyntax* pcInit, int32 iToken, const char* szFileName, bool bField);
 };
 
 

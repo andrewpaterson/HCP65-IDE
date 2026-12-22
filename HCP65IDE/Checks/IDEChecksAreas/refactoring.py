@@ -295,15 +295,16 @@ def MakePointersCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'Pointers.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
-def MakeRemoveVariableCopy():
+def MakeRemoveVariableCopy(szName='RemoveVariable'):
 	#A copy of Input/RemoveVariable, to remove fields and locals that are written but never read from: CTank's fields
 	#are written as statements, in an initialiser list, in a for statement's increment and in an if's body, some with
-	#calls in what they are given; SHeader's size is written to a file.
+	#calls in what they are given; SHeader's size is written to a file.  RemoveVariableKept's are those whose writes do
+	#something though nothing reads them, whose class is given its values in order, and whose writes are several calls.
 	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
 	atexit.register(shutil.rmtree, szRoot, True)
-	szFolder = os.path.join(szRoot, 'RemoveVariable')
-	shutil.copytree(os.path.join(HERE, 'Input', 'RemoveVariable'), szFolder)
-	return {'SOLUTION': os.path.join(szFolder, 'RemoveVariable.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+	szFolder = os.path.join(szRoot, szName)
+	shutil.copytree(os.path.join(HERE, 'Input', szName), szFolder)
+	return {'SOLUTION': os.path.join(szFolder, szName + '.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
 def MakeQualifiersNameCopy():
@@ -1694,8 +1695,8 @@ CHECKS = [
 		#Analyse's findings for fields and locals nothing reads have Remove field and Remove variable for their fix.
 		#Applied from a finding without asking (as Fix All applies it): miVolume is removed, and mfLevel, its calls to
 		#Measure kept.  Fix All of UnusedLocal removes both locals, iCount's call kept; Fix All of UnusedField removes
-		#what it can (SRecord's and SLink's fields never used go by Safe Delete) and leaves the fields of structs whose
-		#size is taken, saying why.
+		#what it can (SLink's field never used goes by Safe Delete) and leaves the fields of structs whose size is
+		#taken, saying why: SRecord::miKind, never used, by Safe Delete too.
 		'WAIT_INDEX': '1', 'OPEN': 'Tank.cpp',
 		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:printfixes,'
 				 'edit:fixfinding:CTank::miVolume is,printstatus,fixed,edit:fixfinding:CTank::mfLevel is,printstatus,fixed,'
@@ -1704,13 +1705,59 @@ CHECKS = [
 		 r'^  Safe Delete SRecord::miKind$', r'^  Remove field SRecord::miCode$',
 		 r'^Fix: Remove field CTank::miVolume$', r'^Status line: Removed field CTank::miVolume: 1 declaration and 2 writes\.$',
 		 r'^Fix: Remove field CTank::mfLevel$', r'^Status line: Removed field CTank::mfLevel: 1 declaration and 2 writes, 2 side effects kept\.$',
-		 r'^Status line: Fixed 2 findings of UnusedLocal\.$', r"^Status line: Fixed 5 findings of UnusedField; 3 weren't \(they keep their fix\)\.$", r'^Not fixed: 3$',
+		 r'^Status line: Fixed 2 findings of UnusedLocal\.$', r"^Status line: Fixed 4 findings of UnusedField; 4 weren't \(they keep their fix\)\.$", r'^Not fixed: 4$',
 		 r"^  Remove field SRecord::miCode: Can't remove SRecord::miCode: Tank\.cpp line 98 takes the size of SRecord \(sizeof\(\*psRecord\)\): ",
 		 r"^  Remove field SHeader::miFlags: Can't remove SHeader::miFlags: Tank\.cpp line 87 takes the size of SHeader \(sizeof\(SHeader\)\): ",
 		 r"^  Remove field SHeader::miMagic: Can't remove SHeader::miMagic: Tank\.cpp line 87 ",
 		 r'^8\|\tint\t\tmiMagic;$', r'^9\|\tint\t\tmiFlags;$', r'^\d+\|\tint\t\tmiCode;$', r'^8\|\t: miSize\(iSize\)$', r'^10\|\tMeasure\(\);$', r'^19\|\tMeasure\(\);$',
 		 r'^\d+\|\tCount\(miSize\);$'],
-		[r'^\d+\|.*(miVolume|mfLevel|miTicks|miFlag\b|iSpare|iCount|miKind|mpsNext|miMark)']),
+		[r'^\d+\|.*(miVolume|mfLevel|miTicks|miFlag\b|iSpare|iCount|mpsNext|miMark)']),
+	('remove-variable-refused', dict(MakeRemoveVariableCopy('RemoveVariableKept'), **{
+		#Not removed though nothing reads them, as their writes do something: a reference, a volatile field, a union's
+		#field, and a local and fields of a class with a destructor, a template's among them.  A pointer to a class with
+		#a destructor is.  Analyse finds none of those refused.
+		'WAIT_INDEX': '1', 'OPEN': 'Port.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:printfixes,edit:caret:68:12,edit:removevariable,edit:caret:62:3,edit:removevariable,edit:caret:65:9,edit:removevariable,'
+				 'edit:caret:66:12,edit:removevariable,edit:caret:67:12,edit:removevariable,edit:open:Port.h,edit:caret:35:20,edit:removevariable,printdisklines:Port.cpp'}),
+		[r'^  Remove field SPort::pcGuard$', r'^Status: Removed field SPort::pcGuard: 1 declaration and 1 write\.$',
+		 r"^Status: Can't remove iAlias: it is a reference: a write to it is a write to what it is bound to \(Port\.cpp line 57\)\.$",
+		 r"^Status: Can't remove UBits::fValue: it is a union's: another field of it may read what is written to it \(Port\.h line 25\)\.$",
+		 r"^Status: Can't remove SPort::iControl: it is volatile: a write to it may do something in a device \(Port\.h line 32\)\.$",
+		 r"^Status: Can't remove SPort::cGuard: its class has a destructor: what it does as it is made and destroyed would go with it \(Port\.h line 34\)\.$",
+		 r"^Status: Can't remove SPort::cKeeper: its class has a destructor: ",
+		 r'^62\|\tiAlias = 4;$', r'^65\|\tuBits\.fValue = fValue;$', r'^66\|\tpsPort->iControl = 1;$', r'^67\|\tpsPort->cGuard = cGuard;$'],
+		[r'^  (Remove|Safe).*(iAlias|fValue|iControl|::cGuard|cKeeper)', r'^\d+\|.*pcGuard']),
+	('remove-field-values', dict(MakeRemoveVariableCopy('RemoveVariableKept'), **{
+		#SRow's objects are given their values in order, which would each go to another field without iFirst: Problems
+		#Detected says where, Cancel and Fix All leaving it.  SZero's are given zeros, which don't, and only the size of
+		#a pointer to SPlain is taken.
+		'WAIT_INDEX': '1', 'OPEN': 'Port.cpp', 'DIALOG_ANSWER': 'Cancel|OK',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:81:12,edit:removevariable:fix,edit:caret:70:10,edit:removevariable:fix,edit:caret:69:14,edit:removevariable:fix,'
+				 'edit:removevariable,answered:1,printdisklines:Port.h,edit:removevariable,answered:2,printdisklines:Port.cpp'}),
+		[r'^Status: Removed field SPlain::iGone: 1 declaration and 1 write\.$', r'^Status: Removed field SZero::iFirst: 1 declaration and 1 write\.$',
+		 r"^Status: Can't remove SRow::iFirst: Port\.cpp line 8 gives the fields of SRow their values in order: without SRow::iFirst the values after its own go to other fields\.$",
+		 r'^Dialog \[Problems Detected\] answered Cancel$', r'^\d+\|\tint\t\tiFirst;$', r'^Dialog \[Problems Detected\] answered OK$', r'^Status: Removed field SRow::iFirst: 1 declaration and 1 write\.$', r'^\d+\|\tpsPort->pcGuard = 0;$', r'^\d+\|\treturn uBits'],
+		[]),
+	('remove-field-block', dict(MakeRemoveVariableCopy('RemoveVariableKept'), **{
+		#Extract of a write that is an if's or a loop's whole body and makes several calls puts them in a block, as only
+		#the first would be the body; one call is left as it is.
+		'WAIT_INDEX': '1', 'OPEN': 'Port.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:46:14,edit:removevariable:extract,edit:caret:45:4,edit:removevariable:extract,edit:caret:41:4,edit:removevariable:extract,printdisklines:Port.cpp'}),
+		[r'^Status: Removed field CPort::miLine: 1 declaration and 1 write, 2 side effects kept\.$', r'^Status: Removed field CPort::miLoop: 1 declaration and 1 write, 2 side effects kept\.$',
+		 r'^Status: Removed field CPort::miFlag: 1 declaration and 2 writes, 3 side effects kept\.$',
+		 r'^40\|\tif \(bFlag\)$', r'^41\|\t\{$', r'^42\|\t\tFirst\(\);$', r'^43\|\t\tSecond\(\);$', r'^44\|\t\}$', r'^45\|\telse$', r'^46\|\t\tFirst\(\);$',
+		 r'^47\|\tfor \(i = 0; i < 3; i\+\+\)$', r'^48\|\t\{$', r'^49\|\t\tFirst\(\);$', r'^50\|\t\tSecond\(\);$', r'^51\|\t\}$', r'^52\|\tif \(bFlag\) \{ First\(\); Second\(\); \}$', r'^53\|\}$'],
+		[]),
+	('safe-delete-layout', dict(MakeRemoveVariableCopy('RemoveVariableKept'), **{
+		#Safe Delete of a field never used whose class's size is taken: Problems Detected says where, and Cancel leaves
+		#it.  Deleting a whole class asks nothing of its fields.
+		'WAIT_INDEX': '1', 'OPEN': 'Port.h', 'DIALOG_ANSWER': 'OK|Cancel|OK|OK|OK',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:69:7,command:Refactor.SafeDelete,answered:2,printstatus,edit:saveall,printdisklines:Port.h,edit:caret:69:7,command:Refactor.SafeDelete,answered:4,printstatus,'
+				 'edit:saveall,fixed,edit:caret:73:9,command:Refactor.SafeDelete,answered:5,printstatus,edit:saveall,printdisklines:Port.h'}),
+		[r'^Dialog \[Safe Delete\] answered OK$', r'^Dialog \[Problems Detected\] answered Cancel$', r'^69\|\tint\t\tiNever;$',
+		 r'^Dialog \[Safe Delete\] answered OK$', r'^Dialog \[Problems Detected\] answered OK$', r'^Status line: Deleted SSized::iNever: 1 declaration in 1 file\.$',
+		 r'^Dialog \[Safe Delete\] answered OK$', r'^Status line: Deleted SUnused: '],
+		[]),
 	('convert-member-recursive', dict(MakePointersMoreCopy(), **{
 		#Function to Member of Chain, which calls itself: its edits overlap, and that is why it is refused (CleanupPlan3
 		#R15: the trial compile of what was left said it doesn't compile).

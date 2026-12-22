@@ -108,6 +108,9 @@ struct SIDESafeDeletion
 //until nothing more is found.  The status line names what was deleted with it and what was kept.  Without the
 //dialog (a script's step, a fix applied without asking) they are named and left.
 //
+//A field taken out of a class that stays may change what a file or a device depends on, or which field a value goes
+//to (FindIDELayoutConflicts): Problems Detected says where before it is deleted.
+//
 //A macro is taken out as its #defines and #undefs, each the whole directive with its
 //continuation lines (and the comment lines above it, as a declaration's); what is left using it is its expansions,
 //its tests (#ifdef, #ifndef, defined()) and the names in other macros' bodies, a use made by ## pasting said to be
@@ -138,6 +141,7 @@ public:
 	bool	ShowSafeDelete(void);
 	bool	FindDeletion(SIDESafeDeletion* psDest);
 	bool	Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus = NULL);
+	void	FindLayoutConflicts(SIDESafeDeletion* psDeletion, CArrayChars* paszDest);
 	void	FindEmptiedFiles(SIDESafeDeletion* psDeletion);
 	void	FindFileRanges(SIDESafeDeletion* psDeletion, const char* szFileName, const char* szText, CArrayTextRange* pasDest);
 	size	DeleteFiles(SIDESafeDeletion* psDeletion, CArrayChars* paszUndeleted);

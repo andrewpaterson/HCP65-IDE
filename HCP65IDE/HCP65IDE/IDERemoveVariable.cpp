@@ -23,10 +23,12 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPSyntaxes.h"
 #include "CppCompilerLib/CPPSyntaxEnums.h"
 #include "CppCompilerLib/CppTokens.h"
+#include "InspectionLib/VariableTypes.h"
 #include "IDEContent.h"
 #include "IDEText.h"
 #include "IDESafeDelete.h"
 #include "IDEConflicts.h"
+#include "IDELayout.h"
 #include "IDEContextActions.h"
 #include "IDERemoveVariable.h"
 
@@ -40,8 +42,6 @@ void SIDERemoval::Init(void)
 	szKey.Init();
 	szName.Init();
 	bField = false;
-	bStatic = false;
-	bDestructor = false;
 	uiDeclarations = 0;
 	uiWrites = 0;
 	uiEffects = 0;
@@ -215,27 +215,38 @@ void JoinIDEStatements(const char* szText, size uiAt, CArrayChars* paszStatement
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Where a member's key's last scope starts, the "::" before its name
-// ("CVat::miCount", "CHolder<ns::CVat>::mx"), NULL if it has none.
+// As JoinIDEStatements, for a statement that is an if's or a loop's whole
+// body: several are put in a block, its braces at the indentation of the
+// line pcParent's own statement (at uiParent) starts, as only the first
+// would be the body.  *puiStart is moved back to where the text goes.
 //
 //////////////////////////////////////////////////////////////////////////
-static const char* FindLastIDEScope(const char* szKey)
+static void JoinIDEBody(const char* szText, size uiParent, size* puiStart, CArrayChars* paszStatements, CChars* pszDest)
 {
-	const char*	szLast;
-	int			iDepth;
+	CChars	szIndent;
+	size	uiLineStart;
 
-	szLast = NULL;
-	iDepth = 0;
-	for (; *szKey != '\0'; szKey++)
+	uiLineStart = SkipIDEBlanksBack(szText, *puiStart);
+	if ((uiLineStart > 0) && (szText[uiLineStart - 1] != '\n'))
 	{
-		iDepth += (*szKey == '<') ? 1 : ((*szKey == '>') ? -1 : 0);
-		if ((iDepth == 0) && (szKey[0] == ':') && (szKey[1] == ':'))
-		{
-			szLast = szKey;
-			szKey++;
-		}
+		//On the if's own line: "if (b) { First(); Second(); }".
+		pszDest->Append("{ ");
+		JoinIDEStatements(szText, *puiStart, paszStatements, pszDest);
+		pszDest->Append(" }");
+		return;
 	}
-	return szLast;
+	while ((uiParent > 0) && (szText[uiParent - 1] != '\n'))
+	{
+		uiParent--;
+	}
+	szIndent.Init();
+	szIndent.AppendSubString(szText, uiParent, SkipSourceBlanks(szText, uiParent));
+	pszDest->Append(szIndent)->Append("{\n");
+	pszDest->AppendSubString(szText, uiLineStart, *puiStart);
+	JoinIDEStatements(szText, *puiStart, paszStatements, pszDest);
+	pszDest->Append('\n')->Append(szIndent)->Append('}');
+	szIndent.Kill();
+	*puiStart = uiLineStart;
 }
 
 
@@ -578,13 +589,9 @@ bool CIDERemoveVariable::FindRemoval(SIDERemoval* psDest, EIDERemoveEffects eEff
 		}
 	}
 	KillIDELocations(&asLocations);
-	if (bResult && psDest->bDestructor)
+	if (bResult && psDest->bField)
 	{
-		bResult = Refuse("its class has a destructor: what it does as it is made and destroyed would go with it");
-	}
-	if (bResult && psDest->bField && !psDest->bStatic)
-	{
-		FindLayoutConflicts(psDest);
+		FindIDELayoutConflicts(mpcContent, psDest->szKey.Text(), &psDest->aszConflicts);
 	}
 	return bResult;
 }
@@ -712,7 +719,15 @@ bool CIDERemoveVariable::PlanWrite(SIDELocation* psLocation, EIDERemoveEffects e
 		bResult = pcUnit->GetTokensOffsets(szText, pcParent->miFirstToken, pcParent->miLastToken, &uiStart, &uiEnd);
 		if (bResult && bKeep)
 		{
-			JoinIDEStatements(szText, uiStart, &aszEffects, &szReplacement);
+			if ((aszEffects.NumElements() > 1) && pcParent->mpcParent && (pcParent->mpcParent->GetKind() != CPPS_CompoundStatement))
+			{
+				bResult = pcUnit->GetTokensOffsets(szText, pcParent->mpcParent->miFirstToken, pcParent->mpcParent->miFirstToken, &uiOther, &uiOtherEnd);
+				JoinIDEBody(szText, bResult ? uiOther : uiStart, &uiStart, &aszEffects, &szReplacement);
+			}
+			else
+			{
+				JoinIDEStatements(szText, uiStart, &aszEffects, &szReplacement);
+			}
 			pcEdits->Replace(uiStart, uiEnd, szReplacement.Text());
 		}
 		else if (bResult && pcParent->mpcParent && (pcParent->mpcParent->GetKind() == CPPS_CompoundStatement))
@@ -942,7 +957,6 @@ bool CIDERemoveVariable::PlanDeclaration(SIDERemoval* psRemoval, SIDELocation* p
 	CCPPSyntax*						pcNode;
 	CCPPSyntaxInitDeclarator*		pcInit;
 	CCPPSyntax*						pcStatement;
-	CCPPSyntaxSimpleDeclaration*	pcSimple;
 	SIDEFileRange					sRange;
 	CArrayChars						aszEffects;
 	CChars							szReplacement;
@@ -969,14 +983,10 @@ bool CIDERemoveVariable::PlanDeclaration(SIDERemoval* psRemoval, SIDELocation* p
 	{
 		return Refuse("it is declared in a for statement", szFileName, psLocation->iLine);
 	}
-	pcSimple = (CCPPSyntaxSimpleDeclaration*)pcInit->mpcParent;
-	if (pcSimple && (pcSimple->GetKind() == CPPS_SimpleDeclaration) && pcSimple->mpcSpecifiers && (pcSimple->mpcSpecifiers->muiFlags & CPPDS_STATIC) && psRemoval->bField)
+	szWhyNot = FindTypeRefusal(pcUnit, pcInit, iToken, szFileName, psRemoval->bField);
+	if (szWhyNot)
 	{
-		psRemoval->bStatic = true;
-	}
-	if (!psRemoval->bDestructor && HasDestructor(pcUnit, pcInit, szFileName))
-	{
-		psRemoval->bDestructor = true;
+		return Refuse(szWhyNot, szFileName, psLocation->iLine);
 	}
 
 	sRange.Init(szFileName, 0, 0, 0, 0);
@@ -1039,261 +1049,97 @@ bool CIDERemoveVariable::PlanDeclaration(SIDERemoval* psRemoval, SIDELocation* p
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the declarator pcInit declares an object (not a pointer or a
-// reference) of a class that has a destructor: a guard, or a holder,
-// does its work as it is made and destroyed, which its writes don't show
-// (UnusedLocal leaves them out for that).
+// Why a variable of the type the declarator pcInit gives it, its name the
+// token iToken, can't be removed though nothing reads it, as its writes do
+// something (UnusedLocal, UnusedField and UnusedPrivateMember leave such
+// variables out: CVariableTypes): NULL if they don't.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDERemoveVariable::HasDestructor(CIDERefactorUnit* pcUnit, CCPPSyntax* pcInit, const char* szFileName)
+const char* CIDERemoveVariable::FindTypeRefusal(CIDERefactorUnit* pcUnit, CCPPSyntax* pcInit, int32 iToken, const char* szFileName, bool bField)
 {
 	CCPPSyntaxSimpleDeclaration*	pcSimple;
-	CCPPSyntaxInitDeclarator*		pcDeclarator;
-	SCPPSyntaxRange					sRange;
-	CChars							szKey;
-	CChars							szDestructor;
-	CChars							szName;
-	uint8							uiKind;
-	int32							iToken;
-	bool							bResult;
+	CCPPSyntax*						pcAt;
+	CChars							szBefore;
+	bool							bIndirect;
+	bool							bReference;
+	bool							bVolatile;
 
 	pcSimple = (CCPPSyntaxSimpleDeclaration*)pcInit->mpcParent;
-	pcDeclarator = (CCPPSyntaxInitDeclarator*)pcInit;
-	if (!pcSimple || (pcSimple->GetKind() != CPPS_SimpleDeclaration) || !pcSimple->mpcSpecifiers || !pcDeclarator->mpcDeclarator)
+	if (!pcSimple || (pcSimple->GetKind() != CPPS_SimpleDeclaration) || !pcSimple->mpcSpecifiers)
 	{
-		return false;
+		return NULL;
 	}
-	for (iToken = pcDeclarator->mpcDeclarator->miFirstToken; iToken < pcDeclarator->mpcDeclarator->miLastToken; iToken++)
+	szBefore.Init();
+	pcUnit->AppendTokens(pcSimple->miFirstToken, iToken - 1, &szBefore);
+	CVariableTypes::ReadDeclarator(szBefore.Text(), szBefore.Length(), &bIndirect, &bReference, &bVolatile);
+	szBefore.Kill();
+	if (bReference)
 	{
-		if (pcUnit->IsToken(iToken, "*") || pcUnit->IsToken(iToken, "&") || pcUnit->IsToken(iToken, "&&"))
+		return "it is a reference: a write to it is a write to what it is bound to";
+	}
+	if (bVolatile)
+	{
+		return "it is volatile: a write to it may do something in a device";
+	}
+	for (pcAt = pcSimple; bField && pcAt; pcAt = pcAt->mpcParent)
+	{
+		if ((pcAt->GetKind() == CPPS_ClassSpecifier) && (((CCPPSyntaxClassSpecifier*)pcAt)->meKey == CT_union))
 		{
-			return false;
+			return "it is a union's: another field of it may read what is written to it";
 		}
 	}
-
-	bResult = false;
-	szKey.Init();
-	for (iToken = pcSimple->mpcSpecifiers->miFirstToken; (iToken <= pcSimple->mpcSpecifiers->miLastToken) && !bResult; iToken++)
+	if (!bIndirect && HasDestructor(pcUnit, pcSimple, szFileName))
 	{
-		szKey.Clear();
-		if (pcUnit->GetTokensRange(iToken, iToken, &sRange) && mpcContent->GetCodeModel()->GetSymbolAt(szFileName, sRange.iLine, sRange.iColumn, &szKey, &uiKind) && IsCPPClassKind(uiKind))
-		{
-			szName.Init();
-			GetIDESymbolName(szKey.Text(), &szName);
-			szDestructor.Init(szKey);
-			szDestructor.Append("::~")->Append(szName)->Append("()");
-			bResult = mpcContent->GetCodeModel()->HasSymbol(szDestructor.Text());
-			szDestructor.Kill();
-			szName.Kill();
-		}
+		return "its class has a destructor: what it does as it is made and destroyed would go with it";
 	}
-	szKey.Kill();
-	return bResult;
+	return NULL;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each place the size of the field's class is taken (sizeof of the
-// class, or of a variable of it), a line of psRemoval->aszConflicts: a
-// file's or a device's layout may be the class's, which losing a field
-// changes.  Found from the text and the index: the sizeof's operand
-// names the class, or names a variable whose declaration's line names
-// the class before it (a pointer to it only dereferenced, *p or p[0]).
+// Whether the class the declaration names as its type (not one of its
+// template's arguments) has a destructor: a guard, or a holder, does its
+// work as it is made and destroyed, which its writes don't show.  The index
+// keeps a destructor's name as its class's, a second definition of it
+// (CVariableTypes::HasDestructor).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDERemoveVariable::FindLayoutConflicts(SIDERemoval* psRemoval)
+bool CIDERemoveVariable::HasDestructor(CIDERefactorUnit* pcUnit, CCPPSyntaxSimpleDeclaration* pcSimple, const char* szFileName)
 {
-	CIDECodeModel*				pcModel;
-	CArrayIDELocations			asClass;
-	CArrayIDENameOccurrences	asOccurrences;
-	SIDENameOccurrence*			psOccurrence;
-	SIDELineCounter				sLines;
-	CTextFile					cFile;
-	CChars						szClassKey;
-	CChars						szClassName;
-	CChars						szConflict;
-	const char*					szFileName;
-	const char*					szText;
-	const char*					szLast;
-	size						uiLength;
-	size						uiStart;
-	size						uiEnd;
-	size						i;
-	size						j;
-	int							iDepth;
-	uint8						uiKind;
+	CArrayIDELocations	asClass;
+	SCPPSyntaxRange		sRange;
+	CChars				szKey;
+	uint8				uiKind;
+	int32				iToken;
+	int					iDepth;
+	size				i;
+	size				uiDefinitions;
 
-	szLast = FindLastIDEScope(psRemoval->szKey.Text());
-	if (!szLast)
+	szKey.Init();
+	iDepth = 0;
+	uiDefinitions = 0;
+	for (iToken = pcSimple->mpcSpecifiers->miFirstToken; (iToken <= pcSimple->mpcSpecifiers->miLastToken) && (uiDefinitions <= 1); iToken++)
 	{
-		return;
-	}
-	pcModel = mpcContent->GetCodeModel();
-	szClassKey.Init(psRemoval->szKey.Text(), 0, (size)(szLast - psRemoval->szKey.Text()));
-	szClassName.Init();
-	GetIDESymbolName(szClassKey.Text(), &szClassName);
-	asClass.Init();
-	pcModel->GetSymbolLocations(szClassKey.Text(), &asClass, &uiKind);
-	for (i = 0; i < pcModel->NumProjectFiles(); i++)
-	{
-		szFileName = pcModel->GetProjectFile(i);
-		if (FindSourceFileKind(szFileName) == SFK_Other)
+		if (pcUnit->IsToken(iToken, "<") || pcUnit->IsToken(iToken, ">") || pcUnit->IsToken(iToken, ">>"))
 		{
+			iDepth += pcUnit->IsToken(iToken, "<") ? 1 : (pcUnit->IsToken(iToken, ">") ? -1 : -2);
 			continue;
 		}
-		cFile.Init();
-		asOccurrences.Init();
-		if (mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength) && strstr(szText, "sizeof"))
+		szKey.Clear();
+		if ((iDepth == 0) && pcUnit->GetTokensRange(iToken, iToken, &sRange) && mpcContent->GetCodeModel()->GetSymbolAt(szFileName, sRange.iLine, sRange.iColumn, &szKey, &uiKind) && IsCPPClassKind(uiKind))
 		{
-			sLines.Init(szText);
-			FindIDECppOccurrences(szText, uiLength, "sizeof", true, false, &sLines, &asOccurrences);
-			for (j = 0; j < asOccurrences.NumElements(); j++)
+			uiDefinitions = 0;
+			asClass.Init();
+			mpcContent->GetCodeModel()->GetSymbolLocations(szKey.Text(), &asClass, &uiKind);
+			for (i = 0; i < asClass.NumElements(); i++)
 			{
-				psOccurrence = asOccurrences.Get(j);
-				if (psOccurrence->bComment)
-				{
-					continue;
-				}
-				//Its operand: what its parentheses hold, or the expression after it.
-				uiStart = SkipSourceBlanks(szText, psOccurrence->uiStart + 6);
-				uiEnd = uiStart;
-				if (szText[uiStart] == '(')
-				{
-					iDepth = 0;
-					do
-					{
-						iDepth += (szText[uiEnd] == '(') ? 1 : ((szText[uiEnd] == ')') ? -1 : 0);
-						uiEnd++;
-					}
-					while ((iDepth > 0) && (szText[uiEnd] != '\0'));
-				}
-				else
-				{
-					while ((szText[uiEnd] == '*') || IsAsciiNameCharacter(szText[uiEnd]))
-					{
-						uiEnd++;
-					}
-				}
-				sLines.Init(szText);
-				if (IsLayoutOperand(szText, uiStart, uiEnd, &sLines, szFileName, &asClass))
-				{
-					sLines.Init(szText);
-					sLines.MoveTo(psOccurrence->uiStart);
-					szConflict.Init(FindPathFileName(szFileName));
-					szConflict.Append(" line ")->Append((int32)(psOccurrence->iLine + 1))->Append(" takes the size of ")->Append(szClassName)->Append(" (");
-					szConflict.AppendSubString(szText, psOccurrence->uiStart, uiEnd)->Append("): without ")->Append(psRemoval->szName)->Append(" its layout changes, which a file or a device may depend on.");
-					psRemoval->aszConflicts.Add(szConflict.Text());
-					szConflict.Kill();
-				}
+				uiDefinitions += (asClass.Get(i)->uiRole == CPPIR_Definition) ? 1 : 0;
 			}
+			KillIDELocations(&asClass);
 		}
-		asOccurrences.Kill();
-		cFile.Kill();
-	}
-	KillIDELocations(&asClass);
-	szClassName.Kill();
-	szClassKey.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a sizeof's operand, szText from uiStart to uiEnd, is the class
-// whose places are pasClass, or a variable of it.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDERemoveVariable::IsLayoutOperand(const char* szText, size uiStart, size uiEnd, SIDELineCounter* psLines, const char* szFileName, CArrayIDELocations* pasClass)
-{
-	CArrayIDELocations	asVariable;
-	SIDELocation*		psLocation;
-	SIDELocation*		psDeclaration;
-	CTextFile			cFile;
-	CChars				szKey;
-	const char*			szDeclarationText;
-	size				uiLength;
-	size				uiName;
-	size				uiLineStart;
-	size				uiClassEnd;
-	size				uiDeclaration;
-	size				i;
-	size				j;
-	int32				iLine;
-	int32				iColumn;
-	uint8				uiKind;
-	bool				bDereferenced;
-	bool				bPointer;
-	bool				bResult;
-
-	//The class named in it.
-	for (i = 0; i < pasClass->NumElements(); i++)
-	{
-		psLocation = pasClass->Get(i);
-		if (psLocation->szFileName.Equals(szFileName))
-		{
-			uiName = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
-			if ((uiStart <= uiName) && (uiName < uiEnd))
-			{
-				return true;
-			}
-		}
-	}
-
-	//A variable named first in it: "sizeof(sHeader)", "sizeof(*psHeader)", "sizeof(asHeaders)".
-	bDereferenced = false;
-	for (uiName = uiStart; (uiName < uiEnd) && !IsAsciiNameStart(szText[uiName]); uiName++)
-	{
-		bDereferenced |= (szText[uiName] == '*');
-	}
-	if (uiName == uiEnd)
-	{
-		return false;
-	}
-	for (i = uiName; (i < uiEnd) && IsAsciiNameCharacter(szText[i]); i++)
-	{
-	}
-	bDereferenced |= (SkipSourceBlanks(szText, i) < uiEnd) && ((szText[SkipSourceBlanks(szText, i)] == '[') || (szText[SkipSourceBlanks(szText, i)] == '-'));
-	psLines->Init(szText);
-	psLines->MoveTo(uiName);
-	iLine = psLines->iLine;
-	iColumn = (int32)(uiName - psLines->uiLineStart);
-	szKey.Init();
-	bResult = false;
-	if (mpcContent->GetCodeModel()->GetSymbolAt(szFileName, iLine, iColumn, &szKey, &uiKind) && ((uiKind == CPPSK_Variable) || (uiKind == CPPSK_Field) || (uiKind == CPPSK_Parameter)))
-	{
-		asVariable.Init();
-		mpcContent->GetCodeModel()->GetSymbolLocations(szKey.Text(), &asVariable, &uiKind);
-		psDeclaration = NULL;
-		for (i = 0; (i < asVariable.NumElements()) && !psDeclaration; i++)
-		{
-			psDeclaration = (asVariable.Get(i)->uiRole != CPPIR_Reference) ? asVariable.Get(i) : NULL;
-		}
-		for (j = 0; psDeclaration && (j < pasClass->NumElements()) && !bResult; j++)
-		{
-			psLocation = pasClass->Get(j);
-			if (psLocation->szFileName.Equals(psDeclaration->szFileName) && (psLocation->iLine == psDeclaration->iLine) && (psLocation->iColumn < psDeclaration->iColumn))
-			{
-				//Its declaration names the class before it: a pointer to it counts only dereferenced (a reference's
-				//size is its class's).
-				cFile.Init();
-				if (mpcContent->GetDocuments()->GetFileText(psDeclaration->szFileName.Text(), &cFile, &szDeclarationText, &uiLength))
-				{
-					uiLineStart = FindIDETextOffset(szDeclarationText, psDeclaration->iLine, 0);
-					uiClassEnd = uiLineStart + (size)psLocation->iColumn + (size)psLocation->iLength;
-					uiDeclaration = uiLineStart + (size)psDeclaration->iColumn;
-					bPointer = false;
-					for (i = uiClassEnd; i < uiDeclaration; i++)
-					{
-						bPointer |= (szDeclarationText[i] == '*');
-					}
-					bResult = !bPointer || bDereferenced;
-				}
-				cFile.Kill();
-			}
-		}
-		KillIDELocations(&asVariable);
 	}
 	szKey.Kill();
-	return bResult;
+	return uiDefinitions > 1;
 }
 

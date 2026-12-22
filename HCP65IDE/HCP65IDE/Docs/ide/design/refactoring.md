@@ -208,13 +208,28 @@ unit's syntax tree says which; anything else is refused.
 What a write does besides writing is found by [`FindIDEEffects`], on [`CIDEEffectFinder`]'s rules: a call, `new`,
 `delete`, `throw`, `++`, `--` or assignment is taken whole, and so is a `?:`, `&&` or `||` that holds one, since its
 parts run only as its condition says.  Extract writes each as a statement where the write was
-([`JoinIDEStatements`]), or first in a constructor's body for an initialiser list's entry.  A declaration goes as Safe
+([`JoinIDEStatements`]), or first in a constructor's body for an initialiser list's entry.  Several in place of an
+`if`'s or a loop's whole body go in braces, since only the first would be the body.  A declaration goes as Safe
 Delete takes one out ([`FindIDEDeclarationRange`], shared with it).
 
-A field whose class has its size taken may be a layout ([`CIDERemoveVariable::FindLayoutConflicts`]).  Each
-`sizeof` in the solution's files is read as text and its operand matched against the index: the class named in it,
-or a variable whose declaration's line names the class before it, a pointer counting only dereferenced.  The units
-aren't parsed for it, so it is a net: it finds the common cases cheaply, and a miss is listed in Not done.
+A variable whose writes do something though nothing reads it is refused ([`CIDERemoveVariable::FindTypeRefusal`]): a
+reference, a volatile one, a union's field and one of a class with a destructor.  They are the ones the unused checks
+leave out ([`CVariableTypes`], on the [analysis page](analysis.md#writes-that-do-something)), so their findings' fix
+isn't refused for it.  The declaration is read with the same function ([`CVariableTypes::ReadDeclarator`]), from its
+tokens.
+
+Taking a field out may change something without an error, and [`FindIDELayoutConflicts`] finds where, for Remove
+field and for Safe Delete ([`CIDESafeDelete::FindLayoutConflicts`]):
+
+- Its class's size is taken.  Each `sizeof` in the solution's files is read as text and its operand matched against
+  the index: the class named in it, or a variable whose declaration's line names the class before it, a pointer
+  counting only dereferenced.
+- Its class's objects are given their values in order.  What follows the class's name where the index says a variable
+  is declared with it, or an object constructed, is read as text for braces that hold more than zeros.  A class with a
+  constructor ([`CIDECodeModel::HasConstructor`]) isn't given its fields so.
+
+The units aren't parsed for either, so it is a net: it finds the common cases cheaply, and what it misses is listed in
+Not done.
 
 Fix All asks nothing ([`CIDERemoveVariable::Remove`] with `bAsk` false): it keeps the side effects, and what would
 be shown in Problems Detected is a reason not to remove the field, which keeps its fix.
@@ -409,7 +424,11 @@ Most of what each refactoring writes is on its own page.  These parts are not:
     - A write whose value is used is a read to the index, so it is refused.  IntelliJ replaces such a write with its
       right side (`if ((miLast = Next()) != 0)` would become `if (Next() != 0)`).
     - The layout check misses a class's size taken through a class that holds it as a field, through a typedef, in
-      a macro's body, or of a variable declared on another line than its type.
+      a macro's body, or of a variable declared on another line than its type.  It misses values given in order to an
+      object inside another's braces, through a typedef, or returned (`return {1, 2};`).
     - Applied from a finding with its chooser shown, the finding keeps its fix even after the chooser's choice has
       removed the variable: the status line says it is gone if it is applied again.
-    - Safe Delete, which Fix All uses for a field never used, has no layout check.
+    - A reference, a volatile type or a class with a destructor behind a typedef isn't seen, nor a class whose
+      destructor is its base's or its fields' alone, so such a variable isn't refused.
+    - A class's constructor or assignment operator that does something isn't a side effect: a local of a class with
+      no destructor goes with what its constructor does.

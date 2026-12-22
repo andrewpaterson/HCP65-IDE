@@ -434,6 +434,25 @@ UnusedPrivateMember and UnusedLocal are Warnings; UnusedParameter is Review.  A 
 be a bug rather than a leftover: [`CTypeParser::Parse`] took `cOpen`, `cSplit` and `cClose` and passed none of them on
 to the vector parsers.  It has passed them on since CommonLibraries commit 5fd35f1b7 (2026-12-07).
 
+### Writes that do something
+
+A write to some variables does something though nothing reads the variable.  UnusedLocal, UnusedField and
+UnusedPrivateMember leave them out ([`CVariableTypes::FindLeftOut`]), and Remove field and Remove variable refuse
+them:
+
+- One of a class with a destructor: a guard (`CUnknownsGuard cGuard(&mcLock)`) or a holder
+  (`Ptr<CWindow> pHeld = this`) does its work as it is made, assigned and destroyed.
+- A reference: what is written is the variable it is bound to.
+- A volatile one: the write is a device's register's.  In `volatile int* pi` it is what `pi` points at that is
+  volatile, so `pi` itself is judged.
+- A union's field: another field of the union reads what is written.
+
+The index keeps a destructor's name as its class's, so a class with two definitions has one
+([`CVariableTypes::HasDestructor`]).  A variable's class is the one named as a local's or a field's type on its
+declaration's line, nearest before its name; a template's argument isn't it.  The rest is read from the
+declaration's line ([`CVariableTypes::ReadDeclarator`]) and from the braces around it
+([`CVariableTypes::IsInUnion`]).
+
 ## UnusedFunction
 
 A program's function nothing in the solution calls is dead; a library's may be another solution's to call, so is
@@ -622,25 +641,6 @@ and 46 in CommonLibraries, and each rule after it came from reading them:
 Measured 2026-12-07 (Release): none in HCP65-IDE; 6 in CommonLibraries, all options nothing changes:
 [`CMD5HashFile`]'s two reset flags, `CGerberParser`'s `mbSkipWhitespace`, [`SBC7Settings`]'s least squares and
 partition filter, and [`CWinInput`]'s `mbNotInitialised`.  Review: a tuning switch kept for experiments is one too.
-
-### Writes that do something
-
-A write to some variables does something though nothing reads the variable.  UnusedLocal, UnusedField and
-UnusedPrivateMember leave them out ([`CVariableTypes::FindLeftOut`]), and Remove field and Remove variable refuse
-them:
-
-- One of a class with a destructor: a guard (`CUnknownsGuard cGuard(&mcLock)`) or a holder
-  (`Ptr<CWindow> pHeld = this`) does its work as it is made, assigned and destroyed.
-- A reference: what is written is the variable it is bound to.
-- A volatile one: the write is a device's register's.  In `volatile int* pi` it is what `pi` points at that is
-  volatile, so `pi` itself is judged.
-- A union's field: another field of the union reads what is written.
-
-The index keeps a destructor's name as its class's, so a class with two definitions has one
-([`CVariableTypes::HasDestructor`]).  A variable's class is the one named as a local's or a field's type on its
-declaration's line, nearest before its name; a template's argument isn't it.  The rest is read from the
-declaration's line ([`CVariableTypes::ReadDeclarator`]) and from the braces around it
-([`CVariableTypes::IsInUnion`]).
 
 ## UnusedField
 

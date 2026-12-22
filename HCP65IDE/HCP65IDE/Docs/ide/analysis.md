@@ -193,7 +193,7 @@ To apply every fix of one check, right-click one of its findings and choose **Fi
 "Fix all problems" of an inspection).  The fixes are made one after another, each once the index has the last one's
 edit; the status line then says how many were made, and a finding whose fix couldn't be made (a name something
 else already has) keeps it.  Nothing is asked: Remove field keeps what the writes do besides, and leaves a field
-whose class's size is taken, which would ask.
+whose class's size is taken, or whose class is given its values in order, which would ask; Safe Delete does too.
 
 The findings belong to the configuration Analyse ran in.  After you choose another configuration their fixes are
 refused, and the status line asks you to run Analyse again: what nothing uses in one configuration may be used in

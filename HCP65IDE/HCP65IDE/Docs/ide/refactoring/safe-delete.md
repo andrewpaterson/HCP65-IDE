@@ -87,6 +87,10 @@ If it has uses, **Usages Detected** says how many ("'Fill' has 3 usages in 2 fil
 | View Usages | Shows them in [Find Usages](../navigation.md#find-usages), and deletes nothing. |
 | Cancel | Deletes nothing. |
 
+**A layout.**  A field nothing uses may still count: its class's size may be a file's or a device's, or its class's
+objects may be given their values in order.  **Problems Detected** names each such place before the field is deleted,
+as for [Remove field](#remove-field-and-remove-variable).  Nothing is asked for a class deleted whole.
+
 ## Refused
 
 It can't be deleted, and the status line says why, when a declaration of it is made by a macro or left out
@@ -114,19 +118,30 @@ A local's value where it is declared is one of its writes.
 the **Remove Unused Variable** popup asks what to do with it:
 
 - **Extract possible side effects** keeps each call (or `new`, `++`, assignment) as a statement of its own where
-  the write was, so `miLevel = Measure() * 2;` becomes `Measure();`.  An initialiser list's entry's call goes first
-  in the constructor's body.
+  the write was, so `miLevel = Measure() * 2;` becomes `Measure();`.  Several that were an `if`'s or a loop's whole
+  body are put in braces.  An initialiser list's entry's call goes first in the constructor's body.
 - **Delete possible side effects** takes them out with the writes.
 
 Escape changes nothing.  Where nothing besides is done, it is removed without asking.
 
-**A layout.**  If the field's class has its size taken anywhere (`sizeof(SHeader)`, or `sizeof(*psHeader)`), it may
-be a file's or a device's layout, which losing the field changes.  **Problems Detected** names each place first:
-Continue removes it, Cancel changes nothing.  A pointer's size (`sizeof(psHeader)`) doesn't count.
+**A layout.**  Two things may change without an error when a field goes:
+
+- its class's size, where it is taken (`sizeof(SHeader)`, or `sizeof(*psHeader)`): it may be a file's or a device's
+  layout.  A pointer's size (`sizeof(psHeader)`, `sizeof(SHeader*)`) doesn't count.
+- what each value is given to, where the class's objects are given theirs in order (`SRow sRow = {1, 2};`): the
+  values after the field's own would go to other fields.  Zeros (`{0}`) don't count.
+
+**Problems Detected** names each place first: Continue removes the field, Cancel changes nothing.
 
 It is refused, with why, for a variable something reads; one written where its value is used too
-(`if ((miLast = Next()) != 0)`); one a macro names; one declared in a `for` statement; and one of a class that
-has a destructor, which does its work as it is made and destroyed.  A value that does something where a field is
-declared, or where a static one is defined, has nowhere to be kept, so Extract refuses it.
+(`if ((miLast = Next()) != 0)`); one a macro names; and one declared in a `for` statement.  A value that does something
+where a field is declared, or where a static one is defined, has nowhere to be kept, so Extract refuses it.
+
+It is also refused for a variable whose writes do something though nothing reads it:
+
+- one of a class that has a destructor, which does its work as it is made and destroyed (a guard, or a `Ptr`);
+- a reference, as a write to it is a write to what it is bound to;
+- a volatile one, as a write to it may do something in a device;
+- a union's field, as another field of the union may read what is written to it.
 
 It is also the fix of the [Analyse](../analysis.md#applying-a-findings-fix) findings for such fields and locals.

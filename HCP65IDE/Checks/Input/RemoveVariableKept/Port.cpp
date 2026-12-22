@@ -1,0 +1,84 @@
+#include "Port.h"
+
+
+CGuard::CGuard(void) {}
+CGuard::~CGuard(void) {}
+
+
+SRow	gasRows[] = {{1, 2}, {4, 5}};
+SZero	gsZero = {0};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CPort::First(void)
+{
+	return miSize++;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CPort::Second(void)
+{
+	return miSize--;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPort::Tick(bool bFlag)
+{
+	int		i;
+
+	if (bFlag)
+		miFlag = First() + Second();
+	else
+		miFlag = First();
+	for (i = 0; i < 3; i++)
+		miLoop = First() * Second();
+	if (bFlag) miLine = First() + Second();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CPort::Run(int* piOut, float fValue, SPort* psPort)
+{
+	UBits	uBits;
+	int&	iAlias = piOut[1];
+	CGuard	cGuard;
+	int		iDeadA;
+	int		iDeadB;
+
+	iAlias = 4;
+	iDeadA = 1;
+	iDeadB = First();
+	uBits.fValue = fValue;
+	psPort->iControl = 1;
+	psPort->cGuard = cGuard;
+	psPort->pcGuard = 0;
+	gasRows[0].iFirst = 7;
+	gsZero.iFirst = 7;
+	return uBits.iBits + psPort->iStatus + gasRows[1].iMiddle + gasRows[1].iLast + gsZero.iKept;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CPort::Sizes(SPlain* psPlain, SSized* psSized)
+{
+	psPlain->iGone = 1;
+	return psPlain->iKept + psSized->iKept + (int)sizeof(SPlain*) + (int)sizeof(SSized);
+}
+

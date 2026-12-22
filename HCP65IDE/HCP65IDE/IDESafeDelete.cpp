@@ -31,6 +31,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDERename.h"
 #include "IDEText.h"
 #include "IDERenameAssembly.h"
+#include "IDEConflicts.h"
+#include "IDELayout.h"
 #include "IDESafeDelete.h"
 #include "IDEContextActions.h"
 
@@ -2175,16 +2177,48 @@ size CIDESafeDelete::DeleteFiles(SIDESafeDeletion* psDeletion, CArrayChars* pasz
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What taking out the fields among what is deleted changes without an
+// error, where their class stays (FindIDELayoutConflicts), a line each in
+// paszDest.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESafeDelete::FindLayoutConflicts(SIDESafeDeletion* psDeletion, CArrayChars* paszDest)
+{
+	CChars	szClass;
+	uint8	uiKind;
+	size	i;
+
+	for (i = 0; i < psDeletion->aszKeys.NumElements(); i++)
+	{
+		if (mpcContent->GetCodeModel()->GetSymbolKind(psDeletion->aszKeys.GetText(i), &uiKind) && (uiKind == CPPSK_Field))
+		{
+			szClass.Init();
+			GetIDESymbolScope(psDeletion->aszKeys.GetText(i), &szClass);
+			if (!psDeletion->aszKeys.Contains(szClass.Text()))
+			{
+				FindIDELayoutConflicts(mpcContent, psDeletion->aszKeys.GetText(i), paszDest);
+			}
+			szClass.Kill();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // IntelliJ's Safe Delete for the symbol at the caret.  A dialog asks for
 // the deletion, with the two searches; if nothing uses the symbol it is
 // deleted.  If something does, a second dialog says how much, and
 // offers the usages (View Usages: Find Usages of it, nothing deleted),
-// Delete Anyway, or Cancel.  False if nothing was deleted.
+// Delete Anyway, or Cancel.  A field whose class's layout something
+// depends on is asked about last (Problems Detected).  False if nothing
+// was deleted.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDESafeDelete::ShowSafeDelete(void)
 {
 	SIDESafeDeletion	sDeletion;
+	CArrayChars			aszConflicts;
 	CChars				szMessage;
 	CChars				szFiles;
 	size				i;
@@ -2290,6 +2324,10 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 	if (bDelete)
 	{
 		AskLeftUnused(&sDeletion);
+		aszConflicts.Init();
+		FindLayoutConflicts(&sDeletion, &aszConflicts);
+		bDelete = (aszConflicts.NumElements() == 0) || mpcContent->GetConflicts()->ShowConflicts(&aszConflicts);
+		aszConflicts.Kill();
 	}
 	bResult = bDelete && Delete(&sDeletion);
 	sDeletion.Kill();

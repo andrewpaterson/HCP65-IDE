@@ -2917,6 +2917,37 @@ bool CIDECodeModel::HasSymbol(const char* szKey)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the class szClassKey declares a constructor.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDECodeModel::HasConstructor(const char* szClassKey)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	CChars				szStart;
+	CChars				szName;
+	size				i;
+	bool				bFound;
+
+	szName.Init();
+	GetIDESymbolName(szClassKey, &szName);
+	szStart.Init(szClassKey);
+	szStart.Append("::")->Append(szName)->Append('(');
+	bFound = false;
+	mcIndexMutex.LockShared();
+	for (i = 0; (i < mcIndex.NumSymbols()) && !bFound; i++)
+	{
+		pcSymbol = mcIndex.GetSymbol(i);
+		bFound = IsCPPFunctionKind(pcSymbol->meKind) && (pcSymbol->NumLocations() > 0) && pcSymbol->mszKey.StartsWith(szStart.Text());
+	}
+	mcIndexMutex.UnlockShared();
+	szStart.Kill();
+	szName.Kill();
+	return bFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where a label is declared: its labelled statement, its one place that
 // isn't a goto.
 //
