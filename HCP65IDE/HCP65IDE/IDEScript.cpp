@@ -390,7 +390,7 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 		if (getenv("HCP65_IDE_DOCK") != NULL)
 		{
 			//A comma separated list of moves, each as a pane's window position menu does it: float:<pane>,
-			//dock:<pane>, autohide:<pane>, hide:<pane>, document:<pane>, show:<pane>, and reset; size:<pane>:<pixels>
+			//dock:<pane>, autohide:<pane>, hide:<pane>, show:<pane>, and reset; size:<pane>:<pixels>
 			//as its sash dragged sets.  Panes are named
 			//by their IDs in the layout file (SolutionExplorer, FindUsages, Build, Indexing, Debug, Claude).
 			aszOpen.Init();
@@ -2602,10 +2602,6 @@ void CIDEScript::RunDockMove(const char* szMove)
 	else if (szAction.Equals("hide"))
 	{
 		pDock->Hide(pPane);
-	}
-	else if (szAction.Equals("document"))
-	{
-		pDock->DockAsDocument(pPane);
 	}
 	else if (szAction.Equals("show"))
 	{
