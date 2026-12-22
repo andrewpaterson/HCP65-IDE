@@ -115,8 +115,8 @@ Steps
    built, and undone.  Then for what the tests cover, the library's tests run with 30 of them inlined.  What fails is
    fixed or refused with why.
    Begun 2026-12-22, in CppCompilerLib and StandardLib, functions called only in their own file: 39 inlined at 66
-   calls.  After the first 27 both libraries built and their tests passed (12,340 and 84,352).  Also 840 generated functions, whose
-   programs printed the same before and after.  Found and fixed: a cast given as an argument, members of a base class,
+   calls in three rounds, after each of which both libraries built and their tests passed (12,340 and 84,352).  Also
+   840 generated functions, whose programs printed the same before and after.  Found and fixed: a cast given as an argument, members of a base class,
    declarations after a body's first statements.  Found and left, on the design page's Not done: the #includes and the
    file's own names a body needs in another file.
 
