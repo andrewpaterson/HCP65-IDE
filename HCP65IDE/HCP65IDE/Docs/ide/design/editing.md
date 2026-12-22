@@ -175,8 +175,8 @@ a scheme's away ([`CIDEFileTemplates::Remove`]) gives the one under it back, as 
 - A project's licence is kept in a file of the IDE's beside its `.vcxproj`, `#!text <Project>.hcp65project`
   ([`SProjectProperties`], IndexLib's), as the `.vcxproj.user` is the user's own: LGPL 3 unless set, chosen in the
   project's Properties, which also offers AGPL 3 and None.  The File Header picks the licence by this setting, with
-  `${PROJECT_NAME}` in it.  Every project is meant to be LGPL (the AGPL on GitHub was chosen by mistake).  The checks'
-  projects have `#!text Licence="None"`, as their files have no licence comment.
+  `${PROJECT_NAME}` in it.  The checks' projects have `#!text Licence="None"`, as their files have no licence
+  comment.
 - The refactorings that make files (Move Class, Copy Class, Extract Superclass, Extract Interface and Extract Class)
   write them from C++ Header and C++ Source ([`CIDEMoveClass::AppendNewFileText`]); the generators write from the Code
   tab (Definition Banner, New Function Body, Getter Body, Setter Body, Template Interface Comment).
