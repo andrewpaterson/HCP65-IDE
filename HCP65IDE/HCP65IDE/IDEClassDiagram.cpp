@@ -38,7 +38,6 @@ void CIDEClassDiagram::Init(CIDEContent* pcContent)
 	meSide = CRS_Out;
 	maszCentres.Init();
 	muiCentre = 0;
-	msDoubleClick.Init();
 	mbPressed = false;
 
 	//The context menu, its keys the diagram's own actions.
@@ -70,7 +69,6 @@ void CIDEClassDiagram::Class(void)
 	U_Enum(meSide);
 	U_Unknown(CArrayChars, maszCentres);
 	U_Size(muiCentre);
-	U_Data(SDoubleClick, msDoubleClick);
 	U_Bool(mbPressed);
 }
 
@@ -213,7 +211,6 @@ bool CIDEClassDiagram::ShowCentre(const char* szSelect)
 	mpDiagram->GetDiagram()->Copy(&cBuilt);
 	cBuilt.Kill();
 	mpDiagram->Placed();
-	msDoubleClick.Forget();
 	mbPressed = false;
 
 	//Selected: the class asked for, else the centre.
@@ -280,6 +277,7 @@ void CIDEClassDiagram::CreateDiagram(Ptr<CWindow> pWindow)
 	OTMallocHeld<CRichDiagram>(mpDiagram, pWindow, mpcContent->GetDiagramFonts(), GD_TopToBottom, false, &sColours, mpcContent->GetPreviewFamily()->GetDefaultPixelSize());
 	mpDiagram->SetAlignment(CSH_Left, CSV_Top);
 	mpDiagram->SetCanGetFocus(true);
+	mpDiagram->SetHoverColour(mpcContent->GetTheme()->GetColour(TC_Accent));
 	mpDiagram->AddInputAction(CIC_ActivateComponent, this, &CIDEClassDiagram::PressAction);
 	mpDiagram->AddInputAction(CIC_ExecuteComponent, this, &CIDEClassDiagram::ReleaseAction);
 	mpDiagram->AddInputAction(CIC_ContextMenu, this, &CIDEClassDiagram::ContextMenuAction);
@@ -639,8 +637,7 @@ void CIDEClassDiagram::PressAction(int x, int y)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A second release on the box just released on, quickly enough, makes it
-// the centre: a double-click.
+// A release on the box pressed makes its class the centre: a click.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEClassDiagram::ReleaseAction(int x, int y)
@@ -653,7 +650,7 @@ void CIDEClassDiagram::ReleaseAction(int x, int y)
 	}
 	mbPressed = false;
 	iBox = FindBoxAt(x, y);
-	if ((iBox >= 0) && (iBox == mpDiagram->GetDraw()->GetSelected()) && msDoubleClick.Released(iBox, x, y, mpDiagram->GetInputTime()))
+	if ((iBox >= 0) && (iBox == mpDiagram->GetDraw()->GetSelected()))
 	{
 		MakeCentre();
 	}
@@ -759,7 +756,8 @@ bool CIDEClassDiagram::FindBoxPoint(const char* szKey, int32* px, int32* py)
 //////////////////////////////////////////////////////////////////////////
 //
 // What the popup shows, for the checks: its side and centre, the centres
-// it has shown, the selected class, and each box's class and ring.
+// it has shown, the selected class and the one under the pointer, and
+// each box's class and ring.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEClassDiagram::Print(CChars* pszDest)
@@ -767,6 +765,7 @@ void CIDEClassDiagram::Print(CChars* pszDest)
 	CDiagram*		pcDiagram;
 	SDiagramBox*	psBox;
 	size			i;
+	int32			iHovered;
 
 	if (mpPopup.IsNull() || mpDiagram.IsNull())
 	{
@@ -791,6 +790,17 @@ void CIDEClassDiagram::Print(CChars* pszDest)
 	pszDest->AppendNewLine();
 	pszDest->Append("Selected: ");
 	pszDest->Append((GetSelectedKey() != NULL) ? GetSelectedKey() : "(none)");
+	pszDest->AppendNewLine();
+	pszDest->Append("Hovered: ");
+	iHovered = mpDiagram->GetDraw()->GetHovered();
+	if ((iHovered >= 0) && ((size)iHovered < pcDiagram->NumBoxes()) && !pcDiagram->GetBox((size)iHovered)->szSymbol.Empty())
+	{
+		pszDest->Append(pcDiagram->GetBox((size)iHovered)->szSymbol.Text());
+	}
+	else
+	{
+		pszDest->Append("(none)");
+	}
 	pszDest->AppendNewLine();
 	for (i = 0; i < pcDiagram->NumBoxes(); i++)
 	{

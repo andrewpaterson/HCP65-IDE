@@ -234,8 +234,9 @@ finds it.  The class is in the middle, the classes it is linked to round it, and
 classes a step further out round those.  It is the diagram the website's class pages draw.  The
 commands are in the Navigate menu and the editor's context menu.
 
-- A click selects a class's box.  The class in the middle is selected when the popup opens.
-- A double click, or Enter, puts the selected class in the middle, on the same side.
+- The box under the pointer is drawn round.
+- A click on a class's box puts that class in the middle, on the same side.  Enter does the same for the
+  selected class: the one in the middle when the popup opens, or the last one pressed.
 - Back and Forward (Ctrl+Alt+Left and Right) step through the classes the popup has had in the middle.
   The editor's own Back and Forward are left alone.
 - Ctrl+Alt+Shift+U and Ctrl+Alt+Shift+I switch to that side of the class in the middle.

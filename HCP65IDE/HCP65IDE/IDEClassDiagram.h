@@ -27,7 +27,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Popup.h"
 #include "WindowLib/ScrollPane.h"
 #include "WindowLib/RichDiagram.h"
-#include "WindowLib/DoubleClick.h"
 #include "IndexLib/ClassRings.h"
 #include "IDEFeature.h"
 #include "IDEEditorTab.h"
@@ -44,9 +43,9 @@ class CIDEContent;
 //Show Class Users Diagram (Control+Alt+Shift+I) what derives from, holds and uses it.  It is opened centred over the
 //editor and doesn't follow the caret; a press outside it, or Escape, closes it.
 //
-//In it, as in IntelliJ's diagrams, a press selects a box, and F4, Go to Source's keys (Control+B) and its context
-//menu's Jump to Source open the selected class's declaration, closing the popup.  A double-click or Enter makes the
-//selected class the centre, on the same side.  Back and Forward's keys (Control+Alt+Left and Right) step through
+//In it the box under the pointer is drawn round.  A click on a box makes its class the centre, on the same side, as
+//Enter does the selected box's (a press selects it).  F4, Go to Source's keys (Control+B) and the context menu's Jump
+//to Source open the selected class's declaration, closing the popup, as in IntelliJ's diagrams.  Back and Forward's keys (Control+Alt+Left and Right) step through
 //the centres it has shown since it opened; the editor's navigation history is left alone.  The two diagram commands'
 //keys switch to that side of the class shown.  The keys are whatever the keymap binds those commands to: the popup
 //takes them before the commands run.
@@ -68,8 +67,7 @@ protected:
 	EClassRingSide			meSide;
 	CArrayChars				maszCentres;	//The classes it has been centred on since it opened, by key, the first first.
 	size					muiCentre;		//The one shown.
-	SDoubleClick			msDoubleClick;	//Releases on boxes, for a double-click.
-	bool					mbPressed;		//A press selected a box: its release may make a double-click.
+	bool					mbPressed;		//A press selected a box: its release on it makes it the centre.
 
 public:
 	void	Init(CIDEContent* pcContent);

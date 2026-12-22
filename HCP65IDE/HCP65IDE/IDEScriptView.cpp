@@ -603,8 +603,8 @@ void CIDEScript::ViewPrinthierarchy(const char*, Ptr<CIDEEditorTab>)
 //
 // printclassdiagram:
 // The class diagram popup: "Class diagram: uses of CSquare" (or "users of"), "Centres: CSquare [CShape]" (the one
-// shown in brackets), "Selected: CShape", then each class's box, "  Ring 1: CShape"; "Class diagram: closed" if it
-// isn't open.
+// shown in brackets), "Selected: CShape", "Hovered: CSquare" (the box under the pointer, or "(none)"), then each
+// class's box, "  Ring 1: CShape"; "Class diagram: closed" if it isn't open.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::ViewPrintclassdiagram(const char*, Ptr<CIDEEditorTab>)
@@ -621,13 +621,13 @@ void CIDEScript::ViewPrintclassdiagram(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// classdiagramclick:<class> and classdiagramdoubleclick:<class>: the
-// class diagram popup's box of the class pressed once or twice, as the
-// pointer's button would, the window laid out first.
+// classdiagramclick:<class> and classdiagramhover:<class>: the class
+// diagram popup's box of the class pressed, as the pointer's button
+// would, or the pointer only moved over it; the window laid out first.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::ViewClassdiagramclick(const char* szArgument, Ptr<CIDEEditorTab>) { ClickClassDiagram(1, szArgument); }
-void CIDEScript::ViewClassdiagramdoubleclick(const char* szArgument, Ptr<CIDEEditorTab>) { ClickClassDiagram(2, szArgument); }
+void CIDEScript::ViewClassdiagramhover(const char* szArgument, Ptr<CIDEEditorTab>) { ClickClassDiagram(0, szArgument); }
 
 
 void CIDEScript::ClickClassDiagram(int32 iClicks, const char* szKey)

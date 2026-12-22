@@ -712,26 +712,31 @@ CHECKS = [
 		 r'^Hierarchy tabs: \* Type: CSquare, >Type: CShape$', r'^Status line: There is no class at the caret to show the hierarchy of\.$'], [r'ERROR', r'not found, not enabled']),
 	('class-diagram', {
 		#Show Class Uses Diagram (Control+Alt+Shift+U) and Show Class Users Diagram (Control+Alt+Shift+I): a popup of one
-		#side of the ring diagram of the class at the caret, its centre selected.  A press selects a box, a double-click
-		#or Enter makes it the centre, Back and Forward's keys step through the centres, the diagram commands' keys switch
-		#to their side of the class shown, and F4 and Go to Source's keys open the selected class's declaration, closing
-		#the popup.  Where there is no class the status line says so.
+		#side of the ring diagram of the class at the caret, its centre selected.  The box under the pointer is drawn
+		#round; a click on a box makes it the centre, as Enter does the selected one; Back and Forward's keys step
+		#through the centres; the diagram commands' keys switch to their side of the class shown; F4 and Go to Source's
+		#keys open the selected class's declaration, closing the popup.  Where there is no class the status line says so.
 		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '28:8',
-		'DEBUG': 'edit:printclassdiagram,command:Navigate.ClassUsesDiagram,edit:printclassdiagram,'
-		         'edit:classdiagramclick:CShape,edit:printclassdiagram,edit:classdiagramdoubleclick:CSquare,edit:printclassdiagram,'
+		'DEBUG': 'edit:printclassdiagram,command:Navigate.ClassUsesDiagram,edit:printclassdiagram,edit:classdiagramhover:CShape,edit:printclassdiagram,'
+		         'edit:classdiagramclick:CSquare,edit:printclassdiagram,'
 		         'edit:press:Left Control,edit:press:Left Alt,edit:tap:Cursor Left,edit:release:Left Alt,edit:release:Left Control,edit:printclassdiagram,'
 		         'edit:press:Left Control,edit:press:Left Alt,edit:tap:Cursor Right,edit:release:Left Alt,edit:release:Left Control,edit:printclassdiagram,'
 		         'edit:keys:Control+Alt+Shift+I,edit:printclassdiagram,edit:keys:Control+Alt+Shift+U,edit:printclassdiagram,'
-		         'edit:classdiagramclick:CShape,edit:tap:Enter,edit:printclassdiagram,edit:key:f4,edit:printclassdiagram,edit:print,'
-		         'command:Navigate.ClassUsersDiagram,edit:printclassdiagram,edit:classdiagramclick:CCircle,'
+		         'edit:press:Left Control,edit:press:Left Alt,edit:tap:Cursor Left,edit:release:Left Alt,edit:release:Left Control,edit:tap:Enter,edit:printclassdiagram,'
+		         'edit:classdiagramclick:CShape,edit:printclassdiagram,edit:key:f4,edit:printclassdiagram,edit:print,'
+		         'command:Navigate.ClassUsersDiagram,edit:printclassdiagram,edit:classdiagramclick:CCircle,edit:printclassdiagram,'
 		         'edit:keys:Control+B,edit:printclassdiagram,edit:print,'
-		         'edit:caret:1:1,command:Navigate.ClassUsesDiagram,printstatus,edit:printclassdiagram'},
-		[r'^Class diagram: closed$', r'^Class diagram: uses of CRoundedSquare$', r'^Centres: \[CRoundedSquare\]$', r'^Selected: CRoundedSquare$',
-		 r'^  Ring 0: CRoundedSquare$', r'^  Ring 1: CShape$', r'^  Ring 1: CSquare$', r'^Selected: CShape$',
+		         'edit:caret:1:1,command:Navigate.ClassUsesDiagram,printstatus'},
+		[r'^Class diagram: closed$', r'^Class diagram: uses of CRoundedSquare$', r'^Centres: \[CRoundedSquare\]$', r'^Selected: CRoundedSquare$', r'^Hovered: \(none\)$',
+		 r'^  Ring 0: CRoundedSquare$', r'^  Ring 1: CShape$', r'^  Ring 1: CSquare$', r'^Selected: CRoundedSquare$', r'^Hovered: CShape$',
 		 r'^Class diagram: uses of CSquare$', r'^Centres: CRoundedSquare \[CSquare\]$', r'^Selected: CSquare$',
-		 r'^Centres: \[CRoundedSquare\] CSquare$', r'^Class diagram: users of CSquare$', r'^Centres: CRoundedSquare \[CSquare\]$', r'^  Ring 1: CRoundedSquare$',
-		 r'^Class diagram: uses of CSquare$', r'^Class diagram: uses of CShape$', r'^Centres: CRoundedSquare CSquare \[CShape\]$',
+		 r'^Class diagram: uses of CRoundedSquare$', r'^Centres: \[CRoundedSquare\] CSquare$', r'^Selected: CSquare$',
+		 r'^Class diagram: uses of CSquare$', r'^Centres: CRoundedSquare \[CSquare\]$',
+		 r'^Class diagram: users of CSquare$', r'^Centres: CRoundedSquare \[CSquare\]$', r'^  Ring 1: CRoundedSquare$',
+		 r'^Class diagram: uses of CSquare$', r'^Class diagram: uses of CSquare$', r'^Centres: CRoundedSquare \[CSquare\]$',
+		 r'^Class diagram: uses of CShape$', r'^Centres: CRoundedSquare CSquare \[CShape\]$', r'^Class diagram: closed$',
 		 r'Shape\.h \(focus\) line 6: \[class CShape\]', r'^Class diagram: users of CShape$', r'^  Ring 1: CCircle$', r'^  Ring 1: CRoundedSquare$',
+		 r'^Class diagram: users of CCircle$', r'^Centres: CShape \[CCircle\]$', r'^Class diagram: closed$',
 		 r'Shapes\.h \(focus\) line 6: \[class CCircle : public CShape\]',
 		 r'^Status line: There is no class at the caret to show the diagram of\.$'], [r'ERROR', r'not found, not enabled', r'no box of']),
 	('hierarchy-follows-edits', dict(MakeNavigationCopy(), **{

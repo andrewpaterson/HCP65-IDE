@@ -269,9 +269,10 @@ than the editor under it.  Making a class the centre replaces the diagram in tha
 component.  A new component would leave the window's pointer on the old one until the pointer moved, and the next
 press would close the popup as a press outside it.
 
+- The box under the pointer is drawn round ([`CRichDiagram::SetHoverColour`]).
 - A press hit-tests the diagram ([`CRichDiagramDraw::HitTest`]) and selects the box, drawn round
-  ([`CRichDiagramDraw::SetSelected`]).
-- A double click ([`SDoubleClick`]) or Enter makes the selected class the centre.
+  ([`CRichDiagramDraw::SetSelected`]); its release on the same box makes the class the centre.  Enter makes the
+  selected class the centre.
 - The popup keeps the centres it has shown, so Back and Forward step through them.  Making a class the centre after
   Back forgets the centres after the one shown, as a browser does.
 - The keys of Go to Source, Back, Forward and the two diagram commands reach the popup first, as [`CIC_Command`]: it
