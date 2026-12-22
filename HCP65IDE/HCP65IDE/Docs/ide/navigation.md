@@ -248,7 +248,7 @@ commands are in the Navigate menu and the editor's context menu.
 - It grows for a bigger diagram and doesn't shrink for a smaller one, so it stays where it is as you
   move about.
 - The cross on its title bar closes it, and so does Escape while it has the keys.  Clicking elsewhere
-  leaves it open: the keys go there, and a click on the diagram gives them back.  Its title bar is lit
+  leaves it open: the keys go there, and a click anywhere in the popup gives them back.  Its title bar is lit
   while it has them.
 - Either command, given while it is open, shows the class at the caret in it, where it is.
 

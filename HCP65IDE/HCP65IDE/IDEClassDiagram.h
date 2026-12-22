@@ -142,6 +142,8 @@ protected:
 	void	FrameDropped(int x, int y);
 	void	ClosePressed(void);
 	void	FocusChanged(void);
+	void	Pressed(void);
+	void	ReturnKeys(int x, int y);
 	void	StopListening(void);
 	const char*	GetTitle(void);
 };

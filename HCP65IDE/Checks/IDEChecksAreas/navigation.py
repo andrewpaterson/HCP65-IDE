@@ -714,12 +714,12 @@ CHECKS = [
 		#Show Class Uses Diagram (Control+Alt+Shift+U) and Show Class Users Diagram (Control+Alt+Shift+I): a popup of one
 		#side of the ring diagram of the class at the caret, its centre selected, under a title bar naming the side's
 		#command.  Dragging the title bar moves it; it grows for a bigger diagram and never shrinks; it stays open until
-		#its cross is clicked or Escape is pressed in it.  The box under the pointer is drawn round; a click on a box makes
-		#it the centre, as Enter does the selected one; Back and Forward's keys, or its arrows, step through the centres; the diagram
-		#commands' keys switch to their side of the class shown, and given in the editor show the caret's class in it;
-		#F4 and Go to Source's keys open the declaration of the class under the pointer, else of the selected one, the
-		#popup keeping the keys.  Where there is no class the status line says
-		#so.
+		#its cross is clicked or Escape is pressed in it, and a press anywhere in it gives it the keys.  The box under
+		#the pointer is drawn round; a click on a box makes it the centre, as Enter does the selected one; Back and
+		#Forward's keys, or its arrows, step through the centres; the diagram commands' keys switch to their side of the
+		#class shown, and given in the editor show the caret's class in it; F4 and Go to Source's keys open the
+		#declaration of the class under the pointer, else of the selected one, the popup keeping the keys.  Where there
+		#is no class the status line says so.
 		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '28:8',
 		'DEBUG': 'edit:printclassdiagram,command:Navigate.ClassUsesDiagram,edit:printclassdiagram,edit:classdiagrammove:160:-120,'
 		         'edit:classdiagramhover:CShape,edit:printclassdiagram,'
@@ -733,7 +733,7 @@ CHECKS = [
 		         'command:Navigate.ClassUsersDiagram,edit:printclassdiagram,edit:classdiagramhover:CRoundedSquare,edit:key:f4,edit:print,'
 		         'edit:classdiagramclick:CCircle,edit:printclassdiagram,'
 		         'edit:keys:Control+B,edit:printclassdiagram,edit:print,'
-		         'edit:focus:editor,edit:tap:Escape,edit:printclassdiagram,edit:classdiagramclick:CCircle,edit:tap:Escape,edit:printclassdiagram,'
+		         'edit:focus:editor,edit:tap:Escape,edit:printclassdiagram,edit:classdiagrammove:0:0,edit:printclassdiagram,edit:tap:Escape,edit:printclassdiagram,'
 		         'command:Navigate.ClassUsesDiagram,edit:printclassdiagram,edit:classdiagramclose,edit:printclassdiagram,'
 		         'edit:caret:1:1,command:Navigate.ClassUsesDiagram,printstatus'},
 		[r'^Class diagram: closed$', r'^Title: Show Class Uses Diagram$', r'^Moved: 0, 0$', r'^Toolbar: Back\(disabled\) Forward\(disabled\)$',
@@ -754,7 +754,7 @@ CHECKS = [
 		 r'^  Ring 1: CCircle$', r'^  Ring 1: CRoundedSquare$', r'Shapes\.h line 28: \[class CRoundedSquare : public CSquare\]',
 		 r'^Class diagram: users of CCircle$', r'^Centres: CShape \[CCircle\]$', r'^Class diagram: users of CCircle$',
 		 r'Shapes\.h line 6: \[class CCircle : public CShape\]',
-		 r'^Class diagram: users of CCircle$', r'^Class diagram: closed$',
+		 r'^Has the keys: no$', r'^Class diagram: users of CCircle$', r'^Has the keys: yes$', r'^Class diagram: users of CCircle$', r'^Class diagram: closed$',
 		 r'^Class diagram: uses of CCircle$', r'^Class diagram: closed$',
 		 r'^Status line: There is no class at the caret to show the diagram of\.$'], [r'ERROR', r'not found, not enabled', r'no box of', r'no title bar', r'no close button', r'No tool button', r'no toolbar']),
 	('hierarchy-follows-edits', dict(MakeNavigationCopy(), **{

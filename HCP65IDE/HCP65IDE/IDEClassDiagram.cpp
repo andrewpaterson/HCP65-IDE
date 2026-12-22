@@ -352,6 +352,9 @@ void CIDEClassDiagram::CreateDiagram(Ptr<CWindow> pWindow)
 	mpToolbar->AddStretch();
 	mpToolbar->AddCommand(mpMenuCommands->Find("ClassDiagram.Back"), mpcContent->GetToolIcon(ITI_Back, true));
 	mpToolbar->AddCommand(mpMenuCommands->Find("ClassDiagram.Forward"), mpcContent->GetToolIcon(ITI_Forward, true));
+	mpToolbar->GetCommandButton(0)->AddInputAction(CIC_ExecuteComponent, this, &CIDEClassDiagram::ReturnKeys);
+	mpToolbar->GetCommandButton(1)->AddInputAction(CIC_ExecuteComponent, this, &CIDEClassDiagram::ReturnKeys);
+	mpTitleBar->AddInputAction(CIC_ExecuteComponent, this, &CIDEClassDiagram::ReturnKeys);
 
 	OTMallocHeld<CGridContainer>(mpFrame, pWindow);
 	mpFrame->AddComponent(mpTitleBar, 0, 0, 1, 1, 1, 0);
@@ -426,6 +429,7 @@ void CIDEClassDiagram::Open(void)
 	mpPopup->SetStaysOpen(true);
 	mpPopup->GetClosedEvent()->Add(this, &CIDEClassDiagram::PopupClosed);
 	pWindow->GetFocus()->GetFocusChangeEvent()->Add(this, &CIDEClassDiagram::FocusChanged);
+	pWindow->GetFocus()->GetPressEvent()->Add(this, &CIDEClassDiagram::Pressed);
 }
 
 
@@ -480,7 +484,7 @@ void CIDEClassDiagram::ClosePressed(void) { Close(); }
 //////////////////////////////////////////////////////////////////////////
 //
 // The popup's closed event, its title bar's and the window's focus
-// change event stop calling it.
+// change and press events stop calling it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEClassDiagram::StopListening(void)
@@ -496,6 +500,7 @@ void CIDEClassDiagram::StopListening(void)
 	if (mpFrame.IsNotNull() && mpFrame->GetWindow().IsNotNull())
 	{
 		mpFrame->GetWindow()->GetFocus()->GetFocusChangeEvent()->Remove(this);
+		mpFrame->GetWindow()->GetFocus()->GetPressEvent()->Remove(this);
 	}
 }
 
@@ -562,6 +567,50 @@ void CIDEClassDiagram::FrameDragged(int, int)
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEClassDiagram::FrameDropped(int, int) { mbMoving = false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A press in the popup that left nothing with the keys gives them to the
+// diagram.  A press gives them to the nearest component under the
+// pointer that can take them (CFocus::Request): the pane round a small
+// diagram, and the toolbar's strip, can't.  The title bar and the arrows
+// take them so their release reaches them, and give them back after it
+// (ReturnKeys).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::Pressed(void)
+{
+	Ptr<CFocus>		pFocus;
+	Ptr<CComponent>	pOver;
+
+	if (mpFrame.IsNull() || mpDiagram.IsNull())
+	{
+		return;
+	}
+	pFocus = mpFrame->GetWindow()->GetFocus();
+	pOver = pFocus->GetMouseOverComponent();
+	if (pOver.IsNotNull() && pOver->IsWithin(mpFrame) && pFocus->GetFocussedComponent().IsNull())
+	{
+		pFocus->SetFocus(mpDiagram);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The title bar or an arrow was released, its own release action done
+// (a component's actions are called in the order added): the diagram
+// has the keys again, unless that closed the popup.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::ReturnKeys(int, int)
+{
+	if (mpDiagram.IsNotNull())
+	{
+		mpDiagram->GetWindow()->GetFocus()->SetFocus(mpDiagram);
+	}
+}
 
 
 //////////////////////////////////////////////////////////////////////////

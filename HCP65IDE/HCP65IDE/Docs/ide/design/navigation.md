@@ -280,6 +280,10 @@ pointer moved, so the next press would go to a component no longer in the popup.
   so it doesn't jump about as it is navigated.  A smaller diagram is centred in it.
 - The title bar is the command of the side shown, and is lit while the keys are in the popup (the window's focus
   change event).
+- A press anywhere in it leaves it the keys.  A press gives them to the nearest component under the pointer that can
+  take them ([`CFocus::Request`]): the pane round a small diagram can't, so a press there gives them to the diagram
+  (the window's press event).  The title bar and the arrows take them, so their release reaches them, and give them
+  back to the diagram after it.
 - Either command given outside it shows the caret's class in the open popup, where it has been moved to, its
   centres starting again.
 
