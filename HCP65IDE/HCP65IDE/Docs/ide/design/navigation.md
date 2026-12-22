@@ -292,7 +292,8 @@ pointer moved, so the next press would go to a component no longer in the popup.
 - The popup keeps the centres it has shown, so Back and Forward step through them.  Making a class the centre after
   Back forgets the centres after the one shown, as a browser does.
 - F4 and Go to Source open the class under the pointer, else the selected one, so a class can be opened by pointing
-  at it without making it the centre.
+  at it without making it the centre.  Opening it gives the editor the keys ([`CIDEDocuments::OpenLocation`]), so the popup takes them back and the
+  diagram can go on being explored.
 - The keys of Go to Source, Back, Forward and the two diagram commands reach the popup first, as [`CIC_Command`]: it
   looks up which command they are bound to ([`CCommandSet::FindKeys`]) and acts on those.  So they are whatever the
   keymap binds.  The diagram commands' keys switch to their side of the class shown ([`CIDEClassDiagram::ShowSide`]),

@@ -675,8 +675,9 @@ int32 CIDEClassDiagram::FindBoxAt(int x, int y)
 //////////////////////////////////////////////////////////////////////////
 //
 // The declaration opened of the class under the pointer, else of the
-// selected class, the popup staying open.  False if there is neither or
-// its declaration isn't known.
+// selected class, the popup staying open with the keys, so the diagram
+// can go on being explored.  False if there is neither or its
+// declaration isn't known.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEClassDiagram::JumpToSource(void)
@@ -696,6 +697,10 @@ bool CIDEClassDiagram::JumpToSource(void)
 		sLocation.Init(&asTargets.Get(0)->sLocation);
 		bResult = mpcContent->GetDocuments()->OpenLocation(&sLocation, false);
 		sLocation.Kill();
+		if (mpDiagram.IsNotNull())
+		{
+			mpDiagram->GetWindow()->GetFocus()->SetFocus(mpDiagram);
+		}
 	}
 	KillIDETargets(&asTargets);
 	return bResult;
@@ -1000,7 +1005,7 @@ bool CIDEClassDiagram::FindClosePoint(int32* px, int32* py)
 //
 // What the popup shows, for the checks: its title, how far it has been
 // moved, whether the pane is bigger than the diagram (one smaller than a
-// diagram shown before it), its side and centre, the centres it has
+// diagram shown before it), whether it has the keys, its side and centre, the centres it has
 // shown, the selected class and the one under the pointer, and each
 // box's class and ring.
 //
@@ -1030,6 +1035,9 @@ void CIDEClassDiagram::Print(CChars* pszDest)
 	pszDest->AppendNewLine();
 	pszDest->Append("Pane bigger than the diagram: ");
 	pszDest->Append(((msShownSize.x > sSize.x) || (msShownSize.y > sSize.y)) ? "yes" : "no");
+	pszDest->AppendNewLine();
+	pszDest->Append("Has the keys: ");
+	pszDest->Append((mpDiagram->GetWindow()->GetFocus()->GetFocussedComponent() == mpDiagram) ? "yes" : "no");
 	pszDest->AppendNewLine();
 	pszDest->Append("Class diagram: ");
 	pszDest->Append((meSide == CRS_Out) ? "uses of " : "users of ");
