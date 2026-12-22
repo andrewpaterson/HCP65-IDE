@@ -517,9 +517,10 @@ From [`Navigation.txt`]'s gaps and what building left:
 - Not moved onto shared code: the refactorings' own "function the caret is in" and unit caches; the lists of who
   follows edits, who is stepped through and who has settings, still named where they are called.  Of the refactorings
   only the usages popup's callers use the shared pieces; each of the rest moves when it is next changed.
-- The class diagram popup is the class explorer's first step.  It has no keys to move between boxes, no levels
-  of detail and no zoom.  The class links are made again whole after any change to the index; how long that takes
-  on a large solution isn't measured.
+- The class diagram popup has no keys to move between boxes, no levels of detail and no zoom.  The class links are
+  made again whole after any change to the index; how long that takes on a large solution isn't measured.
+- A class in the diagram's outer ring that many of the inner ring's lead to hangs off only one of them, so nothing
+  shows it is common to them.  A line made by a function a macro declares ([`CONSTRUCTABLE`]'s) has no label.
 - F4 typed through the checks' script keyboard doesn't reach the class diagram popup, nor the Hierarchy tree; the
   checks give Jump to Source as its command instead.  Whether a real F4 reaches them isn't checked.
 - Not run: the IDE on Windows, and a real pointer beyond the checks' script.  The MSVC build of the navigation work

@@ -1,5 +1,4 @@
-Status: in progress 2026-12-22 — steps 0, 1, 3 and 4 done, and step 2's IndexLib part: the popup (CIDEClassDiagram) shows a side of a class's ring diagram, navigated by clicks, Enter, Back and Forward and F4, moved by its title bar and kept open until closed, and slides to each new centre
-Next: step 5 (importance looked at again): used on real code 2026-12-22, it "works fine", and no class was named as missing or in the way
+Status: finished 2026-12-22 — steps 0 to 4 built: the popup (CIDEClassDiagram) shows a side of a class's ring diagram, navigated by clicks, Enter, Back and Forward and F4, and slides to each new centre.  Step 5: used on real code, it "works fine", so importance stays as it is.  Design page Docs/ide/design/navigation.md
 
 The class explorer: a navigable local class diagram (plan, 2026-12-18)
 =======================================================================
@@ -238,6 +237,7 @@ Rulings (the user, 2026-12-18)
 5. Importance again
 -------------------
   Step 0's measure looked at again after using the explorer.
+  Done 2026-12-22: used on real code it "works fine", so the measure and the budgets stay as they are.
 
 
 Answered questions (the user, 2026-12-19)
@@ -250,3 +250,7 @@ Answered questions (the user, 2026-12-19)
   Scope: the open solution, what the code model indexes; users only in other repositories show on the site's
   diagrams, not in the IDE's.
   The in diagram's centre box keeps its own side's lines after the shared ones ("also used by:", "+89 more users").
+
+Finished (2026-12-22).  Its design and what isn't done are on the design page Docs/ide/design/navigation.md (Class
+diagrams, and Not done); this file is kept only as the record code, reports and other plans cite.  Don't add to it:
+change the page.
