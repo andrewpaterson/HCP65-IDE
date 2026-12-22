@@ -54,7 +54,7 @@ public:\n\
 };\n");
 
 	AssertString("\
-A.cpp:4:7: warning: [UnusedPrivateMember] CBox::miOld is private and written but never read.  Delete it and its assignments, keeping any calls in them.\n\
+A.cpp:4:7: warning: [UnusedPrivateMember] CBox::miOld is private and written but never read.  Remove it and its writes (Remove field), keeping any calls in them.\n\
 A.cpp:5:7: warning: [UnusedPrivateMember] CBox::miNever is private and never used.  Delete it (Safe Delete).\n\
 A.cpp:7:7: warning: [UnusedPrivateMember] CBox::Shrink() is private and nothing calls it.  Delete it (Safe Delete).\n\
 A.cpp:8:7: warning: [UnusedPrivateMember] CBox::Unused() is private and nothing calls it.  Delete it (Safe Delete).\n\
@@ -63,6 +63,8 @@ A.cpp:32:5: warning: [UnusedPrivateMember] CList::mpOld is private and never use
 Analysed 1 files: 6 warnings, 0 for review, 0 suppressed.\n\
   UnusedPrivateMember (warning): 6\n", cText.Run(&sz));
 	sz.Kill();
+	AssertInt(IF_RemoveVariable, cText.mcAnalysis.GetFinding(0)->eFix);
+	AssertInt(IF_SafeDelete, cText.mcAnalysis.GetFinding(1)->eFix);
 	cText.Kill();
 }
 

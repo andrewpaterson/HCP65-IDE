@@ -59,11 +59,16 @@ int Guarded(int* pi)\n\
 }\n");
 
 	AssertString("\
-A.cpp:5:6: warning: [UnusedLocal] Local iUnused in Open() is never used.  Delete it (Safe Delete), keeping any call in its initialiser.\n\
-A.cpp:6:6: warning: [UnusedLocal] Local iWritten in Open() is assigned but never read.  Delete it and its assignments, keeping any calls in them.\n\
-A.cpp:21:11: warning: [UnusedLocal] Local j in Loop() is never used.  Delete it (Safe Delete), keeping any call in its initialiser.\n\
+A.cpp:5:6: warning: [UnusedLocal] Local iUnused in Open() is never used.  Remove it (Remove variable), keeping any call in its initialiser.\n\
+A.cpp:6:6: warning: [UnusedLocal] Local iWritten in Open() is assigned but never read.  Remove it and its assignments (Remove variable), keeping any calls in them.\n\
+A.cpp:21:11: warning: [UnusedLocal] Local j in Loop() is never used.  Remove it (Remove variable), keeping any call in its initialiser.\n\
 Analysed 1 files: 3 warnings, 0 for review, 0 suppressed.\n\
   UnusedLocal (warning): 3\n", cText.Run(&sz));
+	//Remove variable fixes either, from the local's key, which is its place.
+	AssertInt(IF_RemoveVariable, cText.mcAnalysis.GetFinding(0)->eFix);
+	AssertInt(IF_RemoveVariable, cText.mcAnalysis.GetFinding(1)->eFix);
+	AssertChar('@', cText.mcAnalysis.GetFinding(1)->szSymbol.Text()[0]);
+	AssertTrue(cText.mcAnalysis.GetFinding(1)->szSymbol.EndsWith(":iWritten"));
 	sz.Kill();
 	cText.Kill();
 }

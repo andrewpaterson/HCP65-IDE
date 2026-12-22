@@ -124,13 +124,14 @@ void CUnusedLocal::AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcLocal, i
 	szMessage.Append(pcIndex->GetSymbol((size)psDeclaration->iContainer)->mszKey);
 	if (iUses & ANALYSIS_USE_WRITE)
 	{
-		szMessage.Append(" is assigned but never read.  Delete it and its assignments, keeping any calls in them.");
+		szMessage.Append(" is assigned but never read.  Remove it and its assignments (Remove variable), keeping any calls in them.");
 	}
 	else
 	{
-		szMessage.Append(" is never used.  Delete it (Safe Delete), keeping any call in its initialiser.");
+		//Remove variable, not Safe Delete: it keeps a call its initialiser makes, as IntelliJ's fix for it does.
+		szMessage.Append(" is never used.  Remove it (Remove variable), keeping any call in its initialiser.");
 	}
-	pcAnalysis->AddFinding(this, pcIndex->GetFileName(psDeclaration->uiFile), psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text());
+	pcAnalysis->AddFinding(this, pcIndex->GetFileName(psDeclaration->uiFile), psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), IF_RemoveVariable, pcLocal->mszKey.Text());
 	szMessage.Kill();
 }
 

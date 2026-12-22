@@ -362,6 +362,19 @@ char* CIDEFindingFixes::AppendFixName(size uiFix, CChars* pszDest)
 	case IF_Rename:
 		pszDest->Append("Rename ")->Append(szSymbols)->Append(" to ")->Append(psFix->szNewName);
 		break;
+	case IF_RemoveVariable:
+		if (szSymbols.StartsWith("@"))
+		{
+			//A local's key is its place: its name is what a person knows it by.
+			szSymbols.Clear();
+			GetIDESymbolName(psFix->szSymbol.Text(), &szSymbols);
+			pszDest->Append("Remove variable ")->Append(szSymbols);
+		}
+		else
+		{
+			pszDest->Append("Remove field ")->Append(szSymbols);
+		}
+		break;
 	default:
 		break;
 	}
@@ -423,6 +436,9 @@ bool CIDEFindingFixes::Apply(size uiFix, bool bAsk)
 		break;
 	case IF_Rename:
 		bResult = Rename(psFix);
+		break;
+	case IF_RemoveVariable:
+		bResult = RemoveVariable(psFix, bAsk);
 		break;
 	default:
 		bResult = false;
@@ -829,6 +845,35 @@ bool CIDEFindingFixes::Rename(SIDEFindingFix* psFix)
 		return false;
 	}
 	return mpcContent->GetRename()->RenameAtCaret(psFix->szNewName.Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// UnusedField's, UnusedPrivateMember's and UnusedLocal's fix for a field
+// or local nothing reads: Remove field (or Remove variable) at its
+// declaration.  Asked (bAsk), its chooser is shown if its writes do
+// something besides, and the fix stays until it is removed; otherwise
+// what they do is kept (Extract), and a layout Problems Detected would
+// show stops it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::RemoveVariable(SIDEFindingFix* psFix, bool bAsk)
+{
+	CChars	szName;
+
+	if (!OpenSymbol(psFix->szSymbol.Text()))
+	{
+		szName.Init();
+		if (psFix->szSymbol.StartsWith("@"))
+		{
+			GetIDESymbolName(psFix->szSymbol.Text(), &szName);
+		}
+		ShowGone(szName.Empty() ? psFix->szSymbol.Text() : szName.Text());
+		szName.Kill();
+		return false;
+	}
+	return mpcContent->GetRemoveVariable()->Remove(bAsk ? IRE_Ask : IRE_Extract, bAsk);
 }
 
 

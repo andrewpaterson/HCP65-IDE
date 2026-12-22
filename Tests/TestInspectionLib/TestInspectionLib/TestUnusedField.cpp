@@ -72,11 +72,14 @@ int main(void)\n\
 }\n");
 
 	AssertString("\
-Output/UnusedField/Main.cpp:5:6: note: [UnusedField] SPoint::iZ is written but never read in this solution.  Delete it and its assignments, keeping any calls in them.\n\
-Output/UnusedField/Main.cpp:6:6: note: [UnusedField] SPoint::iW is never used in this solution.  Delete it and its assignments, keeping any calls in them.\n\
-Output/UnusedField/Main.cpp:18:6: note: [UnusedField] CShape::miCorners is written but never read in this solution.  Delete it and its assignments, keeping any calls in them.\n\
+Output/UnusedField/Main.cpp:5:6: note: [UnusedField] SPoint::iZ is written but never read in this solution.  Remove it and its writes (Remove field), keeping any calls in them.\n\
+Output/UnusedField/Main.cpp:6:6: note: [UnusedField] SPoint::iW is never used in this solution.  Delete it (Safe Delete).\n\
+Output/UnusedField/Main.cpp:18:6: note: [UnusedField] CShape::miCorners is written but never read in this solution.  Remove it and its writes (Remove field), keeping any calls in them.\n\
 Analysed 1 files: 0 warnings, 3 for review, 0 suppressed.\n\
   UnusedField (review): 3\n", cText.Run(&sz));
+	AssertInt(IF_RemoveVariable, cText.mcAnalysis.GetFinding(0)->eFix);
+	AssertString("SPoint::iZ", cText.mcAnalysis.GetFinding(0)->szSymbol.Text());
+	AssertInt(IF_SafeDelete, cText.mcAnalysis.GetFinding(1)->eFix);
 	sz.Kill();
 	cText.Kill();
 }

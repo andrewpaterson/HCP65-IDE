@@ -94,9 +94,9 @@ void CUnusedField::Inspect(CAnalysis* pcAnalysis)
 		{
 			szMessage.Append(" in this solution");
 		}
-		szMessage.Append(".  Delete it and its assignments, keeping any calls in them.");
+		szMessage.Append((iUses & ANALYSIS_USE_WRITE) ? ".  Remove it and its writes (Remove field), keeping any calls in them." : ".  Delete it (Safe Delete).");
 		CAnalysis::AppendPages(mpcIndex, pcField, "It", &szMessage);
-		pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), (iUses & ANALYSIS_USE_WRITE) ? IF_None : IF_SafeDelete, pcField->mszKey.Text());
+		pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), (iUses & ANALYSIS_USE_WRITE) ? IF_RemoveVariable : IF_SafeDelete, pcField->mszKey.Text());
 		szMessage.Kill();
 	}
 	mcLeftOut.Kill();

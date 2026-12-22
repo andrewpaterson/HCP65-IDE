@@ -87,7 +87,7 @@ int Count(int iFrom)
 int WriteHeader(SHeader* psHeader)
 {
 	psHeader->miMagic = 0x65;
-	psHeader->miSpare = 0;
+	psHeader->miFlags = 0;
 	return sizeof(SHeader);
 }
 
@@ -97,7 +97,7 @@ int WriteHeader(SHeader* psHeader)
 //////////////////////////////////////////////////////////////////////////
 int RecordSize(SRecord* psRecord)
 {
-	psRecord->miUnused = 1;
+	psRecord->miCode = 1;
 	return sizeof(*psRecord);
 }
 
@@ -107,7 +107,7 @@ int RecordSize(SRecord* psRecord)
 //////////////////////////////////////////////////////////////////////////
 int LinkSize(SLink* psLink)
 {
-	psLink->miUnused = 1;
+	psLink->miMark = 1;
 	return sizeof(psLink);
 }
 

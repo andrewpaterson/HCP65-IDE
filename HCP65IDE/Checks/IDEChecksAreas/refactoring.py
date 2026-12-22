@@ -1640,7 +1640,7 @@ CHECKS = [
 		 r'^Status: Removed field CTank::miTicks: 1 declaration and 2 writes\.$', r'^17\|\t//How full it is, measured\.$', r'^18\|\tfloat\tmfLevel;$', r'^19\|\tint\t\tmiLast;$',
 		 r'^8\|\t: miSize\(iSize\), mfLevel\(Measure\(\)\)$', r'^9\|\{$', r'^10\|\}$', r'^17\|\{$', r'^18\|\tmfLevel = Measure\(\) \* 2\.0f;$',
 		 r'^\d+\|\tfor \(i = 0; i < iTimes; i\+\+\)$', r'^\d+\|\tif \(bFlag\)$', r'^\d+\|\t\t;$'],
-		[r'^\d+\|.*miVolume', r'^\d+\|.*miTicks', r'^\d+\|.*miFlag']),
+		[r'^\d+\|.*miVolume', r'^\d+\|.*miTicks', r'^\d+\|.*miFlag\b']),
 	('remove-field-extract', dict(MakeRemoveVariableCopy(), **{
 		#mfLevel's writes call Measure: the chooser is shown (Escape closes it, changing nothing), then Extract
 		#possible side effects keeps each call where its write was, the initialiser list's first in the constructor's
@@ -1678,18 +1678,39 @@ CHECKS = [
 		 r'^Status line: Removed field CTank::miVolume: 1 declaration and 2 writes\.$'],
 		[]),
 	('remove-field-layout', dict(MakeRemoveVariableCopy(), **{
-		#SHeader's size is taken: Problems Detected says where before miSpare is removed.  Cancel changes nothing,
+		#SHeader's size is taken: Problems Detected says where before miFlags is removed.  Cancel changes nothing,
 		#Continue removes it; as Fix All makes it, it isn't removed.  SRecord's size is taken of what a pointer to it
 		#points at, which counts; SLink's only of a pointer to it, which doesn't.
 		'WAIT_INDEX': '1', 'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'Cancel|OK',
 		'DEBUG': 'edit:renamesearch:---s,edit:caret:110:11,edit:removevariable:fix,edit:caret:100:13,edit:removevariable:fix,'
 				 'edit:caret:90:14,edit:removevariable:fix,edit:removevariable,answered:1,printstatus,edit:removevariable,answered:2,printdisklines:Tank.h,printdisklines:Tank.cpp'}),
-		[r'^Status: Removed field SLink::miUnused: 1 declaration and 1 write\.$',
-		 r"^Status: Can't remove SRecord::miUnused: Tank\.cpp line 101 takes the size of SRecord \(sizeof\(\*psRecord\)\): without SRecord::miUnused its layout changes, which a file or a device may depend on\.$",
-		 r"^Status: Can't remove SHeader::miSpare: Tank\.cpp line 91 takes the size of SHeader \(sizeof\(SHeader\)\): without SHeader::miSpare its layout changes, which a file or a device may depend on\.$",
-		 r'^Dialog \[Problems Detected\] answered Cancel$', r'^Dialog \[Problems Detected\] answered OK$', r'^Status: Removed field SHeader::miSpare: 1 declaration and 1 write\.$',
-		 r'^8\|\tint\t\tmiMagic;$', r'^9\|\};$', r'^\d+\|\tpsHeader->miMagic = 0x65;$', r'^\d+\|\tpsRecord->miUnused = 1;$', r'^\d+\|\treturn sizeof\(psLink\);$'],
-		[r'^\d+\|.*miSpare', r'psLink->miUnused']),
+		[r'^Status: Removed field SLink::miMark: 1 declaration and 1 write\.$',
+		 r"^Status: Can't remove SRecord::miCode: Tank\.cpp line 101 takes the size of SRecord \(sizeof\(\*psRecord\)\): without SRecord::miCode its layout changes, which a file or a device may depend on\.$",
+		 r"^Status: Can't remove SHeader::miFlags: Tank\.cpp line 91 takes the size of SHeader \(sizeof\(SHeader\)\): without SHeader::miFlags its layout changes, which a file or a device may depend on\.$",
+		 r'^Dialog \[Problems Detected\] answered Cancel$', r'^Dialog \[Problems Detected\] answered OK$', r'^Status: Removed field SHeader::miFlags: 1 declaration and 1 write\.$',
+		 r'^8\|\tint\t\tmiMagic;$', r'^9\|\};$', r'^\d+\|\tpsHeader->miMagic = 0x65;$', r'^\d+\|\tpsRecord->miCode = 1;$', r'^\d+\|\treturn sizeof\(psLink\);$'],
+		[r'^\d+\|.*miFlags', r'psLink->miMark']),
+	('remove-variable-finding', dict(MakeRemoveVariableCopy(), **{
+		#Analyse's findings for fields and locals nothing reads have Remove field and Remove variable for their fix.
+		#Applied from a finding without asking (as Fix All applies it): miVolume is removed, and mfLevel, its calls to
+		#Measure kept.  Fix All of UnusedLocal removes both locals, iCount's call kept; Fix All of UnusedField removes
+		#what it can (SRecord's and SLink's fields never used go by Safe Delete) and leaves the fields of structs whose
+		#size is taken, saying why.
+		'WAIT_INDEX': '1', 'OPEN': 'Tank.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:printfixes,'
+				 'edit:fixfinding:CTank::miVolume is,printstatus,fixed,edit:fixfinding:CTank::mfLevel is,printstatus,fixed,'
+				 'edit:fixall:UnusedLocal,fixed,printstatus,edit:fixall:UnusedField,fixed,printstatus,edit:printnotfixed,printdisklines:Tank.h,printdisklines:Tank.cpp'}),
+		[r'^Fixes: 17$', r'^  Remove variable iCount$', r'^  Remove variable iSpare$', r'^  Remove field SHeader::miMagic$', r'^  Remove field CTank::mfLevel$',
+		 r'^  Safe Delete SRecord::miKind$', r'^  Remove field SRecord::miCode$',
+		 r'^Fix: Remove field CTank::miVolume$', r'^Status line: Removed field CTank::miVolume: 1 declaration and 2 writes\.$',
+		 r'^Fix: Remove field CTank::mfLevel$', r'^Status line: Removed field CTank::mfLevel: 1 declaration and 2 writes, 2 side effects kept\.$',
+		 r'^Status line: Fixed 2 findings of UnusedLocal\.$', r"^Status line: Fixed 5 findings of UnusedField; 3 weren't \(they keep their fix\)\.$", r'^Not fixed: 3$',
+		 r"^  Remove field SRecord::miCode: Can't remove SRecord::miCode: Tank\.cpp line 98 takes the size of SRecord \(sizeof\(\*psRecord\)\): ",
+		 r"^  Remove field SHeader::miFlags: Can't remove SHeader::miFlags: Tank\.cpp line 87 takes the size of SHeader \(sizeof\(SHeader\)\): ",
+		 r"^  Remove field SHeader::miMagic: Can't remove SHeader::miMagic: Tank\.cpp line 87 ",
+		 r'^8\|\tint\t\tmiMagic;$', r'^9\|\tint\t\tmiFlags;$', r'^\d+\|\tint\t\tmiCode;$', r'^8\|\t: miSize\(iSize\)$', r'^10\|\tMeasure\(\);$', r'^19\|\tMeasure\(\);$',
+		 r'^\d+\|\tCount\(miSize\);$'],
+		[r'^\d+\|.*(miVolume|mfLevel|miTicks|miFlag\b|iSpare|iCount|miKind|mpsNext|miMark)']),
 	('convert-member-recursive', dict(MakePointersMoreCopy(), **{
 		#Function to Member of Chain, which calls itself: its edits overlap, and that is why it is refused (CleanupPlan3
 		#R15: the trial compile of what was left said it doesn't compile).

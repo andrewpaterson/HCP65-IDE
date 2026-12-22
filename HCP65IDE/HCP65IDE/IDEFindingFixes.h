@@ -122,6 +122,7 @@ protected:
 	bool	UnifyNames(SIDEFindingFix* psFix);
 	bool	OptimiseIncludes(SIDEFindingFix* psFix);
 	bool	Rename(SIDEFindingFix* psFix);
+	bool	RemoveVariable(SIDEFindingFix* psFix, bool bAsk);
 	void	ApplyNextOfAll(void);
 	void	RemoveFix(size uiFix);
 	void	KeyChanged(const char* szOldKey, const char* szNewKey, int32 iRemoved);

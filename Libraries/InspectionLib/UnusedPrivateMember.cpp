@@ -111,14 +111,14 @@ void CUnusedPrivateMember::Inspect(CAnalysis* pcAnalysis)
 		}
 		else if (iUses & ANALYSIS_USE_WRITE)
 		{
-			szMessage.Append(" is private and written but never read.  Delete it and its assignments, keeping any calls in them.");
+			szMessage.Append(" is private and written but never read.  Remove it and its writes (Remove field), keeping any calls in them.");
 		}
 		else
 		{
 			szMessage.Append(" is private and never used.  Delete it (Safe Delete).");
 		}
 		CAnalysis::AppendPages(pcIndex, pcSymbol, "It", &szMessage);
-		pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), (bFunction || !(iUses & ANALYSIS_USE_WRITE)) ? IF_SafeDelete : IF_None, pcSymbol->mszKey.Text());
+		pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), (bFunction || !(iUses & ANALYSIS_USE_WRITE)) ? IF_SafeDelete : IF_RemoveVariable, pcSymbol->mszKey.Text());
 		szMessage.Kill();
 	}
 }

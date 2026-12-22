@@ -6,7 +6,7 @@
 struct SHeader
 {
 	int		miMagic;
-	int		miSpare;
+	int		miFlags;
 };
 
 
@@ -34,14 +34,14 @@ public:
 struct SRecord
 {
 	int		miKind;
-	int		miUnused;
+	int		miCode;
 };
 
 
 struct SLink
 {
 	SLink*	mpsNext;
-	int		miUnused;
+	int		miMark;
 };
 
 

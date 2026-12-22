@@ -46,6 +46,7 @@ enum EInspectionFix
 	IF_UnifyNames,			//The function szSymbol's declarations given its definition's parameter names.
 	IF_OptimiseIncludes,	//The finding's file's #includes optimised.
 	IF_Rename,				//szSymbol renamed szNewName (Rename).
+	IF_RemoveVariable,		//The field or local szSymbol, which nothing reads, taken out with its writes (Remove field, Remove variable).
 };
 
 
