@@ -41,7 +41,8 @@ again, and the conversation says so.
 
 ## Limits
 
-- The request goes on the command line, which Windows limits to about 32,000 characters: ask about a file
-  and its lines rather than pasting long text into the box.
+- The request goes on the command line as one argument, which Windows limits to about 32,000 characters
+  (the whole command line) and Linux to 128 KB.  The IDE doesn't check the length, so ask about a file and
+  its lines rather than pasting long text into the box.
 - The IDE's fonts only have ASCII, so the punctuation Claude writes in Unicode (curly quotes, dashes,
   arrows) is shown as the nearest ASCII, and other characters as `?`.

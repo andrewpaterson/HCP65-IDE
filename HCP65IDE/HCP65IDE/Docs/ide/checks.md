@@ -27,7 +27,8 @@ in `Checks/Input`, so they are quick and their results don't move as other code 
 ## How a check is written
 
 Each check is a name, the IDE's settings for it (`HCP65_IDE_*` environment variables: the solution to open, the file and
-caret, the script of steps, the answers to dialogs), the lines it must print in order, and lines it mustn't:
+caret, the script of steps, the answers to dialogs), the lines it must print in order, and lines it mustn't (a check of
+`moving.py`, shortened):
 
 ```python
 ('move-namespace-function', dict(MakeNamespacesCopy(), **{
