@@ -195,6 +195,11 @@ counts, and **Filter Resolved Items** on the toolbar, on to start, takes its row
 when nothing is left in them, and selects the next finding.  Turn the filter off to see the resolved findings, dim.
 Stepping passes over them.
 
+To set a finding aside without changing the code, select it and press **Delete** (**Exclude** on its menu); on a check's
+or a file's row that excludes every finding under it.  An excluded finding is out of the counts and is hidden by the
+filter; with the filter off it is struck through, and **Insert** (**Include**) brings it back.  Stepping and Fix All of
+This Check pass over excluded findings.  They are excluded in this run only: the next one has them again.
+
 The next run takes the last one's place in the same tab, with the checks you had open still open.  A run that finds
 nothing doesn't open the tab, and the status line says so; a cancelled one leaves the tab as it was.  The tab's cross
 closes it and forgets the run.

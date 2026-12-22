@@ -80,7 +80,8 @@ enum EIDEInspectionLevel
 //The run is kept here when it ends (Keep, from CIDEBuilding::FinishAnalysis).  The tab comes with the first run that
 //finds something, is used again by each run after it, and has a cross, which forgets the run (Forget).
 //
-//A row that groups others says how many findings under it are open, by tier; a finding is open until its fix is made.
+//A row that groups others says how many findings under it are open, by tier; a finding is open until its fix is made
+//or it is excluded.
 //The fixes are CIDEFindingFixes': a finding given to it with a fix is resolved once it hasn't that fix any more,
 //however the fix went (Poll sees that its fixes changed).
 //
@@ -103,7 +104,7 @@ protected:
 	CArrayChars					maszKeys;		//Each of the tree's nodes' key, empty for a finding's.
 	CHashMapString<bool>		mcOpen;			//Every key shown, and whether its row was open when the tree was last made again.
 	size						muiShownFixes;	//CIDEFindingFixes::NumChanges when the findings were last told of their fixes.
-	bool						mbFilterResolved;	//Filter Resolved Items: the rows of resolved findings aren't shown.
+	bool						mbFilterResolved;	//Filter Resolved Items: only the open findings have rows.
 	int64						miMoved;		//When an edit last moved a finding (GetDebugTickCount), -1 if none has since they were shown.
 
 public:
@@ -117,6 +118,7 @@ public:
 	void					FileRenamed(const char* szFrom, const char* szTo);
 	size					NumFindings(void) const;
 	bool					IsShownNow(void);
+	bool					IsFindingExcluded(size uiFinding);
 	bool					HasKeys(void);
 	void					ApplyFix(void);
 	bool					CanApplyFix(void);
@@ -134,6 +136,9 @@ public:
 	bool					GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SIDELocation* psDest) override;
 	void					GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest) override;
 	bool					IsResultResolved(CIDEResultsPane* pcPane, int64 iData) override;
+	bool					ExcludesResults(void) override;
+	bool					RemovesResults(void) override;
+	void					ExcludedResultsChanged(CIDEResultsPane* pcPane) override;
 
 protected:
 	void					KillFindings(void);

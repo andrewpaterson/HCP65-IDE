@@ -582,6 +582,9 @@ while the tab's search does (a change of grouping or filter keeps it); Rerun is 
 with none.  After a replace, Find finds what is left again and the results that were excluded stay so.
 Replace Selected on an excluded row replaces nothing and says so on the status line.
 
+The [Inspection Results](analysis.md#the-inspection-results-tab) tab of Problems has Exclude and Include too, but no
+Remove, and an excluded finding does leave its counts.
+
 ### Scopes
 
 | Scope | The files in it |

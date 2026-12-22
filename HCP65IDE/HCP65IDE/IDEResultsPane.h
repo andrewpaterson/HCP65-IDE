@@ -102,6 +102,11 @@ public:
 	virtual bool	ExcludesResults(void);
 	virtual void	ShowResultsAgain(CIDEResultsPane* pcPane);
 
+	//Whether results that can be excluded can be removed as well, true by default (the Inspection Results tab's can't, as
+	//IntelliJ's); and told that Exclude or Include has changed which are excluded, for one whose rows say how many aren't.
+	virtual bool	RemovesResults(void);
+	virtual void	ExcludedResultsChanged(CIDEResultsPane* pcPane);
+
 	//Whether a result has been dealt with (an Inspection Results finding whose fix was made): its row is dim, as a group's
 	//with only such rows under it is, and Next and Previous Occurrence pass over it.  False, the default, for none.
 	virtual bool	IsResultResolved(CIDEResultsPane* pcPane, int64 iData);
@@ -231,7 +236,7 @@ protected:
 	Ptr<CFileChooser>	mpExportChooser;
 	Ptr<CCommand>		mpExcludeCommand;  //Its source's results can be excluded: these are its menu's, NULL if not.
 	Ptr<CCommand>		mpIncludeCommand;
-	Ptr<CCommand>		mpRemoveCommand;
+	Ptr<CCommand>		mpRemoveCommand;  //NULL as well if they can't be removed.
 	Ptr<CInputAction>	mpIncludeAction;  //Insert in the tree.
 	Ptr<CInputAction>	mpRemoveAction;  //Control+X in it.
 	CArrayInt64			maiExcluded;  //The data of the results excluded, and of those removed, in order.

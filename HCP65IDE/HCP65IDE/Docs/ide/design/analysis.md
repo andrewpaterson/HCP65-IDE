@@ -1423,7 +1423,9 @@ script outside worked carets out from line numbers and had to go bottom-up throu
   is resolved when it has none there ([`CIDEInspectionResults::FindResolved`], when
   [`CIDEFindingFixes::NumChanges`] has changed).  So a fix that goes some other way, as Remove Unused Variable run in
   the editor takes its finding's, resolves it too.  The tree can't have a row taken out, so it is made again, once
-  after a Fix All.  One whose symbol the index no longer has says so and does nothing.
+  after a Fix All.  Which findings are excluded is the results pane's to keep, as it is for the other tool windows; it
+  tells the tab when that changes ([`CIDEResultsSource::ExcludedResultsChanged`]), so the counts are made again, and Fix
+  All asks the tab before it makes a fix ([`CIDEInspectionResults::IsFindingExcluded`]).  One whose symbol the index no longer has says so and does nothing.
 - MemberPrefix's and ParameterPrefix's fix is Rename to the message's name ([`CIDERename::RenameAtCaret`]), without
   the dialog. A parameter isn't renamed to a name its function's code already has: another parameter's, a local's, or
   a member or global the body uses, which it would hide ([`CIDERename::IsNameInScope`]); the fix is kept and says

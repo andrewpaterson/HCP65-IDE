@@ -54,6 +54,8 @@ void CIDEResultsSource::RerunResults(CIDEResultsPane* pcPane) {}
 void CIDEResultsSource::GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest) {}
 bool CIDEResultsSource::ExcludesResults(void) { return false; }
 void CIDEResultsSource::ShowResultsAgain(CIDEResultsPane* pcPane) {}
+bool CIDEResultsSource::RemovesResults(void) { return true; }
+void CIDEResultsSource::ExcludedResultsChanged(CIDEResultsPane* pcPane) {}
 bool CIDEResultsSource::IsResultResolved(CIDEResultsPane* pcPane, int64 iData) { return false; }
 
 
@@ -177,13 +179,16 @@ void CIDEResultsPane::Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, 
 		//IntelliJ's usage view's, on its keys: Delete, Insert (CIC_Include) and Control+X (the tree's Cut).
 		mpExcludeCommand = CreateCommand("Results.Exclude", "Exclude", "Delete", ITI_Count, &CIDEResultsPane::ExcludeSelected, &CIDEResultsPane::CanExclude, NULL);
 		mpIncludeCommand = CreateCommand("Results.Include", "Include", "Insert", ITI_Count, &CIDEResultsPane::IncludeSelected, &CIDEResultsPane::CanInclude, NULL);
-		mpRemoveCommand = CreateCommand("Results.Remove", "Remove", "Control+X", ITI_Count, &CIDEResultsPane::RemoveSelected, &CIDEResultsPane::CanRemove, NULL);
 		mpMenu->AddItem(mpExcludeCommand);
 		mpMenu->AddItem(mpIncludeCommand);
-		mpMenu->AddItem(mpRemoveCommand);
 		AddDeleteAction();
 		mpIncludeAction = mpTree->AddInputAction(CIC_Include, this, &CIDEResultsPane::IncludeSelected);
-		mpRemoveAction = mpTree->AddInputAction(CIC_Cut, this, &CIDEResultsPane::RemoveSelected);
+		if (mpcSource->RemovesResults())
+		{
+			mpRemoveCommand = CreateCommand("Results.Remove", "Remove", "Control+X", ITI_Count, &CIDEResultsPane::RemoveSelected, &CIDEResultsPane::CanRemove, NULL);
+			mpMenu->AddItem(mpRemoveCommand);
+			mpRemoveAction = mpTree->AddInputAction(CIC_Cut, this, &CIDEResultsPane::RemoveSelected);
+		}
 	}
 	mpMenu->AddSeparator();
 	mpMenu->AddItem(mpCommands->Find("Results.ExpandAll"));
@@ -1173,6 +1178,10 @@ bool CIDEResultsPane::Exclude(void)
 	aiResults.Kill();
 	ShowMarks();
 	RefreshToolbar();
+	if (bChanged)
+	{
+		mpcSource->ExcludedResultsChanged(this);
+	}
 	return bChanged;
 }
 
@@ -1197,6 +1206,10 @@ bool CIDEResultsPane::Include(void)
 	aiResults.Kill();
 	ShowMarks();
 	RefreshToolbar();
+	if (bChanged)
+	{
+		mpcSource->ExcludedResultsChanged(this);
+	}
 	return bChanged;
 }
 

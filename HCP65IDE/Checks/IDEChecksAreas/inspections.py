@@ -49,6 +49,27 @@ CHECKS = [
 		 r'^  DuplicatedCode  2 warnings, last run 2$', r"^      16  Total's body ", r'^  StubBody  4 for review, last run 4$', r"^Results selected: 16  Total's body ",
 		 r"^      3  Sum's body ", r"^      17  Total's body ", r"^Results selected: 17  Total's body ", r'Copied\.cpp \* \(focus\) line 17: ', r"^Results selected: 16  Total's body ",
 		 r'^Results empty: Build > Analyse Solution shows what it finds here$'], [r'ERROR', r'Script step']),
+	('inspections-exclude', dict(MakeAnalysisCopy(), **{
+		#Delete excludes the selected finding, or every one under the row selected: with the filter off they are struck
+		#through (their mark in Export's text), leave the counts, and Next Occurrence passes over them.  Fix All of This
+		#Check doesn't fix one.  Insert includes them again.  With the filter on they are hidden.  There is no Remove, and
+		#the next run has them all again.
+		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstool:inspections:Expand All,resultstool:inspections:Filter Resolved Items,'
+		         'resultsselect:inspections:17,resultsmenu:inspections,resultsmenuclick:inspections:Exclude,resultsselect:inspections:5,edit:focus:inspections,edit:tap:Delete,printshownresults:inspections,'
+		         'resultsselect:inspections:4,command:Navigate.NextOccurrence,printshownresults:inspections,'
+		         'resultsselect:inspections:15,resultsmenu:inspections,resultsmenuclick:inspections:Fix All of This Check,fixed,placesshown,printstatus,'
+		         'resultsselect:inspections:5,edit:focus:inspections,edit:tap:Insert,printshownresults:inspections,'
+		         'resultstool:inspections:Filter Resolved Items,printshownresults:inspections,'
+		         'command:Build.Analyse,analysed,printshownresults:inspections'}),
+		[r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Exclude \[Delete\], Include \[Insert\]\(disabled\), Expand All, ',
+		 r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 2 for review$', r'^  DuplicatedCode  2 warnings$', r'^  \(excluded\) StubBody$', r'^    \(excluded\) Analysed\.cpp$', r'^      \(excluded\) 21  This function only returns 4',
+		 r'^  UnusedStaticFunction  1 warning$', r'^    Analysed\.cpp  1 warning$', r'^      \(excluded\) ' + UNUSED_ROW % (2, 'Unused'), r'^      ' + UNUSED_ROW % (15, 'Dead'), r'^Results selected: StubBody$',
+		 r'^Results selected: 2  Sum\(int\*, int\) is never called\.', r'^Status line: Fixed 1 finding of UnusedStaticFunction\.$',
+		 r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 6 for review$', r'^  StubBody  4 for review$', r'^      2  This function only returns 1', r'^  UnusedStaticFunction$',
+		 r'^      \(excluded\) ' + UNUSED_ROW % (2, 'Unused'), r'^      \(resolved\) ' + UNUSED_ROW % (15, 'Dead'), r'^Results selected: StubBody  4 for review$',
+		 r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 6 for review$', r'^  UnusedFunction  2 for review$', r'^Results selected: StubBody  4 for review$',
+		 r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 5 for review$', r'^  UnusedStaticFunction  1 warning, last run 2$', r'^      ' + UNUSED_ROW % (2, 'Unused')], [r'ERROR', r'Script step', r', Remove \[']),
 	('inspections-resolved', dict(MakeAnalysisCopy(bFixes=True), **{
 		#A fix applied from the tab (its menu's and toolbar's Apply Fix, and Alt+Enter) resolves its finding: with Filter
 		#Resolved Items, on to start, its row goes, its check's row with its last one, the counts are lower and the next

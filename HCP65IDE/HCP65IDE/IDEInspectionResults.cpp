@@ -423,19 +423,23 @@ void CIDEInspectionResults::GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDes
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a finding is still to be dealt with: not resolved.
+// Whether a finding is still to be dealt with: neither resolved nor
+// excluded.  The pane keeps which are excluded, by their rows' data.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEInspectionResults::IsFindingOpen(size uiFinding)
 {
-	return !masFindings.Get(uiFinding)->bResolved;
+	return !masFindings.Get(uiFinding)->bResolved && !IsFindingExcluded(uiFinding);
 }
+
+
+bool CIDEInspectionResults::IsFindingExcluded(size uiFinding) { return mpPane->IsResultExcluded((int64)uiFinding + 1); }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a finding has a row: Filter Resolved Items leaves the resolved
-// ones out.
+// Whether a finding has a row: Filter Resolved Items leaves out those that
+// are resolved or excluded.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEInspectionResults::IsFindingShown(size uiFinding)
@@ -453,6 +457,19 @@ bool CIDEInspectionResults::IsResultResolved(CIDEResultsPane* pcPane, int64 iDat
 {
 	return (iData > 0) && ((size)iData <= masFindings.NumElements()) && masFindings.Get((size)iData - 1)->bResolved;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Delete excludes the selected finding, or every one under the selected
+// row, and Insert includes them again, as IntelliJ's: they are struck
+// through and leave the counts, and Filter Resolved Items hides them.  They
+// can't be removed, nor can IntelliJ's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInspectionResults::ExcludesResults(void) { return true; }
+bool CIDEInspectionResults::RemovesResults(void) { return false; }
+void CIDEInspectionResults::ExcludedResultsChanged(CIDEResultsPane* pcPane) { ShowFindings(); }
 
 
 //////////////////////////////////////////////////////////////////////////

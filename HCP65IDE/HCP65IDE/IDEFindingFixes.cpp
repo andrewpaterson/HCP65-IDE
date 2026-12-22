@@ -220,6 +220,21 @@ int32 CIDEFindingFixes::FindFixOf(size uiFinding)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a fix is one Fix All of a check makes: that check's, of a finding
+// that isn't excluded in the Inspection Results tab.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::IsFixOfCheck(size uiFix, const char* szCheck)
+{
+	SIDEFindingFix*	psFix;
+
+	psFix = masFixes.Get(uiFix);
+	return psFix->szCheck.Equals(szCheck) && !mpcContent->GetInspectionResults()->IsFindingExcluded(psFix->uiFinding);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether any finding of a check still has a fix, for Fix All.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -229,7 +244,7 @@ bool CIDEFindingFixes::HasFixOfCheck(const char* szCheck)
 
 	for (i = 0; i < masFixes.NumElements(); i++)
 	{
-		if (masFixes.Get(i)->szCheck.Equals(szCheck))
+		if (IsFixOfCheck(i, szCheck))
 		{
 			return true;
 		}
@@ -1153,7 +1168,7 @@ void CIDEFindingFixes::ApplyNextOfAll(void)
 	CChars	szMessage;
 	size	uiFix;
 
-	while ((muiNextOfAll > 0) && !masFixes.Get(muiNextOfAll - 1)->szCheck.Equals(mszFixingAll))
+	while ((muiNextOfAll > 0) && !IsFixOfCheck(muiNextOfAll - 1, mszFixingAll.Text()))
 	{
 		muiNextOfAll--;
 	}

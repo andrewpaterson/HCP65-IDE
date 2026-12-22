@@ -131,6 +131,7 @@ public:
 
 protected:
 	bool	IsIndexBusy(void);
+	bool	IsFixOfCheck(size uiFix, const char* szCheck);
 	bool	OpenSymbol(const char* szKey);
 	bool	DeleteNext(void);
 	void	DeletePosted(void);
