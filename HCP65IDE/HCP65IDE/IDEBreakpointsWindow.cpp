@@ -550,14 +550,16 @@ void CIDEBreakpointsWindow::GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDes
 //////////////////////////////////////////////////////////////////////////
 //
 // Each tick: the list made again if the breakpoints have changed since
-// it was made, however they changed.  Never waits for a time.
+// it was made, however they changed.  Not while its pane can't be seen, as
+// the selected breakpoint's preview has its file read and parsed: the tick
+// after it is shown makes it.  Never waits for a time.
 //
 //////////////////////////////////////////////////////////////////////////
 int64 CIDEBreakpointsWindow::Poll(int64 iNow)
 {
 	CChars	szNow;
 
-	if (mpPane.IsNull())
+	if (mpPane.IsNull() || !mpcContent->GetDock()->IsPaneVisible(mpTool))
 	{
 		return -1;
 	}
