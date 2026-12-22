@@ -917,7 +917,7 @@ void CIDEScript::EditUnifynames(const char*, Ptr<CIDEEditorTab>)
 void CIDEScript::EditContextactions(const char*, Ptr<CIDEEditorTab>)
 {
 	SIDECaretContext	sContext;
-	Ptr<CCommand>		pCommand;
+	const char*			szCaption;
 	size				uiAction;
 
 	sContext.Init();
@@ -925,8 +925,8 @@ void CIDEScript::EditContextactions(const char*, Ptr<CIDEEditorTab>)
 	printf("Context actions:%s", (sContext.aszCommands.NumElements() == 0) ? " none" : "");
 	for (uiAction = 0; uiAction < sContext.aszCommands.NumElements(); uiAction++)
 	{
-		pCommand = mpcContent->GetCommands()->Find(sContext.aszCommands.GetText(uiAction));
-		printf("%s %s", (uiAction > 0) ? " |" : "", pCommand.IsNotNull() ? pCommand->GetCaption() : sContext.aszCommands.GetText(uiAction));
+		szCaption = sContext.GetCaption(uiAction, mpcContent->GetCommands());
+		printf("%s %s", (uiAction > 0) ? " |" : "", szCaption ? szCaption : sContext.aszCommands.GetText(uiAction));
 	}
 	printf("\n");
 	sContext.Kill();
@@ -1240,6 +1240,67 @@ void CIDEScript::EditPointertoreference(const char*, Ptr<CIDEEditorTab>)
 void CIDEScript::EditReferencetopointer(const char*, Ptr<CIDEEditorTab>)
 {
 	ConvertPointerStep(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The field or local at the caret removed as its command removes it, with what the status bar would say: its chooser
+// is shown if its writes do something besides (printpopup prints it).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditRemovevariable(const char*, Ptr<CIDEEditorTab>)
+{
+	RemoveVariableStep(IRE_Ask, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// removevariable:extract, removevariable:delete: the field or local at the caret removed, its writes' side effects
+// kept or deleted without the chooser; removevariable:fix: as Fix All makes it, Extract without asking anything.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditRemovevariableArg(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	if (StringCompare(szArgument, "extract") == 0)
+	{
+		RemoveVariableStep(IRE_Extract, true);
+	}
+	else if (StringCompare(szArgument, "delete") == 0)
+	{
+		RemoveVariableStep(IRE_Delete, true);
+	}
+	else if (StringCompare(szArgument, "fix") == 0)
+	{
+		RemoveVariableStep(IRE_Extract, false);
+	}
+	else
+	{
+		printf("Status: removevariable: takes extract, delete or fix, not %s\n", szArgument);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::RemoveVariableStep(EIDERemoveEffects eEffects, bool bAsk)
+{
+	CChars				szPrinted;
+	Ptr<CMenuContainer>	pChooser;
+
+	szPrinted.Init();
+	pChooser = NULL;
+	if (!mpcContent->GetRemoveVariable()->Remove(eEffects, bAsk, &szPrinted) && szPrinted.Empty())
+	{
+		pChooser = mpcContent->GetRemoveVariable()->GetChooser();
+		szPrinted.Set((pChooser.IsNotNull() && pChooser->IsOpen()) ? "the chooser is shown" : "nothing changed");
+	}
+	printf("Status: %s\n", szPrinted.Text());
+	SaveScriptedEdits();
+	szPrinted.Kill();
 }
 
 

@@ -1538,8 +1538,8 @@ void CIDEScript::ViewTimeusagetree(const char*, Ptr<CIDEEditorTab>)
 //
 // printpopup:
 // Control+B's usages chooser's rows, "Popup: <title> | <File.cpp:367>  <line> | ...", with how tall its rows'
-// view and its rows are; or a menu's rows (Introduce Variable's, Show Context Actions', or the editor's right-click
-// menu's open submenu), "Popup: <row> | <row> ..."; or "Popup: none" if none is open.
+// view and its rows are; or a menu's rows (Introduce Variable's, Remove Unused Variable's, Show Context Actions', or
+// the editor's right-click menu's open submenu), "Popup: <row> | <row> ..."; or "Popup: none" if none is open.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::ViewPrintpopup(const char*, Ptr<CIDEEditorTab>)
@@ -1568,6 +1568,11 @@ void CIDEScript::ViewPrintpopup(const char*, Ptr<CIDEEditorTab>)
 
 	//Introduce Variable's expressions.
 	pPopup = mpcContent->GetIntroduceVariable()->GetChooser();
+	if (pPopup.IsNull() || !pPopup->IsOpen())
+	{
+		//Or Remove Unused Variable's side effects.
+		pPopup = mpcContent->GetRemoveVariable()->GetChooser();
+	}
 	if (pPopup.IsNull() || !pPopup->IsOpen())
 	{
 		//Or Show Context Actions' refactorings.

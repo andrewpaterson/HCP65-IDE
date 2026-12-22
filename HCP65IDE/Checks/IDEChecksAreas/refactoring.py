@@ -295,6 +295,17 @@ def MakePointersCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'Pointers.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeRemoveVariableCopy():
+	#A copy of Input/RemoveVariable, to remove fields and locals that are written but never read from: CTank's fields
+	#are written as statements, in an initialiser list, in a for statement's increment and in an if's body, some with
+	#calls in what they are given; SHeader's size is written to a file.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'RemoveVariable')
+	shutil.copytree(os.path.join(HERE, 'Input', 'RemoveVariable'), szFolder)
+	return {'SOLUTION': os.path.join(szFolder, 'RemoveVariable.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
 def MakeQualifiersNameCopy():
 	#A copy of Input/Qualifiers where Meter.h has CTabText, whose Show calls Text, a member whose name ends its class's
 	#(Meter.h:46) (CleanupPlan3 R15).
@@ -1618,6 +1629,67 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:caret:137:8,edit:referencetopointer,printdisklines:Vat.cpp'}),
 		[r'^Status: Converted the variable iRef to a pointer', r'^\d+\|\treturn 100/\(\*iRef\);$'],
 		[r'100/\*']),
+	('remove-field', dict(MakeRemoveVariableCopy(), **{
+		#Remove field on fields nothing reads, whose writes do nothing else: miVolume, written in the initialiser list
+		#(the last entry, which goes with the comma before it) and by +=; miTicks, by a statement and in a for
+		#statement's increment, a comma's side; miFlag, an if's whole body, which is left an empty statement.  Each
+		#declaration goes with the comment above it.
+		'WAIT_INDEX': '1', 'OPEN': 'Tank.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:35:4,edit:removevariable,edit:caret:19:3,edit:removevariable,edit:caret:10:3,edit:removevariable,printdisklines:Tank.h,printdisklines:Tank.cpp'}),
+		[r'^Status: Removed field CTank::miFlag: 1 declaration and 1 write\.$', r'^Status: Removed field CTank::miVolume: 1 declaration and 2 writes\.$',
+		 r'^Status: Removed field CTank::miTicks: 1 declaration and 2 writes\.$', r'^17\|\t//How full it is, measured\.$', r'^18\|\tfloat\tmfLevel;$', r'^19\|\tint\t\tmiLast;$',
+		 r'^8\|\t: miSize\(iSize\), mfLevel\(Measure\(\)\)$', r'^9\|\{$', r'^10\|\}$', r'^17\|\{$', r'^18\|\tmfLevel = Measure\(\) \* 2\.0f;$',
+		 r'^\d+\|\tfor \(i = 0; i < iTimes; i\+\+\)$', r'^\d+\|\tif \(bFlag\)$', r'^\d+\|\t\t;$'],
+		[r'^\d+\|.*miVolume', r'^\d+\|.*miTicks', r'^\d+\|.*miFlag']),
+	('remove-field-extract', dict(MakeRemoveVariableCopy(), **{
+		#mfLevel's writes call Measure: the chooser is shown (Escape closes it, changing nothing), then Extract
+		#possible side effects keeps each call where its write was, the initialiser list's first in the constructor's
+		#body.
+		'WAIT_INDEX': '1', 'OPEN': 'Tank.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:20:3,edit:removevariable,edit:printpopup,edit:key:escape,edit:printpopup,edit:removevariable:extract,printdisklines:Tank.h,printdisklines:Tank.cpp'}),
+		[r'^Status: the chooser is shown$', r'^Popup: Remove Unused Variable \| Extract possible side effects \| Delete possible side effects$', r'^Popup: none$',
+		 r'^Status: Removed field CTank::mfLevel: 1 declaration and 2 writes, 2 side effects kept\.$', r'^16\|\tint\t\tmiSize;$', r'^17\|\tint\t\tmiVolume;$',
+		 r'^8\|\t: miSize\(iSize\), miVolume\(0\)$', r'^10\|\tMeasure\(\);$', r'^11\|\tmiTicks = 0;$', r'^20\|\tmiVolume \+= iAmount;$', r'^21\|\tMeasure\(\);$'],
+		[r'^\d+\|.*mfLevel', r'How full']),
+	('remove-field-delete', dict(MakeRemoveVariableCopy(), **{
+		#Delete possible side effects, chosen in the chooser: the calls go with mfLevel's writes.
+		'WAIT_INDEX': '1', 'OPEN': 'Tank.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:20:3,edit:removevariable,edit:key:down,edit:key:enter,printstatus,edit:saveall,printdisklines:Tank.h,printdisklines:Tank.cpp'}),
+		[r'^Status line: Removed field CTank::mfLevel: 1 declaration and 2 writes, 2 side effects deleted\.$', r'^8\|\t: miSize\(iSize\), miVolume\(0\)$',
+		 r'^18\|\{$', r'^19\|\tmiVolume \+= iAmount;$', r'^20\|\}$'],
+		[r'^\d+\|.*mfLevel', r'How full', r'Measure\(\);']),
+	('remove-variable-local', dict(MakeRemoveVariableCopy(), **{
+		#Remove variable: iSpare, never used, goes; iCount's value calls Count, which Extract keeps where its
+		#declaration was.  Refused: miLast, whose write's value is used, and miSize, which is read.
+		'WAIT_INDEX': '1', 'OPEN': 'Tank.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:67:9,edit:removevariable,edit:caret:66:9,edit:removevariable:extract,edit:caret:36:8,edit:removevariable,edit:caret:48:17,edit:removevariable,printdisklines:Tank.cpp'}),
+		[r'^Status: Removed variable iSpare: 1 declaration\.$', r'^Status: Removed variable iCount: 1 declaration and 2 writes, 1 side effect kept\.$',
+		 r"^Status: Can't remove CTank::miLast: it is read \(Tank\.cpp line 36\)\.$", r"^Status: Can't remove CTank::miSize: it is read \(Tank\.cpp line 48\)\.$",
+		 r'^65\|\{$', r'^66\|\tCount\(miSize\);$', r'^67\|$', r'^68\|\treturn miSize;$'],
+		[r'^\d+\|.*\biSpare', r'^\d+\|.*iCount']),
+	('remove-variable-context', dict(MakeRemoveVariableCopy(), **{
+		#Show Context Actions offers Remove field on a field nothing reads, at a write of it, and Remove variable on a
+		#local; not on miSize, which is read.
+		'WAIT_INDEX': '1', 'OPEN': 'Tank.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:19:3,edit:contextactions,edit:caret:67:9,edit:contextactions,edit:caret:48:17,edit:contextactions,'
+				 'edit:caret:19:3,command:Refactor.ContextActions,edit:printpopup,edit:key:enter,printstatus'}),
+		[r"^Context actions: Remove field 'miVolume' \| Rename\.\.\. \| Encapsulate Field\.\.\.$", r"^Context actions: Remove variable 'iSpare' \| Rename\.\.\.",
+		 r'^Context actions: Rename\.\.\. \| Encapsulate Field\.\.\.$', r"^Popup: Remove field 'miVolume' \| Rename\.\.\. \| Encapsulate Field\.\.\.$",
+		 r'^Status line: Removed field CTank::miVolume: 1 declaration and 2 writes\.$'],
+		[]),
+	('remove-field-layout', dict(MakeRemoveVariableCopy(), **{
+		#SHeader's size is taken: Problems Detected says where before miSpare is removed.  Cancel changes nothing,
+		#Continue removes it; as Fix All makes it, it isn't removed.  SRecord's size is taken of what a pointer to it
+		#points at, which counts; SLink's only of a pointer to it, which doesn't.
+		'WAIT_INDEX': '1', 'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'Cancel|OK',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:110:11,edit:removevariable:fix,edit:caret:100:13,edit:removevariable:fix,'
+				 'edit:caret:90:14,edit:removevariable:fix,edit:removevariable,answered:1,printstatus,edit:removevariable,answered:2,printdisklines:Tank.h,printdisklines:Tank.cpp'}),
+		[r'^Status: Removed field SLink::miUnused: 1 declaration and 1 write\.$',
+		 r"^Status: Can't remove SRecord::miUnused: Tank\.cpp line 101 takes the size of SRecord \(sizeof\(\*psRecord\)\): without SRecord::miUnused its layout changes, which a file or a device may depend on\.$",
+		 r"^Status: Can't remove SHeader::miSpare: Tank\.cpp line 91 takes the size of SHeader \(sizeof\(SHeader\)\): without SHeader::miSpare its layout changes, which a file or a device may depend on\.$",
+		 r'^Dialog \[Problems Detected\] answered Cancel$', r'^Dialog \[Problems Detected\] answered OK$', r'^Status: Removed field SHeader::miSpare: 1 declaration and 1 write\.$',
+		 r'^8\|\tint\t\tmiMagic;$', r'^9\|\};$', r'^\d+\|\tpsHeader->miMagic = 0x65;$', r'^\d+\|\tpsRecord->miUnused = 1;$', r'^\d+\|\treturn sizeof\(psLink\);$'],
+		[r'^\d+\|.*miSpare', r'psLink->miUnused']),
 	('convert-member-recursive', dict(MakePointersMoreCopy(), **{
 		#Function to Member of Chain, which calls itself: its edits overlap, and that is why it is refused (CleanupPlan3
 		#R15: the trial compile of what was left said it doesn't compile).
@@ -1797,7 +1869,8 @@ CHECKS = [
 	('context-actions', dict(MakePointersCopy(), **{
 		#Show Context Actions (Alt+Enter): the refactorings for what the caret is on.  A member function's
 		#definition; a function that is no class's; a parameter that is a pointer, the type it is declared with, and
-		#one that is a reference; a field where it is used; a number; an #include; a comment, where there is nothing.
+		#one that is a reference; a field where it is used (nothing reads miCount: Remove field is first); a number; an
+		##include; a comment, where there is nothing.
 		'WAIT_INDEX': '1', 'OPEN': 'Vat.cpp',
 		'DEBUG': 'edit:caret:8:12,edit:contextactions,edit:caret:20:6,edit:contextactions,edit:caret:30:24,edit:contextactions,edit:caret:30:17,edit:contextactions,'
 				 'edit:caret:54:32,edit:contextactions,edit:caret:12:3,edit:contextactions,edit:caret:10:20,edit:contextactions,edit:caret:1:5,edit:contextactions,'
@@ -1807,7 +1880,7 @@ CHECKS = [
 		 r'^Context\ actions:\ Rename\.\.\.\ \|\ Convert\ Pointer\ to\ Reference$',
 		 r'^Context\ actions:\ Rename\.\.\.\ \|\ Move\.\.\.\ \|\ Copy\ Class\.\.\.\ \|\ Move\ to\ Namespace\.\.\.\ \|\ Extract\ Superclass\.\.\.\ \|\ Extract\ Interface\.\.\.\ \|\ Extract\ Class\.\.\.\ \|\ Extract\ Template\ Parameter\.\.\.$',
 		 r'^Context\ actions:\ Rename\.\.\.\ \|\ Convert\ Reference\ to\ Pointer$',
-		 r'^Context\ actions:\ Rename\.\.\.\ \|\ Encapsulate\ Field\.\.\.$',
+		 r"^Context\ actions:\ Remove\ field\ 'miCount'\ \|\ Rename\.\.\.\ \|\ Encapsulate\ Field\.\.\.$",
 		 r'^Context\ actions:\ Introduce\ Variable\.\.\.\ \|\ Introduce\ Field\.\.\.\ \|\ Introduce\ Constant\.\.\.\ \|\ Introduce\ Parameter\.\.\.$',
 		 r'^Context\ actions:\ Optimise\ \#includes$',
 		 r'^Context\ actions:\ none$'],

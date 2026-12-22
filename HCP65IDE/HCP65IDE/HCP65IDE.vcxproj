@@ -243,6 +243,7 @@
     <ClCompile Include="IDEFindingFixes.cpp" />
     <ClCompile Include="IDEIntroduceVariable.cpp" />
     <ClCompile Include="IDESafeDelete.cpp" />
+    <ClCompile Include="IDERemoveVariable.cpp" />
     <ClCompile Include="IDEText.cpp" />
     <ClCompile Include="IDERefactoringPage.cpp" />
     <ClCompile Include="IDERefactorUnit.cpp" />
@@ -400,6 +401,7 @@
     <ClInclude Include="IDEFindingFixes.h" />
     <ClInclude Include="IDEIntroduceVariable.h" />
     <ClInclude Include="IDESafeDelete.h" />
+    <ClInclude Include="IDERemoveVariable.h" />
     <ClInclude Include="IDEText.h" />
     <ClInclude Include="IDERefactoringPage.h" />
     <ClInclude Include="IDERefactorUnit.h" />

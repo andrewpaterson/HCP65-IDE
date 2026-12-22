@@ -367,7 +367,19 @@ void CIDESafeDelete::SetSearches(bool bComments, bool bText)
 //////////////////////////////////////////////////////////////////////////
 bool CIDESafeDelete::FindDeclarationRange(SIDELocation* psLocation, SIDEFileRange* psDest, bool* pbStatement, bool* pbForward, const char** pszWhyNot)
 {
-	CIDERefactorUnit*				pcUnit;
+	return FindIDEDeclarationRange(mcUnits.Get(psLocation->szFileName.Text()), psLocation, psDest, pbStatement, pbForward, pszWhyNot);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// CIDESafeDelete::FindDeclarationRange's range, in pcUnit, the file of
+// psLocation parsed (NULL if it couldn't be): Remove field takes a
+// declaration out as Safe Delete does.
+//
+//////////////////////////////////////////////////////////////////////////
+bool FindIDEDeclarationRange(CIDERefactorUnit* pcUnit, SIDELocation* psLocation, SIDEFileRange* psDest, bool* pbStatement, bool* pbForward, const char** pszWhyNot)
+{
 	int32							iToken;
 	int32							iFirst;
 	int32							iLast;
@@ -379,7 +391,6 @@ bool CIDESafeDelete::FindDeclarationRange(SIDELocation* psLocation, SIDEFileRang
 
 	*pbStatement = true;
 	*pbForward = false;
-	pcUnit = mcUnits.Get(psLocation->szFileName.Text());
 	if (!pcUnit)
 	{
 		*pszWhyNot = "a file it is declared in couldn't be parsed";

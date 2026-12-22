@@ -41,6 +41,7 @@ void SIDECaretContext::Init(void)
 	szKey.Init();
 	szClassKey.Init();
 	aszCommands.Init();
+	aszCaptions.Init();
 }
 
 
@@ -50,6 +51,7 @@ void SIDECaretContext::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void SIDECaretContext::Kill(void)
 {
+	aszCaptions.Kill();
 	aszCommands.Kill();
 	szClassKey.Kill();
 	szKey.Kill();
@@ -64,7 +66,43 @@ void SIDECaretContext::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void SIDECaretContext::Offer(const char* szCommand)
 {
-	aszCommands.AddIfUnique(szCommand);
+	OfferAs(szCommand, "");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A refactoring's command is for what is at the caret, shown as
+// szCaption: a quick fix names what it fixes ("Remove field 'mx'").
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDECaretContext::OfferAs(const char* szCommand, const char* szCaption)
+{
+	if (aszCommands.Contains(szCommand))
+	{
+		return;
+	}
+	aszCommands.Add(szCommand);
+	aszCaptions.Add(szCaption);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the command offered uiCommand'th is shown as: its caption, unless
+// it was offered as something else.  NULL if there is no such command.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* SIDECaretContext::GetCaption(size uiCommand, Ptr<CCommandSet> pCommands)
+{
+	Ptr<CCommand>	pCommand;
+
+	if (!aszCaptions.Get(uiCommand)->Empty())
+	{
+		return aszCaptions.GetText(uiCommand);
+	}
+	pCommand = pCommands->Find(aszCommands.GetText(uiCommand));
+	return pCommand.IsNotNull() ? pCommand->GetCaption() : NULL;
 }
 
 
@@ -160,7 +198,7 @@ bool CIDEContextActions::Show(void)
 		pCommand = mpcContent->GetCommands()->Find(sContext.aszCommands.GetText(i));
 		if (pCommand.IsNotNull())
 		{
-			mpPopup->AddItem(pCommand);
+			mpPopup->AddItem(pCommand)->SetText(sContext.GetCaption(i, mpcContent->GetCommands()));
 		}
 	}
 	sContext.Kill();
@@ -180,6 +218,11 @@ size CIDEContextActions::FindActions(SIDECaretContext* psDest)
 	if (!FindContext(psDest))
 	{
 		return 0;
+	}
+	if (psDest->bCode)
+	{
+		//A quick fix first, as IntelliJ shows them above its other actions.
+		mpcContent->GetRemoveVariable()->AddContextActions(psDest);
 	}
 	mpcContent->GetRename()->AddContextActions(psDest);
 	if (psDest->bCode)

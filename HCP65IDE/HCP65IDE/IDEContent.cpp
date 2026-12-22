@@ -286,6 +286,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpIncludes);
 	M_Pointer(mpConvertMacro);
 	M_Pointer(mpConvertPointer);
+	M_Pointer(mpRemoveVariable);
 	M_Pointer(mpConvertEnum);
 	M_Pointer(mpTemplateInterface);
 	M_Pointer(mpMemberQualifier);
@@ -562,6 +563,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	OTMallocHeld<CIDEIncludes>(mpIncludes, this);
 	OTMallocHeld<CIDEConvertMacro>(mpConvertMacro, this);
 	OTMallocHeld<CIDEConvertPointer>(mpConvertPointer, this);
+	OTMallocHeld<CIDERemoveVariable>(mpRemoveVariable, this);
 	OTMallocHeld<CIDEConvertEnum>(mpConvertEnum, this);
 	OTMallocHeld<CIDETemplateInterface>(mpTemplateInterface, this);
 	OTMallocHeld<CIDEMemberQualifier>(mpMemberQualifier, this);
@@ -877,6 +879,7 @@ void CIDEContent::AddCommands(void)
 	mpIncludes->AddCommands(mpCommands);
 	mpConvertMacro->AddCommands(mpCommands);
 	mpConvertPointer->AddCommands(mpCommands);
+	mpRemoveVariable->AddCommands(mpCommands);
 	mpConvertEnum->AddCommands(mpCommands);
 	mpTemplateInterface->AddCommands(mpCommands);
 	mpMemberQualifier->AddCommands(mpCommands);
@@ -1654,6 +1657,7 @@ Ptr<CIDEEncapsulateField> CIDEContent::GetEncapsulateField(void) const { return 
 Ptr<CIDEIncludes> CIDEContent::GetIncludes(void) const { return mpIncludes; }
 Ptr<CIDEConvertMacro> CIDEContent::GetConvertMacro(void) const { return mpConvertMacro; }
 Ptr<CIDEConvertPointer> CIDEContent::GetConvertPointer(void) const { return mpConvertPointer; }
+Ptr<CIDERemoveVariable> CIDEContent::GetRemoveVariable(void) const { return mpRemoveVariable; }
 Ptr<CIDEConvertEnum> CIDEContent::GetConvertEnum(void) const { return mpConvertEnum; }
 Ptr<CIDETemplateInterface> CIDEContent::GetTemplateInterface(void) const { return mpTemplateInterface; }
 Ptr<CIDEMemberQualifier> CIDEContent::GetMemberQualifier(void) const { return mpMemberQualifier; }

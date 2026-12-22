@@ -167,6 +167,7 @@ protected:
 
 
 void	ExtendIDEDeletion(const char* szText, size* puiStart, size* puiEnd, bool bStatement);
+bool	FindIDEDeclarationRange(CIDERefactorUnit* pcUnit, SIDELocation* psLocation, SIDEFileRange* psDest, bool* pbStatement, bool* pbForward, const char** pszWhyNot);
 
 
 #endif // __IDE_SAFE_DELETE_H__

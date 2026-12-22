@@ -1,0 +1,129 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela HCP65IDE
+
+Codaphela HCP65IDE is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela HCP65IDE is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __IDE_REMOVE_VARIABLE_H__
+#define __IDE_REMOVE_VARIABLE_H__
+#include "StandardLib/Object.h"
+#include "StandardLib/Pointer.h"
+#include "WindowLib/CommandSet.h"
+#include "WindowLib/MenuContainer.h"
+#include "IDEFeature.h"
+#include "IDECodeModel.h"
+#include "IDERefactorUnit.h"
+#include "IDERename.h"
+
+
+class CIDEContent;
+struct SIDECaretContext;
+
+
+//What is done with what the writes of a variable being removed do besides writing it (a call, new, ++, another
+//assignment): IntelliJ's Remove Unused Variable chooser's two.
+enum EIDERemoveEffects
+{
+	IRE_Ask,		//The chooser is shown if there are any.
+	IRE_Extract,	//Each is kept, a statement of its own where its write was.
+	IRE_Delete,		//They go with the writes.
+};
+
+
+//What Remove field (or Remove variable) found for the field or local variable at the caret, which nothing reads:
+//its declarations and every place it is written, and what those writes do besides.
+struct SIDERemoval
+{
+	CChars		szKey;
+	CChars		szName;				//A field with its class ("CVat::miCount"), a local alone.
+	bool		bField;
+	bool		bStatic;			//A class's static member: its layout doesn't change.
+	bool		bDestructor;		//Of a class that has a destructor (not a pointer or a reference to one).
+	size		uiDeclarations;		//Its declarations and definitions.
+	size		uiWrites;			//The places it is written,
+	size		uiEffects;			//and what they, and its declarations' values, do besides (each a statement Extract keeps).
+	CArrayChars	aszConflicts;		//What stands in the way, a line each: shown before it is done (a layout its size is taken of).
+
+	void	Init(void);
+	void	Kill(void);
+};
+
+
+//IntelliJ's quick fix for a variable that is written but never read, "Remove field 'mx'" or "Remove variable 'i'"
+//(RefactoringGapsPlan.txt, 13): the field's or local's declarations go, with every place it is written.  A statement
+//that is a write alone goes whole; a for statement's increment, or one side of a comma, goes from its expression;
+//an entry of a constructor's initialiser list goes with its comma, and with the colon if it was the only one.  A local
+//that is never used at all goes with its declaration, as its initialiser is its only write.
+//
+//What a write does besides writing it (a call, new, ++, another assignment, CIDEEffectFinder's) is asked about, as
+//IntelliJ asks: Extract possible side effects keeps each as a statement of its own where the write was ("mx = a +
+//Count(b);" leaves "Count(b);", and an initialiser list's "mx(Load())" puts "Load();" first in the constructor's
+//body); Delete possible side effects takes them with the writes.  With none, it is removed without asking.
+//
+//Refused: anything but a field or a local variable; one something reads (a write whose value is used reads it too:
+//"if ((mx = Next()) != 0)"); one written in an expression that isn't a statement of its own, a for statement's
+//increment or a comma's side; one a macro writes or declares; a local declared in a for statement or a condition;
+//a value where a field is declared (or a static member defined) that does something, which has nowhere to be kept.
+//
+//A field's class whose size is taken anywhere (sizeof of the class, or of a variable of it) may be a file's or a
+//device's layout, which losing the field would change: Problems Detected says where first.  The files changed are
+//checked as they would be: nothing is changed if they would have an error they haven't.
+//Design page: Docs/ide/design/refactoring.md
+class CIDERemoveVariable : public CIDEFeature
+{
+CONSTRUCTABLE(CIDERemoveVariable);
+DESTRUCTABLE(CIDERemoveVariable);
+protected:
+	CIDERefactorUnits	mcUnits;	//The files parsed for the removal being found.
+	Ptr<CMenuContainer>	mpChooser;	//Extract or Delete possible side effects, made when it is first shown.
+	CChars				mszProblem;	//Why it can't be removed, the first reason found.
+
+public:
+	void	Init(CIDEContent* pcContent);
+	void	Class(void) override;
+	void	Free(void) override;
+
+	void				AddCommands(Ptr<CCommandSet> pCommands);
+	void				AddContextActions(SIDECaretContext* psContext);
+	bool				CanRemove(void);
+	bool				Remove(EIDERemoveEffects eEffects, bool bAsk, CChars* pszStatus = NULL);
+	Ptr<CMenuContainer>	GetChooser(void) const;
+	static bool			IsWrittenOnly(CIDECodeModel* pcModel, const char* szKey, uint8 uiKind);
+	static bool			IsRemovableKind(const char* szKey, uint8 uiKind);
+
+protected:
+	void	RemoveQueued(void);
+	void	ExtractQueued(void);
+	void	DeleteQueued(void);
+	void	ChooserClicked(CMenuItem* pcItem);
+	bool	Refuse(const char* szWhyNot, const char* szFileName = NULL, int32 iLine = -1);
+	bool	FindRemoval(SIDERemoval* psDest, EIDERemoveEffects eEffects, CIDEFileEdits* pcFiles);
+	bool	PlanWrite(SIDELocation* psLocation, EIDERemoveEffects eEffects, CIDEFileEdits* pcFiles, size* puiEffects);
+	bool	PlanDeclaration(SIDERemoval* psRemoval, SIDELocation* psLocation, EIDERemoveEffects eEffects, CIDEFileEdits* pcFiles, size* puiEffects);
+	bool	PlanInitializer(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyntax* pcEntry, EIDERemoveEffects eEffects, CIDETextEdits* pcEdits, size* puiEffects, SIDELocation* psLocation);
+	bool	HasDestructor(CIDERefactorUnit* pcUnit, CCPPSyntax* pcInit, const char* szFileName);
+	void	FindLayoutConflicts(SIDERemoval* psRemoval);
+	bool	IsLayoutOperand(const char* szText, size uiStart, size uiEnd, SIDELineCounter* psLines, const char* szFileName, CArrayIDELocations* pasClass);
+};
+
+
+size	FindIDEEffects(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyntax* pcNode, CArrayChars* paszDest);
+void	JoinIDEStatements(const char* szText, size uiAt, CArrayChars* paszStatements, CChars* pszDest);
+
+
+#endif // __IDE_REMOVE_VARIABLE_H__
+

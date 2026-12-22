@@ -88,6 +88,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEIncludes.h"
 #include "IDEConvertMacro.h"
 #include "IDEConvertPointer.h"
+#include "IDERemoveVariable.h"
 #include "IDEConvertEnum.h"
 #include "IDETemplateInterface.h"
 #include "IDEMemberQualifier.h"
@@ -263,6 +264,7 @@ protected:
 	Ptr<CIDEIncludes>			mpIncludes;				//Optimise #includes, Sort #includes.
 	Ptr<CIDEConvertMacro>		mpConvertMacro;			//Convert Macro, Inline Macro.
 	Ptr<CIDEConvertPointer>		mpConvertPointer;		//Convert Pointer to Reference, and back.
+	Ptr<CIDERemoveVariable>		mpRemoveVariable;		//Remove field, or Remove variable: one written but never read.
 	Ptr<CIDEConvertEnum>		mpConvertEnum;			//Convert Enum to Enum Class.
 	Ptr<CIDETemplateInterface>	mpTemplateInterface;	//Write Template's Interface.
 	Ptr<CIDEMemberQualifier>	mpMemberQualifier;		//Make Member Function const, static.
@@ -463,6 +465,7 @@ public:
 	Ptr<CIDEIncludes>			GetIncludes(void) const;
 	Ptr<CIDEConvertMacro>		GetConvertMacro(void) const;
 	Ptr<CIDEConvertPointer>		GetConvertPointer(void) const;
+	Ptr<CIDERemoveVariable>		GetRemoveVariable(void) const;
 	Ptr<CIDEConvertEnum>		GetConvertEnum(void) const;
 	Ptr<CIDETemplateInterface>	GetTemplateInterface(void) const;
 	Ptr<CIDEMemberQualifier>	GetMemberQualifier(void) const;

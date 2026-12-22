@@ -28,6 +28,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/TreeContainer.h"
 #include "IDEResultsPane.h"
 #include "IDEScope.h"
+#include "IDERemoveVariable.h"
 
 
 class CIDEContent;
@@ -359,6 +360,9 @@ protected:
 	void	ConvertPointerStep(bool bToReference);
 	void	EditPointertoreference(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditReferencetopointer(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditRemovevariable(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditRemovevariableArg(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	RemoveVariableStep(EIDERemoveEffects eEffects, bool bAsk);
 	bool	FindScriptMacro(SIDEMacro* psMacro);
 	void	EditMacro(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditMacroconvert(const char* szArgument, Ptr<CIDEEditorTab> pTab);

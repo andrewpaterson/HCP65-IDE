@@ -80,11 +80,14 @@ struct SIDECaretContext
 	bool		bTypeSelected;			//The selection is in a type as a declaration writes it.
 	bool		bType;					//The caret is on a type where it is used: a class, an enum, a typedef or one of the language's.
 
-	CArrayChars	aszCommands;			//The commands offered, in the order they are shown.
+	CArrayChars	aszCommands;			//The commands offered, in the order they are shown,
+	CArrayChars	aszCaptions;			//and what each is shown as: empty for its command's caption.
 
 	void	Init(void);
 	void	Kill(void);
 	void	Offer(const char* szCommand);
+	void	OfferAs(const char* szCommand, const char* szCaption);
+	const char*	GetCaption(size uiCommand, Ptr<CCommandSet> pCommands);
 };
 
 

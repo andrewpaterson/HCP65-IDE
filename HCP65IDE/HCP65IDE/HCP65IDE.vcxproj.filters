@@ -273,6 +273,9 @@
     <ClCompile Include="IDESafeDelete.cpp">
       <Filter>Source\Refactoring\Delete</Filter>
     </ClCompile>
+    <ClCompile Include="IDERemoveVariable.cpp">
+      <Filter>Source\Refactoring\Delete</Filter>
+    </ClCompile>
     <ClCompile Include="IDEText.cpp">
       <Filter>Source\CodeModel</Filter>
     </ClCompile>
@@ -738,6 +741,9 @@
       <Filter>Source\Refactoring\Extract</Filter>
     </ClInclude>
     <ClInclude Include="IDESafeDelete.h">
+      <Filter>Source\Refactoring\Delete</Filter>
+    </ClInclude>
+    <ClInclude Include="IDERemoveVariable.h">
       <Filter>Source\Refactoring\Delete</Filter>
     </ClInclude>
     <ClInclude Include="IDEText.h">

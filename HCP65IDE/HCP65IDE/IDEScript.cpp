@@ -1115,6 +1115,8 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 		{ "enumtoclass", false, false, &CIDEScript::EditEnumtoclass },
 		{ "pointertoreference", false, false, &CIDEScript::EditPointertoreference },
 		{ "referencetopointer", false, false, &CIDEScript::EditReferencetopointer },
+		{ "removevariable", false, false, &CIDEScript::EditRemovevariable },
+		{ "removevariable:", true, false, &CIDEScript::EditRemovevariableArg },
 		{ "macro", false, false, &CIDEScript::EditMacro },
 		{ "macroconvert", false, false, &CIDEScript::EditMacroconvert },
 		{ "macroenum:", true, false, &CIDEScript::EditMacroenum },
