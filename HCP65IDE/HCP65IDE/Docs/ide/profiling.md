@@ -44,7 +44,7 @@ A double click (or Enter) on a function goes to the first line of it that was me
 open, each editor shows its lines' cycles in the gutter, after the line numbers: the code of every function on the
 line added up, shown as it is below 10,000 (`1234`), in thousands below 10 million (`34k`) and in millions above
 (`56M`).  When the Profiler is closed, they go.  A function is shown by the C++ name its label stands for: `Sum`,
-`CCounter::Add`.
+[`CCounter::Add`].
 
 The profile is the [profile file](../compiler/reference/listings.md#the-profile-file), so the Profiler shows one the
 Lib65 suites' runner wrote just as well.

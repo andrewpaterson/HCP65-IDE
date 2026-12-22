@@ -147,7 +147,7 @@ directive with its continuation lines, then a statement's comment and blank line
 `#define`s in inactive code, which are left.
 
 **Units that didn't parse.**  The index has no place in code the parser didn't read, so a function such a unit
-defines and calls has no usages there: Safe Delete once took `CCPPTokeniser::Floating`'s declaration and left the
+defines and calls has no usages there: Safe Delete once took [`CCPPTokeniser::Floating`]'s declaration and left the
 definition.  [`CIDEFeature::FindUnparsedOccurrences`] reads each unit whose last parse had errors
 ([`CWorkspaceIndex::GetUnparsedUnits`]) as text.  It gives the symbol's name where it is in code and the index has no
 place ([`FindIDECppOccurrences`]; a comment's or a string's isn't one).  The refactorings use them:

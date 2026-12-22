@@ -76,7 +76,7 @@ A target whose processes run threads (version 17, [`DEBUG_CAN_THREADS`]) gives a
 ([`EDebugMessage::DM_ReadThreads`], answered by [`EDebugMessage::DM_Threads`]): each one's ID, process, state
 (running, ready, waiting, ended), stack room, where it goes on, and its registers as it would have them if it ran now
 ([`SDebugThread`]).  The HCP65's kernal tells the emulator once, as it starts, where its slot table is and how a slot
-is laid out (`HCP65_DEBUG_SLOTS`); the emulator reads the table when asked, so threads cost the kernal nothing more.
+is laid out ([`HCP65_DEBUG_SLOTS`]); the emulator reads the table when asked, so threads cost the kernal nothing more.
 A thread that isn't running has the registers it entered the kernal with, and the interrupt's frame on its stack
 ([`CHCP65DebugTarget::GetThread`]).  Every thread of a program stops at any stop, as one processor runs them in
 turns.  A step, step over or step out keeps to its thread ([`CDebugServer::IsStepProcess`] compares the thread too),
@@ -495,7 +495,7 @@ tabs and the gutter notes are the chosen one's.
 
 Showing TestBaseLib's W65C816 profile (from TestBaseLib65 with `TEST_PROJECT65_PROFILE`: 13 MB, 3,404 functions,
 78,245 lines in 572 files) takes 0.54 s (Reference x64, 2026-12-15).  It took 188 to 297 s, nearly all of it
-[`CAsmProfile::Read`] giving `sscanf` the rest of the file for each line.  Then it took 3.3 to 5.1 s, 82% of it
+[`CAsmProfile::Read`] giving `#!text sscanf` the rest of the file for each line.  Then it took 3.3 to 5.1 s, 82% of it
 [`CIDEProfiler::MakeNotes`] walking every line once for each file.  Now it makes two passes over the lines, each file
 numbered as it is first named.  Filling the two tabs takes too little time to show in the measure.
 
