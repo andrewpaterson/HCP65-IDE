@@ -39,6 +39,10 @@ void CIDEClassDiagram::Init(CIDEContent* pcContent)
 	maszCentres.Init();
 	muiCentre = 0;
 	mbPressed = false;
+	msShownSize.Init(0, 0);
+	msOpenedAt.Init(0, 0);
+	msDragPointer.Init(0, 0);
+	msDragPosition.Init(0, 0);
 
 	//The context menu, its keys the diagram's own actions.
 	OTMallocHeld<CCommandSet>(mpMenuCommands);
@@ -60,6 +64,8 @@ void CIDEClassDiagram::Init(CIDEContent* pcContent)
 void CIDEClassDiagram::Class(void)
 {
 	CIDEFeature::Class();
+	M_Pointer(mpFrame);
+	M_Pointer(mpTitleBar);
 	M_Pointer(mpPane);
 	M_Pointer(mpDiagram);
 	M_Pointer(mpPopup);
@@ -70,21 +76,23 @@ void CIDEClassDiagram::Class(void)
 	U_Unknown(CArrayChars, maszCentres);
 	U_Size(muiCentre);
 	U_Bool(mbPressed);
+	U_Data(SInt32Vec2, msShownSize);
+	U_Data(SInt32Vec2, msOpenedAt);
+	U_Data(SInt32Vec2, msDragPointer);
+	U_Data(SInt32Vec2, msDragPosition);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // An object's memory is freed without its destructor running, so it
-// stops listening to the popup if one is still open.
+// stops listening to the popup, its title bar and the window's focus if
+// one is still open.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEClassDiagram::Free(void)
 {
-	if (mpPopup.IsNotNull())
-	{
-		mpPopup->GetClosedEvent()->Remove(this);
-	}
+	StopListening();
 	maszCentres.Kill();
 }
 
@@ -126,16 +134,20 @@ void CIDEClassDiagram::MakeCentreCommand(void) { MakeCentre(); }
 //////////////////////////////////////////////////////////////////////////
 //
 // The popup, of one side of the diagram of the class at the caret (as
-// Type Hierarchy finds it), over the active editor: whatever popup of
-// it was open goes first.  False, the status line saying why, if there
-// is no class at the caret, or it isn't one of the solution's own files'.
+// Type Hierarchy finds it), over the active editor; one open already
+// shows it where it is, its centres starting again.  False, the status
+// line saying why and an open popup left as it was, if there is no
+// class at the caret, or it isn't one of the solution's own files'.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEClassDiagram::Show(EClassRingSide eSide)
 {
-	CChars	szKey;
-	CChars	szStatus;
-	bool	bResult;
+	CChars			szKey;
+	CChars			szStatus;
+	bool			bResult;
+	CArrayChars		aszCentres;
+	size			uiCentre;
+	EClassRingSide	eBefore;
 
 	if (!HasActiveTab())
 	{
@@ -154,11 +166,20 @@ bool CIDEClassDiagram::Show(EClassRingSide eSide)
 		return false;
 	}
 
-	Close();
+	//What an open popup shows, put back if the caret's class has no diagram.
+	aszCentres.Init();
+	aszCentres.Copy(&maszCentres);
+	uiCentre = muiCentre;
+	eBefore = meSide;
+
 	meSide = eSide;
+	maszCentres.ReInit();
 	maszCentres.Add(szKey.Text());
 	muiCentre = 0;
-	mpTab = mpcContent->GetDocuments()->GetActiveTab();
+	if (mpPopup.IsNull())
+	{
+		mpTab = mpcContent->GetDocuments()->GetActiveTab();
+	}
 	bResult = ShowCentre(NULL);
 	if (!bResult)
 	{
@@ -166,8 +187,19 @@ bool CIDEClassDiagram::Show(EClassRingSide eSide)
 		szStatus.Append(" isn't a class of the solution's own files.");
 		mpcContent->ShowStatus(szStatus.Text());
 		szStatus.Kill();
-		Forget();
+		if (mpPopup.IsNull())
+		{
+			Forget();
+		}
+		else
+		{
+			maszCentres.ReInit();
+			maszCentres.Copy(&aszCentres);
+			muiCentre = uiCentre;
+			meSide = eBefore;
+		}
 	}
+	aszCentres.Kill();
 	szKey.Kill();
 	return bResult;
 }
@@ -225,11 +257,14 @@ bool CIDEClassDiagram::ShowCentre(const char* szSelect)
 	}
 	Select((uiBox == MAX_SIZE) ? -1 : (int32)uiBox);
 
-	//As big as the diagram, but no bigger than the editor leaves room for: scrolled then.
+	//As big as the biggest diagram it has shown, so it doesn't jump about as it is navigated, but no bigger than the
+	//window leaves room for: scrolled then.
 	sSize = mpDiagram->GetDraw()->GetPixelSize();
-	sRoom = mpTab->GetPane()->GetActualSize();
+	sSize.x = (sSize.x > msShownSize.x) ? sSize.x : msShownSize.x;
+	sSize.y = (sSize.y > msShownSize.y) ? sSize.y : msShownSize.y;
+	sRoom = pWindow->GetContainer()->GetActualSize();
 	sRoom.x -= 2 * IDE_CLASS_DIAGRAM_MARGIN;
-	sRoom.y -= 2 * IDE_CLASS_DIAGRAM_MARGIN;
+	sRoom.y -= 2 * IDE_CLASS_DIAGRAM_MARGIN + mpTitleBar->GetDesiredSize().y;
 	if ((sRoom.x > 0) && (sSize.x > sRoom.x))
 	{
 		sSize.x = sRoom.x;
@@ -238,8 +273,11 @@ bool CIDEClassDiagram::ShowCentre(const char* szSelect)
 	{
 		sSize.y = sRoom.y;
 	}
+	msShownSize = sSize;
 	mpPane->SetDesiredSize(sSize.x, sSize.y);
+	mpFrame->SetDesiredSize(sSize.x, sSize.y + mpTitleBar->GetDesiredSize().y);
 	mpPane->SetScrollPosition(0, 0);
+	mpTitleBar->SetTitle(GetTitle());
 	if (mpPopup.IsNull())
 	{
 		Open();
@@ -257,7 +295,7 @@ bool CIDEClassDiagram::ShowCentre(const char* szSelect)
 //
 // The popup's content: a diagram in the theme's colours, measured with
 // the website's fonts at the preview's size, taking the presses and keys,
-// in a scroll pane.
+// in a scroll pane under a title bar.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEClassDiagram::CreateDiagram(Ptr<CWindow> pWindow)
@@ -275,7 +313,7 @@ void CIDEClassDiagram::CreateDiagram(Ptr<CWindow> pWindow)
 	sColours.sMinor = sView.sDiagramMinor;
 	sColours.sFolded = sView.sDiagramFolded;
 	OTMallocHeld<CRichDiagram>(mpDiagram, pWindow, mpcContent->GetDiagramFonts(), GD_TopToBottom, false, &sColours, mpcContent->GetPreviewFamily()->GetDefaultPixelSize());
-	mpDiagram->SetAlignment(CSH_Left, CSV_Top);
+	mpDiagram->SetAlignment(CSH_Center, CSV_Center);
 	mpDiagram->SetCanGetFocus(true);
 	mpDiagram->SetHoverColour(mpcContent->GetTheme()->GetColour(TC_Accent));
 	mpDiagram->SetPadding(IDE_CLASS_DIAGRAM_PADDING);
@@ -288,6 +326,15 @@ void CIDEClassDiagram::CreateDiagram(Ptr<CWindow> pWindow)
 	mpDiagram->SetContextMenu(mpMenu);
 	OTMallocHeld<CScrollPane>(mpPane, pWindow, mpcContent->GetTheme());
 	mpPane->SetContent(mpDiagram);
+
+	//A tool window's title bar, with only its cross, over the diagram: it moves the popup.
+	OTMallocHeld<CDockTitleBar>(mpTitleBar, pWindow, mpcContent->GetDock(), GetTitle(), false, false, true);
+	mpTitleBar->GetDragEvent()->Add(this, &CIDEClassDiagram::TitleDragged);
+	mpTitleBar->GetButtonEvent(DTB_Close)->Add(this, &CIDEClassDiagram::ClosePressed);
+	OTMallocHeld<CGridContainer>(mpFrame, pWindow);
+	mpFrame->AddComponent(mpTitleBar, 0, 0, 1, 1, 1, 0);
+	mpFrame->AddComponent(mpPane, 0, 1, 1, 1, 1, 1);
+	mpFrame->AddInputAction(CIC_ContDragSelect, this, &CIDEClassDiagram::FrameDragged);
 }
 
 
@@ -316,9 +363,10 @@ bool CIDEClassDiagram::BuildDiagram(const char* szKey, CDiagram* pcDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The popup opened, centred over the editor, a popup's border round the
-// diagram's background; a press in the editor closes it, as a press
-// anywhere else does.
+// The popup opened, centred over the editor, a popup's border round its
+// title bar and the diagram's background.  It stays open until it is
+// closed (its cross, Escape in it, Close), and its title bar shows
+// whether it has the keys.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEClassDiagram::Open(void)
@@ -333,7 +381,7 @@ void CIDEClassDiagram::Open(void)
 	pWindow = mpTab->GetCodeEditor()->GetWindow();
 	pEditorPane = mpTab->GetPane();
 	sInsets.Init(1, 1);
-	sSize = mpPane->GetDesiredSize();
+	sSize = mpFrame->GetDesiredSize();
 	sSize.x += sInsets.GetLeftAndRight();
 	sSize.y += sInsets.GetTopAndBottom();
 	sPosition.x = pEditorPane->GetPosition().x + (pEditorPane->GetActualSize().x - sSize.x) / 2;
@@ -346,11 +394,14 @@ void CIDEClassDiagram::Open(void)
 	{
 		sPosition.y = 0;
 	}
-	mpPopup = pWindow->OpenPopup(mpPane, sPosition, mpTab->GetCodeEditor());
+	msOpenedAt = sPosition;
+	mpPopup = pWindow->OpenPopup(mpFrame, sPosition, mpTab->GetCodeEditor());
 	sView.Init(mpcContent->GetTheme());
 	mpPopup->SetLook(sView.sBackground, mpcContent->GetTheme()->GetColour(TC_Separator), &sInsets);
 	mpPopup->SetOwnerPressKeepsOpen(false);
+	mpPopup->SetStaysOpen(true);
 	mpPopup->GetClosedEvent()->Add(this, &CIDEClassDiagram::PopupClosed);
+	pWindow->GetFocus()->GetFocusChangeEvent()->Add(this, &CIDEClassDiagram::FocusChanged);
 }
 
 
@@ -367,7 +418,7 @@ bool CIDEClassDiagram::Close(void)
 	if (bOpen)
 	{
 		//Its closed event forgets it.
-		mpPane->GetWindow()->ClosePopup(mpPane);
+		mpFrame->GetWindow()->ClosePopup(mpFrame);
 	}
 	Forget();
 	return bOpen;
@@ -376,27 +427,121 @@ bool CIDEClassDiagram::Close(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The popup is gone however it closed (Escape, a press outside it, a
-// jump, or Close): what it showed goes, and its centres with it.
+// The popup is gone however it closed (its cross, Escape, a dialog, or
+// Close): what it showed goes, and its centres and size with it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEClassDiagram::Forget(void)
 {
-	if (mpPopup.IsNotNull())
-	{
-		mpPopup->GetClosedEvent()->Remove(this);
-	}
+	StopListening();
 	mpPopup = NULL;
+	mpFrame = NULL;
+	mpTitleBar = NULL;
 	mpPane = NULL;
 	mpDiagram = NULL;
 	mpTab = NULL;
 	maszCentres.ReInit();
 	muiCentre = 0;
 	mbPressed = false;
+	msShownSize.Init(0, 0);
 }
 
 
 void CIDEClassDiagram::PopupClosed(void) { Forget(); }
+void CIDEClassDiagram::ClosePressed(void) { Close(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The popup's closed event, its title bar's and the window's focus
+// change event stop calling it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::StopListening(void)
+{
+	if (mpPopup.IsNotNull())
+	{
+		mpPopup->GetClosedEvent()->Remove(this);
+	}
+	if (mpTitleBar.IsNotNull())
+	{
+		mpTitleBar->RemoveListener(this);
+	}
+	if (mpFrame.IsNotNull() && mpFrame->GetWindow().IsNotNull())
+	{
+		mpFrame->GetWindow()->GetFocus()->GetFocusChangeEvent()->Remove(this);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The title, the caption of the command of the side shown.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIDEClassDiagram::GetTitle(void)
+{
+	return (meSide == CRS_Out) ? "Show Class Uses Diagram" : "Show Class Users Diagram";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The title bar was pulled: the rest of the drag is the frame's, which
+// moves the popup by as far as the pointer has gone since.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::TitleDragged(void)
+{
+	Ptr<CFocus>	pFocus;
+
+	if (mpPopup.IsNull())
+	{
+		return;
+	}
+	pFocus = mpFrame->GetWindow()->GetFocus();
+	msDragPointer = pFocus->GetPointer();
+	msDragPosition = mpPopup->GetPosition();
+	pFocus->HandOverDrag(mpFrame);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The title bar's drag went on: x and y are the frame's, which moves, so
+// the pointer is read in the window's space instead.  The window keeps
+// the popup inside it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::FrameDragged(int, int)
+{
+	SInt32Vec2	sPointer;
+
+	if (mpPopup.IsNull())
+	{
+		return;
+	}
+	sPointer = mpFrame->GetWindow()->GetFocus()->GetPointer();
+	mpPopup->SetOpenPosition(SInt32Vec2(msDragPosition.x + sPointer.x - msDragPointer.x, msDragPosition.y + sPointer.y - msDragPointer.y));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The title bar is drawn active while the keys are the popup's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::FocusChanged(void)
+{
+	Ptr<CComponent>	pFocussed;
+
+	if (mpTitleBar.IsNull())
+	{
+		return;
+	}
+	pFocussed = mpFrame->GetWindow()->GetFocus()->GetFocussedComponent();
+	mpTitleBar->SetActive(pFocussed.IsNotNull() && pFocussed->IsWithin(mpFrame));
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -485,7 +630,7 @@ int32 CIDEClassDiagram::FindBoxAt(int x, int y)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The selected class's declaration opened, the popup closed first.  False
+// The selected class's declaration opened, the popup staying open.  False
 // if no class is selected or its declaration isn't known.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -504,7 +649,6 @@ bool CIDEClassDiagram::JumpToSource(void)
 	if (bResult)
 	{
 		sLocation.Init(&asTargets.Get(0)->sLocation);
-		Close();
 		bResult = mpcContent->GetDocuments()->OpenLocation(&sLocation, false);
 		sLocation.Kill();
 	}
@@ -759,9 +903,53 @@ bool CIDEClassDiagram::FindBoxPoint(const char* szKey, int32* px, int32* py)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What the popup shows, for the checks: its side and centre, the centres
-// it has shown, the selected class and the one under the pointer, and
-// each box's class and ring.
+// A point on the title bar, off its title and cross, in the window, for
+// the checks to drag.  False if the popup isn't open.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEClassDiagram::FindTitlePoint(int32* px, int32* py)
+{
+	Ptr<CIconComponent>	pClose;
+
+	if (mpTitleBar.IsNull())
+	{
+		return false;
+	}
+	pClose = mpTitleBar->GetButton(DTB_Close);
+	*px = pClose->GetPosition().x - 20;
+	*py = mpTitleBar->GetPosition().y + mpTitleBar->GetActualSize().y / 2;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The middle of the title bar's cross, in the window.  False if the popup
+// isn't open.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEClassDiagram::FindClosePoint(int32* px, int32* py)
+{
+	Ptr<CIconComponent>	pClose;
+
+	if (mpTitleBar.IsNull())
+	{
+		return false;
+	}
+	pClose = mpTitleBar->GetButton(DTB_Close);
+	*px = pClose->GetPosition().x + pClose->GetActualSize().x / 2;
+	*py = pClose->GetPosition().y + pClose->GetActualSize().y / 2;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the popup shows, for the checks: its title, how far it has been
+// moved, whether the pane is bigger than the diagram (one smaller than a
+// diagram shown before it), its side and centre, the centres it has
+// shown, the selected class and the one under the pointer, and each
+// box's class and ring.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEClassDiagram::Print(CChars* pszDest)
@@ -770,6 +958,7 @@ void CIDEClassDiagram::Print(CChars* pszDest)
 	SDiagramBox*	psBox;
 	size			i;
 	int32			iHovered;
+	SInt32Vec2		sSize;
 
 	if (mpPopup.IsNull() || mpDiagram.IsNull())
 	{
@@ -777,6 +966,18 @@ void CIDEClassDiagram::Print(CChars* pszDest)
 		return;
 	}
 	pcDiagram = mpDiagram->GetDiagram();
+	sSize = mpDiagram->GetDraw()->GetPixelSize();
+	pszDest->Append("Title: ");
+	pszDest->Append(mpTitleBar->GetTitle());
+	pszDest->AppendNewLine();
+	pszDest->Append("Moved: ");
+	pszDest->Append(mpPopup->GetPosition().x - msOpenedAt.x);
+	pszDest->Append(", ");
+	pszDest->Append(mpPopup->GetPosition().y - msOpenedAt.y);
+	pszDest->AppendNewLine();
+	pszDest->Append("Pane bigger than the diagram: ");
+	pszDest->Append(((msShownSize.x > sSize.x) || (msShownSize.y > sSize.y)) ? "yes" : "no");
+	pszDest->AppendNewLine();
 	pszDest->Append("Class diagram: ");
 	pszDest->Append((meSide == CRS_Out) ? "uses of " : "users of ");
 	pszDest->Append(maszCentres.GetText(muiCentre));

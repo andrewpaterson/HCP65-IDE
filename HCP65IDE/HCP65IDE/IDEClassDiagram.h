@@ -29,6 +29,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/RichDiagram.h"
 #include "IndexLib/ClassRings.h"
 #include "IDEFeature.h"
+#include "WindowLib/DockTitleBar.h"
 #include "IDEEditorTab.h"
 
 
@@ -41,14 +42,17 @@ class CIDEContent;
 //class's ring diagram (CClassRings, laid out by CDiagramRingLayout as the website's class pages are, without their
 //key).  Show Class Uses Diagram (Control+Alt+Shift+U) shows what the class at the caret derives from, holds and uses;
 //Show Class Users Diagram (Control+Alt+Shift+I) what derives from, holds and uses it.  It is opened centred over the
-//editor and doesn't follow the caret; a press outside it, or Escape, closes it.
+//editor and doesn't follow the caret.  Its title bar names the command of the side shown, moves it anywhere in the
+//window when dragged, and closes it with its cross; it stays open otherwise (CPopup::SetStaysOpen), though Escape
+//in it closes it too.  It grows to fit a bigger diagram and never shrinks while open.  Either command, given while
+//it is open, shows the caret's class in it where it is.
 //
 //In it the box under the pointer is drawn round.  A click on a box makes its class the centre, on the same side, as
 //Enter does the selected box's (a press selects it).  F4, Go to Source's keys (Control+B) and the context menu's Jump
-//to Source open the selected class's declaration, closing the popup, as in IntelliJ's diagrams.  Back and Forward's keys (Control+Alt+Left and Right) step through
-//the centres it has shown since it opened; the editor's navigation history is left alone.  The two diagram commands'
-//keys switch to that side of the class shown.  The keys are whatever the keymap binds those commands to: the popup
-//takes them before the commands run.
+//to Source open the selected class's declaration, the popup staying open.  Back and Forward's keys (Control+Alt+Left
+//and Right) step through the centres it has shown since it opened; the editor's navigation history is left alone.
+//The two diagram commands' keys switch to that side of the class shown.  The keys are whatever the keymap binds
+//those commands to: the popup takes them before the commands run.
 //
 //The diagram is built from the code model's class links (CIDECodeModel::BuildClassDiagram), made again once the
 //index has changed.
@@ -58,7 +62,9 @@ class CIDEClassDiagram : public CIDEFeature
 CONSTRUCTABLE(CIDEClassDiagram);
 DESTRUCTABLE(CIDEClassDiagram);
 protected:
-	Ptr<CScrollPane>		mpPane;		//The popup's content while it shows: the diagram, scrolled if it is bigger than the editor.
+	Ptr<CGridContainer>		mpFrame;	//The popup's content while it shows: the title bar over the pane.
+	Ptr<CDockTitleBar>		mpTitleBar;
+	Ptr<CScrollPane>		mpPane;		//The diagram, scrolled if it is bigger than the window leaves room for.
 	Ptr<CRichDiagram>		mpDiagram;
 	Ptr<CPopup>				mpPopup;
 	Ptr<CIDEEditorTab>		mpTab;		//The editor it was opened over.
@@ -68,6 +74,10 @@ protected:
 	CArrayChars				maszCentres;	//The classes it has been centred on since it opened, by key, the first first.
 	size					muiCentre;		//The one shown.
 	bool					mbPressed;		//A press selected a box: its release on it makes it the centre.
+	SInt32Vec2				msShownSize;	//The pane's size: the biggest diagram shown since it opened, cut to the window.
+	SInt32Vec2				msOpenedAt;		//Where the popup opened, in the window.
+	SInt32Vec2				msDragPointer;	//Where the pointer was when the title bar's drag began, in the window,
+	SInt32Vec2				msDragPosition;	//and where the popup was.
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -91,6 +101,8 @@ public:
 	bool	ShowSide(EClassRingSide eSide);
 	bool	HasSelectedClass(void);
 	bool	FindBoxPoint(const char* szKey, int32* px, int32* py);
+	bool	FindTitlePoint(int32* px, int32* py);
+	bool	FindClosePoint(int32* px, int32* py);
 	void	Print(CChars* pszDest);
 
 protected:
@@ -113,6 +125,12 @@ protected:
 	void	EnterAction(SComponentInputEvent* psEvent);
 	void	CommandAction(SComponentInputEvent* psEvent);
 	void	PopupClosed(void);
+	void	TitleDragged(void);
+	void	FrameDragged(int x, int y);
+	void	ClosePressed(void);
+	void	FocusChanged(void);
+	void	StopListening(void);
+	const char*	GetTitle(void);
 };
 
 

@@ -230,7 +230,7 @@ and close it.  Rerun makes the hierarchy again after the code has changed, and
 | Ctrl+Alt+Shift+I | **Show Class Users Diagram**: what derives from, holds and uses the class at the caret |
 
 Each opens a popup over the editor with a diagram of the class at the caret, found as Type Hierarchy
-finds it.  The class is in the middle, the classes it is linked to round it, and the most important
+finds it.  Its title is the command that opened it, or the side it shows since.  The class is in the middle, the classes it is linked to round it, and the most important
 classes a step further out round those.  It is the diagram the website's class pages draw.  The
 commands are in the Navigate menu and the editor's context menu.
 
@@ -241,8 +241,14 @@ commands are in the Navigate menu and the editor's context menu.
   The editor's own Back and Forward are left alone.
 - Ctrl+Alt+Shift+U and Ctrl+Alt+Shift+I switch to that side of the class in the middle.
 - F4, Go to Source (Ctrl+B) or Jump to Source in the context menu opens the selected class's
-  declaration and closes the popup.
-- Escape, or a click outside the popup, closes it.
+  declaration.  The popup stays open.
+- Dragging its title bar moves it anywhere in the IDE's window, off the code.
+- It grows for a bigger diagram and doesn't shrink for a smaller one, so it stays where it is as you
+  move about.
+- The cross on its title bar closes it, and so does Escape while it has the keys.  Clicking elsewhere
+  leaves it open: the keys go there, and a click on the diagram gives them back.  Its title bar is lit
+  while it has them.
+- Either command, given while it is open, shows the class at the caret in it, where it is.
 
 Only the solution's own classes have a diagram: a class from a system header doesn't.
 

@@ -505,6 +505,8 @@ protected:
 	void	ViewPrintclassdiagram(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewClassdiagramclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewClassdiagramhover(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewClassdiagrammove(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewClassdiagramclose(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ClickClassDiagram(int32 iClicks, const char* szKey);
 	void	ViewHierarchyexpand(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewHierarchytool(const char* szArgument, Ptr<CIDEEditorTab> pTab);

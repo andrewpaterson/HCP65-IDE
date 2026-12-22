@@ -630,6 +630,72 @@ void CIDEScript::ViewClassdiagramclick(const char* szArgument, Ptr<CIDEEditorTab
 void CIDEScript::ViewClassdiagramhover(const char* szArgument, Ptr<CIDEEditorTab>) { ClickClassDiagram(0, szArgument); }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// classdiagrammove:<dx>:<dy>: the class diagram popup's title bar dragged
+// that far, as the pointer's button would, in four steps, the window laid
+// out between them.  The first step only starts the title bar's drag, so
+// the popup moves three quarters of the way.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewClassdiagrammove(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	int32	x;
+	int32	y;
+	int32	dx;
+	int32	dy;
+	int32	i;
+
+	if (sscanf(szArgument, "%d:%d", &dx, &dy) != 2)
+	{
+		printf("Script step classdiagrammove:%s: it takes <dx>:<dy>\n", szArgument);
+		fflush(stdout);
+		return;
+	}
+	mpcContent->GetWindow()->Layout();
+	if (!mpcContent->GetClassDiagram()->FindTitlePoint(&x, &y))
+	{
+		printf("Class diagram: no title bar\n");
+		fflush(stdout);
+		return;
+	}
+	mpcContent->GetWindow()->PointerMoved(x, y);
+	mpcContent->GetWindow()->InputCommand(CIC_ActivateComponent, true);
+	for (i = 1; i <= 4; i++)
+	{
+		mpcContent->GetWindow()->PointerMoved(x + dx * i / 4, y + dy * i / 4);
+		mpcContent->GetWindow()->Layout();
+	}
+	//A real release ends the drag as well as clicking.
+	mpcContent->GetWindow()->InputCommand(CIC_ExecuteComponent, true);
+	mpcContent->GetWindow()->InputCommand(CIC_StopDragSelect, true);
+	mpcContent->GetWindow()->Layout();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// classdiagramclose: the class diagram popup's cross clicked.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewClassdiagramclose(const char*, Ptr<CIDEEditorTab>)
+{
+	int32	x;
+	int32	y;
+
+	mpcContent->GetWindow()->Layout();
+	if (!mpcContent->GetClassDiagram()->FindClosePoint(&x, &y))
+	{
+		printf("Class diagram: no close button\n");
+		fflush(stdout);
+		return;
+	}
+	mpcContent->GetWindow()->PointerMoved(x, y);
+	mpcContent->GetWindow()->InputCommand(CIC_ActivateComponent, true);
+	mpcContent->GetWindow()->InputCommand(CIC_ExecuteComponent, true);
+}
+
+
 void CIDEScript::ClickClassDiagram(int32 iClicks, const char* szKey)
 {
 	int32	x;

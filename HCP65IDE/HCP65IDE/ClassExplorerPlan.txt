@@ -147,6 +147,11 @@ Rulings (the user, 2026-12-18)
     b. F4 typed through the script keyboard reaches neither the popup nor the Hierarchy tree (the check gives it as
        Jump to Source's command, key:f4); a real F4 isn't checked.
     c. Making the links again after every index change isn't measured on a large solution.
+  Changed 2026-12-22, once tried: a click (not a double-click) makes a box the centre; the box under the pointer is
+  drawn round; the diagram has 10 pixels of its own background round it.  The popup has a title bar (the command of
+  the side shown) with a cross, and is moved by dragging it, inside the IDE's window, not docked (CPopup::SetStaysOpen
+  new).  It stays open until its cross, or Escape in it, closes it: F4 and Control+B leave it open.  It grows for a
+  bigger diagram and never shrinks while open.
 
 2. Rings, budgets and detail
 ----------------------------

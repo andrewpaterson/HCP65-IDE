@@ -1245,6 +1245,8 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 		{ "printclassdiagram", false, false, &CIDEScript::ViewPrintclassdiagram },
 		{ "classdiagramclick:", true, false, &CIDEScript::ViewClassdiagramclick },
 		{ "classdiagramhover:", true, false, &CIDEScript::ViewClassdiagramhover },
+		{ "classdiagrammove:", true, false, &CIDEScript::ViewClassdiagrammove },
+		{ "classdiagramclose", false, false, &CIDEScript::ViewClassdiagramclose },
 		{ "hierarchyexpand:", true, false, &CIDEScript::ViewHierarchyexpand },
 		{ "hierarchytool:", true, false, &CIDEScript::ViewHierarchytool },
 		{ "printhierarchytoolbar", false, false, &CIDEScript::ViewPrinthierarchytoolbar },

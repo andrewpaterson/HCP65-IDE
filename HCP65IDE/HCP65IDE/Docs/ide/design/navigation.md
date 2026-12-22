@@ -264,10 +264,22 @@ class's ring diagram: [`CIDECodeModel::BuildClassDiagram`] builds it with [`CCla
 [`CDiagramRingLayout`] lays it out, so it is the diagram the website's class pages draw, without their key.  The two
 sides are two commands, each with its own key, rather than a switch in the popup.
 
-The popup holds a [`CRichDiagram`] that its maker lays out ([`CRichDiagram::Placed`]) in a scroll pane, no bigger
-than the editor under it.  Making a class the centre replaces the diagram in that component rather than the
-component.  A new component would leave the window's pointer on the old one until the pointer moved, and the next
-press would close the popup as a press outside it.
+The popup holds a [`CRichDiagram`] that its maker lays out ([`CRichDiagram::Placed`]) in a scroll pane, under a
+tool window's title bar ([`CDockTitleBar`]) with only its cross.  Making a class the centre replaces the diagram in
+that component rather than the component.  A new component would leave the window's pointer on the old one until the
+pointer moved, so the next press would go to a component no longer in the popup.
+
+- It stays open ([`CPopup::SetStaysOpen`]), so it can be worked beside: F4 and Go to Source open the class and leave
+  it open, and a press outside it doesn't close it.  Its cross closes it, and Escape while the keys are in it.
+- Dragging the title bar moves it: the bar hands the rest of its drag to the popup's frame
+  ([`CFocus::HandOverDrag`]), which moves the popup ([`CPopup::SetOpenPosition`]) by as far as the pointer has gone.
+  The window keeps it inside itself.  The bar doesn't dock it, as it would a floating tool window.
+- Its pane is as big as the biggest diagram it has shown since it opened, no bigger than the window leaves room for,
+  so it doesn't jump about as it is navigated.  A smaller diagram is centred in it.
+- The title bar is the command of the side shown, and is lit while the keys are in the popup (the window's focus
+  change event).
+- Either command given outside it shows the caret's class in the open popup, where it has been moved to, its
+  centres starting again.
 
 - The diagram has 10 pixels of its own background round it ([`CRichDiagram::SetPadding`]), inside the popup's
   one-pixel border.
