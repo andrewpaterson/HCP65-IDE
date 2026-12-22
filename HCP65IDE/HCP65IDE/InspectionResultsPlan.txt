@@ -1,5 +1,4 @@
-Status: in progress 2026-12-22 — every step (0 to 12) built: Analyse Solution's findings in the Inspection Results tab, .inspections files that turn checks off, and Settings' Inspections page.  Only the three questions below are open.
-Waiting on the user: the three questions ("Questions for me"), each built as it says there until answered.
+Status: finished 2026-12-22 — every step (0 to 12) built: Analyse Solution's findings in the Inspection Results tab, .inspections files that turn checks off, and Settings' Inspections page; the three questions answered, all as built.
 
 The Inspection Results tab (plan, 2026-12-22)
 =============================================
@@ -401,14 +400,14 @@ The whole IDE suite is run after steps 4 and 11, and TestInspectionLib after ste
 Questions for me
 ----------------
 
-Kept while building, to be answered at the end; each is built as it says here until then.
+Kept while building and answered 2026-12-22, each as it was built:
   1. A check that is opened shows its files already open, so its findings are seen at once; only the checks start
-     closed (choice j says no more than that).  Or should the files start closed too?
-  2. Fix All of This Check leaves out the findings that are excluded, as Find's Replace All leaves out an
-     excluded result.  Or should it fix every one of the check's?
-  3. Suppress is dim on a line that starts with "#", but on another finding no comment can reach (in a comment above a
-     function) it is offered, and the status line says why nothing was written: to dim it, the finding's file would
-     be parsed at each row selected.  Is that good enough?
+     closed.
+  2. Fix All of This Check leaves out the findings that are excluded, as Find's Replace All leaves out an excluded
+     result.
+  3. Suppress is dim on a line that starts with "#".  On another finding no comment can reach (in a comment above a
+     function) it is offered, and the status line says why nothing was written: dimming it there would parse the
+     finding's file at each row selected.
 
 
 Not done
@@ -458,3 +457,5 @@ Checked against the code
 Held as written: the table has one row a check (101 of each); CTabbedContainer adds a closable tab; the settings
 dialog opens on a given page (Show(uiPage)); the script's results steps find a window by its name; an analysis is
 not a build to the Problems window's Project tab.
+
+How it is built, and what isn't done, is on Docs/ide/design/analysis.md.
