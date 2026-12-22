@@ -112,6 +112,7 @@ void CUnusedField::Inspect(CAnalysis* pcAnalysis)
 // bFix is false for a field a person has to look at: a Ptr (VR_NoFix).
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: what the two share is CVariableTypes::AppendRemedy; each says its own findings.
 void CUnusedField::AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcField, int iUses, bool bFix)
 {
 	SCPPIndexLocation*	psDeclaration;

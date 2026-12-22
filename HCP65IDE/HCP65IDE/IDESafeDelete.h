@@ -171,6 +171,7 @@ protected:
 
 
 void	ExtendIDEDeletion(const char* szText, size* puiStart, size* puiEnd, bool bStatement);
+//noinspection DataClump: a unit and a place in it, and why the answer is no: a question of each function, not a thing of its own.
 bool	FindIDEDeclarationRange(CIDERefactorUnit* pcUnit, SIDELocation* psLocation, SIDEFileRange* psDest, bool* pbStatement, bool* pbForward, const char** pszWhyNot);
 
 

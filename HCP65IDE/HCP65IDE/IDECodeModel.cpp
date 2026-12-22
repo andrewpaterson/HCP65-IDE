@@ -2952,6 +2952,7 @@ bool CIDECodeModel::HasConstructor(const char* szClassKey)
 // Whether the class szClassKey has a destructor, its own or a base's.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: a question asked of the index with it locked, as HasSymbol asks its own.
 bool CIDECodeModel::HasDestructor(const char* szClassKey)
 {
 	CCPPIndexSymbol*	pcSymbol;

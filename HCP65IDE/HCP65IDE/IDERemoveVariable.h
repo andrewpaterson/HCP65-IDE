@@ -61,8 +61,8 @@ struct SIDERemoval
 };
 
 
-//IntelliJ's quick fix for a variable that is written but never read, "Remove field 'mx'" or "Remove variable 'i'"
-//(RefactoringGapsPlan.txt, 13): the field's or local's declarations go, with every place it is written.  A statement
+//IntelliJ's quick fix for a variable that is written but never read, "Remove field 'mx'" or "Remove variable 'i'":
+//the field's or local's declarations go, with every place it is written.  A statement
 //that is a write alone goes whole; a for statement's increment, or one side of a comma, goes from its expression;
 //an entry of a constructor's initialiser list goes with its comma, and with the colon if it was the only one.  A local
 //that is never used at all goes with its declaration, as its initialiser is its only write.
@@ -124,7 +124,7 @@ protected:
 };
 
 
-size	FindIDEEffects(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyntax* pcNode, CArrayChars* paszDest);
+void	FindIDEEffects(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyntax* pcNode, CArrayChars* paszDest);
 void	JoinIDEStatements(const char* szText, size uiAt, CArrayChars* paszStatements, CChars* pszDest);
 
 

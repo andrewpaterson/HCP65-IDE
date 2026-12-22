@@ -1748,6 +1748,17 @@ CHECKS = [
 		 r'^40\|\tif \(bFlag\)$', r'^41\|\t\{$', r'^42\|\t\tFirst\(\);$', r'^43\|\t\tSecond\(\);$', r'^44\|\t\}$', r'^45\|\telse$', r'^46\|\t\tFirst\(\);$',
 		 r'^47\|\tfor \(i = 0; i < 3; i\+\+\)$', r'^48\|\t\{$', r'^49\|\t\tFirst\(\);$', r'^50\|\t\tSecond\(\);$', r'^51\|\t\}$', r'^52\|\tif \(bFlag\) \{ First\(\); Second\(\); \}$', r'^53\|\}$'],
 		[]),
+	('remove-field-commas', dict(MakeRemoveVariableCopy('RemoveVariable'), **{
+		#A write inside an expression is taken out of it (Input/RemoveVariableCommas): a comma's left, middle or
+		#parenthesised side, whose value nothing uses, and a for statement's whole increment.  The calls it makes stay in
+		#its place with commas between.  A comma's last side whose value is used is read, so it is refused.
+		'WAIT_INDEX': '1', 'OPEN': 'Tank.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:replacefile:' + os.path.join(HERE, 'Input', 'RemoveVariableCommas', 'Tank.cpp') + ',command:File.SaveAll,editsdone,'
+				 'edit:caret:8:28,edit:removevariable:extract,edit:caret:11:34,edit:removevariable:extract,edit:caret:17:12,edit:removevariable:extract,edit:caret:18:13,edit:removevariable:extract,edit:caret:19:17,edit:removevariable:extract,'
+				 'printdisklines:Tank.cpp'}),
+		[r"^Status: Can't remove CTank::miLast: it is read \(Tank\.cpp line 19\)\.$", r'^8\|\tfor \(i = 0; i < iTimes; i\+\+\)$', r'^11\|\tfor \(i = 0; i < iTimes; i\+\+, Next\(\), Size\(\)\)$',
+		 r'^14\|\tfor \(i = 0; i < iTimes; Next\(\)\)$', r'^17\|\tNext\(\), Size\(\);$', r'^18\|\t\(Next\(\)\), Size\(\);$', r'^19\|\ti = \(Next\(\), miLast = 2\);$'],
+		[r'replacefile:']),
 	('remove-variable-moved', dict(MakeRemoveVariableCopy('RemoveVariableKept'), **{
 		#A local's fix is applied after an earlier one in its function moved it: iDeadA's takes a line out above iDeadB.
 		'WAIT_INDEX': '1', 'OPEN': 'Port.cpp',

@@ -136,6 +136,7 @@ void CUnusedPrivateMember::Inspect(CAnalysis* pcAnalysis)
 // bFix is false for a field a person has to look at: a Ptr (VR_NoFix).
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: what the two share is CVariableTypes::AppendRemedy; each says its own findings.
 void CUnusedPrivateMember::AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcSymbol, int iUses, bool bFix)
 {
 	CCPPIndex*			pcIndex;

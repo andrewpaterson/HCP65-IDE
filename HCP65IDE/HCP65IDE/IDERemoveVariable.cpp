@@ -21,7 +21,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/StringHelper.h"
 #include "CppCompilerLib/CPPSyntaxes.h"
-#include "CppCompilerLib/CPPSyntaxEnums.h"
 #include "CppCompilerLib/CppTokens.h"
 #include "InspectionLib/VariableTypes.h"
 #include "IDEContent.h"
@@ -159,24 +158,20 @@ public:
 // szText, the unit's file's text, in paszDest: a call, a new, a delete,
 // a throw, a ++ or --, an assignment, or a ?:, && or || that holds one.
 // IntelliJ's Extract possible side effects keeps each as a statement.
-// How many were added.
 //
 //////////////////////////////////////////////////////////////////////////
-size FindIDEEffects(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyntax* pcNode, CArrayChars* paszDest)
+void FindIDEEffects(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyntax* pcNode, CArrayChars* paszDest)
 {
 	CIDEEffectCollector	cCollector;
-	size				uiBefore;
 
 	if (!pcNode)
 	{
-		return 0;
+		return;
 	}
-	uiBefore = paszDest->NumElements();
 	cCollector.mpcUnit = pcUnit;
 	cCollector.mszText = szText;
 	cCollector.mpaszDest = paszDest;
 	cCollector.Collect(pcNode);
-	return paszDest->NumElements() - uiBefore;
 }
 
 
@@ -621,6 +616,205 @@ bool CIDERemoveVariable::FindRemoval(SIDERemoval* psDest, EIDERemoveEffects eEff
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The outermost parentheses round pcNode with nothing else in them, or
+// pcNode itself.
+//
+//////////////////////////////////////////////////////////////////////////
+static CCPPSyntax* FindOuterParentheses(CCPPSyntax* pcNode)
+{
+	while (pcNode->mpcParent && (pcNode->mpcParent->GetKind() == CPPS_ParenthesisedExpression))
+	{
+		pcNode = pcNode->mpcParent;
+	}
+	return pcNode;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The write that pcNode, the variable's name at iToken, is written by: the
+// nearest assignment it is on the left of, a ++ or -- of it, or an
+// initialiser list's entry.  NULL if its statement has none.
+//
+//////////////////////////////////////////////////////////////////////////
+static CCPPSyntax* FindWrite(CCPPSyntax* pcNode, int32 iToken)
+{
+	CCPPSyntaxBinaryExpression*	pcBinary;
+	CCPPSyntaxUnaryExpression*	pcUnary;
+
+	for (; pcNode; pcNode = pcNode->mpcParent)
+	{
+		switch (pcNode->GetKind())
+		{
+		case CPPS_BinaryExpression:
+			pcBinary = (CCPPSyntaxBinaryExpression*)pcNode;
+			if (IsCPPAssignment(pcBinary->meOperator) && pcBinary->mpcLeft && (pcBinary->mpcLeft->miFirstToken <= iToken) && (iToken <= pcBinary->mpcLeft->miLastToken))
+			{
+				return pcNode;
+			}
+			break;
+		case CPPS_UnaryExpression:
+			pcUnary = (CCPPSyntaxUnaryExpression*)pcNode;
+			if ((pcUnary->meOperator == CT_Increment) || (pcUnary->meOperator == CT_Decrement))
+			{
+				return pcNode;
+			}
+			break;
+		case CPPS_MemberInitializer:
+			return pcNode;
+		case CPPS_ExpressionStatement:
+		case CPPS_DeclarationStatement:
+		case CPPS_FunctionDefinition:
+		case CPPS_LambdaExpression:
+			return NULL;
+		default:
+			break;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether nothing uses the value of pcSide, a side of the comma pcComma:
+// its left side's never is; its right side's is if the comma's is.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsCommaSideUnused(CCPPSyntaxBinaryExpression* pcComma, CCPPSyntax* pcSide)
+{
+	CCPPSyntax*					pcParent;
+	CCPPSyntaxBinaryExpression*	pcAbove;
+
+	while (pcComma->mpcLeft != pcSide)
+	{
+		pcSide = FindOuterParentheses(pcComma);
+		pcParent = pcSide->mpcParent;
+		if (!pcParent)
+		{
+			return false;
+		}
+		if ((pcParent->GetKind() == CPPS_ExpressionStatement) || ((pcParent->GetKind() == CPPS_ForStatement) && (((CCPPSyntaxForStatement*)pcParent)->mpcIncrement == pcSide)))
+		{
+			return true;
+		}
+		pcAbove = (pcParent->GetKind() == CPPS_BinaryExpression) ? (CCPPSyntaxBinaryExpression*)pcParent : NULL;
+		if (!pcAbove || (pcAbove->meOperator != CT_Comma))
+		{
+			return false;
+		}
+		pcComma = pcAbove;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The edit that takes out the statement pcStatement, a write alone.  What
+// the write does besides, aszEffects, stays in its place, a statement
+// each: in braces where it was a loop's or an if's whole body, which is
+// left an empty statement if there is nothing to keep.  False if a macro
+// makes part of it.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool PlanStatement(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyntax* pcStatement, CArrayChars* paszEffects, CIDETextEdits* pcEdits)
+{
+	CCPPSyntax*	pcParent;
+	CChars		szReplacement;
+	size		uiStart;
+	size		uiEnd;
+	size		uiOther;
+	size		uiOtherEnd;
+	bool		bWholeBody;
+	bool		bResult;
+
+	if (!pcUnit->GetTokensOffsets(szText, pcStatement->miFirstToken, pcStatement->miLastToken, &uiStart, &uiEnd))
+	{
+		return false;
+	}
+	pcParent = pcStatement->mpcParent;
+	bWholeBody = !pcParent || (pcParent->GetKind() != CPPS_CompoundStatement);
+	bResult = true;
+	szReplacement.Init();
+	if ((paszEffects->NumElements() > 1) && pcParent && bWholeBody)
+	{
+		bResult = pcUnit->GetTokensOffsets(szText, pcParent->miFirstToken, pcParent->miFirstToken, &uiOther, &uiOtherEnd);
+		JoinIDEBody(szText, bResult ? uiOther : uiStart, &uiStart, paszEffects, &szReplacement);
+	}
+	else if (paszEffects->NumElements() > 0)
+	{
+		JoinIDEStatements(szText, uiStart, paszEffects, &szReplacement);
+	}
+	else if (bWholeBody)
+	{
+		szReplacement.Append(";");
+	}
+	else
+	{
+		ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
+	}
+	pcEdits->Replace(uiStart, uiEnd, szReplacement.Text());
+	szReplacement.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The edit that takes the write pcWrite out of the expression it is in: a
+// for statement's increment, or, with pcComma, that comma's side.  What it
+// does besides, aszEffects, stays in its place, with commas between.  False
+// if a macro makes part of it.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool PlanExpression(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyntax* pcWrite, CCPPSyntaxBinaryExpression* pcComma, CArrayChars* paszEffects, CIDETextEdits* pcEdits)
+{
+	CCPPSyntax*	pcOther;
+	CChars		szReplacement;
+	size		uiStart;
+	size		uiEnd;
+	size		uiOther;
+	size		uiOtherEnd;
+
+	if (!pcUnit->GetTokensOffsets(szText, pcWrite->miFirstToken, pcWrite->miLastToken, &uiStart, &uiEnd))
+	{
+		return false;
+	}
+	if (paszEffects->NumElements() > 0)
+	{
+		szReplacement.Init();
+		paszEffects->Join(&szReplacement, ", ");
+		pcEdits->Replace(uiStart, uiEnd, szReplacement.Text());
+		szReplacement.Kill();
+		return true;
+	}
+	if (!pcComma)
+	{
+		pcEdits->Replace(SkipIDEBlanksBack(szText, uiStart), uiEnd, "");
+		return true;
+	}
+
+	//"mx = 3, i++" and "i++, mx = 3" are both left "i++".
+	pcOther = (pcComma->mpcLeft == pcWrite) ? pcComma->mpcRight : pcComma->mpcLeft;
+	if (!pcUnit->GetTokensOffsets(szText, pcOther->miFirstToken, pcOther->miLastToken, &uiOther, &uiOtherEnd))
+	{
+		return false;
+	}
+	if (pcOther == pcComma->mpcRight)
+	{
+		pcEdits->Replace(uiStart, uiOther, "");
+	}
+	else
+	{
+		pcEdits->Replace(uiOtherEnd, uiEnd, "");
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The edit that takes out a write of the variable at psLocation: a
 // statement that is the write alone goes (it is left an empty statement
 // where it is a loop's or an if's whole body, as IntelliJ leaves it); a
@@ -637,24 +831,13 @@ bool CIDERemoveVariable::PlanWrite(SIDELocation* psLocation, EIDERemoveEffects e
 	const char*					szText;
 	int32						iToken;
 	CCPPSyntax*					pcNode;
-	CCPPSyntax*					pcAt;
 	CCPPSyntax*					pcWrite;
 	CCPPSyntax*					pcOuter;
 	CCPPSyntax*					pcParent;
-	CCPPSyntax*					pcAbove;
-	CCPPSyntaxBinaryExpression*	pcBinary;
 	CCPPSyntaxBinaryExpression*	pcComma;
 	CArrayChars					aszEffects;
-	CChars						szReplacement;
-	size						uiStart;
-	size						uiEnd;
-	size						uiOther;
-	size						uiOtherEnd;
-	bool						bStop;
-	bool						bKeep;
-	bool						bUnused;
-	bool						bResult;
 	ECPPSyntax					eKind;
+	bool						bResult;
 
 	szFileName = psLocation->szFileName.Text();
 	pcUnit = mcUnits.Get(szFileName);
@@ -670,40 +853,7 @@ bool CIDERemoveVariable::PlanWrite(SIDELocation* psLocation, EIDERemoveEffects e
 	{
 		return Refuse("it is written where a macro makes the code, or the configuration leaves it out", szFileName, psLocation->iLine);
 	}
-
-	//The write: the nearest assignment its name is on the left of, a ++ or -- of it, or an initialiser list's entry.
-	pcWrite = NULL;
-	bStop = false;
-	for (pcAt = pcNode; pcAt && !pcWrite && !bStop; pcAt = pcAt->mpcParent)
-	{
-		switch (pcAt->GetKind())
-		{
-		case CPPS_BinaryExpression:
-			pcBinary = (CCPPSyntaxBinaryExpression*)pcAt;
-			if (IsCPPAssignment(pcBinary->meOperator) && pcBinary->mpcLeft && (pcBinary->mpcLeft->miFirstToken <= iToken) && (iToken <= pcBinary->mpcLeft->miLastToken))
-			{
-				pcWrite = pcAt;
-			}
-			break;
-		case CPPS_UnaryExpression:
-			if ((((CCPPSyntaxUnaryExpression*)pcAt)->meOperator == CT_Increment) || (((CCPPSyntaxUnaryExpression*)pcAt)->meOperator == CT_Decrement))
-			{
-				pcWrite = pcAt;
-			}
-			break;
-		case CPPS_MemberInitializer:
-			pcWrite = pcAt;
-			break;
-		case CPPS_ExpressionStatement:
-		case CPPS_DeclarationStatement:
-		case CPPS_FunctionDefinition:
-		case CPPS_LambdaExpression:
-			bStop = true;
-			break;
-		default:
-			break;
-		}
-	}
+	pcWrite = FindWrite(pcNode, iToken);
 	if (!pcWrite)
 	{
 		return Refuse("a place it is written isn't an assignment, a ++ or a --", szFileName, psLocation->iLine);
@@ -725,117 +875,26 @@ bool CIDERemoveVariable::PlanWrite(SIDELocation* psLocation, EIDERemoveEffects e
 		FindIDEEffects(pcUnit, szText, ((CCPPSyntaxUnaryExpression*)pcWrite)->mpcOperand, &aszEffects);
 	}
 	*puiEffects += aszEffects.NumElements();
-	bKeep = (eEffects == IRE_Extract) && (aszEffects.NumElements() > 0);
-
-	pcOuter = pcWrite;
-	while (pcOuter->mpcParent && (pcOuter->mpcParent->GetKind() == CPPS_ParenthesisedExpression))
+	if (eEffects != IRE_Extract)
 	{
-		pcOuter = pcOuter->mpcParent;
+		aszEffects.ReInit();
 	}
+
+	pcOuter = FindOuterParentheses(pcWrite);
 	pcParent = pcOuter->mpcParent;
 	eKind = pcParent ? pcParent->GetKind() : CPPS_NumKinds;
-	szReplacement.Init();
-	bResult = true;
+	pcComma = (eKind == CPPS_BinaryExpression) ? (CCPPSyntaxBinaryExpression*)pcParent : NULL;
 	if (eKind == CPPS_ExpressionStatement)
 	{
-		bResult = pcUnit->GetTokensOffsets(szText, pcParent->miFirstToken, pcParent->miLastToken, &uiStart, &uiEnd);
-		if (bResult && bKeep)
-		{
-			if ((aszEffects.NumElements() > 1) && pcParent->mpcParent && (pcParent->mpcParent->GetKind() != CPPS_CompoundStatement))
-			{
-				bResult = pcUnit->GetTokensOffsets(szText, pcParent->mpcParent->miFirstToken, pcParent->mpcParent->miFirstToken, &uiOther, &uiOtherEnd);
-				JoinIDEBody(szText, bResult ? uiOther : uiStart, &uiStart, &aszEffects, &szReplacement);
-			}
-			else
-			{
-				JoinIDEStatements(szText, uiStart, &aszEffects, &szReplacement);
-			}
-			pcEdits->Replace(uiStart, uiEnd, szReplacement.Text());
-		}
-		else if (bResult && pcParent->mpcParent && (pcParent->mpcParent->GetKind() == CPPS_CompoundStatement))
-		{
-			ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
-			pcEdits->Replace(uiStart, uiEnd, "");
-		}
-		else if (bResult)
-		{
-			pcEdits->Replace(uiStart, uiEnd, ";");
-		}
+		bResult = PlanStatement(pcUnit, szText, pcParent, &aszEffects, pcEdits);
 	}
 	else if ((eKind == CPPS_ForStatement) && (((CCPPSyntaxForStatement*)pcParent)->mpcIncrement == pcOuter))
 	{
-		bResult = pcUnit->GetTokensOffsets(szText, pcOuter->miFirstToken, pcOuter->miLastToken, &uiStart, &uiEnd);
-		if (bResult && bKeep)
-		{
-			szReplacement.Append(aszEffects.GetText(0));
-			for (uiOther = 1; uiOther < aszEffects.NumElements(); uiOther++)
-			{
-				szReplacement.Append(", ")->Append(aszEffects.GetText(uiOther));
-			}
-			pcEdits->Replace(uiStart, uiEnd, szReplacement.Text());
-		}
-		else if (bResult)
-		{
-			pcEdits->Replace(SkipIDEBlanksBack(szText, uiStart), uiEnd, "");
-		}
+		bResult = PlanExpression(pcUnit, szText, pcOuter, NULL, &aszEffects, pcEdits);
 	}
-	else if ((eKind == CPPS_BinaryExpression) && (((CCPPSyntaxBinaryExpression*)pcParent)->meOperator == CT_Comma))
+	else if (pcComma && (pcComma->meOperator == CT_Comma) && IsCommaSideUnused(pcComma, pcOuter))
 	{
-		//A comma's left side's value is never used; its right side's is if the comma's is.
-		pcComma = (CCPPSyntaxBinaryExpression*)pcParent;
-		bUnused = (pcComma->mpcLeft == pcOuter);
-		for (pcAbove = pcComma; !bUnused && pcAbove; pcAbove = pcAbove->mpcParent)
-		{
-			pcAt = pcAbove;
-			while (pcAt->mpcParent && (pcAt->mpcParent->GetKind() == CPPS_ParenthesisedExpression))
-			{
-				pcAt = pcAt->mpcParent;
-			}
-			if (!pcAt->mpcParent)
-			{
-				break;
-			}
-			eKind = pcAt->mpcParent->GetKind();
-			if ((eKind == CPPS_ExpressionStatement) || ((eKind == CPPS_ForStatement) && (((CCPPSyntaxForStatement*)pcAt->mpcParent)->mpcIncrement == pcAt)) ||
-				((eKind == CPPS_BinaryExpression) && (((CCPPSyntaxBinaryExpression*)pcAt->mpcParent)->meOperator == CT_Comma) && (((CCPPSyntaxBinaryExpression*)pcAt->mpcParent)->mpcLeft == pcAt)))
-			{
-				bUnused = true;
-			}
-			else if (!((eKind == CPPS_BinaryExpression) && (((CCPPSyntaxBinaryExpression*)pcAt->mpcParent)->meOperator == CT_Comma)))
-			{
-				break;
-			}
-			pcAbove = pcAt;
-		}
-		if (!bUnused)
-		{
-			bResult = Refuse("it is written in an expression whose value is used", szFileName, psLocation->iLine);
-		}
-		else
-		{
-			bResult = pcUnit->GetTokensOffsets(szText, pcOuter->miFirstToken, pcOuter->miLastToken, &uiStart, &uiEnd);
-			if (bResult && bKeep)
-			{
-				szReplacement.Append(aszEffects.GetText(0));
-				for (uiOther = 1; uiOther < aszEffects.NumElements(); uiOther++)
-				{
-					szReplacement.Append(", ")->Append(aszEffects.GetText(uiOther));
-				}
-				pcEdits->Replace(uiStart, uiEnd, szReplacement.Text());
-			}
-			else if (bResult && (pcComma->mpcLeft == pcOuter))
-			{
-				//"mx = 3, i++" is left "i++".
-				bResult = pcUnit->GetTokensOffsets(szText, pcComma->mpcRight->miFirstToken, pcComma->mpcRight->miLastToken, &uiOther, &uiOtherEnd);
-				pcEdits->Replace(uiStart, uiOther, "");
-			}
-			else if (bResult)
-			{
-				//"i++, mx = 3" is left "i++".
-				bResult = pcUnit->GetTokensOffsets(szText, pcComma->mpcLeft->miFirstToken, pcComma->mpcLeft->miLastToken, &uiOther, &uiOtherEnd);
-				pcEdits->Replace(uiOtherEnd, uiEnd, "");
-			}
-		}
+		bResult = PlanExpression(pcUnit, szText, pcOuter, pcComma, &aszEffects, pcEdits);
 	}
 	else
 	{
@@ -845,7 +904,6 @@ bool CIDERemoveVariable::PlanWrite(SIDELocation* psLocation, EIDERemoveEffects e
 	{
 		Refuse("a place it is written is partly made by a macro", szFileName, psLocation->iLine);
 	}
-	szReplacement.Kill();
 	aszEffects.Kill();
 	return bResult;
 }
