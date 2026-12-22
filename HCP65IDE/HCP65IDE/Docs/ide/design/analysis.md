@@ -320,7 +320,8 @@ The size of an enum doesn't separate them (enums of 4 values were both).  Review
 
 A result's type is left out: an enum more functions return than fields, locals, parameters, globals and aliases
 declare together (the index's [`CPPUT_Function`] places against the others).  [`ETristate`] is returned 533 times
-against 320; of the other enums listed, the most returned, [`EDockSide`], is 14 against 63.  Left: 1 and 18.
+against 320; of the other enums listed, the most returned, [`EDockSide`], is 14 against 63.  Of the 19, it leaves out
+[`ETristate`] alone, and 18 are left.
 
 Not done: an enum's own files are only those of its file's name, so functions of it written elsewhere
 (`DockPane.cpp` for [`EDockPaneState`]) count against it.
@@ -1521,7 +1522,7 @@ Step 13g's g3 added two:
 The comment walk then had to know that a string whose line ends in `\` goes on (C++ translation phase 2).  A test's
 input text, spliced onto lines of its own, had read as comments.
 
-Measured 2026-12-17 over the two solutions: 1 to 353, 61 of them in tests, 255 without `.txt` (228
+Measured 2026-12-17 over the two solutions: from 1 finding to 353, 61 of them in tests, 255 without `.txt` (228
 `#!text CleanupPlan3`); 20 sampled were all citations.  All 353 were reworded by hand 2026-12-18: a label alone
 dropped where the comment said what and why, a reason kept as what was so before, a ruling as the user's.  31 more
 were reworded in the same comments or files with them: a plan's name ending a line, its label on the next; HCP65's own
@@ -2184,7 +2185,7 @@ DeadStore: 25, and each of a sample of 7 is so: a result never tested (`GuidClas
 - 4 results are now tested: [`CGuidClass::Init(char8*)`]'s, [`CIndexTreeFile::InitRoot`]'s `Write`, and
   [`CNamedIndexedData`]'s two second `Get`s;
 - 18 stores were taken out;
-- 3 are kept with a reason: `BC7.cpp`'s best error so far, as each mode before it keeps it;
+- 3 are kept with a reason: `BC7.cpp`'s best error so far, in two modes, as each mode before them keeps it;
   `IROptimiserCounters.cpp`'s phi got again after `AddPhi`, so it never points at freed memory.
 
 Then 0.
@@ -2231,7 +2232,7 @@ Measured 2026-12-18 over the IDE's and the emulator's solutions (Release x64):
 Both are Review: a mined rule is shown to the user before it is enforced, since the majority it is mined from is the
 agents' habit.  With ten tests, not five: 9, the four real ones kept and the data orderer's `HasKey` gone.  The names
 shared stayed, as a shared name has many callers (the parser's `Accept`, 63 tests of 65): only what a call resolved to
-tells them apart, which the bodies don't keep.
+tells them apart, which the bodies don't keep.  The four real ones were fixed the same day, which left 5.
 
 Counted by the function each call resolved to (step 17, 2026-12-18, Release x64, the IDE's and the emulator's
 solutions): of the analysed code's 92,166 call sites, 86,964 resolve to one function, 84 to more than one and 5,118
@@ -2244,7 +2245,8 @@ for the two checks (359 to 520 million, callgrind).
 A virtual function's calls are counted with its whole family's, the base's and every override's, under the family's
 lowest symbol ([`CCallOutcomes::FindFamily`], through [`CCPPIndex::FindOverrides`]).  A caller through the base can't
 tell which body runs, so the rule is the family's.  Over the IDE's and the emulator's solutions the findings are the
-same (IgnoredResult 3, SwallowedError 1).  The two checks cost 4.7% more over TestBaseLib.sln (1,034 to 1,082 million
+same counted either way: IgnoredResult 3, as `WinRefScreen`'s hash had been fixed since, and SwallowedError 1.  The
+two checks cost 4.7% more over TestBaseLib.sln (1,034 to 1,082 million
 instructions, callgrind, Release x64).
 
 UnguardedParameter (Review) is Infer Pulse's manifest rule: a use with no test first is latent, and reported only
