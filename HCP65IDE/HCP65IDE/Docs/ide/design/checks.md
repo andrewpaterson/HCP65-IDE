@@ -101,7 +101,9 @@ once more before it is saved.
 
 [`CIDEScript`] runs the steps (`HCP65_IDE_EDIT`, and the IDE's commands in `HCP65_IDE_DEBUG`).  Each step is a row
 of a table: its name (whole, or a prefix an argument follows), whether it needs a file open, and the function that
-runs it.  The IDE's commands are [`CIDEScript::FindCommandStep`]'s.  `HCP65_IDE_EDIT`'s steps are
+runs it.  A command, too, comes on a tick, so a window whose layout has changed is laid out before it runs
+([`CIDEDebugging::RunPostedCommand`]), as a person's next key comes after a paint.  The IDE's commands are
+[`CIDEScript::FindCommandStep`]'s.  `HCP65_IDE_EDIT`'s steps are
 [`CIDEScript::FindEditStep`]'s: the editor's, the usages', the output tabs' and the rest in turn, with their
 functions in a file for each (`IDEScriptCommands.cpp`, `IDEScriptEdit.cpp`, `IDEScriptUsages.cpp`,
 `IDEScriptOutput.cpp`, `IDEScriptView.cpp`).  A step that needs a file open, given with none, is looked for further

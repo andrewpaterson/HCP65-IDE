@@ -1747,13 +1747,21 @@ void CIDEDebugging::SayDebugStepWaiting(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The script's IDE command RunDebugScript posted.
+// The script's IDE command RunDebugScript posted.  Commands come a tick
+// apart, faster than the window is painted, so a window whose layout has
+// changed is laid out first: a person's next key comes after a paint, and
+// what is in view (an undo's line, CTextArea::IsUndoShown) is as the last
+// layout left it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::RunPostedCommand(void)
 {
 	CChars	szCommand;
 
+	if (mpcContent->GetWindow()->IsLayoutDirty())
+	{
+		mpcContent->GetWindow()->Layout();
+	}
 	szCommand.Init(mszPostedCommand);
 	mszPostedCommand.Clear();
 	mpcContent->GetScript()->RunCommand(szCommand.Text());
