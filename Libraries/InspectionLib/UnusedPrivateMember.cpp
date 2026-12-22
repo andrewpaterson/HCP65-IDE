@@ -147,31 +147,18 @@ void CUnusedPrivateMember::AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pc
 
 	pcIndex = pcAnalysis->GetIndex();
 	bFunction = IsCPPFunctionKind(pcSymbol->meKind);
-	eFix = (bFunction || !(iUses & ANALYSIS_USE_WRITE)) ? IF_SafeDelete : IF_RemoveVariable;
-	if (!bFix)
-	{
-		eFix = IF_None;
-	}
 	IsPrivate(pcSymbol, &psDeclaration);
 	szFileName = pcIndex->GetFileName(psDeclaration->uiFile);
 	szMessage.Init(pcSymbol->mszKey);
 	if (bFunction)
 	{
-		szMessage.Append(" is private and nothing calls it.  Delete it (Safe Delete).");
-	}
-	else if (!bFix)
-	{
-		szMessage.Append((iUses & ANALYSIS_USE_WRITE) ? " is private and written but never read" : " is private and never used");
-		szMessage.Append(".  It is a Ptr, so it may be there to keep its object alive: if nothing needs that, remove it by hand.");
-	}
-	else if (iUses & ANALYSIS_USE_WRITE)
-	{
-		szMessage.Append(" is private and written but never read.  Remove it and its writes (Remove field), keeping any calls in them.");
+		szMessage.Append(" is private and nothing calls it");
 	}
 	else
 	{
-		szMessage.Append(" is private and never used.  Delete it (Safe Delete).");
+		szMessage.Append((iUses & ANALYSIS_USE_WRITE) ? " is private and written but never read" : " is private and never used");
 	}
+	eFix = CVariableTypes::AppendRemedy(bFunction ? 0 : iUses, bFix, &szMessage);
 	CAnalysis::AppendPages(pcIndex, pcSymbol, "It", &szMessage);
 	pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), eFix, bFix ? pcSymbol->mszKey.Text() : NULL);
 	szMessage.Kill();

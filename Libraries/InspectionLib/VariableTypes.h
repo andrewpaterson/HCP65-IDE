@@ -23,6 +23,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayInt.h"
 #include "CppCompilerLib/CPPIndex.h"
+#include "Inspection.h"
 #include "SourceLines.h"
 
 
@@ -49,6 +50,7 @@ class CVariableTypes
 {
 public:
 	static void	FindReports(CCPPIndex* pcIndex, CSourceLines* pcLines, CArrayInt* paiVariables, CArrayInt* paiUses, CArrayInt* paiDest);
+	static EInspectionFix	AppendRemedy(int iUses, bool bFix, CChars* pszDest);
 	static bool	HasDestructor(CCPPIndex* pcIndex, CCPPIndexSymbol* pcClass);
 	static void	ReadDeclarator(const char* szLine, size uiName, bool* pbIndirect, bool* pbReference, bool* pbVolatile);
 	static bool	IsInUnion(CArrayChars* paszLines, int32 iLine, int32 iColumn);

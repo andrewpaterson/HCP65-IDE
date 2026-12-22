@@ -119,11 +119,6 @@ void CUnusedField::AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcField, i
 	CChars				szMessage;
 	EInspectionFix		eFix;
 
-	eFix = (iUses & ANALYSIS_USE_WRITE) ? IF_RemoveVariable : IF_SafeDelete;
-	if (!bFix)
-	{
-		eFix = IF_None;
-	}
 	IsCandidate(pcField, &psDeclaration);
 	szFileName = mpcIndex->GetFileName(psDeclaration->uiFile);
 	szMessage.Init(pcField->mszKey);
@@ -139,14 +134,7 @@ void CUnusedField::AddFinding(CAnalysis* pcAnalysis, CCPPIndexSymbol* pcField, i
 	{
 		szMessage.Append(" in this solution");
 	}
-	if (!bFix)
-	{
-		szMessage.Append(".  It is a Ptr, so it may be there to keep its object alive: if nothing needs that, remove it by hand.");
-	}
-	else
-	{
-		szMessage.Append((iUses & ANALYSIS_USE_WRITE) ? ".  Remove it and its writes (Remove field), keeping any calls in them." : ".  Delete it (Safe Delete).");
-	}
+	eFix = CVariableTypes::AppendRemedy(iUses, bFix, &szMessage);
 	CAnalysis::AppendPages(mpcIndex, pcField, "It", &szMessage);
 	pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), eFix, bFix ? pcField->mszKey.Text() : NULL);
 	szMessage.Kill();

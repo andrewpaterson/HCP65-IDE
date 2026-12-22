@@ -92,6 +92,30 @@ void CVariableTypes::FindReports(CCPPIndex* pcIndex, CSourceLines* pcLines, CArr
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Ends the message of a field nothing reads (iUses, CAnalysis::GetUses)
+// with what to do about it, and returns the fix that does it.  bFix is
+// false for one a person has to look at, a Ptr (VR_NoFix): it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+EInspectionFix CVariableTypes::AppendRemedy(int iUses, bool bFix, CChars* pszDest)
+{
+	if (!bFix)
+	{
+		pszDest->Append(".  It is a Ptr, so it may be there to keep its object alive: if nothing needs that, remove it by hand.");
+		return IF_None;
+	}
+	if (iUses & ANALYSIS_USE_WRITE)
+	{
+		pszDest->Append(".  Remove it and its writes (Remove field), keeping any calls in them.");
+		return IF_RemoveVariable;
+	}
+	pszDest->Append(".  Delete it (Safe Delete).");
+	return IF_SafeDelete;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What a declaration says of the name at uiName in szLine, from what comes
 // before it: whether it is a pointer or a reference (*pbIndirect), a
 // reference, and volatile itself ("volatile int* pi" isn't: what it points
