@@ -453,6 +453,10 @@ A member that is a [`Ptr`] is reported all the same, with no fix ([`EVariableRep
 is there to keep its object alive, and only a person can say which.  A local [`Ptr`] nothing reads is nearly always
 there for that, so is left out.
 
+Nearly every [`Ptr`] member is named in its class's `Class()`, which tells the object system where it is.  That isn't a
+use: one named nowhere else is reported ([`CVariableTypes::GetUses`]).  Another field's entry there is one, as it has
+the field saved with its object.
+
 The index keeps a destructor's name as its class's.  So a class has one if it has two definitions, or a declaration
 after its definition begins, in its file (a destructor whose definition isn't in the solution); its base classes are
 asked too, as [`Ptr`]'s destructor is [`CPointer`]'s ([`CVariableTypes::HasDestructor`]).

@@ -173,6 +173,10 @@ public:\n\
 	Ptr<CShape>	mpNever;\n\
 	Ptr<CShape>	mpDrawn;\n\
 	Ptr<CShape>*	mppList;\n\
+	Ptr<CShape>	mpListed;\n\
+	int	miListed;\n\
+	void Declared(void* pv) { }\n\
+	void Class(void) { Declared(&mpDrawn); Declared(&mpListed); Declared(&miListed); }\n\
 	void Set(CShape* pcShape) { mpLast = pcShape; mpDrawn = pcShape; mppList = 0; }\n\
 	int Draw(void) { return mpDrawn.Get()->miSides; }\n\
 };\n\
@@ -188,8 +192,9 @@ int Run(CHolder* pcHolder, CShape* pcShape)\n\
 Output/UnusedField/Held.cpp:6:14: note: [UnusedField] CHolder::mpLast is written but never read in this solution.  It is a Ptr, so it may be there to keep its object alive: if nothing needs that, remove it by hand.\n\
 Output/UnusedField/Held.cpp:7:14: note: [UnusedField] CHolder::mpNever is never used in this solution.  It is a Ptr, so it may be there to keep its object alive: if nothing needs that, remove it by hand.\n\
 Output/UnusedField/Held.cpp:9:15: note: [UnusedField] CHolder::mppList is written but never read in this solution.  Remove it and its writes (Remove field), keeping any calls in them.\n\
-Analysed 1 files: 0 warnings, 3 for review, 0 suppressed.\n\
-  UnusedField (review): 3\n", cText.Run(&sz));
+Output/UnusedField/Held.cpp:10:14: note: [UnusedField] CHolder::mpListed is never used in this solution.  It is a Ptr, so it may be there to keep its object alive: if nothing needs that, remove it by hand.\n\
+Analysed 1 files: 0 warnings, 4 for review, 0 suppressed.\n\
+  UnusedField (review): 4\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 }

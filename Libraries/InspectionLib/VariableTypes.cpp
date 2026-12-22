@@ -29,9 +29,43 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A field's or local's uses, as CAnalysis::GetUses has them, but that one
+// whose only reads are in its class's Class() is ANALYSIS_USE_LISTED and
+// not read: FindReports leaves it out unless it is a Ptr.
+//
+//////////////////////////////////////////////////////////////////////////
+int CVariableTypes::GetUses(CCPPIndex* pcIndex, CCPPIndexSymbol* pcVariable)
+{
+	CChars		szClassFunction;
+	const char*	szKey;
+	const char*	szName;
+	int			iClassFunction;
+	int			iUses;
+
+	iUses = CAnalysis::GetUses(pcVariable, -1);
+	szKey = pcVariable->mszKey.Text();
+	szName = CAnalysis::GetLocalName(pcVariable);
+	if (!(iUses & ANALYSIS_USE_READ) || (pcVariable->meKind != CPPSK_Field) || (szName < &szKey[2]))
+	{
+		return iUses;
+	}
+	szClassFunction.Init(szKey, 0, (size)(szName - szKey));
+	szClassFunction.Append("Class()");
+	iClassFunction = pcIndex->FindSymbolIndex(szClassFunction.Text());
+	szClassFunction.Kill();
+	if ((iClassFunction >= 0) && !(CAnalysis::GetUses(pcVariable, iClassFunction) & ANALYSIS_USE_READ))
+	{
+		iUses = (iUses & ~ANALYSIS_USE_READ) | ANALYSIS_USE_LISTED;
+	}
+	return iUses;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How each of paiVariables (symbols of the index: fields and locals) is
 // reported, an EVariableReport in its place in paiDest.  paiUses are their
-// uses (CAnalysis::GetUses): a reference nothing writes does nothing,
+// uses (GetUses): a reference nothing writes does nothing,
 // unless it keeps an object with a destructor until its scope ends.  A
 // function is always reported.
 //
@@ -78,7 +112,7 @@ void CVariableTypes::FindReports(CCPPIndex* pcIndex, CSourceLines* pcLines, CArr
 			paiDest->Add(VR_NoFix);
 			continue;
 		}
-		bLeftOut = bVolatile || (bReference && ((paiUses->GetValue(i) & ANALYSIS_USE_WRITE) || bDestructor)) || (!bIndirect && bDestructor);
+		bLeftOut = (paiUses->GetValue(i) & ANALYSIS_USE_LISTED) || bVolatile || (bReference && ((paiUses->GetValue(i) & ANALYSIS_USE_WRITE) || bDestructor)) || (!bIndirect && bDestructor);
 		if (!bLeftOut && (szLine != NULL) && (pcVariable->meKind == CPPSK_Field))
 		{
 			paszLines = pcLines->Get(pcIndex->GetFileName(psDeclaration->uiFile));

@@ -42,7 +42,8 @@ enum EVariableReport
 //one (its writes are a device's) and a union's field (another of its fields reads what is written).
 //
 //A member that is a Ptr is reported all the same, but with no fix (VR_NoFix): it is dead unless it is there to keep its
-//object alive, which a person has to say.
+//object alive, which a person has to say.  Its entry in its class's Class() (M_Pointer), which nearly every one has,
+//tells the object system where it is, so it isn't a use.  Another field's entry is, as it has it saved.
 //
 //The index says which class a variable is of; what it doesn't keep is read from the declaration's line.  Where the
 //file can't be read, a variable of a class with a destructor is taken for an object, and nothing else is left out.
@@ -50,6 +51,7 @@ class CVariableTypes
 {
 public:
 	static void	FindReports(CCPPIndex* pcIndex, CSourceLines* pcLines, CArrayInt* paiVariables, CArrayInt* paiUses, CArrayInt* paiDest);
+	static int	GetUses(CCPPIndex* pcIndex, CCPPIndexSymbol* pcVariable);
 	static EInspectionFix	AppendRemedy(int iUses, bool bFix, CChars* pszDest);
 	static bool	HasDestructor(CCPPIndex* pcIndex, CCPPIndexSymbol* pcClass);
 	static void	ReadDeclarator(const char* szLine, size uiName, bool* pbIndirect, bool* pbReference, bool* pbVolatile);

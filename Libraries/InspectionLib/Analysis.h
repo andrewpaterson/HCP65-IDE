@@ -44,6 +44,7 @@ typedef bool (*FAnalysisRunGit)(const char* szDirectory, CArrayChars* paszArgume
 //What CAnalysis::GetUses finds of a symbol.
 #define ANALYSIS_USE_READ		0x01	//A reference that isn't only a write: read, called, its address taken.
 #define ANALYSIS_USE_WRITE		0x02	//A reference that assigns it, increments or decrements it.
+#define ANALYSIS_USE_LISTED		0x04	//Named in its class's Class() and read nowhere else (CVariableTypes::GetUses).
 
 #define ANALYSIS_MOST_CLASS_DEPTH	16	//The deepest a class hierarchy is searched below a base (FindDerivedClass).
 

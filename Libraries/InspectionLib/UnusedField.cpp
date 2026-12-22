@@ -81,7 +81,7 @@ void CUnusedField::Inspect(CAnalysis* pcAnalysis)
 		{
 			continue;
 		}
-		iUses = CAnalysis::GetUses(pcField, -1);
+		iUses = CVariableTypes::GetUses(mpcIndex, pcField);
 		if ((iUses & ANALYSIS_USE_READ) || pcAnalysis->IsNamedUnseen(pcField))
 		{
 			continue;

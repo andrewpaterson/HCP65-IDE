@@ -128,7 +128,11 @@ class CHolder\n\
 	Ptr<CShape>	mpLast;\n\
 	Ptr<CShape>	mpNever;\n\
 	int&	miFirst;\n\
+	Ptr<CShape>	mpListed;\n\
+	int	miListed;\n\
 public:\n\
+	void Declared(void* pv) { }\n\
+	void Class(void) { Declared(&mpListed); Declared(&miListed); }\n\
 	void Set(CShape* pcShape) { mpLast = pcShape; }\n\
 };\n");
 
@@ -136,8 +140,9 @@ public:\n\
 Output/UnusedPrivateMember/Held.cpp:5:14: warning: [UnusedPrivateMember] CHolder::mpLast is private and written but never read.  It is a Ptr, so it may be there to keep its object alive: if nothing needs that, remove it by hand.\n\
 Output/UnusedPrivateMember/Held.cpp:6:14: warning: [UnusedPrivateMember] CHolder::mpNever is private and never used.  It is a Ptr, so it may be there to keep its object alive: if nothing needs that, remove it by hand.\n\
 Output/UnusedPrivateMember/Held.cpp:7:7: warning: [UnusedPrivateMember] CHolder::miFirst is private and never used.  Delete it (Safe Delete).\n\
-Analysed 1 files: 3 warnings, 0 for review, 0 suppressed.\n\
-  UnusedPrivateMember (warning): 3\n", cText.Run(&sz));
+Output/UnusedPrivateMember/Held.cpp:8:14: warning: [UnusedPrivateMember] CHolder::mpListed is private and never used.  It is a Ptr, so it may be there to keep its object alive: if nothing needs that, remove it by hand.\n\
+Analysed 1 files: 4 warnings, 0 for review, 0 suppressed.\n\
+  UnusedPrivateMember (warning): 4\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 }

@@ -87,7 +87,7 @@ void CUnusedPrivateMember::Inspect(CAnalysis* pcAnalysis)
 		{
 			continue;
 		}
-		iUses = CAnalysis::GetUses(pcSymbol, bFunction ? (int32)i : -1);
+		iUses = bFunction ? CAnalysis::GetUses(pcSymbol, (int32)i) : CVariableTypes::GetUses(pcIndex, pcSymbol);
 		if (iUses & ANALYSIS_USE_READ)
 		{
 			continue;
