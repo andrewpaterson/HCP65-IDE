@@ -10,6 +10,9 @@
     <Filter Include="Source\Solution">
       <UniqueIdentifier>{5d3b8e21-7c4a-4f19-9a62-0e8b1f4d7a35}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\File">
+      <UniqueIdentifier>{da1d880c-78a7-4419-8650-321ba506ac41}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="VcxItem.cpp">
@@ -28,22 +31,22 @@
       <Filter>Source\Project</Filter>
     </ClCompile>
     <ClCompile Include="VcxPath.cpp">
-      <Filter>Source\Solution</Filter>
+      <Filter>Source\File</Filter>
     </ClCompile>
     <ClCompile Include="VcxPropertySetting.cpp">
-      <Filter>Source\Solution</Filter>
+      <Filter>Source\Project</Filter>
     </ClCompile>
     <ClCompile Include="VcxSetting.cpp">
-      <Filter>Source\Solution</Filter>
+      <Filter>Source\Project</Filter>
     </ClCompile>
     <ClCompile Include="VcxText.cpp">
-      <Filter>Source\Solution</Filter>
+      <Filter>Source\File</Filter>
     </ClCompile>
     <ClCompile Include="VcxSolutionRows.cpp">
       <Filter>Source\Solution</Filter>
     </ClCompile>
     <ClCompile Include="VcxProjectConfigurations.cpp">
-      <Filter>Source\Solution</Filter>
+      <Filter>Source\Project</Filter>
     </ClCompile>
     <ClCompile Include="VcxSolutionProject.cpp">
       <Filter>Source\Solution</Filter>
@@ -69,22 +72,22 @@
       <Filter>Source\Project</Filter>
     </ClInclude>
     <ClInclude Include="VcxPath.h">
-      <Filter>Source\Solution</Filter>
+      <Filter>Source\File</Filter>
     </ClInclude>
     <ClInclude Include="VcxPropertySetting.h">
-      <Filter>Source\Solution</Filter>
+      <Filter>Source\Project</Filter>
     </ClInclude>
     <ClInclude Include="VcxSetting.h">
-      <Filter>Source\Solution</Filter>
+      <Filter>Source\Project</Filter>
     </ClInclude>
     <ClInclude Include="VcxText.h">
-      <Filter>Source\Solution</Filter>
+      <Filter>Source\File</Filter>
     </ClInclude>
     <ClInclude Include="VcxSolutionRows.h">
       <Filter>Source\Solution</Filter>
     </ClInclude>
     <ClInclude Include="VcxProjectConfigurations.h">
-      <Filter>Source\Solution</Filter>
+      <Filter>Source\Project</Filter>
     </ClInclude>
     <ClInclude Include="VcxSolutionProject.h">
       <Filter>Source\Solution</Filter>

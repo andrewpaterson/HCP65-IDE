@@ -10,9 +10,6 @@
     <Filter Include="Source">
       <UniqueIdentifier>{7090dbe9-f2c6-4afe-b4fc-db55521e4c8f}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Explorer">
-      <UniqueIdentifier>{4f31a310-0380-4485-8dfb-09f43cd09a0e}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="HCP65IDE_Windows.cpp">
@@ -79,22 +76,22 @@
       <Filter>Source\Refactoring\Move</Filter>
     </ClCompile>
     <ClCompile Include="IDENewFile.cpp">
-      <Filter>Source\NewFiles</Filter>
+      <Filter>Source\Templates</Filter>
     </ClCompile>
     <ClCompile Include="IDENewProject.cpp">
-      <Filter>Source\NewFiles</Filter>
+      <Filter>Source\Templates</Filter>
     </ClCompile>
     <ClCompile Include="IDENewProjectDialog.cpp">
-      <Filter>Source\NewFiles</Filter>
+      <Filter>Source\Templates</Filter>
     </ClCompile>
     <ClCompile Include="IDEFileTemplatesPage.cpp">
       <Filter>Source\Settings</Filter>
     </ClCompile>
     <ClCompile Include="IDETemplateVariables.cpp">
-      <Filter>Source\NewFiles</Filter>
+      <Filter>Source\Templates</Filter>
     </ClCompile>
     <ClCompile Include="IDEFileTemplates.cpp">
-      <Filter>Source\NewFiles</Filter>
+      <Filter>Source\Templates</Filter>
     </ClCompile>
     <ClCompile Include="IDETemplateInterface.cpp">
       <Filter>Source\Refactoring\Extract</Filter>
@@ -106,19 +103,19 @@
       <Filter>Source\Solutions</Filter>
     </ClCompile>
     <ClCompile Include="IDEContextActions.cpp">
-      <Filter>Source\Editor\Caret</Filter>
+      <Filter>Source\Refactoring</Filter>
     </ClCompile>
     <ClCompile Include="IDETemplateParameter.cpp">
       <Filter>Source\Refactoring\Extract</Filter>
     </ClCompile>
     <ClCompile Include="IDEConvertMember.cpp">
-      <Filter>Source\Refactoring\Signature</Filter>
+      <Filter>Source\Refactoring\Convert</Filter>
     </ClCompile>
     <ClCompile Include="IDEMemberQualifier.cpp">
-      <Filter>Source\Refactoring\Signature</Filter>
+      <Filter>Source\Refactoring\Convert</Filter>
     </ClCompile>
     <ClCompile Include="IDEConvertPointer.cpp">
-      <Filter>Source\Refactoring\Signature</Filter>
+      <Filter>Source\Refactoring\Convert</Filter>
     </ClCompile>
     <ClCompile Include="IDEConvertMacro.cpp">
       <Filter>Source\Refactoring\Convert</Filter>
@@ -127,7 +124,7 @@
       <Filter>Source\Refactoring</Filter>
     </ClCompile>
     <ClCompile Include="IDEEncapsulateField.cpp">
-      <Filter>Source\Refactoring\Extract</Filter>
+      <Filter>Source\Refactoring\Convert</Filter>
     </ClCompile>
     <ClCompile Include="IDEExtractClass.cpp">
       <Filter>Source\Refactoring\Extract</Filter>
@@ -178,13 +175,13 @@
       <Filter>Source\Editor\Caret</Filter>
     </ClCompile>
     <ClCompile Include="IDEParameterInfo.cpp">
-      <Filter>Source\Editor\Completion</Filter>
+      <Filter>Source\Editor\Caret</Filter>
     </ClCompile>
     <ClCompile Include="IDEQuickDefinition.cpp">
-      <Filter>Source\Editor\Completion</Filter>
+      <Filter>Source\Editor\Caret</Filter>
     </ClCompile>
     <ClCompile Include="IDEQuickDocumentation.cpp">
-      <Filter>Source\Editor\Completion</Filter>
+      <Filter>Source\Editor\Caret</Filter>
     </ClCompile>
     <ClCompile Include="IDEEditorSettings.cpp">
       <Filter>Source\Settings</Filter>
@@ -202,7 +199,7 @@
       <Filter>Source\CodeModel</Filter>
     </ClCompile>
     <ClCompile Include="IDEClassAccess.cpp">
-      <Filter>Source\Refactoring</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClCompile>
     <ClCompile Include="IDEExpressionTyper.cpp">
       <Filter>Source\CodeModel</Filter>
@@ -214,7 +211,7 @@
       <Filter>Source\CodeModel</Filter>
     </ClCompile>
     <ClCompile Include="IDERecent.cpp">
-      <Filter>Source\Solutions</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClCompile>
     <ClCompile Include="IDESwitcher.cpp">
       <Filter>Source\Window</Filter>
@@ -250,7 +247,7 @@
       <Filter>Source\Refactoring\Move</Filter>
     </ClCompile>
     <ClCompile Include="IDEDefinitions.cpp">
-      <Filter>Source\Navigation</Filter>
+      <Filter>Source\Refactoring</Filter>
     </ClCompile>
     <ClCompile Include="IDEChangeSignatureDialog.cpp">
       <Filter>Source\Refactoring\Signature</Filter>
@@ -325,10 +322,10 @@
       <Filter>Source\Editor\Edit</Filter>
     </ClCompile>
     <ClCompile Include="IDEOccurrences.cpp">
-      <Filter>Source\Editor\Caret</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="IDEDocumentAnchors.cpp">
-      <Filter>Source\Solutions</Filter>
+      <Filter>Source\Documents</Filter>
     </ClCompile>
     <ClCompile Include="IDEMarkdownPreview.cpp">
       <Filter>Source\Editor\Markdown</Filter>
@@ -337,7 +334,7 @@
       <Filter>Source\Editor\Markdown</Filter>
     </ClCompile>
     <ClCompile Include="IDEEditedFiles.cpp">
-      <Filter>Source\Solutions</Filter>
+      <Filter>Source\Documents</Filter>
     </ClCompile>
     <ClCompile Include="IDELineTables.cpp">
       <Filter>Source\Debugger</Filter>
@@ -352,7 +349,7 @@
       <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="IDEDocuments.cpp">
-      <Filter>Source\Solutions</Filter>
+      <Filter>Source\Documents</Filter>
     </ClCompile>
     <ClCompile Include="IDESolutionPage.cpp">
       <Filter>Source\Settings</Filter>
@@ -379,7 +376,7 @@
       <Filter>Source\Run</Filter>
     </ClCompile>
     <ClCompile Include="IDEConfigurations.cpp">
-      <Filter>Source\Solutions</Filter>
+      <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="IDEScript.cpp">
       <Filter>Source\Script</Filter>
@@ -424,7 +421,7 @@
       <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="IDEListingSource.cpp">
-      <Filter>Source\Debugger</Filter>
+      <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="IDEBuildPane.cpp">
       <Filter>Source\Build</Filter>
@@ -460,7 +457,7 @@
       <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="SolutionExplorer.cpp">
-      <Filter>Source\Explorer</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -483,7 +480,7 @@
       <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="IDEDocuments.h">
-      <Filter>Source\Solutions</Filter>
+      <Filter>Source\Documents</Filter>
     </ClInclude>
     <ClInclude Include="IDESolutionPage.h">
       <Filter>Source\Settings</Filter>
@@ -510,7 +507,7 @@
       <Filter>Source\Run</Filter>
     </ClInclude>
     <ClInclude Include="IDEConfigurations.h">
-      <Filter>Source\Solutions</Filter>
+      <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="IDEDebugging.h">
       <Filter>Source\Debugger</Filter>
@@ -543,22 +540,22 @@
       <Filter>Source\Refactoring\Move</Filter>
     </ClInclude>
     <ClInclude Include="IDENewFile.h">
-      <Filter>Source\NewFiles</Filter>
+      <Filter>Source\Templates</Filter>
     </ClInclude>
     <ClInclude Include="IDENewProject.h">
-      <Filter>Source\NewFiles</Filter>
+      <Filter>Source\Templates</Filter>
     </ClInclude>
     <ClInclude Include="IDENewProjectDialog.h">
-      <Filter>Source\NewFiles</Filter>
+      <Filter>Source\Templates</Filter>
     </ClInclude>
     <ClInclude Include="IDEFileTemplatesPage.h">
       <Filter>Source\Settings</Filter>
     </ClInclude>
     <ClInclude Include="IDETemplateVariables.h">
-      <Filter>Source\NewFiles</Filter>
+      <Filter>Source\Templates</Filter>
     </ClInclude>
     <ClInclude Include="IDEFileTemplates.h">
-      <Filter>Source\NewFiles</Filter>
+      <Filter>Source\Templates</Filter>
     </ClInclude>
     <ClInclude Include="IDETemplateInterface.h">
       <Filter>Source\Refactoring\Extract</Filter>
@@ -570,19 +567,19 @@
       <Filter>Source\Solutions</Filter>
     </ClInclude>
     <ClInclude Include="IDEContextActions.h">
-      <Filter>Source\Editor\Caret</Filter>
+      <Filter>Source\Refactoring</Filter>
     </ClInclude>
     <ClInclude Include="IDETemplateParameter.h">
       <Filter>Source\Refactoring\Extract</Filter>
     </ClInclude>
     <ClInclude Include="IDEConvertMember.h">
-      <Filter>Source\Refactoring\Signature</Filter>
+      <Filter>Source\Refactoring\Convert</Filter>
     </ClInclude>
     <ClInclude Include="IDEMemberQualifier.h">
-      <Filter>Source\Refactoring\Signature</Filter>
+      <Filter>Source\Refactoring\Convert</Filter>
     </ClInclude>
     <ClInclude Include="IDEConvertPointer.h">
-      <Filter>Source\Refactoring\Signature</Filter>
+      <Filter>Source\Refactoring\Convert</Filter>
     </ClInclude>
     <ClInclude Include="IDEConvertMacro.h">
       <Filter>Source\Refactoring\Convert</Filter>
@@ -591,7 +588,7 @@
       <Filter>Source\Refactoring</Filter>
     </ClInclude>
     <ClInclude Include="IDEEncapsulateField.h">
-      <Filter>Source\Refactoring\Extract</Filter>
+      <Filter>Source\Refactoring\Convert</Filter>
     </ClInclude>
     <ClInclude Include="IDEExtractClass.h">
       <Filter>Source\Refactoring\Extract</Filter>
@@ -642,13 +639,13 @@
       <Filter>Source\Editor\Caret</Filter>
     </ClInclude>
     <ClInclude Include="IDEParameterInfo.h">
-      <Filter>Source\Editor\Completion</Filter>
+      <Filter>Source\Editor\Caret</Filter>
     </ClInclude>
     <ClInclude Include="IDEQuickDefinition.h">
-      <Filter>Source\Editor\Completion</Filter>
+      <Filter>Source\Editor\Caret</Filter>
     </ClInclude>
     <ClInclude Include="IDEQuickDocumentation.h">
-      <Filter>Source\Editor\Completion</Filter>
+      <Filter>Source\Editor\Caret</Filter>
     </ClInclude>
     <ClInclude Include="IDEEditorSettings.h">
       <Filter>Source\Settings</Filter>
@@ -666,7 +663,7 @@
       <Filter>Source\CodeModel</Filter>
     </ClInclude>
     <ClInclude Include="IDEClassAccess.h">
-      <Filter>Source\Refactoring</Filter>
+      <Filter>Source\CodeModel</Filter>
     </ClInclude>
     <ClInclude Include="IDEExpressionTyper.h">
       <Filter>Source\CodeModel</Filter>
@@ -678,7 +675,7 @@
       <Filter>Source\CodeModel</Filter>
     </ClInclude>
     <ClInclude Include="IDERecent.h">
-      <Filter>Source\Solutions</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClInclude>
     <ClInclude Include="IDESwitcher.h">
       <Filter>Source\Window</Filter>
@@ -714,7 +711,7 @@
       <Filter>Source\Refactoring\Move</Filter>
     </ClInclude>
     <ClInclude Include="IDEDefinitions.h">
-      <Filter>Source\Navigation</Filter>
+      <Filter>Source\Refactoring</Filter>
     </ClInclude>
     <ClInclude Include="IDEChangeSignatureDialog.h">
       <Filter>Source\Refactoring\Signature</Filter>
@@ -789,10 +786,10 @@
       <Filter>Source\Editor\Edit</Filter>
     </ClInclude>
     <ClInclude Include="IDEOccurrences.h">
-      <Filter>Source\Editor\Caret</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="IDEDocumentAnchors.h">
-      <Filter>Source\Solutions</Filter>
+      <Filter>Source\Documents</Filter>
     </ClInclude>
     <ClInclude Include="IDEMarkdownPreview.h">
       <Filter>Source\Editor\Markdown</Filter>
@@ -801,7 +798,7 @@
       <Filter>Source\Editor\Markdown</Filter>
     </ClInclude>
     <ClInclude Include="IDEEditedFiles.h">
-      <Filter>Source\Solutions</Filter>
+      <Filter>Source\Documents</Filter>
     </ClInclude>
     <ClInclude Include="IDELineTables.h">
       <Filter>Source\Debugger</Filter>
@@ -834,7 +831,7 @@
       <Filter>Source\Editor</Filter>
     </ClInclude>
     <ClInclude Include="IDEListingSource.h">
-      <Filter>Source\Debugger</Filter>
+      <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="IDEBuildPane.h">
       <Filter>Source\Build</Filter>
@@ -882,7 +879,7 @@
       <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="SolutionExplorer.h">
-      <Filter>Source\Explorer</Filter>
+      <Filter>Source\Solutions</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -961,7 +958,7 @@
     <Filter Include="Source\Git">
       <UniqueIdentifier>{41c3c645-0cc0-43b3-8013-ab0d2691caf6}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\NewFiles">
+    <Filter Include="Source\Templates">
       <UniqueIdentifier>{f074d72f-a36a-4098-a2aa-c459af6f4195}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Settings">
@@ -987,6 +984,9 @@
     </Filter>
     <Filter Include="Source\App\Main">
       <UniqueIdentifier>{8a21ac08-427e-4f81-8720-3d5bc6760a04}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Documents">
+      <UniqueIdentifier>{ae33bef3-7f4e-4d8d-9f0c-858dc4332b58}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>

@@ -139,7 +139,7 @@
       <Filter>Source\Checks\Constant</Filter>
     </ClCompile>
     <ClCompile Include="TestVirtuals.cpp">
-      <Filter>Source\Checks\Design</Filter>
+      <Filter>Source\Checks\Design\Abstraction</Filter>
     </ClCompile>
     <ClCompile Include="TestTemplateOneInstantiation.cpp">
       <Filter>Source\Checks\Design\Abstraction</Filter>
@@ -172,7 +172,7 @@
       <Filter>Source\Checks\Slips\Variable</Filter>
     </ClCompile>
     <ClCompile Include="TestSuspiciousMemset.cpp">
-      <Filter>Source\Checks\Slips\Arithmetic</Filter>
+      <Filter>Source\Checks\Slips\Call</Filter>
     </ClCompile>
     <ClCompile Include="TestUnboundedFormat.cpp">
       <Filter>Source\Checks\Buffers</Filter>
@@ -184,7 +184,7 @@
       <Filter>Source\Checks\Buffers</Filter>
     </ClCompile>
     <ClCompile Include="TestSizeofPointer.cpp">
-      <Filter>Source\Checks\Slips\Arithmetic</Filter>
+      <Filter>Source\Checks\Slips\Call</Filter>
     </ClCompile>
     <ClCompile Include="TestStubBody.cpp">
       <Filter>Source\Checks\Dead</Filter>
@@ -244,7 +244,7 @@
       <Filter>Source\Checks\Unused</Filter>
     </ClCompile>
     <ClCompile Include="TestDeadOption.cpp">
-      <Filter>Source\Checks\Dead</Filter>
+      <Filter>Source\Checks\Constant</Filter>
     </ClCompile>
     <ClCompile Include="TestUnusedField.cpp">
       <Filter>Source\Checks\Unused</Filter>
@@ -373,7 +373,7 @@
       <Filter>Source\Checks\Naming</Filter>
     </ClCompile>
     <ClCompile Include="TestVirtualNearMiss.cpp">
-      <Filter>Source\Checks\Slips\Call</Filter>
+      <Filter>Source\Checks\Naming</Filter>
     </ClCompile>
     <ClCompile Include="TestStaleCommentName.cpp">
       <Filter>Source\Checks\Comments</Filter>

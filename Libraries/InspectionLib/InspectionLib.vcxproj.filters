@@ -118,7 +118,7 @@
       <Filter>Source\Checks\Facilities\ByHand</Filter>
     </ClCompile>
     <ClCompile Include="NearDuplicates.cpp">
-      <Filter>Source\Checks\Duplication\Clone</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClCompile>
     <ClCompile Include="NearDuplicate.cpp">
       <Filter>Source\Checks\Duplication\Clone</Filter>
@@ -253,7 +253,7 @@
       <Filter>Source\Checks\Naming</Filter>
     </ClCompile>
     <ClCompile Include="VirtualNearMiss.cpp">
-      <Filter>Source\Checks\Slips\Call</Filter>
+      <Filter>Source\Checks\Naming</Filter>
     </ClCompile>
     <ClCompile Include="StaleCommentName.cpp">
       <Filter>Source\Checks\Comments</Filter>
@@ -271,7 +271,7 @@
       <Filter>Source\Checks\Includes</Filter>
     </ClCompile>
     <ClCompile Include="ThreadModel.cpp">
-      <Filter>Source\Checks\Threads</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClCompile>
     <ClCompile Include="ThreadRoleInspection.cpp">
       <Filter>Source\Checks\Threads</Filter>
@@ -328,7 +328,7 @@
       <Filter>Source\Checks\Dead</Filter>
     </ClCompile>
     <ClCompile Include="DeadOption.cpp">
-      <Filter>Source\Checks\Dead</Filter>
+      <Filter>Source\Checks\Constant</Filter>
     </ClCompile>
     <ClCompile Include="ForwardingFunction.cpp">
       <Filter>Source\Checks\Design\Function</Filter>
@@ -379,7 +379,7 @@
       <Filter>Source\Checks\Slips\Variable</Filter>
     </ClCompile>
     <ClCompile Include="SuspiciousMemset.cpp">
-      <Filter>Source\Checks\Slips\Arithmetic</Filter>
+      <Filter>Source\Checks\Slips\Call</Filter>
     </ClCompile>
     <ClCompile Include="UnboundedFormat.cpp">
       <Filter>Source\Checks\Buffers</Filter>
@@ -391,7 +391,7 @@
       <Filter>Source\Checks\Buffers</Filter>
     </ClCompile>
     <ClCompile Include="SizeofPointer.cpp">
-      <Filter>Source\Checks\Slips\Arithmetic</Filter>
+      <Filter>Source\Checks\Slips\Call</Filter>
     </ClCompile>
     <ClCompile Include="StubBody.cpp">
       <Filter>Source\Checks\Dead</Filter>
@@ -492,7 +492,7 @@
       <Filter>Source\Checks\Facilities\ByHand</Filter>
     </ClInclude>
     <ClInclude Include="NearDuplicates.h">
-      <Filter>Source\Checks\Duplication\Clone</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClInclude>
     <ClInclude Include="NearDuplicate.h">
       <Filter>Source\Checks\Duplication\Clone</Filter>
@@ -627,7 +627,7 @@
       <Filter>Source\Checks\Naming</Filter>
     </ClInclude>
     <ClInclude Include="VirtualNearMiss.h">
-      <Filter>Source\Checks\Slips\Call</Filter>
+      <Filter>Source\Checks\Naming</Filter>
     </ClInclude>
     <ClInclude Include="StaleCommentName.h">
       <Filter>Source\Checks\Comments</Filter>
@@ -645,7 +645,7 @@
       <Filter>Source\Checks\Includes</Filter>
     </ClInclude>
     <ClInclude Include="ThreadModel.h">
-      <Filter>Source\Checks\Threads</Filter>
+      <Filter>Source\Analysis\Facts</Filter>
     </ClInclude>
     <ClInclude Include="ThreadRoleInspection.h">
       <Filter>Source\Checks\Threads</Filter>
@@ -702,7 +702,7 @@
       <Filter>Source\Checks\Dead</Filter>
     </ClInclude>
     <ClInclude Include="DeadOption.h">
-      <Filter>Source\Checks\Dead</Filter>
+      <Filter>Source\Checks\Constant</Filter>
     </ClInclude>
     <ClInclude Include="ForwardingFunction.h">
       <Filter>Source\Checks\Design\Function</Filter>
@@ -753,7 +753,7 @@
       <Filter>Source\Checks\Slips\Variable</Filter>
     </ClInclude>
     <ClInclude Include="SuspiciousMemset.h">
-      <Filter>Source\Checks\Slips\Arithmetic</Filter>
+      <Filter>Source\Checks\Slips\Call</Filter>
     </ClInclude>
     <ClInclude Include="UnboundedFormat.h">
       <Filter>Source\Checks\Buffers</Filter>
@@ -765,7 +765,7 @@
       <Filter>Source\Checks\Buffers</Filter>
     </ClInclude>
     <ClInclude Include="SizeofPointer.h">
-      <Filter>Source\Checks\Slips\Arithmetic</Filter>
+      <Filter>Source\Checks\Slips\Call</Filter>
     </ClInclude>
     <ClInclude Include="StubBody.h">
       <Filter>Source\Checks\Dead</Filter>

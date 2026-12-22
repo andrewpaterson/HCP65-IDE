@@ -31,7 +31,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="BuildCard.cpp">
-      <Filter>Source\Configuration</Filter>
+      <Filter>Source\Run</Filter>
     </ClCompile>
     <ClCompile Include="BuildConfiguration.cpp">
       <Filter>Source\Configuration</Filter>
@@ -90,7 +90,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BuildCard.h">
-      <Filter>Source\Configuration</Filter>
+      <Filter>Source\Run</Filter>
     </ClInclude>
     <ClInclude Include="BuildConfiguration.h">
       <Filter>Source\Configuration</Filter>
