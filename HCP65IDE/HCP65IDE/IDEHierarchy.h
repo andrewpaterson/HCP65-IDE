@@ -154,6 +154,7 @@ public:
 	void	Detach(void);
 	void	FileRenamed(const char* szFrom, const char* szTo);
 	bool	HasEditor(void);
+	bool	FindCaretClass(CChars* pszKey);
 
 	bool	ShowTypeHierarchy(void);
 	bool	ShowMethodHierarchy(void);
@@ -199,7 +200,6 @@ protected:
 	bool	IsOfClasses(void);
 	bool	IsOfCalls(void);
 
-	bool	FindCaretClass(CChars* pszKey);
 	void	Build(Ptr<CIDEHierarchySearch> pSearch);
 	int32	AddClass(Ptr<CIDEHierarchySearch> pSearch, int32 iParent, const char* szKey);
 	void	AddClasses(Ptr<CIDEHierarchySearch> pSearch, int32 iNode, bool bDerived, int32 iDepth);

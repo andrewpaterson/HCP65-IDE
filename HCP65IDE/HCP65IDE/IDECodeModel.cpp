@@ -191,6 +191,9 @@ void CIDECodeModel::Init(CBuildWorkspace* pcWorkspace)
 	mbAnalysing = false;
 	miAnalysisDelay = 0;
 	miAnalysisRunDelay = 0;
+
+	mbClassRelations = false;
+	muiClassChanges = 0;
 }
 
 
@@ -224,6 +227,12 @@ void CIDECodeModel::Kill(void)
 	mcEditsWorkMutex.Kill();
 	mapsEdited.Kill();
 	mcEditsMutex.Kill();
+	if (mbClassRelations)
+	{
+		mcClassRings.Kill();
+		mcClassRelations.Kill();
+		mbClassRelations = false;
+	}
 	CWorkspaceIndex::Kill();
 }
 
@@ -2299,6 +2308,45 @@ bool CIDECodeModel::FindTarget(const char* szKey, CArrayIDETargets* pasDest)
 	bFound = pcSymbol && AddTarget(pcSymbol, pasDest);
 	mcIndexMutex.UnlockShared();
 	return bFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One side of the ring diagram of the class szKey (CClassRings::Build,
+// without its key) in pcDest, not laid out: what the class explorer's
+// popup shows.  The class links are made again first if the index has
+// changed since they were.  False if szKey is no class of the
+// solutions' own files.  Asked on the UI thread only.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDECodeModel::BuildClassDiagram(const char* szKey, EClassRingSide eSide, CDiagramFonts* pcFonts, CDiagram* pcDest)
+{
+	int32	iClass;
+	bool	bBuilt;
+
+	mcIndexMutex.LockShared();
+	if (!mbClassRelations || (muiClassChanges != GetIndexChanges()))
+	{
+		if (mbClassRelations)
+		{
+			mcClassRings.Kill();
+			mcClassRelations.Kill();
+		}
+		mcClassRelations.Init();
+		mcClassRelations.Run(this);
+		mcClassRings.Init(&mcClassRelations);
+		mbClassRelations = true;
+		muiClassChanges = GetIndexChanges();
+	}
+	iClass = mcClassRelations.FindClass(szKey);
+	bBuilt = false;
+	if (iClass >= 0)
+	{
+		bBuilt = mcClassRings.Build(iClass, eSide, false, pcFonts, pcDest);
+	}
+	mcIndexMutex.UnlockShared();
+	return bBuilt;
 }
 
 

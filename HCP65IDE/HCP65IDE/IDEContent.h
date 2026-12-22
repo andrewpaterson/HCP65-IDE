@@ -122,6 +122,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEPaths.h"
 #include "IDECompletion.h"
 #include "IDEHierarchy.h"
+#include "IDEClassDiagram.h"
 #include "IDEIndexing.h"
 #include "IDEProblems.h"
 #include "IDETodo.h"
@@ -286,6 +287,7 @@ protected:
 	Ptr<CIDEPaths>				mpPaths;			//How a path is shown: from the folder above its repository.
 	Ptr<CIDECompletion>			mpCompletion;		//Code completion: the list of what can be written at the caret.
 	Ptr<CIDEHierarchy>			mpHierarchy;		//The Hierarchy tool window: type, method and call hierarchies.
+	Ptr<CIDEClassDiagram>		mpClassDiagram;		//The class diagram popup.
 	Ptr<CIDEToolWindows>		mpToolWindows;		//The tool windows' keys, Hide All and Jump to Last.
 	Ptr<CIDEDuplicates>			mpDuplicates;		//Find Duplicates and the Duplicates tool window.
 	Ptr<CIDEReformat>			mpReformat;			//Reformat Code.
@@ -429,6 +431,7 @@ public:
 	Ptr<CIDEPaths>			GetPaths(void) const;
 	Ptr<CIDECompletion>		GetCompletion(void) const;
 	Ptr<CIDEHierarchy>		GetHierarchy(void) const;
+	Ptr<CIDEClassDiagram>	GetClassDiagram(void) const;
 	Ptr<CIDEDuplicates>		GetDuplicates(void) const;
 	Ptr<CIDEReformat>		GetReformat(void) const;
 	Ptr<CIDEIndexing>		GetIndexing(void) const;

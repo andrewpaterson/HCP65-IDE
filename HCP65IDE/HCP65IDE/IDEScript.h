@@ -502,6 +502,10 @@ protected:
 	void	ViewPrintclipboard(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintfindselected(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrinthierarchy(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintclassdiagram(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewClassdiagramclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewClassdiagramdoubleclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ClickClassDiagram(int32 iClicks, const char* szKey);
 	void	ViewHierarchyexpand(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewHierarchytool(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrinthierarchytoolbar(const char* szArgument, Ptr<CIDEEditorTab> pTab);

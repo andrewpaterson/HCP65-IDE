@@ -225,6 +225,7 @@
     <ClCompile Include="IDEExpressionTyper.cpp" />
     <ClCompile Include="IDEExpectedType.cpp" />
     <ClCompile Include="IDEHierarchy.cpp" />
+    <ClCompile Include="IDEClassDiagram.cpp" />
     <ClCompile Include="IDEToolWindows.cpp" />
     <ClCompile Include="IDESymbolInfo.cpp" />
     <ClCompile Include="IDEUserFile.cpp" />
@@ -381,6 +382,7 @@
     <ClInclude Include="IDEExpressionTyper.h" />
     <ClInclude Include="IDEExpectedType.h" />
     <ClInclude Include="IDEHierarchy.h" />
+    <ClInclude Include="IDEClassDiagram.h" />
     <ClInclude Include="IDEToolWindows.h" />
     <ClInclude Include="IDESymbolInfo.h" />
     <ClInclude Include="IDEUserFile.h" />

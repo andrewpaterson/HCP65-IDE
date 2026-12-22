@@ -257,6 +257,29 @@ pane's.
 
 [`CIDENavigator::FindCaretFunction`] asks the file's outline for the function round the caret before it parses.
 
+## Class diagrams
+
+[`CIDEClassDiagram`] is the class explorer's popup, as IntelliJ IDEA's Show Diagram Popup.  It shows one side of a
+class's ring diagram: [`CIDECodeModel::BuildClassDiagram`] builds it with [`CClassRings`], and
+[`CDiagramRingLayout`] lays it out, so it is the diagram the website's class pages draw, without their key.  The two
+sides are two commands, each with its own key, rather than a switch in the popup.
+
+The popup holds a [`CRichDiagram`] that its maker lays out ([`CRichDiagram::Placed`]) in a scroll pane, no bigger
+than the editor under it.  Making a class the centre replaces the diagram in that component rather than the
+component.  A new component would leave the window's pointer on the old one until the pointer moved, and the next
+press would close the popup as a press outside it.
+
+- A press hit-tests the diagram ([`CRichDiagramDraw::HitTest`]) and selects the box, drawn round
+  ([`CRichDiagramDraw::SetSelected`]).
+- A double click ([`SDoubleClick`]) or Enter makes the selected class the centre.
+- The popup keeps the centres it has shown, so Back and Forward step through them.  Making a class the centre after
+  Back forgets the centres after the one shown, as a browser does.
+- The keys of Go to Source, Back and Forward reach the popup first, as [`CIC_Command`]: it looks up which command
+  they are bound to ([`CCommandSet::FindKeys`]) and acts on those three.  So they are whatever the keymap binds.
+
+The class links ([`CClassRelations`]) are made when the popup first asks, under the index's lock, and made again once
+the index has changed ([`CWorkspaceIndex::GetIndexChanges`]).
+
 ## Results windows
 
 Find Usages, Find, Duplicates, Hierarchy, Bookmarks, Problems, TODO and Breakpoints each show a [`CIDEResultsPane`]: a tree, a
@@ -447,6 +470,12 @@ From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
 - Not moved onto shared code: the refactorings' own "function the caret is in" and unit caches; the lists of who
   follows edits, who is stepped through and who has settings, still named where they are called.  Of the refactorings
   only the usages popup's callers use the shared pieces; each of the rest moves when it is next changed.
+- The class diagram popup is the class explorer's first step.  It has no keys to move between boxes, no levels
+  of detail and no zoom.  The class links are made again whole after any change to the index; how long that takes
+  on a large solution isn't measured.  While the popup is open, the two diagram commands' keys open the caret's
+  class's diagram again, not the other side of the class shown: which is wanted is unsettled.
+- F4 typed through the checks' script keyboard doesn't reach the class diagram popup, nor the Hierarchy tree; the
+  checks give Jump to Source as its command instead.  Whether a real F4 reaches them isn't checked.
 - Not run: the IDE on Windows, and a real pointer beyond the checks' script.  The MSVC build of the navigation work
   (its project files were edited by hand) has been tried since: `HCP65IDE.sln` built with MSBuild under Wine on
   2026-11-29 and 2026-11-30, no errors.

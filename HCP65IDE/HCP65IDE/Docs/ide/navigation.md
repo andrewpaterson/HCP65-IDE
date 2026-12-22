@@ -222,6 +222,28 @@ and close it.  Rerun makes the hierarchy again after the code has changed, and
 
 ![Call Hierarchy on CShape::Draw: DrawAll calls it at Main.cpp:18 and main calls DrawAll at Main.cpp:30, with that call beside them](images/nav-call-hierarchy.png)
 
+## Class diagrams
+
+| Keys | What they show |
+|---|---|
+| Ctrl+Alt+Shift+U | **Show Class Uses Diagram**: what the class at the caret derives from, holds and uses |
+| Ctrl+Alt+Shift+I | **Show Class Users Diagram**: what derives from, holds and uses the class at the caret |
+
+Each opens a popup over the editor with a diagram of the class at the caret, found as Type Hierarchy
+finds it.  The class is in the middle, the classes it is linked to round it, and the most important
+classes a step further out round those.  It is the diagram the website's class pages draw.  The
+commands are in the Navigate menu and the editor's context menu.
+
+- A click selects a class's box.  The class in the middle is selected when the popup opens.
+- A double click, or Enter, puts the selected class in the middle, on the same side.
+- Back and Forward (Ctrl+Alt+Left and Right) step through the classes the popup has had in the middle.
+  The editor's own Back and Forward are left alone.
+- F4, Go to Source (Ctrl+B) or Jump to Source in the context menu opens the selected class's
+  declaration and closes the popup.
+- Escape, or a click outside the popup, closes it.
+
+Only the solution's own classes have a diagram: a class from a system header doesn't.
+
 ## Moving between files
 
 | Keys | What they do |

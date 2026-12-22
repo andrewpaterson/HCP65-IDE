@@ -601,6 +601,62 @@ void CIDEScript::ViewPrinthierarchy(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// printclassdiagram:
+// The class diagram popup: "Class diagram: uses of CSquare" (or "users of"), "Centres: CSquare [CShape]" (the one
+// shown in brackets), "Selected: CShape", then each class's box, "  Ring 1: CShape"; "Class diagram: closed" if it
+// isn't open.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintclassdiagram(const char*, Ptr<CIDEEditorTab>)
+{
+	CChars	szShown;
+
+	szShown.Init();
+	mpcContent->GetClassDiagram()->Print(&szShown);
+	printf("%s", szShown.Text());
+	szShown.Kill();
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// classdiagramclick:<class> and classdiagramdoubleclick:<class>: the
+// class diagram popup's box of the class pressed once or twice, as the
+// pointer's button would, the window laid out first.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewClassdiagramclick(const char* szArgument, Ptr<CIDEEditorTab>) { ClickClassDiagram(1, szArgument); }
+void CIDEScript::ViewClassdiagramdoubleclick(const char* szArgument, Ptr<CIDEEditorTab>) { ClickClassDiagram(2, szArgument); }
+
+
+void CIDEScript::ClickClassDiagram(int32 iClicks, const char* szKey)
+{
+	int32	x;
+	int32	y;
+	int32	i;
+
+	if (mpcContent->GetWindow()->IsLayoutDirty())
+	{
+		mpcContent->GetWindow()->Layout();
+	}
+	if (!mpcContent->GetClassDiagram()->FindBoxPoint(szKey, &x, &y))
+	{
+		printf("Class diagram: no box of %s\n", szKey);
+		fflush(stdout);
+		return;
+	}
+	mpcContent->GetWindow()->PointerMoved(x, y);
+	for (i = 0; i < iClicks; i++)
+	{
+		mpcContent->GetWindow()->InputCommand(CIC_ActivateComponent, true);
+		mpcContent->GetWindow()->InputCommand(CIC_ExecuteComponent, true);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // hierarchyexpand:<...>:
 // hierarchyexpand:<name>: the first closed row with that name opened, as its chevron's press opens it.
 //

@@ -1,0 +1,768 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela HCP65IDE
+
+Codaphela HCP65IDE is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela HCP65IDE is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "SupportLib/DiagramRingLayout.h"
+#include "WindowLib/Window.h"
+#include "WindowLib/RichView.h"
+#include "IDEContent.h"
+#include "IDEClassDiagram.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::Init(CIDEContent* pcContent)
+{
+	Ptr<CCommand>	pCommand;
+
+	PreInit();
+	mpcContent = pcContent;
+	meSide = CRS_Out;
+	maszCentres.Init();
+	muiCentre = 0;
+	msDoubleClick.Init();
+	mbPressed = false;
+
+	//The context menu, its keys the diagram's own actions.
+	OTMallocHeld<CCommandSet>(mpMenuCommands);
+	CreateMenu(mpMenu);
+	pCommand = mpMenuCommands->Add("ClassDiagram.JumpToSource", "Jump to Source", "F4", Ptr<CImageCel>(), this, &CIDEClassDiagram::JumpToSourceCommand);
+	pCommand->SetEnabledCheck(this, &CIDEClassDiagram::HasSelectedClass);
+	mpMenu->AddItem(pCommand);
+	pCommand = mpMenuCommands->Add("ClassDiagram.MakeCentre", "Make Centre", "Enter", Ptr<CImageCel>(), this, &CIDEClassDiagram::MakeCentreCommand);
+	pCommand->SetEnabledCheck(this, &CIDEClassDiagram::HasSelectedClass);
+	mpMenu->AddItem(pCommand);
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::Class(void)
+{
+	CIDEFeature::Class();
+	M_Pointer(mpPane);
+	M_Pointer(mpDiagram);
+	M_Pointer(mpPopup);
+	M_Pointer(mpTab);
+	M_Pointer(mpMenuCommands);
+	M_Pointer(mpMenu);
+	U_Enum(meSide);
+	U_Unknown(CArrayChars, maszCentres);
+	U_Size(muiCentre);
+	U_Data(SDoubleClick, msDoubleClick);
+	U_Bool(mbPressed);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object's memory is freed without its destructor running, so it
+// stops listening to the popup if one is still open.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::Free(void)
+{
+	if (mpPopup.IsNotNull())
+	{
+		mpPopup->GetClosedEvent()->Remove(this);
+	}
+	maszCentres.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Navigate's, with the keys of IntelliJ IDEA's Show Diagram Popup (Uses)
+// and the key beside it for the other side (Users).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::AddCommands(Ptr<CCommandSet> pCommands)
+{
+	pCommands->Add("Navigate.ClassUsesDiagram", "Show Class Uses Diagram", "Control+Alt+Shift+U", Ptr<CImageCel>(), this, &CIDEClassDiagram::ShowUsesDiagram)->SetEnabledCheck(this, &CIDEClassDiagram::CanShow);
+	pCommands->Add("Navigate.ClassUsersDiagram", "Show Class Users Diagram", "Control+Alt+Shift+I", Ptr<CImageCel>(), this, &CIDEClassDiagram::ShowUsersDiagram)->SetEnabledCheck(this, &CIDEClassDiagram::CanShow);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::AddNavigateItems(Ptr<CMenuContainer> pMenu)
+{
+	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.ClassUsesDiagram"));
+	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.ClassUsersDiagram"));
+}
+
+
+void CIDEClassDiagram::AddEditorItems(Ptr<CMenuContainer> pMenu) { AddNavigateItems(pMenu); }
+bool CIDEClassDiagram::CanShow(void) { return HasActiveTab(); }
+bool CIDEClassDiagram::ShowUsesDiagram(void) { return Show(CRS_Out); }
+bool CIDEClassDiagram::ShowUsersDiagram(void) { return Show(CRS_In); }
+bool CIDEClassDiagram::IsShown(void) { return mpPopup.IsNotNull(); }
+bool CIDEClassDiagram::HasSelectedClass(void) { return GetSelectedKey() != NULL; }
+void CIDEClassDiagram::JumpToSourceCommand(void) { JumpToSource(); }
+void CIDEClassDiagram::MakeCentreCommand(void) { MakeCentre(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The popup, of one side of the diagram of the class at the caret (as
+// Type Hierarchy finds it), over the active editor: whatever popup of
+// it was open goes first.  False, the status line saying why, if there
+// is no class at the caret, or it isn't one of the solution's own files'.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEClassDiagram::Show(EClassRingSide eSide)
+{
+	CChars	szKey;
+	CChars	szStatus;
+	bool	bResult;
+
+	if (!HasActiveTab())
+	{
+		return false;
+	}
+	if (mpcContent->GetDiagramFonts() == NULL)
+	{
+		mpcContent->ShowStatus("The diagram fonts didn't load, so there is no class diagram.");
+		return false;
+	}
+	szKey.Init();
+	if (!mpcContent->GetHierarchy()->FindCaretClass(&szKey))
+	{
+		szKey.Kill();
+		mpcContent->ShowStatus("There is no class at the caret to show the diagram of.");
+		return false;
+	}
+
+	Close();
+	meSide = eSide;
+	maszCentres.Add(szKey.Text());
+	muiCentre = 0;
+	mpTab = mpcContent->GetDocuments()->GetActiveTab();
+	bResult = ShowCentre(NULL);
+	if (!bResult)
+	{
+		szStatus.Init(szKey.Text());
+		szStatus.Append(" isn't a class of the solution's own files.");
+		mpcContent->ShowStatus(szStatus.Text());
+		szStatus.Kill();
+		Forget();
+	}
+	szKey.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The diagram of the centre muiCentre, in the popup (opened if it isn't),
+// the box of szSelect selected if it has one, else the centre.  False,
+// what was shown kept, if the class has no diagram.  The diagram
+// component is kept while the popup is open and only its diagram
+// replaced: the window would otherwise press a component no longer in
+// the popup until the pointer moved, and close it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEClassDiagram::ShowCentre(const char* szSelect)
+{
+	CDiagram			cBuilt;
+	Ptr<CWindow>		pWindow;
+	SInt32Vec2			sSize;
+	SInt32Vec2			sRoom;
+	size				uiBox;
+
+	if (mpTab.IsNull())
+	{
+		return false;
+	}
+	cBuilt.Init();
+	if (!BuildDiagram(maszCentres.GetText(muiCentre), &cBuilt))
+	{
+		cBuilt.Kill();
+		return false;
+	}
+	pWindow = mpTab->GetCodeEditor()->GetWindow();
+	if (mpDiagram.IsNull())
+	{
+		CreateDiagram(pWindow);
+	}
+	mpDiagram->GetDiagram()->Kill();
+	mpDiagram->GetDiagram()->Init();
+	mpDiagram->GetDiagram()->Copy(&cBuilt);
+	cBuilt.Kill();
+	mpDiagram->Placed();
+	msDoubleClick.Forget();
+	mbPressed = false;
+
+	//Selected: the class asked for, else the centre.
+	uiBox = MAX_SIZE;
+	if (szSelect != NULL)
+	{
+		uiBox = mpDiagram->GetDiagram()->FindBox(szSelect);
+	}
+	if (uiBox == MAX_SIZE)
+	{
+		uiBox = mpDiagram->GetDiagram()->FindBox(maszCentres.GetText(muiCentre));
+	}
+	Select((uiBox == MAX_SIZE) ? -1 : (int32)uiBox);
+
+	//As big as the diagram, but no bigger than the editor leaves room for: scrolled then.
+	sSize = mpDiagram->GetDraw()->GetPixelSize();
+	sRoom = mpTab->GetPane()->GetActualSize();
+	sRoom.x -= 2 * IDE_CLASS_DIAGRAM_MARGIN;
+	sRoom.y -= 2 * IDE_CLASS_DIAGRAM_MARGIN;
+	if ((sRoom.x > 0) && (sSize.x > sRoom.x))
+	{
+		sSize.x = sRoom.x;
+	}
+	if ((sRoom.y > 0) && (sSize.y > sRoom.y))
+	{
+		sSize.y = sRoom.y;
+	}
+	mpPane->SetDesiredSize(sSize.x, sSize.y);
+	mpPane->SetScrollPosition(0, 0);
+	if (mpPopup.IsNull())
+	{
+		Open();
+	}
+	else
+	{
+		mpPopup->InvalidateLayout();
+	}
+	pWindow->GetFocus()->SetFocus(mpDiagram);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The popup's content: a diagram in the theme's colours, measured with
+// the website's fonts at the preview's size, taking the presses and keys,
+// in a scroll pane.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::CreateDiagram(Ptr<CWindow> pWindow)
+{
+	SRichViewColours	sView;
+	SRichDiagramColours	sColours;
+
+	sView.Init(mpcContent->GetTheme());
+	sColours.sBackground = sView.sBackground;
+	sColours.sText = sView.sText;
+	sColours.sBox = sView.sDiagramBox;
+	sColours.sBorder = sView.sDiagramBorder;
+	sColours.sLine = sView.sDiagramLine;
+	sColours.sCentre = sView.sDiagramCentre;
+	sColours.sMinor = sView.sDiagramMinor;
+	sColours.sFolded = sView.sDiagramFolded;
+	OTMallocHeld<CRichDiagram>(mpDiagram, pWindow, mpcContent->GetDiagramFonts(), GD_TopToBottom, false, &sColours, mpcContent->GetPreviewFamily()->GetDefaultPixelSize());
+	mpDiagram->SetAlignment(CSH_Left, CSV_Top);
+	mpDiagram->SetCanGetFocus(true);
+	mpDiagram->AddInputAction(CIC_ActivateComponent, this, &CIDEClassDiagram::PressAction);
+	mpDiagram->AddInputAction(CIC_ExecuteComponent, this, &CIDEClassDiagram::ReleaseAction);
+	mpDiagram->AddInputAction(CIC_ContextMenu, this, &CIDEClassDiagram::ContextMenuAction);
+	mpDiagram->AddInputAction(CIC_JumpToSource, this, &CIDEClassDiagram::JumpAction);
+	mpDiagram->AddInputAction(CIC_Enter, this, &CIDEClassDiagram::EnterAction);
+	mpDiagram->AddInputAction(CIC_Command, this, &CIDEClassDiagram::CommandAction);
+	mpDiagram->SetContextMenu(mpMenu);
+	OTMallocHeld<CScrollPane>(mpPane, pWindow, mpcContent->GetTheme());
+	mpPane->SetContent(mpDiagram);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The side of the diagram of szKey shown, built by the code model and
+// laid out as the website's class pages are, in pcDest.  False if szKey
+// is no class of the solutions' own files, or it can't be laid out.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEClassDiagram::BuildDiagram(const char* szKey, CDiagram* pcDest)
+{
+	CDiagramRingLayout	cLayout;
+	bool				bLaidOut;
+
+	if (!mpcContent->GetCodeModel()->BuildClassDiagram(szKey, meSide, mpcContent->GetDiagramFonts(), pcDest))
+	{
+		return false;
+	}
+	cLayout.Init();
+	bLaidOut = cLayout.Layout(pcDest, mpcContent->GetDiagramFonts());
+	cLayout.Kill();
+	return bLaidOut;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The popup opened, centred over the editor, its look a popup's; a press
+// in the editor closes it, as a press anywhere else does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::Open(void)
+{
+	Ptr<CWindow>		pWindow;
+	Ptr<CScrollPane>	pEditorPane;
+	SInsets				sInsets;
+	SInt32Vec2			sSize;
+	SInt32Vec2			sPosition;
+
+	pWindow = mpTab->GetCodeEditor()->GetWindow();
+	pEditorPane = mpTab->GetPane();
+	sInsets.Init(6, 6);
+	sSize = mpPane->GetDesiredSize();
+	sSize.x += sInsets.GetLeftAndRight();
+	sSize.y += sInsets.GetTopAndBottom();
+	sPosition.x = pEditorPane->GetPosition().x + (pEditorPane->GetActualSize().x - sSize.x) / 2;
+	sPosition.y = pEditorPane->GetPosition().y + (pEditorPane->GetActualSize().y - sSize.y) / 2;
+	if (sPosition.x < 0)
+	{
+		sPosition.x = 0;
+	}
+	if (sPosition.y < 0)
+	{
+		sPosition.y = 0;
+	}
+	mpPopup = pWindow->OpenPopup(mpPane, sPosition, mpTab->GetCodeEditor());
+	mpPopup->SetLook(mpcContent->GetTheme()->GetColour(TC_Panel), mpcContent->GetTheme()->GetColour(TC_Separator), &sInsets);
+	mpPopup->SetOwnerPressKeepsOpen(false);
+	mpPopup->GetClosedEvent()->Add(this, &CIDEClassDiagram::PopupClosed);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The popup closed, if it is open.  False if it wasn't.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEClassDiagram::Close(void)
+{
+	bool	bOpen;
+
+	bOpen = mpPopup.IsNotNull();
+	if (bOpen)
+	{
+		//Its closed event forgets it.
+		mpPane->GetWindow()->ClosePopup(mpPane);
+	}
+	Forget();
+	return bOpen;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The popup is gone however it closed (Escape, a press outside it, a
+// jump, or Close): what it showed goes, and its centres with it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::Forget(void)
+{
+	if (mpPopup.IsNotNull())
+	{
+		mpPopup->GetClosedEvent()->Remove(this);
+	}
+	mpPopup = NULL;
+	mpPane = NULL;
+	mpDiagram = NULL;
+	mpTab = NULL;
+	maszCentres.ReInit();
+	muiCentre = 0;
+	mbPressed = false;
+}
+
+
+void CIDEClassDiagram::PopupClosed(void) { Forget(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The box iBox drawn as selected, -1 for none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::Select(int32 iBox)
+{
+	if (mpDiagram.IsNotNull())
+	{
+		mpDiagram->GetDraw()->SetSelected(iBox, mpcContent->GetTheme()->GetColour(TC_BrightText));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class of the selected box, by its key; NULL if no box is selected
+// or it stands for no class.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIDEClassDiagram::GetSelectedKey(void)
+{
+	int32			iBox;
+	SDiagramBox*	psBox;
+
+	if (mpDiagram.IsNull())
+	{
+		return NULL;
+	}
+	iBox = mpDiagram->GetDraw()->GetSelected();
+	if ((iBox < 0) || ((size)iBox >= mpDiagram->GetDiagram()->NumBoxes()))
+	{
+		return NULL;
+	}
+	psBox = mpDiagram->GetDiagram()->GetBox((size)iBox);
+	return psBox->szSymbol.Empty() ? NULL : psBox->szSymbol.Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The box of the class szKey selected, as a press on it does.  False if
+// the diagram shown has none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEClassDiagram::SelectBox(const char* szKey)
+{
+	size	uiBox;
+
+	if (mpDiagram.IsNull())
+	{
+		return false;
+	}
+	uiBox = mpDiagram->GetDiagram()->FindBox(szKey);
+	if (uiBox == MAX_SIZE)
+	{
+		return false;
+	}
+	Select((int32)uiBox);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The box under a point of the diagram, from its top left; -1 for none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEClassDiagram::FindBoxAt(int x, int y)
+{
+	SDiagramHit	sHit;
+
+	if (mpDiagram.IsNull() || !mpDiagram->GetDraw()->HitTest(SInt32Vec2(x, y), &sHit))
+	{
+		return -1;
+	}
+	if ((sHit.eKind == DHK_Box) || (sHit.eKind == DHK_Text))
+	{
+		return (int32)sHit.uiBox;
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The selected class's declaration opened, the popup closed first.  False
+// if no class is selected or its declaration isn't known.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEClassDiagram::JumpToSource(void)
+{
+	CArrayIDETargets	asTargets;
+	SIDELocation		sLocation;
+	bool				bResult;
+
+	if (GetSelectedKey() == NULL)
+	{
+		return false;
+	}
+	asTargets.Init();
+	bResult = mpcContent->GetCodeModel()->FindTarget(GetSelectedKey(), &asTargets) && (asTargets.NumElements() > 0);
+	if (bResult)
+	{
+		sLocation.Init(&asTargets.Get(0)->sLocation);
+		Close();
+		bResult = mpcContent->GetDocuments()->OpenLocation(&sLocation, false);
+		sLocation.Kill();
+	}
+	KillIDETargets(&asTargets);
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The selected class made the centre, on the same side: the centres
+// after the one shown (gone back from) are forgotten, as a browser's
+// are.  False if no class is selected or it is the centre already.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEClassDiagram::MakeCentre(void)
+{
+	CChars	szKey;
+	CChars	szBefore;
+	bool	bResult;
+
+	if ((GetSelectedKey() == NULL) || (StringCompare(GetSelectedKey(), maszCentres.GetText(muiCentre)) == 0))
+	{
+		return false;
+	}
+	szKey.Init(GetSelectedKey());
+	szBefore.Init(maszCentres.GetText(muiCentre));
+	while (maszCentres.NumElements() > muiCentre + 1)
+	{
+		maszCentres.RemoveTail();
+	}
+	maszCentres.Add(szKey.Text());
+	muiCentre++;
+	bResult = ShowCentre(NULL);
+	if (!bResult)
+	{
+		maszCentres.RemoveTail();
+		muiCentre--;
+		SelectBox(szBefore.Text());
+	}
+	szBefore.Kill();
+	szKey.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The centre before the one shown, its box of the class gone back from
+// selected.  False if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEClassDiagram::Back(void)
+{
+	CChars	szFrom;
+	bool	bResult;
+
+	if (mpPopup.IsNull() || (muiCentre == 0))
+	{
+		return false;
+	}
+	szFrom.Init(maszCentres.GetText(muiCentre));
+	muiCentre--;
+	bResult = ShowCentre(szFrom.Text());
+	szFrom.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The centre gone back from.  False if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEClassDiagram::Forward(void)
+{
+	if (mpPopup.IsNull() || (muiCentre + 1 >= maszCentres.NumElements()))
+	{
+		return false;
+	}
+	muiCentre++;
+	return ShowCentre(NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A press selects the box under it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::PressAction(int x, int y)
+{
+	int32	iBox;
+
+	iBox = FindBoxAt(x, y);
+	mbPressed = iBox >= 0;
+	if (mbPressed)
+	{
+		Select(iBox);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A second release on the box just released on, quickly enough, makes it
+// the centre: a double-click.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::ReleaseAction(int x, int y)
+{
+	int32	iBox;
+
+	if (!mbPressed || mpDiagram.IsNull())
+	{
+		return;
+	}
+	mbPressed = false;
+	iBox = FindBoxAt(x, y);
+	if ((iBox >= 0) && (iBox == mpDiagram->GetDraw()->GetSelected()) && msDoubleClick.Released(iBox, x, y, mpDiagram->GetInputTime()))
+	{
+		MakeCentre();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The right button selects the box under it, if there is one, and goes on
+// to open the context menu.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::ContextMenuAction(SComponentInputEvent* psEvent)
+{
+	int32	iBox;
+
+	iBox = FindBoxAt(psEvent->x, psEvent->y);
+	if (iBox >= 0)
+	{
+		Select(iBox);
+	}
+	psEvent->bPass = true;
+}
+
+
+void CIDEClassDiagram::JumpAction(SComponentInputEvent* psEvent) { JumpToSource(); }
+void CIDEClassDiagram::EnterAction(SComponentInputEvent* psEvent) { MakeCentre(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The keys of Go to Source, Back and Forward, whatever the keymap binds
+// them to, are the popup's while it has the focus: they jump to the
+// selected class's source and step through its centres.  Any other
+// command's keys go on to run it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::CommandAction(SComponentInputEvent* psEvent)
+{
+	Ptr<CCommand>	pCommand;
+	const char*		szName;
+
+	pCommand = mpcContent->GetCommands()->FindKeys(psEvent->szName, psEvent->szContext);
+	szName = pCommand.IsNotNull() ? pCommand->GetName() : "";
+	if (StringCompare(szName, "Navigate.GoToSource") == 0)
+	{
+		JumpToSource();
+	}
+	else if (StringCompare(szName, "Navigate.Back") == 0)
+	{
+		Back();
+	}
+	else if (StringCompare(szName, "Navigate.Forward") == 0)
+	{
+		Forward();
+	}
+	else
+	{
+		psEvent->bPass = true;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The middle of the box of the class szKey, in the window's pixels, as
+// the window was last laid out: where the checks press it.  False if the
+// popup shows no box of it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEClassDiagram::FindBoxPoint(const char* szKey, int32* px, int32* py)
+{
+	size			uiBox;
+	SDiagramBox*	psBox;
+	SInt32Vec2		sPixels;
+
+	if (mpDiagram.IsNull())
+	{
+		return false;
+	}
+	uiBox = mpDiagram->GetDiagram()->FindBox(szKey);
+	if (uiBox == MAX_SIZE)
+	{
+		return false;
+	}
+	psBox = mpDiagram->GetDiagram()->GetBox(uiBox);
+	sPixels = mpDiagram->GetDraw()->ToPixels(SInt32Vec2(psBox->sPosition.x + psBox->sSize.x / 2, psBox->sPosition.y + psBox->sSize.y / 2));
+	*px = mpDiagram->GetPosition().x + sPixels.x;
+	*py = mpDiagram->GetPosition().y + sPixels.y;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the popup shows, for the checks: its side and centre, the centres
+// it has shown, the selected class, and each box's class and ring.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClassDiagram::Print(CChars* pszDest)
+{
+	CDiagram*		pcDiagram;
+	SDiagramBox*	psBox;
+	size			i;
+
+	if (mpPopup.IsNull() || mpDiagram.IsNull())
+	{
+		pszDest->Append("Class diagram: closed\n");
+		return;
+	}
+	pcDiagram = mpDiagram->GetDiagram();
+	pszDest->Append("Class diagram: ");
+	pszDest->Append((meSide == CRS_Out) ? "uses of " : "users of ");
+	pszDest->Append(maszCentres.GetText(muiCentre));
+	pszDest->AppendNewLine();
+	pszDest->Append("Centres:");
+	for (i = 0; i < maszCentres.NumElements(); i++)
+	{
+		pszDest->Append((i == muiCentre) ? " [" : " ");
+		pszDest->Append(maszCentres.GetText(i));
+		if (i == muiCentre)
+		{
+			pszDest->Append(']');
+		}
+	}
+	pszDest->AppendNewLine();
+	pszDest->Append("Selected: ");
+	pszDest->Append((GetSelectedKey() != NULL) ? GetSelectedKey() : "(none)");
+	pszDest->AppendNewLine();
+	for (i = 0; i < pcDiagram->NumBoxes(); i++)
+	{
+		psBox = pcDiagram->GetBox(i);
+		if (!psBox->szSymbol.Empty())
+		{
+			pszDest->Append("  Ring ");
+			pszDest->Append((int32)psBox->uiRing);
+			pszDest->Append(": ");
+			pszDest->Append(psBox->szSymbol.Text());
+			pszDest->AppendNewLine();
+		}
+	}
+}
+

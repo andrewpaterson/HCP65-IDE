@@ -1,5 +1,5 @@
-Status: in progress 2026-12-19 — steps 0 and 3 done, and step 2's IndexLib part (CClassRings chooses what a ring diagram shows; CDiagramRingLayout lays it out): the explorer's popup (step 1) is next
-Next: step 1, the popup, on CClassRings and CDiagramRingLayout (after DiagramPlan.txt's stages 8 to 10)
+Status: in progress 2026-12-22 — steps 0, 1 and 3 done, and step 2's IndexLib part: the popup (CIDEClassDiagram) shows a side of a class's ring diagram and is navigated by clicks, Enter, Back and Forward and F4
+Next: step 4 (staying oriented) or the explorer used on real code first (step 5 looks at importance again after use)
 
 The class explorer: a navigable local class diagram (plan, 2026-12-18)
 =======================================================================
@@ -135,8 +135,18 @@ Rulings (the user, 2026-12-18)
     (Control+Alt+Shift+I, I for in) the in side.  Re-centring keeps the popup's side.
     Back and Forward (Control+Alt+Left and Right) step through the centres it has shown while it is open; the
     editor's navigation history isn't touched, and the popup forgets them when it closes.
-    Both commands are in the Navigate menu and the editor's context menu.  The class links (CClassRelations::Run over the live index) are made when it is first opened and
-    kept until the index changes.
+    Both commands are in the Navigate menu and the editor's context menu.  The class links (CClassRelations::Run
+    over the live index) are made when it is first opened and kept until the index changes.
+  Built 2026-12-22: CIDEClassDiagram (IDEClassDiagram.h) in a popup over the editor, the diagram from
+  CIDECodeModel::BuildClassDiagram (the links cached until CWorkspaceIndex::GetIndexChanges moves on), laid out by
+  CDiagramRingLayout and drawn by CRichDiagram (Placed, HitTest, SetSelected new).  The keys of Go to Source, Back
+  and Forward reach the popup as CIC_Command and are taken by the command they are bound to, so they follow the
+  keymap.  The class-diagram check (IDEChecksAreas/navigation.py) walks it on the Navigation solution.  Open:
+    a. What the two diagram commands' keys do while the popup is open: they open the caret's class's diagram again
+       (the popup passes them on), where switching the side of the class shown might be wanted.
+    b. F4 typed through the script keyboard reaches neither the popup nor the Hierarchy tree (the check gives it as
+       Jump to Source's command, key:f4); a real F4 isn't checked.
+    c. Making the links again after every index change isn't measured on a large solution.
 
 2. Rings, budgets and detail
 ----------------------------

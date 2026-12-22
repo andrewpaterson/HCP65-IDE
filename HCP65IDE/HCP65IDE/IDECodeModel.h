@@ -31,6 +31,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPSyntaxTree.h"
 #include "CppCompilerLib/CPPHighlighter.h"
 #include "IndexLib/WorkspaceIndex.h"
+#include "IndexLib/ClassRings.h"
 #include "IDEProblemList.h"
 #include "IDEOutline.h"
 
@@ -304,6 +305,13 @@ protected:
 	int					miAnalysisDelay;		//Milliseconds the next run waits, the index held, before its checks: for checking.
 	int					miAnalysisRunDelay;		//This run's.
 
+	//The class links of the index (the class explorer's, BuildClassDiagram), made when first asked for and again once
+	//the index has changed.  Only the UI thread asks, with the index held shared, so they need no mutex of their own.
+	CClassRelations		mcClassRelations;
+	CClassRings			mcClassRings;
+	bool				mbClassRelations;		//They are made,
+	size				muiClassChanges;		//from the index as it was at this count of its changes (GetIndexChanges).
+
 public:
 	void	Init(CBuildWorkspace* pcWorkspace);
 	void	Kill(void);
@@ -365,6 +373,7 @@ public:
 	size	FindImplementations(const char* szKey, CArrayIDETargets* pasDest);
 	size	FindSuperMethods(const char* szKey, CArrayIDETargets* pasDest);
 	bool	FindTarget(const char* szKey, CArrayIDETargets* pasDest);
+	bool	BuildClassDiagram(const char* szKey, EClassRingSide eSide, CDiagramFonts* pcFonts, CDiagram* pcDest);
 	size	FindCallers(const char* szKey, CArrayIDECallRelations* pasDest);
 	size	FindCallees(const char* szKey, CArrayIDECallRelations* pasDest);
 	size	FindSiblingFunctions(const char* szKey, const char* szFileName, CArrayIDELocations* pasDeclared, CArrayIDELocations* pasDefined);

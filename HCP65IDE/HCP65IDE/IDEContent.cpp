@@ -310,6 +310,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpPaths);
 	M_Pointer(mpCompletion);
 	M_Pointer(mpHierarchy);
+	M_Pointer(mpClassDiagram);
 	M_Pointer(mpToolWindows);
 	M_Pointer(mpDuplicates);
 	M_Pointer(mpReformat);
@@ -586,6 +587,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mcFileTemplates.SetPaths(&mpPaths);
 	OTMallocHeld<CIDECompletion>(mpCompletion, this);
 	OTMallocHeld<CIDEHierarchy>(mpHierarchy, this);
+	OTMallocHeld<CIDEClassDiagram>(mpClassDiagram, this);
 	OTMallocHeld<CIDEToolWindows>(mpToolWindows, this);
 	OTMallocHeld<CIDEDuplicates>(mpDuplicates, this);
 	OTMallocHeld<CIDEReformat>(mpReformat, this);
@@ -854,6 +856,7 @@ void CIDEContent::AddCommands(void)
 	mpMarkdownPreviews->AddCommands(mpCommands);
 	mpCompletion->AddCommands(mpCommands);
 	mpHierarchy->AddCommands(mpCommands);
+	mpClassDiagram->AddCommands(mpCommands);
 	mpToolWindows->AddCommands(mpCommands);
 	mpRename->AddCommands(mpCommands);
 	mpFileRename->AddCommands(mpCommands);
@@ -1434,8 +1437,9 @@ CSolutionExplorer* CIDEContent::GetExplorer(void) { return &mpSolutions->GetExpl
 //////////////////////////////////////////////////////////////////////////
 //
 // The editors' context menu, as IntelliJ's: Go to Source (Control+B, an
-// #include's file or a definition), Find Usages (Alt+F7), Rename
-// (Shift+F6) and Refactor, each added (and enabled as it opens) by the
+// #include's file or a definition), Find Usages (Alt+F7), Show Class
+// Uses and Users Diagram (Control+Alt+Shift+U and I), Rename (Shift+F6)
+// and Refactor, each added (and enabled as it opens) by the
 // class that does it, Toggle Bookmark, the debugger's Toggle Breakpoint,
 // Add Watch and QuickWatch, then Cut, Copy, Paste and Paste from History,
 // Compare with Clipboard and Ask Claude.
@@ -1446,6 +1450,7 @@ Ptr<CMenuContainer> CIDEContent::CreateEditorMenu(void)
 	OTMallocHeld<CMenuContainer>(mpEditorMenu, mpWindow, mpTheme);
 	mpNavigator->AddEditorItems(mpEditorMenu);
 	mpUsages->AddEditorItems(mpEditorMenu);
+	mpClassDiagram->AddEditorItems(mpEditorMenu);
 	mpEditorMenu->AddSeparator();
 	mpRename->AddEditorItems(mpEditorMenu);
 	mpEditorMenu->AddSeparator();
@@ -1593,6 +1598,7 @@ void CIDEContent::QuickInfoEscapeAction(SComponentInputEvent* psEvent)
 }
 Ptr<CIDECompletion> CIDEContent::GetCompletion(void) const { return mpCompletion; }
 Ptr<CIDEHierarchy> CIDEContent::GetHierarchy(void) const { return mpHierarchy; }
+Ptr<CIDEClassDiagram> CIDEContent::GetClassDiagram(void) const { return mpClassDiagram; }
 Ptr<CIDEDuplicates> CIDEContent::GetDuplicates(void) const { return mpDuplicates; }
 Ptr<CIDEReformat> CIDEContent::GetReformat(void) const { return mpReformat; }
 Ptr<CIDENavigationHistory> CIDEContent::GetNavigationHistory(void) const { return mpNavigationHistory; }

@@ -171,6 +171,9 @@
     <ClCompile Include="IDEHierarchy.cpp">
       <Filter>Source\Navigation</Filter>
     </ClCompile>
+    <ClCompile Include="IDEClassDiagram.cpp">
+      <Filter>Source\Navigation</Filter>
+    </ClCompile>
     <ClCompile Include="IDELinkInfo.cpp">
       <Filter>Source\Editor\Caret</Filter>
     </ClCompile>
@@ -633,6 +636,9 @@
       <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="IDEHierarchy.h">
+      <Filter>Source\Navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEClassDiagram.h">
       <Filter>Source\Navigation</Filter>
     </ClInclude>
     <ClInclude Include="IDELinkInfo.h">

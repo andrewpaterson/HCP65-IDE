@@ -193,6 +193,7 @@ Workspaces](solutions.md#files-kept-beside-the-solution).
 | Ctrl+Alt+Shift+Down, Ctrl+Alt+Shift+Up | Next and Previous Change |
 | Ctrl+Shift+F7 | Highlight Usages in File |
 | Ctrl+H, Ctrl+Shift+H, Ctrl+Alt+H | Type Hierarchy, Method Hierarchy, Call Hierarchy |
+| Ctrl+Alt+Shift+U, Ctrl+Alt+Shift+I | Show Class Uses Diagram, Show Class Users Diagram |
 | Ctrl+E, Ctrl+Shift+E | Recent Files, Recent Locations |
 | Ctrl+Shift+Backspace | Last Edit Location |
 | Alt+F1 | Select In |

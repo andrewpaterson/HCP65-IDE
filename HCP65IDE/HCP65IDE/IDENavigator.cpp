@@ -306,6 +306,7 @@ Ptr<CMenuContainer> CIDENavigator::CreateNavigateMenu(void)
 	mpcContent->GetRecent()->AddNavigateItems(mpNavigateMenu);
 	mpNavigateMenu->AddSeparator();
 	mpcContent->GetHierarchy()->AddNavigateItems(mpNavigateMenu);
+	mpcContent->GetClassDiagram()->AddNavigateItems(mpNavigateMenu);
 	mpNavigateMenu->AddSeparator();
 	mpNavigateMenu->AddItem(pCommands->Find("Navigate.FindUsages"));
 	mpNavigateMenu->AddItem(pCommands->Find("Navigate.ShowUsages"));
