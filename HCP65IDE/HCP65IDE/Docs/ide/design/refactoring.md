@@ -18,7 +18,7 @@ conflicts, and templates planned for from the start rather than left as a limit.
 | [`CIDERefactorUnit`] | One file parsed as its project builds it, from its editor's text (a header in a unit that includes it), with its syntax tree to find the node at a place, and if asked a kept check of it ([`CCPPSemanticPass`]): the type of any expression, the type written as C++, and how a variable is changed where it is used ([`CCPPSemanticPass::FindChanges`]). |
 | [`CIDERefactorUnits`] | The files a refactoring parses while it works: each parsed once, when it is first asked for ([`CIDERefactorUnits::Get`]), and kept until the refactoring is done with them ([`CIDERefactorUnits::Clear`]).  A member of each refactoring that has them, not a base: Move Members has two, the second made checked, for the types of its expressions. |
 | [`CIDERefactorUnit::AppendDeclaredType`] | A variable's or function's type copied from its declaration, so [`uint32`] and [`size`] stay what they are: the compiler's types have no typedefs in them. |
-| [`CIDETextEdits`] | One file's changes, given against its text as it is now and made as one edit of its editor.  Edits that overlap aren't made: [`CIDEFileEdits::Apply`] is false, nothing changes, and the refactoring says "its edits would overlap" ([`IDE_EDITS_OVERLAP`]) rather than write the two run together (`CleanupPlan3.txt` R1).  The same edit given twice is made once, and two deletions that overlap are one.  An insert at the start of a range replaced goes before what replaces it, whichever was given first (`CleanupPlan3.txt` R4). |
+| [`CIDETextEdits`] | One file's changes, given against its text as it is now and made as one edit of its editor.  Edits that overlap aren't made: [`CIDEFileEdits::Apply`] is false, nothing changes, and the refactoring says "its edits would overlap" ([`IDE_EDITS_OVERLAP`]) rather than write the two run together.  The same edit given twice is made once, and two deletions that overlap are one.  An insert at the start of a range replaced goes before what replaces it, whichever was given first. |
 | [`CIDEFileEdits`] | The changes to several files: each file's editor opened, not shown, when first asked for, and all applied as one undo group ([`CIDEFileEdits::Apply`]). |
 | [`CIDEFileEdits::CountNewErrors`] | The errors the files would have that they haven't as they are: a refactoring that can't tell by itself whether what it leaves compiles asks, and does nothing if there are any.  Errors are compared as keys ([`CIDERefactorUnit::FindErrorKeys`]: the file's name and the message without its places or the macro use it was made in), not counted, so an error a change takes away doesn't hide one it brings. |
 | [`CIDEConflicts::ShowConflicts`] | IntelliJ's Problems Detected, shared by the refactorings: what stands in the way, with Continue and Cancel, before anything changes.  A feature of its own, [`CIDEConflicts`] ([`CIDEContent::GetConflicts`]), not Change Signature's. |
@@ -148,9 +148,9 @@ directive with its continuation lines, then a statement's comment and blank line
 
 **Units that didn't parse.**  The index has no place in code the parser didn't read, so a function such a unit
 defines and calls has no usages there: Safe Delete once took `CCPPTokeniser::Floating`'s declaration and left the
-definition (`RefactoringGapsPlan.txt` A1).  [`CIDEFeature::FindUnparsedOccurrences`] reads each unit whose last parse
-had errors ([`CWorkspaceIndex::GetUnparsedUnits`]) as text.  It gives the symbol's name where it is in code and the
-index has no place ([`FindIDECppOccurrences`]; a comment's or a string's isn't one).  The refactorings use them:
+definition.  [`CIDEFeature::FindUnparsedOccurrences`] reads each unit whose last parse had errors
+([`CWorkspaceIndex::GetUnparsedUnits`]) as text.  It gives the symbol's name where it is in code and the index has no
+place ([`FindIDECppOccurrences`]; a comment's or a string's isn't one).  The refactorings use them:
 
 - Safe Delete adds them to its usages ([`SIDESafeDeletion`]'s `uiUnparsed`), so it refuses.
 - Change Signature lists a conflict ([`CIDEChangeSignature::FindConflicts`]).
@@ -175,10 +175,10 @@ reference is in those ranges, if nothing outside the solution can name it: a dec
 or [`CPPIF_PRIVATE`], or a variable declared only in files something is taken out of.  It doesn't keep one a macro
 declares, one with an overrider, nor a constructor, destructor or operator.
 
-The command asks about them ([`CIDESafeDelete::AskLeftUnused`], `RefactoringGapsPlan.txt` A3) before it changes
-anything.  Those chosen are planned as symbols of their own, and their keys and ranges are added to the deletion's
-([`CIDESafeDelete::AddLeftUnused`]).  So [`CIDESafeDelete::Delete`] takes all of it out as one edit of each file and
-one undo group, and what is left unused is found again over the larger deletion for the next round.
+The command asks about them ([`CIDESafeDelete::AskLeftUnused`]) before it changes anything.  Those chosen are planned
+as symbols of their own, and their keys and ranges are added to the deletion's ([`CIDESafeDelete::AddLeftUnused`]).
+So [`CIDESafeDelete::Delete`] takes all of it out as one edit of each file and one undo group, and what is left
+unused is found again over the larger deletion for the next round.
 
 A path with no dialog (a script's step, a finding's fix applied without asking) names them on the status line and
 leaves them.  Without this, only a second run of Analyse would find them, and a run takes minutes.
@@ -272,8 +272,7 @@ anything changes, and [`CIDEIncludes::Optimise`] makes it and checks it (`Includ
   answer.  Its third list, `Needed`, is the command's own ([`CWorkspaceIndex::SetNeededIncludes`], from
   [`CIDEIncludes::Optimise`]): each `#include` the trial put back, and each kept for the `<>` header it brings,
   written `File>Include`; a file's entries are replaced on each run.  It is there for IncludeHygiene
-  ([`CWorkspaceIndex::IsNeededInclude`]; `RefactoringGapsPlan.txt` C3), and the Solution page keeps it when it writes
-  the file.
+  ([`CWorkspaceIndex::IsNeededInclude`]), and the Solution page keeps it when it writes the file.
 - **Order.**  Optimise #includes sorts too (there is no Sort #includes): `<>` first, then each library's, the lowest
   library first ([`COrderer`] orders them), then the file's own directory's.  Forward declarations go after the
   `#include`s, in `.cpp` files too.  It shows the other files it would give an `#include` before changing them.
@@ -376,8 +375,7 @@ Most of what each refactoring writes is on its own page.  These parts are not:
 - **The check's calls**: where the type checker reports an error in one of a call's arguments, it doesn't check the
   call's other arguments (CCL's overload resolution, [`CCPPBinder::Resolve`]), so a false error there can hide a real
   one the change brings in the same call.  g++'s `#!text NULL`, `#!text __null`, unknown to the tokeniser before
-  2026-12-09, was such a false error, and hid 57 forward declarations that didn't compile (`IncludesPlan.txt` H7).
-  It is left so: the calls that needed it have been right since, and overload resolution is the compiler's riskiest
-  code.
+  2026-12-09, was such a false error, and hid 57 forward declarations that didn't compile.  It is left so: the calls
+  that needed it have been right since, and overload resolution is the compiler's riskiest code.
 - **Rename**: no preview of the non-code places it finds, and files outside the workspace's projects (plans, notes)
   aren't searched.

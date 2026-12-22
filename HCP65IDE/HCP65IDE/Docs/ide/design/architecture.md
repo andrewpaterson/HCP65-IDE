@@ -155,8 +155,8 @@ user sees is on [Solutions and Workspaces](../solutions.md); the startup solutio
 
 An MSVC or GCC build runs programs (MSBuild, or g++ and ar) a command at a time ([`CCommandBuild`]).  Each runs in
 a group of its own with everything it starts ([`CProcess::SetOwnGroup`]: a job object on Windows, a process group on
-Linux).  MSBuild is run with `/nr:false`, so no worker process from an earlier build does this one's work outside its
-group (`IndexLockPlan.txt` part D).
+Linux).  MSBuild is run with `/nr:false`, so no worker process kept from an earlier build does this one's work
+outside its group, where a Cancel wouldn't stop it.
 
 Cancel asks the group to stop, with a Ctrl+C on the program's console or SIGTERM.  So MSBuild cancels as Visual
 Studio's Cancel does, and a tool can delete what it was half way through writing.  After three seconds

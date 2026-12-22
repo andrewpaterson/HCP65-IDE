@@ -387,9 +387,8 @@ A run needs TestHCP65Lib run first, as it makes the base card, and the kernal an
 added to TestBaseLibHCP65's project too.  TestStandardLib has the same, `HCP65/Tests/TestStandardLibHCP65` with its
 run configuration TestStandardLib HCP65 (`TESTSTD.EXE`).  A failed assert stops the program under the debugger, at
 the assert; run without the debugger, the failure is counted and the run goes on to its totals, as `BASELIB_BREAK=0`
-does on the host.  On the Large machine the whole TestBaseLib run passed when last measured (2026-12-04,
-`TestBaseLibOnHCP65Plan.txt`, question 14): 263,857 asserts, none failed, exit code 0, in about five and a half
-minutes built and run from the IDE.
+does on the host.  On the Large machine the whole TestBaseLib run passed when last measured (2026-12-04): 263,857
+asserts, none failed, exit code 0, in about five and a half minutes built and run from the IDE.
 
 ## Running
 

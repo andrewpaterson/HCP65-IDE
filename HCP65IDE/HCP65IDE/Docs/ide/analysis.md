@@ -299,8 +299,7 @@ those texts in their paths.  `analysis_hook.py show all` prints the latest, and 
 ## Finding a class that already exists
 
 Before a new class or struct is declared that holds other things or hands out memory, `hcp65index -classes` lists
-the classes the solutions already have that might be it ([`CClassQuery`]; CommonLibraries'
-`ExistingFacilitiesPlan.txt` step 3):
+the classes the solutions already have that might be it ([`CClassQuery`]):
 
 ```text
 hcp65index -classes <words> [-holds <shapes>] [-root <folder>] [-config <name>] [-libc65 <directory>] <solution.sln>...
@@ -327,9 +326,9 @@ a facility does, where the query finds what the classes say of themselves.
 
 ## Finding what a member's description depends on
 
-Before a member's description is written (its section in the class's page, DocsPlan.txt J9), `hcp65index -usages`
-lists the uses of the members it will name, each with the function it is in, so the code that gives the member's
-effect its meaning is what gets read ([`FindMemberSymbols`], [`FindMemberUsages`]):
+Before a member's description is written (its section in the class's page), `hcp65index -usages` lists the
+uses of the members it will name, each with the function it is in, so the code that gives the member's effect its
+meaning is what gets read ([`FindMemberSymbols`], [`FindMemberUsages`]):
 
 ```text
 hcp65index -usages <members> [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] [-progress] <solution.sln>...

@@ -65,23 +65,22 @@ any processor, not only the one stopped.  Since version 16 a stop also gives eac
 A computer may have 64 processors and 64 spaces ([`DEBUG_MAX_PROCESSORS`], [`DEBUG_MAX_SPACES`]), enough to name
 every processor of an HCP65 Mainboard Full with a full set of coprocessors.
 
-The IDE has a chosen processor ([`CIDEDebugger::ChooseProcessor`], HCP65's `Kernal/CoprocessorPlan.txt` D5): the
-one stopped at each stop, or the one chosen in the Processors window ([`CIDEDebugWindows`], shown once a session
-has more than one).  The windows, the editor's arrow and the steps follow it: its registers are asked for, its
-stack is walked in its space with only its program's line table, and the requests that move or read a processor
-name it.  A coprocessor's program is found among the workspace's solutions by its `<Coprocessor>` output and
-read when the session starts ([`CIDEDebugger::AddCoprocessorLineTable`]); it isn't moved, as a `.cop` runs where it
-was linked.
+The IDE has a chosen processor ([`CIDEDebugger::ChooseProcessor`]): the one stopped at each stop, or the one chosen
+in the Processors window ([`CIDEDebugWindows`], shown once a session has more than one).  The windows, the editor's
+arrow and the steps follow it: its registers are asked for, its stack is walked in its space with only its program's
+line table, and the requests that move or read a processor name it.  A coprocessor's program is found among the
+workspace's solutions by its `<Coprocessor>` output and read when the session starts
+([`CIDEDebugger::AddCoprocessorLineTable`]); it isn't moved, as a `.cop` runs where it was linked.
 
-A target whose processes run threads (version 17, [`DEBUG_CAN_THREADS`], HCP65's `Kernal/ThreadsPlan.txt` F1) gives
-a process's threads when asked ([`EDebugMessage::DM_ReadThreads`], answered by [`EDebugMessage::DM_Threads`]): each
-one's ID, process, state (running, ready, waiting, ended), stack room, where it goes on, and its registers as it
-would have them if it ran now ([`SDebugThread`]).  The HCP65's kernal tells the emulator once, as it starts, where
-its slot table is and how a slot is laid out (`HCP65_DEBUG_SLOTS`); the emulator reads the table when asked, so
-threads cost the kernal nothing more.  A thread that isn't running has the registers it entered the kernal with,
-and the interrupt's frame on its stack ([`CHCP65DebugTarget::GetThread`]).  Every thread of a program stops at any
-stop, as one processor runs them in turns.  A step, step over or step out keeps to its thread
-([`CDebugServer::IsStepProcess`] compares the thread too), so another thread running the same code doesn't end it.
+A target whose processes run threads (version 17, [`DEBUG_CAN_THREADS`]) gives a process's threads when asked
+([`EDebugMessage::DM_ReadThreads`], answered by [`EDebugMessage::DM_Threads`]): each one's ID, process, state
+(running, ready, waiting, ended), stack room, where it goes on, and its registers as it would have them if it ran now
+([`SDebugThread`]).  The HCP65's kernal tells the emulator once, as it starts, where its slot table is and how a slot
+is laid out (`HCP65_DEBUG_SLOTS`); the emulator reads the table when asked, so threads cost the kernal nothing more.
+A thread that isn't running has the registers it entered the kernal with, and the interrupt's frame on its stack
+([`CHCP65DebugTarget::GetThread`]).  Every thread of a program stops at any stop, as one processor runs them in
+turns.  A step, step over or step out keeps to its thread ([`CDebugServer::IsStepProcess`] compares the thread too),
+so another thread running the same code doesn't end it.
 
 The IDE asks for the stopped program's threads at each stop of an MPU ([`CIDEDebugger::Stopped`]).  The one stopped
 is chosen; another chosen in the Threads window ([`CIDEDebugger::ChooseThread`], shown once a session stops with
@@ -89,13 +88,13 @@ more than one thread) has its registers given to the stack walk, its stack walke
 its calls, locals and source shown.  The steps still step the one stopped, as Visual Studio's do.
 
 A processor whose space is every space ([`CDebugClient::GetProcessorSpace`] is [`DEBUG_SPACE_ANY`]) is one like the
-main processor: HCP65 Mainboard Full's MPU1 and MPU2 (HCP65's `Kernal/MultiprocessingPlan.txt` D1), each running
-the kernal and processes in its own Kernel and User spaces ("MPU1 Kernel", "MPU1 User"), not a coprocessor
-([`CIDEDebugger::IsCoprocessor`]).  Its stack is walked in those spaces ([`CIDEDebugger::FindMPUSpace`]), with the
-line tables the main processor's would use: a table's space is the main processor's, so the MPU's is matched to it
-by name ([`CIDEDebugger::ToMainSpace`]), and a program's process, wherever it runs, keeps its lines apart.  Where it
-stopped is the stop's place for each processor (version 16, [`CIDEDebugger::GetChosenSpace`]).  A program run as a
-process breaks only in its process, its ID naming its MPU, so its breakpoints need no space of their own.
+main processor: HCP65 Mainboard Full's MPU1 and MPU2, each running the kernal and processes in its own Kernel and
+User spaces ("MPU1 Kernel", "MPU1 User"), not a coprocessor ([`CIDEDebugger::IsCoprocessor`]).  Its stack is walked
+in those spaces ([`CIDEDebugger::FindMPUSpace`]), with the line tables the main processor's would use: a table's
+space is the main processor's, so the MPU's is matched to it by name ([`CIDEDebugger::ToMainSpace`]), and a program's
+process, wherever it runs, keeps its lines apart.  Where it stopped is the stop's place for each processor (version
+16, [`CIDEDebugger::GetChosenSpace`]).  A program run as a process breaks only in its process, its ID naming its MPU,
+so its breakpoints need no space of their own.
 
 Memory is read through a page cache ([`CDebugMemoryCache`]): [`CDebugClient::ReadMemory`] answers from the pages
 read since the last stop and is false for the rest, and [`CDebugClient::FetchMemory`] asks for every page anything
@@ -172,9 +171,9 @@ live: the stopped calls, the values' types and the inline-call state point into 
 program they were read for.  [`CIDEDebugging::ReadLineTables`] then only marks them due, and they are read when the
 session ends ([`CIDEDebugging::CheckSession`], which also stops the toolbar's configuration and platform being
 chosen while debugging, as Visual Studio's can't be).  Build and Rebuild All while debugging ask whether to stop
-debugging first ([`CIDEBuilding::AskToStopDebugging`]), as Visual Studio does.  (Before `CleanupPlan3.txt` step
-H2, a build, a change of run configuration or a file renamed while stopped read them again, freeing the records the
-stopped frames pointed into.)
+debugging first ([`CIDEBuilding::AskToStopDebugging`]), as Visual Studio does.  (Before the tables waited for the
+session's end, a build, a change of run configuration or a file renamed while stopped read them again at once,
+freeing the records the stopped frames pointed into.)
 
 ## Stepping
 
@@ -362,7 +361,7 @@ is read from the emulator while stopped, as the breakpoint is made or as the ses
 these values before the run goes on: memory asked for before a run and sent after it is dropped
 ([`CDebugClient::ForgetMemory`]).
 
-A coprocessor's memory is watched too (HCP65's `Kernal/CoprocessorDebugPlan.txt` D1-D4):
+A coprocessor's memory is watched too:
 
 - A data breakpoint made while a coprocessor is chosen goes in its space only
   ([`CIDEDebugger::GetDataBreakpointSpace`]), and its [`CFastW65C816`]'s watches are that space's.
@@ -438,10 +437,10 @@ The protocol has three messages for it (since version 11):
 - [`EDebugMessage::DM_ProfileCounts`] sends them, in parts.
 
 Since version 14 several programs are counted at once, each with an ID ([`SDebugProfileData::uiProfile`]), so a
-coprocessor's program is counted in its space beside the host's (HCP65's `Kernal/CoprocessorDebugPlan.txt` P1).  The
-server ([`CDebugServer`]) keeps a [`CDebugProfiler`] for each in a [`CDebugProfilers`] and gives them to the target
-([`CDebugTarget::SetProfilers`]).  The target feeds each instruction to the one counting in its space and process
-([`CDebugProfilers::Find`]) and to nothing else, and runs as fast as before when there is none.
+coprocessor's program is counted in its space beside the host's.  The server ([`CDebugServer`]) keeps a
+[`CDebugProfiler`] for each in a [`CDebugProfilers`] and gives them to the target ([`CDebugTarget::SetProfilers`]).
+The target feeds each instruction to the one counting in its space and process ([`CDebugProfilers::Find`]) and to
+nothing else, and runs as fast as before when there is none.
 
 The counts are sent when the process counted ends (before its end is told), on a reset, or when asked; a detach
 throws them away.  A profiled session takes no breakpoints: those there are cleared when counting starts, and one
@@ -469,17 +468,16 @@ it: at the module's stop ([`CIDEDebugger::SendModuleProfile`]) the program is mo
 ([`CAsmProfileProgram::msCode`], version 11): the kernal's code round it, which has no lines, would otherwise be
 counted as the driver's runtime.  Its map is at the link's addresses (from `__text_start`) and its line table
 counts from the module's start, so [`CIDEProfileRun::Prepare`] first moves the line table to the map's addresses.  A
-driver never ends the run, so its counting ends when the session is stopped, as a kernal's does (`NextIDEWork.txt`
-item 17).
+driver never ends the run, so its counting ends when the session is stopped, as a kernal's does.
 
 What it costs, measured with callgrind on TestHCP65Lib's profiled card program (64-bit Release, 2026-12-07): a
 step of the HCP65 is about 88 host instructions, and a counted instruction about 147 more (describing it, then
 [`CAsmProfileCounter::Record`]), so the program's own code runs about 2.7 times slower; every step not counted
 pays about 1.7 more for the question ([`CFastW65C816::IsInstructionNext`], [`CDebugProfiler::IsCountedIn`]), 2%.
 
-The coprocessor programs on the run's card are counted in the same session (HCP65's
-`Kernal/CoprocessorDebugPlan.txt` P3).  Each gets a [`CIDEProfileRun`] of its own, from its `.cop`'s map and line
-table, and is written into its own project's profile file ([`CIDEDebugging::PrepareProcessorProfiles`]):
+The coprocessor programs on the run's card are counted in the same session.  Each gets a [`CIDEProfileRun`] of its
+own, from its `.cop`'s map and line table, and is written into its own project's profile file
+([`CIDEDebugging::PrepareProcessorProfiles`]):
 
 - When a coprocessor is given a program (its [`DS_Program`] stop), the IDE sends the program to be counted in that
   coprocessor's space under an ID of its own ([`CIDEDebugger::SendProcessorProfiles`]).  So two coprocessors
@@ -493,14 +491,13 @@ table, and is written into its own project's profile file ([`CIDEDebugging::Prep
   every ID sent, [`CIDEDebugger::IsEveryProfileCounted`]).
 
 The Profiler's box ([`CIDEProfiler::ShowFiles`]) has the files written, the startup program's first and shown; the
-tabs and the gutter notes are the chosen one's (P4).
+tabs and the gutter notes are the chosen one's.
 
 Showing TestBaseLib's W65C816 profile (from TestBaseLib65 with `TEST_PROJECT65_PROFILE`: 13 MB, 3,404 functions,
 78,245 lines in 572 files) takes 0.54 s (Reference x64, 2026-12-15).  It took 188 to 297 s, nearly all of it
 [`CAsmProfile::Read`] giving `sscanf` the rest of the file for each line.  Then it took 3.3 to 5.1 s, 82% of it
-[`CIDEProfiler::MakeNotes`] walking every line once for each file.  Now it makes two passes over the lines, each
-file numbered as it is first named (CommonLibraries' `ExistingFacilitiesPlan.txt` item 29).  Filling the two tabs
-takes too little time to show in the measure.
+[`CIDEProfiler::MakeNotes`] walking every line once for each file.  Now it makes two passes over the lines, each file
+numbered as it is first named.  Filling the two tabs takes too little time to show in the measure.
 
 What counting a coprocessor costs (`TestHCP65CoprocessorProfile`'s 100,000 CPU cycles, coprocessor 0 counted and
 coprocessor 1 not, 64-bit Release, callgrind, 2026-12-10): the run's host instructions go from 21.3 million to 48.2
@@ -511,7 +508,7 @@ costs what it did (the four-coprocessor measure above, which counts none).
 Profile builds first ([`CIDEDebugging::StartProfiling`]): the build's end ([`CIDEBuilding::FinishBuild`]) tells
 debugging ([`CIDEDebugging::BuildFinished`]), which starts the profiled session on the next tick if it succeeded, so
 the session's lines follow the build's in the Build tab.  Start Debugging builds nothing first; Profile copies
-IntelliJ IDEA's, which builds before it launches (NextIDEWork.txt item 17).
+IntelliJ IDEA's, which builds before it launches.
 
 When the session ends the IDE adds the counts to the configuration's profile file ([`CIDEProfileRun`]) and shows
 it in the Profiler ([`CIDEProfiler`]): two [`CTreeTable`]s, the functions and the call tree, read from the file as

@@ -72,7 +72,7 @@ edits, Clean Up's, the recent file's, the system program) are read once by the s
 ### Pictures
 
 The pictures in the IDE's pages are scripted runs too, drawn by `Checks/IDEImages.py` from `Checks/Input/Pictures`
-(the site's build draws the missing ones; HCP65-IDE's `IDEDocsPlan.txt` part 2).  Two variables are set only by them:
+(the site's build draws the missing ones).  Two variables are set only by them:
 
 - `#!text HCP65_IDE_WINDOW_SIZE` makes the window 1920 by 1080.  The checks keep 1280 by 800, as what they scroll to
   depends on it.
@@ -146,18 +146,17 @@ did when the command ran from the poll.
 `Checks/IDEChecksAreas`, a module for each area of the IDE (the refactorings that move, rename, introduce and the
 rest; navigation; usages; the editor; building and running; the debugger; and the rest), each with its `CHECKS` and
 the `Make...Copy` fixtures only it uses; `IDEChecks.CHECKS` is them joined, so a run goes area by area.  They were one
-list of 7,000 lines, and what a check used was thousands of lines from it (CleanupPlan2 K4).  The areas take the
-constants and shared fixtures with `from IDEChecks import *`; run as a program, `IDEChecks.py` puts itself in
-`sys.modules` as `IDEChecks` before importing them, so they use it, not a second copy of it.  Each check runs in a
-process of its own on copies of its own, so the order they run in doesn't matter: the split was checked by comparing
-the list before and after (the same names, variables, and expected and forbidden lines) and by a full run.
+list of 7,000 lines, and what a check used was thousands of lines from it.  The areas take the constants and shared
+fixtures with `from IDEChecks import *`; run as a program, `IDEChecks.py` puts itself in `sys.modules` as `IDEChecks`
+before importing them, so they use it, not a second copy of it.  Each check runs in a process of its own on copies of
+its own, so the order they run in doesn't matter: the split was checked by comparing the list before and after (the
+same names, variables, and expected and forbidden lines) and by a full run.
 
-`-jobs N` runs N checks at once, each its own IDE (CommonLibraries' [`Tests/TestSpeedPlan.txt`] step 2b and 2c).
-N is 1 unless given, so a run without it is one check after another.
-Because the checks are apart already, little had to change.  Each run gets its own snapshot file and its own copy of
-the recent solutions it is given (`RecentForRun`).  The IDE writes that file as it opens and closes solutions.  In
-one run with twelve jobs an IDE read it while another was writing it, opened nothing and wrote that back, so every
-later check on the default workspace opened nothing.
+`-jobs N` runs N checks at once, each its own IDE.  N is 1 unless given, so a run without it is one check after
+another.  Because the checks are apart already, little had to change.  Each run gets its own snapshot file and its
+own copy of the recent solutions it is given (`RecentForRun`).  The IDE writes that file as it opens and closes
+solutions.  In one run with twelve jobs an IDE read it while another was writing it, opened nothing and wrote that
+back, so every later check on the default workspace opened nothing.
 
 Some checks share a folder, so they run one after another in a lane (`Lane`):
 
@@ -216,20 +215,20 @@ A solution of its own, `Checks/Input/DebuggingSFT`, is built for the SFT65C816 a
 SFT65's emulator drawn into memory, which the IDE starts as that platform's emulator when the run configuration
 names none.
 
-Each run works on a copy of its own beside `Input`, so two runs side by side don't empty each other's build
-(CleanupPlan2 K5).  Each run starts from nothing: no build, and no saved breakpoints or watches.  A saved
-`.hcp65user` would turn a breakpoint the script sets off again.  A scripted run writes no `.hcp65user` unless it
-keeps its settings (`HCP65_IDE_SAVE_LAYOUT`); the checks that read one back set it.
+Each run works on a copy of its own beside `Input`, so two runs side by side don't empty each other's build.  Each
+run starts from nothing: no build, and no saved breakpoints or watches.  A saved `.hcp65user` would turn a breakpoint
+the script sets off again.  A scripted run writes no `.hcp65user` unless it keeps its settings
+(`HCP65_IDE_SAVE_LAYOUT`); the checks that read one back set it.
 
 The checks are written once, `DebuggingChecks(P)`, with what differs between the processors (the solution, the
 emulator, how a pointer and an address print) in a table, and run on both.  See [The Debugger](debugger.md).
 
-Two checks run TestBaseLib on the HCP65 (TestBaseLibOnHCP65Plan.txt T9): a copy of its solution beside it in
-CommonLibraries (`Tests/IDEChecks-<process>`, so its paths up to the libraries, HCP65 and the base card hold), whose
-`main` runs TestDate only, built with its own run configuration and card.  One runs it without the debugger and reads
-the totals in the Run tab; the other stops at a breakpoint in the test, in a program INIT started rather than the
-debugger.  The copy is made just before the check (it is a folder in another repository) and goes when the run ends;
-the whole project builds for the W65C816 in about 10 seconds.
+Two checks run TestBaseLib on the HCP65: a copy of its solution beside it in CommonLibraries
+(`Tests/IDEChecks-<process>`, so its paths up to the libraries, HCP65 and the base card hold), whose `main` runs
+TestDate only, built with its own run configuration and card.  One runs it without the debugger and reads the totals
+in the Run tab; the other stops at a breakpoint in the test, in a program INIT started rather than the debugger.  The
+copy is made just before the check (it is a folder in another repository) and goes when the run ends; the whole
+project builds for the W65C816 in about 10 seconds.
 
 The Claude tab's checks run a stand-in for Claude Code (`Checks/Input/Claude/claude`, given by
 `HCP65_IDE_CLAUDE_EXECUTABLE`), so they cost nothing and need no account.
