@@ -261,7 +261,7 @@ The check:
 5. A finding at each place names the first other place in order of file and line, and how many more there are.  Where
    the two have different literals it says how many, and the first as each has it
    ([`CDuplicatedCode::AppendLiteralsDiffering`]): `2` and `3` match, but the copies do different things.
-6. A finding's fix is Merge Duplicates (`IF_MergeDuplicates`), given the keys of the copies whose literals are the same
+6. A finding's fix is Merge Duplicates ([`IF_MergeDuplicates`]), given the keys of the copies whose literals are the same
    as its own ([`CDuplicatedCode::GiveFixes`]).  A copy a `//noinspection` comment keeps is in none, and one whose
    literals no other copy has gets no fix.  A body has only its function's name and place, so overloads are told apart
    by where each is defined ([`CAnalysis::FindBodyFunction`]).
