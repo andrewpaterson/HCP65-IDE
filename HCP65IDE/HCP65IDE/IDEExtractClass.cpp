@@ -885,7 +885,7 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 			pcMoveClass->AppendNewPath(sExtraction.szSourceFile.Text(), szStem, ".cpp", &szNewSource);
 		}
 		szLine.Init();
-		pcMoveClass->FindIncludePlace(szText, "", FindPathFileName(szNewHeader.Text()), &uiAt, &szLine);
+		pcMoveClass->FindIncludePlace(psMove->sClass.szFileName.Text(), szText, "", FindPathFileName(szNewHeader.Text()), &uiAt, &szLine);
 		if (!szLine.Empty())
 		{
 			cFiles.GetEdits(psMove->sClass.szFileName.Text())->Insert(uiAt, szLine.Text());

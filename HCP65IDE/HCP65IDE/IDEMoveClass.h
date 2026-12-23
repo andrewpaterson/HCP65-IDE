@@ -210,7 +210,8 @@ protected:
 	bool	IsInNamespaceBlock(SIDEFileRange* psRange);
 	bool				AppendNewFileText(const char* szTemplate, const char* szPath, const char* szProjectOf, const char* szClassName, const char* szIncludes, const char* szBody, CChars* pszDest);
 	size				FindOpeningEnd(const char* szText);
-	bool				FindIncludePlace(const char* szText, const char* szIncluded, const char* szNewName, size* puiAt, CChars* pszLine);
+	bool				FindIncludePlace(const char* szFileName, const char* szText, const char* szIncluded, const char* szNewName, size* puiAt, CChars* pszLine);
+	void				MakeIncludeLine(const char* szFileName, const char* szHeader, const char* szNewName, CChars* pszLine);
 	bool				CreateFile(const char* szPath, const char* szBeside);
 	void				AddToListFiles(const char* szBeside, const char* szNewName);
 	void				PlaceFile(const char* szPath, const char* szBeside);

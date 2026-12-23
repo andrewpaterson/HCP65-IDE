@@ -53,8 +53,9 @@ files.  A header whose name another of the solution's files has is written with 
 - The files that name it `#include` the header it has gone to, beside their `#include` of the one it left, and the
   files it goes to `#include` the headers of what its text names, macros and what they expand to included, and the
   compiler's (`<string.h>` for [`strlen`]) that the function's own file has.  A header a file already has, directly or
-  through another, isn't added.  An `#include` of a header in another folder than the one beside it
-  is its path from the file (`#include "Util/Tools.h"`); in an empty file the `#include`s come before the code.
+  through another, isn't added.  A file with no `#include` of the header it left gets the new one after its last that
+  isn't in an `#if`, named as its project finds the header (`#include "BaseLib/Chars.h"`), or by its path from the file;
+  in an empty file the `#include`s come before the code.
 
 **In a namespace**: what is declared in a namespace's block goes into the target's block of the same namespace (or of
 the outermost part of it the target has, the rest opened inside it), or a block of its own at the end.  A definition

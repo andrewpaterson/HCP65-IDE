@@ -900,63 +900,66 @@ static bool IsSameIncludeName(const char* szText, size uiName, size uiFile, cons
 //
 // Where a file gets its #include of the new header (szNewName), and the
 // line: after its #include of the file at szIncluded, written as that
-// one is with the new name in place of the old (true); otherwise after
-// its last #include, or its guard's #define, or the comment it opens with
-// (false).  The line is empty if the file #includes the new header
-// already.
+// one is but for the name (true), or, if it has none of that, bare, after
+// its last #include that isn't inside an #if or among code, or its
+// guard's #define, or the comment it opens with (false).  The line is
+// empty if the file #includes the new header already.  What only looks
+// like an #include, in a string or a comment, isn't one.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEMoveClass::FindIncludePlace(const char* szText, const char* szIncluded, const char* szNewName, size* puiAt, CChars* pszLine)
+bool CIDEMoveClass::FindIncludePlace(const char* szFileName, const char* szText, const char* szIncluded, const char* szNewName, size* puiAt, CChars* pszLine)
 {
-	SSourceIncludeGuard	sGuard;
-	const char*			szOldName;
-	size				uiLine;
-	size				uiNext;
-	size				uiName;
-	size				uiNameEnd;
-	size				uiFile;
-	size				uiLast;
-	size				uiOpening;
-	size				uiOldLength;
-	bool				bFound;
+	CArrayWorkspaceIncludes	asIncludes;
+	SSourceIncludeGuard		sGuard;
+	SWorkspaceInclude*		psInclude;
+	const char*				szOldName;
+	size					uiFile;
+	size					uiLast;
+	size					uiOpening;
+	size					uiOldLength;
+	size					i;
+	bool					bFound;
+	bool					bHas;
 
 	szOldName = FindPathFileName(szIncluded);
 	uiOldLength = strlen(szOldName);
 	uiLast = MAX_SIZE;
 	bFound = false;
-	for (uiLine = 0; szText[uiLine] != '\0'; uiLine = uiNext)
+	bHas = false;
+	asIncludes.Init();
+	mpcContent->GetCodeModel()->FindIncludesIn(szFileName, szText, &asIncludes);
+	for (i = 0; (i < asIncludes.NumElements()) && !bHas; i++)
 	{
-		uiNext = FindIDENextLine(szText, uiLine);
-		if (!FindIDEIncludeName(szText, uiLine, &uiName, &uiNameEnd))
-		{
-			continue;
-		}
-		for (uiFile = uiNameEnd; (uiFile > uiName) && (szText[uiFile - 1] != '/') && (szText[uiFile - 1] != '\\'); uiFile--)
+		psInclude = asIncludes.Get(i);
+		for (uiFile = psInclude->uiNameEnd; (uiFile > psInclude->uiNameStart) && (szText[uiFile - 1] != '/') && (szText[uiFile - 1] != '\\'); uiFile--)
 		{
 		}
-		if ((uiNameEnd - uiFile == strlen(szNewName)) && IsSameIncludeName(szText, uiName, uiFile, szNewName))
+		if (!psInclude->bConditional && (psInclude->uiNameEnd - uiFile == strlen(szNewName)) && IsSameIncludeName(szText, psInclude->uiNameStart, uiFile, szNewName))
 		{
-			//It has it.
-			*puiAt = uiNext;
+			bHas = true;
+			*puiAt = psInclude->uiLineEnd;
 			pszLine->Clear();
-			return true;
 		}
-		if (!bFound && (uiOldLength > 0) && (uiNameEnd - uiFile == uiOldLength) && IsSameIncludeName(szText, uiName, uiFile, szOldName))
+		else if (!bFound && (uiOldLength > 0) && (psInclude->uiNameEnd - uiFile == uiOldLength) && IsSameIncludeName(szText, psInclude->uiNameStart, uiFile, szOldName))
 		{
 			bFound = true;
-			*puiAt = uiNext;
+			*puiAt = psInclude->uiLineEnd;
 			pszLine->Clear();
-			pszLine->AppendSubString(szText, uiLine, uiFile);
+			pszLine->AppendSubString(szText, psInclude->uiLineStart, uiFile);
 			pszLine->Append(szNewName);
-			pszLine->AppendSubString(szText, uiNameEnd, uiNext);
+			pszLine->AppendSubString(szText, psInclude->uiNameEnd, psInclude->uiLineEnd);
 			if (!pszLine->EndsWith("\n"))
 			{
 				pszLine->Append('\n');
 			}
 		}
-		uiLast = uiNext;
+		if (!psInclude->bConditional && !psInclude->bText)
+		{
+			uiLast = psInclude->uiLineEnd;
+		}
 	}
-	if (bFound)
+	KillWorkspaceIncludes(&asIncludes);
+	if (bHas || bFound)
 	{
 		return true;
 	}
@@ -972,6 +975,35 @@ bool CIDEMoveClass::FindIncludePlace(const char* szText, const char* szIncluded,
 	uiOpening = FindOpeningEnd(szText);
 	*puiAt = FindSourceIncludeGuard(szText, uiOpening, &sGuard) ? sGuard.uiAfter : uiOpening;
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The #include line a file gets of szNewName, a header in the folder that
+// szHeader is in: named as the file's project finds that one, or by its
+// path from the file.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveClass::MakeIncludeLine(const char* szFileName, const char* szHeader, const char* szNewName, CChars* pszLine)
+{
+	CChars	szName;
+	CChars	szFolder;
+
+	szName.Init();
+	if (!mpcContent->GetCodeModel()->MakeIncludeName(szFileName, szHeader, &szName))
+	{
+		szFolder.Init(szFileName);
+		szFolder.SetLength((FindPathFileName(szFileName) > szFileName) ? FindPathFileName(szFileName) - szFileName - 1 : 0);
+		szName.Clear();
+		MakeRelativePath(szFolder.Text(), szHeader, &szName);
+		szName.Replace('\\', '/');
+		szFolder.Kill();
+	}
+	szName.SetLength(FindPathFileName(szName.Text()) - szName.Text());
+	pszLine->Set("#include \"");
+	pszLine->Append(szName)->Append(szNewName)->Append("\"\n");
+	szName.Kill();
 }
 
 
@@ -1824,6 +1856,7 @@ void CIDEMoveClass::IncludeNewHeader(SIDEClassMoving* psMoving)
 	const char*		szUser;
 	size			uiAt;
 	size			i;
+	bool			bBeside;
 
 	psMove = psMoving->psMove;
 	szLine.Init();
@@ -1832,7 +1865,7 @@ void CIDEMoveClass::IncludeNewHeader(SIDEClassMoving* psMoving)
 	}
 	else if (psMove->bHeaderUses)
 	{
-		FindIncludePlace(psMoving->szText, "", psMoving->szNewName.Text(), &uiAt, &szLine);
+		FindIncludePlace(psMove->szHeader.Text(), psMoving->szText, "", psMoving->szNewName.Text(), &uiAt, &szLine);
 		if (!szLine.Empty())
 		{
 			psMoving->cEdits.GetEdits(psMove->szHeader.Text())->Insert(uiAt, szLine.Text());
@@ -1848,9 +1881,13 @@ void CIDEMoveClass::IncludeNewHeader(SIDEClassMoving* psMoving)
 			{
 				continue;
 			}
-			FindIncludePlace(szUser, psMove->szHeader.Text(), psMoving->szNewName.Text(), &uiAt, &szLine);
+			bBeside = FindIncludePlace(psMove->aszUsers.GetText(i), szUser, psMove->szHeader.Text(), psMoving->szNewName.Text(), &uiAt, &szLine);
 			if (!szLine.Empty())
 			{
+				if (!bBeside)
+				{
+					MakeIncludeLine(psMove->aszUsers.GetText(i), psMove->szHeader.Text(), psMoving->szNewName.Text(), &szLine);
+				}
 				psMoving->cEdits.GetEdits(psMove->aszUsers.GetText(i))->Insert(uiAt, szLine.Text());
 				psMoving->uiIncludes++;
 			}
@@ -2402,8 +2439,6 @@ static bool IsInSameFolder(const char* szPath, const char* szOther)
 void CIDEMoveClass::AddInclude(const char* szFileName, const char* szBeside, const char* szIncluded, CIDEFileEdits* pcEdits, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts)
 {
 	CChars		szLine;
-	CChars		szFolder;
-	CChars		szRelative;
 	const char*	szText;
 	size		uiAt;
 
@@ -2413,26 +2448,10 @@ void CIDEMoveClass::AddInclude(const char* szFileName, const char* szBeside, con
 		return;
 	}
 	szLine.Init();
-	if (IsInSameFolder(szBeside, szIncluded))
+	//Written as its #include of szBeside is only if the header is in the same folder as that.
+	if (!FindIncludePlace(szFileName, szText, IsInSameFolder(szBeside, szIncluded) ? szBeside : "", FindPathFileName(szIncluded), &uiAt, &szLine))
 	{
-		FindIncludePlace(szText, szBeside, FindPathFileName(szIncluded), &uiAt, &szLine);
-	}
-	else
-	{
-		//In another folder than szBeside: the path from the file's folder, not szBeside's #include's.
-		FindIncludePlace(szText, "", FindPathFileName(szIncluded), &uiAt, &szLine);
-		if (!szLine.Empty())
-		{
-			szFolder.Init(szFileName);
-			szFolder.SetLength((FindPathFileName(szFileName) > szFileName) ? FindPathFileName(szFileName) - szFileName - 1 : 0);
-			szRelative.Init();
-			MakeRelativePath(szFolder.Text(), szIncluded, &szRelative);
-			szRelative.Replace('\\', '/');
-			szLine.Set("#include \"");
-			szLine.Append(szRelative)->Append("\"\n");
-			szRelative.Kill();
-			szFolder.Kill();
-		}
+		MakeIncludeLine(szFileName, szIncluded, FindPathFileName(szIncluded), &szLine);
 	}
 	if (!szLine.Empty())
 	{

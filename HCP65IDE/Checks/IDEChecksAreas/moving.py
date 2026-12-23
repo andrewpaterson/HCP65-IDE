@@ -64,6 +64,29 @@ def MakeNamespacesFilesCopy():
 	return asCopy
 
 
+def MakeInlineFoldersCopy():
+	#MakeInlineFilesCopy's with two source files in its Calls folder, which name its headers from the folder above it
+	#(InlineFiles/Panel.h): Called.cpp calls Shifted and Lengthed.cpp uses CLengths, both through another header than the
+	#one that has it.  Each has an #include in an #ifdef after its others, and a string with a line that looks like one.
+	asCopy = MakeInlineFilesCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	os.makedirs(os.path.join(szFolder, 'Calls'))
+	for szName, szHeader, szCode in (('Called.cpp', 'Panel.h', 'int Called(void)\n{\n\treturn Shifted(3);\n}\n'), ('Lengthed.cpp', 'LengthThrough.h', 'int Lengthed(CLengths* pcLengths)\n{\n\treturn pcLengths != 0;\n}\n')):
+		with open(os.path.join(szFolder, 'Calls', szName), 'w', newline='') as cFile:
+			cFile.write('#include "InlineFiles/%s"\n#ifdef _WIN32\n#include <windows.h>\n#endif\n\n\nconst char*\tgsz%s = "\\\n#include <Twice.h>\\n\\\nint x;\\n";\n\n\n%s' % (szHeader, szName[:-4], szCode))
+	szProject = asCopy['SOLUTION']
+	with open(szProject, 'rb') as cFile:
+		abText = cFile.read()
+	for abOld, abNew in ((b'    <ClCompile Include="Has.cpp" />\r\n', b'    <ClCompile Include="Has.cpp" />\r\n    <ClCompile Include="Calls\\Called.cpp" />\r\n    <ClCompile Include="Calls\\Lengthed.cpp" />\r\n'),
+			(b'  <ItemGroup>\r\n', b'  <ItemDefinitionGroup Condition="\'$(Configuration)|$(Platform)\'==\'Debug|Win32\'">\r\n    <ClCompile>\r\n      <AdditionalIncludeDirectories>..</AdditionalIncludeDirectories>\r\n'
+				b'    </ClCompile>\r\n  </ItemDefinitionGroup>\r\n  <ItemGroup>\r\n')):
+		assert abOld in abText
+		abText = abText.replace(abOld, abNew, 1)
+	with open(szProject, 'wb') as cFile:
+		cFile.write(abText)
+	return asCopy
+
+
 def MakeMoveMembersListCopy():
 	#MakeMoveMembersCopy's with a CMakeLists.txt that lists the program's sources on one line, as add_executable often does.
 	asCopy = MakeMoveMembersCopy()
@@ -589,6 +612,23 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Length.h', 'CARET': '9:8',
 		'DEBUG': 'edit:renamesearch:---s,edit:moveclass:Lengths,printdisklines:Lengths.h'}),
 		[r'^Status: Moved CLengths to Lengths\.h', r'^\d+\|#include "Length\.h"$', r'^\d+\|class CLengths$'],
+		[]),
+	('move-function-includes-folder', dict(MakeInlineFoldersCopy(), **{
+		#A file in another folder that had the function through another header is given the new one by the name its project
+		#finds it by, after its last #include outside an #if, and not in a string whose text has one.
+		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '69:6',
+		'DEBUG': 'edit:renamesearch:---s,edit:movefunction:LengthTo.h,printdisklines:Calls/Called.cpp'}),
+		[r'^Status: Moved Shifted to LengthTo\.h and LengthTo\.cpp: \d+ files changed\.$'] +
+		WrittenLines(1, '#include "InlineFiles/Panel.h"\n#include "InlineFiles/LengthTo.h"\n#ifdef _WIN32\n#include <windows.h>\n#endif\n') +
+		[r'^\d+\|#include <Twice\.h>\\n\\$', r'^\d+\|int x;\\n";$'],
+		[]),
+	('move-class-includes-folder', dict(MakeInlineFoldersCopy(), **{
+		#The same of Move Class to Its Own Files.
+		'WAIT_INDEX': '1', 'OPEN': 'Length.h', 'CARET': '9:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:moveclass:Lengths,printdisklines:Calls/Lengthed.cpp'}),
+		[r'^Status: Moved CLengths to Lengths\.h'] +
+		WrittenLines(1, '#include "InlineFiles/LengthThrough.h"\n#include "InlineFiles/Lengths.h"\n#ifdef _WIN32\n#include <windows.h>\n#endif\n') +
+		[r'^\d+\|#include <Twice\.h>\\n\\$', r'^\d+\|int x;\\n";$'],
 		[]),
 	('move-function-conflicts', dict(MakeInlineFilesCopy(), **{
 		#Move to File lists what the function names that its new file can't have, and moves nothing: Gauge.cpp's own
