@@ -854,30 +854,36 @@ bool CIDESignatures::TakesArguments(SIDESignature* psSignature, size uiArguments
 //
 // An object made with no brackets at all ("CBox cBox;", "new CBox"), as
 // a call of the constructor with no arguments, if it is the one that
-// takes none: iLastToken is what the brackets would follow.
+// takes none: iLastToken is what the brackets would follow.  If its
+// place can't be read (a macro makes it) it is another use at psWhere.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDESignatures::AddBareObject(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, int32 iLastToken, const char* szFileName)
+void CIDESignatures::AddBareObject(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, int32 iLastToken, SIDELocation* psWhere)
 {
 	SIDESignatureCall*	psCall;
 	SCPPSyntaxRange		sRange;
 	size				i;
 
-	if (!TakesArguments(psSignature, 0) || !pcUnit->GetTokensRange(iLastToken, iLastToken, &sRange))
+	if (!TakesArguments(psSignature, 0))
 	{
-		return false;
+		return;
+	}
+	if (!pcUnit->GetTokensRange(iLastToken, iLastToken, &sRange))
+	{
+		AddUnreadConstruction(psSignature, psWhere);
+		return;
 	}
 	for (i = 0; i < psSignature->apsCalls.NumElements(); i++)
 	{
 		psCall = psSignature->apsCalls.GetPtr(i);
-		if ((psCall->sArguments.iLine == sRange.iEndLine) && (psCall->sArguments.iColumn == sRange.iEndColumn) && psCall->szFileName.Equals(szFileName))
+		if ((psCall->sArguments.iLine == sRange.iEndLine) && (psCall->sArguments.iColumn == sRange.iEndColumn) && psCall->szFileName.Equals(psWhere->szFileName))
 		{
-			return true;
+			return;
 		}
 	}
 	psCall = NewMalloc<SIDESignatureCall>();
 	psCall->Init();
-	psCall->szFileName.Set(szFileName);
+	psCall->szFileName.Set(psWhere->szFileName);
 	psCall->iLine = sRange.iLine;
 	psCall->iColumn = sRange.iColumn;
 	psCall->sArguments.iLine = sRange.iEndLine;
@@ -887,7 +893,6 @@ bool CIDESignatures::AddBareObject(SIDESignature* psSignature, CIDERefactorUnit*
 	psCall->bValueUsed = true;
 	psCall->bBare = true;
 	psSignature->apsCalls.Add(psCall);
-	return true;
 }
 
 
@@ -1059,7 +1064,7 @@ void CIDESignatures::AddConstruction(SIDESignature* psSignature, SIDELocation* p
 				}
 				else if (pcUp->miLastToken == pcType->miLastToken)
 				{
-					AddBareObject(psSignature, pcUnit, pcType->miLastToken, psLocation->szFileName.Text());
+					AddBareObject(psSignature, pcUnit, pcType->miLastToken, psLocation);
 				}
 			}
 			return;
@@ -1110,7 +1115,7 @@ void CIDESignatures::AddConstruction(SIDESignature* psSignature, SIDELocation* p
 				}
 				else if ((uiKind == CPPSK_Variable) && !(pcInit && pcInit->mpcInitializer) && !pcUnit->IsToken(pcDeclaration->miFirstToken, "extern"))
 				{
-					AddBareObject(psSignature, pcUnit, pcDeclarator->GetName()->miLastToken, psLocation->szFileName.Text());
+					AddBareObject(psSignature, pcUnit, pcDeclarator->GetName()->miLastToken, psLocation);
 				}
 				for (j = 0; j < asLocations.NumElements(); j++)
 				{

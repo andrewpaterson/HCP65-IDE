@@ -2241,7 +2241,10 @@ bool CIDEDebugging::ScriptFrame(const char* szArgument)
 	{
 		return SayMalformedStep("frame:<n>", szArgument);
 	}
-	mpWindows->ChooseFrame((size)atoi(szArgument));
+	if (!mpWindows->ChooseFrame((size)atoi(szArgument)))
+	{
+		printf("Script: the Call Stack has no frame %s.\n", szArgument);
+	}
 	return true;
 }
 

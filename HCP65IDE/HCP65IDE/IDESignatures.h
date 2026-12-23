@@ -189,7 +189,7 @@ protected:
 	void	AddConstruction(SIDESignature* psSignature, SIDELocation* psLocation);
 	void	AddInitializer(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, CCPPSyntax* pcInitializer, const char* szFileName, SIDELocation* psWhere);
 	void	AddUnreadConstruction(SIDESignature* psSignature, SIDELocation* psWhere);
-	bool	AddBareObject(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, int32 iLastToken, const char* szFileName);
+	void	AddBareObject(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, int32 iLastToken, SIDELocation* psWhere);
 	bool	TakesArguments(SIDESignature* psSignature, size uiArguments);
 	bool	FindParenthesesName(int* piLine, int* piColumn, int32* piParameter);
 	void	FindOldParameters(SIDESignature* psSignature);

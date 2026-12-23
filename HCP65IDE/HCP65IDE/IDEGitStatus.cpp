@@ -639,8 +639,13 @@ bool CIDEGitStatus::ShowChangeDiff(void)
 	pTab = mpChangeTab;
 	uiChange = muiChange;
 	CloseChangePopup();
-	if (pTab.IsNull() || !mpcContent->GetDiffs()->OpenDiff(pTab->GetFileName(), "HEAD", pTab->GetFileName(), ""))
+	if (pTab.IsNull())
 	{
+		return false;
+	}
+	if (!mpcContent->GetDiffs()->OpenDiff(pTab->GetFileName(), "HEAD", pTab->GetFileName(), ""))
+	{
+		mpcContent->ShowStatus("The change can't be shown: the file can't be read at HEAD.");
 		return false;
 	}
 	mpcContent->GetDiffs()->GetActiveDiff()->GetView()->ScrollToBlock(uiChange);
