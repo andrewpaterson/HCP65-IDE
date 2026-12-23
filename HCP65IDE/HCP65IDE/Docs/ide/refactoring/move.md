@@ -65,6 +65,13 @@ explicit specialisations (`template<> int gmPi<int> = 3;`) go after it.
 
 A `static` function is refused: only its own file can use it.
 
+Problems Detected lists first what would not compile after the move, and Cancel there moves nothing:
+
+- a thing the function names that only the source file it leaves has: a `static` function or variable, or a type or a
+  `#define` that no header has;
+- a thing the function names whose header `#include`s the header it goes to, as each would then need the other;
+- a header that names the function, where the header it goes to `#include`s that one.
+
 ## Copy Class
 
 Refactor, Copy Class..., or Alt+Insert on a class: the class under a new name (the dialog's **New name:**), in files of

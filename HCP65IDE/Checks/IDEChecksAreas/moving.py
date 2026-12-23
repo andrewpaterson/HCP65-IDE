@@ -590,6 +590,24 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:moveclass:Lengths,printdisklines:Lengths.h'}),
 		[r'^Status: Moved CLengths to Lengths\.h', r'^\d+\|#include "Length\.h"$', r'^\d+\|class CLengths$'],
 		[]),
+	('move-function-conflicts', dict(MakeInlineFilesCopy(), **{
+		#Move to File lists what the function names that its new file can't have, and moves nothing: Gauge.cpp's own
+		##define and static function, a type whose header #includes the one it goes to, and a header that names the
+		#function and that the one it goes to #includes.  anyway: is Continue.
+		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '89:6',
+		'DEBUG': 'edit:renamesearch:---s,edit:movefunction:LengthTo.h,edit:caret:79:6,edit:movefunction:LengthTo.h,edit:open:LengthReaches.cpp,edit:caret:21:6,edit:movefunction:LengthTo.h,'
+				 'edit:open:Length.h,edit:caret:17:14,edit:movefunction:LengthOver.h,edit:open:Gauge.cpp,edit:caret:89:6,edit:movefunction:anyway:LengthTo.h'}),
+		[r"^Conflict: Capped names CAP, which is Gauge\.cpp's own: LengthTo\.cpp hasn't it\.$", r"^Conflict: Trimmed names Half, which is Gauge\.cpp's own: LengthTo\.cpp hasn't it\.$",
+		 r"^Conflict: SpanEnd names SSpan, whose header, LengthThrough\.h, #includes LengthTo\.h, so that can't #include it\.$",
+		 r"^Conflict: LengthThrough\.h names LengthRoom, and LengthOver\.h #includes LengthThrough\.h, so that can't #include it\.$",
+		 r'^Conflict: Capped names CAP', r'^Status: Moved Capped to LengthTo\.h and LengthTo\.cpp', r'^Move to File: moved$'],
+		[r'Moved Trimmed', r'Moved SpanEnd', r'Moved LengthRoom']),
+	('move-function-conflicts-dialog', dict(MakeInlineFilesCopy(), **{
+		#The dialog's own way: Problems Detected after it, and Cancel there moves nothing.
+		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '89:6', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': 'type:LengthTo.h', 'DIALOG_ANSWER': 'OK|Cancel',
+		'DEBUG': 'moveclass,answered:2,printstatus'}),
+		[r'^Dialog \[Move Capped to File\] answered OK$', r'^Dialog \[Problems Detected\] answered Cancel$'],
+		[r'Moved Capped']),
 	('move-function-refused', dict(MakeDefinitionsCopy(), **{
 		#Where it can't go, and what isn't a function outside a class.
 		'WAIT_INDEX': '1', 'OPEN': 'Gauge.h', 'CARET': '6:8',

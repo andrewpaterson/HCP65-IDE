@@ -36,6 +36,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CIDEContent;
+class CIDEUsedNames;
+class CIncludeGraph;
 struct SIDECaretContext;
 struct SIDEClassMoving;
 
@@ -122,7 +124,9 @@ struct SIDEFunctionMove
 //to, beside their #include of the one it left; and the files it goes to #include the headers of what its text names,
 //macros and the compiler's things too.  None is given one that it reaches already (CIDEUsedNames).  One in a
 //namespace goes into a block of its namespace there (or one of its own); a variable template goes whole, with its
-//explicit specialisations after it.  A static function is refused.
+//explicit specialisations after it.  A static function is refused.  What its text names that the file it goes to can't
+//have is listed first in Problems Detected (FindFunctionConflicts): a thing of the old source file's own, or one whose
+//header #includes that file.
 class CIDEMoveClass : public CIDEFeature
 {
 friend class CIDEExtractClass;
@@ -166,6 +170,7 @@ public:
 	CCPPSyntax*	FindExplicitSpecialisation(CIDERefactorUnit* pcUnit, SIDELocation* psLocation);
 	void	AppendNamespacedBlock(const char* szNamespace, const char* szText, SIDEFileRange* psRange, const char* szTarget, const char* szTargetText, CIDEFileEdits* pcEdits, size* puiAt, CChars* pszDest);
 	bool	FindFunctionProblem(SIDEFunctionMove* psMove, const char* szHeaderName, CChars* pszHeader, CChars* pszSource, CChars* pszDest);
+	void	FindFunctionConflicts(SIDEFunctionMove* psMove, const char* szHeader, const char* szSource, CArrayChars* paszDest);
 	bool	MoveFunction(SIDEFunctionMove* psMove, const char* szHeader, const char* szSource, CChars* pszStatus = NULL);
 	char*	PrintFunctionMove(SIDEFunctionMove* psMove, CChars* pszDest);
 
@@ -189,6 +194,9 @@ protected:
 	bool				IsFunctionMoved(SIDEFunctionMove* psMove, const char* szFileName, int32 iLine);
 	bool				FindPrototypePlace(const char* szHeader, const char* szText, size* puiAt);
 	size				FindEndPlace(const char* szText);
+	void				FindPieceNames(SIDEFileRange* psRange, SIDEFunctionMove* psMove, CIDEUsedNames* pcNames);
+	const char*			GetPieceTarget(SIDEFunctionMove* psMove, size uiPiece, const char* szHeader, const char* szSource);
+	void				InitMoveGraph(SIDEFunctionMove* psMove, const char* szHeader, const char* szSource, CIncludeGraph* pcGraph);
 	void				AddUsedIncludes(SIDEFileRange* psRange, const char* szTarget, CIncludeGraph* pcGraph, SIDEFunctionMove* psMove, CIDEFileEdits* pcEdits, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts);
 	void				AddInclude(const char* szFileName, const char* szBeside, const char* szIncluded, CIDEFileEdits* pcEdits, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts);
 	void				AddInsert(const char* szFileName, size uiAt, const char* szText, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts);

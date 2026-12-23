@@ -559,7 +559,12 @@ void CIDEScript::MoveFunctionStep(const char* szHeaderName)
 	CChars				szProblem;
 	CChars				szHeader;
 	CChars				szSource;
+	CArrayChars			aszConflicts;
+	size				i;
+	bool				bAnyway;
 
+	bAnyway = szHeaderName && FindIDEStepArgument(szHeaderName, "anyway:");
+	szHeaderName = bAnyway ? FindIDEStepArgument(szHeaderName, "anyway:") : szHeaderName;
 	sMove.Init();
 	szPrinted.Init();
 	if (!mpcContent->GetMoveClass()->FindFunctionMove(&sMove))
@@ -581,8 +586,18 @@ void CIDEScript::MoveFunctionStep(const char* szHeaderName)
 		}
 		else
 		{
-			printf("Move to File: %s\n", mpcContent->GetMoveClass()->MoveFunction(&sMove, szHeader.Text(), szSource.Text()) ? "moved" : "not moved");
-			SaveScriptedEdits();
+			aszConflicts.Init();
+			mpcContent->GetMoveClass()->FindFunctionConflicts(&sMove, szHeader.Text(), szSource.Text(), &aszConflicts);
+			for (i = 0; i < aszConflicts.NumElements(); i++)
+			{
+				printf("Conflict: %s\n", aszConflicts.GetText(i));
+			}
+			if ((aszConflicts.NumElements() == 0) || bAnyway)
+			{
+				printf("Move to File: %s\n", mpcContent->GetMoveClass()->MoveFunction(&sMove, szHeader.Text(), szSource.Text()) ? "moved" : "not moved");
+				SaveScriptedEdits();
+			}
+			aszConflicts.Kill();
 		}
 		szSource.Kill();
 		szHeader.Kill();
@@ -606,7 +621,8 @@ void CIDEScript::EditMovablefunction(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// movefunction:<...>: the function or variable at the caret moved to a header ("movefunction:Gauge.h").
+// movefunction:<...>: the function or variable at the caret moved to a header ("movefunction:Gauge.h").  What stands
+// in the way is printed and nothing done, but with "anyway:" before the header.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::EditMovefunction(const char* szArgument, Ptr<CIDEEditorTab>)

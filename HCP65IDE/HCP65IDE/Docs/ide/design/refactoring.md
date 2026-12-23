@@ -388,7 +388,8 @@ arguments, object, target or branch also use would hide theirs, and is a conflic
 
 [`CIDEUsedNames`] is what a piece of code names that is declared outside it, each with the places that declare it.
 Move to File gives the files a function moves to an `#include` for each they lack
-([`CIDEMoveClass::AddUsedIncludes`]).  Inline Function gives them to each file a body goes into other than its own
+([`CIDEMoveClass::AddUsedIncludes`]), and lists first what no `#include` can give them
+([`CIDEMoveClass::FindFunctionConflicts`]).  Inline Function gives them to each file a body goes into other than its own
 ([`CIDEInlineFunction::AddNeededIncludes`]), in the same edits, so that one undo takes back both.
 
 [`CIDEUsedNames::FindMissing`] says what a file lacks of the names:

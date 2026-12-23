@@ -14,6 +14,7 @@ public:
 
 
 int LengthOf(const char* sz);
+inline int LengthRoom(void) { return LENGTH_MOST; }
 
 
 #endif // __LENGTH_H__
