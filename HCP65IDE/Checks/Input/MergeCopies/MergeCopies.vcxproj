@@ -9,9 +9,12 @@
   <ItemGroup>
     <ClCompile Include="Far.cpp" />
     <ClCompile Include="Main.cpp" />
+    <ClCompile Include="Scales.cpp" />
     <ClCompile Include="Tally.cpp" />
+    <ClCompile Include="Weigh.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Scales.h" />
     <ClInclude Include="Tally.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

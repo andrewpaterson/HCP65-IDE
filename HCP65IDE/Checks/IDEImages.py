@@ -310,6 +310,9 @@ IMAGES += [
 	{'image': 'ide/images/refactor-merge-duplicates-dialog.png', 'copy': 'MergeCopies', 'solution': 'MergeCopies.vcxproj', 'dialog': True, 'variables': {
 		#Merge Duplicates on Sum: Total goes, AddUp is made a call and SumShorts is left.
 		'WAIT_INDEX': '1', 'OPEN': 'Tally.cpp', 'CARET': '5:5', 'DEBUG': 'command:Refactor.MergeDuplicates'}},
+	{'image': 'ide/images/refactor-merge-literals-dialog.png', 'copy': 'MergeCopies', 'solution': 'MergeCopies.vcxproj', 'dialog': True, 'variables': {
+		#Merge Duplicates on Share: two copies whose literals differ go, a parameter for each, and FarShare would take three.
+		'WAIT_INDEX': '1', 'OPEN': 'Scales.cpp', 'CARET': '33:5', 'DEBUG': 'command:Refactor.MergeDuplicates'}},
 	{'image': 'ide/images/new-menu.png', 'part': 'SolutionExplorer@340x200+popup', 'variables': {
 		#Alt+Insert in Solution Explorer: the Files templates.
 		'OPEN': 'Shapes.cpp', 'EDIT': 'explorer', 'DEBUG': 'command:File.New'}},

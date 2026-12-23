@@ -1,6 +1,6 @@
-Status: in progress 2026-12-23 — all 7 steps built, tried on real code and checked
-Next: step 8, different literals as parameters; then step 9, undo by each edit.
-Waiting on the user: the word to build them.
+Status: in progress 2026-12-23 — steps 0 to 8 built, tried on real code and checked
+Next: step 9, undo by each edit.
+Waiting on the user: Q6 and Q7 below, which nothing waits for.
 
 Merge Duplicates (plan, 2026-12-23)
 ===================================
@@ -24,7 +24,7 @@ What it does
 
 It won't, and says why:
 
-- different literals (the check takes 2 and 3 for the same);
+- literals that differ in more than two parameters' worth, or where they can't be a variable (step 8);
 - the same name for something else (another class's or file's member, static or macro), by the index's symbols;
 - parameters of other types, or a parameter that is only a local in the other.  Another order is fine;
 - reach: another class's private or non-static member, another file's static, a library that can't include the header;
@@ -103,8 +103,28 @@ Q4. A function of no class extracted from two files isn't declared in a header: 
 Q5. Fix All doesn't name the functions it would extract: runs of statements keep their fix.  As built.
 
 
+Built since: 8. Different literals as parameters
+-------------------------------------------------
+
+IDELiterals.h, for both: which literals differ, the parameters in place of them, and the dialogs' table of their names.
+CIDEMergeDuplicates gives them to the function kept (its declarations, its body, its own calls), CIDEExtractMethod to
+the one extracted.  The check's findings and Refactor, Merge Duplicates from the caret take in copies that near.
+
+- What is counted is parameters: the same two literals in two places are one, as IntelliJ's parametrised duplicates.
+- A copy that would bring them over two is left, and its reason says so.  With three copies that is by their order.
+- Not a case's value, an array's size, a sizeof, a template's argument, a string an array is given, a const's value, a
+  literal in a macro or in { }, nor two of different types.
+- The one kept can't be virtual, named without being called, or have a default value; its calls all change.
+- Fix All leaves them and says why.
+
+New questions, none in the way:
+
+Q6. "At most two" is counted as parameters, not as places: 2 for 3 in five places is one.  As built.  Or places?
+Q7. Extract Method on a selection (Ctrl+Alt+M) still offers only the places written the same, literals too, in
+    Duplicates Detected.  Should it offer those that differ in two, as a finding's does?
+
+
 Not built yet
 -------------
 
-8. Different literals as parameters (Q1).
 9. Undo and redo of a refactoring's edits each in its own place (Q3).

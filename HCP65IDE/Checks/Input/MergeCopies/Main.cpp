@@ -47,6 +47,7 @@ int main(void)
 	cGauge.miLevel = 1;
 	cGauge.miHigh = 2;
 	printf("%d %d\n", cGauge.Highest(0), Doubled(aiValues, 2) + Tripled(aiValues, 2));
+	PrintScales();
 	return 0;
 }
 

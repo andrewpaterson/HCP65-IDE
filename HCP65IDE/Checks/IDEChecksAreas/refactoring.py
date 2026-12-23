@@ -33,6 +33,29 @@ def MakeMergeRunsCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'MergeRuns.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeMergeRunsLiteralsCopy():
+	#MakeMergeRunsCopy's where a literal of Squeeze's run, of Fold's and of Later's isn't the other places'.
+	asCopy = MakeMergeRunsCopy()
+	for szName, szOld, szNew in (('Mixer.cpp', 'iFrom % 3', 'iFrom % 5'), ('Mixer.cpp', 'iFold & 15', 'iFold & 7'), ('MixerMore.cpp', 'iLate * 3', 'iLate * 4')):
+		szPath = os.path.join(os.path.dirname(asCopy['SOLUTION']), szName)
+		with open(szPath, newline='') as cFile:
+			szText = cFile.read()
+		with open(szPath, 'w', newline='') as cFile:
+			cFile.write(szText.replace(szOld, szNew, 1))
+	return asCopy
+
+
+def MakeMergeTotalCopy():
+	#MakeMergeCopiesCopy's where a literal of Total's isn't Sum's.
+	asCopy = MakeMergeCopiesCopy()
+	szPath = os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Tally.cpp')
+	with open(szPath, newline='') as cFile:
+		szText = cFile.read()
+	with open(szPath, 'w', newline='') as cFile:
+		cFile.write(szText.replace('iTotal += aiData[j] * 2;', 'iTotal += aiData[j] * 5;', 1))
+	return asCopy
+
+
 def MakeMergeCallsCopy(bLocal):
 	#MakeMergeCopiesCopy's with a call of Total where Sum is something else: in a member function of a class with a Sum of
 	#its own, or (bLocal) after a local variable of the name.  And a call of Limited in another's arguments.
@@ -2196,10 +2219,9 @@ CHECKS = [
 	('merge-duplicates-found', dict(MakeMergeCopiesCopy(), **{
 		#The copy to keep is the one the others can call and the most can be deleted for.  One whose address is taken, or
 		#that would call a virtual function by its name, stays and calls it; one whose parameter is another type, or whose
-		#members are another class's of the same names, or that can't see it, is left.  Doubled and Tripled, whose
-		#literals differ, are no copies.
+		#members are another class's of the same names, or that can't see it, is left.  Set's body is no other's.
 		'WAIT_INDEX': '1', 'OPEN': 'Tally.cpp',
-		'DEBUG': 'edit:renamesearch:---s,edit:caret:5:5,edit:mergeable,edit:caret:79:13,edit:mergeable,edit:caret:95:14,edit:mergeable,edit:caret:116:13,edit:mergeable,edit:caret:48:5,edit:mergeable,'
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:5:5,edit:mergeable,edit:caret:79:13,edit:mergeable,edit:caret:95:14,edit:mergeable,edit:caret:116:13,edit:mergeable,edit:caret:62:14,edit:mergeable,'
 		         'edit:open:Far.cpp,edit:caret:30:12,edit:mergeable'}),
 		[r'^  Sum \(Tally\.cpp:5\): kept$', r'^  AddUp \(Far\.cpp:6\): made a call: it is named without being called \(Far\.cpp:24\)$',
 		 r'^  Total \(Tally\.cpp:20\): deleted, 2 calls changed$', r'^  SumShorts \(Tally\.cpp:34\): left: asValues is short\*, and int\* in Sum$',
@@ -2208,7 +2230,7 @@ CHECKS = [
 		 r'^  CTally::Limited \(Tally\.cpp:102\): deleted, 2 calls changed$',
 		 r'^  CTally::Width \(Tally\.cpp:116\): made a call: CTally::Spread is virtual, so a call of it could run what overrides it$',
 		 r"^Merge Duplicates: no function's body is the same$", r"^Merge Duplicates: can't be: Mixed is Far\.cpp's own\.$"],
-		[r'^  Doubled', r'^  CGauge::Highest .*kept$']),
+		[r'^  CGauge::Highest .*kept$']),
 	('merge-duplicates', dict(MakeMergeCopiesCopy(), **{
 		#Total goes, with its comment and its declaration, and its callers call Sum, their arguments in Sum's order.  AddUp
 		#stays, a call of Sum, and Far.cpp #includes Sum's header.  It is one undo.
@@ -2256,9 +2278,48 @@ CHECKS = [
 		#Refactor, Merge Duplicates: Keep's next one is chosen, so what becomes of the others is worked out again.  With no
 		#other function the same, it says so.
 		'WAIT_INDEX': '1', 'OPEN': 'Tally.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': 'down', 'DIALOG_ANSWER': 'OK',
-		'DEBUG': 'edit:renamesearch:---s,edit:caret:95:14,command:Refactor.MergeDuplicates,answered:1,printstatus,edit:saveall,printdisklines:Tally.h,edit:caret:62:14,command:Refactor.MergeDuplicates,printstatus,'
-		         'edit:caret:48:5,command:Refactor.MergeDuplicates,printstatus'}),
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:95:14,command:Refactor.MergeDuplicates,answered:1,printstatus,edit:saveall,printdisklines:Tally.h,edit:caret:62:14,command:Refactor.MergeDuplicates,printstatus'}),
 		[r'^Dialog \[Merge Duplicates\] answered OK$', r'^Status line: Merged CTally::Clamped into CTally::Limited: deleted, 4 calls changed\.$', r'^28\|\tint\t\t\t\tLimited\(int iLowest, int iBiggest = 9\);$',
 		 r"^Status line: Can't merge the duplicates of CTally::Set: no other function's body is the same\.$"],
+		[r'^Script step']),
+	('merge-literals-found', dict(MakeMergeCopiesCopy(), **{
+		#Copies whose literals differ: the one kept is given a parameter for each that does, one for two that are the same
+		#as each other in each copy, and at most two; its - is part of a number.  A copy that would take more of them is
+		#left, one of three is no copy, and neither is merged where the compiler needs the value or the types differ.  One
+		#with a default value isn't the one kept.
+		'WAIT_INDEX': '1', 'OPEN': 'Scales.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:7:5,edit:mergeable,edit:caret:19:5,edit:mergeable,edit:caret:33:5,edit:mergeable,edit:caret:57:14,edit:mergeable,'
+		         'edit:caret:69:5,edit:mergeable,edit:caret:81:5,edit:mergeable,edit:caret:103:5,edit:mergeable,edit:caret:115:5,edit:mergeable'}),
+		[r'^  Ones \(Scales\.cpp:7\): kept$', r'^  Tens \(Scales\.cpp:13\): deleted, 2 calls changed, given 10$', r'^  a new parameter int iValue in place of 1 and 10$',
+		 r'^  ScoreHard \(Scales\.cpp:26\): deleted, 1 call changed, given 25 and -4$', r'^  a new parameter int iValue in place of 10 and 25$', r'^  a new parameter int iValue2 in place of -1 and -4$',
+		 r'^  ShareTwice \(Scales\.cpp:39\): deleted, 2 calls changed, given 4 and 3$', r'^  ShareThrice \(Scales\.cpp:45\): deleted, 2 calls changed, given 2 and 5$',
+		 r"^  FarShare \(Scales\.cpp:51\): left: with its literals Share would take 3 more parameters$",
+		 r'^  AnswerLoud \(Scales\.cpp:63\): made a call, given "YES" and "NO": it is named without being called \(Weigh\.cpp:13\)$', r'^  a new parameter const char\* szValue in place of "yes" and "YES"$',
+		 r"^Merge Duplicates: no function's body is the same$", r"^Merge Duplicates: can't be: its literals differ \(3 for 2\) where they can't be a parameter: a case's value has to be a constant\.$",
+		 r"^Merge Duplicates: can't be: its literals differ \(6U for 6\) where they can't be a parameter: they are of two types\.$",
+		 r'^  Stepped \(Scales\.cpp:115\): deleted, 1 call changed, given 12$', r'^  SteppedFar \(Scales\.cpp:121\): kept$'],
+		[r'^Script step']),
+	('merge-literals', dict(MakeMergeCopiesCopy(), **{
+		#The kept one's declarations and definition have the parameters, its body their names, and every call its values:
+		#one with no arguments, on two lines, or in another's arguments.  The one that stays gives its own in its call.
+		'WAIT_INDEX': '1', 'OPEN': 'Scales.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:115:5,edit:mergecopies,edit:renamesearch:---s,edit:caret:57:14,edit:mergecopies,edit:renamesearch:---s,edit:caret:33:5,edit:mergecopies,edit:renamesearch:---s,edit:caret:19:5,edit:mergecopies,edit:renamesearch:---s,edit:caret:7:5,edit:mergecopies,edit:renamesearch:---s,'
+		         'printdisklines:Scales.h,printdisklines:Scales.cpp,printdisklines:Weigh.cpp'}),
+		[r'^Status: Merged Stepped into SteppedFar, with a new parameter iValue: deleted, 1 call changed\.$',
+		 r'^Status: Merged AnswerLoud into Answer, with new parameters szValue and szValue2: made a call of it ',
+		 r'^Status: Merged 2 functions into Share, with new parameters iValue and iValue2: 2 deleted, 4 calls changed\.  1 copy was left\.$',
+		 r'^Status: Merged ScoreHard into Score, with new parameters iValue and iValue2: deleted, 1 call changed\.$', r'^Status: Merged Tens into Ones, with a new parameter iValue: deleted, 2 calls changed\.$',
+		 r'^\d+\|int\tOnes\(int iValue\);$', r'^\d+\|\t\t  int iMisses, int iValue, int iValue2\);$', r'^\d+\|int\tSteppedFar\(int iFrom, int iTimes, int iValue\);$',
+		 r'^\d+\|\treturn giUnit \* iValue;$', r'^\d+\|\tiHits = iHits \* iValue \+ iMisses \* iValue2;$', r'^\d+\|\treturn iHits / iValue;$', r'^\d+\|\treturn iWhole / iValue \+ iWhole \* iValue2 - 1;$',
+		 r'^\d+\|const char\* Answer\(bool bYes, const char\* szValue, const char\* szValue2\)$', r'^\d+\|\treturn Answer\(bYes, "YES", "NO"\);$',
+		 r'^\d+\|.*Ones\(1\), Ones\(10\), Ones\(10\) \+ Ones\(1 \)\);$', r'^\d+\|.*Score\(3, 4, 10, -1\), Score\(5,$', r'^\d+\|\t\t6, 25, -4\)\);$',
+		 r'^\d+\|.*Share\(9, 2, 3\), Share\(Share\(8, 2, 5\), 4, 3\), Share\(Share\(20, 4, 3\), 2, 3\)\);$', r'^\d+\|.*Answer\(true, "yes", "no"\), ', r'^\d+\|.*SteppedFar\(1, 1, 12\), SteppedFar\(1, 2, 13\)\);$'],
+		[r'^Script step', r'ScoreHard\(', r'ShareTwice\(', r'^\d+\|int Stepped\(']),
+	('merge-literals-dialog', dict(MakeMergeCopiesCopy(), **{
+		#The parameters' names are the dialog's to change.  One the body has, or two that are the same, are refused.
+		'WAIT_INDEX': '1', 'OPEN': 'Scales.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': 'tab,tab,type:iMisses,enter|tab,tab,type:iValue2,enter|tab,tab,type:iScale,enter,down,type:iLoss,enter', 'DIALOG_ANSWER': 'OK|OK|OK',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:19:5,command:Refactor.MergeDuplicates,answered:1,printstatus,command:Refactor.MergeDuplicates,answered:2,printstatus,command:Refactor.MergeDuplicates,answered:3,printstatus,edit:saveall,printdisklines:Scales.cpp'}),
+		[r"^Status line: A parameter's name is used already\.$", r'^Status line: Two parameters have the same name\.$', r'^Status line: Merged ScoreHard into Score, with new parameters iScale and iLoss: deleted, 1 call changed\.$',
+		 r'^\d+\|int Score\(int iHits, int iMisses, int iScale, int iLoss\)$', r'^\d+\|\tiHits = iHits \* iScale \+ iMisses \* iLoss;$'],
 		[r'^Script step']),
 ]

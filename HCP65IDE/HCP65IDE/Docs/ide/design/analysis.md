@@ -262,8 +262,10 @@ The check:
    the two have different literals it says how many, and the first as each has it
    ([`CDuplicatedCode::AppendLiteralsDiffering`]): `2` and `3` match, but the copies do different things.
 6. A finding's fix is Merge Duplicates ([`IF_MergeDuplicates`]), given the keys of the copies whose literals are the same
-   as its own ([`CDuplicatedCode::GiveFixes`]).  A copy a `//noinspection` comment keeps is in none, and one whose
-   literals no other copy has gets no fix.  A body has only its function's name and place, so overloads are told apart
+   as its own, or that at most [`DUPLICATED_CODE_MAXIMUM_LITERALS`] parameters would do for
+   ([`CDuplicatedCode::GiveFixes`]).  Two places with `2` here and `3` there would be one parameter
+   ([`CDuplicatedCode::CountLiteralParameters`]).  A copy a `//noinspection` comment keeps is in none, and one with no
+   other copy that near gets no fix.  A body has only its function's name and place, so overloads are told apart
    by where each is defined ([`CAnalysis::FindBodyFunction`]).
 
 Boilerplate is a statement that can't tell a copy from code that only looks alike, because once the locals are

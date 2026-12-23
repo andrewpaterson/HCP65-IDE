@@ -426,8 +426,8 @@ finding has them, or [`CDuplicatedCode::FindSameBodies`] finds them for a functi
 [`CIDEMergeDuplicates::FindMerging`] compares each with each other before anything is changed, since which one is kept
 decides what can be done with the rest.
 
-Bodies are matched token for token as Find Duplicates matches them ([`CIDEDuplicateMatcher`]), their literals the same
-too.  Then every other name in one must be the same symbol of the index as in the other
+Bodies are matched token for token as Find Duplicates matches them ([`CIDEDuplicateMatcher`]), any literal matching
+another of its kind.  Then every other name in one must be the same symbol of the index as in the other
 ([`CIDEMergeDuplicates::CompareBodies`]): `miLevel` in two classes is two fields, though it is written the same.  The
 match says what the copy calls each of the kept function's locals, and from that which argument goes where
 ([`CIDEMergeDuplicates::PairParameters`]), so the two may have their parameters in another order.  Their types are
@@ -464,6 +464,30 @@ deleted are made calls, which change nothing at their callers, and it is tried o
 A header is only added to a file whose project already uses something of the header's
 ([`CIDEMergeDuplicates::IsProjectUsed`]): the lower of two libraries isn't made to #include the higher.
 
+### Literals as parameters
+
+Copies whose literals differ are made one with a parameter in place of them, for whole bodies and for runs of
+statements alike ([`IDELiterals.h`]).
+
+- [`FindIDELiteralDifferences`] finds the literals that differ between two copies, and refuses one that the compiler
+  needs the value of (a `case`'s, an array's size), one a macro has, and one whose type isn't the other's.  A number's
+  `-` is taken with it, so that the parameter is `-1`.
+- [`ChooseIDELiteralParameters`] makes them parameters.  Places that hold one value here, and one in each copy, are one
+  parameter.  The copies are taken in order, and one that would bring the parameters over
+  [`DUPLICATED_CODE_MAXIMUM_LITERALS`] is left, so which are left depends on which function is kept.
+
+Their types are the checked unit's, not guessed from how they are written, so a file whose literals differ is checked as
+well as parsed.
+
+The function kept gets them after its other parameters ([`CIDEMergeDuplicates::AddLiterals`]).  Its own calls change
+too, which a merge without them never does, so it must be a function whose every use is a call that can be changed.  It
+also can't have a default value, which a parameter without one can't follow, nor an overload its longer calls could
+be of.
+
+Two literals that are equal by chance are made one parameter, if each copy has one value for both.  Fix All, which has
+no dialog to name a parameter in, passes [`CIDEMergeDuplicates::FindMerging`] false for its literals and leaves the
+copy.
+
 ### Runs of statements
 
 A run of statements written in several functions is Extract Method's work ([`CIDEExtractMethod::FindRuns`]).  Where its
@@ -478,6 +502,10 @@ A place is left, and the dialog says why ([`CIDEExtractMethod::IsDuplicate`]), w
 - a variable it is given or returns is of another type, or is used otherwise by the code around it;
 - it is in a const function and the new one wouldn't be const;
 - in another file, something it names is that file's own ([`CIDEExtractMethod::IsSameUse`]).
+
+The run's literals that differ are parameters after those of its variables
+([`CIDEExtractMethod::ChooseLiterals`]).  The finding's hash of each place has its literals in it, so each place is still
+found by its own once the code around it has changed.
 
 What is made is compiled before anything is changed, as a merge of whole bodies is.
 

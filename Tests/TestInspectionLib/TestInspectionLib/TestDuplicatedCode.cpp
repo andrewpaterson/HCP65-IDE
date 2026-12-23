@@ -582,9 +582,11 @@ Analysed 1 files: 2 warnings, 0 for review, 1 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Merge Duplicates for each finding, of the copies with its own literals:
-// overloads told apart by their keys, a copy a comment keeps and one with
-// other literals in none.  A run's says where it is in each body.
+// Merge Duplicates for each finding, of the copies with its own literals or
+// that two parameters would do for (a literal that differs the same way in
+// two places is one): overloads told apart by their keys, a copy a comment
+// keeps and one with three others in none.  A run's says where it is in each
+// body.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDuplicatedCodeFixes(void)
@@ -616,9 +618,18 @@ int Total(int* aiValues, int iCount, bool bUnused)\n\
 int Triple(int* aiValues, int iCount)\n\
 {\n\
 	int iSum = 1;\n\
-	for (int i = 0; i < iCount; i++)\n\
+	for (int i = 1; i < iCount; i++)\n\
 	{\n\
 		iSum += aiValues[i] * 3;\n\
+	}\n\
+	return iSum;\n\
+}\n\
+int Far(int* aiValues, int iCount)\n\
+{\n\
+	int iSum = 5;\n\
+	for (int i = 4; i < iCount; i++)\n\
+	{\n\
+		iSum += aiValues[i] * 7;\n\
 	}\n\
 	return iSum;\n\
 }\n\
@@ -633,18 +644,20 @@ int Kept(int* aiValues, int iCount)\n\
 	return iSum;\n\
 }\n");
 	AssertString("\
-A.cpp:1:1: warning: [DuplicatedCode] Total's body is the same as Total (A.cpp:10) and 2 other places.  Keep one and call it from the others.\n\
-A.cpp:10:1: warning: [DuplicatedCode] Total's body is the same as Total (A.cpp:1) and 2 other places.  Keep one and call it from the others.\n\
-A.cpp:19:1: warning: [DuplicatedCode] Triple's body is the same as Total (A.cpp:1) and 2 other places.  Keep one and call it from the others.  2 literals differ, the first 1 here and 0 there.\n\
-Analysed 1 files: 3 warnings, 0 for review, 1 suppressed.\n\
-  DuplicatedCode (warning): 3, 1 suppressed\n", cText.Run(&sz));
+A.cpp:1:1: warning: [DuplicatedCode] Total's body is the same as Total (A.cpp:10) and 3 other places.  Keep one and call it from the others.\n\
+A.cpp:10:1: warning: [DuplicatedCode] Total's body is the same as Total (A.cpp:1) and 3 other places.  Keep one and call it from the others.\n\
+A.cpp:19:1: warning: [DuplicatedCode] Triple's body is the same as Total (A.cpp:1) and 3 other places.  Keep one and call it from the others.  3 literals differ, the first 1 here and 0 there.\n\
+A.cpp:28:1: warning: [DuplicatedCode] Far's body is the same as Total (A.cpp:1) and 3 other places.  Keep one and call it from the others.  3 literals differ, the first 5 here and 0 there.\n\
+Analysed 1 files: 4 warnings, 0 for review, 1 suppressed.\n\
+  DuplicatedCode (warning): 4, 1 suppressed\n", cText.Run(&sz));
 	sz.Kill();
 	psFinding = cText.mcAnalysis.GetFinding(0);
 	AssertInt(IF_MergeDuplicates, psFinding->eFix);
-	AssertString("Total(int*, int)\nTotal(int*, int, bool)", psFinding->szSymbol.Text());
+	AssertString("Total(int*, int)\nTotal(int*, int, bool)\nTriple(int*, int)", psFinding->szSymbol.Text());
 	AssertString("", psFinding->szStatements.Text());
-	AssertString("Total(int*, int, bool)\nTotal(int*, int)", cText.mcAnalysis.GetFinding(1)->szSymbol.Text());
-	AssertInt(IF_None, cText.mcAnalysis.GetFinding(2)->eFix);
+	AssertString("Total(int*, int, bool)\nTotal(int*, int)\nTriple(int*, int)", cText.mcAnalysis.GetFinding(1)->szSymbol.Text());
+	AssertString("Triple(int*, int)\nTotal(int*, int)\nTotal(int*, int, bool)", cText.mcAnalysis.GetFinding(2)->szSymbol.Text());
+	AssertInt(IF_None, cText.mcAnalysis.GetFinding(3)->eFix);
 	cText.Kill();
 
 	cText.Init(NULL, "DuplicatedCode");
@@ -786,7 +799,8 @@ int Second(int a, int c)\n\
 //////////////////////////////////////////////////////////////////////////
 //
 // The functions with a function's body, overloads too, whatever its length:
-// not one whose literal is another, nor whose locals don't pair one for one.
+// not one with more than two others' literals, nor whose locals don't pair one
+// for one.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDuplicatedCodeSameBodies(void)
@@ -800,14 +814,22 @@ int Next(int i) { return i + 1; }\n\
 int After(int k) { return k + 1; }\n\
 int After(int k, int m) { return k + 1; }\n\
 int Second(int i) { return i + 2; }\n\
+int Mixed(int i) { return (i + 1) * 2 - 3; }\n\
+int MixedToo(int i) { return (i + 1) * 5 - 6; }\n\
+int MixedFar(int i) { return (i + 7) * 8 - 9; }\n\
 int Twice(int i) { return i + i; }\n\
 int Both(int i, int j) { return i + j; }\n");
 	aszKeys.Init();
 	CDuplicatedCode::FindSameBodies(&cText.mcIndex, "After(int)", &aszKeys);
-	AssertSize(3, aszKeys.NumElements());
+	AssertSize(4, aszKeys.NumElements());
 	AssertString("After(int)", aszKeys.GetText(0));
 	AssertString("Next(int)", aszKeys.GetText(1));
 	AssertString("After(int, int)", aszKeys.GetText(2));
+	AssertString("Second(int)", aszKeys.GetText(3));
+	aszKeys.ReInit();
+	CDuplicatedCode::FindSameBodies(&cText.mcIndex, "Mixed(int)", &aszKeys);
+	AssertSize(2, aszKeys.NumElements());
+	AssertString("MixedToo(int)", aszKeys.GetText(1));
 	aszKeys.ReInit();
 	CDuplicatedCode::FindSameBodies(&cText.mcIndex, "Twice(int)", &aszKeys);
 	AssertSize(0, aszKeys.NumElements());

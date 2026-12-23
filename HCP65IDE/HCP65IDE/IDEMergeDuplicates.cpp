@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/CharHelper.h"
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/PointerFunctions.h"
@@ -29,6 +30,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IndexLib/SourceText.h"
 #include "IndexLib/WorkspaceIncludes.h"
 #include "InspectionLib/Analysis.h"
+#include "InspectionLib/DuplicatedCode.h"
 #include "IDEContent.h"
 #include "IDEDuplicateMatcher.h"
 #include "IDEIncludes.h"
@@ -60,6 +62,8 @@ void SIDEMergeCopy::Init(const char* szSymbol)
 	iFirst = 0;
 	iTokens = 0;
 	aszSymbols.Init();
+	aszUsed.Init();
+	asLiterals.Init();
 	szWhyNot.Init();
 	szWhyStays.Init();
 	bChosen = true;
@@ -74,6 +78,8 @@ void SIDEMergeCopy::Kill(void)
 {
 	szWhyStays.Kill();
 	szWhyNot.Kill();
+	KillIDELiteralParameters(&asLiterals);
+	aszUsed.Kill();
 	aszSymbols.Kill();
 	aszLocals.Kill();
 	aszParameters.Kill();
@@ -93,6 +99,7 @@ void SIDEMergePair::Init(void)
 	szWhyNot.Init();
 	szWhyStays.Init();
 	aiArguments.Init();
+	asLiterals.Init();
 }
 
 
@@ -102,6 +109,7 @@ void SIDEMergePair::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void SIDEMergePair::Kill(void)
 {
+	KillIDELiteralDifferences(&asLiterals);
 	aiArguments.Kill();
 	szWhyStays.Kill();
 	szWhyNot.Kill();
@@ -188,9 +196,12 @@ void CIDEMergeDuplicates::Init(CIDEContent* pcContent)
 	PreInit();
 	mpcContent = pcContent;
 	mcUnits.Init(pcContent);
+	mcChecked.Init(pcContent, true);
 	mpDialog = NULL;
 	mpKept = NULL;
 	mpCopies = NULL;
+	mpLiterals = NULL;
+	mpError = NULL;
 	mpsShown = NULL;
 	PostInit();
 }
@@ -204,9 +215,12 @@ void CIDEMergeDuplicates::Class(void)
 {
 	CIDEFeature::Class();
 	U_Unknown(CIDERefactorUnits, mcUnits);
+	U_Unknown(CIDERefactorUnits, mcChecked);
 	M_Pointer(mpDialog);
 	M_Pointer(mpKept);
 	M_Pointer(mpCopies);
+	M_Pointer(mpLiterals);
+	M_Pointer(mpError);
 	U_Unknown(SIDEMerging*, mpsShown);
 }
 
@@ -217,6 +231,7 @@ void CIDEMergeDuplicates::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMergeDuplicates::Free(void)
 {
+	mcChecked.Kill();
 	mcUnits.Kill();
 }
 
@@ -224,11 +239,12 @@ void CIDEMergeDuplicates::Free(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The functions with these keys compared, each with each, and the one to
-// keep chosen.  One the index no longer has is left out.  False, with
-// nothing found, if fewer than two are left.
+// keep chosen.  One the index no longer has is left out.  Copies whose
+// literals differ can be merged with bLiterals.  False, with nothing found,
+// if fewer than two are left.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEMergeDuplicates::FindMerging(CArrayChars* paszKeys, SIDEMerging* psDest)
+bool CIDEMergeDuplicates::FindMerging(CArrayChars* paszKeys, SIDEMerging* psDest, bool bLiterals)
 {
 	CIncludeGraph	cGraph;
 	SIDEMergeCopy*	psCopy;
@@ -270,14 +286,54 @@ bool CIDEMergeDuplicates::FindMerging(CArrayChars* paszKeys, SIDEMerging* psDest
 			psDest->apsPairs.Add(psPair);
 			if (i != j)
 			{
-				ComparePair(psDest->apsCopies.GetPtr(i), psDest->apsCopies.GetPtr(j), &cGraph, psPair);
+				ComparePair(psDest->apsCopies.GetPtr(i), psDest->apsCopies.GetPtr(j), &cGraph, bLiterals, psPair);
 			}
 		}
 	}
 	cGraph.Kill();
+	mcChecked.Clear();
 	mcUnits.Clear();
+	ChooseLiterals(psDest);
 	ChooseKept(psDest);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The parameters each copy would be given in place of its literals if it
+// were the one kept.  A copy it would take too many of them for isn't merged
+// into it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMergeDuplicates::ChooseLiterals(SIDEMerging* psMerging)
+{
+	CArrayIDELiteralCopies	apasCopies;
+	CArrayInt				aiLeft;
+	SIDEMergeCopy*			psKept;
+	size					i;
+	size					j;
+
+	for (i = 0; i < psMerging->apsCopies.NumElements(); i++)
+	{
+		psKept = psMerging->apsCopies.GetPtr(i);
+		apasCopies.Init();
+		aiLeft.Init();
+		for (j = 0; j < psMerging->apsCopies.NumElements(); j++)
+		{
+			apasCopies.Add(&psMerging->GetPair(i, j)->asLiterals);
+		}
+		ChooseIDELiteralParameters(&apasCopies, &psKept->aszUsed, &psKept->asLiterals, &aiLeft);
+		for (j = 0; j < aiLeft.NumElements(); j++)
+		{
+			if (aiLeft.GetValue(j) > 0)
+			{
+				psMerging->GetPair(i, j)->szWhyNot.Append("with its literals ")->Append(psKept->sSignature.szName)->Append(" would take ")->Append((int32)aiLeft.GetValue(j))->Append(" more parameters");
+			}
+		}
+		aiLeft.Kill();
+		apasCopies.Kill();
+	}
 }
 
 
@@ -521,12 +577,20 @@ bool CIDEMergeDuplicates::ReadBody(SIDEMergeCopy* psCopy)
 	psCopy->iFirst = pcFunction->mpcBody->miFirstToken;
 	psCopy->iTokens = pcFunction->mpcBody->miLastToken - pcFunction->mpcBody->miFirstToken + 1;
 	FindIDEFunctionLocals(pcUnit, pcFunction, &psCopy->aszLocals);
+	psCopy->aszUsed.Copy(&psCopy->aszLocals);
 	cMatcher.Init(pcUnit, &psCopy->aszLocals, false);
 	for (i = 0; i < psCopy->iTokens; i++)
 	{
 		if (pcUnit->IsToken(psCopy->iFirst + i, "static") || pcUnit->IsToken(psCopy->iFirst + i, "thread_local"))
 		{
 			psCopy->szWhyNot.Set("it has a static variable, which each copy has one of");
+		}
+		if (pcUnit->GetTokeniser()->Get((size)(psCopy->iFirst + i))->IsIdentifier())
+		{
+			szKey.Init();
+			pcUnit->AppendTokens(psCopy->iFirst + i, psCopy->iFirst + i, &szKey);
+			psCopy->aszUsed.AddIfUnique(szKey.Text());
+			szKey.Kill();
 		}
 		szKey.Init();
 		if (cMatcher.IsFixedIdentifier(psCopy->iFirst + i) && pcUnit->GetTokensRange(psCopy->iFirst + i, psCopy->iFirst + i, &sRange))
@@ -599,7 +663,7 @@ void CIDEMergeDuplicates::FindWhyStays(SIDEMergeCopy* psCopy)
 // call the kept one.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEMergeDuplicates::ComparePair(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, CIncludeGraph* pcGraph, SIDEMergePair* psPair)
+void CIDEMergeDuplicates::ComparePair(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, CIncludeGraph* pcGraph, bool bLiterals, SIDEMergePair* psPair)
 {
 	CArrayChars		aszNames;
 	CArrayChars		aszHeaders;
@@ -617,7 +681,7 @@ void CIDEMergeDuplicates::ComparePair(SIDEMergeCopy* psKept, SIDEMergeCopy* psCo
 	}
 	aszNames.Init();
 	aszHeaders.Init();
-	if (CompareBodies(psKept, psCopy, &aszNames, &psPair->szWhyNot) && PairParameters(psKept, psCopy, &aszNames, psPair))
+	if (CompareBodies(psKept, psCopy, &aszNames, bLiterals, psPair) && PairParameters(psKept, psCopy, &aszNames, psPair))
 	{
 		if (!IsSameReturn(psKept, psCopy))
 		{
@@ -633,6 +697,12 @@ void CIDEMergeDuplicates::ComparePair(SIDEMergeCopy* psKept, SIDEMergeCopy* psCo
 	{
 		FindPairStays(psKept, psCopy, pcGraph, psPair);
 	}
+	if (!psPair->szWhyNot.Empty())
+	{
+		//Its literals are no reason for a parameter of the kept one.
+		KillIDELiteralDifferences(&psPair->asLiterals);
+		psPair->asLiterals.Init();
+	}
 	aszHeaders.Kill();
 	aszNames.Kill();
 }
@@ -641,52 +711,36 @@ void CIDEMergeDuplicates::ComparePair(SIDEMergeCopy* psKept, SIDEMergeCopy* psCo
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether a copy's body is the kept one's but for its locals' names, which
-// paszNames is given (the copy's for each of the kept one's), and every
-// other name in it is the same thing.
+// paszNames is given (the copy's for each of the kept one's), and its
+// literals, where they can be parameters (CompareLiterals), and every other
+// name in it is the same thing.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEMergeDuplicates::CompareBodies(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, CArrayChars* paszNames, CChars* pszWhyNot)
+bool CIDEMergeDuplicates::CompareBodies(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, CArrayChars* paszNames, bool bLiterals, SIDEMergePair* psPair)
 {
 	CIDERefactorUnit*		pcKept;
 	CIDERefactorUnit*		pcCopy;
 	CIDEDuplicateMatcher	cMatcher;
-	CArrayChars				aszAgain;
+	CChars*					pszWhyNot;
 	const char*				szKept;
 	const char*				szCopy;
 	int32					i;
 	bool					bSame;
-	bool					bLiterals;
 
+	pszWhyNot = &psPair->szWhyNot;
 	pcKept = mcUnits.Get(psKept->psDefinition->szFileName.Text());
 	pcCopy = mcUnits.Get(psCopy->psDefinition->szFileName.Text());
 	bSame = pcKept && pcCopy && (psKept->iTokens == psCopy->iTokens);
-	bLiterals = false;
 	if (bSame)
 	{
-		cMatcher.Init(pcKept, &psKept->aszLocals, false);
+		cMatcher.Init(pcKept, &psKept->aszLocals, true);
 		cMatcher.StartNames(paszNames);
 		bSame = cMatcher.Match(psKept->iFirst, psKept->iTokens, pcCopy, psCopy->iFirst, &psCopy->aszLocals, paszNames);
 		cMatcher.Kill();
-		if (!bSame)
-		{
-			cMatcher.Init(pcKept, &psKept->aszLocals, true);
-			aszAgain.Init();
-			cMatcher.StartNames(&aszAgain);
-			bLiterals = cMatcher.Match(psKept->iFirst, psKept->iTokens, pcCopy, psCopy->iFirst, &psCopy->aszLocals, &aszAgain);
-			aszAgain.Kill();
-			cMatcher.Kill();
-		}
 	}
 	if (!bSame)
 	{
-		if (bLiterals)
-		{
-			AppendLiterals(psKept, psCopy, pszWhyNot);
-		}
-		else
-		{
-			pszWhyNot->Append("its body isn't the same as ")->Append(psKept->sSignature.szName)->Append("'s");
-		}
+		pszWhyNot->Append("its body isn't the same as ")->Append(psKept->sSignature.szName)->Append("'s");
 		return false;
 	}
 
@@ -701,14 +755,83 @@ bool CIDEMergeDuplicates::CompareBodies(SIDEMergeCopy* psKept, SIDEMergeCopy* ps
 			return false;
 		}
 	}
-	return true;
+	return CompareLiterals(psKept, psCopy, bLiterals, psPair);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// "its literals differ: 3 and 2 in Sum": the first that does, of two
-// bodies the same but for them.
+// The literals that differ between two bodies the same but for them, which
+// the pair is given.  False, and its szWhyNot, if the kept one can't take a
+// parameter in place of them, or (bLiterals false) isn't to.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMergeDuplicates::CompareLiterals(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, bool bLiterals, SIDEMergePair* psPair)
+{
+	CIDERefactorUnit*	pcKept;
+	CIDERefactorUnit*	pcCopy;
+	CChars				szDiffer;
+	CChars				szCannot;
+	size				i;
+
+	szDiffer.Init();
+	AppendLiterals(psKept, psCopy, &szDiffer);
+	if (szDiffer.Empty())
+	{
+		szDiffer.Kill();
+		return true;
+	}
+
+	szCannot.Init();
+	if (!bLiterals)
+	{
+		szCannot.Append("a parameter for them needs a name, which its fix from the finding asks for");
+	}
+	else if (!psKept->szWhyStays.Empty())
+	{
+		szCannot.Append(psKept->sSignature.szName)->Append(" can't be given a parameter for them: ")->Append(psKept->szWhyStays);
+	}
+	for (i = 0; (i < psKept->sSignature.aszOldDefaults.NumElements()) && szCannot.Empty(); i++)
+	{
+		if (!psKept->sSignature.aszOldDefaults.Get(i)->Empty())
+		{
+			szCannot.Append(psKept->sSignature.szName)->Append(" can't be given a parameter for them after one with a default value");
+		}
+	}
+	for (i = 1; (i <= DUPLICATED_CODE_MAXIMUM_LITERALS) && szCannot.Empty(); i++)
+	{
+		if (HasOverload(psKept, psCopy, i))
+		{
+			szCannot.Append("with a parameter for them ")->Append(psKept->sSignature.szName)->Append(" could be taken for another function of its name");
+		}
+	}
+	if (!szCannot.Empty())
+	{
+		psPair->szWhyNot.Append(szDiffer)->Append("; ")->Append(szCannot);
+	}
+	else
+	{
+		pcKept = mcChecked.Get(psKept->psDefinition->szFileName.Text());
+		pcCopy = mcChecked.Get(psCopy->psDefinition->szFileName.Text());
+		if (pcKept && pcCopy)
+		{
+			FindIDELiteralDifferences(mpcContent, pcKept, psKept->iFirst, psKept->iTokens, pcCopy, psCopy->iFirst, &psPair->asLiterals, &psPair->szWhyNot);
+		}
+		else
+		{
+			psPair->szWhyNot.Append(szDiffer)->Append("; their types can't be worked out");
+		}
+	}
+	szCannot.Kill();
+	szDiffer.Kill();
+	return psPair->szWhyNot.Empty();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "its literals differ: 3, and 2 in Sum": the first that does, of two
+// bodies the same but for them; nothing if none does.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEMergeDuplicates::AppendLiterals(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, CChars* pszDest)
@@ -1027,6 +1150,7 @@ bool CIDEMergeDuplicates::Merge(SIDEMerging* psMerging, CChars* pszStatus)
 {
 	CIDEFileEdits	cFiles;
 	CChars			szWhyNot;
+	const char*		szProblem;
 	size			uiMerged;
 	size			uiDeleted;
 	size			i;
@@ -1040,6 +1164,13 @@ bool CIDEMergeDuplicates::Merge(SIDEMerging* psMerging, CChars* pszStatus)
 	if (uiMerged == 0)
 	{
 		mpcContent->ShowStatus("No copy is ticked that can be merged: nothing was changed.", pszStatus);
+		return false;
+	}
+	FindNeeded(psMerging);
+	szProblem = GetIDELiteralNameProblem(&psMerging->GetKept()->asLiterals, &psMerging->GetKept()->aszUsed);
+	if (szProblem)
+	{
+		mpcContent->ShowStatus(szProblem, pszStatus);
 		return false;
 	}
 
@@ -1096,21 +1227,20 @@ bool CIDEMergeDuplicates::Merge(SIDEMerging* psMerging, CChars* pszStatus)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each merged copy's edits, and the #includes of the kept one's header they
-// need.  False, and why, if a declaration can't be taken out.
+// The kept one's new parameters, each merged copy's edits, and the
+// #includes of the kept one's header they need.  False, and why, if a
+// declaration can't be changed or taken out.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEMergeDuplicates::MakeEdits(SIDEMerging* psMerging, CIDEFileEdits* pcFiles, CChars* pszWhyNot)
 {
-	SIDEMergeCopy*	psKept;
 	SIDEMergeCopy*	psCopy;
 	CArrayChars		aszFiles;
 	size			i;
 	bool			bResult;
 
-	psKept = psMerging->GetKept();
 	aszFiles.Init();
-	bResult = true;
+	bResult = AddLiterals(psMerging, pcFiles, pszWhyNot);
 	for (i = 0; (i < psMerging->apsCopies.NumElements()) && bResult; i++)
 	{
 		psCopy = psMerging->apsCopies.GetPtr(i);
@@ -1122,13 +1252,126 @@ bool CIDEMergeDuplicates::MakeEdits(SIDEMerging* psMerging, CIDEFileEdits* pcFil
 		}
 		else if (psMerging->IsMerged(i))
 		{
-			MakeBodyCall(psKept, psCopy, psMerging->GetPair(psMerging->uiKept, i), pcFiles);
+			MakeBodyCall(psMerging, i, pcFiles);
 			aszFiles.AddIfUnique(psCopy->psDefinition->szFileName.Text());
 		}
 	}
-	bResult = bResult && AddHeaders(psKept, pcFiles, &aszFiles, pszWhyNot);
+	bResult = bResult && AddHeaders(psMerging->GetKept(), pcFiles, &aszFiles, pszWhyNot);
 	aszFiles.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which of the kept one's new parameters the copies that are merged need.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMergeDuplicates::FindNeeded(SIDEMerging* psMerging)
+{
+	CArrayInt	aiMerged;
+	size		i;
+
+	aiMerged.Init();
+	for (i = 0; i < psMerging->apsCopies.NumElements(); i++)
+	{
+		if (psMerging->IsMerged(i))
+		{
+			aiMerged.Add((int)i);
+		}
+	}
+	FindIDELiteralsNeeded(&psMerging->GetKept()->asLiterals, &aiMerged);
+	aiMerged.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The kept one given a parameter in place of each literal that differs: in
+// every declaration of it, in its body, and what it had there in each call of
+// it that is left.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMergeDuplicates::AddLiterals(SIDEMerging* psMerging, CIDEFileEdits* pcFiles, CChars* pszWhyNot)
+{
+	SIDEMergeCopy*		psKept;
+	SIDESignatureSite*	psSite;
+	SIDESignatureCall*	psCall;
+	const char*			szText;
+	CChars				szAdded;
+	size				uiStart;
+	size				uiEnd;
+	size				i;
+	bool				bNone;
+
+	psKept = psMerging->GetKept();
+	szAdded.Init();
+	if (AppendIDELiteralDeclarations(&psKept->asLiterals, true, &szAdded) == 0)
+	{
+		szAdded.Kill();
+		return true;
+	}
+	szAdded.Kill();
+
+	for (i = 0; (i < psKept->sSignature.apsSites.NumElements()) && pszWhyNot->Empty(); i++)
+	{
+		psSite = psKept->sSignature.apsSites.GetPtr(i);
+		szText = pcFiles->GetText(psSite->szFileName.Text());
+		if (!szText)
+		{
+			pszWhyNot->Append(FindPathFileName(psSite->szFileName.Text()))->Append(" can't be opened");
+			continue;
+		}
+		FindIDERangeOffsets(szText, &psSite->sParameters, &uiStart, &uiEnd);
+		for (; (uiEnd > uiStart) && IsWhitespace(szText[uiEnd - 1]); uiEnd--);
+		bNone = psKept->aszTypes.NumElements() == 0;
+		szAdded.Init();
+		AppendIDELiteralDeclarations(&psKept->asLiterals, bNone, &szAdded);
+		pcFiles->GetEdits(psSite->szFileName.Text())->Replace(bNone ? uiStart : uiEnd, uiEnd, szAdded.Text());
+		szAdded.Kill();
+	}
+	szText = pcFiles->GetText(psKept->psDefinition->szFileName.Text());
+	if (szText && pszWhyNot->Empty())
+	{
+		ReplaceIDELiterals(&psKept->asLiterals, szText, pcFiles->GetEdits(psKept->psDefinition->szFileName.Text()));
+	}
+	for (i = 0; (i < psKept->sSignature.apsCalls.NumElements()) && pszWhyNot->Empty(); i++)
+	{
+		psCall = psKept->sSignature.apsCalls.GetPtr(i);
+		szText = pcFiles->GetText(psCall->szFileName.Text());
+		if (!szText)
+		{
+			pszWhyNot->Append(FindPathFileName(psCall->szFileName.Text()))->Append(" can't be opened");
+		}
+		else if (!IsInMergedBody(psMerging, psCall))
+		{
+			InsertLiterals(psKept, MAX_SIZE, psCall, szText, pcFiles->GetEdits(psCall->szFileName.Text()));
+		}
+	}
+	return pszWhyNot->Empty();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A call given the kept one's new parameters' values after its other
+// arguments: a copy's, or the kept one's own (uiCopy MAX_SIZE).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMergeDuplicates::InsertLiterals(SIDEMergeCopy* psKept, size uiCopy, SIDESignatureCall* psCall, const char* szText, CIDETextEdits* pcEdits)
+{
+	CChars	szAdded;
+	size	uiStart;
+	size	uiEnd;
+
+	szAdded.Init();
+	if (AppendIDELiteralArguments(&psKept->asLiterals, uiCopy, psCall->asArguments.NumElements() == 0, &szAdded) > 0)
+	{
+		FindIDERangeOffsets(szText, &psCall->sArguments, &uiStart, &uiEnd);
+		for (; (uiEnd > uiStart) && IsWhitespace(szText[uiEnd - 1]); uiEnd--);
+		pcEdits->Insert(uiEnd, szAdded.Text());
+	}
+	szAdded.Kill();
 }
 
 
@@ -1214,8 +1457,13 @@ void CIDEMergeDuplicates::ChangeCalls(SIDEMerging* psMerging, size uiCopy, CIDEF
 		{
 			pcEdits = pcFiles->GetEdits(psCall->szFileName.Text());
 			pcEdits->Replace(sChanged.uiStart, sChanged.uiEnd, sChanged.szName.Text());
-			if (sChanged.bArguments)
+			if (!sChanged.bArguments)
 			{
+				InsertLiterals(psMerging->GetKept(), uiCopy, psCall, szText, pcEdits);
+			}
+			else
+			{
+				AppendIDELiteralArguments(&psMerging->GetKept()->asLiterals, uiCopy, sChanged.szArguments.Empty(), &sChanged.szArguments);
 				pcEdits->Replace(sChanged.uiArguments, sChanged.uiArgumentsEnd, sChanged.szArguments.Text());
 			}
 			paszFiles->AddIfUnique(psCall->szFileName.Text());
@@ -1258,8 +1506,11 @@ bool CIDEMergeDuplicates::IsInMergedBody(SIDEMerging* psMerging, SIDESignatureCa
 // anything: on a line of its own, unless the body was all on one line.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEMergeDuplicates::MakeBodyCall(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, SIDEMergePair* psPair, CIDEFileEdits* pcFiles)
+void CIDEMergeDuplicates::MakeBodyCall(SIDEMerging* psMerging, size uiCopy, CIDEFileEdits* pcFiles)
 {
+	SIDEMergeCopy*		psKept;
+	SIDEMergeCopy*		psCopy;
+	SIDEMergePair*		psPair;
 	SCPPSyntaxRange*	psBody;
 	const char*			szText;
 	CChars				szBody;
@@ -1270,6 +1521,9 @@ void CIDEMergeDuplicates::MakeBodyCall(SIDEMergeCopy* psKept, SIDEMergeCopy* psC
 	size				i;
 	bool				bLines;
 
+	psKept = psMerging->GetKept();
+	psCopy = psMerging->apsCopies.GetPtr(uiCopy);
+	psPair = psMerging->GetPair(psMerging->uiKept, uiCopy);
 	psBody = &psCopy->psDefinition->sBody;
 	szText = pcFiles->GetText(psCopy->psDefinition->szFileName.Text());
 	if (!szText)
@@ -1294,6 +1548,7 @@ void CIDEMergeDuplicates::MakeBodyCall(SIDEMergeCopy* psKept, SIDEMergeCopy* psC
 	{
 		szBody.Append((i > 0) ? ", " : "")->Append(psCopy->aszParameters.GetText((size)psPair->aiArguments.GetValue(i)));
 	}
+	AppendIDELiteralArguments(&psKept->asLiterals, uiCopy, psPair->aiArguments.NumElements() == 0, &szBody);
 	szBody.Append(bLines ? ");\n" : "); }");
 	if (bLines)
 	{
@@ -1343,13 +1598,16 @@ bool CIDEMergeDuplicates::AddHeaders(SIDEMergeCopy* psKept, CIDEFileEdits* pcFil
 //////////////////////////////////////////////////////////////////////////
 void CIDEMergeDuplicates::ShowMergedStatus(SIDEMerging* psMerging, CChars* pszStatus)
 {
-	CChars	szMessage;
-	size	uiMerged;
-	size	uiDeleted;
-	size	uiCalls;
-	size	uiLeft;
-	size	uiLast;
-	size	i;
+	SIDELiteralParameter*	psParameter;
+	CChars					szMessage;
+	CChars					szNames;
+	size					uiNames;
+	size					uiMerged;
+	size					uiDeleted;
+	size					uiCalls;
+	size					uiLeft;
+	size					uiLast;
+	size					i;
 
 	uiMerged = 0;
 	uiDeleted = 0;
@@ -1383,7 +1641,24 @@ void CIDEMergeDuplicates::ShowMergedStatus(SIDEMerging* psMerging, CChars* pszSt
 	{
 		szMessage.Append((uint32)uiMerged)->Append(" functions");
 	}
-	szMessage.Append(" into ")->Append(psMerging->GetKept()->sSignature.szName)->Append(": ");
+	szMessage.Append(" into ")->Append(psMerging->GetKept()->sSignature.szName);
+	szNames.Init();
+	uiNames = 0;
+	for (i = 0; i < psMerging->GetKept()->asLiterals.NumElements(); i++)
+	{
+		psParameter = psMerging->GetKept()->asLiterals.Get(i);
+		if (psParameter->bNeeded)
+		{
+			szNames.Append((uiNames > 0) ? " and " : "")->Append(psParameter->szName);
+			uiNames++;
+		}
+	}
+	if (uiNames > 0)
+	{
+		szMessage.Append((uiNames == 1) ? ", with a new parameter " : ", with new parameters ")->Append(szNames);
+	}
+	szNames.Kill();
+	szMessage.Append(": ");
 	if (uiDeleted > 0)
 	{
 		if (uiMerged > 1)
@@ -1551,16 +1826,29 @@ bool CIDEMergeDuplicates::ShowMerging(SIDEMerging* psMerging)
 	mpCopies->SetVisibleRows((aszCopies.NumElements() < 10) ? (int32)aszCopies.NumElements() : 10);
 	mpCopies->SetAlignment(CSH_Stretch, CSV_Top);
 	mpDialog->AddEditor(NULL, mpCopies);
+	for (i = 0; (i < psMerging->apsCopies.NumElements()) && mpLiterals.IsNull(); i++)
+	{
+		if (psMerging->apsCopies.GetPtr(i)->asLiterals.NumElements() > 0)
+		{
+			mpDialog->GetForm()->AddText("Its new parameters, in place of literals that differ:", false);
+			mpLiterals = AddIDELiteralsTable(mpDialog);
+			mpError = mpDialog->GetForm()->AddText("", true);
+			mpDialog->SetApprover(this, &CIDEMergeDuplicates::ApproveNames);
+		}
+	}
 	ShowPlans();
 	mpCopies->SelectCell(0, 0);
 	mpKept->GetSelectionEvent()->Add(this, &CIDEMergeDuplicates::KeptChanged);
 	mpDialog->SetOKCaption("Refactor");
 	bResult = mpDialog->Show(860);
-	for (i = 0; bResult && (i < psMerging->apsCopies.NumElements()); i++)
+	if (bResult)
 	{
-		psMerging->apsCopies.GetPtr(i)->bChosen = mpCopies->IsCellTicked((int32)i, 0);
+		ReadTicks();
 	}
+	mpDialog->ClearApprover();
 	mpKept->GetSelectionEvent()->Remove(this);
+	mpError = NULL;
+	mpLiterals = NULL;
 	mpCopies = NULL;
 	mpKept = NULL;
 	mpDialog = NULL;
@@ -1580,6 +1868,12 @@ void CIDEMergeDuplicates::KeptChanged(CComboBox* pcKept)
 {
 	if (pcKept->GetSelected() >= 0)
 	{
+		if (mpLiterals.IsNotNull())
+		{
+			//The names written stay with the one they were written for.
+			mpLiterals->EndEdit(true);
+			ReadIDELiterals(mpLiterals, &mpsShown->GetKept()->asLiterals);
+		}
 		mpsShown->uiKept = (size)pcKept->GetSelected();
 		ShowPlans();
 	}
@@ -1588,8 +1882,9 @@ void CIDEMergeDuplicates::KeptChanged(CComboBox* pcKept)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What becomes of each copy, in the dialog's rows; one that can be merged
-// is ticked, and one that can't be has a tick that can't be made.
+// What becomes of each copy, in the dialog's rows, and the kept one's new
+// parameters; one that can be merged is ticked, and one that can't be has a
+// tick that can't be made.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEMergeDuplicates::ShowPlans(void)
@@ -1609,6 +1904,48 @@ void CIDEMergeDuplicates::ShowPlans(void)
 		mpCopies->SetCellTicked((int32)i, 0, bMerged);
 		mpCopies->SetCellEditable((int32)i, 0, bMerged);
 	}
+	if (mpLiterals.IsNotNull())
+	{
+		ShowIDELiterals(mpLiterals, &mpsShown->GetKept()->asLiterals);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which copies the dialog has ticked, and its names for the parameters.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMergeDuplicates::ReadTicks(void)
+{
+	size	i;
+
+	for (i = 0; i < mpsShown->apsCopies.NumElements(); i++)
+	{
+		mpsShown->apsCopies.GetPtr(i)->bChosen = mpCopies->IsCellTicked((int32)i, 0);
+	}
+	if (mpLiterals.IsNotNull())
+	{
+		mpLiterals->EndEdit(true);
+		ReadIDELiterals(mpLiterals, &mpsShown->GetKept()->asLiterals);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// OK closes the dialog only if the parameters can have the names written.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMergeDuplicates::ApproveNames(void)
+{
+	const char*	szProblem;
+
+	ReadTicks();
+	FindNeeded(mpsShown);
+	szProblem = GetIDELiteralNameProblem(&mpsShown->GetKept()->asLiterals, &mpsShown->GetKept()->aszUsed);
+	mpError->SetText(szProblem ? szProblem : "");
+	return szProblem == NULL;
 }
 
 
@@ -1691,11 +2028,11 @@ void CIDEMergeDuplicates::FindPairStays(SIDEMergeCopy* psKept, SIDEMergeCopy* ps
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the kept one has an overload, other than the copy, that takes as
-// many arguments: a call of the copy whose arguments are converted could
-// choose it.
+// many arguments (and uiMore new ones): a call of the copy whose arguments
+// are converted could choose it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEMergeDuplicates::HasOverload(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy)
+bool CIDEMergeDuplicates::HasOverload(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, size uiMore)
 {
 	CArrayChars	aszTypes;
 	const char*	szKey;
@@ -1717,7 +2054,7 @@ bool CIDEMergeDuplicates::HasOverload(SIDEMergeCopy* psKept, SIDEMergeCopy* psCo
 			{
 				SplitSourceTopLevel(&szKey[uiOpen + 1], uiClose - uiOpen - 1, true, &aszTypes);
 			}
-			bFound = aszTypes.NumElements() == psKept->aszTypes.NumElements();
+			bFound = aszTypes.NumElements() == psKept->aszTypes.NumElements() + uiMore;
 			aszTypes.Kill();
 		}
 	}
@@ -2011,8 +2348,8 @@ void CIDEMergeDuplicates::AppendDeleted(size uiCalls, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What becomes of a copy: "kept", "deleted, 2 calls changed", "made a
-// call: it is virtual", or "left: its literals differ...".
+// What becomes of a copy: "kept", "deleted, 2 calls changed, given 3",
+// "made a call: it is virtual", or "left: its literals differ...".
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEMergeDuplicates::AppendPlan(SIDEMerging* psMerging, size uiCopy, CChars* pszDest)
@@ -2031,10 +2368,13 @@ void CIDEMergeDuplicates::AppendPlan(SIDEMerging* psMerging, size uiCopy, CChars
 	else if (psPair->szWhyStays.Empty())
 	{
 		AppendDeleted(psMerging->apsCopies.GetPtr(uiCopy)->sSignature.apsCalls.NumElements(), pszDest);
+		AppendIDELiteralsGiven(&psMerging->GetKept()->asLiterals, uiCopy, pszDest);
 	}
 	else
 	{
-		pszDest->Append("made a call: ")->Append(psPair->szWhyStays);
+		pszDest->Append("made a call");
+		AppendIDELiteralsGiven(&psMerging->GetKept()->asLiterals, uiCopy, pszDest);
+		pszDest->Append(": ")->Append(psPair->szWhyStays);
 	}
 }
 
@@ -2046,7 +2386,8 @@ void CIDEMergeDuplicates::AppendPlan(SIDEMerging* psMerging, size uiCopy, CChars
 //////////////////////////////////////////////////////////////////////////
 char* CIDEMergeDuplicates::PrintMerging(SIDEMerging* psMerging, CChars* pszDest)
 {
-	size	i;
+	SIDELiteralParameter*	psParameter;
+	size					i;
 
 	pszDest->Append("Merge Duplicates:");
 	if (!psMerging->bPossible)
@@ -2063,6 +2404,13 @@ char* CIDEMergeDuplicates::PrintMerging(SIDEMerging* psMerging, CChars* pszDest)
 		AppendCopy(psMerging->apsCopies.GetPtr(i), pszDest);
 		pszDest->Append(": ");
 		AppendPlan(psMerging, i, pszDest);
+		pszDest->Append('\n');
+	}
+	for (i = 0; psMerging->bPossible && (i < psMerging->GetKept()->asLiterals.NumElements()); i++)
+	{
+		psParameter = psMerging->GetKept()->asLiterals.Get(i);
+		pszDest->Append("  a new parameter ")->Append(psParameter->szType)->Append(' ')->Append(psParameter->szName)->Append(" in place of ");
+		AppendIDELiteralValues(psParameter, pszDest);
 		pszDest->Append('\n');
 	}
 	return pszDest->Text();

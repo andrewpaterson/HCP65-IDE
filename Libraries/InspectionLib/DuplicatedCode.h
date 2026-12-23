@@ -30,6 +30,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define DUPLICATED_CODE_MINIMUM_STATEMENTS	6	//The shortest run of statements reported: statements inside one counted.
 #define DUPLICATED_CODE_MINIMUM_TOKENS		30	//The fewest tokens in a run, or in a whole body reported.
+#define DUPLICATED_CODE_MAXIMUM_LITERALS	2	//The most parameters a fix gives in place of literals that differ.
 
 
 //A run of one block's statements of a body: the first, by its index in the body's statements, and how many.
@@ -90,8 +91,9 @@ typedef CArrayTemplate<SDuplicateWindow>	CArrayDuplicateWindows;
 //SetLiteralsFree(false) wants them the same).  A copy with a place in a test has the same literals.  The index keeps
 //each body's tokens (CCPPIndexBodies).  IntelliJ IDEA's name for the inspection.
 //
-//A finding's fix is Merge Duplicates (IF_MergeDuplicates), of the copies whose literals are the same as its own: where
-//they differ the finding says which do, and one whose literals no other copy has is given no fix.
+//A finding's fix is Merge Duplicates (IF_MergeDuplicates), of the copies whose literals are the same as its own or that
+//differ in few enough to be made parameters (CountLiteralParameters).  Where they differ the finding says which do, and
+//one that every other copy differs from in more is given no fix.
 class CDuplicatedCode : public CInspection
 {
 protected:
@@ -131,6 +133,7 @@ protected:
 	void			DropOverlapping(void);
 	void			Report(CAnalysis* pcAnalysis);
 	void			GiveFixes(CAnalysis* pcAnalysis, CArrayFunctionPlaces* pasFunctions, SDuplicateGroup* psGroup, CArrayInt* paiFindings);
+	size			CountLiteralParameters(SDuplicatePlace* psFirst, SDuplicatePlace* psSecond);
 	size			FindLiteralsDiffering(SDuplicatePlace* psFirst, SDuplicatePlace* psSecond, int32* piHere, int32* piThere);
 	void			AppendLiteralsDiffering(SDuplicatePlace* psPlace, SDuplicatePlace* psOther, CChars* pszDest);
 	bool			Matches(SDuplicatePlace* psFirst, SDuplicatePlace* psSecond);

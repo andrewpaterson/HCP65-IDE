@@ -63,6 +63,10 @@ A [DuplicatedCode](../analysis.md) finding about statements is fixed the same wa
 Results tab.  Its places may be in other files too, and are in the one dialog with the name.  Each that can't be a call
 of the new function is listed with the reason: it is in another class, say, or a variable there is of another type.
 
+Where the places' literals differ, `15` in one and `7` in another, the new function is given a parameter in place of
+them, at most two, and each call its own values.  The dialog has the parameters in a table, where their names can be
+changed ([Merge Duplicates](merge-duplicates.md#literals-that-differ) says which literals can be one).
+
 ```{.cpp .no-check}
 // Before: Ctrl+Alt+M on the two lines, named Total, by pointer
 void CPump::Run(void)

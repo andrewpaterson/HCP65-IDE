@@ -894,7 +894,8 @@ void CDuplicatedCode::Report(CAnalysis* pcAnalysis)
 //
 // Merge Duplicates for a group's findings (their indices in the analysis,
 // by place; -1 for one not made): each is of the copies whose literals are
-// the same as its own, in the group's order, so theirs are all alike.  A
+// the same as its own, or differ in few enough to be parameters
+// (CountLiteralParameters), its own first and then in the group's order.  A
 // copy a //noinspection comment keeps, or whose function the index hasn't
 // (FindBodyFunction), is in none; one left alone has no fix.
 //
@@ -915,8 +916,6 @@ void CDuplicatedCode::GiveFixes(CAnalysis* pcAnalysis, CArrayFunctionPlaces* pas
 	size				uiCopies;
 	int32				iLine;
 	int32				iColumn;
-	int32				iHere;
-	int32				iThere;
 
 	aiMergeable.Init();
 	for (i = 0; i < psGroup->masPlaces.NumElements(); i++)
@@ -942,7 +941,7 @@ void CDuplicatedCode::GiveFixes(CAnalysis* pcAnalysis, CArrayFunctionPlaces* pas
 			//Its own first, then the others in their order.
 			j = (k == 0) ? i : ((k <= i) ? (k - 1) : k);
 			psOther = psGroup->masPlaces.Get(j);
-			if ((aiMergeable.GetValue(j) == 0) || ((j != i) && (FindLiteralsDiffering(psPlace, psOther, &iHere, &iThere) > 0)))
+			if ((aiMergeable.GetValue(j) == 0) || ((j != i) && (CountLiteralParameters(psPlace, psOther) > DUPLICATED_CODE_MAXIMUM_LITERALS)))
 			{
 				continue;
 			}
@@ -966,6 +965,53 @@ void CDuplicatedCode::GiveFixes(CAnalysis* pcAnalysis, CArrayFunctionPlaces* pas
 		szKeys.Kill();
 	}
 	aiMergeable.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many parameters two places would take to be one function: one for
+// every literal that is one thing in the first and another in the second,
+// however many places have the two.
+//
+//////////////////////////////////////////////////////////////////////////
+size CDuplicatedCode::CountLiteralParameters(SDuplicatePlace* psFirst, SDuplicatePlace* psSecond)
+{
+	SCPPIndexBody*	psFirstBody;
+	SCPPIndexBody*	psSecondBody;
+	CArrayInt		aiPairs;
+	size			uiParameters;
+	size			j;
+	int32			iFirst;
+	int32			iLast;
+	int32			iSecond;
+	int32			iSecondLast;
+	int32			iHere;
+	int32			iThere;
+	int32			i;
+
+	psFirstBody = mpcBodies->GetBody((size)psFirst->iBody);
+	psSecondBody = mpcBodies->GetBody((size)psSecond->iBody);
+	GetSpan(psFirst, &iFirst, &iLast);
+	GetSpan(psSecond, &iSecond, &iSecondLast);
+	aiPairs.Init();
+	for (i = 0; i <= iLast - iFirst; i++)
+	{
+		iHere = psFirstBody->maiTokens.GetValue((size)(iFirst + i));
+		iThere = psSecondBody->maiTokens.GetValue((size)(iSecond + i));
+		if ((iHere != iThere) && IsCPPBodyLiteral(iHere & CPP_BODY_TOKEN_KIND_MASK))
+		{
+			for (j = 0; (j < aiPairs.NumElements()) && ((aiPairs.GetValue(j) != iHere) || (aiPairs.GetValue(j + 1) != iThere)); j += 2);
+			if (j == aiPairs.NumElements())
+			{
+				aiPairs.Add(iHere);
+				aiPairs.Add(iThere);
+			}
+		}
+	}
+	uiParameters = aiPairs.NumElements() / 2;
+	aiPairs.Kill();
+	return uiParameters;
 }
 
 
@@ -1797,9 +1843,9 @@ uint64 CDuplicatedCode::HashRun(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The functions whose bodies are the same as a function's, their literals
-// too and of any length: its key and then theirs, in the index's order;
-// nothing if there is no other.
+// The functions whose bodies are the same as a function's, but for few
+// enough literals to be made parameters, and of any length: its key and
+// then theirs, in the index's order; nothing if there is no other.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDuplicatedCode::FindSameBodies(CCPPIndex* pcIndex, const char* szKey, CArrayChars* paszKeys)
@@ -1809,23 +1855,34 @@ void CDuplicatedCode::FindSameBodies(CCPPIndex* pcIndex, const char* szKey, CArr
 	CCPPIndexSymbol*		pcFunction;
 	SCPPIndexBody*			psOwn;
 	SCPPIndexBody*			psBody;
+	SDuplicatePlace			sOwn;
+	SDuplicatePlace			sPlace;
 	size					i;
 
 	cBodies.Init();
-	cBodies.SetLiteralsFree(false);
 	cBodies.mpcBodies = pcIndex->GetBodies();
 	asFunctions.Init();
 	CAnalysis::FindFunctionPlaces(pcIndex, &asFunctions);
 	psOwn = NULL;
+	sOwn.iBody = -1;
 	for (i = 0; (i < cBodies.mpcBodies->NumBodies()) && !psOwn; i++)
 	{
 		pcFunction = CAnalysis::FindBodyFunction(pcIndex, &asFunctions, cBodies.mpcBodies->GetBody(i));
 		psOwn = (pcFunction && pcFunction->mszKey.Equals(szKey)) ? cBodies.mpcBodies->GetBody(i) : NULL;
+		sOwn.iBody = (int32)i;
 	}
+	sOwn.iStatement = -1;
+	sOwn.iCount = 0;
+	sPlace = sOwn;
 	for (i = 0; psOwn && (i < cBodies.mpcBodies->NumBodies()); i++)
 	{
 		psBody = cBodies.mpcBodies->GetBody(i);
 		if ((psBody == psOwn) || (psBody->maiTokens.NumElements() != psOwn->maiTokens.NumElements()) || !cBodies.MatchTokens(psOwn, 0, psBody, 0, (int32)psOwn->maiTokens.NumElements()))
+		{
+			continue;
+		}
+		sPlace.iBody = (int32)i;
+		if (cBodies.CountLiteralParameters(&sOwn, &sPlace) > DUPLICATED_CODE_MAXIMUM_LITERALS)
 		{
 			continue;
 		}

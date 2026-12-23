@@ -33,6 +33,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDECodeModel.h"
 #include "IDERefactorUnit.h"
 #include "IDEChangeSignature.h"
+#include "IDELiterals.h"
 
 
 class CIDEContent;
@@ -105,6 +106,7 @@ struct SIDEExtraction
 													//the statements' uses of it rewritten (*piLow) and the call giving its address.
 	bool						bStatic;			//Asked for, where bCanBeStatic: the new function is static.
 	bool						bCompiled;			//Asked for: refused if a file it changes wouldn't compile.
+	CArrayIDELiteralParameters	asLiterals;			//Its parameters in place of literals that are others in its copies, by their uiPlace.
 
 	void	Init(void);
 	void	Kill(void);
@@ -120,6 +122,7 @@ struct SIDEExtractDuplicate
 	int32			iLine;			//Its first line, from 0.
 	bool			bChosen;		//It is made a call.
 	size			uiPlace;		//Of the places FindRuns was given, which it is.
+	CArrayIDELiteralDifferences	asLiterals;	//Its literals that aren't the selection's (FindRuns).
 
 	void	Init(void);
 	void	Kill(void);
@@ -164,7 +167,8 @@ struct SIDEExtractRuns
 //a function template the new function is a template of the same parameters, and the call names them.
 //
 //DuplicatedCode's finding of a run of statements is fixed by it too (FindRuns): the places are the finding's, in
-//whatever files, and the one the most others can be calls of is what the function is made from.
+//whatever files, and the one the most others can be calls of is what the function is made from.  Where their literals
+//differ the function is given a parameter in place of them (IDELiterals.h).
 class CIDEExtractMethod : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEExtractMethod);
@@ -174,6 +178,7 @@ protected:
 	Ptr<CTextField>		mpNameField;
 	Ptr<CLabel>			mpSignature;
 	Ptr<CLabel>			mpError;
+	Ptr<CTable>			mpLiterals;  //The parameters in place of literals that differ, if there are any.
 	Ptr<CCheckBox>		mpPointersBox;  //"Pass what it changes by pointer", where it is given anything by reference.
 	Ptr<CCheckBox>		mpStaticBox;  //"Static", for a class's function that can be.
 	SIDEExtraction*		mpsShown;  //What the dialog is extracting.  Not held.
@@ -212,12 +217,14 @@ protected:
 	bool	IsPointer(SIDEExtraction* psExtraction, SIDEExtractVariable* psVariable);
 	bool	HasPointers(SIDEExtraction* psExtraction, bool bIfAsked);
 	bool	FindObjectUse(SIDEExtraction* psDest, const char* szText);
-	bool	AppendPointerBody(SIDEExtraction* psExtraction, CChars* pszSelected, CChars* pszWhyNot);
+	bool	AppendChangedBody(SIDEExtraction* psExtraction, CChars* pszSelected, CChars* pszWhyNot);
 	void	TickChanged(CCheckBox* pcBox);
+	void	LiteralsChanged(CTable* pcTable);
 	bool	IsDuplicate(SIDEExtraction* psExtraction, SIDEExtractDuplicate* psDuplicate, CChars* pszWhyNot);
 	bool	IsSameUse(SIDEExtraction* psExtraction, SIDEExtraction* psOther);
 	void	FindUsed(SIDEExtraction* psExtraction, CArrayChars* paszKeys);
-	bool	MatchRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractDuplicate* psFrom, SIDEExtractDuplicate* psOther, CIDERefactorUnits* pcUnits, CChars* pszWhyNot);
+	bool	MatchRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractDuplicate* psFrom, SIDEExtractDuplicate* psOther, CIDERefactorUnits* pcUnits, CIDERefactorUnits* pcChecked, CChars* pszWhyNot);
+	void	ChooseLiterals(CArrayIDEExtractDuplicates* papsFound, size uiFrom, CArrayIDELiteralParameters* pasDest, CArrayInt* paiLeft);
 	void	AppendDuplicatePlace(SIDEExtractDuplicate* psDuplicate, const char* szFile, CChars* pszDest);
 	Ptr<CTable>	AddDuplicatesTable(CArrayIDEExtractDuplicates* papsDuplicates, const char* szFile);
 	void	ReadDuplicatesTable(Ptr<CTable> pTable, CArrayIDEExtractDuplicates* papsDuplicates);

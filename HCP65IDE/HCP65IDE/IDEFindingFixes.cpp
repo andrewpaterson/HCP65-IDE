@@ -966,7 +966,7 @@ bool CIDEFindingFixes::MergeDuplicates(SIDEFindingFix* psFix, bool bAsk)
 	aszKeys.Init();
 	psFix->szSymbol.Split(&aszKeys, '\n');
 	sMerging.Init();
-	pMerge->FindMerging(&aszKeys, &sMerging);
+	pMerge->FindMerging(&aszKeys, &sMerging, bAsk);
 	if (bAsk || !sMerging.bPossible)
 	{
 		bResult = pMerge->ShowMerging(&sMerging);

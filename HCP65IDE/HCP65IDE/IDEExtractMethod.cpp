@@ -105,6 +105,7 @@ void SIDEExtraction::Init(void)
 	bPointers = false;
 	bStatic = false;
 	bCompiled = false;
+	asLiterals.Init();
 }
 
 
@@ -116,6 +117,7 @@ void SIDEExtraction::Kill(void)
 {
 	size	i;
 
+	KillIDELiteralParameters(&asLiterals);
 	aszUsed.Kill();
 	szTemplateArguments.Kill();
 	szQualifier.Kill();
@@ -142,6 +144,7 @@ void CIDEExtractMethod::Init(CIDEContent* pcContent)
 {
 	PreInit();
 	mpcContent = pcContent;
+	mpLiterals = NULL;
 	mpsShown = NULL;
 	PostInit();
 }
@@ -158,6 +161,7 @@ void CIDEExtractMethod::Class(void)
 	M_Pointer(mpNameField);
 	M_Pointer(mpSignature);
 	M_Pointer(mpError);
+	M_Pointer(mpLiterals);
 	M_Pointer(mpPointersBox);
 	M_Pointer(mpStaticBox);
 	U_Pointer(mpsShown);
@@ -1011,14 +1015,15 @@ static void RenameIDEWord(CChars* pszText, const char* szOld, const char* szNew)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The selected statements as the new function has them where it is given
-// variables by pointer: each use of one rewritten as a pointer's is
-// (CIDEConvertPointer::ConvertUsesIn: "iLow = 0" is "*piLow = 0",
+// The selected statements as the new function has them where they change:
+// a literal that is another in a copy is its parameter's name, and where it
+// is given variables by pointer each use of one is rewritten as a
+// pointer's is (CIDEConvertPointer::ConvertUsesIn: "iLow = 0" is "*piLow = 0",
 // "sOther.iAt" is "psOther->iAt", "&sOther" is "psOther") and named by
 // the pointer's name.  False, with why, if a use can't be.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEExtractMethod::AppendPointerBody(SIDEExtraction* psExtraction, CChars* pszSelected, CChars* pszWhyNot)
+bool CIDEExtractMethod::AppendChangedBody(SIDEExtraction* psExtraction, CChars* pszSelected, CChars* pszWhyNot)
 {
 	CIDEFileEdits			cScratch;
 	CIDETextEdits*			pcEdits;
@@ -1048,6 +1053,7 @@ bool CIDEExtractMethod::AppendPointerBody(SIDEExtraction* psExtraction, CChars* 
 	if (bResult)
 	{
 		pcEdits = cScratch.GetEdits(psExtraction->szFileName.Text());
+		ReplaceIDELiterals(&psExtraction->asLiterals, szText, pcEdits);
 		szConverted.Init();
 		pcEdits->ApplyTo(szText, &szConverted);
 		pszSelected->Clear();
@@ -1106,7 +1112,8 @@ void CIDEExtractMethod::AppendReturnType(SIDEExtraction* psExtraction, CChars* p
 //////////////////////////////////////////////////////////////////////////
 //
 // The new function's parameters as it declares them ("int iA, CChars&
-// sz"; void for none), or, bNamesOnly, as a call gives them ("iA, sz").
+// sz"; void for none), or, bNamesOnly, as a call gives them ("iA, sz"):
+// those in place of literals last, which the call gives the literals.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEExtractMethod::AppendParameters(SIDEExtraction* psExtraction, bool bNamesOnly, CChars* pszDest)
@@ -1149,6 +1156,14 @@ void CIDEExtractMethod::AppendParameters(SIDEExtraction* psExtraction, bool bNam
 			pszDest->Append(psVariable->szAfter);
 		}
 		uiParameters++;
+	}
+	if (bNamesOnly)
+	{
+		AppendIDELiteralArguments(&psExtraction->asLiterals, MAX_SIZE, uiParameters == 0, pszDest);
+	}
+	else
+	{
+		uiParameters += AppendIDELiteralDeclarations(&psExtraction->asLiterals, uiParameters == 0, pszDest);
 	}
 	if ((uiParameters == 0) && !bNamesOnly)
 	{
@@ -1205,6 +1220,7 @@ void SIDEExtractDuplicate::Init(void)
 	iLine = 0;
 	bChosen = true;
 	uiPlace = 0;
+	asLiterals.Init();
 }
 
 
@@ -1248,6 +1264,7 @@ void SIDEExtractRuns::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void SIDEExtractDuplicate::Kill(void)
 {
+	KillIDELiteralDifferences(&asLiterals);
 	aszNames.Kill();
 	sExtraction.Kill();
 }
@@ -1579,10 +1596,14 @@ bool CIDEExtractMethod::FindRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractRuns
 	CArrayIDEExtractDuplicates	apsFound;
 	SIDEExtractDuplicate*		psFound;
 	CIDERefactorUnits			cUnits;
+	CIDERefactorUnits			cChecked;
+	CArrayIDELiteralParameters	asLiterals;
+	CArrayInt					aiMatched;
+	CArrayInt					aiLeft;
+	CArrayChars					aszWhyNot;
 	SIDEFileRange*				psPlace;
 	SCPPSyntaxRange				sRange;
 	CTextFile					cFile;
-	CChars						szWhyNot;
 	const char*					szText;
 	size						uiLength;
 	size						uiStart;
@@ -1593,9 +1614,12 @@ bool CIDEExtractMethod::FindRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractRuns
 	size						i;
 	size						j;
 	bool						bSooner;
+	bool						bMatched;
 
 	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	apsFound.Init();
+	aiMatched.Init();
+	aiLeft.Init();
 	for (i = 0; i < pasPlaces->NumElements(); i++)
 	{
 		psPlace = pasPlaces->Get(i);
@@ -1615,17 +1639,27 @@ bool CIDEExtractMethod::FindRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractRuns
 		}
 		cFile.Kill();
 		apsFound.Add(psFound);
+		aiMatched.Add(0);
 	}
 
 	cUnits.Init(mpcContent);
+	cChecked.Init(mpcContent, true);
 	uiBest = 0;
 	uiMost = 0;
 	for (i = 0; i < apsFound.NumElements(); i++)
 	{
+		for (j = 0; j < apsFound.NumElements(); j++)
+		{
+			bMatched = (j != i) && MatchRuns(pasPlaces, apsFound.GetPtr(i), apsFound.GetPtr(j), &cUnits, &cChecked, NULL);
+			aiMatched.SetValue(j, bMatched ? 1 : 0);
+		}
+		asLiterals.Init();
+		ChooseLiterals(&apsFound, i, &asLiterals, &aiLeft);
+		KillIDELiteralParameters(&asLiterals);
 		uiMatched = 0;
 		for (j = 0; j < apsFound.NumElements(); j++)
 		{
-			uiMatched += ((j != i) && MatchRuns(pasPlaces, apsFound.GetPtr(i), apsFound.GetPtr(j), &cUnits, NULL)) ? 1 : 0;
+			uiMatched += ((aiMatched.GetValue(j) != 0) && (aiLeft.GetValue(j) == 0)) ? 1 : 0;
 		}
 		bSooner = apsFound.GetPtr(i)->sExtraction.szFileName.EqualsIgnoreCase(apsFound.GetPtr(uiBest)->sExtraction.szFileName.Text()) && (apsFound.GetPtr(i)->iLine < apsFound.GetPtr(uiBest)->iLine);
 		if ((uiMatched > uiMost) || ((uiMatched == uiMost) && (uiMatched > 0) && bSooner))
@@ -1635,6 +1669,18 @@ bool CIDEExtractMethod::FindRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractRuns
 		}
 	}
 
+	//Those of the best one, and why each of the others isn't.
+	aszWhyNot.Init();
+	for (j = 0; j < apsFound.NumElements(); j++)
+	{
+		aszWhyNot.Add("");
+		if (j != uiBest)
+		{
+			MatchRuns(pasPlaces, apsFound.GetPtr(uiBest), apsFound.GetPtr(j), &cUnits, &cChecked, aszWhyNot.Get(j));
+		}
+	}
+	asLiterals.Init();
+	ChooseLiterals(&apsFound, uiBest, &asLiterals, &aiLeft);
 	for (j = 0; j < apsFound.NumElements(); j++)
 	{
 		psFound = apsFound.GetPtr(j);
@@ -1642,8 +1688,11 @@ bool CIDEExtractMethod::FindRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractRuns
 		{
 			continue;
 		}
-		szWhyNot.Init();
-		if (MatchRuns(pasPlaces, apsFound.GetPtr(uiBest), psFound, &cUnits, &szWhyNot))
+		if (aszWhyNot.Get(j)->Empty() && (aiLeft.GetValue(j) > 0))
+		{
+			aszWhyNot.Get(j)->Append("with its literals the function would take ")->Append((int32)aiLeft.GetValue(j))->Append(" more parameters");
+		}
+		if (aszWhyNot.Get(j)->Empty())
 		{
 			psDest->apsDuplicates.Add(psFound);
 			for (i = 0; i < psFound->sExtraction.aszUsed.NumElements(); i++)
@@ -1655,12 +1704,12 @@ bool CIDEExtractMethod::FindRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractRuns
 		else
 		{
 			AppendDuplicatePlace(psFound, pasPlaces->Get(j)->szFileName.Text(), psDest->aszLeft.Add(""));
-			psDest->aszLeft.Get(psDest->aszLeft.NumElements() - 1)->Append(": ")->Append(szWhyNot);
+			psDest->aszLeft.Get(psDest->aszLeft.NumElements() - 1)->Append(": ")->Append(aszWhyNot.GetText(j));
 			psFound->Kill();
 			free(psFound);
 		}
-		szWhyNot.Kill();
 	}
+	aszWhyNot.Kill();
 	if (apsFound.NumElements() > 0)
 	{
 		psFound = apsFound.GetPtr(uiBest);
@@ -1669,9 +1718,19 @@ bool CIDEExtractMethod::FindRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractRuns
 		psDest->sExtraction.Kill();
 		psDest->sExtraction = psFound->sExtraction;
 		psDest->sExtraction.bCompiled = true;
+		KillIDELiteralParameters(&psDest->sExtraction.asLiterals);
+		psDest->sExtraction.asLiterals = asLiterals;
+		KillIDELiteralDifferences(&psFound->asLiterals);
 		psFound->aszNames.Kill();
 		free(psFound);
 	}
+	else
+	{
+		KillIDELiteralParameters(&asLiterals);
+	}
+	aiLeft.Kill();
+	aiMatched.Kill();
+	cChecked.Kill();
 	cUnits.Kill();
 	apsFound.Kill();
 	return uiMost > 0;
@@ -1680,12 +1739,38 @@ bool CIDEExtractMethod::FindRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractRuns
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the code at one place is written at another, its variables' names
-// apart, and can be a call of what is extracted from the first: what the
-// other calls each of its variables is put in its aszNames.
+// The parameters the function made from one of the places would have in place
+// of the literals that are others at those that match it (MatchRuns); paiLeft
+// is given how many it would take for one that would make too many.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEExtractMethod::MatchRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractDuplicate* psFrom, SIDEExtractDuplicate* psOther, CIDERefactorUnits* pcUnits, CChars* pszWhyNot)
+void CIDEExtractMethod::ChooseLiterals(CArrayIDEExtractDuplicates* papsFound, size uiFrom, CArrayIDELiteralParameters* pasDest, CArrayInt* paiLeft)
+{
+	CArrayIDELiteralCopies		apasCopies;
+	CArrayIDELiteralDifferences	asNone;
+	size						i;
+
+	asNone.Init();
+	apasCopies.Init();
+	for (i = 0; i < papsFound->NumElements(); i++)
+	{
+		apasCopies.Add((i == uiFrom) ? &asNone : &papsFound->GetPtr(i)->asLiterals);
+	}
+	ChooseIDELiteralParameters(&apasCopies, &papsFound->GetPtr(uiFrom)->sExtraction.aszUsed, pasDest, paiLeft);
+	apasCopies.Kill();
+	asNone.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the code at one place is written at another, its variables' names
+// apart, and can be a call of what is extracted from the first: what the
+// other calls each of its variables is put in its aszNames, and those of its
+// literals that differ, where they can be parameters, in its asLiterals.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEExtractMethod::MatchRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractDuplicate* psFrom, SIDEExtractDuplicate* psOther, CIDERefactorUnits* pcUnits, CIDERefactorUnits* pcChecked, CChars* pszWhyNot)
 {
 	CIDEDuplicateMatcher	cMatcher;
 	CIDERefactorUnit*		pcFrom;
@@ -1693,6 +1778,7 @@ bool CIDEExtractMethod::MatchRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractDup
 	SIDEFileRange*			psRange;
 	SIDEFileRange*			psThere;
 	CArrayChars				aszVariables;
+	CChars					szWhyNot;
 	size					i;
 	int32					iFirst;
 	int32					iLast;
@@ -1700,6 +1786,8 @@ bool CIDEExtractMethod::MatchRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractDup
 	int32					iLastThere;
 	bool					bMatch;
 
+	KillIDELiteralDifferences(&psOther->asLiterals);
+	psOther->asLiterals.Init();
 	if (!psFrom->sExtraction.bPossible)
 	{
 		if (pszWhyNot)
@@ -1721,7 +1809,7 @@ bool CIDEExtractMethod::MatchRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractDup
 			 pcOther->FindTokensIn(psThere->iLine, psThere->iColumn, psThere->iEndLine, psThere->iEndColumn, &iThere, &iLastThere) && (iLast - iFirst == iLastThere - iThere);
 	if (bMatch)
 	{
-		cMatcher.Init(pcFrom, &aszVariables, false);
+		cMatcher.Init(pcFrom, &aszVariables, true);
 		cMatcher.StartNames(&psOther->aszNames);
 		bMatch = cMatcher.Match(iFirst, iLast - iFirst + 1, pcOther, iThere, NULL, &psOther->aszNames);
 		cMatcher.Kill();
@@ -1731,6 +1819,27 @@ bool CIDEExtractMethod::MatchRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractDup
 		pszWhyNot->Append("it isn't written the same");
 	}
 	bMatch = bMatch && IsDuplicate(&psFrom->sExtraction, psOther, pszWhyNot);
+	if (bMatch && IsIDELiteralDifferent(pcFrom, iFirst, iLast - iFirst + 1, pcOther, iThere))
+	{
+		pcFrom = pcChecked->Get(psRange->szFileName.Text());
+		pcOther = pcChecked->Get(psThere->szFileName.Text());
+		szWhyNot.Init((pcFrom && pcOther) ? "" : "its literals differ, and their types can't be worked out");
+		if (szWhyNot.Empty())
+		{
+			FindIDELiteralDifferences(mpcContent, pcFrom, iFirst, iLast - iFirst + 1, pcOther, iThere, &psOther->asLiterals, &szWhyNot);
+		}
+		bMatch = szWhyNot.Empty();
+		if (!bMatch)
+		{
+			KillIDELiteralDifferences(&psOther->asLiterals);
+			psOther->asLiterals.Init();
+		}
+		if (pszWhyNot)
+		{
+			pszWhyNot->Append(szWhyNot);
+		}
+		szWhyNot.Kill();
+	}
 	aszVariables.Kill();
 	return bMatch;
 }
@@ -1759,7 +1868,7 @@ void CIDEExtractMethod::AppendDuplicatePlace(SIDEExtractDuplicate* psDuplicate, 
 //////////////////////////////////////////////////////////////////////////
 //
 // The call a duplicate becomes: the selection's call, with the
-// duplicate's names for the variables.
+// duplicate's names for the variables and its literals.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEExtractMethod::AppendDuplicateCall(SIDEExtraction* psExtraction, SIDEExtractDuplicate* psDuplicate, const char* szName, CChars* pszDest)
@@ -1802,6 +1911,7 @@ void CIDEExtractMethod::AppendDuplicateCall(SIDEExtraction* psExtraction, SIDEEx
 		pszDest->Append((uiParameters > 0) ? ", " : "")->Append(IsPointer(psExtraction, psVariable) ? "&" : "")->Append(psDuplicate->aszNames.GetText(i));
 		uiParameters++;
 	}
+	AppendIDELiteralArguments(&psExtraction->asLiterals, psDuplicate->uiPlace, uiParameters == 0, pszDest);
 	pszDest->Append(')');
 	if (!psExtraction->bExpression)
 	{
@@ -1870,6 +1980,10 @@ Ptr<CTable> CIDEExtractMethod::AddDuplicatesTable(CArrayIDEExtractDuplicates* pa
 		bOther = szFile && !psDuplicate->sExtraction.szFileName.EqualsIgnoreCase(szFile);
 		szText.Init();
 		AppendDuplicatePlace(psDuplicate, bOther ? psDuplicate->sExtraction.szFileName.Text() : NULL, &szText);
+		if (mpsShown)
+		{
+			AppendIDELiteralsGiven(&mpsShown->asLiterals, psDuplicate->uiPlace, &szText);
+		}
 		pTable->AddRow();
 		pTable->SetCellTicked((int32)i, 0, psDuplicate->bChosen);
 		pTable->SetCellText((int32)i, 1, szText.Text());
@@ -1909,6 +2023,7 @@ void CIDEExtractMethod::ReadDuplicatesTable(Ptr<CTable> pTable, CArrayIDEExtract
 bool CIDEExtractMethod::Extract(SIDEExtraction* psExtraction, const char* szName, CChars* pszStatus, CArrayIDEExtractDuplicates* papsDuplicates)
 {
 	CIDEFileEdits	cFiles;
+	CArrayInt		aiChosen;
 	CIDETextEdits*	pcEdits;
 	CChars			szBody;
 	CChars			szBanner;
@@ -1918,10 +2033,25 @@ bool CIDEExtractMethod::Extract(SIDEExtraction* psExtraction, const char* szName
 	const char*		szProblem;
 	const char*		szText;
 	size			uiDuplicates;
+	size			i;
 	bool			bStatic;
 	bool			bResult;
 
+	aiChosen.Init();
+	for (i = 0; papsDuplicates && (i < papsDuplicates->NumElements()); i++)
+	{
+		if (papsDuplicates->GetPtr(i)->bChosen)
+		{
+			aiChosen.Add((int)papsDuplicates->GetPtr(i)->uiPlace);
+		}
+	}
+	FindIDELiteralsNeeded(&psExtraction->asLiterals, &aiChosen);
+	aiChosen.Kill();
 	szProblem = psExtraction->bPossible ? GetNameProblem(psExtraction, szName) : "It can't be extracted.";
+	if (!szProblem)
+	{
+		szProblem = GetIDELiteralNameProblem(&psExtraction->asLiterals, &psExtraction->aszUsed);
+	}
 	if (szProblem)
 	{
 		ShowMethodProblem(szProblem, "", pszStatus);
@@ -2041,7 +2171,7 @@ bool CIDEExtractMethod::MakeMethodBody(SIDEExtraction* psExtraction, const char*
 	szSelected.Init();
 	szSelected.AppendSubString(szText, psExtraction->uiStart, psExtraction->uiEnd);
 	szWhyNot.Init();
-	if (HasPointers(psExtraction, false) && !AppendPointerBody(psExtraction, &szSelected, &szWhyNot))
+	if ((HasPointers(psExtraction, false) || (psExtraction->asLiterals.NumElements() > 0)) && !AppendChangedBody(psExtraction, &szSelected, &szWhyNot))
 	{
 		ShowMethodProblem(szWhyNot.Text(), ".", pszStatus);
 		szWhyNot.Kill();
@@ -2402,7 +2532,17 @@ bool CIDEExtractMethod::ApproveName(void)
 {
 	const char*	szProblem;
 
+	if (mpLiterals.IsNotNull())
+	{
+		//What is being typed in a cell is the cell's.
+		mpLiterals->EndEdit(true);
+		ReadIDELiterals(mpLiterals, &mpsShown->asLiterals);
+	}
 	szProblem = GetNameProblem(mpsShown, mpNameField->GetText());
+	if (!szProblem)
+	{
+		szProblem = GetIDELiteralNameProblem(&mpsShown->asLiterals, &mpsShown->aszUsed);
+	}
 	mpError->SetText(szProblem ? szProblem : "");
 	return szProblem == NULL;
 }
@@ -2428,6 +2568,21 @@ void CIDEExtractMethod::TickChanged(CCheckBox* pcBox)
 	AppendSignature(mpsShown, "...", true, &szText);
 	mpSignature->SetText(szText.Text());
 	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A parameter's name was written: the signature has it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::LiteralsChanged(CTable* pcTable)
+{
+	if (mpsShown && mpLiterals.IsNotNull())
+	{
+		ReadIDELiterals(mpLiterals, &mpsShown->asLiterals);
+		TickChanged(NULL);
+	}
 }
 
 
@@ -2513,6 +2668,14 @@ bool CIDEExtractMethod::ShowExtraction(SIDEExtraction* psExtraction, SIDEExtract
 	}
 	TickChanged(NULL);
 	pTable = NULL;
+	mpLiterals = NULL;
+	if (psExtraction->asLiterals.NumElements() > 0)
+	{
+		mpDialog->GetForm()->AddText("Its parameters in place of literals that differ:", false);
+		mpLiterals = AddIDELiteralsTable(mpDialog);
+		ShowIDELiterals(mpLiterals, &psExtraction->asLiterals);
+		mpLiterals->GetChangeEvent()->Add(this, &CIDEExtractMethod::LiteralsChanged);
+	}
 	if (psRuns)
 	{
 		szText.Init("From: ");
@@ -2534,6 +2697,16 @@ bool CIDEExtractMethod::ShowExtraction(SIDEExtraction* psExtraction, SIDEExtract
 	bResult = mpDialog->Show(640);
 	szText.Init(bResult ? mpNameField->GetText() : "");
 	mpDialog->ClearApprover();
+	if (mpLiterals.IsNotNull())
+	{
+		if (bResult)
+		{
+			mpLiterals->EndEdit(true);
+			ReadIDELiterals(mpLiterals, &psExtraction->asLiterals);
+		}
+		mpLiterals->GetChangeEvent()->Remove(this);
+		mpLiterals = NULL;
+	}
 	if (bResult && psRuns)
 	{
 		ReadDuplicatesTable(pTable, &psRuns->apsDuplicates);

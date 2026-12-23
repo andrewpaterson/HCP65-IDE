@@ -3,7 +3,7 @@
 #IDEChecks.py runs them, and its constants and the fixtures several areas use are theirs (CleanupPlan2 K4).
 from IDEChecks import *
 from .building import MakeAnalysisCopy, UNUSED_ROW
-from .refactoring import MakeIncludesCopy, MakeMergeCopiesCopy, MakeMergeRunsCopy
+from .refactoring import MakeIncludesCopy, MakeMergeCopiesCopy, MakeMergeRunsCopy, MakeMergeRunsLiteralsCopy, MakeMergeTotalCopy
 
 
 def MakeStaleCommentCopy():
@@ -197,6 +197,24 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:fixall:DuplicatedCode,fixed,printstatus,edit:printnotfixed'}),
 		[r"^Status line: Fixed 0 findings of DuplicatedCode; 6 weren't \(they keep their fix\)\.$", r'^  Extract Method from 4 places: Extract Method needs a name for the function: apply its fix from the finding\.$'],
 		[r'ERROR', r'Script step', r'^Dialog']),
+	('inspections-merge-all-literals', dict(MakeMergeTotalCopy(), **{
+		#Fix All can't name a parameter: Total, whose literal differs, keeps its fix, and AddUp is still made one with Sum.
+		'WAIT_INDEX': '1', 'OPEN': 'Tally.cpp', 'SETTINGS': MakeSettingsFile(),
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstool:inspections:Expand All,edit:fixall:DuplicatedCode,fixed,placesshown,printstatus,edit:printnotfixed,edit:printfixes'}),
+		[r"^Status line: Fixed 1 finding of DuplicatedCode; 3 weren't \(they keep their fix\)\.$",
+		 r"^  Merge Total\(\) and 2 others: Can't merge the duplicates of Total: its literals differ: 2, and 5 in Total; a parameter for them needs a name, which its fix from the finding asks for\.$",
+		 r'^  Merge Total\(\) and 2 others$'],
+		[r'ERROR', r'Script step', r'^Dialog']),
+	('inspections-extract-literals', dict(MakeMergeRunsLiteralsCopy(), **{
+		#Runs whose literals differ: the function is given a parameter for each, named in the dialog, and each place's call
+		#its values.
+		'WAIT_INDEX': '1', 'OPEN': 'Mixer.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': 'type:Mingle,tab,type:iMask,enter,down,type:iFactor,enter', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstool:inspections:Expand All,resultsselect:inspections:5,edit:printinspectiondetail,editsdone,edit:inspectionfix,answered:1,fixed,placesshown,printstatus,'
+		         'edit:printfixes,edit:saveall,printdisklines:Mixer.h,printdisklines:Mixer.cpp,printdisklines:MixerMore.cpp'}),
+		[r'^Buttons: \[Extract Method from 4 places\] \[Suppress\]$', r'^Status line: Extracted int CMixer::Mingle\(int iFirst, int iSecond, int iMask, int iFactor\)\.  2 other places it was written are calls of it too\.$', r'^Fixes: 3$',
+		 r'^20\|\tint\t\tMingle\(int iFirst, int iSecond, int iMask, int iFactor\);$', r'^44\|\tiMix = Mingle\(iFirst, iSecond, 15, 3\);$', r'^61\|\tmiLow = iMix & iMask;$', r'^62\|\tiMix = iMix \* iFactor \+ iSecond;$',
+		 r'^71\|\tiFold = Mingle\(iOne, iTwo, 7, 3\);$', r'^9\|\tiLate = Mingle\(iLeft, iRight, 15, 4\);$'],
+		[r'ERROR', r'Script step']),
 	('inspections-edited', dict(MakeAnalysisCopy(), **{
 		#A finding whose line is edited says so, dim and still counted; a line put in above it, and an edit undone, leave it
 		#as it was.  Its line deleted with its function, it is where that was, and back in its place when that is undone.

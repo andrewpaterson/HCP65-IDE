@@ -199,6 +199,7 @@
     <ClCompile Include="IDEEncapsulateField.cpp" />
     <ClCompile Include="IDEExtractClass.cpp" />
     <ClCompile Include="IDEInlineFunction.cpp" />
+    <ClCompile Include="IDELiterals.cpp" />
     <ClCompile Include="IDEMergeDuplicates.cpp" />
     <ClCompile Include="IDEExtractMethod.cpp" />
     <ClCompile Include="IDEDuplicateMatcher.cpp" />
@@ -367,6 +368,7 @@
     <ClInclude Include="IDEEncapsulateField.h" />
     <ClInclude Include="IDEExtractClass.h" />
     <ClInclude Include="IDEInlineFunction.h" />
+    <ClInclude Include="IDELiterals.h" />
     <ClInclude Include="IDEMergeDuplicates.h" />
     <ClInclude Include="IDEExtractMethod.h" />
     <ClInclude Include="IDEDuplicateMatcher.h" />
@@ -632,6 +634,7 @@
     <Image Include="Docs\ide\images\refactor-extract-superclass-before.png" />
     <Image Include="Docs\ide\images\refactor-extract-superclass-dialog.png" />
     <Image Include="Docs\ide\images\refactor-merge-duplicates-dialog.png" />
+    <Image Include="Docs\ide\images\refactor-merge-literals-dialog.png" />
     <Image Include="Docs\ide\images\refactor-introduce-variable-after.png" />
     <Image Include="Docs\ide\images\refactor-introduce-variable-before.png" />
     <Image Include="Docs\ide\images\refactor-introduce-variable-choice.png" />

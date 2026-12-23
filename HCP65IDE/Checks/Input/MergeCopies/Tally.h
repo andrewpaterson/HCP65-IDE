@@ -51,5 +51,9 @@ public:
 };
 
 
+//Scales.h's functions' (Weigh.cpp).
+void	PrintScales(void);
+
+
 #endif // __TALLY_H__
 

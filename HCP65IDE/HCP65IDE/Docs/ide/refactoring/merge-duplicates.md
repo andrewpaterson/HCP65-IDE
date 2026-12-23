@@ -46,15 +46,42 @@ one's.  An argument a call left to its default is written where the kept functio
 those, the one that most can be deleted for, and then the one with the most calls.  The table says what becomes of each
 of the others, and changes with Keep.  Take a function's tick out to leave it as it is.
 
+### Literals that differ
+
+![The Merge Duplicates dialog: Keep: Share, a table of ShareTwice and ShareThrice, deleted and given their values, and FarShare, left, then a table of the new parameters iValue, in place of 2 and 4, and iValue2, in place of 3 and 5](../images/refactor-merge-literals-dialog.png)
+
+Copies whose literals differ are made one by giving the function kept a parameter in place of each:
+
+```{.cpp .no-check}
+int Share(int iWhole) { return iWhole / 2 + iWhole * 3 - 1; }
+int ShareTwice(int iWhole) { return iWhole / 4 + iWhole * 3 - 1; }
+
+// Merged: Share(9) is Share(9, 2), and ShareTwice(9) is Share(9, 4)
+int Share(int iWhole, int iValue) { return iWhole / iValue + iWhole * 3 - 1; }
+```
+
+The new parameters are after the others, and every call of the function kept gives them what it had there.  The second
+table has them, and their names can be changed in it: **Enter** or a double click on one.  Literals that are the same
+as each other in every copy are one parameter.
+
+There are at most two new parameters.  A copy that would take more is left, and so is one whose literal can't be a
+variable where it is written: a `case`'s value, an array's size, or a string an array is given.
+
+A function can't be given parameters if its address is taken, if it is virtual, or if it has a default value, so
+another of the copies is kept then.
+
+### What is checked
+
 The change is one undo.  Before it is made, each file is compiled as it would be: if the changed calls wouldn't compile,
 every copy is made a call instead and none is deleted.
 
 ## What is the same
 
 Two bodies are the same when they are token for token the same but for the names of their parameters and local
-variables, and each other name in them is the same thing in both.  A copy is left, and the dialog says why, when:
+variables, and for at most two literals ([above](#literals-that-differ)), and each other name in them is the same thing
+in both.  A copy is left, and the dialog says why, when:
 
-- its literals differ (`2` in one and `3` in the other);
+- its literals differ, and can't be parameters;
 - a name means something else in it: `miCount` in another class is another field;
 - a parameter or what it returns is of another type;
 - it can't call the function kept: that is another class's member, private, `static` in another file, or in a library
