@@ -442,6 +442,19 @@ A copy is deleted if each of its callers can call the kept function instead
 The function suggested is the one that most of the others can be merged into, then the one that most of those are
 deleted for, then the one with the most calls ([`CIDEMergeDuplicates::ChooseKept`]).
 
+[`CIDEMergeDuplicates::Merge`] makes the edits from the text each file has, all of them in one [`CIDEFileEdits`], so
+they are one undo:
+
+- a copy's declarations and definition are taken out as Safe Delete takes them out ([`FindIDEDeclarationRange`]);
+- each of its calls has its name changed, and its arguments put in the kept function's order
+  ([`CIDEMergeDuplicates::ChangeCall`], [`CIDEMergeDuplicates::ChangeArguments`]).  In a member function of a class that
+  has something of the kept function's name, the name is `::Sum`;
+- a copy that stays has its body replaced ([`CIDEMergeDuplicates::MakeBodyCall`]).
+
+The files are then compiled as they would be ([`CIDEFileEdits::CountNewErrors`]), which finds what isn't looked for: a
+local variable of the kept function's name where a copy is called.  If there is an error, the copies that were to be
+deleted are made calls, which change nothing at their callers, and it is tried once more.
+
 A header is only added to a file whose project already uses something of the header's
 ([`CIDEMergeDuplicates::IsProjectUsed`]): the lower of two libraries isn't made to #include the higher.
 

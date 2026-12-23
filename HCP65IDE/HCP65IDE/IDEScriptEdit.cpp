@@ -1682,10 +1682,11 @@ void CIDEScript::EditInlinefunction(const char* szArgument, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// mergeable: what Merge Duplicates found for the function at the caret and those whose bodies are the same.
+// What Merge Duplicates found for the function at the caret and those whose bodies are the same; with bMerge, they are
+// merged into the one suggested, or into the uiKeep'th of them, from 1.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditMergeable(const char*, Ptr<CIDEEditorTab>)
+void CIDEScript::MergeCopiesStep(bool bMerge, size uiKeep)
 {
 	SIDEMerging	sMerging;
 	CArrayChars	aszKeys;
@@ -1704,12 +1705,46 @@ void CIDEScript::EditMergeable(const char*, Ptr<CIDEEditorTab>)
 	{
 		sMerging.Init();
 		mpcContent->GetMergeDuplicates()->FindMerging(&aszKeys, &sMerging);
+		if ((uiKeep > 0) && (uiKeep <= sMerging.apsCopies.NumElements()))
+		{
+			sMerging.uiKept = uiKeep - 1;
+		}
 		printf("%s", mpcContent->GetMergeDuplicates()->PrintMerging(&sMerging, &szPrinted));
+		if (bMerge && sMerging.bPossible)
+		{
+			szPrinted.Clear();
+			mpcContent->GetMergeDuplicates()->Merge(&sMerging, &szPrinted);
+			printf("Status: %s\n", szPrinted.Text());
+			SaveScriptedEdits();
+		}
 		sMerging.Kill();
 	}
 	aszKeys.Kill();
 	szPrinted.Kill();
 	szKey.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// mergeable: what Merge Duplicates found for the function at the caret.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMergeable(const char*, Ptr<CIDEEditorTab>)
+{
+	MergeCopiesStep(false, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// mergecopies, mergecopies:<n>: the function at the caret and those whose bodies are the same made one, the one
+// suggested or the n'th of those mergeable prints kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMergecopies(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	MergeCopiesStep(true, (size)atoi(szArgument));
 }
 
 

@@ -23,6 +23,23 @@ def MakeMergeCopiesCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'MergeCopies.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeMergeCallsCopy(bLocal):
+	#MakeMergeCopiesCopy's with a call of Total where Sum is something else: in a member function of a class with a Sum of
+	#its own, or (bLocal) after a local variable of the name.  And a call of Limited in another's arguments.
+	asCopy = MakeMergeCopiesCopy()
+	szPath = os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Main.cpp')
+	with open(szPath, newline='') as cFile:
+		szText = cFile.read()
+	if bLocal:
+		szCall = 'int Local(int* aiValues)\n{\n\tint\tSum;\n\n\tSum = 3;\n\treturn Total(Sum, aiValues);\n}\n\n\n'
+	else:
+		szCall = 'class CSummer\n{\npublic:\n\tint\tSum(int iFirst, int iSecond);\n\tint\tBoth(int* aiValues);\n};\n\n\nint CSummer::Both(int* aiValues)\n{\n\treturn Total(2, aiValues);\n}\n\n\n'
+	szText = szText.replace('int main(void)', szCall + 'int main(void)', 1).replace('cTally.Limited(2)', 'cTally.Limited(cTally.Limited(2), 8)', 1)
+	with open(szPath, 'w', newline='') as cFile:
+		cFile.write(szText)
+	return asCopy
+
+
 def MakeNamespacesInnerCopy():
 	#A copy of Input/Namespaces where Geometry::Detail has a class CDot and Geometry a function DotX that takes one
 	#(Shapes.h:35), defined in Shapes.cpp's Geometry block (CleanupPlan3 W1).
@@ -2182,4 +2199,56 @@ CHECKS = [
 		 r'^  CTally::Width \(Tally\.cpp:116\): made a call: CTally::Spread is virtual, so a call of it could run what overrides it$',
 		 r"^Merge Duplicates: no function's body is the same$", r"^Merge Duplicates: can't be: Mixed is Far\.cpp's own\.$"],
 		[r'^  Doubled', r'^  CGauge::Highest .*kept$']),
+	('merge-duplicates', dict(MakeMergeCopiesCopy(), **{
+		#Total goes, with its comment and its declaration, and its callers call Sum, their arguments in Sum's order.  AddUp
+		#stays, a call of Sum, and Far.cpp #includes Sum's header.  It is one undo.
+		'WAIT_INDEX': '1', 'OPEN': 'Tally.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:5:5,edit:mergecopies,printdisklines:Tally.h,printdisklines:Far.cpp,printdisklines:Main.cpp,printdisklines:Tally.cpp,edit:undo,edit:saveall,printdisklines:Tally.h,printdisklines:Far.cpp'}),
+		[r'^Status: Merged 2 functions into Sum: 1 deleted, 2 calls changed, and 1 made a call of it\.  1 copy was left\.$',
+		 r'^8\|int\tSum\(int\* aiValues, int iCount\);$', r'^9\|int\tSumShorts\(short\* asValues, int iCount\);$',
+		 r'^2\|#include "Tally\.h"$', r'^7\|static int AddUp\(int\* aiList, int iLength\)$', r'^8\|\{$', r'^9\|\treturn Sum\(aiList, iLength\);$', r'^10\|\}$',
+		 r'^35\|\tprintf\("%d %d %d\\n", Sum\(aiValues, 4\), Sum\(aiValues, iCount\+\+\), Sum\(&aiValues\[1\], 3\)\);$',
+		 r'^16\|\}$', r'^17\|$', r'^18\|$', r'^19\|int SumShorts\(short\* asValues, int iCount\)$',
+		 r'^9\|int\tTotal\(int iNumber, int\* aiData\);$', r'^2\|typedef int\t\(\*FAdd\)\(int\* aiValues, int iCount\);$'],
+		[r'^Script step']),
+	('merge-duplicates-members', dict(MakeMergeCopiesCopy(), **{
+		#A member function, and the one of a class derived from its own that is the same: each object calls the one kept.
+		#A default argument that is now needed is written.
+		'WAIT_INDEX': '1', 'OPEN': 'Tally.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:79:13,edit:mergecopies,edit:renamesearch:---s,edit:caret:85:14,edit:mergecopies:1,printdisklines:Tally.h,printdisklines:Main.cpp'}),
+		[r'^Status: Merged 2 functions into CTally::Peak: 2 deleted, 4 calls changed\.  1 copy was left\.$', r'^Status: Merged CTally::Limited into CTally::Clamped: deleted, 2 calls changed\.$',
+		 r'^24\|\tvoid\t\t\tSet\(int iLevel, int iHigh\);$', r'^25\|\tint\t\t\t\tPeak\(int iLowest\) const;$', r'^27\|\tint\t\t\t\tClamped\(int iMost, int iLeast\);$', r'^28\|\tvirtual int\t\tSpread\(int iScale\);$',
+		 r'^42\|.*cTally\.Peak\(3\), pcTally->Peak\(9\), cTally\.PeakTwice\(\), cWide\.Peak\(2\)\);$', r'^43\|.*cTally\.Peak\(1\), cTally\.Peak\(2\), cTally\.Peak\(8\)\);$',
+		 r'^44\|.*cTally\.Clamped\(4, 1\), cTally\.Clamped\(9, 2\), pcTally->Clamped\(3, 1\)\);$'],
+		[r'^Script step']),
+	('merge-duplicates-stays', dict(MakeMergeCopiesCopy(), **{
+		#Width calls the virtual Spread it was a copy of by its scope, so as not to call what overrides it.
+		'WAIT_INDEX': '1', 'OPEN': 'Tally.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:116:13,edit:mergecopies,printdisklines:Tally.cpp'}),
+		[r'^Status: Merged CTally::Width into CTally::Spread: made a call of it \(CTally::Spread is virtual, so a call of it could run what overrides it\)\.$',
+		 r'^116\|int CTally::Width\(int iTimes\)$', r'^117\|\{$', r'^118\|\treturn CTally::Spread\(iTimes\);$', r'^119\|\}$'],
+		[r'^Script step']),
+	('merge-duplicates-hidden', dict(MakeMergeCallsCopy(False), **{
+		#In a function of a class with a Sum of its own, the kept one is ::Sum.  Limited, called in its own arguments, whose
+		#order would change, can't be deleted, so it is the one kept.
+		'WAIT_INDEX': '1', 'OPEN': 'Tally.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:95:14,edit:mergecopies,edit:renamesearch:---s,edit:caret:5:5,edit:mergecopies,printdisklines:Main.cpp'}),
+		[r'^Status: Merged CTally::Clamped into CTally::Limited: deleted, 4 calls changed\.$', r'^Status: Merged 2 functions into Sum: 1 deleted, 3 calls changed, and 1 made a call of it\.',
+		 r'^28\|\treturn ::Sum\(aiValues, 2\);$', r'^58\|.*cTally\.Limited\(1, 4\), cTally\.Limited\(cTally\.Limited\(2\), 8\), pcTally->Limited\(1, 3\)\);$'],
+		[r'^Script step']),
+	('merge-duplicates-compiled', dict(MakeMergeCallsCopy(True), **{
+		#Where a call wouldn't compile (Sum is a local variable there), every copy is made a call and none is deleted.
+		'WAIT_INDEX': '1', 'OPEN': 'Tally.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:5:5,edit:mergecopies,printdisklines:Main.cpp,printdisklines:Tally.cpp'}),
+		[r'^Status: Merged 2 functions into Sum: 2 made a call of it\.  1 copy was left\.$', r'^23\|\treturn Total\(Sum, aiValues\);$', r'^20\|int Total\(int iNumber, int\* aiData\)$', r'^22\|\treturn Sum\(aiData, iNumber\);$'],
+		[r'^Script step']),
+	('merge-duplicates-dialog', dict(MakeMergeCopiesCopy(), **{
+		#Refactor, Merge Duplicates: Keep's next one is chosen, so what becomes of the others is worked out again.  With no
+		#other function the same, it says so.
+		'WAIT_INDEX': '1', 'OPEN': 'Tally.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': 'down', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:95:14,command:Refactor.MergeDuplicates,answered:1,printstatus,edit:saveall,printdisklines:Tally.h,edit:caret:62:14,command:Refactor.MergeDuplicates,printstatus,'
+		         'edit:caret:48:5,command:Refactor.MergeDuplicates,printstatus'}),
+		[r'^Dialog \[Merge Duplicates\] answered OK$', r'^Status line: Merged CTally::Clamped into CTally::Limited: deleted, 4 calls changed\.$', r'^28\|\tint\t\t\t\tLimited\(int iLowest, int iBiggest = 9\);$',
+		 r"^Status line: Can't merge the duplicates of CTally::Set: no other function's body is the same\.$"],
+		[r'^Script step']),
 ]

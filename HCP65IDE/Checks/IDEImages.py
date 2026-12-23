@@ -307,6 +307,9 @@ IMAGES += [
 	{'image': 'ide/images/refactor-usages-detected.png', 'dialog': True, 'variables': {
 		#Safe Delete on Geometry::Detail::Twice, which is used: Usages Detected, saying how many.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '26:8', 'DIALOG_ANSWER': 'OK|Cancel', 'DEBUG': 'safedelete'}},
+	{'image': 'ide/images/refactor-merge-duplicates-dialog.png', 'copy': 'MergeCopies', 'solution': 'MergeCopies.vcxproj', 'dialog': True, 'variables': {
+		#Merge Duplicates on Sum: Total goes, AddUp is made a call and SumShorts is left.
+		'WAIT_INDEX': '1', 'OPEN': 'Tally.cpp', 'CARET': '5:5', 'DEBUG': 'command:Refactor.MergeDuplicates'}},
 	{'image': 'ide/images/new-menu.png', 'part': 'SolutionExplorer@340x200+popup', 'variables': {
 		#Alt+Insert in Solution Explorer: the Files templates.
 		'OPEN': 'Shapes.cpp', 'EDIT': 'explorer', 'DEBUG': 'command:File.New'}},

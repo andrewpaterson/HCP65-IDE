@@ -25,6 +25,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePtr.h"
+#include "StandardLib/Pointer.h"
+#include "WindowLib/ComboBox.h"
+#include "WindowLib/Dialog.h"
+#include "WindowLib/Table.h"
 #include "IDEFeature.h"
 #include "IDERefactorUnit.h"
 #include "IDESignatures.h"
@@ -129,13 +133,22 @@ struct SIDEMerging
 //with an #if in its body, or a static variable (each copy has its own).  Only made a call: a virtual function, one
 //whose address is taken or that a documentation page, assembly or a unit that doesn't parse names, and one whose
 //callers can't call the kept one as they are.
+//
+//The change is checked by compiling each file as it would be before any is changed; if the callers wouldn't, every copy
+//is made a call instead.  It is one undo.
+//
+//From the caret (Refactor, Merge Duplicates) the copies are every function with the body of the one it is on.
 //Design page: Docs/ide/design/refactoring.md
 class CIDEMergeDuplicates : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEMergeDuplicates);
 DESTRUCTABLE(CIDEMergeDuplicates);
 protected:
-	CIDERefactorUnits	mcUnits;  //The files parsed while the copies are compared.
+	CIDERefactorUnits	mcUnits;  //The files parsed while the copies are compared, or merged.
+	Ptr<CDialog>		mpDialog;  //While it is shown.
+	Ptr<CComboBox>		mpKept;
+	Ptr<CTable>			mpCopies;
+	SIDEMerging*		mpsShown;  //What the dialog is merging.  Not held.
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -143,8 +156,14 @@ public:
 	void	Free(void) override;
 
 	bool	FindMerging(CArrayChars* paszKeys, SIDEMerging* psDest);
+	void	AddCommands(Ptr<CCommandSet> pCommands);
+	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
+	bool	ShowAtCaret(void);
+	bool	Merge(SIDEMerging* psMerging, CChars* pszStatus = NULL);
+	bool	ShowMerging(SIDEMerging* psMerging);
 	char*	PrintMerging(SIDEMerging* psMerging, CChars* pszDest);
 	void	AppendPlan(SIDEMerging* psMerging, size uiCopy, CChars* pszDest);
+	void	AppendDeleted(size uiCalls, CChars* pszDest);
 	void	AppendCopy(SIDEMergeCopy* psCopy, CChars* pszDest);
 
 protected:
@@ -163,12 +182,24 @@ protected:
 	bool	HasOverload(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy);
 	bool	IsHiddenBelow(SIDEMergeCopy* psKept);
 	bool	IsNamedIn(const char* szScope, const char* szName);
+	bool	IsHiddenIn(SIDEMergeCopy* psKept, const char* szClass);
+	bool	FindCallClass(SIDESignatureCall* psCall, CIDERefactorUnit* pcUnit, CChars* pszClass);
 	void	AppendKeptName(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, CChars* pszDest);
 	bool	ChangeCall(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, SIDEMergePair* psPair, SIDESignatureCall* psCall, const char* szText, SIDEMergeCall* psDest, CChars* pszWhyNot);
 	bool	ChangeArguments(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, SIDEMergePair* psPair, SIDESignatureCall* psCall, const char* szText, SIDEMergeCall* psDest, CChars* pszWhyNot);
 	bool	IsProjectUsed(const char* szFileName, const char* szHeader, CIncludeGraph* pcGraph);
 	bool	IsClassOrDerived(const char* szClass, const char* szOf);
 	void	ChooseKept(SIDEMerging* psMerging);
+	bool	CanMerge(void);
+	void	KeptChanged(CComboBox* pcKept);
+	void	ShowPlans(void);
+	bool	MakeEdits(SIDEMerging* psMerging, CIDEFileEdits* pcFiles, CChars* pszWhyNot);
+	bool	TakeOutCopy(SIDEMergeCopy* psCopy, CIDEFileEdits* pcFiles, CChars* pszWhyNot);
+	void	ChangeCalls(SIDEMerging* psMerging, size uiCopy, CIDEFileEdits* pcFiles, CArrayChars* paszFiles, CChars* pszWhyNot);
+	void	MakeBodyCall(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, SIDEMergePair* psPair, CIDEFileEdits* pcFiles);
+	bool	AddHeaders(SIDEMergeCopy* psKept, CIDEFileEdits* pcFiles, CArrayChars* paszFiles, CChars* pszWhyNot);
+	bool	IsInMergedBody(SIDEMerging* psMerging, SIDESignatureCall* psCall);
+	void	ShowMergedStatus(SIDEMerging* psMerging, CChars* pszStatus);
 };
 
 

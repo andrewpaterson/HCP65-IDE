@@ -1914,6 +1914,7 @@ void CIDERename::AddEditorItems(Ptr<CMenuContainer> pMenu)
 	mpcContent->GetMoveClass()->AddEditorItems(pRefactor);
 	mpcContent->GetMoveNamespace()->AddEditorItems(pRefactor);
 	mpcContent->GetExtractMethod()->AddEditorItems(pRefactor);
+	mpcContent->GetMergeDuplicates()->AddEditorItems(pRefactor);
 	mpcContent->GetExtractClass()->AddEditorItems(pRefactor);
 	mpcContent->GetEncapsulateField()->AddEditorItems(pRefactor);
 	mpcContent->GetIncludes()->AddEditorItems(pRefactor);

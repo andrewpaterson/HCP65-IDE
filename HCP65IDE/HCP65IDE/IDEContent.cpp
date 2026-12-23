@@ -884,6 +884,7 @@ void CIDEContent::AddCommands(void)
 	mpInlineVariable->AddCommands(mpCommands);
 	mpIntroduceTypedef->AddCommands(mpCommands);
 	mpExtractMethod->AddCommands(mpCommands);
+	mpMergeDuplicates->AddCommands(mpCommands);
 	mpExtractClass->AddCommands(mpCommands);
 	mpEncapsulateField->AddCommands(mpCommands);
 	mpIncludes->AddCommands(mpCommands);

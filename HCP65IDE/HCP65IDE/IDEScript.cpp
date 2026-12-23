@@ -1132,6 +1132,8 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 		{ "inlinablefunction", false, false, &CIDEScript::EditInlinablefunction },
 		{ "inlinefunction:", true, false, &CIDEScript::EditInlinefunction },
 		{ "mergeable", false, false, &CIDEScript::EditMergeable },
+		{ "mergecopies", false, false, &CIDEScript::EditMergecopies },
+		{ "mergecopies:", true, false, &CIDEScript::EditMergecopies },
 		{ "extractable", false, false, &CIDEScript::EditExtractable },
 		{ "extract:", true, false, &CIDEScript::EditExtract },
 		{ "extractpointers:", true, false, &CIDEScript::EditExtractpointers },

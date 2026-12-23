@@ -567,6 +567,7 @@
     <None Include="Docs\ide\refactoring\includes.md" />
     <None Include="Docs\ide\refactoring\index.md" />
     <None Include="Docs\ide\refactoring\inline.md" />
+    <None Include="Docs\ide\refactoring\merge-duplicates.md" />
     <None Include="Docs\ide\refactoring\introduce.md" />
     <None Include="Docs\ide\refactoring\members.md" />
     <None Include="Docs\ide\refactoring\move.md" />
@@ -630,6 +631,7 @@
     <Image Include="Docs\ide\images\refactor-extract-superclass-after.png" />
     <Image Include="Docs\ide\images\refactor-extract-superclass-before.png" />
     <Image Include="Docs\ide\images\refactor-extract-superclass-dialog.png" />
+    <Image Include="Docs\ide\images\refactor-merge-duplicates-dialog.png" />
     <Image Include="Docs\ide\images\refactor-introduce-variable-after.png" />
     <Image Include="Docs\ide\images\refactor-introduce-variable-before.png" />
     <Image Include="Docs\ide\images\refactor-introduce-variable-choice.png" />

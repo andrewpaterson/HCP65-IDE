@@ -46,6 +46,7 @@ Each works on the symbol at the caret (the name the caret is in), or on what is 
 | Copy Class... | | [Moving to Other Files](move.md#copy-class) |
 | Move to Namespace... | | [Namespaces](namespaces.md) |
 | Extract Method... | Ctrl+Alt+M | [Extract](extract.md#extract-method) |
+| Merge Duplicates... | | [Merge Duplicates](merge-duplicates.md) |
 | Extract Superclass... | | [Extract](extract.md#extract-superclass) |
 | Extract Interface... | | [Extract](extract.md#extract-interface) |
 | Extract Class... | | [Extract](extract.md#extract-class) |

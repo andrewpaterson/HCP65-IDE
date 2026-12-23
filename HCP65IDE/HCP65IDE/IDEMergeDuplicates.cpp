@@ -31,6 +31,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "InspectionLib/Analysis.h"
 #include "IDEContent.h"
 #include "IDEDuplicateMatcher.h"
+#include "IDEIncludes.h"
 #include "IDEMoveMembers.h"
 #include "IDESafeDelete.h"
 #include "IDEText.h"
@@ -187,6 +188,10 @@ void CIDEMergeDuplicates::Init(CIDEContent* pcContent)
 	PreInit();
 	mpcContent = pcContent;
 	mcUnits.Init(pcContent);
+	mpDialog = NULL;
+	mpKept = NULL;
+	mpCopies = NULL;
+	mpsShown = NULL;
 	PostInit();
 }
 
@@ -199,6 +204,10 @@ void CIDEMergeDuplicates::Class(void)
 {
 	CIDEFeature::Class();
 	U_Unknown(CIDERefactorUnits, mcUnits);
+	M_Pointer(mpDialog);
+	M_Pointer(mpKept);
+	M_Pointer(mpCopies);
+	U_Unknown(SIDEMerging*, mpsShown);
 }
 
 
@@ -1028,6 +1037,603 @@ bool CIDEMergeDuplicates::IsClassOrDerived(const char* szClass, const char* szOf
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes the copies chosen one with the kept function (SIDEMerging::
+// IsMerged): those that can be are deleted and their callers changed, the
+// rest call it.  Every file is compiled as it would be first; if one
+// wouldn't, all of them are made calls, and if that wouldn't either,
+// nothing is changed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMergeDuplicates::Merge(SIDEMerging* psMerging, CChars* pszStatus)
+{
+	CIDEFileEdits	cFiles;
+	CChars			szWhyNot;
+	size			uiMerged;
+	size			uiDeleted;
+	size			i;
+	bool			bResult;
+
+	uiMerged = 0;
+	for (i = 0; i < psMerging->apsCopies.NumElements(); i++)
+	{
+		uiMerged += psMerging->IsMerged(i) ? 1 : 0;
+	}
+	if (uiMerged == 0)
+	{
+		mpcContent->ShowStatus("No copy is ticked that can be merged: nothing was changed.", pszStatus);
+		return false;
+	}
+
+	szWhyNot.Init();
+	do
+	{
+		uiDeleted = 0;
+		for (i = 0; i < psMerging->apsCopies.NumElements(); i++)
+		{
+			uiDeleted += psMerging->IsDeleted(i) ? 1 : 0;
+		}
+		szWhyNot.Clear();
+		cFiles.Init(mpcContent);
+		bResult = MakeEdits(psMerging, &cFiles, &szWhyNot);
+		if (bResult && cFiles.HasOverlap())
+		{
+			szWhyNot.Set(IDE_EDITS_OVERLAP);
+			bResult = false;
+		}
+		if (bResult && (cFiles.CountNewErrors() > 0))
+		{
+			szWhyNot.Set("the code wouldn't compile");
+			bResult = false;
+		}
+		if (bResult)
+		{
+			bResult = cFiles.Apply();
+		}
+		cFiles.Kill();
+		for (i = 0; !bResult && (i < psMerging->apsCopies.NumElements()); i++)
+		{
+			if (psMerging->IsDeleted(i))
+			{
+				psMerging->GetPair(psMerging->uiKept, i)->szWhyStays.Append("its callers couldn't be changed: ")->Append(szWhyNot);
+			}
+		}
+	}
+	while (!bResult && (uiDeleted > 0));
+	mcUnits.Clear();
+
+	if (bResult)
+	{
+		ShowMergedStatus(psMerging, pszStatus);
+	}
+	else
+	{
+		mpcContent->ShowCannot("merge the copies of ", psMerging->GetKept()->sSignature.szName.Text(), szWhyNot.Text(), pszStatus);
+	}
+	szWhyNot.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each merged copy's edits, and the #includes of the kept one's header they
+// need.  False, and why, if a declaration can't be taken out.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMergeDuplicates::MakeEdits(SIDEMerging* psMerging, CIDEFileEdits* pcFiles, CChars* pszWhyNot)
+{
+	SIDEMergeCopy*	psKept;
+	SIDEMergeCopy*	psCopy;
+	CArrayChars		aszFiles;
+	size			i;
+	bool			bResult;
+
+	psKept = psMerging->GetKept();
+	aszFiles.Init();
+	bResult = true;
+	for (i = 0; (i < psMerging->apsCopies.NumElements()) && bResult; i++)
+	{
+		psCopy = psMerging->apsCopies.GetPtr(i);
+		if (psMerging->IsDeleted(i))
+		{
+			bResult = TakeOutCopy(psCopy, pcFiles, pszWhyNot);
+			ChangeCalls(psMerging, i, pcFiles, &aszFiles, pszWhyNot);
+			bResult = bResult && pszWhyNot->Empty();
+		}
+		else if (psMerging->IsMerged(i))
+		{
+			MakeBodyCall(psKept, psCopy, psMerging->GetPair(psMerging->uiKept, i), pcFiles);
+			aszFiles.AddIfUnique(psCopy->psDefinition->szFileName.Text());
+		}
+	}
+	bResult = bResult && AddHeaders(psKept, pcFiles, &aszFiles, pszWhyNot);
+	aszFiles.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every declaration of a copy, and its definition, taken out as Safe Delete
+// takes them out: with the comment lines above each, or one of several in a
+// declaration with its comma.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMergeDuplicates::TakeOutCopy(SIDEMergeCopy* psCopy, CIDEFileEdits* pcFiles, CChars* pszWhyNot)
+{
+	SIDESignatureSite*	psSite;
+	SIDELocation		sLocation;
+	SIDEFileRange		sRange;
+	const char*			szText;
+	const char*			szWhyNot;
+	size				uiStart;
+	size				uiEnd;
+	size				i;
+	bool				bStatement;
+	bool				bForward;
+
+	for (i = 0; (i < psCopy->sSignature.apsSites.NumElements()) && pszWhyNot->Empty(); i++)
+	{
+		psSite = psCopy->sSignature.apsSites.GetPtr(i);
+		szText = pcFiles->GetText(psSite->szFileName.Text());
+		sLocation.Init(psSite->szFileName.Text());
+		sLocation.iLine = psSite->iLine;
+		sLocation.iColumn = psSite->iColumn;
+		if (!szText)
+		{
+			pszWhyNot->Append(FindPathFileName(psSite->szFileName.Text()))->Append(" can't be opened");
+		}
+		else if (!FindIDEDeclarationRange(mcUnits.Get(psSite->szFileName.Text()), &sLocation, &sRange, &bStatement, &bForward, &szWhyNot))
+		{
+			pszWhyNot->Append(szWhyNot);
+		}
+		else
+		{
+			uiStart = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
+			uiEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
+			ExtendIDEDeletion(szText, &uiStart, &uiEnd, bStatement);
+			pcFiles->GetEdits(psSite->szFileName.Text())->Replace(uiStart, uiEnd, "");
+			sRange.Kill();
+		}
+		sLocation.Kill();
+	}
+	return pszWhyNot->Empty();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every call of a deleted copy made one of the kept function; one in a
+// body that goes itself, or becomes a call, is left to that.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMergeDuplicates::ChangeCalls(SIDEMerging* psMerging, size uiCopy, CIDEFileEdits* pcFiles, CArrayChars* paszFiles, CChars* pszWhyNot)
+{
+	SIDEMergeCopy*		psCopy;
+	SIDESignatureCall*	psCall;
+	SIDEMergeCall		sChanged;
+	CIDETextEdits*		pcEdits;
+	const char*			szText;
+	size				i;
+
+	psCopy = psMerging->apsCopies.GetPtr(uiCopy);
+	for (i = 0; (i < psCopy->sSignature.apsCalls.NumElements()) && pszWhyNot->Empty(); i++)
+	{
+		psCall = psCopy->sSignature.apsCalls.GetPtr(i);
+		if (IsInMergedBody(psMerging, psCall))
+		{
+			continue;
+		}
+		szText = pcFiles->GetText(psCall->szFileName.Text());
+		sChanged.Init();
+		if (!szText)
+		{
+			pszWhyNot->Append(FindPathFileName(psCall->szFileName.Text()))->Append(" can't be opened");
+		}
+		else if (ChangeCall(psMerging->GetKept(), psCopy, psMerging->GetPair(psMerging->uiKept, uiCopy), psCall, szText, &sChanged, pszWhyNot))
+		{
+			pcEdits = pcFiles->GetEdits(psCall->szFileName.Text());
+			pcEdits->Replace(sChanged.uiStart, sChanged.uiEnd, sChanged.szName.Text());
+			if (sChanged.bArguments)
+			{
+				pcEdits->Replace(sChanged.uiArguments, sChanged.uiArgumentsEnd, sChanged.szArguments.Text());
+			}
+			paszFiles->AddIfUnique(psCall->szFileName.Text());
+		}
+		sChanged.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a call is in the body of a copy that is merged.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMergeDuplicates::IsInMergedBody(SIDEMerging* psMerging, SIDESignatureCall* psCall)
+{
+	SIDESignatureSite*	psSite;
+	SIDEFileRange		sBody;
+	size				i;
+	bool				bIn;
+
+	bIn = false;
+	for (i = 0; (i < psMerging->apsCopies.NumElements()) && !bIn; i++)
+	{
+		if (psMerging->IsMerged(i))
+		{
+			psSite = psMerging->apsCopies.GetPtr(i)->psDefinition;
+			sBody.Init(psSite->szFileName.Text(), psSite->sBody.iLine, psSite->sBody.iColumn, psSite->sBody.iEndLine, psSite->sBody.iEndColumn);
+			bIn = sBody.Has(psCall->szFileName.Text(), psCall->iLine, psCall->iColumn);
+			sBody.Kill();
+		}
+	}
+	return bIn;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A copy's body made a call of the kept function, returned if it returns
+// anything: on a line of its own, unless the body was all on one line.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMergeDuplicates::MakeBodyCall(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, SIDEMergePair* psPair, CIDEFileEdits* pcFiles)
+{
+	SCPPSyntaxRange*	psBody;
+	const char*			szText;
+	CChars				szBody;
+	CChars				szIndent;
+	size				uiStart;
+	size				uiEnd;
+	size				uiLine;
+	size				i;
+	bool				bLines;
+
+	psBody = &psCopy->psDefinition->sBody;
+	szText = pcFiles->GetText(psCopy->psDefinition->szFileName.Text());
+	if (!szText)
+	{
+		return;
+	}
+	FindIDERangeOffsets(szText, psBody, &uiStart, &uiEnd);
+	bLines = psBody->iLine != psBody->iEndLine;
+	szIndent.Init();
+	uiLine = FindIDETextOffset(szText, psBody->iEndLine, 0);
+	szIndent.AppendSubString(szText, uiLine, SkipSourceBlanks(szText, uiLine));
+
+	szBody.Init(bLines ? "{\n" : "{ ");
+	if (bLines)
+	{
+		szBody.Append(szIndent)->Append('\t');
+	}
+	szBody.Append(psKept->sSignature.szOldReturn.Equals("void") ? "" : "return ");
+	AppendKeptName(psKept, psCopy, &szBody);
+	szBody.Append('(');
+	for (i = 0; i < psPair->aiArguments.NumElements(); i++)
+	{
+		szBody.Append((i > 0) ? ", " : "")->Append(psCopy->aszParameters.GetText((size)psPair->aiArguments.GetValue(i)));
+	}
+	szBody.Append(bLines ? ");\n" : "); }");
+	if (bLines)
+	{
+		szBody.Append(szIndent)->Append('}');
+	}
+	pcFiles->GetEdits(psCopy->psDefinition->szFileName.Text())->Replace(uiStart, uiEnd, szBody.Text());
+	szIndent.Kill();
+	szBody.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The files that now call the kept function given its header, those that
+// don't have it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMergeDuplicates::AddHeaders(SIDEMergeCopy* psKept, CIDEFileEdits* pcFiles, CArrayChars* paszFiles, CChars* pszWhyNot)
+{
+	CIncludeGraph	cGraph;
+	CArrayChars		aszHeaders;
+	const char*		szFile;
+	size			i;
+
+	cGraph.Init(mpcContent->GetCodeModel(), &mpcContent->GetDocuments());
+	for (i = 0; (i < paszFiles->NumElements()) && pszWhyNot->Empty(); i++)
+	{
+		szFile = paszFiles->GetText(i);
+		aszHeaders.Init();
+		if ((StringInsensitiveCompare(szFile, psKept->psDefinition->szFileName.Text()) != 0) && CanSee(psKept, szFile, 0, "", &cGraph, &aszHeaders, pszWhyNot) && (aszHeaders.NumElements() > 0))
+		{
+			mpcContent->GetIncludes()->AddIncludes(szFile, pcFiles->GetText(szFile), &aszHeaders, pcFiles->GetEdits(szFile));
+		}
+		aszHeaders.Kill();
+	}
+	cGraph.Kill();
+	return pszWhyNot->Empty();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "Merged Total into Sum: deleted, and its 2 calls changed.", or of more
+// than one "Merged 3 functions into Sum: 2 deleted, and their 5 calls
+// changed, and 1 made a call of it.  1 was left."
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMergeDuplicates::ShowMergedStatus(SIDEMerging* psMerging, CChars* pszStatus)
+{
+	CChars	szMessage;
+	size	uiMerged;
+	size	uiDeleted;
+	size	uiCalls;
+	size	uiLeft;
+	size	uiLast;
+	size	i;
+
+	uiMerged = 0;
+	uiDeleted = 0;
+	uiCalls = 0;
+	uiLeft = 0;
+	uiLast = 0;
+	for (i = 0; i < psMerging->apsCopies.NumElements(); i++)
+	{
+		if (psMerging->IsMerged(i))
+		{
+			uiMerged++;
+			uiLast = i;
+			if (psMerging->IsDeleted(i))
+			{
+				uiDeleted++;
+				uiCalls += psMerging->apsCopies.GetPtr(i)->sSignature.apsCalls.NumElements();
+			}
+		}
+		else
+		{
+			uiLeft += (i != psMerging->uiKept) ? 1 : 0;
+		}
+	}
+
+	szMessage.Init("Merged ");
+	if (uiMerged == 1)
+	{
+		szMessage.Append(psMerging->apsCopies.GetPtr(uiLast)->sSignature.szName);
+	}
+	else
+	{
+		szMessage.Append((uint32)uiMerged)->Append(" functions");
+	}
+	szMessage.Append(" into ")->Append(psMerging->GetKept()->sSignature.szName)->Append(": ");
+	if (uiDeleted > 0)
+	{
+		if (uiMerged > 1)
+		{
+			szMessage.Append((uint32)uiDeleted)->Append(' ');
+		}
+		AppendDeleted(uiCalls, &szMessage);
+	}
+	if (uiMerged > uiDeleted)
+	{
+		szMessage.Append((uiDeleted > 0) ? ", and " : "");
+		if (uiMerged > 1)
+		{
+			szMessage.Append((uint32)(uiMerged - uiDeleted))->Append(' ');
+		}
+		szMessage.Append("made a call of it");
+		if (uiMerged == 1)
+		{
+			szMessage.Append(" (")->Append(psMerging->GetPair(psMerging->uiKept, uiLast)->szWhyStays)->Append(')');
+		}
+	}
+	szMessage.Append('.');
+	if (uiLeft > 0)
+	{
+		AppendIDECount(szMessage.Append("  "), uiLeft, " copy was left.", " copies were left.");
+	}
+	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
+	szMessage.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMergeDuplicates::AddCommands(Ptr<CCommandSet> pCommands)
+{
+	pCommands->AddPosted("Refactor.MergeDuplicates", "Merge Duplicates...", "", Ptr<CImageCel>(), this, &CIDEMergeDuplicates::ShowAtCaret)->SetEnabledCheck(this, &CIDEMergeDuplicates::CanMerge);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMergeDuplicates::AddEditorItems(Ptr<CMenuContainer> pRefactor)
+{
+	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.MergeDuplicates"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMergeDuplicates::CanMerge(void)
+{
+	int		iLine;
+	int		iColumn;
+	uint8	uiRole;
+
+	return HasActiveTab() && mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Merge Duplicates: the function at the caret, and every other whose body
+// is the same.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMergeDuplicates::ShowAtCaret(void)
+{
+	SIDEMerging	sMerging;
+	CArrayChars	aszKeys;
+	CChars		szKey;
+	CChars		szName;
+	uint8		uiKind;
+	bool		bResult;
+
+	szKey.Init();
+	if (!FindCaretSymbol(&szKey, &uiKind) || (uiKind != CPPSK_Function))
+	{
+		mpcContent->ShowStatus("There is no function at the caret to merge the duplicates of.");
+		szKey.Kill();
+		return false;
+	}
+	aszKeys.Init();
+	szName.Init();
+	GetIDEScopedName(szKey.Text(), &szName);
+	bResult = false;
+	if (mpcContent->GetCodeModel()->FindSameBodies(szKey.Text(), &aszKeys) == 0)
+	{
+		mpcContent->ShowCannot("merge the duplicates of ", szName.Text(), "no other function's body is the same");
+	}
+	else
+	{
+		sMerging.Init();
+		FindMerging(&aszKeys, &sMerging);
+		bResult = ShowMerging(&sMerging);
+		sMerging.Kill();
+	}
+	szName.Kill();
+	aszKeys.Kill();
+	szKey.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The dialog: which copy to keep, and for each of the others whether it is
+// merged and what becomes of it.  Then merged, unless it is cancelled.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMergeDuplicates::ShowMerging(SIDEMerging* psMerging)
+{
+	CArrayChars		aszCopies;
+	const char**	aszItems;
+	CChars			szText;
+	size			i;
+	bool			bResult;
+
+	if (!psMerging->bPossible)
+	{
+		if (psMerging->apsCopies.NumElements() > 0)
+		{
+			mpcContent->ShowCannot("merge the duplicates of ", psMerging->apsCopies.GetPtr(0)->sSignature.szName.Text(), psMerging->szWhyNot.Text());
+		}
+		else
+		{
+			mpcContent->ShowCannot("merge ", "the duplicates", psMerging->szWhyNot.Text());
+		}
+		return false;
+	}
+
+	aszCopies.Init();
+	for (i = 0; i < psMerging->apsCopies.NumElements(); i++)
+	{
+		szText.Init();
+		AppendCopy(psMerging->apsCopies.GetPtr(i), &szText);
+		aszCopies.Add(szText.Text());
+		szText.Kill();
+	}
+	aszItems = (const char**)malloc(sizeof(const char*) * aszCopies.NumElements());
+	for (i = 0; i < aszCopies.NumElements(); i++)
+	{
+		aszItems[i] = aszCopies.GetText(i);
+	}
+
+	mpsShown = psMerging;
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Merge Duplicates");
+	mpKept = mpDialog->AddComboBox("Keep:", aszItems, aszCopies.NumElements(), (int)psMerging->uiKept);
+	mpCopies = mpDialog->CreateTable();
+	mpCopies->AddColumn("Merge", TCK_Tick, 0);
+	mpCopies->AddColumn("Function", TCK_Text, 2);
+	mpCopies->AddColumn("What becomes of it", TCK_Text, 3);
+	mpCopies->SetColumnEditable(1, false);
+	mpCopies->SetColumnEditable(2, false);
+	for (i = 0; i < aszCopies.NumElements(); i++)
+	{
+		mpCopies->AddRow();
+		mpCopies->SetCellText((int32)i, 1, aszCopies.GetText(i));
+	}
+	mpCopies->SetVisibleRows((aszCopies.NumElements() < 10) ? (int32)aszCopies.NumElements() : 10);
+	mpCopies->SetAlignment(CSH_Stretch, CSV_Top);
+	mpDialog->AddEditor(NULL, mpCopies);
+	ShowPlans();
+	mpCopies->SelectCell(0, 0);
+	mpKept->GetSelectionEvent()->Add(this, &CIDEMergeDuplicates::KeptChanged);
+	mpDialog->SetOKCaption("Refactor");
+	bResult = mpDialog->Show(860);
+	for (i = 0; bResult && (i < psMerging->apsCopies.NumElements()); i++)
+	{
+		psMerging->apsCopies.GetPtr(i)->bChosen = mpCopies->IsCellTicked((int32)i, 0);
+	}
+	mpKept->GetSelectionEvent()->Remove(this);
+	mpCopies = NULL;
+	mpKept = NULL;
+	mpDialog = NULL;
+	mpsShown = NULL;
+	free(aszItems);
+	aszCopies.Kill();
+	return bResult && Merge(psMerging);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Another copy is to be kept: what becomes of the others changes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMergeDuplicates::KeptChanged(CComboBox* pcKept)
+{
+	if (pcKept->GetSelected() >= 0)
+	{
+		mpsShown->uiKept = (size)pcKept->GetSelected();
+		ShowPlans();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What becomes of each copy, in the dialog's rows; one that can be merged
+// is ticked, and one that can't be has a tick that can't be made.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMergeDuplicates::ShowPlans(void)
+{
+	CChars	szPlan;
+	size	i;
+	bool	bMerged;
+
+	for (i = 0; i < mpsShown->apsCopies.NumElements(); i++)
+	{
+		szPlan.Init();
+		AppendPlan(mpsShown, i, &szPlan);
+		mpCopies->SetCellText((int32)i, 2, szPlan.Text());
+		szPlan.Kill();
+		mpsShown->apsCopies.GetPtr(i)->bChosen = true;
+		bMerged = mpsShown->IsMerged(i);
+		mpCopies->SetCellTicked((int32)i, 0, bMerged);
+		mpCopies->SetCellEditable((int32)i, 0, bMerged);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // "Total (Copied.cpp:17)".
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1201,9 +1807,7 @@ bool CIDEMergeDuplicates::IsNamedIn(const char* szScope, const char* szName)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMergeDuplicates::AppendKeptName(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, CChars* pszDest)
 {
-	CArrayChars	aszScopes;
-	size		i;
-	bool		bHidden;
+	bool	bHidden;
 
 	bHidden = psCopy->aszParameters.Contains(psKept->sSignature.szOldName.Text());
 	if (psKept->szScope.Equals(psCopy->szScope) && !psKept->bVirtual && !bHidden)
@@ -1216,18 +1820,61 @@ void CIDEMergeDuplicates::AppendKeptName(SIDEMergeCopy* psKept, SIDEMergeCopy* p
 		pszDest->Append(psKept->sSignature.szName);
 		return;
 	}
-	aszScopes.Init();
-	if (psCopy->bClass)
-	{
-		aszScopes.Add(psCopy->szScope.Text());
-		mpcContent->GetCodeModel()->FindClassBases(psCopy->szScope.Text(), true, &aszScopes);
-	}
-	for (i = 0; (i < aszScopes.NumElements()) && !bHidden; i++)
-	{
-		bHidden = IsNamedIn(aszScopes.GetText(i), psKept->sSignature.szOldName.Text());
-	}
-	aszScopes.Kill();
+	bHidden = bHidden || (psCopy->bClass && IsHiddenIn(psKept, psCopy->szScope.Text()));
 	pszDest->Append(bHidden ? "::" : "")->Append(psKept->sSignature.szOldName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the kept one, a function of no class, is hidden in a class's
+// functions by a member of its name.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMergeDuplicates::IsHiddenIn(SIDEMergeCopy* psKept, const char* szClass)
+{
+	CArrayChars	aszKeys;
+	CChars		szHidden;
+	CChars		szHides;
+	bool		bHidden;
+
+	aszKeys.Init();
+	aszKeys.Add(psKept->szKey.Text());
+	szHidden.Init();
+	szHides.Init();
+	bHidden = mpcContent->GetCodeModel()->FindHiding(&aszKeys, szClass, &szHidden, &szHides);
+	szHides.Kill();
+	szHidden.Kill();
+	aszKeys.Kill();
+	return bHidden;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class whose function a call is in: false if it is in none's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMergeDuplicates::FindCallClass(SIDESignatureCall* psCall, CIDERefactorUnit* pcUnit, CChars* pszClass)
+{
+	CCPPSyntaxFunctionDefinition*	pcFunction;
+	CCPPSyntaxName*					pcName;
+	SCPPSyntaxRange					sRange;
+	CChars							szKey;
+	int32							iToken;
+	uint8							uiKind;
+
+	iToken = pcUnit->FindTokenAt(psCall->iLine, psCall->iColumn);
+	pcFunction = (CCPPSyntaxFunctionDefinition*)pcUnit->FindAncestor(pcUnit->FindNodeOfTokens(iToken, iToken), CPPS_FunctionDefinition);
+	pcName = (pcFunction && pcFunction->mpcDeclarator) ? pcFunction->mpcDeclarator->GetName() : NULL;
+	szKey.Init();
+	if (pcName && pcName->GetLast() && pcUnit->GetTokensRange(pcName->GetLast()->miFirstToken, pcName->GetLast()->miFirstToken, &sRange) &&
+		mpcContent->GetCodeModel()->GetSymbolAt(psCall->szFileName.Text(), sRange.iLine, sRange.iColumn, &szKey, &uiKind))
+	{
+		GetIDESymbolScope(szKey.Text(), pszClass);
+	}
+	szKey.Kill();
+	return !pszClass->Empty() && mpcContent->GetCodeModel()->IsClassKey(pszClass->Text());
 }
 
 
@@ -1243,15 +1890,16 @@ bool CIDEMergeDuplicates::ChangeCall(SIDEMergeCopy* psKept, SIDEMergeCopy* psCop
 {
 	CIDERefactorUnit*	pcUnit;
 	SCPPSyntaxRange		sRange;
+	CChars				szClass;
 	int32				iFirst;
 	int32				iLast;
 
 	psDest->uiStart = FindIDETextOffset(szText, psCall->iLine, psCall->iColumn);
 	psDest->uiEnd = psDest->uiStart + psCopy->sSignature.szOldName.Length();
 	psDest->szName.Set(psKept->sSignature.szOldName);
+	pcUnit = mcUnits.Get(psCall->szFileName.Text());
 	if (!psKept->szScope.Equals(psCopy->szScope) && (psKept->bStatic || !psKept->bClass))
 	{
-		pcUnit = mcUnits.Get(psCall->szFileName.Text());
 		iLast = pcUnit ? pcUnit->FindTokenAt(psCall->iLine, psCall->iColumn) : -1;
 		for (iFirst = iLast; (iFirst > 0) && pcUnit->IsToken(iFirst - 1, "::");)
 		{
@@ -1265,6 +1913,15 @@ bool CIDEMergeDuplicates::ChangeCall(SIDEMergeCopy* psKept, SIDEMergeCopy* psCop
 		}
 		FindIDERangeOffsets(szText, &sRange, &psDest->uiStart, &psDest->uiEnd);
 		psDest->szName.Set(psKept->sSignature.szName);
+	}
+	if (pcUnit && psKept->szScope.Empty() && ((psDest->uiStart < 2) || (strncmp(&szText[psDest->uiStart - 2], "::", 2) != 0)))
+	{
+		szClass.Init();
+		if (FindCallClass(psCall, pcUnit, &szClass) && IsHiddenIn(psKept, szClass.Text()))
+		{
+			psDest->szName.Insert(0, "::");
+		}
+		szClass.Kill();
 	}
 	return ChangeArguments(psKept, psCopy, psPair, psCall, szText, psDest, pszWhyNot);
 }
@@ -1358,6 +2015,22 @@ bool CIDEMergeDuplicates::ChangeArguments(SIDEMergeCopy* psKept, SIDEMergeCopy* 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// "deleted, 2 calls changed".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMergeDuplicates::AppendDeleted(size uiCalls, CChars* pszDest)
+{
+	if (uiCalls == 0)
+	{
+		pszDest->Append("deleted, nothing called it");
+		return;
+	}
+	AppendIDECount(pszDest->Append("deleted, "), uiCalls, " call changed", " calls changed");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What becomes of a copy: "kept", "deleted, 2 calls changed", "made a
 // call: it is virtual", or "left: its literals differ...".
 //
@@ -1377,7 +2050,7 @@ void CIDEMergeDuplicates::AppendPlan(SIDEMerging* psMerging, size uiCopy, CChars
 	}
 	else if (psPair->szWhyStays.Empty())
 	{
-		AppendIDECount(pszDest->Append("deleted, "), psMerging->apsCopies.GetPtr(uiCopy)->sSignature.apsCalls.NumElements(), " call changed", " calls changed");
+		AppendDeleted(psMerging->apsCopies.GetPtr(uiCopy)->sSignature.apsCalls.NumElements(), pszDest);
 	}
 	else
 	{

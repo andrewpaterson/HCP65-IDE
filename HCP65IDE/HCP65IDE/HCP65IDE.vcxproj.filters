@@ -1119,6 +1119,9 @@
     <None Include="Docs\ide\refactoring\inline.md">
       <Filter>Docs\ide\refactoring</Filter>
     </None>
+    <None Include="Docs\ide\refactoring\merge-duplicates.md">
+      <Filter>Docs\ide\refactoring</Filter>
+    </None>
     <None Include="Docs\ide\refactoring\introduce.md">
       <Filter>Docs\ide\refactoring</Filter>
     </None>
@@ -1302,6 +1305,9 @@
       <Filter>Docs\ide\images</Filter>
     </Image>
     <Image Include="Docs\ide\images\refactor-extract-superclass-dialog.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-merge-duplicates-dialog.png">
       <Filter>Docs\ide\images</Filter>
     </Image>
     <Image Include="Docs\ide\images\refactor-introduce-variable-after.png">
