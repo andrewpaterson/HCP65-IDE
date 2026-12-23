@@ -1,4 +1,4 @@
-Status: built through step 18 (checked 2026-12-21).  Steps 0, 0b and 1-18 were built 2026-12-07 to 2026-12-18 (step 14 ended without a table), and every ruling since (step 1's a-c, 13a's eleven, r1-r11, s1-s7, t1-t6, u1-u4, v1-v2, w1-w2, x1, f1-f7, g1-g4) is built or recorded as kept.  The last full run (2026-12-18, the IDE's and the emulator's solutions) gave 1,680 warnings and 6,525 for review over 4,794 files.  Left: the gaps in Docs/ide/design/analysis.md's What isn't done, the inspections (Later, below), and the two plans of their own (differential testing of the compilers, mutation testing).  No step is planned next.
+Status: built through step 18 (checked 2026-12-21).  Steps 0, 0b and 1-18 were built 2026-12-07 to 2026-12-18 (step 14 ended without a table), and every ruling since (step 1's a-c, 13a's eleven, r1-r11, s1-s7, t1-t6, u1-u4, v1-v2, w1-w2, x1, f1-f7, g1-g4) is built or recorded as kept.  The last full run (2026-12-18, the IDE's and the emulator's solutions) gave 1,680 warnings and 6,525 for review over 4,794 files.  Left: the gaps in Docs/ide/design/analysis.md's What isn't done, a scope for the command and one check run by name (Later, below; the rest of Later, checks as you type and on a change, won't be done: 2026-12-23), and the two plans of their own (differential testing of the compilers, mutation testing).  No step is planned next.
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -1040,6 +1040,9 @@ R7. Measured (part M): the share of lines in repeated runs, per repository over 
 
 Later: inspections, as you type and on each change
 --------------------------------------------------
+
+Won't be done (2026-12-23): checks as you type, and checks on a change (part C, with the Claude turn's and the agent
+loop).  The Analyse command finds them.  Of what is below, a scope and one check run by name are still to come.
 
 The design of 2026-11-29, kept as it was written.  It is the inspections, to be come back to (2026-12-07), and
 it runs the Analyse command's checks (above) in more places: as you type, on a Claude turn or the uncommitted change,

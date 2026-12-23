@@ -2518,7 +2518,9 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
   objects of a class are one lock.
 - DuplicatedCode's groups ranked in the Duplicates tool window: the Inspection Results tab lists them.
 - A check's findings can't be made a warning or a review by a `.inspections` file, which only turns a check off or on,
-  and a check has no options.  The checks don't run as you type.
+  and a check has no options.
+- The checks run only when the command is, not as you type or on each uncommitted change.  That is meant: a run finds
+  them all, and many of the checks need the whole solution to judge one line.
 - Analyse Solution runs every check over the whole solution: there is no run of one check, or over some of the files,
   and the tab keeps one run.
 - Export writes the tree as text, not as XML, SARIF or HTML: nothing reads those here.
