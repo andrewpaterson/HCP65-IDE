@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/ConstructorCall.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "CppCompilerLib/CPPSyntaxEnums.h"
@@ -117,7 +118,7 @@ void SIDEExtraction::Kill(void)
 {
 	size	i;
 
-	KillIDELiteralParameters(&asLiterals);
+	KillRecords(&asLiterals);
 	aszUsed.Kill();
 	szTemplateArguments.Kill();
 	szQualifier.Kill();
@@ -1264,7 +1265,7 @@ void SIDEExtractRuns::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void SIDEExtractDuplicate::Kill(void)
 {
-	KillIDELiteralDifferences(&asLiterals);
+	KillRecords(&asLiterals);
 	aszNames.Kill();
 	sExtraction.Kill();
 }
@@ -1655,7 +1656,7 @@ bool CIDEExtractMethod::FindRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractRuns
 		}
 		asLiterals.Init();
 		ChooseLiterals(&apsFound, i, &asLiterals, &aiLeft);
-		KillIDELiteralParameters(&asLiterals);
+		KillRecords(&asLiterals);
 		uiMatched = 0;
 		for (j = 0; j < apsFound.NumElements(); j++)
 		{
@@ -1718,15 +1719,15 @@ bool CIDEExtractMethod::FindRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractRuns
 		psDest->sExtraction.Kill();
 		psDest->sExtraction = psFound->sExtraction;
 		psDest->sExtraction.bCompiled = true;
-		KillIDELiteralParameters(&psDest->sExtraction.asLiterals);
+		KillRecords(&psDest->sExtraction.asLiterals);
 		psDest->sExtraction.asLiterals = asLiterals;
-		KillIDELiteralDifferences(&psFound->asLiterals);
+		KillRecords(&psFound->asLiterals);
 		psFound->aszNames.Kill();
 		free(psFound);
 	}
 	else
 	{
-		KillIDELiteralParameters(&asLiterals);
+		KillRecords(&asLiterals);
 	}
 	aiLeft.Kill();
 	aiMatched.Kill();
@@ -1786,7 +1787,7 @@ bool CIDEExtractMethod::MatchRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractDup
 	int32					iLastThere;
 	bool					bMatch;
 
-	KillIDELiteralDifferences(&psOther->asLiterals);
+	KillRecords(&psOther->asLiterals);
 	psOther->asLiterals.Init();
 	if (!psFrom->sExtraction.bPossible)
 	{
@@ -1831,7 +1832,7 @@ bool CIDEExtractMethod::MatchRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractDup
 		bMatch = szWhyNot.Empty();
 		if (!bMatch)
 		{
-			KillIDELiteralDifferences(&psOther->asLiterals);
+			KillRecords(&psOther->asLiterals);
 			psOther->asLiterals.Init();
 		}
 		if (pszWhyNot)

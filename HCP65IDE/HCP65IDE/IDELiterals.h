@@ -75,10 +75,8 @@ typedef CArrayTemplate<SIDELiteralParameter>	CArrayIDELiteralParameters;
 //there are at most DUPLICATED_CODE_MAXIMUM_LITERALS.
 //Design page: Docs/ide/design/refactoring.md
 bool	IsIDELiteralDifferent(CIDERefactorUnit* pcHere, int32 iHere, int32 iTokens, CIDERefactorUnit* pcThere, int32 iThere);
-bool	FindIDELiteralDifferences(CIDEContent* pcContent, CIDERefactorUnit* pcHere, int32 iHere, int32 iTokens, CIDERefactorUnit* pcThere, int32 iThere, CArrayIDELiteralDifferences* pasDest, CChars* pszWhyNot);
+void	FindIDELiteralDifferences(CIDEContent* pcContent, CIDERefactorUnit* pcHere, int32 iHere, int32 iTokens, CIDERefactorUnit* pcThere, int32 iThere, CArrayIDELiteralDifferences* pasDest, CChars* pszWhyNot);
 void	ChooseIDELiteralParameters(CArrayIDELiteralCopies* papasCopies, CArrayChars* paszUsed, CArrayIDELiteralParameters* pasDest, CArrayInt* paiLeft);
-void	KillIDELiteralDifferences(CArrayIDELiteralDifferences* pasDifferences);
-void	KillIDELiteralParameters(CArrayIDELiteralParameters* pasParameters);
 
 void	FindIDELiteralsNeeded(CArrayIDELiteralParameters* pasParameters, CArrayInt* paiMerged);
 void	ReplaceIDELiterals(CArrayIDELiteralParameters* pasParameters, const char* szText, CIDETextEdits* pcEdits);

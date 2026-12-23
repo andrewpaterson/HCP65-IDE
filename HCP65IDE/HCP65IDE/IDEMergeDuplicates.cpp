@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/CharHelper.h"
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/FileUtil.h"
@@ -78,7 +79,7 @@ void SIDEMergeCopy::Kill(void)
 {
 	szWhyStays.Kill();
 	szWhyNot.Kill();
-	KillIDELiteralParameters(&asLiterals);
+	KillRecords(&asLiterals);
 	aszUsed.Kill();
 	aszSymbols.Kill();
 	aszLocals.Kill();
@@ -109,7 +110,7 @@ void SIDEMergePair::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void SIDEMergePair::Kill(void)
 {
-	KillIDELiteralDifferences(&asLiterals);
+	KillRecords(&asLiterals);
 	aiArguments.Kill();
 	szWhyStays.Kill();
 	szWhyNot.Kill();
@@ -700,7 +701,7 @@ void CIDEMergeDuplicates::ComparePair(SIDEMergeCopy* psKept, SIDEMergeCopy* psCo
 	if (!psPair->szWhyNot.Empty())
 	{
 		//Its literals are no reason for a parameter of the kept one.
-		KillIDELiteralDifferences(&psPair->asLiterals);
+		KillRecords(&psPair->asLiterals);
 		psPair->asLiterals.Init();
 	}
 	aszHeaders.Kill();

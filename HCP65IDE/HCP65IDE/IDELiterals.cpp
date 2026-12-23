@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ArrayRecords.h"
 #include "CppCompilerLib/CPPSyntaxCaseStatement.h"
 #include "CppCompilerLib/CPPSyntaxInitDeclarator.h"
 #include "CppCompilerLib/CPPSyntaxSimpleDeclaration.h"
@@ -86,38 +87,6 @@ void SIDELiteralParameter::Kill(void)
 	szValue.Kill();
 	aiEnds.Kill();
 	aiStarts.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void KillIDELiteralDifferences(CArrayIDELiteralDifferences* pasDifferences)
-{
-	size	i;
-
-	for (i = 0; i < pasDifferences->NumElements(); i++)
-	{
-		pasDifferences->Get(i)->Kill();
-	}
-	pasDifferences->Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void KillIDELiteralParameters(CArrayIDELiteralParameters* pasParameters)
-{
-	size	i;
-
-	for (i = 0; i < pasParameters->NumElements(); i++)
-	{
-		pasParameters->Get(i)->Kill();
-	}
-	pasParameters->Kill();
 }
 
 
@@ -314,11 +283,11 @@ bool IsIDELiteralDifferent(CIDERefactorUnit* pcHere, int32 iHere, int32 iTokens,
 //
 // The literals that differ between some code and a copy of it, which are the
 // same but for their literals and their variables' names, in checked units.
-// False, and why, if one can't be a parameter, or it would take more of them
-// than there may be.
+// pszWhyNot, empty before, says why if one can't be a parameter, or if they
+// would take more of them than there may be.
 //
 //////////////////////////////////////////////////////////////////////////
-bool FindIDELiteralDifferences(CIDEContent* pcContent, CIDERefactorUnit* pcHere, int32 iHere, int32 iTokens, CIDERefactorUnit* pcThere, int32 iThere, CArrayIDELiteralDifferences* pasDest, CChars* pszWhyNot)
+void FindIDELiteralDifferences(CIDEContent* pcContent, CIDERefactorUnit* pcHere, int32 iHere, int32 iTokens, CIDERefactorUnit* pcThere, int32 iThere, CArrayIDELiteralDifferences* pasDest, CChars* pszWhyNot)
 {
 	CArrayIDELiteralCopies		apasCopies;
 	CArrayIDELiteralParameters	asParameters;
@@ -344,7 +313,7 @@ bool FindIDELiteralDifferences(CIDEContent* pcContent, CIDERefactorUnit* pcHere,
 	{
 		pszWhyNot->Append("its file can't be read");
 		cFile.Kill();
-		return false;
+		return;
 	}
 	for (i = 0; (i < iTokens) && pszWhyNot->Empty(); i++)
 	{
@@ -404,11 +373,10 @@ bool FindIDELiteralDifferences(CIDEContent* pcContent, CIDERefactorUnit* pcHere,
 			pszWhyNot->Append((int32)aiLeft.GetValue(0))->Append(" of its literals differ, and at most ")->Append((int32)DUPLICATED_CODE_MAXIMUM_LITERALS)->Append(" can be made parameters");
 		}
 		aiLeft.Kill();
-		KillIDELiteralParameters(&asParameters);
+		KillRecords(&asParameters);
 		aszUsed.Kill();
 		apasCopies.Kill();
 	}
-	return pszWhyNot->Empty();
 }
 
 
@@ -519,7 +487,7 @@ void ChooseIDELiteralParameters(CArrayIDELiteralCopies* papasCopies, CArrayChars
 		{
 			paiLeft->SetValue(i, (int)asTried.NumElements());
 		}
-		KillIDELiteralParameters(&asTried);
+		KillRecords(&asTried);
 	}
 	MakeIDELiteralParameters(papasCopies, paiLeft, pasDest);
 	for (i = 0; i < pasDest->NumElements(); i++)
