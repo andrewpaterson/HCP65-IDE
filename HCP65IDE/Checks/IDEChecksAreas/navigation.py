@@ -64,9 +64,9 @@ CHECKS = [
 		 r'CalcParentheses\.h \(focus\) line 40: '], [r'not enabled']),
 	('nav-closed-file', {
 		#Back to a place whose file has been closed opens it again, its caret there.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usages',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '40:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:usages,edit:key:enter,closeall,command:Navigate.Back,edit:print'},
-		[r'CalcParentheses\.h \(focus\) line 39: '], [r'not enabled', r'Calculator\.cpp.* line \d+: \[']),
+		[r'CalcParentheses\.h \(focus\) line 40: '], [r'not enabled', r'Calculator\.cpp.* line \d+: \[']),
 	('nav-deleted-file', dict(MakeNavigationCopy(), **{
 		#Back passes places whose file was deleted since, and the one between them where the caret is already, to the one
 		#before; where the caret was goes on Forward once, and Forward goes back there.  (Back used to stop at each, doing
@@ -168,7 +168,7 @@ CHECKS = [
 		 r"^Dialog \[Save Changes\] answered Don't Save$", r'^Tabs:$', r'^          12: return 3 \* miRadius \* miRadius;$', r'^  Shapes\.cpp:23$'], [r'ERROR']),
 	('hierarchy-after-edits', {
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '40:14',
-		'EDIT': 'renamable,replace:30| : public CCalcExpression|,renamable'},
+		'EDIT': 'renamable,replace:31| : public CCalcExpression|,renamable'},
 		[r'^Rename: IsParentheses \[CCalcParentheses::IsParentheses\(\) const\] at 7 places, 1 overrides$',
 		 r'^Rename: IsParentheses \[CCalcParentheses::IsParentheses\(\) const\] at 2 places, 0 overrides$'], []),
 	('nav-implementations-chooser', {

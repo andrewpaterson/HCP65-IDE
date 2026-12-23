@@ -306,8 +306,8 @@ CHECKS = [
 	('header-edit-in-unit', {
 		#A header opened is coloured a moment later, and its edits are worked out in the unit that includes it: its new
 		#member is indexed as the class's.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:2', 'TYPE': 'int miTypedMember; ',
-		'DEBUG': 'printspans,editsdone,printedits,printspans,edit:caret:39:7,edit:renamable'},
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '40:2', 'TYPE': 'int miTypedMember; ',
+		'DEBUG': 'printspans,editsdone,printedits,printspans,edit:caret:40:7,edit:renamable'},
 		[r'^Spans: same$', r'^Edits thread: idle$', r'^Spans: changed$',
 		 r'^Rename: miTypedMember \[CCalcParentheses::miTypedMember\] at 1 places, 0 overrides$'], []),
 	('edits-kept-after-configuration', {
