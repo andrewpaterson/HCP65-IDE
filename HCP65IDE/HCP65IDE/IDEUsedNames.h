@@ -35,6 +35,7 @@ struct SIDEUsedName
 	uint8				uiKind;		//ECPPSymbolKind.
 	CArrayIDELocations	asDeclared;
 	int32				iAccess;	//What its class gives it, IDE_ACCESS_, once it is asked for; -1.
+	int32				iInherited;	//...and what the class the code is of inherits it with, if that is another.
 
 	void	Init(const char* szSymbol);
 	void	Kill(void);

@@ -24,6 +24,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ConstructorCall.h"
 #include "CppCompilerLib/CPP65Type.h"
 #include "CppCompilerLib/CPPIndex.h"
+#include "CppCompilerLib/CPPSyntaxBaseSpecifier.h"
+#include "CppCompilerLib/CPPSyntaxClassSpecifier.h"
 #include "CppCompilerLib/CPPSyntaxMemberExpression.h"
 #include "WindowLib/CheckBox.h"
 #include "WindowLib/ComboBox.h"
@@ -1096,6 +1098,72 @@ int32 CIDEMoveMembers::FindMemberAccess(const char* szMemberKey)
 	KillIDELocations(&asLocations);
 	sClass.Kill();
 	szScope.Kill();
+	KillUnits();
+	return iAccess;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The access the class szClassKey has its base class szBaseKey's members
+// with (IDE_ACCESS_), however far up it is: the least any class on the way
+// inherits with.  Public if it can't be read (so nothing is said against
+// it).
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEMoveMembers::FindBaseAccess(const char* szClassKey, const char* szBaseKey)
+{
+	CIDECodeModel*				pcModel;
+	SIDEMoveClass				sClass;
+	CIDERefactorUnit*			pcUnit;
+	CCPPSyntaxClassSpecifier*	pcClass;
+	CCPPSyntaxBaseSpecifier*	pcBase;
+	CArrayChars					aszClasses;
+	CArrayChars					aszBases;
+	SCPPSyntaxRange				sRange;
+	CChars						szKey;
+	size						i;
+	size						j;
+	int32						iAccess;
+	int32						iInherited;
+	uint8						uiKind;
+
+	pcModel = mpcContent->GetCodeModel();
+	iAccess = IDE_ACCESS_PUBLIC;
+	aszClasses.Init();
+	aszClasses.Add(szClassKey);
+	pcModel->FindClassBases(szClassKey, true, &aszClasses);
+	for (i = 0; i < aszClasses.NumElements(); i++)
+	{
+		sClass.Init();
+		pcUnit = ReadClass(aszClasses.GetText(i), &sClass) ? mcUnits.Get(sClass.szFileName.Text()) : NULL;
+		pcClass = pcUnit ? (CCPPSyntaxClassSpecifier*)pcUnit->FindAncestor(pcUnit->FindNodeAt(sClass.sRange.iLine, sClass.sRange.iColumn), CPPS_ClassSpecifier) : NULL;
+		for (j = 0; pcClass && (j < pcClass->macpBases.NumElements()); j++)
+		{
+			pcBase = (CCPPSyntaxBaseSpecifier*)pcClass->macpBases.GetPtr(j);
+			szKey.Init();
+			if (pcBase->mpcName && pcBase->mpcName->GetLast() && pcUnit->GetTokensRange(pcBase->mpcName->GetLast()->miFirstToken, pcBase->mpcName->GetLast()->miFirstToken, &sRange) &&
+				pcModel->GetSymbolAt(sClass.szFileName.Text(), sRange.iLine, sRange.iColumn, &szKey, &uiKind))
+			{
+				aszBases.Init();
+				aszBases.Add(szKey.Text());
+				pcModel->FindClassBases(szKey.Text(), true, &aszBases);
+				if (aszBases.Contains(szBaseKey))
+				{
+					iInherited = (pcBase->meAccess == CPPA_Private) ? IDE_ACCESS_PRIVATE : ((pcBase->meAccess == CPPA_Protected) ? IDE_ACCESS_PROTECTED : IDE_ACCESS_PUBLIC);
+					if ((pcBase->meAccess == CPPA_None) && !sClass.bStruct)
+					{
+						iInherited = IDE_ACCESS_PRIVATE;
+					}
+					iAccess = (iInherited > iAccess) ? iInherited : iAccess;
+				}
+				aszBases.Kill();
+			}
+			szKey.Kill();
+		}
+		sClass.Kill();
+	}
+	aszClasses.Kill();
 	KillUnits();
 	return iAccess;
 }

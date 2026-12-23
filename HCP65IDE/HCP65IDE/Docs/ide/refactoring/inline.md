@@ -168,8 +168,8 @@ Problems Detected first:
   call, and the function isn't taken out);
 - an argument that does something and would be written more than once, or not at all, or only after a return that may
   stop it being run;
-- a member, of any object, named where the call can't name it: outside the class, or for a private one in a class that
-  derives from it;
+- a member, of any object, named where the call can't name it: a private one outside its class, and a protected one
+  outside the classes that derive from it, or of an object that isn't of the calling function's class;
 - a `static` variable of its own that keeps its value from one call to the next, as each copy of the body would have its
   own, unless there is one call and the function is taken out;
 - one of its variables' names that the function it goes into already uses, or that would hide a variable the call

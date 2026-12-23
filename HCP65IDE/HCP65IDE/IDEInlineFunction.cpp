@@ -57,6 +57,7 @@ void SIDEInlineCall::Init(void)
 	bObjectEffects = false;
 	bOutside = false;
 	szInClass.Init();
+	szObjectClass.Init();
 	iContext = IDE_CALL_IN_EXPRESSION;
 	uiStatement = 0;
 	uiStatementEnd = 0;
@@ -103,6 +104,7 @@ void SIDEInlineCall::Kill(void)
 	aszNames.Kill();
 	szAssigned.Kill();
 	szIndent.Kill();
+	szObjectClass.Kill();
 	szInClass.Kill();
 	szThis.Kill();
 	szObject.Kill();
@@ -335,6 +337,16 @@ bool CIDEInlineFunction::IsExceptionSpecified(CCPPSyntaxFunctionDefinition* pcFu
 	}
 	pcSpecification = (CCPPSyntaxExceptionSpecification*)pcSuffix->mpcExceptionSpecification;
 	return !pcSpecification->mbAnything;
+}
+
+
+//Whether szClass is the class szOf, or one inside it, which can name what it can.
+static bool IsInIDEClass(const char* szClass, const char* szOf)
+{
+	size	uiLength;
+
+	uiLength = strlen(szOf);
+	return (strncmp(szClass, szOf, uiLength) == 0) && ((szClass[uiLength] == '\0') || (strncmp(&szClass[uiLength], "::", 2) == 0));
 }
 
 
@@ -888,6 +900,7 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue, SIDEFunctionInlining* psDest, int iCaretLine, const char* szCaretFile)
 {
 	CIDERefactorUnit				cUnit;
+	CArrayChars						aszDerived;
 	CTextFile						cFile;
 	SIDEInlineCall*					psInline;
 	CCPPSyntax*						pcCallee;
@@ -899,7 +912,14 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 	bool							bChecked;
 	bool							bResult;
 
+	//Its types are asked for by a class template's arguments, and by what a derived class may name of another object's.
 	bChecked = (psDest->aszTemplateParameters.NumElements() > 0);
+	if (!bChecked && !psDest->szClassKey.Empty())
+	{
+		aszDerived.Init();
+		bChecked = mpcContent->GetCodeModel()->FindClassDerived(psDest->szClassKey.Text(), false, &aszDerived) > 0;
+		aszDerived.Kill();
+	}
 	cFile.Init();
 	cUnit.Init();
 	szFile = GetIDEInlineText(mpcContent, psCall->szFileName.Text(), &cFile);
@@ -920,6 +940,10 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 
 	psInline = NewInlineCall(psCall, szFile, &sRange, iCaretLine, szCaretFile);
 	pcMember = ReadCallObject(&cUnit, szFile, pcCallee, psInline);
+	if (cUnit.IsChecked() && pcMember && pcMember->mpcObject && !psInline->szObject.Empty())
+	{
+		cUnit.AppendTypeKey(pcMember->mpcObject, &psInline->szObjectClass);
+	}
 	ReadCallContext(&cUnit, szFile, pcCall, pcValue, psInline);
 	pcFunction = ReadCallingFunction(&cUnit, szFile, psCall, pcCall, psDest, psInline);
 	if (psInline->iContext == IDE_CALL_HOISTED)
@@ -2023,7 +2047,7 @@ void CIDEInlineFunction::FindConflicts(SIDEFunctionInlining* psInlining, int iMo
 			paszDest->Add(szLine.Text());
 			szLine.Kill();
 		}
-		psNotPublic = FindNotPublic(&cNames, psCall);
+		psNotPublic = FindNotPublic(psInlining, &cNames, psCall);
 		if (psNotPublic)
 		{
 			szLine.Init("The body names ");
@@ -2406,35 +2430,34 @@ void CIDEInlineFunction::FindFileConflicts(SIDEFunctionInlining* psInlining, CID
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A member the body names that the function a call is in can't: one that is
-// private, but in its own class or one inside it; or protected, but in a
-// class that derives from it too.  NULL if there is none.
+// A member the body names that the function a call is in can't, NULL if
+// there is none:
+//   - one that is private, but in its own class or one inside it;
+//   - one that is protected, but in those and in a class that derives from
+//     it, and there only of an object of that class;
+//   - one the body's class inherits with less than public access, in the
+//     same way.
 //
 //////////////////////////////////////////////////////////////////////////
-SIDEUsedName* CIDEInlineFunction::FindNotPublic(CIDEUsedNames* pcNames, SIDEInlineCall* psCall)
+SIDEUsedName* CIDEInlineFunction::FindNotPublic(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames, SIDEInlineCall* psCall)
 {
 	CIDECodeModel*	pcModel;
 	SIDEUsedName*	psName;
-	SIDEUsedName*	psFound;
-	CArrayChars		aszDerived;
 	CChars			szScope;
+	const char*		szIn;
 	size			i;
 	size			j;
 	bool			bInside;
+	bool			bDerived;
 
 	pcModel = mpcContent->GetCodeModel();
-	psFound = NULL;
-	for (i = 0; (i < pcNames->NumNames()) && !psFound; i++)
+	szIn = psCall->szInClass.Text();
+	for (i = 0; i < pcNames->NumNames(); i++)
 	{
 		psName = pcNames->Get(i);
 		szScope.Init();
 		GetIDESymbolScope(psName->szKey.Text(), &szScope);
-		bInside = szScope.Empty() || szScope.Equals(psCall->szInClass) || !pcModel->IsClassKey(szScope.Text());
-		if (!bInside)
-		{
-			//In a class inside it?
-			bInside = psCall->szInClass.StartsWith(szScope.Text()) && (strncmp(&psCall->szInClass.Text()[szScope.Length()], "::", 2) == 0);
-		}
+		bInside = szScope.Empty() || !pcModel->IsClassKey(szScope.Text()) || IsInIDEClass(szIn, szScope.Text());
 		for (j = 0; (j < psName->asDeclared.NumElements()) && !bInside; j++)
 		{
 			if (psName->asDeclared.Get(j)->uiFlags & CPPIF_PRIVATE)
@@ -2442,24 +2465,56 @@ SIDEUsedName* CIDEInlineFunction::FindNotPublic(CIDEUsedNames* pcNames, SIDEInli
 				psName->iAccess = IDE_ACCESS_PRIVATE;
 			}
 		}
-		if (!bInside && (psName->iAccess != IDE_ACCESS_PRIVATE))
+		if (!bInside && (psName->iAccess == -1))
 		{
-			aszDerived.Init();
-			pcModel->FindClassDerived(szScope.Text(), true, &aszDerived);
-			bInside = aszDerived.Contains(psCall->szInClass.Text());
-			aszDerived.Kill();
-			if (!bInside && (psName->iAccess == -1))
-			{
-				psName->iAccess = mpcContent->GetMoveMembers()->FindMemberAccess(psName->szKey.Text());
-			}
+			psName->iAccess = mpcContent->GetMoveMembers()->FindMemberAccess(psName->szKey.Text());
 		}
 		if (!bInside && (psName->iAccess != IDE_ACCESS_PUBLIC))
 		{
-			psFound = psName;
+			bDerived = (psName->iAccess == IDE_ACCESS_PROTECTED) && IsClassOrDerived(szIn, szScope.Text()) && (psCall->szObjectClass.Empty() || IsClassOrDerived(psCall->szObjectClass.Text(), szIn));
+			if (!bDerived)
+			{
+				szScope.Kill();
+				return psName;
+			}
+		}
+		if (!szScope.Empty() && !psInlining->szClassKey.Empty() && !szScope.Equals(psInlining->szClassKey) && !IsInIDEClass(szIn, psInlining->szClassKey.Text()) && IsClassOrDerived(psInlining->szClassKey.Text(), szScope.Text()))
+		{
+			if (psName->iInherited == -1)
+			{
+				psName->iInherited = mpcContent->GetMoveMembers()->FindBaseAccess(psInlining->szClassKey.Text(), szScope.Text());
+			}
+			if ((psName->iInherited == IDE_ACCESS_PRIVATE) || ((psName->iInherited == IDE_ACCESS_PROTECTED) && !IsClassOrDerived(szIn, psInlining->szClassKey.Text())))
+			{
+				szScope.Kill();
+				return psName;
+			}
 		}
 		szScope.Kill();
 	}
-	return psFound;
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class szClass is szOf, or derives from it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInlineFunction::IsClassOrDerived(const char* szClass, const char* szOf)
+{
+	CArrayChars	aszBases;
+	bool		bResult;
+
+	if (strcmp(szClass, szOf) == 0)
+	{
+		return true;
+	}
+	aszBases.Init();
+	mpcContent->GetCodeModel()->FindClassBases(szClass, true, &aszBases);
+	bResult = aszBases.Contains(szOf);
+	aszBases.Kill();
+	return bResult;
 }
 
 

@@ -37,6 +37,7 @@ void SIDEUsedName::Init(const char* szSymbol)
 	uiKind = CPPSK_Namespace;
 	asDeclared.Init();
 	iAccess = -1;
+	iInherited = -1;
 }
 
 

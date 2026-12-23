@@ -1098,14 +1098,17 @@ CHECKS = [
 		[r'SPair::', r'^Status: Inlined (Trimmed|Paired|Framed)']),
 	('inline-function-access', dict(MakeInlineFilesCopy(), **{
 		#A member the body names that the calling function can't: a private one of its class, though it is in a class
-		#derived from it, and one of another object.  A protected one can be named in the derived class.
+		#derived from it, and one of another object.  A protected one can be named in the derived class, but not of an
+		#object of the base's; and one of a base inherited as protected can't be from outside.
 		'WAIT_INDEX': '1', 'OPEN': 'Vat.cpp',
-		'DEBUG': 'edit:renamesearch:---s,edit:caret:20:12,edit:inlinefunction:keep,edit:caret:40:12,edit:inlinefunction:keep,edit:caret:30:12,edit:inlinefunction:keep,edit:caret:30:12,edit:inlinefunction:keep:anyway,printdisklines:Vat.cpp'}),
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:20:12,edit:inlinefunction:keep,edit:caret:40:12,edit:inlinefunction:keep,edit:caret:30:12,edit:inlinefunction:keep,edit:caret:30:12,edit:inlinefunction:keep:anyway,printdisklines:Vat.cpp,edit:caret:143:16,edit:inlinefunction:keep'}),
 		[r"^Conflict: The body names miRaw, which is private: the call at Vat\.cpp line 52 is outside the class\.$",
 		 r"^Conflict: The body names miRaw, which is private: the call at Vat\.cpp line 62 is outside the class\.$",
 		 r"^Conflict: The body names miSeen, which isn't public: the call at Vat\.cpp line 62 is outside the class\.$",
-		 r'^Status: Inlined CVat::Seen: 2 calls\.$', r'^52\|\treturn Raw\(\) \+ \(miSeen \+ 1\);$'],
-		[r'^Conflict: The body names miSeen, .* line 52 ']),
+		 r"^Conflict: The body names miSeen, which isn't public: the call at Vat\.cpp line 135 is outside the class\.$",
+		 r'^Status: Inlined CVat::Seen: 4 calls\.$', r'^52\|\treturn Raw\(\) \+ \(miSeen \+ 1\);$',
+		 r"^Conflict: The body names iWide, which isn't public: the call at Vat\.cpp line 155 is outside the class\.$"],
+		[r'^Conflict: The body names miSeen, .* line 52 ', r'^Status: Inlined CWideVat']),
 	('inline-function-own-file', dict(MakeInlineFilesCopy(), **{
 		#In its own file: a body that names a static function declared after the call; one that takes any number of
 		#arguments, refused; and one with a static variable, which each copy of the body would have its own of, unless

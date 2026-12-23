@@ -93,6 +93,7 @@ struct SIDEInlineCall
 	CChars		szObject;			//What it is called on, as it goes before a member: "cTank.", "pcTank->"; empty for none or this.
 	CChars		szThis;				//...and as it stands for this: "&cTank", "pcTank"; "this" for none.
 	bool		bObjectEffects;		//What it is called on does something (a call), so can't be written more than once.
+	CChars		szObjectClass;		//The class of what it is called on, if that isn't this and is known.
 	bool		bOutside;			//It isn't in a function of the class or of one that derives from it.
 	CChars		szInClass;			//The class the function it is in is a member of, empty if it is of none.
 	int			iContext;			//IDE_CALL_.
@@ -265,7 +266,8 @@ protected:
 	size	FindOtherFiles(SIDEFunctionInlining* psInlining, int iMode, CArrayIDEInlineCalls* papsCalls);
 	void	FindBodyNames(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames);
 	void	FindFileConflicts(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames, int iMode, CArrayChars* paszDest);
-	SIDEUsedName*	FindNotPublic(CIDEUsedNames* pcNames, SIDEInlineCall* psCall);
+	SIDEUsedName*	FindNotPublic(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames, SIDEInlineCall* psCall);
+	bool			IsClassOrDerived(const char* szClass, const char* szOf);
 	void	AddNeededIncludes(SIDEInlineEditing* psEditing, int iMode);
 	void	KeepNestedCalls(SIDEFunctionInlining* psDest);
 	void	ComposeNestedCalls(SIDEFunctionInlining* psInlining, int iMode, CIDEFileEdits* pcFiles, const char* szDefinition);

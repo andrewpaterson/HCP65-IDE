@@ -156,6 +156,7 @@ public:
 	char*	PrintMove(SIDEMembersMove* psMove, CChars* pszDest);
 	bool	AddMember(const char* szClassKey, int32 iAccess, const char* szDeclaration, CIDEFileEdits* pcEdits, bool bLastPart = false);
 	int32	FindMemberAccess(const char* szMemberKey);
+	int32	FindBaseAccess(const char* szClassKey, const char* szBaseKey);
 	bool	MarkOverride(const char* szFunctionKey, CIDEFileEdits* pcEdits, bool bMark = true);
 	void	UnmarkOrphanedOverriders(SIDEMovedMember* psMember, SIDEMembersMove* psMove, CIDEFileEdits* pcEdits);
 	bool	IsDeclaredVirtual(SIDEMovedMember* psMember, const char* szText);

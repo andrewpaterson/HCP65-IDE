@@ -22,9 +22,24 @@ class CDeepVat : public CVat
 {
 public:
 	int		Depth(void);
+	int		Above(CVat* pcOther, CDeepVat* pcDeep);
 };
 
 
+struct SVatSize
+{
+	int		iWide;
+};
+
+
+class CWideVat : protected SVatSize
+{
+public:
+	int		Wide(void);
+};
+
+
+int VatWide(CWideVat* pcVat);
 int VatDepth(CDeepVat* pcVat);
 int VatEarly(void);
 int VatLate(int iValue);

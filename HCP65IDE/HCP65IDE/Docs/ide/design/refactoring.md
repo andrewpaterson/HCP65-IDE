@@ -401,6 +401,11 @@ Move Class and Move Function give the file a function moves to an `#include` for
 - **The compiler's names** are left out: what a `<>` `#include` brings isn't followed, so nothing says whether the file
   has `strlen`.
 
+Whether each call can name the members the body names is [`CIDEInlineFunction::FindNotPublic`]'s answer, from the
+member's access, the class the call is in, the class of the object it is made on, and how the body's class inherits the
+member ([`CIDEMoveMembers::FindBaseAccess`]).  A friend is taken to be outside, so its calls are listed though they would
+compile.
+
 [`CIDEIncludes::AddIncludes`] places the `#include`s, in the order Optimise #includes keeps.
 
 ## What they write
