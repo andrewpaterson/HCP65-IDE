@@ -214,6 +214,12 @@ void TestGitRepositoryStatus(void)
 	AssertInt(GFS_Unmodified, cRepository.GetFileState(TestGitPath(&szPath, szRoot.Text(), "Windows.crlf")));
 	AssertInt(GFS_Unmodified, cRepository.GetFileState("/no-such-folder-for-git/Main.cpp"));
 
+	//Output that was cut short doesn't take its place.
+	AssertFalse(cRepository.SetStatus("1 .M N...", 9));
+	AssertSize(1, cRepository.GetStatusVersion());
+	AssertString("master", pcStatus->GetBranch());
+	AssertInt(GFS_Modified, cRepository.GetFileState(TestGitPath(&szPath, szRoot.Text(), "Main.cpp")));
+
 	//The last commit's text, not the file's.
 	szText.Clear();
 	AssertTrue(cRepository.ReadHeadText(TestGitPath(&szPath, szRoot.Text(), "Main.cpp"), &szText));

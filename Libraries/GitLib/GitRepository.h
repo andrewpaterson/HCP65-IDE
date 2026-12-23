@@ -51,6 +51,7 @@ public:
 	bool			StartStatus(void);
 	bool			PollStatus(void);
 	bool			ReadStatus(void);
+	bool			SetStatus(const char* szOutput, size uiLength);
 	void			RefreshStatus(void);
 	bool			IsReadingStatus(void) const;
 	CGitStatus*		GetStatus(void);

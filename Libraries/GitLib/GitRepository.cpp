@@ -108,8 +108,8 @@ bool CGitRepository::StartStatus(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // True while the status is being read.  When it has been, it replaces the
-// last one and the status version goes up; if git failed the last status
-// is kept.  A refresh asked for while it was read starts it again.
+// last one and the status version goes up; if git failed, or its output
+// was cut short, the last status is kept.  A refresh asked for while it was read starts it again.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CGitRepository::PollStatus(void)
@@ -181,7 +181,6 @@ bool CGitRepository::ReadStatus(void)
 bool CGitRepository::FinishStatus(void)
 {
 	CChars*	pszOutput;
-	bool	bResult;
 
 	mbReadingStatus = false;
 	if (!mcStatusCommand.Succeeded())
@@ -189,7 +188,31 @@ bool CGitRepository::FinishStatus(void)
 		return false;
 	}
 	pszOutput = mcStatusCommand.GetOutput();
-	bResult = mcStatus.Parse(pszOutput->Text(), pszOutput->Length());
+	return SetStatus(pszOutput->Text(), pszOutput->Length());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The status is the one in szOutput, uiLength bytes of "git status"'s
+// output (CGitStatus::Parse), and the status version goes up.  False,
+// and the last status is kept, if the output was cut short: it is
+// parsed on its own first.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGitRepository::SetStatus(const char* szOutput, size uiLength)
+{
+	CGitStatus	cStatus;
+	bool		bResult;
+
+	cStatus.Init();
+	bResult = cStatus.Parse(szOutput, uiLength);
+	cStatus.Kill();
+	if (!bResult)
+	{
+		return false;
+	}
+	bResult = mcStatus.Parse(szOutput, uiLength);
 	muiStatusVersion++;
 	return bResult;
 }
