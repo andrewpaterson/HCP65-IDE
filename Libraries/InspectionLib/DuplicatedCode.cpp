@@ -1689,6 +1689,7 @@ size CDuplicatedCode::FindFixRuns(CCPPIndex* pcIndex, CArrayChars* paszKeys, CAr
 	size					uiFound;
 	size					i;
 	size					j;
+	size					k;
 
 	for (i = 0; i < paszKeys->NumElements(); i++)
 	{
@@ -1706,6 +1707,13 @@ size CDuplicatedCode::FindFixRuns(CCPPIndex* pcIndex, CArrayChars* paszKeys, CAr
 			if ((pasDest->Get(j)->iFile == -1) && pcFunction->mszKey.Equals(paszKeys->GetText(j)))
 			{
 				FindRunNearest(pcIndex->GetBodies(), psBody, paszStatements->GetText(j), pasDest->Get(j));
+				for (k = 0; (k < j) && (pasDest->Get(j)->iFile != -1); k++)
+				{
+					if ((pasDest->Get(k)->iFile == pasDest->Get(j)->iFile) && (pasDest->Get(k)->iLine == pasDest->Get(j)->iLine) && (pasDest->Get(k)->iColumn == pasDest->Get(j)->iColumn))
+					{
+						pasDest->Get(j)->iFile = -1;  //Two of one function's, one of them gone: the other is the first's.
+					}
+				}
 				uiFound += (pasDest->Get(j)->iFile != -1) ? 1 : 0;
 			}
 		}

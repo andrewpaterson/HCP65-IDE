@@ -768,6 +768,15 @@ int Second(int a, int c)\n\
 	AssertInt(10, asRuns.Get(0)->iEndLine);
 	AssertInt(-1, asRuns.Get(1)->iFile);
 	asRuns.Kill();
+
+	//Two runs of one function, one of them gone.
+	aszKeys.Get(1)->Set("First(int)");
+	aszStatements.Get(1)->Set(aszStatements.GetText(0));
+	asRuns.Init();
+	AssertSize(1, CDuplicatedCode::FindFixRuns(&cText.mcIndex, &aszKeys, &aszStatements, &asRuns));
+	AssertInt(5, asRuns.Get(0)->iLine);
+	AssertInt(-1, asRuns.Get(1)->iFile);
+	asRuns.Kill();
 	cText.Kill();
 	aszStatements.Kill();
 	aszKeys.Kill();
