@@ -1193,6 +1193,33 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:inlinefunction:keep,printdisklines:Self.cpp'}),
 		[r'^Status: Inlined CSelf::Doubled: 1 call\.$', r'^122\|\treturn CSelf::Grams\(Grams\) \* 2;$'],
 		[r'^Conflict']),
+	('inline-function-own-type', dict(MakeInlineFilesCopy(), **{
+		#The variables declared for what a function returns and for a parameter it changes, of a type of its class: the
+		#type has the class's name outside the class, and not in it.
+		'WAIT_INDEX': '1', 'OPEN': 'Self.h', 'CARET': '64:9',
+		'DEBUG': 'edit:renamesearch:---s,edit:inlinefunction:keep,edit:open:Self.h,edit:caret:70:8,edit:inlinefunction:keep,printdisklines:Self.cpp'}),
+		[r'^Status: Inlined CTin::Grade: 2 calls\.$', r'^Status: Inlined CTin::Raised: 1 call\.$'] +
+		WrittenLines(132, '\tEGrade\teGrade;\n\n\tmiHeld++;\n\teGrade = (miHeld > 3) ? GRADE_High : GRADE_Low;\n\treturn eGrade + 1;') +
+		WrittenLines(146, '\tCTin::EGrade\teGrade;\n\n\tpcTin->miHeld++;\n\teGrade = (pcTin->miHeld > 3) ? CTin::GRADE_High : CTin::GRADE_Low;\n\treturn eGrade + 1;') +
+		WrittenLines(160, '\tCTin::EGrade\teGrade;\n\tint\tiRaised;\n\n\teGrade = CTin::GRADE_Low;'),
+		[r'^Conflict']),
+	('inline-function-own-type-template', dict(MakeInlineFilesCopy(), **{
+		#A class template's: its parameter is what the instance has, and a type of it the instance's.
+		'WAIT_INDEX': '1', 'OPEN': 'Self.h', 'CARET': '103:6',
+		'DEBUG': 'edit:renamesearch:---s,edit:inlinefunction:keep,edit:open:Self.h,edit:caret:109:7,edit:inlinefunction:keep,printdisklines:Self.cpp'}),
+		[r'^Status: Inlined CCrate::Take: 1 call\.$', r'^Status: Inlined CCrate::Lid: 1 call\.$'] +
+		WrittenLines(172, '\tlong\tiTake;\n\n\tpcCrate->miUsed++;') + WrittenLines(186, '\tCCrate<long>::SLid\tsLid;\n\n\tpcCrate->miUsed++;'),
+		[r'^Conflict']),
+	('inline-function-own-type-private', dict(MakeInlineFilesCopy(), **{
+		#One that is private can't be named where the call is.
+		'WAIT_INDEX': '1', 'OPEN': 'Self.h', 'CARET': '79:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:inlinefunction:keep'}),
+		[r'^Conflict: The type of a variable it needs names ESeal, which is private: the call at Self\.cpp line 162 is outside the class\.$'], []),
+	('inline-function-own-type-unknown', dict(MakeInlineFilesCopy(), **{
+		#A static function's of a class template, called on no object: which instance's type it is isn't known.
+		'WAIT_INDEX': '1', 'OPEN': 'Self.h', 'CARET': '115:14',
+		'DEBUG': 'edit:renamesearch:---s,edit:inlinefunction:keep'}),
+		[r"^Conflict: It names its class template's parameters, and what they are at the call at Self\.cpp line 192 isn't known\.$"], []),
 	('inline-function-includes-undo', dict(MakeInlineFilesCopy(), **{
 		#One undo (its first press only shows the edit, which is in another file) takes back the body and the #includes in all of them.
 		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '41:5',

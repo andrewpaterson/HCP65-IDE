@@ -161,8 +161,9 @@ void SIDEFunctionInlining::Init(void)
 	apsCalls.Init();
 	bSelectedCall = false;
 	aszOwnParameters.Init();
-	aszOwnTypes.Init();
+	asOwnTypes.Init();
 	szReturnType.Init();
+	sReturnType.Init("", 0, 0, 0, 0);
 }
 
 
@@ -180,8 +181,9 @@ void SIDEFunctionInlining::Kill(void)
 		free(apsCalls.GetPtr(i));
 	}
 	apsCalls.Kill();
+	sReturnType.Kill();
 	szReturnType.Kill();
-	aszOwnTypes.Kill();
+	KillIDEFileRanges(&asOwnTypes);
 	aszOwnParameters.Kill();
 	aszTemplateParameters.Kill();
 	aiParameterUses.Kill();
@@ -519,6 +521,7 @@ bool CIDEInlineFunction::ReadBody(CIDERefactorUnit* pcUnit, SIDESignatureSite* p
 	CIDEEffectFinder				cEffects;
 	CIDEThrowFinder					cThrows;
 	SCPPSyntaxRange					sRange;
+	SCPPSyntaxRange*				psRange;
 	CChars							szLine;
 	size							uiStatements;
 	size							uiFirst;
@@ -563,7 +566,7 @@ bool CIDEInlineFunction::ReadBody(CIDERefactorUnit* pcUnit, SIDESignatureSite* p
 	{
 		szLine.Init();
 		AppendIDERangeText(szText, &psSite->sReturn, &szLine);
-		szLine.StripWhitespace();
+		szLine.StripWhitespace(true);
 		for (i = 0; i < sizeof(gaszIDEInlineSpecifiers) / sizeof(char*); i++)
 		{
 			if (szLine.StartsWith(gaszIDEInlineSpecifiers[i]))
@@ -581,7 +584,13 @@ bool CIDEInlineFunction::ReadBody(CIDERefactorUnit* pcUnit, SIDESignatureSite* p
 		psDest->bVoid = szLine.Equals("void");
 		if (!szLine.Empty() && (szLine.Text()[szLine.Length() - 1] != '&') && !psDest->bVoid)
 		{
+			//What was taken off was before it.
 			psDest->szReturnType.Set(szLine);
+			psRange = &psSite->sReturn;
+			psDest->sReturnType.Kill();
+			psDest->sReturnType.Init(psSite->szFileName.Text(), psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn);
+			psDest->sReturnType.uiEnd = SkipIDEWhiteSpaceBack(szText, FindIDETextOffset(szText, psRange->iEndLine, psRange->iEndColumn));
+			psDest->sReturnType.uiStart = psDest->sReturnType.uiEnd - szLine.Length();
 		}
 		szLine.Kill();
 	}
@@ -690,8 +699,10 @@ bool CIDEInlineFunction::ReadBody(CIDERefactorUnit* pcUnit, SIDESignatureSite* p
 //
 // The places in the body that are written differently where it is
 // inlined: its parameters, its class's members named alone, this, its
-// class's types and constants, and its class template's parameters.  A
-// parameter the body changes gets a variable of its own.
+// class's types and constants, and its class template's parameters; and
+// the last two in what a variable is declared as where it is inlined: the
+// type it returns, and that of a parameter the body changes, which gets a
+// variable of its own.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSite* psSite, const char* szText, SIDEFunctionInlining* psDest)
@@ -708,6 +719,7 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 	CCPPSyntaxBinaryExpression*	pcBinary;
 	SPreprocessedToken*			psSource;
 	SCPPSyntaxRange				sRange;
+	SIDEFileRange*				psRange;
 	CChars						szScope;
 	CChars						szTemplate;
 	CChars						szName;
@@ -718,10 +730,12 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 	size						uiUses;
 	size						i;
 	size						j;
+	size						k;
 	int32						iFirst;
 	int32						iLast;
 	int32						iToken;
 	int							iKind;
+	int							iWritten;
 	uint8						uiKind;
 	ECPPSyntax					eParent;
 	SIDEWrittenParameter*		psParameter;
@@ -785,6 +799,8 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 		//reference is the argument itself.
 		szScope.Init();
 		szName.Init();
+		psRange = psDest->asOwnTypes.Add();
+		psRange->Init("", 0, 0, 0, 0);
 		if (bChanged && psDest->bPossible)
 		{
 			psParameter = psSite->asParameters.Get(i);
@@ -793,7 +809,11 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 			if (psParameter->bName && (uiBefore > uiAt))
 			{
 				szScope.AppendSubString(szText, uiAt, uiBefore);
-				szScope.StripWhitespace();
+				szScope.StripWhitespace(true);
+				psRange->Kill();
+				psRange->Init(psDest->szFileName.Text(), psParameter->sAll.iLine, psParameter->sAll.iColumn, psParameter->sName.iLine, psParameter->sName.iColumn);
+				psRange->uiStart = uiAt;
+				psRange->uiEnd = SkipIDEWhiteSpaceBack(szText, uiBefore);
 			}
 			uiAt = FindIDETextOffset(szText, psParameter->sName.iEndLine, psParameter->sName.iEndColumn);
 			uiBefore = psParameter->bDefault ? FindIDETextOffset(szText, psParameter->sDefault.iLine, psParameter->sDefault.iColumn) : FindIDETextOffset(szText, psParameter->sAll.iEndLine, psParameter->sAll.iEndColumn);
@@ -830,7 +850,6 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 			szTemplate.Kill();
 		}
 		psDest->aszOwnParameters.Add(szName.Text());
-		psDest->aszOwnTypes.Add(szScope.Text());
 		szName.Kill();
 		szScope.Kill();
 		psDest->aiParameterUses.Add((int)uiUses);
@@ -840,17 +859,26 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 		return;
 	}
 
+	//Where the rest are looked for: the body, then the types.
+	asRanges.Init();
+	asRanges.Add()->Init(psDest->szFileName.Text(), psSite->sBody.iLine, psSite->sBody.iColumn, psSite->sBody.iEndLine, psSite->sBody.iEndColumn);
+	for (i = 0; i <= psDest->asOwnTypes.NumElements(); i++)
+	{
+		psRange = (i < psDest->asOwnTypes.NumElements()) ? psDest->asOwnTypes.Get(i) : &psDest->sReturnType;
+		if ((i == psDest->asOwnTypes.NumElements()) ? !psDest->szReturnType.Empty() : !psDest->aszOwnParameters.Get(i)->Empty())
+		{
+			asRanges.Add()->Init(psRange->szFileName.Text(), psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn);
+		}
+	}
+
 	//Its class's members, types and constants, and its bases', where they are named alone.
 	if (!psDest->szClassKey.Empty())
 	{
-		asRanges.Init();
-		asRanges.Add()->Init(psDest->szFileName.Text(), psSite->sBody.iLine, psSite->sBody.iColumn, psSite->sBody.iEndLine, psSite->sBody.iEndColumn);
 		aszBases.Init();
 		pcModel->FindClassBases(psDest->szClassKey.Text(), true, &aszBases);
 		aszBases.Add(psDest->szClassKey.Text());
 		aszKeys.Init();
 		pcModel->FindSymbolsUsedIn(&asRanges, &aszKeys);
-		KillIDEFileRanges(&asRanges);
 		for (i = 0; i < aszKeys.NumElements(); i++)
 		{
 			szScope.Init();
@@ -866,7 +894,10 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 				{
 					psLocation = asLocations.Get(j);
 					uiAt = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
-					if ((psLocation->uiRole != CPPIR_Reference) || (StringInsensitiveCompare(psLocation->szFileName.Text(), psDest->szFileName.Text()) != 0) || (uiAt < uiBody) || (uiAt >= uiBodyEnd))
+					for (k = 0; (k < asRanges.NumElements()) && !asRanges.Get(k)->Has(psLocation->szFileName.Text(), psLocation->iLine, psLocation->iColumn); k++)
+					{
+					}
+					if ((psLocation->uiRole != CPPIR_Reference) || (k == asRanges.NumElements()))
 					{
 						continue;
 					}
@@ -876,8 +907,10 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 					{
 						continue;
 					}
-					AddReplace(psDest, uiAt, uiAt, iKind, 0, false);
-					if (iKind == IDE_INLINE_MEMBER)
+					//A type names a member (an array's length) by its class, not by an object.
+					iWritten = (k == 0) ? iKind : IDE_INLINE_SCOPED;
+					AddReplace(psDest, uiAt, uiAt, iWritten, 0, false);
+					if (iWritten == IDE_INLINE_MEMBER)
 					{
 						psDest->bNamesMembers = true;
 					}
@@ -898,8 +931,13 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 		FindSourceTemplateParameterNames(szTemplate.Text(), &psDest->aszTemplateParameters);
 	}
 	szTemplate.Kill();
-	if (pcUnit->FindTokensIn(psSite->sBody.iLine, psSite->sBody.iColumn, psSite->sBody.iEndLine, psSite->sBody.iEndColumn, &iFirst, &iLast))
+	for (k = 0; k < asRanges.NumElements(); k++)
 	{
+		psRange = asRanges.Get(k);
+		if (!pcUnit->FindTokensIn(psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn, &iFirst, &iLast))
+		{
+			continue;
+		}
 		for (iToken = iFirst; iToken <= iLast; iToken++)
 		{
 			iKind = pcUnit->IsToken(iToken, "this") ? IDE_INLINE_THIS_WORD : -1;
@@ -920,6 +958,7 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 			}
 		}
 	}
+	KillIDEFileRanges(&asRanges);
 }
 
 
@@ -2316,6 +2355,7 @@ void CIDEInlineFunction::AppendPlace(SIDEInlineCall* psCall, CChars* pszDest)
 void CIDEInlineFunction::FindConflicts(SIDEFunctionInlining* psInlining, int iMode, CArrayChars* paszDest)
 {
 	CIDEUsedNames	cNames;
+	CIDEUsedNames	cTypes;
 	SIDEUsedName*	psNotPublic;
 	SIDEInlineCall*	psCall;
 	CChars			szLine;
@@ -2325,13 +2365,8 @@ void CIDEInlineFunction::FindConflicts(SIDEFunctionInlining* psInlining, int iMo
 	size			j;
 	size			k;
 	bool			bAlone;
-	bool			bTemplate;
+	bool			bType;
 
-	bTemplate = false;
-	for (i = 0; i < psInlining->asReplaces.NumElements(); i++)
-	{
-		bTemplate = bTemplate || (psInlining->asReplaces.Get(i)->iKind == IDE_INLINE_TEMPLATE);
-	}
 	FindBodyNames(psInlining, &cNames);
 	uiStay = 0;
 	for (i = 0; i < psInlining->apsCalls.NumElements(); i++)
@@ -2398,10 +2433,13 @@ void CIDEInlineFunction::FindConflicts(SIDEFunctionInlining* psInlining, int iMo
 			paszDest->Add(szLine.Text());
 			szLine.Kill();
 		}
+		FindTypeNames(psInlining, psCall, &cTypes);
 		psNotPublic = FindNotPublic(psInlining, &cNames, psCall);
+		bType = !psNotPublic;
+		psNotPublic = bType ? FindNotPublic(psInlining, &cTypes, psCall) : psNotPublic;
 		if (psNotPublic)
 		{
-			szLine.Init("The body names ");
+			szLine.Init(bType ? "The type of a variable it needs names " : "The body names ");
 			GetIDESymbolName(psNotPublic->szKey.Text(), &szLine);
 			szLine.Append((psNotPublic->iAccess == IDE_ACCESS_PRIVATE) ? ", which is private: the call at " : ", which isn't public: the call at ");
 			AppendPlace(psCall, &szLine);
@@ -2409,10 +2447,11 @@ void CIDEInlineFunction::FindConflicts(SIDEFunctionInlining* psInlining, int iMo
 			paszDest->Add(szLine.Text());
 			szLine.Kill();
 		}
+		cTypes.Kill();
 		FindCaptured(psInlining, &cNames, psCall, paszDest);
-		if (psCall->bOutside && bTemplate && (psCall->aszInstance.NumElements() < psInlining->aszTemplateParameters.NumElements()))
+		if (IsInstanceNamed(psInlining, psCall) && (psCall->aszInstance.NumElements() < psInlining->aszTemplateParameters.NumElements()))
 		{
-			szLine.Init("The body names its class template's parameters, and what they are at the call at ");
+			szLine.Init("It names its class template's parameters, and what they are at the call at ");
 			AppendPlace(psCall, &szLine);
 			szLine.Append(" isn't known.");
 			paszDest->Add(szLine.Text());
@@ -2472,6 +2511,67 @@ void CIDEInlineFunction::FindConflicts(SIDEFunctionInlining* psInlining, int iMo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The class's name as it goes before a type or constant of it at a call
+// outside it: "CRack::", or a class template's instance's, "CSlot<long>::".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::AppendClassName(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, CChars* pszDest)
+{
+	size	i;
+
+	pszDest->Append(psInlining->szClassName);
+	if (psInlining->aszTemplateParameters.NumElements() > 0)
+	{
+		for (i = 0; i < psCall->aszInstance.NumElements(); i++)
+		{
+			pszDest->Append((i == 0) ? "<" : ", ")->Append(psCall->aszInstance.GetText(i));
+		}
+		pszDest->Append((i > 0) ? ">" : "");
+	}
+	pszDest->Append("::");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether what a call returned goes in a variable that is declared for it,
+// as the type the function returns.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInlineFunction::IsReturnDeclared(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall)
+{
+	return !psInlining->bExpression && !psInlining->szReturnType.Empty() && (!psInlining->bExits || (psCall->iReturns == IDE_RETURNS_RESULT)) && ((psCall->iContext == IDE_CALL_HOISTED) || psCall->bOwnVariable);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether what is written at a call outside the class names its class
+// template's parameters, or its class, which has the instance's arguments
+// there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInlineFunction::IsInstanceNamed(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall)
+{
+	SIDEInlineReplace*	psReplace;
+	size				i;
+	bool				bNames;
+
+	for (i = 0; psCall->bOutside && (i < psInlining->asReplaces.NumElements()); i++)
+	{
+		psReplace = psInlining->asReplaces.Get(i);
+		bNames = (psReplace->iKind == IDE_INLINE_TEMPLATE) || (psReplace->iKind == IDE_INLINE_SCOPED) || ((psReplace->iKind == IDE_INLINE_MEMBER) && psCall->szObject.Empty());
+		if (bNames && ((psReplace->uiStart < psInlining->sReturnType.uiStart) || (psReplace->uiStart >= psInlining->sReturnType.uiEnd) || IsReturnDeclared(psInlining, psCall)))
+		{
+			return psInlining->aszTemplateParameters.NumElements() > 0;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A part of the function's body (of its definition's file's text) as it
 // is written at a call: each parameter the call's argument, and so on
 // (see the class's comment).
@@ -2524,7 +2624,7 @@ void CIDEInlineFunction::AppendBody(SIDEFunctionInlining* psInlining, SIDEInline
 			if (psCall->szObject.Empty() && psCall->bOutside)
 			{
 				//Called on nothing outside the class, so static, as what it names of the class is.
-				pszDest->Append(psInlining->szClassName)->Append("::");
+				AppendClassName(psInlining, psCall, pszDest);
 			}
 			else
 			{
@@ -2543,7 +2643,7 @@ void CIDEInlineFunction::AppendBody(SIDEFunctionInlining* psInlining, SIDEInline
 		{
 			if (psCall->bOutside)
 			{
-				pszDest->Append(psInlining->szClassName)->Append("::");
+				AppendClassName(psInlining, psCall, pszDest);
 			}
 		}
 		else if (psReplace->iKind == IDE_INLINE_OWN_VARIABLE)
@@ -2720,6 +2820,32 @@ void CIDEInlineFunction::FindBodyNames(SIDEFunctionInlining* psInlining, CIDEUse
 	pcNames->Find(&sBody);
 	pcNames->FindMacros(&sBody, &mpcContent->GetDocuments());
 	sBody.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the types of the variables declared for a call name (its changed
+// parameters', and what it returned where that goes in one), added to
+// pcNames (initialised here).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::FindTypeNames(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, CIDEUsedNames* pcNames)
+{
+	size	i;
+
+	pcNames->Init(mpcContent->GetCodeModel());
+	for (i = 0; i < psInlining->asOwnTypes.NumElements(); i++)
+	{
+		if (!psInlining->aszOwnParameters.Get(i)->Empty())
+		{
+			pcNames->Find(psInlining->asOwnTypes.Get(i));
+		}
+	}
+	if (IsReturnDeclared(psInlining, psCall))
+	{
+		pcNames->Find(&psInlining->sReturnType);
+	}
 }
 
 
@@ -3544,7 +3670,8 @@ void CIDEInlineFunction::DeclareInlineVariables(SIDEInlineEditing* psEditing, SI
 	{
 		if (!psCall->aszOwnNames.Get(j)->Empty())
 		{
-			szLine.Init(psInlining->aszOwnTypes.GetText(j));
+			szLine.Init();
+			AppendBody(psInlining, psCall, psEditing->szDefinition, psInlining->asOwnTypes.Get(j)->uiStart, psInlining->asOwnTypes.Get(j)->uiEnd, &szLine);
 			szLine.Append('\t')->Append(psCall->aszOwnNames.GetText(j))->Append(';');
 			AddDeclaration(&psEditing->asInserts, &psEditing->aszInsertTexts, psCall, szFile, szLine.Text());
 			szLine.Kill();
@@ -3552,7 +3679,8 @@ void CIDEInlineFunction::DeclareInlineVariables(SIDEInlineEditing* psEditing, SI
 	}
 	if (szVariable[0] != '\0')
 	{
-		szLine.Init(psInlining->szReturnType);
+		szLine.Init();
+		AppendBody(psInlining, psCall, psEditing->szDefinition, psInlining->sReturnType.uiStart, psInlining->sReturnType.uiEnd, &szLine);
 		szLine.Append('\t')->Append(szVariable)->Append(';');
 		AddDeclaration(&psEditing->asInserts, &psEditing->aszInsertTexts, psCall, szFile, szLine.Text());
 		szLine.Kill();

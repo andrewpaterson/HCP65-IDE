@@ -171,8 +171,9 @@ struct SIDEFunctionInlining
 	CArrayIDEInlineReplaces	asReplaces;			//In the order they are written.
 	CArrayInt				aiParameterUses;	//How many times the body names each parameter.
 	CArrayChars				aszOwnParameters;	//For each parameter: its name if the body changes it (it gets a variable), or empty,
-	CArrayChars				aszOwnTypes;		//and its type as it is written.
-	CChars					szReturnType;		//What it returns, as a variable of it is declared; empty if one can't be (void, a reference).
+	CArrayIDEFileRanges		asOwnTypes;			//and its type's place.
+	CChars					szReturnType;		//What it returns, as a variable of it is declared; empty if one can't be (void, a reference),
+	SIDEFileRange			sReturnType;		//and its place, whose uiStart and uiEnd have that alone.
 	CArrayChars				aszTemplateParameters;	//Its class template's parameters' names, if its body names any.
 	bool					bNamesMembers;
 	CArrayIDEInlineCalls	apsCalls;
@@ -211,7 +212,8 @@ struct SIDEFunctionInlining
 //the object's address (what its class's own "->" gives, for a Ptr), and a type or constant of the class gets the
 //class's name, as a static member does where the call is outside the class and on no object.  A class template's
 //member inlined where the call isn't in the template has the template's parameters replaced by the instance's
-//arguments there, which the compiler gives from the object's type (T3).
+//arguments there, which the compiler gives from the object's type (T3).  The types of the variables declared for it
+//there, a changed parameter's and what it returns, are written in the same way.
 //
 //One that returns before its end is written with one exit (CIDESingleExit), its returns setting what the call's value
 //goes in; or with its returns as they are, or as what leaves there, where the call is the last thing its function or
@@ -252,6 +254,9 @@ public:
 	void	AppendBody(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, const char* szText, size uiStart, size uiEnd, CChars* pszDest);
 
 protected:
+	void	AppendClassName(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, CChars* pszDest);
+	bool	IsReturnDeclared(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall);
+	bool	IsInstanceNamed(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall);
 	bool	Refuse(SIDEFunctionInlining* psDest, const char* szWhyNot);
 	static bool	IsExceptionSpecified(CCPPSyntaxFunctionDefinition* pcFunction);
 	bool	ReadBody(CIDERefactorUnit* pcUnit, SIDESignatureSite* psSite, const char* szText, SIDEFunctionInlining* psDest, CCPPSyntax** ppcValue);
@@ -284,6 +289,7 @@ protected:
 	void	AppendPlace(SIDEInlineCall* psCall, CChars* pszDest);
 	size	FindOtherFiles(SIDEFunctionInlining* psInlining, int iMode, CArrayIDEInlineCalls* papsCalls);
 	void	FindBodyNames(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames);
+	void	FindTypeNames(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, CIDEUsedNames* pcNames);
 	void	FindFileConflicts(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames, int iMode, CArrayChars* paszDest);
 	SIDEUsedName*	FindNotPublic(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames, SIDEInlineCall* psCall);
 	void			FindCaptured(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames, SIDEInlineCall* psCall, CArrayChars* paszDest);

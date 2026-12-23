@@ -62,7 +62,9 @@ The function's body is written where it is called, at every call or at the one a
   own.  A member named alone gets the call's object before it (`cTank.miLevel`, `pcTank->Fill()`), `this`
   becomes the object (its address, or what its `->` gives if it is a [`Ptr`]), and a type or constant of the class gets
   the class's name.  So does a static member, where the call is outside the class.  A class template's member inlined
-  outside the template has the template's parameters replaced by the instance's arguments.
+  outside the template has the template's parameters replaced by the instance's arguments (`CSlot<long>::SItem`).
+  The types of the variables declared where it goes, for what it returned and for a parameter it changes, are
+  written the same way.
 
 ```{.cpp .no-check}
 // Before: Ctrl+Alt+N on Scaled, all calls
@@ -173,7 +175,9 @@ Problems Detected first:
 - an argument that does something and would be written more than once, or not at all, or only after a return that may
   stop it being run;
 - a member, of any object, named where the call can't name it: a private one outside its class, and a protected one
-  outside the classes that derive from it, or of an object that isn't of the calling function's class;
+  outside the classes that derive from it, or of an object that isn't of the calling function's class; and a type
+  that can't be named there, of a variable that would be declared for it;
+- a class template's parameters, where the call doesn't say what they are;
 - a name the body uses that is another at the call: a variable of the calling function has it, or a member of its class;
 - a member the body names that a class derived from its own has another of, where the call is in that class or on an
   object of it;

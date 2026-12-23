@@ -605,8 +605,7 @@ Most of what each refactoring writes is on its own page.  These parts are not:
   refuses a static function and makes no new file.  What is in an unnamed or inline namespace can't be moved.
 - **Extract Method**: a variable declared in the selection and used after it is handled only when it is the one
   returned; no name is suggested.
-- **Inline Function** refuses a function template.  A type of the function's class that it returns, or that a parameter
-  it changes has, isn't given the class's name where a variable of it is declared outside the class.
+- **Inline Function** refuses a function template.
 - **#includes**: the compiler's own headers aren't followed, so `<>` `#include`s are never touched; a class
   template is never forward declared; the files given an `#include` aren't checked themselves; a header is checked in
   only as many of its units as Settings says.  A macro body's references are kept once per place, so one that was
