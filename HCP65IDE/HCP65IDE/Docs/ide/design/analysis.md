@@ -2501,11 +2501,12 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
   and a check has no options.  The checks don't run as you type.
 - Analyse Solution runs every check over the whole solution: there is no run of one check, or over some of the files,
   and the tab keeps one run.
-- Export writes the tree as text, not as XML, SARIF or HTML.
+- Export writes the tree as text, not as XML, SARIF or HTML: nothing reads those here.
 - A finding fixed by hand is marked as changed, not resolved, until the next run: nothing is checked again as a file is
   edited.  A file changed outside the IDE leaves its findings' places as the run had them.
-- Suppress works on one finding at a time, not on a file's or a folder's row, doesn't ask for a reason, and can't reach
-  a finding that is in no declaration or statement.
+- Suppress works on one finding at a time, not on a file's or a folder's row: a comment is a claim that somebody looked
+  at that finding.  It doesn't ask for a reason, which is typed after the name.  It can't reach a finding that is in no
+  declaration or statement, as a comment has nothing there to apply to, and the status line says so.
 - Settings' Inspections page shows the root's `.inspections` file only.
 
 ## Checks
