@@ -201,6 +201,7 @@ void CIDESettings::ReadSettings(const char* szFile)
 		mpcContent->GetSolutions()->ReadSettings(pcRoot);
 		mpcContent->GetNavigator()->ReadSettings(pcRoot);
 		mpcContent->GetIncludes()->ReadSettings(pcRoot);
+		mpcContent->GetReformat()->ReadSettings(pcRoot);
 		mpcContent->GetIndexing()->ReadSettings(pcRoot);
 		ReadKeyRepeat(pcRoot);
 		ReadCodeFont(pcRoot);
@@ -251,6 +252,7 @@ bool CIDESettings::WriteSettings(void)
 	mpcContent->GetSolutions()->WriteSettings(&cWriter);
 	mpcContent->GetNavigator()->WriteSettings(&cWriter);
 	mpcContent->GetIncludes()->WriteSettings(&cWriter);
+	mpcContent->GetReformat()->WriteSettings(&cWriter);
 	mpcContent->GetIndexing()->WriteSettings(&cWriter);
 	cWriter.Begin("KeyRepeat");
 	cWriter.Attribute("On", mbKeyRepeat);

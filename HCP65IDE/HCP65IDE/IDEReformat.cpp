@@ -30,6 +30,11 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEReformat.h"
 
 
+//Reformat Code's settings (ReadSettings): <Reformat OptimiseIncludes="True"/>.
+#define IDE_REFORMAT_SETTINGS_TAG		"Reformat"
+#define IDE_REFORMAT_INCLUDES_ATTRIBUTE	"OptimiseIncludes"
+
+
 //What the status line calls each kind of change, one of them and several.
 static const char*	gaszIDEReformatChanges[CFC_NumChanges][2] =
 {
@@ -49,6 +54,7 @@ void CIDEReformat::Init(CIDEContent* pcContent)
 	PreInit();
 	mpcContent = pcContent;
 	memset(mauiCounts, 0, sizeof(mauiCounts));
+	mbOptimiseIncludes = false;
 	PostInit();
 }
 
@@ -57,6 +63,8 @@ void CIDEReformat::Class(void)
 {
 	CIDEFeature::Class();
 	U_Data(size[CFC_NumChanges], mauiCounts);
+	U_Bool(mbOptimiseIncludes);
+	M_Pointer(mpDialog);
 }
 
 
@@ -65,18 +73,26 @@ void CIDEReformat::Free(void) {}
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Reformat Code (Control+Alt+L, as IntelliJ's) and Solution Explorer's.
+// Reformat Code (Control+Alt+L, as IntelliJ's), Reformat File
+// (Control+Alt+Shift+L, as its dialog's) and Solution Explorer's.
 // Each is done at the next tick, outside the input: it can open files.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEReformat::AddCommands(Ptr<CCommandSet> pCommands)
 {
 	pCommands->AddPosted("Edit.ReformatCode", "Reformat Code", "Control+Alt+L", Ptr<CImageCel>(), this, &CIDEReformat::ReformatActiveFile)->SetEnabledCheck(this, &CIDEReformat::CanReformatActiveFile);
+	pCommands->AddPosted("Edit.ReformatFile", "Reformat File...", "Control+Alt+Shift+L", Ptr<CImageCel>(), this, &CIDEReformat::ShowReformatFile)->SetEnabledCheck(this, &CIDEReformat::CanReformatActiveFile);
 	pCommands->AddPosted("Explorer.ReformatCode", "Reformat Code", "", Ptr<CImageCel>(), this, &CIDEReformat::ExplorerReformatQueued)->SetEnabledCheck(this, &CIDEReformat::CanReformatExplorerSelection);
 }
 
 
-void CIDEReformat::AddEditItems(Ptr<CMenuContainer> pMenu) { pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.ReformatCode")); }
+void CIDEReformat::AddEditItems(Ptr<CMenuContainer> pMenu)
+{
+	pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.ReformatCode"));
+	pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.ReformatFile"));
+}
+
+
 void CIDEReformat::ExplorerReformatQueued(void) { ReformatExplorerSelection(); }
 
 
@@ -218,7 +234,9 @@ void CIDEReformat::AppendCounts(CChars* pszDest)
 //
 // Reformat Code: the active file, or the lines its selection is on, laid
 // out in the house style as one undo.  False if it isn't C or C++ or it
-// is in the style already; the status line says which.
+// is in the style already; the status line says which.  With Reformat
+// File's tick its #includes are optimised first, in the same undo, unless
+// lines are selected.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEReformat::ReformatActiveFile(void)
@@ -231,6 +249,7 @@ bool CIDEReformat::ReformatActiveFile(void)
 	size				uiEnd;
 	bool				bSelection;
 	bool				bChanged;
+	bool				bOptimised;
 
 	if (!CanReformatActiveFile())
 	{
@@ -252,6 +271,8 @@ bool CIDEReformat::ReformatActiveFile(void)
 		uiEnd = MAX_SIZE;
 	}
 
+	mpcContent->GetEdit()->BeginUndoGroup();
+	bOptimised = mbOptimiseIncludes && !bSelection && OptimiseIncludes(pTab->GetFileName());
 	memset(mauiCounts, 0, sizeof(mauiCounts));
 	cEdits.Init(mpcContent);
 	bChanged = AddFileEdits(&cEdits, pTab->GetFileName(), uiStart, uiEnd);
@@ -260,6 +281,7 @@ bool CIDEReformat::ReformatActiveFile(void)
 		cEdits.Apply();
 	}
 	cEdits.Kill();
+	mpcContent->GetEdit()->EndUndoGroup();
 
 	szStatus.Init(bChanged ? "Reformatted " : "");
 	szStatus.Append(bSelection ? "the selected lines of " : "");
@@ -272,9 +294,90 @@ bool CIDEReformat::ReformatActiveFile(void)
 	{
 		szStatus.Append(bSelection ? ": they are in the house style already." : " is in the house style already.");
 	}
+	szStatus.Append(bOptimised ? "  Its #includes were optimised." : "");
 	mpcContent->ShowStatus(szStatus.Text());
 	szStatus.Kill();
-	return bChanged;
+	return bChanged || bOptimised;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Optimise #includes on a file, as its own command does it.  False if
+// there was nothing to do, or the file can't be read as a project
+// compiles it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEReformat::OptimiseIncludes(const char* szFileName)
+{
+	SIDEIncludePlan	sPlan;
+	bool			bResult;
+
+	sPlan.Init();
+	bResult = mpcContent->GetIncludes()->FindFilePlan(szFileName, &sPlan) && mpcContent->GetIncludes()->Optimise(&sPlan);
+	sPlan.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Reformat File: IntelliJ's dialog of the same name, with its Optimize
+// imports tick.  Run keeps the tick and reformats the active file.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEReformat::ShowReformatFile(void)
+{
+	Ptr<CCheckBox>	pIncludes;
+	CChars			szTitle;
+	bool			bRun;
+
+	if (!CanReformatActiveFile() || mpDialog.IsNotNull())
+	{
+		return;
+	}
+	szTitle.Init("Reformat File: ");
+	szTitle.Append(FindPathFileName(mpcContent->GetDocuments()->GetActiveTab()->GetFileName()));
+	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle.Text());
+	szTitle.Kill();
+	pIncludes = mpDialog->AddCheckBox("Optimise #includes", mbOptimiseIncludes);
+	mpDialog->SetOKCaption("Run");
+	bRun = mpDialog->Show(400);
+	if (bRun)
+	{
+		mbOptimiseIncludes = pIncludes->IsTicked();
+	}
+	pIncludes = NULL;
+	mpDialog = NULL;
+	if (bRun)
+	{
+		ReformatActiveFile();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Reformat File's tick, in the settings' file (see CIDESettings).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEReformat::ReadSettings(CMarkupTag* pcSettings)
+{
+	CMarkupTag*	pcTag;
+
+	pcTag = pcSettings->GetTag(IDE_REFORMAT_SETTINGS_TAG);
+	if (pcTag)
+	{
+		pcTag->GetBoolAttribute(IDE_REFORMAT_INCLUDES_ATTRIBUTE, &mbOptimiseIncludes);
+	}
+}
+
+
+void CIDEReformat::WriteSettings(CXMLWriter* pcWriter)
+{
+	pcWriter->Begin(IDE_REFORMAT_SETTINGS_TAG);
+	pcWriter->Attribute(IDE_REFORMAT_INCLUDES_ATTRIBUTE, mbOptimiseIncludes);
+	pcWriter->End();
 }
 
 

@@ -43,6 +43,17 @@ analysis runs when the index is up to date.  Most checks leave out tests' code: 
 Test (a `#!text Tests` folder, `#!text TestHCP65Lib`), as [`CAnalysis::IsTestFile`] decides.  A Test folder in a
 `#!text Libraries` folder is a library's (`#!text TestLib`, the tests' framework) and is analysed.
 
+## One check, or some of the files
+
+- **Build > Analyse Scope...** shows and counts only the findings in a scope: the current file, its project, the open
+  files, the class the caret is in, a directory, or the uncommitted files (those git has changes of).
+- **Build > Run Check by Name...** runs one check, in a scope as well.  The field completes the checks' names.  It runs
+  where an `.inspections` file turns the check off too.
+
+Neither is much quicker over a smaller scope: a check reads the whole solution whatever the scope is, as it often needs
+all of it to judge one line.  One check is quicker than all of them.  The counts kept for the next run are left as they
+were, and the results' **Rerun** runs the same check and scope again.  The number suppressed is still the whole solution's.
+
 ## While it runs
 
 The analysis runs on its own thread, and the IDE goes on working beside it: you can type, move about, find usages

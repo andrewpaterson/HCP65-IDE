@@ -257,6 +257,7 @@ void CIDEInspectionResults::Keep(CAnalysis* pcAnalysis, const char* szSolution, 
 	SInspectionFinding*		psFinding;
 	SIDEInspectionFinding	sWanted;
 	CChars					szWantedKey;
+	CChars					szOf;
 	int32					iSelected;
 	int64					iData;
 	size					i;
@@ -286,6 +287,10 @@ void CIDEInspectionResults::Keep(CAnalysis* pcAnalysis, const char* szSolution, 
 	mszTitle.Set(FindPathFileName(szSolution));
 	mszTitle.Append(" in ");
 	mszTitle.Append(mpcContent->GetBuildConfigurations()->GetConfigurationName());
+	szOf.Init();
+	mpcContent->GetBuilding()->AppendAnalysisChoice(&szOf);
+	mszTitle.Append(szOf);
+	szOf.Kill();
 	mbRun = true;
 	miMoved = -1;
 	FindResolved();
@@ -351,6 +356,7 @@ void CIDEInspectionResults::KillFindings(void)
 
 
 size CIDEInspectionResults::NumFindings(void) const { return masFindings.NumElements(); }
+CAnalysis* CIDEInspectionResults::GetChecks(void) { return &mcChecks; }
 const char* CIDEInspectionResults::GetResultsWindowName(void) { return "inspections"; }
 Ptr<CIDEResultsPane> CIDEInspectionResults::GetResultsPane(void) { return mpPane; }
 
@@ -1465,7 +1471,7 @@ void CIDEInspectionResults::WriteSettings(CXMLWriter* pcWriter)
 // Rerun is Analyse Solution again, in this tab.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEInspectionResults::RerunResults(CIDEResultsPane* pcPane) { mpcContent->GetBuilding()->Analyse(); }
+void CIDEInspectionResults::RerunResults(CIDEResultsPane* pcPane) { mpcContent->GetBuilding()->AnalyseAgain(); }
 bool CIDEInspectionResults::CanRerunResults(CIDEResultsPane* pcPane) { return mpcContent->GetBuilding()->CanAnalyse(); }
 bool CIDEInspectionResults::RerunsResults(void) { return true; }
 

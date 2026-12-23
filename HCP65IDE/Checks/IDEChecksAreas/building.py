@@ -124,6 +124,16 @@ int Run(void)
 '''
 
 
+def MakeAnalysisChangedCopy():
+	#MakeAnalysisCopy's in a git repository, everything committed and then a line added at Copied.cpp's end.
+	asCopy = MakeAnalysisCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	for aszCommand in (['init', '-q'], ['add', '-A'], ['-c', 'user.name=Checks', '-c', 'user.email=checks@localhost', 'commit', '-q', '-m', 'First']):
+		subprocess.run(['git'] + aszCommand, cwd=szFolder, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+	open(os.path.join(szFolder, 'Copied.cpp'), 'a', newline='').write('//Changed.\n')
+	return asCopy
+
+
 def MakeAnalysisCopy(szCounts=None, bUnlistedHeader=False, bFixes=False, bPrefixes=False, bMembers=False, bClean=False, bFolder=False, szProfile=None):
 	#A copy of Input/Analysis, so the counts a run keeps beside its solution (Analysis.analysis) are its own; szCounts
 	#is a last run's, written there first.  With bUnlistedHeader Analysed.cpp #includes, at its end, a header that isn't
@@ -872,6 +882,33 @@ CHECKS = [
 		 r'^  UnusedStaticFunction \(warning\): 2, 1 suppressed$', r'^  UnusedFunction \(review\): 2$', r'^  UnusedLibraryFunction \(review\): 0$',
 		 r'^  StubBody \(review\): 4$'],
 		[r'Kept\(\)', r'Used\(\)', r'last run', r'ERROR', BUILD_FINDING]),
+	('analyse-scope', dict(MakeAnalysisCopy('UnusedStaticFunction 9\n'), **{
+		#Analyse Scope: the current file's findings only, the tab titled with it, and the last run's counts neither
+		#shown nor written over.  Rerun keeps the scope though another file is the active one.
+		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'command:Build.AnalyseScope,answered:1,analysed,resultstool:inspections:Expand All,printshownresults:inspections,printbuild,edit:open:Analysed.cpp,'
+				 'resultstool:inspections:Rerun,analysed,printshownresults:inspections,printdisklines:Analysis.analysis'}),
+		[r'^Dialog \[Analyse Scope\] answered OK$', r'^      2  Sum\(int\*, int\) is never called', r'^  UnusedStaticFunction \(warning\): 0', r'^  UnusedFunction \(review\): 2$', r'^Only the findings in Copied\.cpp are shown and counted\.$',
+		 r'Sum\(int\*, int\) is never called', r'^1\|UnusedStaticFunction 9$'],
+		[UNUSED_ROW % (2, 'Unused'), r'last run', r'ERROR']),
+	('analyse-one-check', dict(MakeAnalysisCopy(), **{
+		#Run Check by Name: only that check runs, in the scope chosen (the current file to begin with).
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': 'type:UnusedStaticFunction', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'command:Build.RunCheck,answered:1,analysed,resultstool:inspections:Expand All,printshownresults:inspections,printbuild'}),
+		[r'^Dialog \[Run Check by Name\] answered OK$', r'^      ' + UNUSED_ROW % (2, 'Unused'), r'^      ' + UNUSED_ROW % (15, 'Dead'), r'^  UnusedStaticFunction \(warning\): 2, 1 suppressed$'],
+		[r'StubBody', r'UnusedFunction', r'ERROR']),
+	('analyse-one-check-off', dict(MakeAnalysisCopy(szProfile='UnusedStaticFunction off\n'), **{
+		#A check asked for by its name runs though .inspections turns it off.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': 'type:UnusedStaticFunction', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'command:Build.RunCheck,answered:1,analysed,resultstool:inspections:Expand All,printshownresults:inspections'}),
+		[r'^      ' + UNUSED_ROW % (2, 'Unused'), r'^      ' + UNUSED_ROW % (15, 'Dead')],
+		[r'ERROR']),
+	('analyse-uncommitted', dict(MakeAnalysisChangedCopy(), **{
+		#The uncommitted files, the dialog's last scope: Copied.cpp has changed since the commit.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': 'down,down,down,down,down,down,down,down', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'command:Build.AnalyseScope,answered:1,analysed,resultstool:inspections:Expand All,printshownresults:inspections,printbuild'}),
+		[r'^      2  Sum\(int\*, int\) is never called'],
+		[UNUSED_ROW % (2, 'Unused'), r'ERROR']),
 	('analyse-fix', dict(MakeAnalysisCopy(bFixes=True), **{
 		#A finding's own fix (RefactoringGapsPlan.txt D3), each applied from the last run's findings to its symbol where
 		#it is now: the declaration's names unified; two parameters of one function taken out one after the other (the

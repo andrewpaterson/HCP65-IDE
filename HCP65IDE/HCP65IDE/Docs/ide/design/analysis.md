@@ -2537,8 +2537,9 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
 - A check has no options, such as how long a function may be.
 - The checks run only when the command is, not as you type or on each uncommitted change.  That is meant: a run finds
   them all, and many of the checks need the whole solution to judge one line.
-- Analyse Solution runs every check over the whole solution: there is no run of one check, or over some of the files,
-  and the tab keeps one run.
+- The tab keeps one run: Analyse Scope's or Run Check by Name's findings take the place of the last.  A scope makes no
+  run shorter ([`CIDEBuilding::KeepScopeFindings`] takes the others' findings out at its end), and the suppressed counts
+  are the whole solution's.
 - Export writes the tree as text, not as XML, SARIF or HTML: nothing reads those here.
 - A finding fixed by hand is marked as changed, not resolved, until the next run: nothing is checked again as a file is
   edited.  A file changed outside the IDE leaves its findings' places as the run had them.

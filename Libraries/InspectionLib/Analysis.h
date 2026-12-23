@@ -96,6 +96,7 @@ protected:
 													//checks inside their loops (IsCancelled).
 	CInspectionProfile*			mpcProfile;			//Which checks the .inspections files turn off (Run makes it).
 	CArrayInt					maiOff;				//Whether each check is off everywhere, so wasn't run.
+	bool						mbOffToo;			//The checks an .inspections file turns off run all the same (RunOffToo).
 	int32						miInspected;		//The checks Run has finished (AtomicStore).
 
 public:
@@ -121,6 +122,7 @@ public:
 			void					SetHistory(FAnalysisRunGit fRunGit, CArrayChars* paszRepositories);
 			CChangeHistory*			GetHistory(void);
 			bool					IsProgramFile(const char* szFileName);
+			void					RunOffToo(void);
 			void					Run(void);
 			void					Cancel(void);
 			bool					IsOff(size uiInspection);
@@ -150,6 +152,7 @@ public:
 
 			size					NumFindings(void);
 			SInspectionFinding*		GetFinding(size uiIndex);
+			void					RemoveFinding(size uiIndex);
 			size					NumFindings(EInspectionTier eTier);
 			size					NumSuppressed(void);
 			bool					IsPlaceSuppressed(const char* szName, int32 iFile, int32 iLine, int32 iColumn);

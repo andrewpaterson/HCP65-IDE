@@ -211,6 +211,7 @@ void CAnalysis::Init(CCPPIndex* pcIndex, const char* szRoot)
 	mpcHistory = NULL;
 	mpcProfile = NULL;
 	maiOff.Init();
+	mbOffToo = false;
 	miCancelled = 0;
 	miInspected = 0;
 }
@@ -722,6 +723,15 @@ bool CAnalysis::IsProgramFile(const char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Run runs the checks where an .inspections file turns them off too: one
+// asked for by name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::RunOffToo(void) { mbOffToo = true; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Runs every check the .inspections files don't turn off, then takes out
 // what a //noinspection comment suppresses.
 //
@@ -773,7 +783,7 @@ void CAnalysis::ReadProfile(void)
 	}
 	for (i = 0; i < mapcInspections.NumElements(); i++)
 	{
-		maiOff.Add(mpcProfile->IsOnAnywhere(mapcInspections.GetPtr(i)->GetName()) ? 0 : 1);
+		maiOff.Add((mbOffToo || mpcProfile->IsOnAnywhere(mapcInspections.GetPtr(i)->GetName())) ? 0 : 1);
 	}
 }
 bool CAnalysis::IsOff(size uiInspection) { return (uiInspection < maiOff.NumElements()) && (maiOff.GetValue(uiInspection) != 0); }
@@ -974,10 +984,11 @@ SInspectionFinding* CAnalysis::AddFinding(CInspection* pcInspection, const char*
 		return NULL;
 	}
 	eState = mpcProfile ? mpcProfile->GetState(pcInspection->GetName(), szFileName) : IPS_On;
-	if (eState == IPS_Off)
+	if ((eState == IPS_Off) && !mbOffToo)
 	{
 		return NULL;
 	}
+	eState = (eState == IPS_Off) ? IPS_On : eState;
 	psFinding = masFindings.Add();
 	psFinding->szFile.Init(szFileName);
 	psFinding->iLine = iLine;
@@ -1031,12 +1042,7 @@ void CAnalysis::Suppress(void)
 			{
 				maiSuppressed.SetValue(uiInspection, maiSuppressed.GetValue(uiInspection) + 1);
 			}
-			psFinding->szFile.Kill();
-			psFinding->szMessage.Kill();
-			psFinding->szSymbol.Kill();
-			psFinding->szStatements.Kill();
-			psFinding->szNewName.Kill();
-			masFindings.RemoveAt(i, true);
+			RemoveFinding(i);
 		}
 		else
 		{
@@ -1044,6 +1050,25 @@ void CAnalysis::Suppress(void)
 		}
 	}
 	cFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A finding taken out, the rest staying in their order.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::RemoveFinding(size uiIndex)
+{
+	SInspectionFinding*	psFinding;
+
+	psFinding = masFindings.Get(uiIndex);
+	psFinding->szFile.Kill();
+	psFinding->szMessage.Kill();
+	psFinding->szSymbol.Kill();
+	psFinding->szStatements.Kill();
+	psFinding->szNewName.Kill();
+	masFindings.RemoveAt(uiIndex, true);
 }
 
 

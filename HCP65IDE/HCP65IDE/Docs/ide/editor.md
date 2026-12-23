@@ -131,6 +131,11 @@ the second undoes it.
 Ctrl+Alt+L (Edit, **Reformat Code**) lays the file out in the house style, as one undo.  With lines selected
 only they are laid out.  It changes only the white space between the code's words, so the code means what
 it meant, and it says on the status line what it changed ("3 lines indented, 2 declarations lined up").
+
+**Reformat File...** (Ctrl+Alt+Shift+L) asks first, with a tick for **Optimise #includes**: the file's `#include`s are
+[optimised](refactoring/includes.md) before it is laid out, in the same undo.  The tick is remembered, and Ctrl+Alt+L
+follows it from then on, except with lines selected; Solution Explorer's Reformat Code doesn't.
+
 In [Solution Explorer](solutions.md) the same command on a folder, a project or a solution lays out every C
 and C++ file in it; the files it changes are left changed, for Save All.
 

@@ -25,6 +25,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Timer.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
+#include "BaseLib/NameMatcher.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ObjectReader.h"
 #include "StandardLib/ObjectWriter.h"
@@ -51,6 +52,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define IDE_BUILD_POLL			50		//Milliseconds between looks at a running build.
+#define IDE_CHECK_COMPLETIONS	12		//The most checks Run Check by Name offers at once.
 
 
 
@@ -73,6 +75,11 @@ void CIDEBuilding::Init(CIDEContent* pcContent)
 	mbAnalysePending = false;
 	mpcAnalysis = NULL;
 	mcAnalysisTexts.Init();
+	mszAnalysisCheck.Init();
+	mcAnalysisScope.Init();
+	meDialogScope = IS_CurrentFile;
+	mszDialogDirectory.Init();
+	mszDialogCheck.Init();
 	mpAnalysisWait = NULL;
 	PostInit();
 }
@@ -102,6 +109,14 @@ void CIDEBuilding::Class(void)
 	U_Bool(mbAnalysePending);
 	U_Pointer(mpcAnalysis);
 	U_Unknown(CIDEAnalysisTexts, mcAnalysisTexts);
+	U_String(mszAnalysisCheck);
+	U_Unknown(CIDEScope, mcAnalysisScope);
+	U_Enum(meDialogScope);
+	U_String(mszDialogDirectory);
+	U_String(mszDialogCheck);
+	M_Pointer(mpAnalyseDialog);
+	M_Pointer(mpCheckField);
+	M_Pointer(mpCheckError);
 	M_Pointer(mpAnalysisWait);
 }
 
@@ -115,6 +130,10 @@ void CIDEBuilding::Class(void)
 void CIDEBuilding::Free(void)
 {
 	KillAnalysis();
+	mszDialogCheck.Kill();
+	mszDialogDirectory.Kill();
+	mcAnalysisScope.Kill();
+	mszAnalysisCheck.Kill();
 	mcAnalysisTexts.Kill();
 	mszLibc65.Kill();
 	mcBuild.Kill();
@@ -217,14 +236,49 @@ bool CIDEBuilding::RebuildAll(void)
 // running.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEBuilding::Analyse(void)
-{
-	CArrayChars	aszLines;
+bool CIDEBuilding::Analyse(void) { return AnalyseChosen("", IS_Solution, ""); }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Analyse Solution as it was last run, for the Inspection Results tab's
+// Rerun: its check, and the scope it had then, whatever is open now.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBuilding::AnalyseAgain(void)
+{
+	return CanAnalyse() && BeginAnalysis();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Analyse Solution of one check (szCheck, empty for all of them), its
+// findings in a scope shown.  The whole solution is read whichever they
+// are, as many of the checks need it to judge one line.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBuilding::AnalyseChosen(const char* szCheck, EIDEScope eScope, const char* szDirectory)
+{
 	if (!CanAnalyse())
 	{
 		return false;
 	}
+	mszAnalysisCheck.Set(szCheck);
+	mcAnalysisScope.Capture(mpcContent, eScope, szDirectory);
+	return BeginAnalysis();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The run started, or, while the index isn't up to date, waiting for it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBuilding::BeginAnalysis(void)
+{
+	CArrayChars	aszLines;
+
 	mpFixes->StopFixing();
 	ClearBuildTab();
 	ShowBuildTab();
@@ -329,7 +383,11 @@ void CIDEBuilding::StartAnalysisRun(void)
 	FindAnalysisRoot(&szRoot);
 	mpcAnalysis = NewMalloc<CAnalysis>();
 	mpcAnalysis->Init(mpcContent->GetCodeModel()->GetIndex(), szRoot.Text());
-	mpcAnalysis->AddInspections();
+	mpcAnalysis->AddInspections(mszAnalysisCheck.Empty() ? NULL : mszAnalysisCheck.Text());
+	if (!mszAnalysisCheck.Empty())
+	{
+		mpcAnalysis->RunOffToo();
+	}
 	mcAnalysisTexts.Copy(mpcContent);
 	mpcAnalysis->SetWorkspace(mpcContent->GetCodeModel(), &mcAnalysisTexts);
 	SetAnalysisHistory();
@@ -385,7 +443,8 @@ void CIDEBuilding::ShowAnalysisProgress(void)
 // whichever of the IDE and hcp65index ran it.  The bar is green if it
 // found nothing, else the warnings' colour.  A cancelled run's findings
 // are partial: it says only that it was cancelled, and the counts are
-// left as they were.
+// left as they were.  A run of one check, or of a scope, has part of the
+// findings: the counts are neither read nor written.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::FinishAnalysis(void)
@@ -407,16 +466,26 @@ void CIDEBuilding::FinishAnalysis(void)
 	}
 	else
 	{
+		KeepScopeFindings();
 		szSolution.Init();
 		GetFirstSolution(&szSolution);
 		szCounts.Init();
 		CAnalysis::GetCountsFile(szSolution.Text(), &szCounts);
 		cLastCounts.Init();
-		bLast = CAnalysis::ReadCounts(szCounts.Text(), &cLastCounts);
+		bLast = IsWholeAnalysis() && CAnalysis::ReadCounts(szCounts.Text(), &cLastCounts);
 		szOutput.Init();
 		//Its summary: the findings are in the Inspection Results tab.
 		mpcAnalysis->Print(&szOutput, false, bLast ? &cLastCounts : NULL, false);
-		mpcAnalysis->WriteCounts(szCounts.Text());
+		if (IsWholeAnalysis())
+		{
+			mpcAnalysis->WriteCounts(szCounts.Text());
+		}
+		if (mcAnalysisScope.GetScope() != IS_Solution)
+		{
+			szOutput.Append("Only the findings ");
+			mcAnalysisScope.AppendName(mpcContent, &szOutput);
+			szOutput.Append(" are shown and counted.\n");
+		}
 		mpFixes->Keep(mpcAnalysis);
 		mpcContent->GetInspectionResults()->Keep(mpcAnalysis, szSolution.Text(), bLast ? &cLastCounts : NULL);
 		cLastCounts.Kill();
@@ -433,6 +502,229 @@ void CIDEBuilding::FinishAnalysis(void)
 	}
 	aszLines.Kill();
 	KillAnalysis();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the run is of every check with every finding shown.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBuilding::IsWholeAnalysis(void) { return mszAnalysisCheck.Empty() && (mcAnalysisScope.GetScope() == IS_Solution); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The check and the scope after what a run is called: ", UnusedLocal, in
+// Tank.cpp".  Nothing for the whole solution's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBuilding::AppendAnalysisChoice(CChars* pszDest)
+{
+	if (!mszAnalysisCheck.Empty())
+	{
+		pszDest->Append(", ")->Append(mszAnalysisCheck);
+	}
+	if (mcAnalysisScope.GetScope() != IS_Solution)
+	{
+		pszDest->Append(", ");
+		mcAnalysisScope.AppendName(mpcContent, pszDest);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The run's findings that aren't in its scope taken out.  This Class's are
+// those in the class's own text, not all in its files.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBuilding::KeepScopeFindings(void)
+{
+	CArrayCPPSyntaxRanges	asRanges;
+	SInspectionFinding*		psFinding;
+	CChars					szRangesFile;
+	size					i;
+	bool					bIn;
+
+	if (mcAnalysisScope.GetScope() == IS_Solution)
+	{
+		return;
+	}
+	asRanges.Init();
+	szRangesFile.Init();
+	for (i = mpcAnalysis->NumFindings(); i > 0; i--)
+	{
+		psFinding = mpcAnalysis->GetFinding(i - 1);
+		bIn = mcAnalysisScope.Contains(mpcContent, psFinding->szFile.Text());
+		if (bIn && (mcAnalysisScope.GetScope() == IS_ThisClass))
+		{
+			//The findings are in order of file, so each is parsed once.
+			if (!szRangesFile.Equals(psFinding->szFile))
+			{
+				asRanges.ReInit();
+				szRangesFile.Set(psFinding->szFile);
+				mcAnalysisScope.FindClassRanges(mpcContent, szRangesFile.Text(), &asRanges);
+			}
+			bIn = IsIDEPlaceInRanges(&asRanges, psFinding->iLine, psFinding->iColumn);
+		}
+		if (!bIn)
+		{
+			mpcAnalysis->RemoveFinding(i - 1);
+		}
+	}
+	szRangesFile.Kill();
+	asRanges.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Analyse Scope (IntelliJ IDEA's Inspect Code) and Run Check by Name (its
+// Run Inspection by Name).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBuilding::ShowScopeDialog(void) { ShowAnalyseDialog(false); }
+void CIDEBuilding::ShowCheckDialog(void) { ShowAnalyseDialog(true); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Their dialog: the check's name, which completes, for Run Check by Name,
+// and the scope whose findings are to be shown.  Analyse starts the run.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBuilding::ShowAnalyseDialog(bool bCheck)
+{
+	Ptr<CComboBox>	pScope;
+	Ptr<CTextField>	pDirectory;
+	const char*		aszScopes[IS_Count];
+	EIDEScope		aeScopes[IS_Count];
+	CFileUtil		cFileUtil;
+	size			uiScopes;
+	size			i;
+	int				iSelected;
+	bool			bResult;
+
+	if (!CanAnalyse() || mpAnalyseDialog.IsNotNull())
+	{
+		return false;
+	}
+	uiScopes = CIDEScope::ListOffered(mpcContent, aeScopes, aszScopes);
+	if (mpcContent->GetGitStatus()->GetGit()->NumRepositories() > 0)
+	{
+		aeScopes[uiScopes] = IS_Uncommitted;
+		aszScopes[uiScopes] = CIDEScope::GetScopeName(IS_Uncommitted);
+		uiScopes++;
+	}
+	iSelected = 0;
+	for (i = 0; i < uiScopes; i++)
+	{
+		iSelected = (aeScopes[i] == meDialogScope) ? (int)i : iSelected;
+	}
+	if (mszDialogDirectory.Empty() && mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+	{
+		mszDialogDirectory.Set(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
+		cFileUtil.RemoveLastFromPath(&mszDialogDirectory);
+	}
+
+	OTMallocHeld<CDialog>(mpAnalyseDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), bCheck ? "Run Check by Name" : "Analyse Scope");
+	if (bCheck)
+	{
+		OTMallocHeld<CCompletionField>(mpCheckField, mpAnalyseDialog->GetWindow(), mpAnalyseDialog->GetLook()->pcTheme, mszDialogCheck.Text());
+		mpCheckField->SetAlignment(CSH_Stretch, CSV_Center);
+		mpCheckField->SelectAll();
+		mpAnalyseDialog->AddEditor("Check:", mpCheckField);
+		mpAnalyseDialog->SetFirstEditor(mpCheckField);
+		mpCheckField->GetChangeEvent()->Add(this, &CIDEBuilding::CheckTyped);
+	}
+	pScope = mpAnalyseDialog->AddComboBox("Scope:", aszScopes, uiScopes, iSelected);
+	pDirectory = mpAnalyseDialog->AddTextField("Directory:", mszDialogDirectory.Text());
+	if (bCheck)
+	{
+		mpCheckError = mpAnalyseDialog->GetForm()->AddText("", true);
+		mpAnalyseDialog->SetApprover(this, &CIDEBuilding::ApproveAnalyse);
+	}
+	mpAnalyseDialog->SetOKCaption("Analyse");
+	bResult = mpAnalyseDialog->Show(520);
+	if (bResult)
+	{
+		iSelected = pScope->GetSelected();
+		meDialogScope = ((iSelected >= 0) && ((size)iSelected < uiScopes)) ? aeScopes[iSelected] : IS_Solution;
+		mszDialogDirectory.Set(pDirectory->GetText());
+		if (bCheck)
+		{
+			mszDialogCheck.Set(mpcContent->GetInspectionResults()->GetChecks()->GetInspection(mpCheckField->GetText())->GetName());
+		}
+	}
+	if (bCheck)
+	{
+		mpAnalyseDialog->ClearApprover();
+		mpCheckField->GetChangeEvent()->Remove(this);
+	}
+	mpCheckField = NULL;
+	mpCheckError = NULL;
+	mpAnalyseDialog = NULL;
+	return bResult && AnalyseChosen(bCheck ? mszDialogCheck.Text() : "", meDialogScope, mszDialogDirectory.Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The dialog says when what is typed is no check's name.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBuilding::ApproveAnalyse(void)
+{
+	CChars	szError;
+	bool	bCheck;
+
+	bCheck = mpcContent->GetInspectionResults()->GetChecks()->GetInspection(mpCheckField->GetText()) != NULL;
+	szError.Init();
+	if (!bCheck)
+	{
+		szError.Append((mpCheckField->GetText()[0] == '\0') ? "Type a check's name" : "There is no check ")->Append(mpCheckField->GetText())->Append('.');
+	}
+	mpCheckError->SetText(szError.Text());
+	szError.Kill();
+	return bCheck;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The check's field was typed in: the checks what is in it could mean, in
+// the order of their names.  None once it is one's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBuilding::CheckTyped(CTextField* pcField)
+{
+	CAnalysis*		pcChecks;
+	CNameMatcher	cMatcher;
+	SNameMatch		sMatch;
+	CArrayChars		aszTexts;
+	CArrayChars		aszNotes;
+	size			i;
+
+	aszTexts.Init();
+	aszNotes.Init();
+	pcChecks = mpcContent->GetInspectionResults()->GetChecks();
+	if ((pcField->GetText()[0] != '\0') && !pcChecks->GetInspection(pcField->GetText()))
+	{
+		cMatcher.Init(pcField->GetText());
+		for (i = 0; (i < pcChecks->NumInspections()) && (aszTexts.NumElements() < IDE_CHECK_COMPLETIONS); i++)
+		{
+			if (cMatcher.Match(pcChecks->GetInspection(i)->GetName(), &sMatch))
+			{
+				aszTexts.Add(pcChecks->GetInspection(i)->GetName());
+				aszNotes.Add("");
+			}
+		}
+		cMatcher.Kill();
+	}
+	mpCheckField->SetCompletions(&aszTexts, &aszNotes);
+	aszNotes.Kill();
+	aszTexts.Kill();
 }
 
 
@@ -1002,6 +1294,8 @@ void CIDEBuilding::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommands->Add("Build.Build", "Build", "Control+F9", Ptr<CImageCel>(), this, &CIDEBuilding::Build);
 	pCommands->Add("Build.RebuildAll", "Rebuild All", "", Ptr<CImageCel>(), this, &CIDEBuilding::RebuildAll);
 	pCommands->Add("Build.Analyse", "Analyse Solution", "", Ptr<CImageCel>(), this, &CIDEBuilding::Analyse)->SetEnabledCheck(this, &CIDEBuilding::CanAnalyse);
+	pCommands->AddPosted("Build.AnalyseScope", "Analyse Scope...", "", Ptr<CImageCel>(), this, &CIDEBuilding::ShowScopeDialog)->SetEnabledCheck(this, &CIDEBuilding::CanAnalyse);
+	pCommands->AddPosted("Build.RunCheck", "Run Check by Name...", "", Ptr<CImageCel>(), this, &CIDEBuilding::ShowCheckDialog)->SetEnabledCheck(this, &CIDEBuilding::CanAnalyse);
 	pCommands->Add("Build.Cancel", "Cancel", "Control+Pause/Break", Ptr<CImageCel>(), this, &CIDEBuilding::Cancel)->SetEnabledCheck(this, &CIDEBuilding::CanCancel);
 	pCommands->AddPosted("Build.EditConfigurations", "Edit Build Configurations...", "", Ptr<CImageCel>(), this, &CIDEBuilding::ShowEditDialog)->SetEnabledCheck(this, &CIDEBuilding::CanEditConfigurations);
 }
@@ -1017,6 +1311,8 @@ void CIDEBuilding::AddBuildItems(Ptr<CMenuContainer> pMenu)
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.Build"));
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.RebuildAll"));
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.Analyse"));
+	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.AnalyseScope"));
+	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.RunCheck"));
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.Cancel"));
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.EditConfigurations"));
 }

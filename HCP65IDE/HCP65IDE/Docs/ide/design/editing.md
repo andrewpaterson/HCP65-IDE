@@ -338,8 +338,8 @@ copy it is tested in TestWindowLib, not by the checks.
   would only show after it); the guard for ranges still behind after that parse (a tab whose project has gone) isn't
   checked; Alt+drag isn't checked in the IDE (the window manager may take it), only in TestWindowLib.
 - Caret usages: an edited tab after the index is rebuilt from the files isn't checked.
-- Reformat Code: no Optimise #includes with it (IntelliJ's tick), as [`CIDEIncludes`] works on the active file
-  only; no Settings page (nothing in the house style turned out to vary but the banner, which is a template); it
+- Reformat Code: Solution Explorer's doesn't follow Reformat File's Optimise #includes tick, as [`CIDEIncludes`] works
+  on the active file only; no Settings page (nothing in the house style turned out to vary but the banner, which is a template); it
   doesn't split two statements on a line or wrap a long one; and `*`, `&`, `<`, `>` aren't spaced, which needs the
   types.
 - Templates: Overriding Function Body and Forward Declaration were planned and not made, as nothing writes them;

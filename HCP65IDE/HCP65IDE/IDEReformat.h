@@ -39,12 +39,17 @@ class CIDEFileEdits;
 //menu, the selected file's, or every C and C++ file's of the selected folder, project or solution.  A function with
 //no comment over it gets the Definition Banner template's.  Each file is one edit and all of them one undo; the
 //files are left changed, not saved, as a refactoring leaves them.  The status line says what was changed.
+//
+//Reformat File (Control+Alt+Shift+L) asks first, as IntelliJ's: its tick has Optimise #includes run on the file too,
+//and is kept, so Reformat Code does it from then on, but for a selection.
 class CIDEReformat : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEReformat);
 DESTRUCTABLE(CIDEReformat);
 protected:
 	size			mauiCounts[CFC_NumChanges];  //What the last reformat changed, in all its files.
+	bool			mbOptimiseIncludes;  //Reformat File's tick, in the settings.
+	Ptr<CDialog>	mpDialog;  //Reformat File's, while it's shown.
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -55,14 +60,18 @@ public:
 	void	AddEditItems(Ptr<CMenuContainer> pMenu);
 
 	bool	ReformatActiveFile(void);
+	void	ShowReformatFile(void);
 	size	ReformatExplorerSelection(void);
 	bool	CanReformatActiveFile(void);
 	bool	CanReformatExplorerSelection(void);
+	void	ReadSettings(CMarkupTag* pcSettings);
+	void	WriteSettings(CXMLWriter* pcWriter);
 
 protected:
 	void	ExplorerReformatQueued(void);
 	bool	IsReformatted(const char* szFileName);
 	void	SetBanner(CCodeFormatter* pcFormatter);
+	bool	OptimiseIncludes(const char* szFileName);
 	bool	AddFileEdits(CIDEFileEdits* pcEdits, const char* szFileName, size uiFrom, size uiTo, CCodeFormatter* pcFormatted = NULL, const char* szFormatted = NULL);
 	void	FindExplorerFiles(int32 iNode, CArrayChars* paszFiles);
 	void	AppendCounts(CChars* pszDest);

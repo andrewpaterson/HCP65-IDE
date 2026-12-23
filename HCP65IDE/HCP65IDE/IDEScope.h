@@ -39,6 +39,7 @@ enum EIDEScope
 	IS_OpenFiles,		//The files with an editor's tab.
 	IS_Directory,		//The files in a directory, and under it.
 	IS_ThisClass,		//The class the caret is in (or names): its definition and its members'.
+	IS_Uncommitted,		//The files git has changes of that aren't committed.  Only Analyse Scope offers it.
 	IS_Count
 };
 

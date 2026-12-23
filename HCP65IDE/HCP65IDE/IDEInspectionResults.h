@@ -156,6 +156,7 @@ public:
 	void					GroupUndone(size uiGroup);
 	void					GroupRedone(size uiGroup);
 	size					NumFindings(void) const;
+	CAnalysis*				GetChecks(void);
 	bool					IsShownNow(void);
 	bool					IsFindingExcluded(size uiFinding);
 	bool					IsFindingOpen(size uiFinding);

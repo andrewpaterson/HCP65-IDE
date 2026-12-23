@@ -186,6 +186,7 @@ Workspaces](solutions.md#files-kept-beside-the-solution).
 | Ctrl+K then U | Uncomment Selection |
 | Ctrl+Shift+/ | Comment with Block Comment |
 | Ctrl+Alt+L | Reformat Code |
+| Ctrl+Alt+Shift+L | Reformat File, with its options |
 | Insert | Toggle Overwrite |
 | Escape | Clear the selection, end a box |
 

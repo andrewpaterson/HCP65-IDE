@@ -36,6 +36,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEMessageOutput.h"
 #include "BuildLib/WorkspaceBuild.h"
 #include "InspectionLib/Analysis.h"
+#include "IDEScope.h"
 #include "IDEFindingFixes.h"
 #include "IndexLib/WorkspaceIncludes.h"
 #include "IDESteppable.h"
@@ -88,6 +89,14 @@ protected:
 	bool						mbAnalysePending;	//Analyse Solution waits for the index to be up to date.
 	CAnalysis*					mpcAnalysis;		//Analyse Solution's run, on the code model's analysis thread, until it is shown.
 	CIDEAnalysisTexts			mcAnalysisTexts;	//The texts it reads.
+	CChars						mszAnalysisCheck;	//The one check it runs, empty for all of them (Run Check by Name),
+	CIDEScope					mcAnalysisScope;	//and whose findings are shown (Analyse Scope).
+	EIDEScope					meDialogScope;		//The scope their dialog last had...
+	CChars						mszDialogDirectory;	//...and its directory, and check.
+	CChars						mszDialogCheck;
+	Ptr<CDialog>				mpAnalyseDialog;	//While it's shown,
+	Ptr<CCompletionField>		mpCheckField;		//its check's name (NULL in Analyse Scope's)
+	Ptr<CLabel>					mpCheckError;		//and why that isn't one.
 	Ptr<CProgressDialog>		mpAnalysisWait;		//While the UI waits for the run to end (WaitForAnalysisOnUIThread).
 	Ptr<CIDEFindingFixes>		mpFixes;			//The last run's findings' fixes.
 public:
@@ -105,6 +114,9 @@ public:
 	bool				Build(void);
 	bool				RebuildAll(void);
 	bool				Analyse(void);
+	bool				AnalyseChosen(const char* szCheck, EIDEScope eScope, const char* szDirectory);
+	bool				AnalyseAgain(void);
+	void				AppendAnalysisChoice(CChars* pszDest);
 	void				PollAnalysis(Ptr<CWindow> pWindow);
 	bool				IsAnalysing(void);
 	void				ShowNotes(CArrayChars* paszLines);
@@ -146,6 +158,14 @@ protected:
 	void				ShowBuildTab(void);
 	bool				IsIndexBusy(void);
 	void				StartAnalysisRun(void);
+	bool				BeginAnalysis(void);
+	bool				IsWholeAnalysis(void);
+	void				KeepScopeFindings(void);
+	void				ShowScopeDialog(void);
+	void				ShowCheckDialog(void);
+	bool				ShowAnalyseDialog(bool bCheck);
+	bool				ApproveAnalyse(void);
+	void				CheckTyped(CTextField* pcField);
 	void				SetAnalysisHistory(void);
 	void				ShowAnalysisProgress(void);
 	void				FinishAnalysis(void);

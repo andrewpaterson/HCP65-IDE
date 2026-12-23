@@ -13,6 +13,18 @@ def MakeReformatCopy():
 	return asCopy
 
 
+def MakeReformatIncludesCopy():
+	#MakeReformatCopy's, where Shapes.cpp #includes Spare.h, an item of the project it needs nothing of.
+	asCopy = MakeReformatCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szText = open(os.path.join(szFolder, 'Shapes.cpp'), newline='').read()
+	open(os.path.join(szFolder, 'Shapes.cpp'), 'w', newline='').write(szText.replace('#include "Shapes.h"\n', '#include "Shapes.h"\n#include "Spare.h"\n', 1))
+	open(os.path.join(szFolder, 'Spare.h'), 'w', newline='').write('#ifndef __SPARE_H__\n#define __SPARE_H__\n\n\nint Spare(void);\n\n\n#endif // __SPARE_H__\n')
+	szProject = open(asCopy['SOLUTION'], newline='').read()
+	open(asCopy['SOLUTION'], 'w', newline='').write(szProject.replace('<ClInclude Include="Shapes.h" />', '<ClInclude Include="Shapes.h" /><ClInclude Include="Spare.h" />'))
+	return asCopy
+
+
 def MakeMergeCopiesCopy():
 	#A copy of Input/MergeCopies: functions whose bodies are the same, in Tally.cpp and Far.cpp, to merge.  Main.cpp
 	#prints what they give, so that what is merged can be built and compared by hand.
@@ -2216,6 +2228,15 @@ CHECKS = [
 		 r'^Line 8: \[void CCircle::Draw\(void\)\]$', r'^Line 9: \[\{\]$', r'^Line 10: \[\tint\t\ti;\]$', r'^Line 11: \[\tint\*\tpi;\]$', r'^Line 12: \[\tfor \(i = 0; i<3; i\+\+\)\]$',
 		 r'^Line 13: \[\t\{\]$', r'^Line 14: \[\t\tMove\(i, 0\);\]$', r'^Tabs: >Shapes\.cpp\*$', r'^Status line: Shapes\.cpp is in the house style already\.$',
 		 r'^Line 2: \[void CCircle::Draw\(void\) \{\]$', r'^Line 3: \[    int i;\]$'], [r'ERROR']),
+	('reformat-file', dict(MakeReformatIncludesCopy(), **{
+		#Reformat File asks first: with Optimise #includes ticked an #include Shapes.cpp doesn't need goes in the same
+		#undo, and Reformat Code does it too from then on.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '1:1', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': 'space', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'command:Edit.ReformatFile,answered:1,printstatus,edit:printline:1,edit:printline:2,'
+				 'command:Edit.Undo,edit:printline:1,edit:printline:2,command:Edit.ReformatCode,printstatus,edit:printline:1,edit:printline:2'}),
+		[r'^Dialog \[Reformat File: Shapes\.cpp\] answered OK$', r'^Status line: Reformatted Shapes\.cpp: .*Its #includes were optimised\.$', r'^Line 1: \[#include "Shapes\.h"\]$', r'^Line 2: \[\]$',
+		 r'^Line 1: \[#include "Shapes\.h"\]$', r'^Line 2: \[#include "Spare\.h"\]$', r'^Status line: Reformatted Shapes\.cpp: .*Its #includes were optimised\.$', r'^Line 2: \[\]$'],
+		[r'ERROR']),
 	('reformat-selection', dict(MakeReformatCopy(), **{
 		#With lines selected only they are laid out: the lines above keep their brace and their spaces.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '5:3',

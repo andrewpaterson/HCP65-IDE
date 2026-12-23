@@ -26,7 +26,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //The scopes' names, by EIDEScope: as the settings keep them (without the spaces) and as they are shown.
-static const char*	gaszIDEScopeNames[] = { "Solution", "Startup Solution", "Project", "Current File", "Open Files", "Directory", "This Class" };
+static const char*	gaszIDEScopeNames[] = { "Solution", "Startup Solution", "Project", "Current File", "Open Files", "Directory", "This Class", "Uncommitted Files" };
 static_assert(sizeof(gaszIDEScopeNames) / sizeof(const char*) == IS_Count, "Each EIDEScope needs its name in gaszIDEScopeNames.");
 
 
@@ -192,7 +192,8 @@ static bool IsInIDEDirectory(const char* szDirectory, const char* szFileName)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEScope::Contains(CIDEContent* pcContent, const char* szFileName)
 {
-	size	uiProject;
+	EGitFileState	eState;
+	size			uiProject;
 
 	switch (meScope)
 	{
@@ -211,6 +212,9 @@ bool CIDEScope::Contains(CIDEContent* pcContent, const char* szFileName)
 		return IsInIDEDirectory(mszDirectory.Text(), szFileName);
 	case IS_ThisClass:
 		return maszClassFiles.ContainsIgnoreCase(szFileName);
+	case IS_Uncommitted:
+		eState = pcContent->GetGitStatus()->GetGit()->GetFileState(szFileName);
+		return (eState != GFS_Unmodified) && (eState != GFS_Ignored);
 	default:
 		return false;
 	}
@@ -470,6 +474,7 @@ void CIDEScope::ListFiles(CIDEContent* pcContent, CArrayChars* paszFiles, CArray
 	case IS_Solution:
 	case IS_StartupSolution:
 	case IS_Project:
+	case IS_Uncommitted:
 		for (i = 0; i < pcCodeModel->NumProjectFiles(); i++)
 		{
 			if (Contains(pcContent, pcCodeModel->GetProjectFile(i)))
@@ -548,6 +553,9 @@ void CIDEScope::AppendName(CIDEContent* pcContent, CChars* pszDest)
 			GetIDEScopedName(mszClass.Text(), pszDest);
 		}
 		break;
+	case IS_Uncommitted:
+		pszDest->Append("the uncommitted files");
+		break;
 	default:
 		pszDest->Append("the solution");
 		break;
@@ -612,6 +620,9 @@ void CIDEScope::AppendDescription(CIDEContent* pcContent, CChars* pszDest)
 			GetIDEScopedName(mszClass.Text(), pszDest);
 		}
 		break;
+	case IS_Uncommitted:
+		pszDest->Append("The uncommitted files");
+		break;
 	default:
 		pszDest->Append("Every project's files");
 		break;
@@ -649,7 +660,8 @@ bool CIDEScope::FindScope(const char* szName, EIDEScope* peScope)
 //
 // Whether a scope is one to choose now: the startup solution's while the
 // workspace has a solution (with only one, it is the startup solution),
-// and This Class while the caret is in a class.
+// and This Class while the caret is in a class.  Uncommitted Files never
+// is: Analyse Scope, whose it is, adds it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEScope::IsOffered(CIDEContent* pcContent, EIDEScope eScope)
@@ -668,7 +680,7 @@ bool CIDEScope::IsOffered(CIDEContent* pcContent, EIDEScope eScope)
 		szClass.Kill();
 		return bOffered;
 	}
-	return true;
+	return eScope != IS_Uncommitted;
 }
 
 
