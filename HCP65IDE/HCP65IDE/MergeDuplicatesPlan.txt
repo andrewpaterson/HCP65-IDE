@@ -1,0 +1,75 @@
+Status: in progress 2026-12-23 — steps 0 and 1 built
+Next: step 2, comparing the copies and choosing the one to keep.
+Waiting on the user: the questions at the end.
+
+Merge Duplicates (plan, 2026-12-23)
+===================================
+
+DuplicatedCode fixes its own findings: Alt+Enter on one in the Inspection Results tab, and the duplicate is gone.
+Paths are in HCP65-IDE/HCP65IDE/HCP65IDE unless they say otherwise.
+
+
+What it does
+------------
+
+- A whole body written again: one function is kept.  The others are deleted and their callers changed or, where that
+  can't be done, their bodies become a call to it.
+- A run of statements written again: the run becomes a function, and every place it is written calls it.
+- The button says what it does: "Merge Total() into Sum()", "Extract Method from 3 places".
+- It works out which copy to keep: one all the others can reach, and of those the one with the most callers.  A dialog
+  shows that and the ticked copies.  It is shown on every Alt+Enter.
+- One undo.  The findings of all the copies merged are resolved together, and come back together.
+- Fix All of This Check does every group that is safe with the suggested choices and no dialog.  The rest keep their
+  fix, and the status line counts them.
+
+It won't, and says why:
+
+- different literals (the check takes 2 and 3 for the same);
+- the same name for something else (another class's or file's member, static or macro), by the index's symbols;
+- parameters of other types, or a parameter that is only a local in the other.  Another order is fine;
+- reach: another class's private or non-static member, another file's static, a library that can't include the header;
+- constructors, destructors, operators and templates, at first.
+
+Made a call, never deleted: virtuals, overrides, and functions whose address is taken or that assembly names.
+
+
+Steps, each built, checked and committed alone
+----------------------------------------------
+
+0. Count the real findings.  Built (below).
+1. The check gives its findings a fix and names every copy.  Built: IF_MergeDuplicates, szSymbol's functions a line
+   each, and szStatements where a run is in each body.  The copies are those whose literals are the finding's own, less
+   any a //noinspection comment keeps, so one whose literals no other copy has gets no fix.  The message says how many
+   literals differ from the copy it names, and the first.
+2. CIDEMergeDuplicates compares the copies, picks the one to keep and lists what is in the way.  No edits; a script
+   step prints it.
+3. Whole bodies made a call, with any #include it needs.
+4. Whole bodies deleted, their callers changed and arguments reordered.
+5. The Inspection Results tab: the button, Alt+Enter, the dialog, a whole group resolved and undone.
+6. Runs of statements: Extract Method already replaces the copies within one file; this adds other files, and the fix.
+7. Fix All of This Check, then Refactor > Merge Duplicates.
+
+
+Step 0's count
+--------------
+
+hcp65index -analyse over HCP65IDE.sln and the libraries it uses, 2026-12-23: 1,378 findings, 454 of whole bodies and
+924 of runs.  As pairs outside tests, sorted by a script that reads the code's text, so roughly:
+
+                                    whole bodies    runs
+    pairs                                    276     543
+    could be fixed safely                     12      97    (94 of the runs within one file)
+    other types                              149     108
+    different literals                        40     159
+    in two classes                            62     ~70
+    return part of the way through             -      80
+    templates                                  9      10
+
+Most whole bodies are one function written once for each type (float and double, int and int64): a template's work,
+not a merge's.  Different literals made parameters would add about 12 whole bodies and 61 runs.
+
+
+Questions
+---------
+
+Q1. Should different literals become parameters?  They are refused as it is built.

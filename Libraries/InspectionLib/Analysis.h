@@ -50,6 +50,19 @@ typedef bool (*FAnalysisRunGit)(const char* szDirectory, CArrayChars* paszArgume
 #define ANALYSIS_MOST_CLASS_DEPTH	16	//The deepest a class hierarchy is searched below a base (FindDerivedClass).
 
 
+//Where a function is defined: its name's place, and its symbol's index (CAnalysis::FindFunctionPlaces).
+struct SFunctionPlace
+{
+	uint32	uiFile;
+	int32	iLine;
+	int32	iColumn;
+	int32	iSymbol;
+};
+
+
+typedef CArrayTemplate<SFunctionPlace>	CArrayFunctionPlaces;
+
+
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //The Analyse command's run: every check over an index, its findings in the files under a root, those a
 //"//noinspection Name" comment suppresses (the index keeps them) taken out, printed as a build prints its messages with a summary after.
@@ -138,6 +151,7 @@ public:
 			SInspectionFinding*		GetFinding(size uiIndex);
 			size					NumFindings(EInspectionTier eTier);
 			size					NumSuppressed(void);
+			bool					IsPlaceSuppressed(const char* szName, int32 iFile, int32 iLine, int32 iColumn);
 			size					NumAnalysedFiles(void);
 			void					GetCounts(CMapStringInt* pcDest);
 			void					Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCounts = NULL, bool bFindings = true);
@@ -167,6 +181,8 @@ public:
 	static	CCPPIndexSymbol*		FindDerivedClass(CCPPIndex* pcIndex, CCPPIndexSymbol* pcClass, const char* szName, int iDepth);
 	static	void					FindNamesInBodies(CCPPIndexBodies* pcBodies, int64 iFile, CMapStringInt* pcDest);
 	static	void					FindBodyFunctions(CCPPIndex* pcIndex, CHashMapString<int32>* pcDest);
+	static	void					FindFunctionPlaces(CCPPIndex* pcIndex, CArrayFunctionPlaces* pasDest);
+	static	CCPPIndexSymbol*		FindBodyFunction(CCPPIndex* pcIndex, CArrayFunctionPlaces* pasPlaces, SCPPIndexBody* psBody);
 	static	int32					GetInt(CHashMapString<int32>* pcMap, const char* szKey, int32 iMissing);
 	static	bool					IsConditional(const char* szFileName, SCPPIndexBody* psBody);
 	static	int32					GetLastStatementLine(SCPPIndexBody* psBody);
@@ -191,7 +207,6 @@ public:
 protected:
 			void					Suppress(void);
 			bool					IsSuppressed(SInspectionFinding* psFinding, int32 iFile);
-			bool					IsPlaceSuppressed(const char* szName, int32 iFile, int32 iLine, int32 iColumn);
 			size					FindInspection(const char* szName);
 			void					ReadProfile(void);
 			void					PrintProfile(CChars* pszDest, bool bRelative);

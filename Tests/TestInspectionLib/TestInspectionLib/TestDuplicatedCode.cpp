@@ -228,8 +228,8 @@ Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
 	cText.Init(NULL, "DuplicatedCode");
 	cText.Add("A.cpp", szSource);
 	AssertString("\
-A.cpp:3:1: warning: [DuplicatedCode] Hello's body is the same as Goodbye (A.cpp:15).  Keep one and call it from the others.\n\
-A.cpp:15:1: warning: [DuplicatedCode] Goodbye's body is the same as Hello (A.cpp:3).  Keep one and call it from the others.\n\
+A.cpp:3:1: warning: [DuplicatedCode] Hello's body is the same as Goodbye (A.cpp:15).  Keep one and call it from the others.  One literal differs, \"Hello\" here and \"Goodbye\" there.\n\
+A.cpp:15:1: warning: [DuplicatedCode] Goodbye's body is the same as Hello (A.cpp:3).  Keep one and call it from the others.  One literal differs, \"Goodbye\" here and \"Hello\" there.\n\
 Analysed 1 files: 2 warnings, 0 for review, 0 suppressed.\n\
   DuplicatedCode (warning): 2\n", cText.Run(&sz));
 	sz.Kill();
@@ -582,6 +582,108 @@ Analysed 1 files: 2 warnings, 0 for review, 1 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Merge Duplicates for each finding, of the copies with its own literals:
+// overloads told apart by their keys, a copy a comment keeps and one with
+// other literals in none.  A run's says where it is in each body.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDuplicatedCodeFixes(void)
+{
+	CIndexedText		cText;
+	CChars				sz;
+	SInspectionFinding*	psFinding;
+
+	cText.Init(NULL, "DuplicatedCode");
+	cText.Add("A.cpp", "\
+int Total(int* aiValues, int iCount)\n\
+{\n\
+	int iSum = 0;\n\
+	for (int i = 0; i < iCount; i++)\n\
+	{\n\
+		iSum += aiValues[i] * 2;\n\
+	}\n\
+	return iSum;\n\
+}\n\
+int Total(int* aiValues, int iCount, bool bUnused)\n\
+{\n\
+	int iSum = 0;\n\
+	for (int i = 0; i < iCount; i++)\n\
+	{\n\
+		iSum += aiValues[i] * 2;\n\
+	}\n\
+	return iSum;\n\
+}\n\
+int Triple(int* aiValues, int iCount)\n\
+{\n\
+	int iSum = 1;\n\
+	for (int i = 0; i < iCount; i++)\n\
+	{\n\
+		iSum += aiValues[i] * 3;\n\
+	}\n\
+	return iSum;\n\
+}\n\
+//noinspection DuplicatedCode: kept as it is.\n\
+int Kept(int* aiValues, int iCount)\n\
+{\n\
+	int iSum = 0;\n\
+	for (int i = 0; i < iCount; i++)\n\
+	{\n\
+		iSum += aiValues[i] * 2;\n\
+	}\n\
+	return iSum;\n\
+}\n");
+	AssertString("\
+A.cpp:1:1: warning: [DuplicatedCode] Total's body is the same as Total (A.cpp:10) and 2 other places.  Keep one and call it from the others.\n\
+A.cpp:10:1: warning: [DuplicatedCode] Total's body is the same as Total (A.cpp:1) and 2 other places.  Keep one and call it from the others.\n\
+A.cpp:19:1: warning: [DuplicatedCode] Triple's body is the same as Total (A.cpp:1) and 2 other places.  Keep one and call it from the others.  2 literals differ, the first 1 here and 0 there.\n\
+Analysed 1 files: 3 warnings, 0 for review, 1 suppressed.\n\
+  DuplicatedCode (warning): 3, 1 suppressed\n", cText.Run(&sz));
+	sz.Kill();
+	psFinding = cText.mcAnalysis.GetFinding(0);
+	AssertInt(IF_MergeDuplicates, psFinding->eFix);
+	AssertString("Total(int*, int)\nTotal(int*, int, bool)", psFinding->szSymbol.Text());
+	AssertString("", psFinding->szStatements.Text());
+	AssertString("Total(int*, int)\nTotal(int*, int, bool)", cText.mcAnalysis.GetFinding(1)->szSymbol.Text());
+	AssertInt(IF_None, cText.mcAnalysis.GetFinding(2)->eFix);
+	cText.Kill();
+
+	cText.Init(NULL, "DuplicatedCode");
+	cText.Add("B.cpp", "\
+void Print(int);\n\
+void Start(void);\n\
+void First(int x)\n\
+{\n\
+	Start();\n\
+	int y = x * x;\n\
+	Print(x + y);\n\
+	Print(y - x);\n\
+	Print(y * 4 + x);\n\
+	Print(y / 2 + x);\n\
+	Print(x);\n\
+}\n\
+int Second(int a, int c)\n\
+{\n\
+	int b = a * a;\n\
+	Print(a + b);\n\
+	Print(b - a);\n\
+	Print(b * 4 + a);\n\
+	Print(b / 2 + a);\n\
+	Print(a);\n\
+	return c;\n\
+}\n");
+	AssertInt(true, cText.Run(&sz) != NULL);
+	sz.Kill();
+	AssertInt(2, (int)cText.mcAnalysis.NumFindings());
+	psFinding = cText.mcAnalysis.GetFinding(1);
+	AssertInt(IF_MergeDuplicates, psFinding->eFix);
+	AssertString("First(int)\nSecond(int, int)", psFinding->szSymbol.Text());
+	AssertString("1 6\n0 6", psFinding->szStatements.Text());
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDuplicatedCode(void)
@@ -596,6 +698,7 @@ void TestDuplicatedCode(void)
 	TestDuplicatedCodeSwitchCopy();
 	TestDuplicatedCodeRunOverBoilerplate();
 	TestDuplicatedCodeSuppressed();
+	TestDuplicatedCodeFixes();
 
 	TestStatistics();
 }

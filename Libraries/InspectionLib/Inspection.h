@@ -47,6 +47,7 @@ enum EInspectionFix
 	IF_OptimiseIncludes,	//The finding's file's #includes optimised.
 	IF_Rename,				//szSymbol renamed szNewName (Rename).
 	IF_RemoveVariable,		//The field or local szSymbol, which nothing reads, taken out with its writes (Remove field, Remove variable).
+	IF_MergeDuplicates,		//szSymbol's functions, whose bodies are the same or have the same run of statements (szStatements), made one.
 };
 
 
@@ -62,6 +63,8 @@ struct SInspectionFinding
 	CChars			szSymbol;	//to the symbol with this key in the index (several: a line each),
 	int32			iParameter;	//and this parameter of it, from 0,
 	CChars			szNewName;	//or this name given it.
+	CChars			szStatements;	//Of each of szSymbol's functions, a line each: the run's first statement in its body and how many, "4 6";
+									//empty for whole bodies.
 	int32			iPairFile;	//A pair's other place (the index's file, -1 for none; CAnalysis::SetFindingPair), the only other copy named:
 	int32			iPairLine;	//a //noinspection comment keeping that place's finding out keeps this one out too.
 	int32			iPairColumn;

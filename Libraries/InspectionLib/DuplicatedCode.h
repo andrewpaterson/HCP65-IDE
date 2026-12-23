@@ -24,7 +24,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "CppCompilerLib/CPPIndex.h"
-#include "Inspection.h"
+#include "Analysis.h"
 
 
 #define DUPLICATED_CODE_MINIMUM_STATEMENTS	6	//The shortest run of statements reported: statements inside one counted.
@@ -73,6 +73,9 @@ typedef CArrayTemplate<SDuplicateWindow>	CArrayDuplicateWindows;
 //always the same other name, as Find Duplicates matches) and their literals (each another of its kind;
 //SetLiteralsFree(false) wants them the same).  A copy with a place in a test has the same literals.  The index keeps
 //each body's tokens (CCPPIndexBodies).  IntelliJ IDEA's name for the inspection.
+//
+//A finding's fix is Merge Duplicates (IF_MergeDuplicates), of the copies whose literals are the same as its own: where
+//they differ the finding says which do, and one whose literals no other copy has is given no fix.
 class CDuplicatedCode : public CInspection
 {
 protected:
@@ -107,6 +110,9 @@ protected:
 	void			DropWholeRuns(void);
 	void			DropOverlapping(void);
 	void			Report(CAnalysis* pcAnalysis);
+	void			GiveFixes(CAnalysis* pcAnalysis, CArrayFunctionPlaces* pasFunctions, SDuplicateGroup* psGroup, CArrayInt* paiFindings);
+	size			FindLiteralsDiffering(SDuplicatePlace* psFirst, SDuplicatePlace* psSecond, int32* piHere, int32* piThere);
+	void			AppendLiteralsDiffering(SDuplicatePlace* psPlace, SDuplicatePlace* psOther, CChars* pszDest);
 	bool			Matches(SDuplicatePlace* psFirst, SDuplicatePlace* psSecond);
 	bool			MatchTokens(SCPPIndexBody* psFirst, int32 iFirst, SCPPIndexBody* psSecond, int32 iSecond, int32 iTokens);
 	void			GetSpan(SDuplicatePlace* psPlace, int32* piFirst, int32* piLast);

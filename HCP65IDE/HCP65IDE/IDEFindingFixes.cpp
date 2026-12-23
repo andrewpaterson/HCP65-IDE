@@ -134,7 +134,7 @@ void CIDEFindingFixes::Keep(CAnalysis* pcAnalysis)
 	for (i = 0; i < pcAnalysis->NumFindings(); i++)
 	{
 		psFinding = pcAnalysis->GetFinding(i);
-		if (psFinding->eFix != IF_None)
+		if ((psFinding->eFix != IF_None) && (psFinding->eFix != IF_MergeDuplicates))  //Merge Duplicates isn't built yet (MergeDuplicatesPlan.txt, step 5).
 		{
 			masFixes.Add()->Init(psFinding, i);
 			FindLocalFunction(masFixes.Get(masFixes.NumElements() - 1));

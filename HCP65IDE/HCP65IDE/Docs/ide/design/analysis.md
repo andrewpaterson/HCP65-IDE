@@ -258,7 +258,13 @@ The check:
    each place, matched again over its whole length.
 4. Where groups overlap (a run inside a duplicated body, or the same statements matched at another alignment), only
    the one of most tokens times places is kept.
-5. A finding at each place names the first other place in order of file and line, and how many more there are.
+5. A finding at each place names the first other place in order of file and line, and how many more there are.  Where
+   the two have different literals it says how many, and the first as each has it
+   ([`CDuplicatedCode::AppendLiteralsDiffering`]): `2` and `3` match, but the copies do different things.
+6. A finding's fix is Merge Duplicates (`IF_MergeDuplicates`), given the keys of the copies whose literals are the same
+   as its own ([`CDuplicatedCode::GiveFixes`]).  A copy a `//noinspection` comment keeps is in none, and one whose
+   literals no other copy has gets no fix.  A body has only its function's name and place, so overloads are told apart
+   by where each is defined ([`CAnalysis::FindBodyFunction`]).
 
 Boilerplate is a statement that can't tell a copy from code that only looks alike, because once the locals are
 renamed every function has it.  It is:

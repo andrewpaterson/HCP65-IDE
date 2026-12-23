@@ -807,7 +807,8 @@ void CDuplicatedCode::DropOverlapping(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A finding at each place of each group left, naming the first other
-// place in order of file and line, and how many more there are.
+// place in order of file and line, how many more there are, and what
+// literals differ between the two.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDuplicatedCode::Report(CAnalysis* pcAnalysis)
@@ -825,7 +826,11 @@ void CDuplicatedCode::Report(CAnalysis* pcAnalysis)
 	int32				iOtherLine;
 	int32				iOtherColumn;
 	SInspectionFinding*	psFinding;
+	CArrayFunctionPlaces	asFunctions;
+	CArrayInt				aiFindings;
 
+	asFunctions.Init();
+	CAnalysis::FindFunctionPlaces(pcAnalysis->GetIndex(), &asFunctions);
 	for (i = 0; i < masGroups.NumElements(); i++)
 	{
 		psGroup = masGroups.Get(i);
@@ -834,6 +839,7 @@ void CDuplicatedCode::Report(CAnalysis* pcAnalysis)
 			continue;
 		}
 		SortPlaces(pcAnalysis, &psGroup->masPlaces);
+		aiFindings.Init();
 		for (j = 0; j < psGroup->masPlaces.NumElements(); j++)
 		{
 			psPlace = psGroup->masPlaces.Get(j);
@@ -866,8 +872,10 @@ void CDuplicatedCode::Report(CAnalysis* pcAnalysis)
 			{
 				szMessage.Append(".  Extract them into a function and call it in each place (Extract Method).");
 			}
+			AppendLiteralsDiffering(psPlace, psOther, &szMessage);
 			GetPlace(psPlace, &iLine, &iColumn);
 			psFinding = pcAnalysis->AddBodyFinding(this, psBody, iLine, iColumn, szMessage.Text());
+			aiFindings.Add(psFinding ? (int)(pcAnalysis->NumFindings() - 1) : -1);
 			if (uiOthers == 0)
 			{
 				GetPlace(psOther, &iOtherLine, &iOtherColumn);
@@ -875,7 +883,156 @@ void CDuplicatedCode::Report(CAnalysis* pcAnalysis)
 			}
 			szMessage.Kill();
 		}
+		GiveFixes(pcAnalysis, &asFunctions, psGroup, &aiFindings);
+		aiFindings.Kill();
 	}
+	asFunctions.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Merge Duplicates for a group's findings (their indices in the analysis,
+// by place; -1 for one not made): each is of the copies whose literals are
+// the same as its own, in the group's order, so theirs are all alike.  A
+// copy a //noinspection comment keeps, or whose function the index hasn't
+// (FindBodyFunction), is in none; one left alone has no fix.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::GiveFixes(CAnalysis* pcAnalysis, CArrayFunctionPlaces* pasFunctions, SDuplicateGroup* psGroup, CArrayInt* paiFindings)
+{
+	CArrayInt			aiMergeable;
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexBody*		psBody;
+	SDuplicatePlace*	psPlace;
+	SDuplicatePlace*	psOther;
+	SInspectionFinding*	psFinding;
+	CChars				szKeys;
+	CChars				szStatements;
+	size				i;
+	size				j;
+	size				uiCopies;
+	int32				iLine;
+	int32				iColumn;
+	int32				iHere;
+	int32				iThere;
+
+	aiMergeable.Init();
+	for (i = 0; i < psGroup->masPlaces.NumElements(); i++)
+	{
+		psPlace = psGroup->masPlaces.Get(i);
+		psBody = mpcBodies->GetBody((size)psPlace->iBody);
+		GetPlace(psPlace, &iLine, &iColumn);
+		pcSymbol = (paiFindings->GetValue(i) != -1) && !pcAnalysis->IsPlaceSuppressed(GetName(), (int32)psBody->uiFile, iLine, iColumn) ? CAnalysis::FindBodyFunction(pcAnalysis->GetIndex(), pasFunctions, psBody) : NULL;
+		aiMergeable.Add(pcSymbol ? 1 : 0);
+	}
+	for (i = 0; i < psGroup->masPlaces.NumElements(); i++)
+	{
+		if (aiMergeable.GetValue(i) == 0)
+		{
+			continue;
+		}
+		psPlace = psGroup->masPlaces.Get(i);
+		szKeys.Init();
+		szStatements.Init();
+		uiCopies = 0;
+		for (j = 0; j < psGroup->masPlaces.NumElements(); j++)
+		{
+			psOther = psGroup->masPlaces.Get(j);
+			if ((aiMergeable.GetValue(j) == 0) || ((j != i) && (FindLiteralsDiffering(psPlace, psOther, &iHere, &iThere) > 0)))
+			{
+				continue;
+			}
+			pcSymbol = CAnalysis::FindBodyFunction(pcAnalysis->GetIndex(), pasFunctions, mpcBodies->GetBody((size)psOther->iBody));
+			szKeys.Append((uiCopies > 0) ? "\n" : "")->Append(pcSymbol->mszKey);
+			if (!psGroup->bWhole)
+			{
+				szStatements.Append((uiCopies > 0) ? "\n" : "")->Append(psOther->iStatement)->Append(' ')->Append(psOther->iCount);
+			}
+			uiCopies++;
+		}
+		if (uiCopies > 1)
+		{
+			psFinding = pcAnalysis->GetFinding((size)paiFindings->GetValue(i));
+			psFinding->eFix = IF_MergeDuplicates;
+			psFinding->szSymbol.Set(szKeys);
+			psFinding->szStatements.Set(szStatements);
+		}
+		szStatements.Kill();
+		szKeys.Kill();
+	}
+	aiMergeable.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many literals of a place are another's at another place it matches,
+// and the first of them, as each has it.
+//
+//////////////////////////////////////////////////////////////////////////
+size CDuplicatedCode::FindLiteralsDiffering(SDuplicatePlace* psFirst, SDuplicatePlace* psSecond, int32* piHere, int32* piThere)
+{
+	SCPPIndexBody*	psFirstBody;
+	SCPPIndexBody*	psSecondBody;
+	size			uiDiffering;
+	int32			iFirst;
+	int32			iLast;
+	int32			iSecond;
+	int32			iSecondLast;
+	int32			iHere;
+	int32			iThere;
+	int32			i;
+
+	psFirstBody = mpcBodies->GetBody((size)psFirst->iBody);
+	psSecondBody = mpcBodies->GetBody((size)psSecond->iBody);
+	GetSpan(psFirst, &iFirst, &iLast);
+	GetSpan(psSecond, &iSecond, &iSecondLast);
+	uiDiffering = 0;
+	for (i = 0; i <= iLast - iFirst; i++)
+	{
+		iHere = psFirstBody->maiTokens.GetValue((size)(iFirst + i));
+		iThere = psSecondBody->maiTokens.GetValue((size)(iSecond + i));
+		if ((iHere != iThere) && IsCPPBodyLiteral(iHere & CPP_BODY_TOKEN_KIND_MASK))
+		{
+			if (uiDiffering == 0)
+			{
+				*piHere = iHere;
+				*piThere = iThere;
+			}
+			uiDiffering++;
+		}
+	}
+	return uiDiffering;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "  The literal 2 here is 3 there.", or how many differ and the first:
+// nothing where none does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::AppendLiteralsDiffering(SDuplicatePlace* psPlace, SDuplicatePlace* psOther, CChars* pszDest)
+{
+	size	uiDiffering;
+	int32	iHere;
+	int32	iThere;
+
+	uiDiffering = FindLiteralsDiffering(psPlace, psOther, &iHere, &iThere);
+	if (uiDiffering == 0)
+	{
+		return;
+	}
+	if (uiDiffering == 1)
+	{
+		pszDest->Append("  One literal differs, ");
+	}
+	else
+	{
+		pszDest->Append("  ")->Append((uint32)uiDiffering)->Append(" literals differ, the first ");
+	}
+	pszDest->Append(mpcBodies->GetText(iHere))->Append(" here and ")->Append(mpcBodies->GetText(iThere))->Append(" there.");
 }
 
 

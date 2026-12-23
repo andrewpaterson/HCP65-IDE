@@ -36,6 +36,7 @@ void KillInspectionFindings(CArrayInspectionFindings* pasFindings)
 		pasFindings->Get(i)->szFile.Kill();
 		pasFindings->Get(i)->szMessage.Kill();
 		pasFindings->Get(i)->szSymbol.Kill();
+		pasFindings->Get(i)->szStatements.Kill();
 		pasFindings->Get(i)->szNewName.Kill();
 	}
 	pasFindings->Kill();

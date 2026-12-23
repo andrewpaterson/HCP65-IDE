@@ -28,6 +28,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/TextNavigation.h"
 #include "CppCompilerLib/CPPSymbol.h"
 #include "IndexLib/WorkspaceIndex.h"
+#include "ClassBodies.h"
 #include "UnusedStaticFunction.h"
 #include "DuplicatedCode.h"
 #include "RepeatedValueSet.h"
@@ -981,6 +982,7 @@ SInspectionFinding* CAnalysis::AddFinding(CInspection* pcInspection, const char*
 	psFinding->szSymbol.Init(szSymbol ? szSymbol : "");
 	psFinding->iParameter = iParameter;
 	psFinding->szNewName.Init();
+	psFinding->szStatements.Init();
 	psFinding->iPairFile = -1;
 	psFinding->iPairLine = 0;
 	psFinding->iPairColumn = 0;
@@ -1025,6 +1027,7 @@ void CAnalysis::Suppress(void)
 			psFinding->szFile.Kill();
 			psFinding->szMessage.Kill();
 			psFinding->szSymbol.Kill();
+			psFinding->szStatements.Kill();
 			psFinding->szNewName.Kill();
 			masFindings.RemoveAt(i, true);
 		}
@@ -1488,6 +1491,100 @@ void CAnalysis::FindBodyFunctions(CCPPIndex* pcIndex, CHashMapString<int32>* pcD
 		}
 		szName.Kill();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareFunctionPlaces(const void* pvLeft, const void* pvRight)
+{
+	return CAnalysis::CompareStructPlaces((SFunctionPlace*)pvLeft, (SFunctionPlace*)pvRight);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where each function is defined, in order of file and place, for
+// FindBodyFunction.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::FindFunctionPlaces(CCPPIndex* pcIndex, CArrayFunctionPlaces* pasDest)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psLocation;
+	SFunctionPlace*		psPlace;
+	size				i;
+	size				j;
+
+	for (i = 0; i < pcIndex->NumSymbols(); i++)
+	{
+		pcSymbol = pcIndex->GetSymbol(i);
+		if (!IsCPPFunctionKind(pcSymbol->meKind))
+		{
+			continue;
+		}
+		for (j = 0; j < pcSymbol->NumLocations(); j++)
+		{
+			psLocation = pcSymbol->GetLocation(j);
+			if (psLocation->uiRole == CPPIR_Definition)
+			{
+				psPlace = pasDest->Add();
+				psPlace->uiFile = psLocation->uiFile;
+				psPlace->iLine = psLocation->iLine;
+				psPlace->iColumn = psLocation->iColumn;
+				psPlace->iSymbol = (int32)i;
+			}
+		}
+	}
+	pasDest->QuickSort(CompareFunctionPlaces);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function a body is of, overloads told apart: the first defined at
+// or after where the body's definition starts (FindFunctionPlaces), if it
+// has the body's name.  NULL if it isn't in the index.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPIndexSymbol* CAnalysis::FindBodyFunction(CCPPIndex* pcIndex, CArrayFunctionPlaces* pasPlaces, SCPPIndexBody* psBody)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	SFunctionPlace*		psPlace;
+	const char*			szKey;
+	const char*			szName;
+	size				uiLow;
+	size				uiHigh;
+	size				uiMiddle;
+	size				uiName;
+	size				uiOpen;
+
+	uiLow = 0;
+	uiHigh = pasPlaces->NumElements();
+	while (uiLow < uiHigh)
+	{
+		uiMiddle = (uiLow + uiHigh) / 2;
+		psPlace = pasPlaces->Get(uiMiddle);
+		if (CompareFilePlaces(psPlace->uiFile, psPlace->iLine, psPlace->iColumn, psBody->uiFile, psBody->iLine, psBody->iColumn) < 0)
+		{
+			uiLow = uiMiddle + 1;
+		}
+		else
+		{
+			uiHigh = uiMiddle;
+		}
+	}
+	if ((uiLow == pasPlaces->NumElements()) || (pasPlaces->Get(uiLow)->uiFile != psBody->uiFile))
+	{
+		return NULL;
+	}
+	pcSymbol = pcIndex->GetSymbol((size)pasPlaces->Get(uiLow)->iSymbol);
+	szKey = pcSymbol->mszKey.Text();
+	uiName = FindFunctionName(szKey, &uiOpen);
+	szName = CClassBodies::GetLocalName(psBody);
+	return ((strlen(szName) == uiOpen - uiName) && (strncmp(szName, &szKey[uiName], uiOpen - uiName) == 0)) ? pcSymbol : NULL;
 }
 
 

@@ -1473,6 +1473,9 @@
     <None Include="InlineReturnsPlan.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="MergeDuplicatesPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="InspectionResultsPlan.txt">
       <Filter>Plans</Filter>
     </None>
