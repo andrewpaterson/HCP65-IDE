@@ -1,5 +1,5 @@
-Status: finished 2026-12-23 — steps 0 to 9 built, tried on real code and checked
-Waiting on the user: Q6 and Q7 below, which nothing waits for.
+Status: in progress 2026-12-23 — steps 0 to 9 built, tried on real code and checked; step 10 agreed, not started
+Next: step 10, Extract Method on a selection offers places whose literals differ.
 
 Merge Duplicates (plan, 2026-12-23)
 ===================================
@@ -116,11 +116,12 @@ the one extracted.  The check's findings and Refactor, Merge Duplicates from the
 - The one kept can't be virtual, named without being called, or have a default value; its calls all change.
 - Fix All leaves them and says why.
 
-New questions, none in the way:
+Two more questions, answered (2026-12-23):
 
-Q6. "At most two" is counted as parameters, not as places: 2 for 3 in five places is one.  As built.  Or places?
-Q7. Extract Method on a selection (Ctrl+Alt+M) still offers only the places written the same, literals too, in
-    Duplicates Detected.  Should it offer those that differ in two, as a finding's does?
+Q6. "At most two" counts parameters, not places: 2 for 3 in five places is one.  As built.
+
+Q7. Extract Method on a selection (Ctrl+Alt+M) offers the places that differ in at most two literals too, in
+    Duplicates Detected, as a finding's does.  Step 10.
 
 
 Built since: 9. Undo and redo of a refactoring's edits each in its own place
@@ -136,6 +137,10 @@ In CommonLibraries, BaseLib's CTextUndo, so every editor's and every edit's of s
 - Checks: TestTextUndo and TestTextDocument (on the 65C64 and W65C816 too), inspections-undo-places and
   inspections-merge-all-undone.
 
-Finished (2026-12-23), but for Q6 and Q7.  Its design and what isn't done are on the design pages
-Docs/ide/design/refactoring.md and analysis.md; this file is kept only as the record.  Don't add to it: change the
-pages.
+
+Not built yet
+-------------
+
+10. Extract Method on a selection offers places that differ in at most two literals (Q7).  Ticking one gives the
+    function a parameter for each literal, named in the dialog, and the selection's own call passes its own; unticking
+    it takes them away again.  IDELiterals.h does this for a finding's runs already.  With checks and extract.md.
