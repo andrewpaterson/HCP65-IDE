@@ -173,7 +173,8 @@ the other solutions that use the library can't all be known.
 So the tier says how sure a check is, not how much its findings matter in a given folder.  A `.inspections` file says
 the second: `warning` or `review` there gives the check's findings the other tier under that folder
 ([`CInspectionProfile::GetTier`]).  Each finding keeps the tier its own file has ([`CAnalysis::AddFinding`]), so one
-check can have findings of both.
+check can have findings of both.  The summary then shows both counts; the last run's count beside them is the check's
+whole one, so runs compare whatever the files say.
 
 ## Suppression
 
@@ -209,7 +210,8 @@ root above several repositories finds each one's own.  Each folder's file is rea
 - Any other check runs over every file, as one that compares files must, and [`CAnalysis::AddFinding`] drops what it
   finds in a file it is off for ([`CInspectionProfile::GetState`]).
 - A check that wasn't run has no count, in the summary or in the counts kept for the next run, as a 0 would read as
-  "nothing left to fix".  The summary names what each file turns off ([`CAnalysis::PrintProfile`]).
+  "nothing left to fix".  The summary names what each file turns off, and the tiers it gives
+  ([`CAnalysis::PrintProfile`]).
 - A line that a change adds or changes and that turns a check off is named in the summary of a run over the change's
   lines ([`CAnalysis::SetChanged`]): a change can't hide its own findings without the run saying so.
 

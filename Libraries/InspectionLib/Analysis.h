@@ -125,6 +125,7 @@ public:
 			void					Cancel(void);
 			bool					IsOff(size uiInspection);
 			CInspectionProfile*		GetProfile(void);
+			EInspectionTier			GetRootTier(CInspection* pcInspection);
 			bool					IsCancelled(void);
 			size					NumInspected(void);
 			size					NumInspections(void);
@@ -209,6 +210,7 @@ protected:
 			bool					IsSuppressed(SInspectionFinding* psFinding, int32 iFile);
 			size					FindInspection(const char* szName);
 			void					ReadProfile(void);
+			int32					CountWarnings(const char* szName);
 			void					PrintProfile(CChars* pszDest, bool bRelative);
 			const char*				Shown(const char* szFileName, bool bRelative);
 	static	bool					IsIncludeGuard(CArrayChars* paszLines, size uiLine, bool bOutermost);

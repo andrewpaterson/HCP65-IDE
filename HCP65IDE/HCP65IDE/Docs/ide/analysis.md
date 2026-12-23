@@ -331,6 +331,9 @@ RepeatedValueSet review
 The nearest file that names the check decides this too, so the same check can be a warning in one folder and for review
 in another.  `on` means on, with the check's own severity, the one in the table above.
 
+The summary names what each file sets (`Severities set by .inspections: LockConsistency warning, RepeatedValueSet
+review`).  A check with findings of both shows how many of each: `LongFunction: 2 warnings, 5 for review`.
+
 There are only the two.  A warning doesn't fail a build, and `hcp65index -analyse` exits with 0 whatever it finds.
 
 ## Marking threads

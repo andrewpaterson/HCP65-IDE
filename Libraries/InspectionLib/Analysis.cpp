@@ -2371,10 +2371,58 @@ void CAnalysis::PrintChecks(CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many of a check's findings are warnings: all or none of them but
+// where a .inspections file gives a folder's the other tier.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CAnalysis::CountWarnings(const char* szName)
+{
+	SInspectionFinding*	psFinding;
+	size				i;
+	int32				iWarnings;
+
+	iWarnings = 0;
+	for (i = 0; i < masFindings.NumElements(); i++)
+	{
+		psFinding = masFindings.Get(i);
+		if ((psFinding->eTier == IT_Warning) && (StringCompare(psFinding->szName, szName) == 0))
+		{
+			iWarnings++;
+		}
+	}
+	return iWarnings;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tier a check has at the root: what a check with no findings is shown
+// as.
+//
+//////////////////////////////////////////////////////////////////////////
+EInspectionTier CAnalysis::GetRootTier(CInspection* pcInspection)
+{
+	CChars				szFile;
+	EInspectionState	eState;
+
+	if (!mpcProfile)
+	{
+		return pcInspection->GetTier();
+	}
+	szFile.Init(mszRoot);
+	szFile.Append(INSPECTION_PROFILE_FILE);
+	eState = mpcProfile->GetState(pcInspection->GetName(), szFile.Text());
+	szFile.Kill();
+	return CInspectionProfile::GetTier(eState, pcInspection->GetTier());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The summary's lines on the .inspections files: the checks each turns
-// off, so it is seen why a count is missing; those a change shown
-// (SetChanged) turns off itself; and the lines that say nothing the run
-// understands, a name that is no check's among them.
+// off, so it is seen why a count is missing, and those it gives a tier;
+// those a change shown (SetChanged) turns off itself; and the lines that
+// say nothing the run understands, a name that is no check's among them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::PrintProfile(CChars* pszDest, bool bRelative)
@@ -2382,6 +2430,7 @@ void CAnalysis::PrintProfile(CChars* pszDest, bool bRelative)
 	SInspectionProfileFile*	psFile;
 	SInspectionProfileLine*	psLine;
 	CChars					szOff;
+	CChars					szTiers;
 	CChars					szChanged;
 	CChars					szWrong;
 	const char*				szShown;
@@ -2393,6 +2442,7 @@ void CAnalysis::PrintProfile(CChars* pszDest, bool bRelative)
 		psFile = mpcProfile->GetFile(i);
 		szShown = Shown(psFile->szFile.Text(), bRelative);
 		szOff.Init();
+		szTiers.Init();
 		szChanged.Init();
 		szWrong.Init();
 		for (j = 0; j < psFile->asLines.NumElements(); j++)
@@ -2403,13 +2453,21 @@ void CAnalysis::PrintProfile(CChars* pszDest, bool bRelative)
 				szWrong.Append(szShown)->Append(':')->Append(psLine->iLine + 1)->Append(":1: warning: ")->Append(psLine->szCheck)->Append(" is no check of Analyse's.");
 				szWrong.AppendNewLine();
 			}
-			else if ((psLine->eState == IPS_Off) && (psFile->Find(psLine->szCheck.Text()) == psLine))
+			else if (psFile->Find(psLine->szCheck.Text()) != psLine)
+			{
+				continue;
+			}
+			else if (psLine->eState == IPS_Off)
 			{
 				szOff.Append(szOff.Empty() ? "" : ", ")->Append(psLine->szCheck);
 				if (mpcChanged && mpcChanged->IsChanged(psFile->szFile.Text(), psLine->iLine))
 				{
 					szChanged.Append(szChanged.Empty() ? "" : ", ")->Append(psLine->szCheck);
 				}
+			}
+			else if (psLine->eState != IPS_On)
+			{
+				szTiers.Append(szTiers.Empty() ? "" : ", ")->Append(psLine->szCheck)->Append(' ')->Append(CInspectionProfile::GetStateName(psLine->eState));
 			}
 		}
 		for (j = 0; j < psFile->aiWrong.NumElements(); j++)
@@ -2422,6 +2480,11 @@ void CAnalysis::PrintProfile(CChars* pszDest, bool bRelative)
 			pszDest->Append("Turned off by ")->Append(szShown)->Append(": ")->Append(szOff);
 			pszDest->AppendNewLine();
 		}
+		if (!szTiers.Empty())
+		{
+			pszDest->Append("Severities set by ")->Append(szShown)->Append(": ")->Append(szTiers);
+			pszDest->AppendNewLine();
+		}
 		if (!szChanged.Empty())
 		{
 			pszDest->Append("This change turns off: ")->Append(szChanged)->Append(" (")->Append(szShown)->Append(").");
@@ -2430,6 +2493,7 @@ void CAnalysis::PrintProfile(CChars* pszDest, bool bRelative)
 		pszDest->Append(szWrong);
 		szWrong.Kill();
 		szChanged.Kill();
+		szTiers.Kill();
 		szOff.Kill();
 	}
 }
@@ -2450,7 +2514,9 @@ void CAnalysis::Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCoun
 	size					uiTier;
 	CMapStringInt			cCounts;
 	CInspection*			pcInspection;
+	EInspectionTier			eTier;
 	int32					iCount;
+	int32					iWarnings;
 	int32					iLast;
 	int32					iChanged;
 	SInspectionFinding*		psFinding;
@@ -2497,10 +2563,20 @@ void CAnalysis::Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCoun
 		}
 		pcInspection = mapcInspections.GetPtr(i);
 		iCount = cCounts.Get(pcInspection->GetName(), 0);
+		iWarnings = CountWarnings(pcInspection->GetName());
 		pszDest->Append("  ");
 		pszDest->Append(pcInspection->GetName());
-		pszDest->Append((pcInspection->GetTier() == IT_Warning) ? " (warning): " : " (review): ");
-		pszDest->Append(iCount);
+		if ((iWarnings > 0) && (iWarnings < iCount))
+		{
+			//The files' folders give it both tiers.
+			pszDest->Append(": ")->Append(iWarnings)->Append((iWarnings == 1) ? " warning, " : " warnings, ")->Append(iCount - iWarnings)->Append(" for review");
+		}
+		else
+		{
+			eTier = (iCount == 0) ? GetRootTier(pcInspection) : ((iWarnings > 0) ? IT_Warning : IT_Review);
+			pszDest->Append((eTier == IT_Warning) ? " (warning): " : " (review): ");
+			pszDest->Append(iCount);
+		}
 		if (pcLastCounts)
 		{
 			iLast = pcLastCounts->Get(pcInspection->GetName(), -1);

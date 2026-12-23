@@ -151,7 +151,9 @@ void TestInspectionProfileState(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A finding's tier is what its own file's folder says.
+// A finding's tier is what its own file's folder says.  The summary has
+// both of a check's counts where it has both, else its one tier, the
+// root's for a check that found nothing, and what each file sets.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestInspectionProfileFindingTier(void)
@@ -167,11 +169,35 @@ void TestInspectionProfileFindingTier(void)
 	cText.Init("Output/Profile/Root");
 	cText.AddWritten("Output/Profile/Root/A.cpp", "static int Unused(void) { return 1; }\n");
 	cText.AddWritten("Output/Profile/Root/Tools/B.cpp", "static int Unused(void) { return 2; }\n");
-	cText.Run(&sz);
+	AssertString("\
+Tools/B.cpp:1:12: warning: [UnusedStaticFunction] Unused() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).\n\
+A.cpp:1:12: note: [UnusedStaticFunction] Unused() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).\n\
+Analysed 2 files: 1 warnings, 1 for review, 0 suppressed.\n\
+  UnusedStaticFunction: 1 warning, 1 for review\n\
+Severities set by .inspections: UnusedStaticFunction review\n", cText.Run(&sz));
 	AssertSize(1, cText.mcAnalysis.NumFindings(IT_Warning));
 	AssertSize(1, cText.mcAnalysis.NumFindings(IT_Review));
 	AssertInt(IT_Review, cText.mcAnalysis.GetFinding(0)->eTier);
 	AssertInt(IT_Warning, cText.mcAnalysis.GetFinding(1)->eTier);
+	sz.Kill();
+	cText.Kill();
+
+	cText.Init("Output/Profile/Root");
+	cText.AddWritten("Output/Profile/Root/A.cpp", "static int Unused(void) { return 1; }\n");
+	AssertString("\
+A.cpp:1:12: note: [UnusedStaticFunction] Unused() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).\n\
+Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
+  UnusedStaticFunction (review): 1\n\
+Severities set by .inspections: UnusedStaticFunction review\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+
+	cText.Init("Output/Profile/Root");
+	cText.AddWritten("Output/Profile/Root/A.cpp", "int Used(void) { return 1; }\n");
+	AssertString("\
+Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
+  UnusedStaticFunction (review): 0\n\
+Severities set by .inspections: UnusedStaticFunction review\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 	cFileUtil.RemoveDir("Output/Profile");
