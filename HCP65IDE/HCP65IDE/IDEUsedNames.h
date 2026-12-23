@@ -79,7 +79,7 @@ public:
 protected:
 	void			AddNames(CArrayChars* paszKeys, SIDEFileRange* psRange);
 	static void		RemoveMembers(CArrayChars* paszNames, CArrayChars* paszNamesFiles, size uiFirst);
-	static bool		IsAnyReached(CIncludeGraph* pcGraph, int iFile, CArrayInt* paiFiles);
+	static void		FindSystemIncludes(int iFile, CIncludeGraph* pcGraph, CArrayInt* paiSystem, CArrayChars* paszSystem);
 	static int32	FindMacroEndLine(const char* szText, int32 iLine);
 	SIDELocation*	FindOwn(SIDEUsedName* psName, const char* szFileName);
 	bool			IsHeaderNeeded(SIDEUsedName* psName, int iFile, CIncludeGraph* pcGraph, const char** pszHeader, bool* pbCircular);

@@ -407,11 +407,51 @@ void CIDEUsedNames::FindMissing(const char* szFileName, CIncludeGraph* pcGraph, 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The compiler's headers that <> #includes of a file, or of the
+// solution's headers it reaches, find, and the name each is #included by
+// ("string.h"; empty for one the file is only to be given).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUsedNames::FindSystemIncludes(int iFile, CIncludeGraph* pcGraph, CArrayInt* paiSystem, CArrayChars* paszSystem)
+{
+	CArrayInt	aiFiles;
+	const char*	szSystem;
+	size		i;
+	size		j;
+	int			iIncluded;
+
+	aiFiles.Init();
+	aiFiles.Add(iFile);
+	for (i = 0; i < aiFiles.NumElements(); i++)
+	{
+		for (j = 0; j < pcGraph->NumIncludes(aiFiles.GetValue(i)); j++)
+		{
+			iIncluded = pcGraph->GetInclude(aiFiles.GetValue(i), j);
+			szSystem = pcGraph->GetSystemName(aiFiles.GetValue(i), j);
+			if ((szSystem[0] == '\0') && !pcGraph->IsOpaque(iIncluded))
+			{
+				aiFiles.AddIfUnique(iIncluded);
+			}
+			else if (paiSystem->Find(iIncluded) == ARRAY_ELEMENT_NOT_FOUND)
+			{
+				paiSystem->Add(iIncluded);
+				paszSystem->Add(szSystem);
+			}
+		}
+	}
+	aiFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What the file szFileName lacks of the compiler's own things the code
 // names (strlen), if the code were written in it: the <> #includes that
 // bring them ("string.h"), of those the code's own file has, or has
-// through its headers.  The one that finds the header that declares the
-// thing, before one that reaches it.  pcGraph follows the compiler's
+// through its headers.  The one the fewest #includes lead from to the
+// header that declares the thing, so <math.h> brings sin and not
+// <stdlib.h>.  The file has a thing if one of its <> #includes leads to
+// it as shortly, or by none in an #if.  pcGraph follows the compiler's
 // headers (FollowSystem), and is given them.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -419,42 +459,28 @@ void CIDEUsedNames::FindMissingSystem(const char* szFileName, CIncludeGraph* pcG
 {
 	SIDEUsedName*	psName;
 	SIDELocation*	psLocation;
-	CArrayInt		aiFiles;
 	CArrayInt		aiSystem;
+	CArrayInt		aiHad;
 	CArrayInt		aiFound;
 	CArrayInt		aiDeclared;
 	CArrayChars		aszSystem;
-	const char*		szSystem;
+	CArrayChars		aszHad;
 	size			i;
 	size			j;
+	size			uiNearest;
 	int				iFile;
-	int				iIncluded;
 	int				iPass;
+	int				iDistance;
+	int				iNearest;
 	bool			bHas;
 
-	//The code's file, what it reaches of the solution's, and the <> #includes those have.
 	iFile = pcGraph->Get(szFileName);
-	aiFiles.Init();
-	aiFiles.Add(pcGraph->Get(mszFileName.Text()));
 	aiSystem.Init();
 	aszSystem.Init();
-	for (i = 0; i < aiFiles.NumElements(); i++)
-	{
-		for (j = 0; j < pcGraph->NumIncludes(aiFiles.GetValue(i)); j++)
-		{
-			iIncluded = pcGraph->GetInclude(aiFiles.GetValue(i), j);
-			szSystem = pcGraph->GetSystemName(aiFiles.GetValue(i), j);
-			if (szSystem[0] == '\0')
-			{
-				aiFiles.AddIfUnique(iIncluded);
-			}
-			else if (aiSystem.Find(iIncluded) == ARRAY_ELEMENT_NOT_FOUND)
-			{
-				aiSystem.Add(iIncluded);
-				aszSystem.Add(szSystem);
-			}
-		}
-	}
+	FindSystemIncludes(pcGraph->Get(mszFileName.Text()), pcGraph, &aiSystem, &aszSystem);
+	aiHad.Init();
+	aszHad.Init();
+	FindSystemIncludes(iFile, pcGraph, &aiHad, &aszHad);
 
 	//First what an #include finds the header of; then what only comes with one, if none of those has it.
 	aiFound.Init();
@@ -475,18 +501,28 @@ void CIDEUsedNames::FindMissingSystem(const char* szFileName, CIncludeGraph* pcG
 				aiDeclared.AddIfUnique(pcGraph->Get(psLocation->szFileName.Text()));
 				bHas = (mpcModel->FindProjectOfFile(psLocation->szFileName.Text()) != WORKSPACE_NO_PROJECT);
 			}
-			bHas = bHas || IsAnyReached(pcGraph, iFile, &aiDeclared);
-			for (j = 0; (j < aiFound.NumElements()) && !bHas; j++)
-			{
-				bHas = (aiDeclared.Find(aiFound.GetValue(j)) != ARRAY_ELEMENT_NOT_FOUND) || ((iPass == 1) && IsAnyReached(pcGraph, aiFound.GetValue(j), &aiDeclared));
-			}
+
+			iNearest = -1;
+			uiNearest = 0;
 			for (j = 0; (j < aiSystem.NumElements()) && !bHas; j++)
 			{
-				bHas = (iPass == 0) ? (aiDeclared.Find(aiSystem.GetValue(j)) != ARRAY_ELEMENT_NOT_FOUND) : IsAnyReached(pcGraph, aiSystem.GetValue(j), &aiDeclared);
-				if (bHas)
+				iDistance = aszSystem.GetText(j)[0] ? pcGraph->FindDistance(aiSystem.GetValue(j), &aiDeclared, true) : -1;
+				if ((iDistance != -1) && ((iNearest == -1) || (iDistance < iNearest)))
 				{
-					aiFound.Add(aiSystem.GetValue(j));
+					iNearest = iDistance;
+					uiNearest = j;
 				}
+			}
+			bHas = bHas || (iNearest == -1) || ((iPass == 0) && (iNearest > 0));
+			for (j = 0; (j < aiHad.NumElements()) && !bHas; j++)
+			{
+				iDistance = pcGraph->FindDistance(aiHad.GetValue(j), &aiDeclared, true);
+				bHas = (iDistance != -1) && ((iDistance <= iNearest) || (pcGraph->FindDistance(aiHad.GetValue(j), &aiDeclared, false) != -1));
+			}
+			if (!bHas)
+			{
+				aiFound.Add(aiSystem.GetValue(uiNearest));
+				aiHad.Add(aiSystem.GetValue(uiNearest));
 			}
 			aiDeclared.Kill();
 		}
@@ -500,29 +536,10 @@ void CIDEUsedNames::FindMissingSystem(const char* szFileName, CIncludeGraph* pcG
 		}
 	}
 	aiFound.Kill();
+	aszHad.Kill();
+	aiHad.Kill();
 	aszSystem.Kill();
 	aiSystem.Kill();
-	aiFiles.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a file reaches one of others.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEUsedNames::IsAnyReached(CIncludeGraph* pcGraph, int iFile, CArrayInt* paiFiles)
-{
-	size	i;
-
-	for (i = 0; i < paiFiles->NumElements(); i++)
-	{
-		if (pcGraph->Reaches(iFile, paiFiles->GetValue(i), -1, NULL))
-		{
-			return true;
-		}
-	}
-	return false;
 }
 
 

@@ -124,7 +124,8 @@ struct SIncludeGraphFile
 	bool		bOpaque;		//Found by a <> #include: what it #includes isn't followed.
 	int			iExported;		//An exported header (its solution's settings say), -1 until it is asked.
 	CArrayInt	aiIncludes;
-	CArrayChars	aszSystem;		//For each, the name a <> #include gives it, empty for a "" one.
+	CArrayChars	aszSystem;		//For each, the name a <> #include gives it, empty for a "" one,
+	CArrayChar	acConditional;	//and whether each #include of it is in an #if, other than the file's guard.
 };
 
 
@@ -162,6 +163,7 @@ public:
 	char*	GetSystemName(int iFile, size uiIndex);
 	void	FindReached(int iFrom, int iCutFrom, CArrayInt* paiCutTo, CArrayInt* paiDest);
 	bool	Reaches(int iFrom, int iTo, int iCutFrom, CArrayInt* paiCutTo);
+	int		FindDistance(int iFrom, CArrayInt* paiTo, bool bConditional);
 	int		FindProvider(CArrayInt* paiIncluded, int iDeclared);
 	bool	ReachesOpaque(int iFile);
 	bool	FindUsedMacro(int iInclude, const char* szText, CChars* pszDest);

@@ -1394,6 +1394,7 @@ void CIncludeGraph::Kill(void)
 	for (i = 0; i < masFiles.NumElements(); i++)
 	{
 		masFiles.Get(i)->aszSystem.Kill();
+		masFiles.Get(i)->acConditional.Kill();
 		masFiles.Get(i)->aiIncludes.Kill();
 		masFiles.Get(i)->szFileName.Kill();
 	}
@@ -1425,6 +1426,7 @@ int CIncludeGraph::Get(const char* szFileName)
 	psFile->iExported = -1;
 	psFile->aiIncludes.Init();
 	psFile->aszSystem.Init();
+	psFile->acConditional.Init();
 	return (int)(masFiles.NumElements() - 1);
 }
 
@@ -1511,6 +1513,7 @@ void CIncludeGraph::AddInclude(int iFile, int iIncluded)
 	{
 		masFiles.Get((size)iFile)->aiIncludes.Add(iIncluded);
 		masFiles.Get((size)iFile)->aszSystem.Add("");
+		masFiles.Get((size)iFile)->acConditional.Add(0);
 	}
 }
 
@@ -1576,7 +1579,12 @@ void CIncludeGraph::Read(int iFile)
 					szName.AppendSubString(szText, psInclude->uiNameStart, psInclude->uiNameEnd);
 				}
 				masFiles.Get((size)iFile)->aszSystem.Add(szName.Text());
+				masFiles.Get((size)iFile)->acConditional.Add(psInclude->bConditional ? 1 : 0);
 				szName.Kill();
+			}
+			else if (!psInclude->bConditional)
+			{
+				masFiles.Get((size)iFile)->acConditional.SetValue((size)masFiles.Get((size)iFile)->aiIncludes.Find(iIncluded), 0);
 			}
 		}
 		KillWorkspaceIncludes(&asIncludes);
@@ -1657,6 +1665,63 @@ bool CIncludeGraph::Reaches(int iFrom, int iTo, int iCutFrom, CArrayInt* paiCutT
 	}
 	aiReached.Kill();
 	return bReaches;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The fewest #includes that lead from iFrom to one of paiTo: 0 if it is
+// one, -1 if none do.  Only those not in an #if, unless bConditional: what
+// one in an #if brings may be left out where the file is compiled, as
+// GCC's <stdlib.h> leaves out <math.h>.
+//
+//////////////////////////////////////////////////////////////////////////
+int CIncludeGraph::FindDistance(int iFrom, CArrayInt* paiTo, bool bConditional)
+{
+	CArrayInt	aiQueue;
+	CArrayInt	aiDistance;
+	CArrayChar	acSeen;
+	size		i;
+	size		j;
+	int			iFile;
+	int			iIncluded;
+	int			iFound;
+
+	aiQueue.Init();
+	aiDistance.Init();
+	acSeen.Init();
+	aiQueue.Add(iFrom);
+	aiDistance.Add(0);
+	iFound = -1;
+	for (i = 0; (i < aiQueue.NumElements()) && (iFound == -1); i++)
+	{
+		iFile = aiQueue.GetValue(i);
+		if (paiTo->Find(iFile) != ARRAY_ELEMENT_NOT_FOUND)
+		{
+			iFound = aiDistance.GetValue(i);
+			continue;
+		}
+		Read(iFile);
+		while (acSeen.NumElements() < masFiles.NumElements())
+		{
+			acSeen.Add(0);
+		}
+		acSeen.SetValue((size)iFile, 1);
+		for (j = 0; j < masFiles.Get((size)iFile)->aiIncludes.NumElements(); j++)
+		{
+			iIncluded = masFiles.Get((size)iFile)->aiIncludes.GetValue(j);
+			if (!acSeen.GetValue((size)iIncluded) && (bConditional || !masFiles.Get((size)iFile)->acConditional.GetValue(j)))
+			{
+				acSeen.SetValue((size)iIncluded, 1);
+				aiQueue.Add(iIncluded);
+				aiDistance.Add(aiDistance.GetValue(i) + 1);
+			}
+		}
+	}
+	acSeen.Kill();
+	aiDistance.Kill();
+	aiQueue.Kill();
+	return iFound;
 }
 
 

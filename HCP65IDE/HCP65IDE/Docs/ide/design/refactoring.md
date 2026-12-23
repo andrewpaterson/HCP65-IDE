@@ -406,8 +406,10 @@ Move to File gives the files a function moves to an `#include` for each they lac
   isn't declared ahead for the user.
 - **The compiler's names** ([`strlen`]) are found apart ([`CIDEUsedNames::FindMissingSystem`]).  The graph then follows the
   compiler's headers too ([`CIncludeGraph::FollowSystem`]), whatever `#if` an `#include` of theirs is in.  The `<>`
-  `#include`s to add are chosen from those the code's own file has, or has through its headers: first the one that finds
-  the declaring header, else one that reaches it.  A name that none of them brings is left out.
+  `#include`s to add are chosen from those the code's own file has, or has through its headers: the one the fewest
+  `#include`s lead from to the declaring header ([`CIncludeGraph::FindDistance`]).  The file has the name already only if
+  it has a header as near as that, or one that leads there by none in an `#if`: GCC's `<stdlib.h>` has an `#include` of
+  `<math.h>` that is always left out.  A name that none of them brings is left out.
 
 Whether each call can name the members the body names is [`CIDEInlineFunction::FindNotPublic`]'s answer, from the
 member's access, the class the call is in, the class of the object it is made on, and how the body's class inherits the
