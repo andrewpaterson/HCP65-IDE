@@ -898,14 +898,14 @@ CHECKS = [
 		         'edit:fixfinding:[UnusedEnumerator],printstatus,fixed,printstatus,'
 		         'edit:fixfinding:[UnusedStaticFunction] Dead,printstatus,fixed,'
 		         'edit:fixfinding:[UnusedStaticFunction] Dead,edit:printfixes,printdisklines:Analysed.cpp'}),
-		[r'^Fixes: 10$', r'^  Safe Delete EShade::SH_Green, EShade::SH_Blue$', r'^  Remove parameter 4 of Scale\(int, int, int, int\)$',
+		[r'^Fixes: 12$', r'^  Safe Delete EShade::SH_Green, EShade::SH_Blue$', r'^  Remove parameter 4 of Scale\(int, int, int, int\)$',
 		 r'^Fix: Unify Parameter Names of Scale\(int, int, int, int\)$',
 		 r'^Fix: Remove parameter 2 of Scale\(int, int, int, int\)$', r"^Status line: Changed Scale's signature: 2 declarations and definitions, 1 call in 1 file\.$",
-		 r'^Fixes: 8$', r'^Fix: Remove parameter 3 of Scale\(int, int, int\)$',
+		 r'^Fixes: 10$', r'^Fix: Remove parameter 3 of Scale\(int, int, int\)$',
 		 r'^Fix: Make Count\(int\) return void$', r"^Status line: Changed Count's signature: 1 declaration, 1 call in 1 file\.$",
 		 r'^Status line: Deleted EShade::SH_Green: 1 declaration in 1 file\.$', r'^Status line: Deleted EShade::SH_Blue: 1 declaration in 1 file\.$',
 		 r'^Status line: Deleted Dead: 1 declaration in 1 file\.$', r'^Fix: no finding with a fix has \[UnusedStaticFunction\] Dead$',
-		 r'^Fixes: 4$', r'^\d+\|	SH_Red,$', r'^\d+\|int Scale\(int iValue, int iFactor\);$', r'^\d+\|int Scale\(int iValue, int iFactor\)$',
+		 r'^Fixes: 6$', r'^\d+\|	SH_Red,$', r'^\d+\|int Scale\(int iValue, int iFactor\);$', r'^\d+\|int Scale\(int iValue, int iFactor\)$',
 		 r'^\d+\|static void Count\(int iShade\)$', r'^\d+\|	return Scale\(1, 3\);$'],
 		[r'Not fixed', r'SH_Green,$', r'SH_Blue,$', r'^\d+\|static int Dead', r'iSpare', r'iLeft\)$']),
 	('analyse-fix-all', dict(MakeAnalysisCopy(bPrefixes=True), **{

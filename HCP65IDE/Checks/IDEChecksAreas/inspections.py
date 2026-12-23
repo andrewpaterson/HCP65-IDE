@@ -101,7 +101,7 @@ CHECKS = [
 		#Alt+Enter says why.
 		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK',
 		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstoolbar:inspections,resultstool:inspections:Expand All,'
-		         'resultsselect:inspections:7,resultsmenu:inspections,edit:key:escape,edit:focus:inspections,command:Refactor.ContextActions,printstatus,'
+		         'resultsselect:inspections:3,resultsmenu:inspections,edit:key:escape,edit:focus:inspections,command:Refactor.ContextActions,printstatus,'
 		         'resultsselect:inspections:36,resultsmenu:inspections,resultsmenuclick:inspections:Apply Fix,answered:1,printstatus,fixed,placesshown,printshownresults:inspections,'
 		         'edit:focus:inspections,command:Refactor.ContextActions,answered:2,printstatus,fixed,placesshown,printshownresults:inspections,'
 		         'resultsselect:inspections:20,resultstool:inspections:Apply Fix,answered:3,fixed,placesshown,resultstool:inspections:Filter Resolved Items,printshownresults:inspections,'
@@ -291,7 +291,7 @@ CHECKS = [
 		         'resultsselect:inspections:1,edit:printinspectiondetail,resultsselect:inspections:2,edit:printinspectiondetail,resultsselect:inspections:9,edit:printinspectiondetail,resultsselect:inspections:0,edit:printinspectiondetail,'
 		         'resultsselect:inspections:2,edit:inspectionlink:Extract Method,wait:100,edit:print'}),
 		[r'^Buttons: \[Disable Inspection\]$', r'^Heading 0-0 level 1 "DeadCluster"$', r'^Paragraph 2-2 "For review"i$', r'^Paragraph 4-4 "A program.s function that only functions never run call', r'^Paragraph 6-6 "What to do:"b " Delete them ',
-		 r'^Buttons: \[Disable Inspection\]$', r'^Heading 0-0 level 1 "DuplicatedCode"$', r'^Paragraph 2-2 "Warning"i$', r'^Paragraph 6-6 "What to do:"b .* "Extract Method"@0 ',
+		 r'^Buttons: \[Fix All of This Check\] \[Disable Inspection\]$', r'^Heading 0-0 level 1 "DuplicatedCode"$', r'^Paragraph 2-2 "Warning"i$', r'^Paragraph 6-6 "What to do:"b .* "Merge Duplicates"@0 .* "Extract Method"@1 ',
 		 r'^Buttons: \[Fix All of This Check\] \[Disable Inspection\]$', r'^Heading 0-0 level 1 "UnusedStaticFunction"$', r'^Paragraph 4-4 "A function declared " "static"c ', r'"Safe Delete"@0 ',
 		 r'^Buttons:$', r'extract\.md \(focus\) line \d+: \[## Extract Method\]$'],
 		[r'ERROR', r'Script step', r'has no link']),
@@ -335,7 +335,7 @@ CHECKS = [
 		         'resultsselect:inspections:1,edit:printinspectiondetail,command:Build.Analyse,analysed,printshownresults:inspections,printbuild'}),
 		[r', Suppress, Disable Inspection, Edit Settings$', r'^Status: UnusedStaticFunction is turned off in \S*/Analysis/\.inspections\.$', r'^Status line: UnusedStaticFunction is turned off',
 		 r'^1\|# Ours\.$', r'^2\|UnusedStaticFunction off$', r'^2 lines$', r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 6 for review$',
-		 r'^  UnusedStaticFunction  1 warning$', r'^    Nested\.cpp  1 warning$', r'^Buttons: \[Disable Inspection\]$', r'^Heading 0-0 level 1 "DuplicatedCode"$',
+		 r'^  UnusedStaticFunction  1 warning$', r'^    Nested\.cpp  1 warning$', r'^Buttons: \[Fix All of This Check\] \[Disable Inspection\]$', r'^Heading 0-0 level 1 "DuplicatedCode"$',
 		 r'^  UnusedStaticFunction  1 warning, last run 3$', r'^Analysed 3 files: 3 warnings, 6 for review, 0 suppressed\.$',
 		 r'^Turned off by \S*\.inspections: UnusedStaticFunction$'],
 		[r'ERROR', r'Script step', r'Changed outside the IDE', r'is static and nothing in its file calls it.*\n.*is static and nothing']),
