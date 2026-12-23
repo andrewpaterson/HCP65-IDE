@@ -28,7 +28,9 @@ along with Codaphela TestInspectionLib.  If not, see <http://www.gnu.org/license
 // TestLib's asserts (macros expanding to PrivateAssert...) of a value with
 // itself, of a literal with itself and AssertTrue(true) are reported; an
 // assert of a computed value, and AssertTrue(false) (a test's "not
-// reached"), aren't.
+// reached"), aren't.  Nor is a vector's assert whose expected x and y are
+// the same: its first two arguments are both expected, its third the
+// actual.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTautologicalAssertFound(void)
@@ -53,6 +55,17 @@ void TestSquare(void)\n\
 	AssertTrue(true);\n\
 	AssertInt(9, i);\n\
 	AssertTrue(false);\n\
+}\n\
+struct SInt32Vec2 { int x; int y; };\n\
+void PrivateAssertInt32Vec2(int iExpectedX, int iExpectedY, SInt32Vec2* psActual);\n\
+#define AssertInt32Vec2(ex, ey, a) PrivateAssertInt32Vec2(ex, ey, a)\n\
+void Size(SInt32Vec2* psSize);\n\
+void TestSize(void)\n\
+{\n\
+	SInt32Vec2	sSize;\n\
+\n\
+	Size(&sSize);\n\
+	AssertInt32Vec2(16, 16, &sSize);\n\
 }\n");
 
 	AssertString("\
