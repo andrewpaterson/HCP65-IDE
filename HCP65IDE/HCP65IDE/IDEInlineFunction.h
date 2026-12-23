@@ -275,7 +275,6 @@ protected:
 	void	FindFileConflicts(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames, int iMode, CArrayChars* paszDest);
 	SIDEUsedName*	FindNotPublic(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames, SIDEInlineCall* psCall);
 	void			FindCaptured(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames, SIDEInlineCall* psCall, CArrayChars* paszDest);
-	bool			IsClassOrDerived(const char* szClass, const char* szOf);
 	void	AddNeededIncludes(SIDEInlineEditing* psEditing, int iMode);
 	void	KeepNestedCalls(SIDEFunctionInlining* psDest);
 	void	ComposeNestedCalls(SIDEFunctionInlining* psInlining, int iMode, CIDEFileEdits* pcFiles, const char* szDefinition);

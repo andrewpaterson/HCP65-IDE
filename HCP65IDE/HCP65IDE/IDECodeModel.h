@@ -371,6 +371,7 @@ public:
 	size	FindSymbolsUsedIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys);
 	size	FindMacrosUsedIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys);
 	size	FindSymbolsIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys, bool bUsed, bool bMacros = false);
+	bool	IsClassOrDerived(const char* szClass, const char* szOf);
 	size	FindClassBases(const char* szKey, bool bAll, CArrayChars* paszKeys);
 	size	FindClassDerived(const char* szKey, bool bAll, CArrayChars* paszKeys);
 	bool	GetSymbolKey(int32 iSymbol, CChars* pszKey, uint8* puiKind);

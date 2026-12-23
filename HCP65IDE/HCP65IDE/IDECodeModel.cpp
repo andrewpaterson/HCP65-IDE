@@ -1699,6 +1699,28 @@ size CIDECodeModel::FindMacrosUsedIn(CArrayIDEFileRanges* pasRanges, CArrayChars
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the class szClass is szOf, or derives from it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDECodeModel::IsClassOrDerived(const char* szClass, const char* szOf)
+{
+	CArrayChars	aszBases;
+	bool		bResult;
+
+	if (StringCompare(szClass, szOf) == 0)
+	{
+		return true;
+	}
+	aszBases.Init();
+	FindClassBases(szClass, true, &aszBases);
+	bResult = aszBases.Contains(szOf);
+	aszBases.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A class's base classes (all of them, however far up, or only those it
 // names itself), their keys added to paszKeys nearest first; the number.
 //

@@ -190,7 +190,6 @@ protected:
 	bool	ChangeCall(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, SIDEMergePair* psPair, SIDESignatureCall* psCall, const char* szText, SIDEMergeCall* psDest, CChars* pszWhyNot);
 	bool	ChangeArguments(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, SIDEMergePair* psPair, SIDESignatureCall* psCall, const char* szText, SIDEMergeCall* psDest, CChars* pszWhyNot);
 	bool	IsProjectUsed(const char* szFileName, const char* szHeader, CIncludeGraph* pcGraph);
-	bool	IsClassOrDerived(const char* szClass, const char* szOf);
 	void	ChooseKept(SIDEMerging* psMerging);
 	bool	CanMerge(void);
 	void	KeptChanged(CComboBox* pcKept);

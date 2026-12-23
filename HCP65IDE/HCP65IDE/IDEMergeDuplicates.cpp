@@ -694,7 +694,7 @@ bool CIDEMergeDuplicates::CompareBodies(SIDEMergeCopy* psKept, SIDEMergeCopy* ps
 	{
 		szKept = psKept->aszSymbols.GetText((size)i);
 		szCopy = psCopy->aszSymbols.GetText((size)i);
-		if (strcmp(szKept, szCopy) != 0)
+		if (StringCompare(szKept, szCopy) != 0)
 		{
 			pcKept->AppendTokens(psKept->iFirst + i, psKept->iFirst + i, pszWhyNot);
 			pszWhyNot->Append(" is ")->Append((szCopy[0] != '\0') ? szCopy : "something else")->Append(" in it and ")->Append((szKept[0] != '\0') ? szKept : "something else")->Append(" in ")->Append(psKept->sSignature.szName);
@@ -893,7 +893,7 @@ bool CIDEMergeDuplicates::CanCall(SIDEMergeCopy* psKept, SIDEMergeCopy* psCopy, 
 	{
 		return true;
 	}
-	bInside = psCopy->bClass && IsClassOrDerived(psCopy->szScope.Text(), psKept->szScope.Text());
+	bInside = psCopy->bClass && mpcContent->GetCodeModel()->IsClassOrDerived(psCopy->szScope.Text(), psKept->szScope.Text());
 	if (!psKept->bStatic && (!bInside || psCopy->bStatic))
 	{
 		pszWhyNot->Append("it has no ")->Append(psKept->szScope)->Append(" to call ")->Append(psKept->sSignature.szName)->Append(" on");
@@ -1011,27 +1011,6 @@ bool CIDEMergeDuplicates::IsProjectUsed(const char* szFileName, const char* szHe
 		}
 	}
 	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEMergeDuplicates::IsClassOrDerived(const char* szClass, const char* szOf)
-{
-	CArrayChars	aszBases;
-	bool		bResult;
-
-	if (strcmp(szClass, szOf) == 0)
-	{
-		return true;
-	}
-	aszBases.Init();
-	mpcContent->GetCodeModel()->FindClassBases(szClass, true, &aszBases);
-	bResult = aszBases.Contains(szOf);
-	aszBases.Kill();
-	return bResult;
 }
 
 
