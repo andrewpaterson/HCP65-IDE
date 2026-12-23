@@ -303,7 +303,6 @@ public:
 	void				AddMenuSeparator(void);
 	void				SetDeleteCommand(Ptr<CCommand> pCommand);
 	Ptr<CMenuContainer>	GetMenu(void) const;
-	bool				CopySelected(void);
 	void				AddViewCommands(void);
 	void				RefreshToolbar(void);
 	bool				CanStep(bool bNext);

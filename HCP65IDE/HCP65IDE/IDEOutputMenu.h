@@ -55,10 +55,9 @@ public:
 	template<class O, class M>
 	Ptr<CCommand>		AddOwnCommand(const char* szName, const char* szCaption, const char* szKeys, O* pcObject, void(M::*fRun)(void));
 	void				AddSeparator(void);
-	bool				CopyAll(void);
 
 protected:
-	void				CopyAllClicked(void);
+	void				CopyAll(void);
 	bool				HasText(void);
 };
 

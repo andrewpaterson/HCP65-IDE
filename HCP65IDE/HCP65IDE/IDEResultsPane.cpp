@@ -1769,27 +1769,28 @@ Ptr<CMenuContainer> CIDEResultsPane::GetMenu(void) const { return mpMenu; }
 //////////////////////////////////////////////////////////////////////////
 //
 // Copy, in the tree's menu and on Control+C: the selected row's text, as
-// it is shown, goes to the clipboard.  False if no row is selected.
+// it is shown, goes to the clipboard.  The status line says if the
+// clipboard can't be set (another program has it).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEResultsPane::CopySelected(void)
+void CIDEResultsPane::CopySelectedRow(void)
 {
 	CChars	szText;
-	bool	bResult;
 
 	if (!HasSelectedRow())
 	{
-		return false;
+		return;
 	}
 	szText.Init();
 	mpTree->GetNodeText(mpTree->GetSelectedNode(), &szText);
-	bResult = mpcContent->GetWindow()->GetClipboard()->SetText(szText.Text());
+	if (!mpcContent->GetWindow()->GetClipboard()->SetText(szText.Text()))
+	{
+		mpcContent->ShowStatus("Couldn't copy the row to the clipboard.");
+	}
 	szText.Kill();
-	return bResult;
 }
 
 
-void CIDEResultsPane::CopySelectedRow(void) { CopySelected(); }
 bool CIDEResultsPane::HasSelectedRow(void) { return mpTree->GetSelectedNode() != TREE_NO_NODE; }
 
 

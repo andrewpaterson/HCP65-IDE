@@ -37,7 +37,7 @@ void CIDEOutputMenu::Init(CIDEContent* pcContent, Ptr<CTextArea> pText)
 	OTMallocHeld<CCommandSet>(mpCommands);
 	CreateMenu(mpMenu);
 	mpMenu->AddItem(mpcContent->GetCommands()->Find("Edit.Copy"));
-	AddOwnCommand("Output.CopyAll", "Copy All", "", this, &CIDEOutputMenu::CopyAllClicked)->SetEnabledCheck(this, &CIDEOutputMenu::HasText);
+	AddOwnCommand("Output.CopyAll", "Copy All", "", this, &CIDEOutputMenu::CopyAll)->SetEnabledCheck(this, &CIDEOutputMenu::HasText);
 	mpMenu->AddItem(mpcContent->GetCommands()->Find("Edit.SelectAll"));
 	mpText->SetContextMenu(mpMenu);
 	PostInit();
@@ -73,15 +73,18 @@ Ptr<CMenuContainer> CIDEOutputMenu::GetMenu(void) const { return mpMenu; }
 //////////////////////////////////////////////////////////////////////////
 //
 // Copy All: the whole text goes to the clipboard; what is selected stays
-// selected.  False if there is no text.
+// selected.  The status line says if the clipboard can't be set (another
+// program has it).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEOutputMenu::CopyAll(void)
+void CIDEOutputMenu::CopyAll(void)
 {
-	return HasText() && mpcContent->GetWindow()->GetClipboard()->SetText(mpText->GetText());
+	if (HasText() && !mpcContent->GetWindow()->GetClipboard()->SetText(mpText->GetText()))
+	{
+		mpcContent->ShowStatus("Couldn't copy the text to the clipboard.");
+	}
 }
 
 
-void CIDEOutputMenu::CopyAllClicked(void) { CopyAll(); }
 bool CIDEOutputMenu::HasText(void) { return mpText->GetText()[0] != '\0'; }
 
