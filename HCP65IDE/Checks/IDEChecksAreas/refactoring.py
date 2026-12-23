@@ -13,6 +13,16 @@ def MakeReformatCopy():
 	return asCopy
 
 
+def MakeMergeCopiesCopy():
+	#A copy of Input/MergeCopies: functions whose bodies are the same, in Tally.cpp and Far.cpp, to merge.  Main.cpp
+	#prints what they give, so that what is merged can be built and compared by hand.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'MergeCopies')
+	shutil.copytree(os.path.join(HERE, 'Input', 'MergeCopies'), szFolder)
+	return {'SOLUTION': os.path.join(szFolder, 'MergeCopies.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
 def MakeNamespacesInnerCopy():
 	#A copy of Input/Namespaces where Geometry::Detail has a class CDot and Geometry a function DotX that takes one
 	#(Shapes.h:35), defined in Shapes.cpp's Geometry block (CleanupPlan3 W1).
@@ -2156,4 +2166,20 @@ CHECKS = [
 		 r'Macros\.h \(focus\) line 16: \[#define BIGGER\(a, b\)', r'Macros\.h \(focus\) line 7: \[#define TITLE\t\t"Units"\]',
 		 r'Macros\.h \(focus\) line 5: \[#define MAX_UNITS\t8', r'^Command \[Navigate\.GoToSource\] not found, not enabled or did nothing\.$',
 		 r'^Status line: There is no symbol at the caret to show the definition of\.$'], [r'ERROR']),
+	('merge-duplicates-found', dict(MakeMergeCopiesCopy(), **{
+		#The copy to keep is the one the others can call and the most can be deleted for.  One whose address is taken, or
+		#that would call a virtual function by its name, stays and calls it; one whose parameter is another type, or whose
+		#members are another class's of the same names, or that can't see it, is left.  Doubled and Tripled, whose
+		#literals differ, are no copies.
+		'WAIT_INDEX': '1', 'OPEN': 'Tally.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:5:5,edit:mergeable,edit:caret:79:13,edit:mergeable,edit:caret:95:14,edit:mergeable,edit:caret:116:13,edit:mergeable,edit:caret:48:5,edit:mergeable,'
+		         'edit:open:Far.cpp,edit:caret:30:12,edit:mergeable'}),
+		[r'^  Sum \(Tally\.cpp:5\): kept$', r'^  AddUp \(Far\.cpp:6\): made a call: it is named without being called \(Far\.cpp:24\)$',
+		 r'^  Total \(Tally\.cpp:20\): deleted, 2 calls changed$', r'^  SumShorts \(Tally\.cpp:34\): left: asValues is short\*, and int\* in Sum$',
+		 r'^  CTally::Peak \(Tally\.cpp:79\): kept$', r'^  CTally::Highest \(Tally\.cpp:69\): deleted, 3 calls changed$', r'^  CWideTally::Reach \(Tally\.cpp:129\): deleted, 1 call changed$',
+		 r'^  CGauge::Highest \(Tally\.cpp:139\): left: miLevel is CGauge::miLevel in it and CTally::miLevel in CTally::Peak$',
+		 r'^  CTally::Limited \(Tally\.cpp:102\): deleted, 2 calls changed$',
+		 r'^  CTally::Width \(Tally\.cpp:116\): made a call: CTally::Spread is virtual, so a call of it could run what overrides it$',
+		 r"^Merge Duplicates: no function's body is the same$", r"^Merge Duplicates: can't be: Mixed is Far\.cpp's own\.$"],
+		[r'^  Doubled', r'^  CGauge::Highest .*kept$']),
 ]

@@ -138,6 +138,9 @@
     <ClCompile Include="IDEInlineFunction.cpp">
       <Filter>Source\Refactoring\Inline</Filter>
     </ClCompile>
+    <ClCompile Include="IDEMergeDuplicates.cpp">
+      <Filter>Source\Refactoring\Inline</Filter>
+    </ClCompile>
     <ClCompile Include="IDEExtractMethod.cpp">
       <Filter>Source\Refactoring\Extract</Filter>
     </ClCompile>
@@ -633,6 +636,9 @@
       <Filter>Source\Refactoring\Extract</Filter>
     </ClInclude>
     <ClInclude Include="IDEInlineFunction.h">
+      <Filter>Source\Refactoring\Inline</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEMergeDuplicates.h">
       <Filter>Source\Refactoring\Inline</Filter>
     </ClInclude>
     <ClInclude Include="IDEExtractMethod.h">

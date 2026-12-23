@@ -1667,3 +1667,52 @@ int32 CDuplicatedCode::CountMeaningfulTokens(SCPPIndexBody* psBody)
 	}
 	return iTokens;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The functions whose bodies are the same as a function's, their literals
+// too and of any length: its key and then theirs, in the index's order;
+// nothing if there is no other.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::FindSameBodies(CCPPIndex* pcIndex, const char* szKey, CArrayChars* paszKeys)
+{
+	CDuplicatedCode			cBodies;
+	CArrayFunctionPlaces	asFunctions;
+	CCPPIndexSymbol*		pcFunction;
+	SCPPIndexBody*			psOwn;
+	SCPPIndexBody*			psBody;
+	size					i;
+
+	cBodies.Init();
+	cBodies.SetLiteralsFree(false);
+	cBodies.mpcBodies = pcIndex->GetBodies();
+	asFunctions.Init();
+	CAnalysis::FindFunctionPlaces(pcIndex, &asFunctions);
+	psOwn = NULL;
+	for (i = 0; (i < cBodies.mpcBodies->NumBodies()) && !psOwn; i++)
+	{
+		pcFunction = CAnalysis::FindBodyFunction(pcIndex, &asFunctions, cBodies.mpcBodies->GetBody(i));
+		psOwn = (pcFunction && pcFunction->mszKey.Equals(szKey)) ? cBodies.mpcBodies->GetBody(i) : NULL;
+	}
+	for (i = 0; psOwn && (i < cBodies.mpcBodies->NumBodies()); i++)
+	{
+		psBody = cBodies.mpcBodies->GetBody(i);
+		if ((psBody == psOwn) || (psBody->maiTokens.NumElements() != psOwn->maiTokens.NumElements()) || !cBodies.MatchTokens(psOwn, 0, psBody, 0, (int32)psOwn->maiTokens.NumElements()))
+		{
+			continue;
+		}
+		pcFunction = CAnalysis::FindBodyFunction(pcIndex, &asFunctions, psBody);
+		if (pcFunction)
+		{
+			if (paszKeys->NumElements() == 0)
+			{
+				paszKeys->Add(szKey);
+			}
+			paszKeys->Add(pcFunction->mszKey.Text());
+		}
+	}
+	asFunctions.Kill();
+	cBodies.Kill();
+}

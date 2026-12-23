@@ -21,6 +21,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __DUPLICATED_CODE_H__
 #define __DUPLICATED_CODE_H__
 #include "BaseLib/ArrayBit.h"
+#include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "CppCompilerLib/CPPIndex.h"
@@ -96,6 +97,7 @@ public:
 	EInspectionTier	GetTier(void) override;
 	void			Inspect(CAnalysis* pcAnalysis) override;
 	void			SetLiteralsFree(bool bLiteralsFree);
+	static void		FindSameBodies(CCPPIndex* pcIndex, const char* szKey, CArrayChars* paszKeys);
 	//noinspection DataClump: the bodies, a body and its statement are how a statement is named (the texts, the tokens, the statement), not a struct waiting to be made.
 	static bool		IsLocalBoilerplate(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
 

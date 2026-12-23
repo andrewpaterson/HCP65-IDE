@@ -199,6 +199,7 @@
     <ClCompile Include="IDEEncapsulateField.cpp" />
     <ClCompile Include="IDEExtractClass.cpp" />
     <ClCompile Include="IDEInlineFunction.cpp" />
+    <ClCompile Include="IDEMergeDuplicates.cpp" />
     <ClCompile Include="IDEExtractMethod.cpp" />
     <ClCompile Include="IDEDuplicateMatcher.cpp" />
     <ClCompile Include="IDEDuplicateSearch.cpp" />
@@ -366,6 +367,7 @@
     <ClInclude Include="IDEEncapsulateField.h" />
     <ClInclude Include="IDEExtractClass.h" />
     <ClInclude Include="IDEInlineFunction.h" />
+    <ClInclude Include="IDEMergeDuplicates.h" />
     <ClInclude Include="IDEExtractMethod.h" />
     <ClInclude Include="IDEDuplicateMatcher.h" />
     <ClInclude Include="IDEDuplicateSearch.h" />

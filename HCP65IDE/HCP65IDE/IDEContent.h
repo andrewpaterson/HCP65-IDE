@@ -83,6 +83,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDESolutionFileChooser.h"
 #include "IDEExtractMethod.h"
 #include "IDEInlineFunction.h"
+#include "IDEMergeDuplicates.h"
 #include "IDEExtractClass.h"
 #include "IDEEncapsulateField.h"
 #include "IDEIncludes.h"
@@ -260,6 +261,7 @@ protected:
 	Ptr<CIDESolutionFileChooser>	mpSolutionFileChooser;	//The dialog a refactoring chooses one of the solutions' files from.
 	Ptr<CIDEExtractMethod>		mpExtractMethod;		//Extract Method.
 	Ptr<CIDEInlineFunction>		mpInlineFunction;		//Inline, of a function.
+	Ptr<CIDEMergeDuplicates>	mpMergeDuplicates;		//Functions whose bodies are the same made one.
 	Ptr<CIDEExtractClass>		mpExtractClass;			//Extract Superclass, Interface and Class.
 	Ptr<CIDEEncapsulateField>	mpEncapsulateField;		//Encapsulate Field.
 	Ptr<CIDEIncludes>			mpIncludes;				//Optimise #includes, Sort #includes.
@@ -464,6 +466,7 @@ public:
 	Ptr<CIDESolutionFileChooser>	GetSolutionFileChooser(void) const;
 	Ptr<CIDEExtractMethod>		GetExtractMethod(void) const;
 	Ptr<CIDEInlineFunction>		GetInlineFunction(void) const;
+	Ptr<CIDEMergeDuplicates>	GetMergeDuplicates(void) const;
 	Ptr<CIDEExtractClass>		GetExtractClass(void) const;
 	Ptr<CIDEEncapsulateField>	GetEncapsulateField(void) const;
 	Ptr<CIDEIncludes>			GetIncludes(void) const;

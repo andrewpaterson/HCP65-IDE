@@ -380,6 +380,7 @@ protected:
 	void	InlineFunctionStep(const char* szMode);
 	void	EditInlinablefunction(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditInlinefunction(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditMergeable(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ExtractMethodStep(const char* szName, bool bPointers, bool bStatic, bool bDuplicates);
 	void	EditExtractable(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditExtract(const char* szArgument, Ptr<CIDEEditorTab> pTab);

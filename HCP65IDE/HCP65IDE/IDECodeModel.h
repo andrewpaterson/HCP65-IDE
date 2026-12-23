@@ -356,6 +356,7 @@ public:
 	bool	FindRenameTarget(const char* szFileName, int iLine, int iColumn, SIDERenameTarget* psDest);
 	void	FindAssemblyRename(CCPPIndexSymbol* pcSymbol, SIDERenameTarget* psDest);
 	bool	HasSymbol(const char* szKey);
+	size	FindSameBodies(const char* szKey, CArrayChars* paszKeys);
 	bool	HasConstructor(const char* szClassKey);
 	bool	HasDestructor(const char* szClassKey);
 	size	FindLocals(const char* szFunctionKey, const char* szFileName, const char* szName, CArrayChars* paszKeys);

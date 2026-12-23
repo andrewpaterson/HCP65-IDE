@@ -413,6 +413,38 @@ is listed, except for an override.
 
 [`CIDEIncludes::AddIncludes`] places the `#include`s, in the order Optimise #includes keeps.
 
+## Merging duplicates
+
+[`CIDEMergeDuplicates`] makes functions whose bodies are the same one.  It is given their keys: DuplicatedCode's
+finding has them, or [`CDuplicatedCode::FindSameBodies`] finds them for a function.
+[`CIDEMergeDuplicates::FindMerging`] compares each with each other before anything is changed, since which one is kept
+decides what can be done with the rest.
+
+Bodies are matched token for token as Find Duplicates matches them ([`CIDEDuplicateMatcher`]), their literals the same
+too.  Then every other name in one must be the same symbol of the index as in the other
+([`CIDEMergeDuplicates::CompareBodies`]): `miLevel` in two classes is two fields, though it is written the same.  The
+match says what the copy calls each of the kept function's locals, and from that which argument goes where
+([`CIDEMergeDuplicates::PairParameters`]), so the two may have their parameters in another order.  Their types are
+compared as the keys have them.
+
+A copy is deleted if each of its callers can call the kept function instead
+([`CIDEMergeDuplicates::FindPairStays`]).  Otherwise it stays, and its body is a call.  It always stays where:
+
+- it is virtual, or a template calls it by its name;
+- something names it that isn't a call that can be changed: its address taken, a page, assembly, or a unit that
+  doesn't parse;
+- the kept function is virtual: the copy's body calls it with its scope (`CTally::Spread(iTimes)`), which no caller
+  would write;
+- the kept function has an overload of as many parameters, or a class below it another member of its name, that a
+  caller could get instead;
+- the kept function is less public than it is.
+
+The function suggested is the one that most of the others can be merged into, then the one that most of those are
+deleted for, then the one with the most calls ([`CIDEMergeDuplicates::ChooseKept`]).
+
+A header is only added to a file whose project already uses something of the header's
+([`CIDEMergeDuplicates::IsProjectUsed`]): the lower of two libraries isn't made to #include the higher.
+
 ## What they write
 
 Most of what each refactoring writes is on its own page.  These parts are not:

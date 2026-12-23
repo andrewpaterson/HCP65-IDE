@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — steps 0 and 1 built
-Next: step 2, comparing the copies and choosing the one to keep.
+Status: in progress 2026-12-23 — steps 0 to 2 built
+Next: steps 3 and 4, the merge itself.
 Waiting on the user: the questions at the end.
 
 Merge Duplicates (plan, 2026-12-23)
@@ -42,7 +42,8 @@ Steps, each built, checked and committed alone
    any a //noinspection comment keeps, so one whose literals no other copy has gets no fix.  The message says how many
    literals differ from the copy it names, and the first.
 2. CIDEMergeDuplicates compares the copies, picks the one to keep and lists what is in the way.  No edits; a script
-   step prints it.
+   step prints it.  Built (check merge-duplicates-found, the script's mergeable).  Of the copies that as many can be
+   merged into, the one that most of those can be deleted for is kept, before the one with the most calls.
 3. Whole bodies made a call, with any #include it needs.
 4. Whole bodies deleted, their callers changed and arguments reordered.
 5. The Inspection Results tab: the button, Alt+Enter, the dialog, a whole group resolved and undone.

@@ -684,6 +684,41 @@ int Second(int a, int c)\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The functions with a function's body, overloads too, whatever its length:
+// not one whose literal is another, nor whose locals don't pair one for one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDuplicatedCodeSameBodies(void)
+{
+	CIndexedText	cText;
+	CArrayChars		aszKeys;
+
+	cText.Init(NULL, "DuplicatedCode");
+	cText.Add("A.cpp", "\
+int Next(int i) { return i + 1; }\n\
+int After(int k) { return k + 1; }\n\
+int After(int k, int m) { return k + 1; }\n\
+int Second(int i) { return i + 2; }\n\
+int Twice(int i) { return i + i; }\n\
+int Both(int i, int j) { return i + j; }\n");
+	aszKeys.Init();
+	CDuplicatedCode::FindSameBodies(&cText.mcIndex, "After(int)", &aszKeys);
+	AssertSize(3, aszKeys.NumElements());
+	AssertString("After(int)", aszKeys.GetText(0));
+	AssertString("Next(int)", aszKeys.GetText(1));
+	AssertString("After(int, int)", aszKeys.GetText(2));
+	aszKeys.ReInit();
+	CDuplicatedCode::FindSameBodies(&cText.mcIndex, "Twice(int)", &aszKeys);
+	AssertSize(0, aszKeys.NumElements());
+	CDuplicatedCode::FindSameBodies(&cText.mcIndex, "Missing(int)", &aszKeys);
+	AssertSize(0, aszKeys.NumElements());
+	aszKeys.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDuplicatedCode(void)
@@ -699,6 +734,7 @@ void TestDuplicatedCode(void)
 	TestDuplicatedCodeRunOverBoilerplate();
 	TestDuplicatedCodeSuppressed();
 	TestDuplicatedCodeFixes();
+	TestDuplicatedCodeSameBodies();
 
 	TestStatistics();
 }

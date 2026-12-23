@@ -281,6 +281,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpSolutionFileChooser);
 	M_Pointer(mpExtractMethod);
 	M_Pointer(mpInlineFunction);
+	M_Pointer(mpMergeDuplicates);
 	M_Pointer(mpExtractClass);
 	M_Pointer(mpEncapsulateField);
 	M_Pointer(mpIncludes);
@@ -564,6 +565,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	OTMallocHeld<CIDESolutionFileChooser>(mpSolutionFileChooser, this);
 	OTMallocHeld<CIDEExtractMethod>(mpExtractMethod, this);
 	OTMallocHeld<CIDEInlineFunction>(mpInlineFunction, this);
+	OTMallocHeld<CIDEMergeDuplicates>(mpMergeDuplicates, this);
 	OTMallocHeld<CIDEExtractClass>(mpExtractClass, this);
 	OTMallocHeld<CIDEEncapsulateField>(mpEncapsulateField, this);
 	OTMallocHeld<CIDEIncludes>(mpIncludes, this);
@@ -1665,6 +1667,7 @@ Ptr<CIDEIntroduceTypedef> CIDEContent::GetIntroduceTypedef(void) const { return 
 Ptr<CIDESolutionFileChooser> CIDEContent::GetSolutionFileChooser(void) const { return mpSolutionFileChooser; }
 Ptr<CIDEExtractMethod> CIDEContent::GetExtractMethod(void) const { return mpExtractMethod; }
 Ptr<CIDEInlineFunction> CIDEContent::GetInlineFunction(void) const { return mpInlineFunction; }
+Ptr<CIDEMergeDuplicates> CIDEContent::GetMergeDuplicates(void) const { return mpMergeDuplicates; }
 Ptr<CIDEExtractClass> CIDEContent::GetExtractClass(void) const { return mpExtractClass; }
 Ptr<CIDEEncapsulateField> CIDEContent::GetEncapsulateField(void) const { return mpEncapsulateField; }
 Ptr<CIDEIncludes> CIDEContent::GetIncludes(void) const { return mpIncludes; }

@@ -258,6 +258,23 @@ void CIDEUsedNames::AddNames(CArrayChars* paszKeys, SIDEFileRange* psRange)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// One function the code is to name, as if the code were in the file that
+// defines the function (Merge Duplicates' call of the one it keeps).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUsedNames::AddFunction(const char* szKey, const char* szFileName)
+{
+	SIDEUsedName*	psName;
+
+	mszFileName.Set(szFileName);
+	psName = masNames.Add();
+	psName->Init(szKey);
+	mpcModel->GetSymbolDeclarations(szKey, &psName->asDeclared, &psName->uiKind);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //
 //////////////////////////////////////////////////////////////////////////

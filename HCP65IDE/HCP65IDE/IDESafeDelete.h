@@ -147,6 +147,7 @@ public:
 	size	DeleteFiles(SIDESafeDeletion* psDeletion, CArrayChars* paszUndeleted);
 	bool	FindFileBeside(SIDESafeDeletion* psDeletion, const char* szFileName, CChars* pszDest);
 	void	SetSearches(bool bComments, bool bText);
+	size	CountAssemblyUsages(const char* szKey);
 	char*	PrintDeletion(SIDESafeDeletion* psDeletion, CChars* pszDest);
 
 protected:

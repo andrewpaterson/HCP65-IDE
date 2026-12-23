@@ -33,6 +33,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CppParser.h"
 #include "WindowLib/NameRow.h"
 #include "InspectionLib/Analysis.h"
+#include "InspectionLib/DuplicatedCode.h"
 #include "InspectionLib/UnitInspections.h"
 #include "InspectionLib/VariableTypes.h"
 #include "IDETemplateVariables.h"
@@ -3037,6 +3038,22 @@ bool CIDECodeModel::FindAssemblyTarget(const char* szKey, SIDERenameTarget* psDe
 	}
 	mcIndexMutex.UnlockShared();
 	return pcSymbol != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The functions whose bodies are the same as a function's but for their
+// locals' names, its own key first (CDuplicatedCode::FindSameBodies): none
+// if no other's is.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDECodeModel::FindSameBodies(const char* szKey, CArrayChars* paszKeys)
+{
+	mcIndexMutex.LockShared();
+	CDuplicatedCode::FindSameBodies(&mcIndex, szKey, paszKeys);
+	mcIndexMutex.UnlockShared();
+	return paszKeys->NumElements();
 }
 
 

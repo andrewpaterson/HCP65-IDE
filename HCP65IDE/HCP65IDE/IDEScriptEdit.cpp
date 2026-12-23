@@ -1682,6 +1682,39 @@ void CIDEScript::EditInlinefunction(const char* szArgument, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// mergeable: what Merge Duplicates found for the function at the caret and those whose bodies are the same.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMergeable(const char*, Ptr<CIDEEditorTab>)
+{
+	SIDEMerging	sMerging;
+	CArrayChars	aszKeys;
+	CChars		szKey;
+	CChars		szPrinted;
+	uint8		uiKind;
+
+	szKey.Init();
+	szPrinted.Init();
+	aszKeys.Init();
+	if (!mpcContent->GetMergeDuplicates()->FindCaretSymbol(&szKey, &uiKind) || (mpcContent->GetCodeModel()->FindSameBodies(szKey.Text(), &aszKeys) == 0))
+	{
+		printf("Merge Duplicates: no function's body is the same\n");
+	}
+	else
+	{
+		sMerging.Init();
+		mpcContent->GetMergeDuplicates()->FindMerging(&aszKeys, &sMerging);
+		printf("%s", mpcContent->GetMergeDuplicates()->PrintMerging(&sMerging, &szPrinted));
+		sMerging.Kill();
+	}
+	aszKeys.Kill();
+	szPrinted.Kill();
+	szKey.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What Extract Method found for the selection: the function it would be and each variable's part in it; or,
 // with szName, the method extracted with that name, with what it would be given by reference given by pointer
 // (bPointers, the dialog's tick), or static (bStatic), or with the other places it is written made calls too

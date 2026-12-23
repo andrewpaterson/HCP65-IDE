@@ -1227,12 +1227,6 @@ void CIDESafeDelete::FindUsages(SIDESafeDeletion* psDeletion)
 	CIDECodeModel*			pcModel;
 	CArrayIDELocations		asLocations;
 	SIDELocation*			psLocation;
-	SIDERenameTarget		sAssembly;
-	SIDEAssemblyRename		sRename;
-	CArrayIDEAssemblyEdits	asEdits;
-	CTextFile				cFile;
-	const char*				szText;
-	size					uiLength;
 	uint8					uiKind;
 	size					i;
 	size					j;
@@ -1273,9 +1267,33 @@ void CIDESafeDelete::FindUsages(SIDESafeDeletion* psDeletion)
 	}
 	KillIDELocations(&asLocations);
 
-	//Its labels in the solution's assembly: what a rename of it would change there.
+	psDeletion->uiAssembly += CountAssemblyUsages(psDeletion->szKey.Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The places the solution's assembly names a function or variable by its
+// labels: what a rename of it would change there.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDESafeDelete::CountAssemblyUsages(const char* szKey)
+{
+	CIDECodeModel*			pcModel;
+	SIDERenameTarget		sAssembly;
+	SIDEAssemblyRename		sRename;
+	CArrayIDEAssemblyEdits	asEdits;
+	CTextFile				cFile;
+	const char*				szText;
+	size					uiLength;
+	size					uiUsages;
+	size					i;
+	size					j;
+
+	pcModel = mpcContent->GetCodeModel();
+	uiUsages = 0;
 	sAssembly.Init();
-	if (pcModel->FindAssemblyTarget(psDeletion->szKey.Text(), &sAssembly) && (sAssembly.uiAssembly != IAR_None))
+	if (pcModel->FindAssemblyTarget(szKey, &sAssembly) && (sAssembly.uiAssembly != IAR_None))
 	{
 		sRename.Init((EIDEAssemblyRename)sAssembly.uiAssembly, sAssembly.szName.Text(), sAssembly.szName.Text(), sAssembly.szScope.Text());
 		if (sAssembly.bOverloaded)
@@ -1302,16 +1320,17 @@ void CIDESafeDelete::FindUsages(SIDESafeDeletion* psDeletion)
 			{
 				if (!asEdits.Get(j)->bLength)
 				{
-					psDeletion->uiAssembly++;
+					uiUsages++;
 				}
 			}
 			KillIDEAssemblyEdits(&asEdits);
 			cFile.Kill();
 		}
-		psDeletion->uiAssembly += sRename.uiUnsure;
+		uiUsages += sRename.uiUnsure;
 		sRename.Kill();
 	}
 	sAssembly.Kill();
+	return uiUsages;
 }
 
 

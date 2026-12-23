@@ -67,6 +67,7 @@ public:
 
 	void			Find(SIDEFileRange* psRange);
 	void			FindMacros(SIDEFileRange* psRange, CWorkspaceFileTexts* pcTexts);
+	void			AddFunction(const char* szKey, const char* szFileName);
 	size			NumNames(void) const;
 	SIDEUsedName*	Get(size uiIndex);
 	bool			IsSolutionHeader(const char* szFileName);
