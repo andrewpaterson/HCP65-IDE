@@ -384,6 +384,7 @@ void CIDEFileEdits::FindErrors(bool bEdited, CArrayChars* paszDest)
 {
 	CIDECodeModel*	pcModel;
 	CArrayChars		aszTexts;
+	CArrayChars		aszFileErrors;
 	CChars			szNew;
 	CChars			szUnit;
 	const char*		szText;
@@ -412,6 +413,7 @@ void CIDEFileEdits::FindErrors(bool bEdited, CArrayChars* paszDest)
 
 	pcModel->WaitForIndexing();
 	szUnit.Init();
+	aszFileErrors.Init();
 	for (i = 0; i < maszFiles.NumElements(); i++)
 	{
 		//The headers' texts again each time: checking a header gives the code model that header's text.  Not one whose
@@ -429,9 +431,15 @@ void CIDEFileEdits::FindErrors(bool bEdited, CArrayChars* paszDest)
 			uiUnit = maszFiles.GetIndexIgnoreCase(szUnit.Text());
 			uiUnit = (uiUnit == ARRAY_ELEMENT_NOT_FOUND) ? MAX_SIZE : uiUnit;
 		}
+		//Each file's errors are found into a list of their own, which a check starts empty, and added to all the files'.
 		FindIDETrialErrors(pcModel, &mpcContent->GetDocuments(), maszFiles.GetText(i), bEdited ? aszTexts.GetText(i) : NULL, (uiUnit != MAX_SIZE) ? maszFiles.GetText(uiUnit) : NULL,
-						   (uiUnit != MAX_SIZE) ? aszTexts.GetText(uiUnit) : NULL, paszDest);
+						   (uiUnit != MAX_SIZE) ? aszTexts.GetText(uiUnit) : NULL, &aszFileErrors);
+		for (j = 0; j < aszFileErrors.NumElements(); j++)
+		{
+			paszDest->Add(aszFileErrors.GetText(j));
+		}
 	}
+	aszFileErrors.Kill();
 	szUnit.Kill();
 	for (i = 0; bEdited && (i < maszFiles.NumElements()); i++)
 	{

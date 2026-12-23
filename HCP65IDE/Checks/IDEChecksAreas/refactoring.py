@@ -284,6 +284,25 @@ def MakePointersMoreCopy():
 	return asCopy
 
 
+def MakePointersTwoUnitsCopy(szBroken='Probe.cpp', szFine='Vat.cpp'):
+	#A copy of Input/Pointers with Peek, declared in Vat.h: szBroken defines it, reading its SLevel* through a macro
+	#whose body has the * (DEREF), and szFine calls it from PeekFine.
+	asCopy = MakePointersCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szPath = os.path.join(szFolder, 'Vat.h')
+	with open(szPath, newline='') as cFile:
+		szText = cFile.read()
+	szText = szText.replace('int\t\tDepth(SLevel* psLevel);\n', 'int\t\tDepth(SLevel* psLevel);\nint\t\tPeek(SLevel* psLevel);\n', 1)
+	with open(szPath, 'w', newline='') as cFile:
+		cFile.write(szText)
+	szBanner = '\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n'
+	with open(os.path.join(szFolder, szFine), 'a', newline='') as cFile:
+		cFile.write(szBanner + 'int PeekFine(SLevel* psMine)\n{\n\treturn Peek(psMine);\n}\n')
+	with open(os.path.join(szFolder, szBroken), 'a', newline='') as cFile:
+		cFile.write(szBanner + '#define DEREF(p)\t(*p)\n' + szBanner + 'int Peek(SLevel* psLevel)\n{\n\treturn DEREF(psLevel).miDepth;\n}\n')
+	return asCopy
+
+
 def MakePointersCopy():
 	#A copy of Input/Pointers, to make pointers references in and back: CVat's functions take SLevel by pointer and
 	#by reference (one overridden, one that calls itself, one that tests its pointer, one that steps it), and Use
@@ -1637,6 +1656,20 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:caret:137:8,edit:referencetopointer,printdisklines:Vat.cpp'}),
 		[r'^Status: Converted the variable iRef to a pointer', r'^\d+\|\treturn 100/\(\*iRef\);$'],
 		[r'100/\*']),
+	('pointer-trial-first-unit', dict(MakePointersTwoUnitsCopy('Probe.cpp', 'Vat.cpp'), **{
+		#Pointer to Reference of Peek's parameter, where Peek reads it through a macro (so can't be converted) and the
+		#other unit only calls Peek, which can: refused, whichever of the two units is checked last (each file's trial
+		#errors replaced the list of the file before it, so a refactoring that broke any file but the last went ahead).
+		'WAIT_INDEX': '1', 'OPEN': 'Probe.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:71:20,edit:pointertoreference,printdisklines:Vat.h'}),
+		[r"^Status: Can't convert the parameter psLevel of Peek to a reference: ", r'^\d+\|int\t\tPeek\(SLevel\* psLevel\);$'],
+		[r'^Status: Converted']),
+	('pointer-trial-last-unit', dict(MakePointersTwoUnitsCopy('Vat.cpp', 'Probe.cpp'), **{
+		#The same with the units the other way about.
+		'WAIT_INDEX': '1', 'OPEN': 'Vat.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:142:20,edit:pointertoreference,printdisklines:Vat.h'}),
+		[r"^Status: Can't convert the parameter psLevel of Peek to a reference: ", r'^\d+\|int\t\tPeek\(SLevel\* psLevel\);$'],
+		[r'^Status: Converted']),
 	('remove-field', dict(MakeRemoveVariableCopy(), **{
 		#Remove field on fields nothing reads, whose writes do nothing else: miVolume, written in the initialiser list
 		#(the last entry, which goes with the comma before it) and by +=; miTicks, by a statement and in a for

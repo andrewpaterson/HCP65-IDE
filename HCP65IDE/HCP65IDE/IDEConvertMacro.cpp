@@ -981,10 +981,12 @@ void CIDEConvertMacro::FindErrors(SIDEMacro* psMacro, char* szNewText, CArrayCha
 	CIDECodeModel*			pcModel;
 	CWorkspaceFileTexts*	pcTexts;
 	CArrayChars				aszFiles;
+	CArrayChars				aszFileErrors;
 	CTextFile				cFile;
 	const char*				szText;
 	size					uiLength;
 	size					i;
+	size					j;
 	bool					bHeader;
 
 	pcModel = mpcContent->GetCodeModel();
@@ -1007,9 +1009,15 @@ void CIDEConvertMacro::FindErrors(SIDEMacro* psMacro, char* szNewText, CArrayCha
 		pcModel->WaitForIndexing();
 		pcModel->SetHeaderText(psMacro->szFileName.Text(), szNewText);
 	}
+	aszFileErrors.Init();
 	for (i = 0; i < aszFiles.NumElements(); i++)
 	{
-		FindIDETrialErrors(pcModel, pcTexts, aszFiles.GetText(i), (i == 0) ? szNewText : NULL, NULL, NULL, paszDest);
+		//Each file's errors are found into a list of their own, which a check starts empty, and added to all the files'.
+		FindIDETrialErrors(pcModel, pcTexts, aszFiles.GetText(i), (i == 0) ? szNewText : NULL, NULL, NULL, &aszFileErrors);
+		for (j = 0; j < aszFileErrors.NumElements(); j++)
+		{
+			paszDest->Add(aszFileErrors.GetText(j));
+		}
 		if (bHeader && (i > 0))
 		{
 			//The check of a header gives the code model its own text: the macro's file has the new one again.
@@ -1025,6 +1033,7 @@ void CIDEConvertMacro::FindErrors(SIDEMacro* psMacro, char* szNewText, CArrayCha
 		}
 		cFile.Kill();
 	}
+	aszFileErrors.Kill();
 	aszFiles.Kill();
 	paszDest->QuickSort();
 }
