@@ -2517,8 +2517,6 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
   that the index joins for every class, only the object allocators' Init are read.  Locks are fields, so two
   objects of a class are one lock.
 - DuplicatedCode's groups ranked in the Duplicates tool window: the Inspection Results tab lists them.
-- A finding on a line between two of a fix's edits in one file is moved below them when the fix is undone: the edits
-  are undone as one, and the text between them with them.
 - A check's findings can't be made a warning or a review by a `.inspections` file, which only turns a check off or on,
   and a check has no options.  The checks don't run as you type.
 - Analyse Solution runs every check over the whole solution: there is no run of one check, or over some of the files,

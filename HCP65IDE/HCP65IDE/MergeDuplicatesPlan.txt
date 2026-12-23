@@ -1,5 +1,4 @@
-Status: in progress 2026-12-23 — steps 0 to 8 built, tried on real code and checked
-Next: step 9, undo by each edit.
+Status: finished 2026-12-23 — steps 0 to 9 built, tried on real code and checked
 Waiting on the user: Q6 and Q7 below, which nothing waits for.
 
 Merge Duplicates (plan, 2026-12-23)
@@ -124,7 +123,15 @@ Q7. Extract Method on a selection (Ctrl+Alt+M) still offers only the places writ
     Duplicates Detected.  Should it offer those that differ in two, as a finding's does?
 
 
-Not built yet
--------------
+Built since: 9. Undo and redo of a refactoring's edits each in its own place
+-----------------------------------------------------------------------------
 
-9. Undo and redo of a refactoring's edits each in its own place (Q3).
+In CommonLibraries, BaseLib's CTextUndo, so every editor's and every edit's of several places (Replace All too).
+
+- An edit is still one state, and one undo.  Where it changed the text is kept with it (CTextUndo::Changed, told by
+  CTextDocument's Insert and Remove), and CTextDocument::Load changes each place by itself, from the last.
+- A state further than one away, or text changed other than by an edit, is still the one difference from its start to
+  its end.
+- An edit of one place keeps nothing more than it did.
+- Checks: TestTextUndo and TestTextDocument (on the 65C64 and W65C816 too), inspections-undo-places and
+  inspections-merge-all-undone.

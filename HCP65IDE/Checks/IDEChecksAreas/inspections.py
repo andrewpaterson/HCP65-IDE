@@ -257,6 +257,30 @@ CHECKS = [
 		 r'^Status: Deleted EShade::SH_Green: ', r'^Status: Deleted EShade::SH_Blue: ', r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 13 for review$',
 		 r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 14 for review$', r"^      30  2 of EShade's 3 enumerators .*  changed since the run$"],
 		[r'ERROR', r'Script step', r'Dead\(\).*changed since', r'being brought up to date']),
+	('inspections-undo-places', dict(MakeAnalysisCopy(), **{
+		#An edit of several places, a Replace All, is undone and redone in each of them: the findings on the lines between
+		#them, which it doesn't touch, keep their lines.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstool:inspections:Expand All,edit:focus:editor,command:Edit.Replace,'
+		         'edit:findbar:text:return,edit:findbar:replace:return\\n\\t\\t,edit:findbar:regex,edit:findbar:replaceall,placesshown,printstatus,printshownresults:inspections,edit:undo,placesshown,printshownresults:inspections,'
+		         'edit:redo,placesshown,printshownresults:inspections'}),
+		#replaced
+		[r'^Analysis\.vcxproj in Debug\|Win32  4 warnings 6 for review$', r'^      2  Unused\(\) is static .*\(Safe Delete\)\.$', r'^      17  Dead\(\) is static .*\(Safe Delete\)\.$',
+		 #undone
+		 r'^Analysis\.vcxproj in Debug\|Win32  4 warnings 6 for review$', r'^      2  This function only returns 1: .*its calls\.$', r'^      9  This function only returns 2: .*its calls\.$',
+		 r'^      15  This function only returns 3: .*its calls\.$', r'^      21  This function only returns 4: .*its calls\.$', r'^      15  Dead\(\) is static .*\(Safe Delete\)\.$',
+		 #redone
+		 r'^Analysis\.vcxproj in Debug\|Win32  4 warnings 6 for review$', r'^      17  Dead\(\) is static .*\(Safe Delete\)\.$'],
+		[r'ERROR', r'Script step', r'changed since']),
+	('inspections-merge-all-undone', dict(MakeMergeCopiesCopy(), **{
+		#A fix of several edits in one file, undone: AddUp's body and an #include above it are put back each in its own
+		#place, so its finding is on its line again.
+		'WAIT_INDEX': '1', 'OPEN': 'Tally.cpp', 'SETTINGS': MakeSettingsFile(),
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstool:inspections:Expand All,edit:fixall:DuplicatedCode,fixed,placesshown,edit:undo,placesshown,printshownresults:inspections,'
+		         'edit:redo,placesshown,printshownresults:inspections'}),
+		[r'^  DuplicatedCode  4 warnings$', r"^      6  AddUp's body ", r"^      5  Sum's body ", r"^      20  Total's body ", r"^      34  SumShorts's body ",
+		 r'^  DuplicatedCode  2 warnings$', r"^      5  Sum's body ", r"^      19  SumShorts's body "],
+		[r'ERROR', r'Script step']),
 	('inspections-outside', dict(MakeAnalysisCopy(), **{
 		#A file changed outside the IDE, not open and then open: each of its findings says it has changed, and no other
 		#file's.  Another run finds what is there now.

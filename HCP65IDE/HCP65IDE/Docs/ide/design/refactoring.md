@@ -280,6 +280,10 @@ files) undoes them all.  A step can also be a file renamed, made or deleted, und
 away or making it again.  The log only records: each editor undoes its own step with its own stack and tells the
 log.
 
+A refactoring's edits to a file are one step, but undoing and redoing it changes each of them in its own place
+([`CTextUndo::FindPlaces`]).  The text between them isn't touched, so what is anchored to it, an inspection's finding
+or a breakpoint, stays on its line.
+
 ## Optimise #includes
 
 [`CIDEIncludes::FindFilePlan`] works out what becomes of each of a file's `#include`s ([`SIDEIncludePlan`]) before
