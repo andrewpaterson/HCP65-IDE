@@ -153,6 +153,9 @@ void CIDECodeModel::ProcessEditedFiles(CArrayIDEEditedFiles* papsFiles, bool bNo
 		return;
 	}
 
+	//The projects' files are found here, on the caller's thread, as StartAnalysis finds them: the map is filled when
+	//first asked for, with no lock, and the edits thread and the workers ask for it (FindProjectOfFile).
+	FindProjectFiles();
 	if (bNow)
 	{
 		if (mapsEdited.NumElements() > muiEditsOnWorkers)
@@ -234,6 +237,7 @@ size CIDECodeModel::RunEditsJob(JobFunction fJob, void* pvData)
 		return 0;
 	}
 	WaitForEditedFiles();
+	FindProjectFiles();  //Before the edits thread asks for them: see ProcessEditedFiles.
 	if (!mbEdits)
 	{
 		mcEdits.Init(1);
