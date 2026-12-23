@@ -96,7 +96,8 @@ that a click would go from is underlined, the pointer becomes a hand over it, an
 **Back and Forward** go through the places the caret has been, as a browser's history does.  A jump
 (Go to, Find Usages, F4, Next Occurrence, a file opened from Solution Explorer) puts where you were on
 Back, as does a big move of the caret (a click far away, Ctrl+End) or choosing another tab.  Back reopens
-a file if it was closed since.  The history is kept for the session only.
+a file if it was closed since, and passes places whose file has been deleted; if there is nowhere left to go,
+the status line says which file couldn't be opened.  The history is kept for the session only.
 
 ## What a name is
 

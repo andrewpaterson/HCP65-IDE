@@ -67,6 +67,24 @@ CHECKS = [
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:usages,edit:key:enter,closeall,command:Navigate.Back,edit:print'},
 		[r'CalcParentheses\.h \(focus\) line 39: '], [r'not enabled', r'Calculator\.cpp.* line \d+: \[']),
+	('nav-deleted-file', dict(MakeNavigationCopy(), **{
+		#Back passes places whose file was deleted since, and the one between them where the caret is already, to the one
+		#before; where the caret was goes on Forward once, and Forward goes back there.  (Back used to stop at each, doing
+		#nothing but putting the caret's place on Forward.)
+		'OPEN': 'Shapes.cpp', 'CARET': '12:5',
+		'DEBUG': 'edit:open:Shape.cpp,edit:open:Main.cpp,edit:printhistory,edit:open:Shape.cpp,closetab,diskdelete:Shape.cpp,'
+		         'edit:open:Main.cpp,edit:printhistory,command:Navigate.Back,edit:printhistory,edit:print,command:Navigate.Forward,'
+		         'edit:printhistory,edit:print'}),
+		[r'^History: back \[Shapes\.cpp:12, Shape\.cpp:1, Main\.cpp:1, Shape\.cpp:1\] forward \[\]$', r'^History: back \[\] forward \[Main\.cpp:1\]$',
+		 r'Shapes\.cpp \(focus\) line 12: ', r'^History: back \[Shapes\.cpp:12\] forward \[\]$', r'Main\.cpp \(focus\) line 1: '],
+		[r'^Status: Can\'t go', r'not enabled']),
+	('nav-deleted-only', dict(MakeNavigationCopy(), **{
+		#With no place left whose file can be opened, Back leaves the caret where it is, puts nothing on Forward and says so.
+		'OPEN': 'Shape.cpp', 'CARET': '3:1',
+		'DEBUG': 'edit:open:Main.cpp,edit:open:Shape.cpp,closetab,diskdelete:Shape.cpp,edit:focus:editor,edit:printhistory,command:Navigate.Back,'
+		         'edit:printhistory,edit:print'}),
+		[r'^History: back \[Shape\.cpp:3, Main\.cpp:1, Shape\.cpp:3\] forward \[\]$', r"^Status: Can't go back: Shape\.cpp can't be opened\.$",
+		 r'^History: back \[\] forward \[\]$', r'Main\.cpp \(focus\) line 1: '], [r'not enabled']),
 	('nav-jump-clears-forward', {
 		#A new jump after Back clears Forward, as a browser's does.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usages',

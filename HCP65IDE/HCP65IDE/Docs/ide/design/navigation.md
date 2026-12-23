@@ -57,7 +57,9 @@ window selects a row by its data with [`CIDEResultsPane::SelectResult`], which n
 
 Everything that opens a place goes through [`CIDEDocuments::OpenLocation`] or [`CIDEDocuments::OpenFile`], which
 tell [`CIDENavigationHistory`], so every jump is on Back.  Back and Forward are the session's: a hundred places, a
-move of ten lines or more from where the caret had stayed for a second counting as one.
+move of ten lines or more from where the caret had stayed for a second counting as one.  Going back or forward
+([`CIDENavigationHistory::GoToLast`]) drops the places whose file can't be opened, and those on the caret's own line,
+until one opens.  If none does, the caret and the other list are left as they were.
 
 The places kept follow their files' edits: the history's (Back, Forward and the places edited), the results
 windows' (Find Usages, Find in Files, Duplicates, the Hierarchy, Bookmarks, Problems with its Inspection Results tab,

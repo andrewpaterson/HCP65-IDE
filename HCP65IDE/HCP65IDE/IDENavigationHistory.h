@@ -110,8 +110,6 @@ public:
 	void			CaretPlaced(void);
 	int64			Poll(int64 iNow);
 
-	bool			GoBack(void);
-	bool			GoForward(void);
 	bool			CanGoBack(void);
 	bool			CanGoForward(void);
 
@@ -134,6 +132,8 @@ public:
 protected:
 	void			NavigateBack(void);
 	void			NavigateForward(void);
+	void			GoToLast(bool bBack);
+	bool			IsSameLine(SIDENavigationPlace* psOne, SIDENavigationPlace* psOther);
 	bool			GetCurrentPlace(SIDENavigationPlace* psDest);
 	bool			IsFar(SIDENavigationPlace* psFrom, SIDENavigationPlace* psTo);
 	void			Push(SIDENavigationPlace* psPlace, bool bClearForward);

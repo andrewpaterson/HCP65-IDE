@@ -255,8 +255,8 @@ void CIDENavigationHistory::AddNavigateItems(Ptr<CMenuContainer> pMenu)
 }
 
 
-void CIDENavigationHistory::NavigateBack(void) { GoBack(); }
-void CIDENavigationHistory::NavigateForward(void) { GoForward(); }
+void CIDENavigationHistory::NavigateBack(void) { GoToLast(true); }
+void CIDENavigationHistory::NavigateForward(void) { GoToLast(false); }
 bool CIDENavigationHistory::CanGoBack(void) { return masBack.NumElements() > 0; }
 bool CIDENavigationHistory::CanGoForward(void) { return masForward.NumElements() > 0; }
 size CIDENavigationHistory::NumBack(void) const { return masBack.NumElements(); }
@@ -380,63 +380,68 @@ int64 CIDENavigationHistory::Poll(int64 iNow)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Back (Control+Alt+Left): the last place on Back, where the caret is now
-// put on Forward.  False if Back is empty or its file can't be opened.
+// Back (Control+Alt+Left), or Forward (Control+Alt+Right) if bBack is
+// false: to the last place on its list whose file can be opened and which
+// isn't the line the caret is on.  Those after it (a file deleted since)
+// are dropped, and where the caret is now is put on the other list.  If
+// there is no such place the caret and the other list stay as they are,
+// and the status line says which file couldn't be opened.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDENavigationHistory::GoBack(void)
+void CIDENavigationHistory::GoToLast(bool bBack)
 {
-	SIDENavigationPlace	sPlace;
-	SIDENavigationPlace	sNow;
-	bool				bResult;
+	CIDENavigationPlaces*	pasPlaces;
+	SIDENavigationPlace		sPlace;
+	SIDENavigationPlace		sNow;
+	CChars					szStatus;
+	CChars					szName;
+	CFileUtil				cFileUtil;
+	bool					bNow;
+	bool					bGone;
 
-	if (masBack.NumElements() == 0)
-	{
-		return false;
-	}
-	sPlace.Init(masBack.Back());
-	masBack.Back()->Kill();
-	masBack.RemoveBack();
+	pasPlaces = bBack ? &masBack : &masForward;
 	sNow.Init();
-	if (GetCurrentPlace(&sNow))
+	bNow = GetCurrentPlace(&sNow);
+	szName.Init();
+	bGone = false;
+	while (!bGone && (pasPlaces->NumElements() > 0))
 	{
-		masForward.Push()->Init(&sNow);
+		sPlace.Init(pasPlaces->Back());
+		pasPlaces->Back()->Kill();
+		pasPlaces->RemoveBack();
+		if (!bNow || !IsSameLine(&sPlace, &sNow))
+		{
+			bGone = Go(&sPlace);
+			if (!bGone)
+			{
+				szName.Clear();
+				cFileUtil.GetFileName(&szName, sPlace.szFile.Text());
+			}
+		}
+		sPlace.Kill();
 	}
+
+	if (bGone && bNow)
+	{
+		if (bBack)
+		{
+			masForward.Push()->Init(&sNow);
+		}
+		else
+		{
+			Push(&sNow, false);
+		}
+	}
+	else if (!bGone && !szName.Empty())
+	{
+		szStatus.Init(bBack ? "Can't go back: " : "Can't go forward: ");
+		szStatus.Append(&szName);
+		szStatus.Append(" can't be opened.");
+		mpcContent->ShowStatus(szStatus.Text());
+		szStatus.Kill();
+	}
+	szName.Kill();
 	sNow.Kill();
-	bResult = Go(&sPlace);
-	sPlace.Kill();
-	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Forward (Control+Alt+Right): the place Back last left, where the caret
-// is now put on Back again.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDENavigationHistory::GoForward(void)
-{
-	SIDENavigationPlace	sPlace;
-	SIDENavigationPlace	sNow;
-	bool				bResult;
-
-	if (masForward.NumElements() == 0)
-	{
-		return false;
-	}
-	sPlace.Init(masForward.Back());
-	masForward.Back()->Kill();
-	masForward.RemoveBack();
-	sNow.Init();
-	if (GetCurrentPlace(&sNow))
-	{
-		Push(&sNow, false);
-	}
-	sNow.Kill();
-	bResult = Go(&sPlace);
-	sPlace.Kill();
-	return bResult;
 }
 
 
@@ -538,6 +543,9 @@ bool CIDENavigationHistory::IsFar(SIDENavigationPlace* psFrom, SIDENavigationPla
 }
 
 
+bool CIDENavigationHistory::IsSameLine(SIDENavigationPlace* psOne, SIDENavigationPlace* psOther) { return psOne->szFile.EqualsIgnoreCase(psOther->szFile) && (psOne->iLine == psOther->iLine); }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // psPlace on Back, unless it is the last there already; the oldest goes
@@ -554,7 +562,7 @@ void CIDENavigationHistory::Push(SIDENavigationPlace* psPlace, bool bClearForwar
 		masForward.Clear();
 	}
 	psTail = masBack.Back();
-	if (psTail && psTail->szFile.EqualsIgnoreCase(psPlace->szFile) && (psTail->iLine == psPlace->iLine))
+	if (psTail && IsSameLine(psTail, psPlace))
 	{
 		return;
 	}
