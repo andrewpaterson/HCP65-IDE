@@ -612,7 +612,7 @@ Most of what each refactoring writes is on its own page.  These parts are not:
   needs the other with its header, and leaves a source file it emptied with only its `#include`s.  Move to File
   refuses a static function and makes no new file.  What is in an unnamed or inline namespace can't be moved.
 - **Extract Method**: a variable declared in the selection and used after it that has to be made where it is (with
-  constructor arguments, a reference, a `const`) is refused; no name is suggested.
+  constructor arguments, a reference, a `const`) is refused.
 - **#includes**: the compiler's own headers aren't followed, so `<>` `#include`s are never touched; a class
   template is never forward declared; the files given an `#include` aren't checked themselves; a header is checked in
   only as many of its units as Settings says.  A macro body's references are kept once per place, so one that was

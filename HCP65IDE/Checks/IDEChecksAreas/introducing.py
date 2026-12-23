@@ -803,6 +803,18 @@ CHECKS = [
 		[r"^Extract Method: can't be: iFixed is declared in the selection and used after it, it isn't the one thing the new function could return, and it can't be declared before the call: it is const$",
 		 r'^Status: Extracted void Made\(SPoint& sPoint, int\* piMore\)\.$', r'^\d+\|\t\*piMore = 4;$', r'^\d+\|\tint\t\t\tiMore;$', r'^\d+\|\tMade\(sPoint, &iMore\);$'],
 		[]),
+	('extract-method-suggested', dict(MakeExtractMethodResultsCopy(), **{
+		#The name suggested: from what it returns, a bool's another way, or from the one call it makes; none otherwise.
+		'WAIT_INDEX': '1', 'OPEN': 'Mix.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:24:1-25:23,edit:extractable,edit:selecttext:189:1-189:23,edit:extractable,edit:selecttext:210:1-210:23,edit:extractable,edit:selecttext:58:1-59:17,edit:extractable'}),
+		[r'^  iSum: returned$', r'^  suggested: GetSum$', r'^  bFull: returned$', r'^  suggested: IsFull$', r'^  suggested: MoveMix$', r'^Extract Method: statements, \[void CMix::X\(int iA, int& iLow, int& iHigh\)\]'],
+		[r'^  suggested: (?!GetSum|IsFull|MoveMix)']),
+	('extract-method-suggested-dialog', dict(MakeExtractMethodResultsCopy(), **{
+		#OK takes the name as suggested; what is typed replaces it.
+		'WAIT_INDEX': '1', 'OPEN': 'Mix.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': '|type:Moved', 'DIALOG_ANSWER': 'OK|OK',
+		'DEBUG': 'edit:selecttext:189:1-189:23,extractmethod,answered:1,printstatus,editsdone,edit:selecttext:223:1-223:23,extractmethod,answered:2,printstatus'}),
+		[r'^Status: Extracted bool IsFull\(int iLow, int iMost\)\.$', r'^Status: Extracted void Moved\('],
+		[]),
 	('extract-method-static', dict(MakeExtractMethodCopy(), **{
 		#Static, where the selection uses nothing of its object: declared static in the class, and not const.  Where
 		#it uses a field it can't be, and is as it would be without.

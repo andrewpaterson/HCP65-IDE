@@ -9,7 +9,7 @@ written where they were.
 
 | Field | What it does |
 |---|---|
-| Name | The new function's name. |
+| Name | The new function's name.  One is suggested, selected so that typing replaces it: from what it returns (`iSum` gives `GetSum`, a `bool` `bFull` `IsFull`), or from the one call it makes (`mcGauge.Fill(3)` gives `FillGauge`).  With neither, it is empty.  A name the file has already gets a number. |
 | Signature | The function as it will be declared, changing as the ticks change. |
 | Pass what it changes by pointer | Ticked to begin with: a variable the statements change, that is used afterwards, is passed by pointer, as the house style does (`int* piLow`), and its uses in the moved statements are rewritten (`*piLow`, `psOther->`), not its name in a comment or a string.  Unticked, by reference (`int& iLow`).  A selected expression keeps references. |
 | Static | Makes a member function static.  Only where it uses nothing of the object; not ticked to begin with. |

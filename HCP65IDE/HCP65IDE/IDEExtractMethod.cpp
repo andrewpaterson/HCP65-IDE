@@ -108,6 +108,7 @@ void SIDEExtraction::Init(void)
 	szTemplateArguments.Init();
 	bBefore = false;
 	aszUsed.Init();
+	szSuggested.Init();
 	bCanBeStatic = false;
 	bPointers = false;
 	bStatic = false;
@@ -125,6 +126,7 @@ void SIDEExtraction::Kill(void)
 	size	i;
 
 	KillRecords(&asLiterals);
+	szSuggested.Kill();
 	aszUsed.Kill();
 	szTemplateArguments.Kill();
 	szQualifier.Kill();
@@ -877,9 +879,188 @@ bool CIDEExtractMethod::FindExtractionIn(const char* szFileName, const char* szT
 				szName.Kill();
 			}
 		}
+		SuggestName(&cUnit, psDest->bExpression ? pcNode : NULL, pcBlock, uiFirstStatement, uiLastStatement, psDest);
 	}
 	cUnit.Kill();
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The calls in the code to extract, but for those of a lambda in it.
+//
+//////////////////////////////////////////////////////////////////////////
+class CIDECallFinder : public CCPPSyntaxChildVisitor
+{
+public:
+	CCPPSyntax*	mpcCall;
+	size		muiCalls;
+
+	void	Visit(CCPPSyntax* pcChild) override	{ Look(pcChild); }
+
+	void	Look(CCPPSyntax* pcNode)
+	{
+		if (pcNode->GetKind() == CPPS_LambdaExpression)
+		{
+			return;
+		}
+		if (pcNode->GetKind() == CPPS_CallExpression)
+		{
+			mpcCall = pcNode;
+			muiCalls++;
+		}
+		pcNode->VisitFields(this);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A name without its own prefix, an m and lower case letters before a
+// capital: "miLevel" is "Level".  Nothing for one that has no capital
+// after it ("i", "level"), which says too little.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AppendIDEBareName(const char* szName, CChars* pszDest)
+{
+	while ((*szName >= 'a') && (*szName <= 'z'))
+	{
+		szName++;
+	}
+	if ((*szName >= 'A') && (*szName <= 'Z'))
+	{
+		pszDest->Append(szName);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The name a call gives: its function's, and what it is called on, which
+// goes after the function's first word if there is more of it
+// ("mcGauge.Fill(3)" gives FillGauge, "mcGauge.GetLevel()" GetGaugeLevel).
+// False if its function isn't named by a name.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEExtractMethod::AppendCallName(CIDERefactorUnit* pcUnit, CCPPSyntax* pcCall, CChars* pszDest)
+{
+	CCPPSyntax*	pcCallee;
+	CChars		szFunction;
+	CChars		szObject;
+	CChars		szBare;
+	size		uiWord;
+	bool		bResult;
+
+	pcCallee = ((CCPPSyntaxCallExpression*)pcCall)->mpcCallee->WithoutParentheses();
+	if ((pcCallee->GetKind() != CPPS_IdExpression) && (pcCallee->GetKind() != CPPS_MemberExpression))
+	{
+		return false;
+	}
+	szFunction.Init();
+	pcUnit->AppendTokens(pcCallee->miLastToken, pcCallee->miLastToken, &szFunction);
+	bResult = IsIDEName(szFunction.Text());
+	if (bResult)
+	{
+		szObject.Init();
+		szBare.Init();
+		if ((pcCallee->GetKind() == CPPS_MemberExpression) && (pcCallee->miLastToken - pcCallee->miFirstToken >= 2))
+		{
+			pcUnit->AppendTokens(pcCallee->miLastToken - 2, pcCallee->miLastToken - 2, &szObject);
+			AppendIDEBareName(szObject.Text(), &szBare);
+		}
+		for (uiWord = 1; (uiWord < szFunction.Length()) && !((szFunction.Text()[uiWord] >= 'A') && (szFunction.Text()[uiWord] <= 'Z')); uiWord++)
+		{
+		}
+		pszDest->AppendSubString(szFunction.Text(), 0, uiWord);
+		pszDest->Append(szBare);
+		pszDest->Append(&szFunction.Text()[uiWord]);
+		szBare.Kill();
+		szObject.Kill();
+	}
+	szFunction.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A name for the new function, which nothing in the file has: from what it
+// returns (a variable, or an expression, as Introduce Variable names one),
+// or else from the one call it makes.  None if neither says one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::SuggestName(CIDERefactorUnit* pcUnit, CCPPSyntax* pcExpression, CCPPSyntaxCompoundStatement* pcBlock, size uiFirst, size uiLast, SIDEExtraction* psDest)
+{
+	CIDECallFinder	cCalls;
+	CCPPSyntax*		pcReturned;
+	CCPPSyntax*		pcLast;
+	CChars			szReturned;
+	CChars			szType;
+	CChars			szBase;
+	size			i;
+	int				iNumber;
+
+	//What it returns.
+	szReturned.Init();
+	szType.Init();
+	pcReturned = pcExpression;
+	if (psDest->bReturns)
+	{
+		pcLast = pcBlock->macpStatements.GetPtr(uiLast);
+		pcReturned = (pcLast->GetKind() == CPPS_ReturnStatement) ? ((CCPPSyntaxReturnStatement*)pcLast)->mpcValue : NULL;
+	}
+	if (pcReturned)
+	{
+		pcReturned = pcReturned->WithoutParentheses();
+		if ((pcReturned->GetKind() == CPPS_IdExpression) || (pcReturned->GetKind() == CPPS_MemberExpression))
+		{
+			pcUnit->AppendTokens(pcReturned->miLastToken, pcReturned->miLastToken, &szReturned);
+			szType.Set(psDest->bReturns ? psDest->szFunctionReturn : psDest->szType);
+		}
+	}
+	for (i = 0; !pcReturned && (i < psDest->asVariables.NumElements()); i++)
+	{
+		if (psDest->asVariables.Get(i)->iRole == IDE_EXTRACT_RETURNED)
+		{
+			szReturned.Set(psDest->asVariables.Get(i)->szName);
+			szType.Set(psDest->asVariables.Get(i)->szBefore);
+		}
+	}
+	szBase.Init();
+	AppendIDEBareName(szReturned.Text(), &szBase);
+	if (!szBase.Empty())
+	{
+		psDest->szSuggested.Append(szType.Equals("bool") ? "Is" : "Get")->Append(szBase);
+	}
+	else
+	{
+		cCalls.mpcCall = NULL;
+		cCalls.muiCalls = 0;
+		if (pcExpression)
+		{
+			cCalls.Look(pcExpression);
+		}
+		for (i = uiFirst; pcBlock && (i <= uiLast); i++)
+		{
+			cCalls.Look(pcBlock->macpStatements.GetPtr(i));
+		}
+		if (cCalls.muiCalls == 1)
+		{
+			AppendCallName(pcUnit, cCalls.mpcCall, &psDest->szSuggested);
+		}
+	}
+
+	//The file may have the name already: the call's own function has, where it is called on nothing.
+	szBase.Set(psDest->szSuggested);
+	for (iNumber = 2; !szBase.Empty() && GetNameProblem(psDest, psDest->szSuggested.Text()); iNumber++)
+	{
+		psDest->szSuggested.Set(szBase);
+		psDest->szSuggested.Append(iNumber);
+	}
+	szBase.Kill();
+	szType.Kill();
+	szReturned.Kill();
 }
 
 
@@ -2925,6 +3106,10 @@ char* CIDEExtractMethod::PrintExtraction(SIDEExtraction* psExtraction, CChars* p
 	{
 		pszDest->Append("  it can be static\n");
 	}
+	if (!psExtraction->szSuggested.Empty())
+	{
+		pszDest->Append("  suggested: ")->Append(psExtraction->szSuggested)->Append('\n');
+	}
 	return pszDest->Text();
 }
 
@@ -3057,7 +3242,8 @@ bool CIDEExtractMethod::ShowExtraction(SIDEExtraction* psExtraction, SIDEExtract
 	mpsShown = psExtraction;
 	mszShown = "...";
 	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Extract Method");
-	mpNameField = mpDialog->AddTextField("Name:", "");
+	mpNameField = mpDialog->AddTextField("Name:", psExtraction->szSuggested.Text());
+	mpNameField->SelectAll();
 	szText.Init();
 	AppendSignature(psExtraction, "...", true, &szText);
 	mpSignature = mpDialog->GetForm()->CreateLabel(szText.Text(), true);

@@ -106,6 +106,7 @@ struct SIDEExtraction
 	bool						bBefore;			//The new function is defined before the one it is in (a function of no class is
 													//declared nowhere else), not after it.
 	CArrayChars					aszUsed;			//The names the file writes.
+	CChars						szSuggested;		//A name for it (SuggestName); empty if nothing gives one.
 	bool						bCanBeStatic;		//It is a class's and the selection uses nothing of the object: the new function can be static.
 	bool						bPointers;			//Asked for: what the new function is given by reference it is given by pointer ("int* piLow"),
 													//the statements' uses of it rewritten (*piLow) and the call giving its address.
@@ -173,6 +174,9 @@ struct SIDEExtractRuns
 //function writes them (T4); const if that function is.  A function of no class gets one defined just before it.  From
 //a function template the new function is a template of the same parameters, and the call names them.
 //
+//A name is suggested for it, selected in the dialog so typing replaces it: Get and what it returns ("iSum" gives GetSum,
+//"bFull" gives IsFull), otherwise the one call it makes with what that is called on ("mcGauge.Fill(3)" gives FillGauge).
+//
 //DuplicatedCode's finding of a run of statements is fixed by it too (FindRuns): the places are the finding's, in
 //whatever files, and the one the most others can be calls of is what the function is made from.  Where their literals
 //differ the function is given a parameter in place of them (IDELiterals.h).  The other places a selection is written may
@@ -225,6 +229,8 @@ protected:
 	bool	FindFunction(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctionDefinition* pcFunction, const char* szText, SIDEExtraction* psDest);
 	void	FindVariables(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctionDefinition* pcFunction, CCPPSyntax* pcBlock, int32 iFirst, int32 iLast, const char* szText, SIDEExtraction* psDest);
 	void	ChooseRoles(SIDEExtraction* psDest);
+	void	SuggestName(CIDERefactorUnit* pcUnit, CCPPSyntax* pcExpression, CCPPSyntaxCompoundStatement* pcBlock, size uiFirst, size uiLast, SIDEExtraction* psDest);
+	bool	AppendCallName(CIDERefactorUnit* pcUnit, CCPPSyntax* pcCall, CChars* pszDest);
 	void	AppendReturnType(SIDEExtraction* psExtraction, CChars* pszDest);
 	void	AppendParameters(SIDEExtraction* psExtraction, bool bNamesOnly, CChars* pszDest);
 	bool	IsPointer(SIDEExtraction* psExtraction, SIDEExtractVariable* psVariable);
