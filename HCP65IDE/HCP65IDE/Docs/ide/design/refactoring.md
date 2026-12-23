@@ -492,6 +492,15 @@ Two literals that are equal by chance are made one parameter, if each copy has o
 no dialog to name a parameter in, passes [`CIDEMergeDuplicates::FindMerging`] false for its literals and leaves the
 copy.
 
+A selection's Duplicates Detected ([`CIDEExtractMethod::FindDuplicates`]) finds such places in its file as well.  The
+function has the parameters of the places that are ticked and no others
+([`CIDEExtractMethod::GiveLiterals`]), worked out again at each tick, since two literals can be one parameter for some
+of the places and not for all.  A place that differs starts unticked: the function was named with the signature the first
+dialog showed, and leaving the ticks as they are keeps it.  Places that would take more than two parameters between
+them are all offered, and OK refuses them together, as which to leave is the person's to say.
+
+What a tick adds is compiled before anything is changed, as a finding's run is.
+
 ### Runs of statements
 
 A run of statements written in several functions is Extract Method's work ([`CIDEExtractMethod::FindRuns`]).  Where its

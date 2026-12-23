@@ -72,6 +72,7 @@ void SIDELiteralParameter::Init(void)
 	szType.Init();
 	szName.Init();
 	bNeeded = true;
+	bNamed = false;
 }
 
 
@@ -640,6 +641,34 @@ void AppendIDELiteralsGiven(CArrayIDELiteralParameters* pasParameters, size uiCo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// ", with 5 for 3 and "b" for "a"": what a copy has in place of the code's own
+// literals, each pair once; nothing if they are the same.
+//
+//////////////////////////////////////////////////////////////////////////
+void AppendIDELiteralsThere(CArrayIDELiteralDifferences* pasDifferences, CChars* pszDest)
+{
+	CArrayChars	aszPairs;
+	CChars		szPair;
+	size		i;
+
+	aszPairs.Init();
+	for (i = 0; i < pasDifferences->NumElements(); i++)
+	{
+		szPair.Init(pasDifferences->Get(i)->szThere);
+		szPair.Append(" for ")->Append(pasDifferences->Get(i)->szHere);
+		aszPairs.AddIfUnique(szPair.Text());
+		szPair.Kill();
+	}
+	for (i = 0; i < aszPairs.NumElements(); i++)
+	{
+		pszDest->Append((i == 0) ? ", with " : " and ")->Append(aszPairs.GetText(i));
+	}
+	aszPairs.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What a parameter is in place of: "2, 3 and 8", each value once.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -756,12 +785,21 @@ void ShowIDELiterals(Ptr<CTable> pTable, CArrayIDELiteralParameters* pasParamete
 //////////////////////////////////////////////////////////////////////////
 void ReadIDELiterals(Ptr<CTable> pTable, CArrayIDELiteralParameters* pasParameters)
 {
-	size	i;
+	SIDELiteralParameter*	psParameter;
+	CChars					szName;
+	size					i;
 
 	for (i = 0; i < pasParameters->NumElements(); i++)
 	{
-		pasParameters->Get(i)->szName.Set(pTable->GetCellText((int32)i, 0));
-		pasParameters->Get(i)->szName.StripWhitespace();
+		psParameter = pasParameters->Get(i);
+		szName.Init(pTable->GetCellText((int32)i, 0));
+		szName.StripWhitespace();
+		if (!szName.Equals(psParameter->szName))
+		{
+			psParameter->szName.Set(szName);
+			psParameter->bNamed = true;
+		}
+		szName.Kill();
 	}
 }
 

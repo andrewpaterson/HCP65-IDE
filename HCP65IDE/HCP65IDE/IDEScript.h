@@ -383,12 +383,13 @@ protected:
 	void	MergeCopiesStep(bool bMerge, size uiKeep);
 	void	EditMergeable(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditMergecopies(const char* szArgument, Ptr<CIDEEditorTab> pTab);
-	void	ExtractMethodStep(const char* szName, bool bPointers, bool bStatic, bool bDuplicates);
+	void	ExtractMethodStep(const char* szName, bool bPointers, bool bStatic, bool bDuplicates, bool bLiterals);
 	void	EditExtractable(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditExtract(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditExtractpointers(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditExtractstatic(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditExtractduplicates(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditExtractliterals(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	IntroduceTypedefStep(const char* szName, bool bEvery, bool bFiles);
 	void	EditTypedefable(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditTypedef(const char* szArgument, Ptr<CIDEEditorTab> pTab);

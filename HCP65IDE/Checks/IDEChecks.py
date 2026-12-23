@@ -591,6 +591,19 @@ def MakeExtractMethodCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'ExtractMethod.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeExtractMethodLiteralsCopy():
+	#A copy of Input/ExtractMethod where Mix.cpp has Near, whose two statements at :173-174 are written again in Same, and
+	#with one literal another in each of Tenth, Double and Seven, which would take three parameters between them; and Row,
+	#six statements at :244-249 that are the same but for a number, so that pairs of them overlap.
+	asCopy = MakeExtractMethodCopy()
+	szBanner = '\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n'
+	with open(os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Mix.cpp'), 'a', newline='') as cFile:
+		for szName, iTimes, iPlus, iOver in (('Near', 2, 1, 10), ('Same', 2, 1, 10), ('Tenth', 2, 1, 20), ('Double', 4, 1, 10), ('Seven', 2, 7, 10)):
+			cFile.write(szBanner + 'int %s(int iValue)\n{\n\tint\tiAll;\n\n\tiAll = iValue * %d + %d;\n\tiAll += iValue / %d;\n\treturn iAll;\n}\n' % (szName, iTimes, iPlus, iOver))
+		cFile.write('\n\nvoid Put(int iAt, int iValue);\n' + szBanner + 'void Row(int iFrom)\n{\n' + ''.join('\tPut(%d, iFrom);\n' % i for i in range(6)) + '}\n')
+	return asCopy
+
+
 def MakeTemplatesCopy():
 	#A copy of Input/Templates, to extract template parameters in: functions that take a CGauge by pointer (one a
 	#header declares, one a class's, one virtual, one of its file alone), one that has a CGauge only in its body,

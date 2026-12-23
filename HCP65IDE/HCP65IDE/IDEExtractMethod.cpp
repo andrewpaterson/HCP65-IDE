@@ -37,6 +37,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define IDE_EXTRACT_NO_TOKEN	0x7fffffff
+#define IDE_EXTRACT_TOO_MANY	"The places ticked would take more than two parameters."
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -146,7 +147,10 @@ void CIDEExtractMethod::Init(CIDEContent* pcContent)
 	PreInit();
 	mpcContent = pcContent;
 	mpLiterals = NULL;
+	mpDuplicates = NULL;
 	mpsShown = NULL;
+	mpapsShown = NULL;
+	mszShown = NULL;
 	PostInit();
 }
 
@@ -165,7 +169,10 @@ void CIDEExtractMethod::Class(void)
 	M_Pointer(mpLiterals);
 	M_Pointer(mpPointersBox);
 	M_Pointer(mpStaticBox);
+	M_Pointer(mpDuplicates);
 	U_Pointer(mpsShown);
+	U_Pointer(mpapsShown);
+	U_Pointer(mszShown);
 }
 
 
@@ -1277,7 +1284,8 @@ void SIDEExtractDuplicate::Kill(void)
 // Extract Method to make calls of the new function too: the same tokens,
 // but for the names of the selection's variables, which may be others
 // there (each always the same other; CIDEDuplicateMatcher, with the
-// variables as its free names).  What Extract Method finds for
+// variables as its free names), and its literals, where they can be
+// parameters: those are the ones not chosen to begin with.  What Extract Method finds for
 // each, where it is, must be what it found for the selection: the same
 // variables given and returned, of the same types, in a function of the
 // same class that can call the new one.  How many.
@@ -1298,6 +1306,7 @@ size CIDEExtractMethod::FindDuplicates(SIDEExtraction* psExtraction, CArrayIDEEx
 	CArrayInt					aiFirsts;
 	CArrayInt					aiStarts;
 	CArrayInt					aiEnds;
+	CArrayInt					aiPlaces;
 	CArrayChars					aszVariables;
 	const char*					szText;
 	size						uiSelectionStart;
@@ -1309,7 +1318,9 @@ size CIDEExtractMethod::FindDuplicates(SIDEExtraction* psExtraction, CArrayIDEEx
 	int32						iLast;
 	int32						iTokens;
 	int32						iAt;
+	char						cKind;
 	bool						bSelected;
+	bool						bLiterals;
 
 	pTab = mpcContent->GetDocuments()->FindTab(psExtraction->szFileName.Text());
 	if (pTab.IsNull() || !psExtraction->bPossible)
@@ -1341,9 +1352,12 @@ size CIDEExtractMethod::FindDuplicates(SIDEExtraction* psExtraction, CArrayIDEEx
 	{
 		aszVariables.Add(psExtraction->asVariables.Get(i)->szName.Text());
 	}
-	cMatcher.Init(&cUnit, &aszVariables, false);
+	//A literal by itself, or a number and its -, is written the same as every other.
+	bLiterals = !psExtraction->bExpression || (iTokens > 2) || !CIDEDuplicateMatcher::IsLiteral(&cUnit, iLast, &cKind);
+	cMatcher.Init(&cUnit, &aszVariables, bLiterals);
 	aiStarts.Init();
 	aiEnds.Init();
+	aiPlaces.Init();
 	for (i = 0; i < aiFirsts.NumElements(); i++)
 	{
 		iAt = aiFirsts.GetValue(i);
@@ -1357,7 +1371,9 @@ size CIDEExtractMethod::FindDuplicates(SIDEExtraction* psExtraction, CArrayIDEEx
 		if (cMatcher.Match(iFirst, iTokens, &cUnit, iAt, NULL, &psDuplicate->aszNames))
 		{
 			psDuplicate->iLine = sRange.iLine;
+			psDuplicate->bChosen = !IsIDELiteralDifferent(&cUnit, iFirst, iTokens, &cUnit, iAt);
 			papsDest->Add(psDuplicate);
+			aiPlaces.Add(iAt);
 			aiStarts.Add((int)FindIDETextOffset(szText, sRange.iLine, sRange.iColumn));
 			aiEnds.Add((int)FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn));
 		}
@@ -1380,18 +1396,88 @@ size CIDEExtractMethod::FindDuplicates(SIDEExtraction* psExtraction, CArrayIDEEx
 		pEditor->Select((size)aiStarts.GetValue(i - 1), (size)aiEnds.GetValue(i - 1));
 		if (!FindExtraction(&psDuplicate->sExtraction) || !IsDuplicate(psExtraction, psDuplicate, NULL))
 		{
-			psDuplicate->Kill();
-			free(psDuplicate);
-			papsDest->RemoveAt(i - 1);
+			DropDuplicate(papsDest, &aiPlaces, i - 1);
 		}
 	}
 	if (bSelected)
 	{
 		pEditor->Select(uiSelectionStart, uiSelectionEnd);
 	}
+	FindDuplicateLiterals(psExtraction, papsDest, iFirst, iTokens, &aiPlaces);
+	for (i = 0; i < papsDest->NumElements(); i++)
+	{
+		papsDest->GetPtr(i)->uiPlace = i;
+	}
+	aiPlaces.Kill();
 	aiEnds.Kill();
 	aiStarts.Kill();
 	return papsDest->NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The literals that differ at each of the places found whose aren't the
+// selection's (those not chosen), which paiFirsts has the first tokens of.
+// One where they can't be parameters is dropped, and so is one that overlaps
+// another place: only one of the two could be a call.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::FindDuplicateLiterals(SIDEExtraction* psExtraction, CArrayIDEExtractDuplicates* papsDuplicates, int32 iFirst, int32 iTokens, CArrayInt* paiFirsts)
+{
+	CIDERefactorUnits		cChecked;
+	CIDERefactorUnit*		pcUnit;
+	SIDEExtractDuplicate*	psDuplicate;
+	CChars					szWhyNot;
+	size					i;
+	size					j;
+	bool					bDropped;
+
+	cChecked.Init(mpcContent, true);
+	i = 0;
+	while (i < papsDuplicates->NumElements())
+	{
+		psDuplicate = papsDuplicates->GetPtr(i);
+		bDropped = false;
+		for (j = 0; !psDuplicate->bChosen && (j < papsDuplicates->NumElements()) && !bDropped; j++)
+		{
+			bDropped = ((j < i) || papsDuplicates->GetPtr(j)->bChosen) && (abs(paiFirsts->GetValue(i) - paiFirsts->GetValue(j)) < iTokens);
+		}
+		if (!psDuplicate->bChosen && !bDropped)
+		{
+			pcUnit = cChecked.Get(psExtraction->szFileName.Text());
+			szWhyNot.Init();
+			if (pcUnit)
+			{
+				FindIDELiteralDifferences(mpcContent, pcUnit, iFirst, iTokens, pcUnit, paiFirsts->GetValue(i), &psDuplicate->asLiterals, &szWhyNot);
+			}
+			bDropped = !pcUnit || !szWhyNot.Empty();
+			szWhyNot.Kill();
+		}
+		if (bDropped)
+		{
+			DropDuplicate(papsDuplicates, paiFirsts, i);
+		}
+		else
+		{
+			i++;
+		}
+	}
+	cChecked.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A place found that can't be a call after all, and its first token.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::DropDuplicate(CArrayIDEExtractDuplicates* papsDuplicates, CArrayInt* paiFirsts, size uiIndex)
+{
+	papsDuplicates->GetPtr(uiIndex)->Kill();
+	free(papsDuplicates->GetPtr(uiIndex));
+	papsDuplicates->RemoveAt(uiIndex, true);
+	paiFirsts->RemoveAt(uiIndex, true);
 }
 
 
@@ -1655,7 +1741,7 @@ bool CIDEExtractMethod::FindRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractRuns
 			aiMatched.SetValue(j, bMatched ? 1 : 0);
 		}
 		asLiterals.Init();
-		ChooseLiterals(&apsFound, i, &asLiterals, &aiLeft);
+		ChooseLiterals(&apsFound, i, &apsFound.GetPtr(i)->sExtraction.aszUsed, &asLiterals, &aiLeft);
 		KillRecords(&asLiterals);
 		uiMatched = 0;
 		for (j = 0; j < apsFound.NumElements(); j++)
@@ -1681,7 +1767,7 @@ bool CIDEExtractMethod::FindRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractRuns
 		}
 	}
 	asLiterals.Init();
-	ChooseLiterals(&apsFound, uiBest, &asLiterals, &aiLeft);
+	ChooseLiterals(&apsFound, uiBest, (apsFound.NumElements() > 0) ? &apsFound.GetPtr(uiBest)->sExtraction.aszUsed : NULL, &asLiterals, &aiLeft);
 	for (j = 0; j < apsFound.NumElements(); j++)
 	{
 		psFound = apsFound.GetPtr(j);
@@ -1740,12 +1826,13 @@ bool CIDEExtractMethod::FindRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractRuns
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The parameters the function made from one of the places would have in place
-// of the literals that are others at those that match it (MatchRuns); paiLeft
-// is given how many it would take for one that would make too many.
+// The parameters the function made from one of the places (uiFrom, or
+// MAX_SIZE for one that isn't among them) would have in place of the literals
+// that are others at those chosen, their names not in paszUsed; paiLeft is
+// given how many it would take for one that would make too many.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEExtractMethod::ChooseLiterals(CArrayIDEExtractDuplicates* papsFound, size uiFrom, CArrayIDELiteralParameters* pasDest, CArrayInt* paiLeft)
+void CIDEExtractMethod::ChooseLiterals(CArrayIDEExtractDuplicates* papsFound, size uiFrom, CArrayChars* paszUsed, CArrayIDELiteralParameters* pasDest, CArrayInt* paiLeft)
 {
 	CArrayIDELiteralCopies		apasCopies;
 	CArrayIDELiteralDifferences	asNone;
@@ -1755,11 +1842,73 @@ void CIDEExtractMethod::ChooseLiterals(CArrayIDEExtractDuplicates* papsFound, si
 	apasCopies.Init();
 	for (i = 0; i < papsFound->NumElements(); i++)
 	{
-		apasCopies.Add((i == uiFrom) ? &asNone : &papsFound->GetPtr(i)->asLiterals);
+		apasCopies.Add(((i == uiFrom) || !papsFound->GetPtr(i)->bChosen) ? &asNone : &papsFound->GetPtr(i)->asLiterals);
 	}
-	ChooseIDELiteralParameters(&apasCopies, &papsFound->GetPtr(uiFrom)->sExtraction.aszUsed, pasDest, paiLeft);
+	ChooseIDELiteralParameters(&apasCopies, paszUsed, pasDest, paiLeft);
 	apasCopies.Kill();
 	asNone.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What is extracted from a selection is given a parameter in place of each
+// literal that is another at a duplicate chosen (FindDuplicates'), and no
+// others: a parameter it had for the same place keeps the name typed for it.
+// False if they would take more than there may be, when it can't be extracted.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEExtractMethod::GiveLiterals(SIDEExtraction* psExtraction, CArrayIDEExtractDuplicates* papsDuplicates)
+{
+	CArrayIDELiteralParameters	asLiterals;
+	SIDELiteralParameter*		psLiteral;
+	SIDELiteralParameter*		psHad;
+	CArrayChars					aszUsed;
+	CArrayInt					aiLeft;
+	size						i;
+	size						j;
+	bool						bGiven;
+
+	//The names typed are used too, so a suggested one is none of them.
+	aszUsed.Init();
+	for (i = 0; i < psExtraction->aszUsed.NumElements(); i++)
+	{
+		aszUsed.Add(psExtraction->aszUsed.GetText(i));
+	}
+	for (i = 0; i < psExtraction->asLiterals.NumElements(); i++)
+	{
+		if (psExtraction->asLiterals.Get(i)->bNamed)
+		{
+			aszUsed.Add(psExtraction->asLiterals.Get(i)->szName.Text());
+		}
+	}
+	asLiterals.Init();
+	aiLeft.Init();
+	ChooseLiterals(papsDuplicates, MAX_SIZE, &aszUsed, &asLiterals, &aiLeft);
+	for (i = 0; i < asLiterals.NumElements(); i++)
+	{
+		psLiteral = asLiterals.Get(i);
+		for (j = 0; j < psExtraction->asLiterals.NumElements(); j++)
+		{
+			psHad = psExtraction->asLiterals.Get(j);
+			if (psHad->bNamed && (psHad->aiStarts.GetValue(0) == psLiteral->aiStarts.GetValue(0)))
+			{
+				psLiteral->szName.Set(psHad->szName);
+				psLiteral->bNamed = true;
+			}
+		}
+	}
+	bGiven = true;
+	for (i = 0; i < aiLeft.NumElements(); i++)
+	{
+		bGiven = bGiven && (aiLeft.GetValue(i) == 0);
+	}
+	KillRecords(&psExtraction->asLiterals);
+	psExtraction->asLiterals = asLiterals;
+	psExtraction->bCompiled = (asLiterals.NumElements() > 0);
+	aiLeft.Kill();
+	aszUsed.Kill();
+	return bGiven;
 }
 
 
@@ -1927,33 +2076,154 @@ void CIDEExtractMethod::AppendDuplicateCall(SIDEExtraction* psExtraction, SIDEEx
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The other places the selection is written are shown, each with a tick
-// (all ticked): those left ticked are made calls of the new function
-// too.  False if the dialog is cancelled, when nothing is extracted.
+// The other places the selection is written are shown, each with a tick:
+// those left ticked are made calls of the new function too.  One whose
+// literals are others isn't ticked to begin with, as the function takes a
+// parameter for each it needs once it is: they are in a table with their
+// names, and the signature has them.  False if the dialog is cancelled, or
+// what is ticked can't be, when nothing is extracted.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEExtractMethod::ChooseDuplicates(CArrayIDEExtractDuplicates* papsDuplicates)
+bool CIDEExtractMethod::ChooseDuplicates(SIDEExtraction* psExtraction, const char* szName, CArrayIDEExtractDuplicates* papsDuplicates)
 {
 	Ptr<CTable>	pTable;
 	CChars		szText;
+	CChars		szQuestion;
+	size		uiLiterals;
+	size		i;
 	bool		bOK;
 
+	uiLiterals = 0;
+	for (i = 0; i < papsDuplicates->NumElements(); i++)
+	{
+		uiLiterals += (papsDuplicates->GetPtr(i)->asLiterals.NumElements() > 0) ? 1 : 0;
+	}
+	mpsShown = psExtraction;
+	mpapsShown = papsDuplicates;
+	mszShown = szName;
 	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Duplicates Detected");
 	szText.Init();
-	szText.Append((uint32)papsDuplicates->NumElements())->Append((papsDuplicates->NumElements() == 1) ? " other place in the file is written the same.  Make it a call too?" :
-																								  " other places in the file are written the same.  Make them calls too?");
+	AppendDuplicatesFound(papsDuplicates->NumElements() - uiLiterals, uiLiterals, &szText);
+	szQuestion.Init((papsDuplicates->NumElements() == 1) ? "Make it a call too?" : "Make them calls too?");
+	if (uiLiterals == 0)
+	{
+		szText.Append("  ")->Append(szQuestion);
+	}
 	mpDialog->GetForm()->AddText(szText.Text(), false);
+	if (uiLiterals > 0)
+	{
+		mpDialog->GetForm()->AddText(szQuestion.Text(), false);
+	}
+	szQuestion.Kill();
 	szText.Kill();
 	pTable = AddDuplicatesTable(papsDuplicates, NULL);
+	if (uiLiterals > 0)
+	{
+		mpDuplicates = pTable;
+		mpDuplicates->GetChangeEvent()->Add(this, &CIDEExtractMethod::DuplicatesChanged);
+		mpSignature = mpDialog->GetForm()->CreateLabel("", true);
+		mpDialog->AddEditor("Signature:", mpSignature);
+		mpDialog->GetForm()->AddText("Its parameters in place of literals that differ:", false);
+		mpLiterals = AddIDELiteralsTable(mpDialog);
+		mpLiterals->GetChangeEvent()->Add(this, &CIDEExtractMethod::LiteralsChanged);
+		mpError = mpDialog->GetForm()->AddText("", true);
+		mpDialog->SetApprover(this, &CIDEExtractMethod::ApproveDuplicates);
+		ShowSignature();
+	}
 	mpDialog->SetOKCaption("Refactor");
-	bOK = mpDialog->Show(560);
+	bOK = mpDialog->Show((uiLiterals > 0) ? 640 : 560);
 	if (bOK)
 	{
 		ReadDuplicatesTable(pTable, papsDuplicates);
 	}
+	if (uiLiterals > 0)
+	{
+		mpDialog->ClearApprover();
+		if (bOK)
+		{
+			mpLiterals->EndEdit(true);
+			ReadIDELiterals(mpLiterals, &psExtraction->asLiterals);
+			if (!GiveLiterals(psExtraction, papsDuplicates))
+			{
+				ShowMethodProblem(IDE_EXTRACT_TOO_MANY, "", NULL);
+				bOK = false;
+			}
+		}
+		mpLiterals->GetChangeEvent()->Remove(this);
+		mpDuplicates->GetChangeEvent()->Remove(this);
+	}
+	mpLiterals = NULL;
+	mpDuplicates = NULL;
+	mpSignature = NULL;
+	mpError = NULL;
 	pTable = NULL;
 	mpDialog = NULL;
+	mszShown = NULL;
+	mpapsShown = NULL;
+	mpsShown = NULL;
 	return bOK;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Duplicates Detected says it found: how many places are written the
+// same, and how many the same but for their literals.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::AppendDuplicatesFound(size uiSame, size uiLiterals, CChars* pszDest)
+{
+	if (uiSame > 0)
+	{
+		AppendIDECount(pszDest, uiSame, " other place in the file is written the same", " other places in the file are written the same");
+	}
+	if ((uiSame > 0) && (uiLiterals > 0))
+	{
+		AppendIDECount(pszDest->Append(", and "), uiLiterals, " the same but for its literals", " the same but for their literals");
+	}
+	else if (uiLiterals > 0)
+	{
+		AppendIDECount(pszDest, uiLiterals, " other place in the file is written the same but for its literals", " other places in the file are written the same but for their literals");
+	}
+	pszDest->Append('.');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A place was ticked or unticked: the function has the parameters that those
+// ticked need.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::DuplicatesChanged(CTable* pcTable)
+{
+	if (!mpsShown || !mpapsShown || mpLiterals.IsNull())
+	{
+		return;
+	}
+	ReadDuplicatesTable(mpDuplicates, mpapsShown);
+	mpError->SetText(GiveLiterals(mpsShown, mpapsShown) ? "" : IDE_EXTRACT_TOO_MANY);
+	ShowIDELiterals(mpLiterals, &mpsShown->asLiterals);
+	ShowSignature();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// OK in Duplicates Detected, which isn't closed while what is ticked would
+// take too many parameters or one's name can't be.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEExtractMethod::ApproveDuplicates(void)
+{
+	const char*	szProblem;
+
+	//What is being typed in a cell is the cell's.
+	mpLiterals->EndEdit(true);
+	ReadIDELiterals(mpLiterals, &mpsShown->asLiterals);
+	szProblem = GiveLiterals(mpsShown, mpapsShown) ? GetIDELiteralNameProblem(&mpsShown->asLiterals, &mpsShown->aszUsed) : IDE_EXTRACT_TOO_MANY;
+	mpError->SetText(szProblem ? szProblem : "");
+	return szProblem == NULL;
 }
 
 
@@ -1981,7 +2251,11 @@ Ptr<CTable> CIDEExtractMethod::AddDuplicatesTable(CArrayIDEExtractDuplicates* pa
 		bOther = szFile && !psDuplicate->sExtraction.szFileName.EqualsIgnoreCase(szFile);
 		szText.Init();
 		AppendDuplicatePlace(psDuplicate, bOther ? psDuplicate->sExtraction.szFileName.Text() : NULL, &szText);
-		if (mpsShown)
+		if (mpapsShown)
+		{
+			AppendIDELiteralsThere(&psDuplicate->asLiterals, &szText);
+		}
+		else
 		{
 			AppendIDELiteralsGiven(&mpsShown->asLiterals, psDuplicate->uiPlace, &szText);
 		}
@@ -2017,8 +2291,8 @@ void CIDEExtractMethod::ReadDuplicatesTable(Ptr<CTable> pTable, CArrayIDEExtract
 //
 // The selection made a function of a name, and a call of it written
 // where it was: see the class's comment.  The duplicates given that are
-// chosen (FindDuplicates) are made calls of it too.  One undo across the
-// files.
+// chosen (FindDuplicates, GiveLiterals) are made calls of it too.  One undo
+// across the files.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEExtractMethod::Extract(SIDEExtraction* psExtraction, const char* szName, CChars* pszStatus, CArrayIDEExtractDuplicates* papsDuplicates)
@@ -2557,16 +2831,27 @@ bool CIDEExtractMethod::ApproveName(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEExtractMethod::TickChanged(CCheckBox* pcBox)
 {
-	CChars	szText;
-
 	if (!mpsShown)
 	{
 		return;
 	}
 	mpsShown->bPointers = mpPointersBox.IsNotNull() && mpPointersBox->IsTicked();
 	mpsShown->bStatic = mpStaticBox.IsNotNull() && mpStaticBox->IsTicked();
+	ShowSignature();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function as it will be declared, in the dialog.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::ShowSignature(void)
+{
+	CChars	szText;
+
 	szText.Init((mpsShown->bStatic && mpsShown->bCanBeStatic) ? "static " : "");
-	AppendSignature(mpsShown, "...", true, &szText);
+	AppendSignature(mpsShown, mszShown, true, &szText);
 	mpSignature->SetText(szText.Text());
 	szText.Kill();
 }
@@ -2582,7 +2867,7 @@ void CIDEExtractMethod::LiteralsChanged(CTable* pcTable)
 	if (mpsShown && mpLiterals.IsNotNull())
 	{
 		ReadIDELiterals(mpLiterals, &mpsShown->asLiterals);
-		TickChanged(NULL);
+		ShowSignature();
 	}
 }
 
@@ -2640,6 +2925,7 @@ bool CIDEExtractMethod::ShowExtraction(SIDEExtraction* psExtraction, SIDEExtract
 	bool						bResult;
 
 	mpsShown = psExtraction;
+	mszShown = "...";
 	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Extract Method");
 	mpNameField = mpDialog->AddTextField("Name:", "");
 	szText.Init();
@@ -2727,13 +3013,14 @@ bool CIDEExtractMethod::ShowExtraction(SIDEExtraction* psExtraction, SIDEExtract
 	mpSignature = NULL;
 	mpError = NULL;
 	mpDialog = NULL;
+	mszShown = NULL;
 	mpsShown = NULL;
 
 	//The other places it is written, to be made calls too: shown with a tick each.
 	apsDuplicates.Init();
 	if (bResult && !psRuns && (FindDuplicates(psExtraction, &apsDuplicates) > 0))
 	{
-		bResult = ChooseDuplicates(&apsDuplicates);
+		bResult = ChooseDuplicates(psExtraction, szText.Text(), &apsDuplicates);
 	}
 	bResult = bResult && Extract(psExtraction, szText.Text(), NULL, psRuns ? &psRuns->apsDuplicates : &apsDuplicates);
 	KillDuplicates(&apsDuplicates);

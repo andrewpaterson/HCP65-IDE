@@ -122,7 +122,7 @@ struct SIDEExtractDuplicate
 	int32			iLine;			//Its first line, from 0.
 	bool			bChosen;		//It is made a call.
 	size			uiPlace;		//Of the places FindRuns was given, which it is.
-	CArrayIDELiteralDifferences	asLiterals;	//Its literals that aren't the selection's (FindRuns).
+	CArrayIDELiteralDifferences	asLiterals;	//Its literals that aren't the selection's.
 
 	void	Init(void);
 	void	Kill(void);
@@ -168,7 +168,9 @@ struct SIDEExtractRuns
 //
 //DuplicatedCode's finding of a run of statements is fixed by it too (FindRuns): the places are the finding's, in
 //whatever files, and the one the most others can be calls of is what the function is made from.  Where their literals
-//differ the function is given a parameter in place of them (IDELiterals.h).
+//differ the function is given a parameter in place of them (IDELiterals.h).  The other places a selection is written may
+//differ in them too: Duplicates Detected shows those unticked, as the function has parameters for the ones ticked
+//(GiveLiterals).
 class CIDEExtractMethod : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEExtractMethod);
@@ -181,7 +183,10 @@ protected:
 	Ptr<CTable>			mpLiterals;  //The parameters in place of literals that differ, if there are any.
 	Ptr<CCheckBox>		mpPointersBox;  //"Pass what it changes by pointer", where it is given anything by reference.
 	Ptr<CCheckBox>		mpStaticBox;  //"Static", for a class's function that can be.
+	Ptr<CTable>			mpDuplicates;  //Duplicates Detected's places, where ticking one can give the function a parameter.
 	SIDEExtraction*		mpsShown;  //What the dialog is extracting.  Not held.
+	CArrayIDEExtractDuplicates*	mpapsShown;  //The places Duplicates Detected shows.  Not held.
+	const char*			mszShown;  //The function's name in the signature shown.  Not held.
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -201,7 +206,8 @@ public:
 	bool	Extract(SIDEExtraction* psExtraction, const char* szName, CChars* pszStatus = NULL, CArrayIDEExtractDuplicates* papsDuplicates = NULL);
 	size	FindDuplicates(SIDEExtraction* psExtraction, CArrayIDEExtractDuplicates* papsDest);
 	void	KillDuplicates(CArrayIDEExtractDuplicates* papsDuplicates);
-	bool	ChooseDuplicates(CArrayIDEExtractDuplicates* papsDuplicates);
+	bool	GiveLiterals(SIDEExtraction* psExtraction, CArrayIDEExtractDuplicates* papsDuplicates);
+	bool	ChooseDuplicates(SIDEExtraction* psExtraction, const char* szName, CArrayIDEExtractDuplicates* papsDuplicates);
 	void	AppendSignature(SIDEExtraction* psExtraction, const char* szName, bool bQualified, CChars* pszDest);
 	void	AppendCall(SIDEExtraction* psExtraction, const char* szName, CChars* pszDest);
 	char*	PrintExtraction(SIDEExtraction* psExtraction, CChars* pszDest);
@@ -218,14 +224,20 @@ protected:
 	bool	HasPointers(SIDEExtraction* psExtraction, bool bIfAsked);
 	bool	FindObjectUse(SIDEExtraction* psDest, const char* szText);
 	bool	AppendChangedBody(SIDEExtraction* psExtraction, CChars* pszSelected, CChars* pszWhyNot);
+	void	ShowSignature(void);
 	void	TickChanged(CCheckBox* pcBox);
+	void	DuplicatesChanged(CTable* pcTable);
+	bool	ApproveDuplicates(void);
 	void	LiteralsChanged(CTable* pcTable);
 	bool	IsDuplicate(SIDEExtraction* psExtraction, SIDEExtractDuplicate* psDuplicate, CChars* pszWhyNot);
 	bool	IsSameUse(SIDEExtraction* psExtraction, SIDEExtraction* psOther);
 	void	FindUsed(SIDEExtraction* psExtraction, CArrayChars* paszKeys);
 	bool	MatchRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractDuplicate* psFrom, SIDEExtractDuplicate* psOther, CIDERefactorUnits* pcUnits, CIDERefactorUnits* pcChecked, CChars* pszWhyNot);
-	void	ChooseLiterals(CArrayIDEExtractDuplicates* papsFound, size uiFrom, CArrayIDELiteralParameters* pasDest, CArrayInt* paiLeft);
+	void	FindDuplicateLiterals(SIDEExtraction* psExtraction, CArrayIDEExtractDuplicates* papsDuplicates, int32 iFirst, int32 iTokens, CArrayInt* paiFirsts);
+	void	DropDuplicate(CArrayIDEExtractDuplicates* papsDuplicates, CArrayInt* paiFirsts, size uiIndex);
+	void	ChooseLiterals(CArrayIDEExtractDuplicates* papsFound, size uiFrom, CArrayChars* paszUsed, CArrayIDELiteralParameters* pasDest, CArrayInt* paiLeft);
 	void	AppendDuplicatePlace(SIDEExtractDuplicate* psDuplicate, const char* szFile, CChars* pszDest);
+	void	AppendDuplicatesFound(size uiSame, size uiLiterals, CChars* pszDest);
 	Ptr<CTable>	AddDuplicatesTable(CArrayIDEExtractDuplicates* papsDuplicates, const char* szFile);
 	void	ReadDuplicatesTable(Ptr<CTable> pTable, CArrayIDEExtractDuplicates* papsDuplicates);
 	void	AppendDuplicateCall(SIDEExtraction* psExtraction, SIDEExtractDuplicate* psDuplicate, const char* szName, CChars* pszDest);

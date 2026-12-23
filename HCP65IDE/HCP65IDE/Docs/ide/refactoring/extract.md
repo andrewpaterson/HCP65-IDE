@@ -59,13 +59,20 @@ After you give the name, the other places in the file where the same statements 
 comparison not minding what their variables are called.  **Duplicates Detected** lists them, each ticked to be
 replaced by a call; Refactor replaces those ticked.
 
+Places where only the literals differ are listed too, with what they have ("with 20 for 10"), and aren't ticked to
+begin with.  Ticking one gives the function a parameter in place of each literal that differs, and unticking it takes
+them away.  The dialog shows the signature as it will be, and the parameters in a table, where their names can be
+changed.  There are at most two, so places that would need more between them can't all be ticked.
+
+A literal selected by itself isn't compared with the file's others, and of two places that overlap only one is
+listed.
+
 A [DuplicatedCode](../analysis.md) finding about statements is fixed the same way: **Alt+Enter** on it in the Inspection
 Results tab.  Its places may be in other files too, and are in the one dialog with the name.  Each that can't be a call
 of the new function is listed with the reason: it is in another class, say, or a variable there is of another type.
 
-Where the places' literals differ, `15` in one and `7` in another, the new function is given a parameter in place of
-them, at most two, and each call its own values.  The dialog has the parameters in a table, where their names can be
-changed ([Merge Duplicates](merge-duplicates.md#literals-that-differ) says which literals can be one).
+Where the places' literals differ, `15` in one and `7` in another, the new function is given parameters in place of
+them in the same way ([Merge Duplicates](merge-duplicates.md#literals-that-differ) says which literals can be one).
 
 ```{.cpp .no-check}
 // Before: Ctrl+Alt+M on the two lines, named Total, by pointer

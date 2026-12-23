@@ -61,6 +61,7 @@ struct SIDELiteralParameter
 	CChars		szType;
 	CChars		szName;
 	bool		bNeeded;	//A copy that is being replaced has another value.
+	bool		bNamed;		//Its name was typed (ReadIDELiterals), not suggested.
 
 	void	Init(void);
 	void	Kill(void);
@@ -71,7 +72,7 @@ typedef CArrayTemplate<SIDELiteralParameter>	CArrayIDELiteralParameters;
 
 
 //Copies that differ in their literals made one, with a parameter in place of each: for Merge Duplicates and for Extract
-//Method from a DuplicatedCode finding.  Literals that are the same as each other in every copy are one parameter, and
+//Method.  Literals that are the same as each other in every copy are one parameter, and
 //there are at most DUPLICATED_CODE_MAXIMUM_LITERALS.
 //Design page: Docs/ide/design/refactoring.md
 bool	IsIDELiteralDifferent(CIDERefactorUnit* pcHere, int32 iHere, int32 iTokens, CIDERefactorUnit* pcThere, int32 iThere);
@@ -83,6 +84,7 @@ void	ReplaceIDELiterals(CArrayIDELiteralParameters* pasParameters, const char* s
 size	AppendIDELiteralDeclarations(CArrayIDELiteralParameters* pasParameters, bool bFirst, CChars* pszDest);
 size	AppendIDELiteralArguments(CArrayIDELiteralParameters* pasParameters, size uiCopy, bool bFirst, CChars* pszDest);
 void	AppendIDELiteralsGiven(CArrayIDELiteralParameters* pasParameters, size uiCopy, CChars* pszDest);
+void	AppendIDELiteralsThere(CArrayIDELiteralDifferences* pasDifferences, CChars* pszDest);
 void	AppendIDELiteralValues(SIDELiteralParameter* psParameter, CChars* pszDest);
 const char*	GetIDELiteralNameProblem(CArrayIDELiteralParameters* pasParameters, CArrayChars* paszUsed);
 

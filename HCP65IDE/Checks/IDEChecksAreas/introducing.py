@@ -813,6 +813,26 @@ CHECKS = [
 		[r'^Dialog \[Extract Method\] answered OK$', r'^Dialog \[Duplicates Detected\] answered OK$',
 		 r'^Status: Extracted int Made\(int iA, int iB\)\.  1 other place it was written is a call of it too\.$'],
 		[]),
+	('extract-method-literals', dict(MakeExtractMethodLiteralsCopy(), **{
+		#The places whose literals differ are found too, and what is another at each, but only the one written the same is
+		#made a call unless they are asked for.  A place overlapping another isn't found, and a literal alone isn't like
+		#every other.
+		'WAIT_INDEX': '1', 'OPEN': 'Mix.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:244:1-245:16,edit:extractliterals:Fill,edit:selecttext:174:19-174:21,edit:extractduplicates:Ten,edit:undo,'
+		         'edit:selecttext:173:1-174:22,edit:extractliterals:Most,edit:extractduplicates:Whole,printdisklines:Mix.cpp'}),
+		[r'^Duplicates: line 246 in Row, with 2 for 0 and 3 for 1, line 248 in Row, with 4 for 0 and 5 for 1$', r'^Status: Extracted void Fill\(int iFrom, int \w+, int \w+\)\.  2 other places it was written are calls of it too\.$',
+		 r'^Duplicates: line \d+ in Same, line \d+ in Double, line \d+ in Seven$',
+		 r'^Duplicates: line 187 in Same, line 201 in Tenth, with 20 for 10, line 215 in Double, with 4 for 2, line 229 in Seven, with 7 for 1$', r'^Status: too many parameters$',
+		 r'^Status: Extracted int Whole\(int iValue\)\.  1 other place it was written is a call of it too\.$'],
+		[r'ERROR', r'Script step']),
+	('extract-method-literals-dialog', dict(MakeExtractMethodLiteralsCopy(), **{
+		#Duplicates Detected: the places whose literals differ aren't ticked, and ticking one gives the function a
+		#parameter, whose name can be changed and is kept when another is ticked.  All three would take one too many, which OK says.
+		'WAIT_INDEX': '1', 'OPEN': 'Mix.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': 'type:Whole|tab,down,space,tab,type:iOver,enter,backtab,down,space,tab,type:iTimes,enter|type:Again|tab,down,space,down,space,down,space', 'DIALOG_ANSWER': 'OK|OK|OK|OK',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:173:1-174:22,extractmethod,answered:2,printstatus,edit:printline:187,edit:undo,edit:selecttext:173:1-174:22,extractmethod,answered:4,printstatus,edit:redo,edit:saveall,printdisklines:Mix.cpp'}),
+		[r'^Dialog \[Duplicates Detected\] answered OK$', r'^Status: Extracted int Whole\(int iValue, int iTimes, int iOver\)\.  3 other places it was written are calls of it too\.$',
+		 r'^Dialog \[Duplicates Detected\] answered OK$', r'^Status: Extract Method: The places ticked would take more than two parameters\.$'],
+		[r'ERROR', r'Script step']),
 	('extract-method-template', dict(MakeExtractMethodCopy(), **{
 		#In templates (T4).  From a function template the new function is a template of the same parameters, defined
 		#before it, and the call names them.  A class template's member defined outside the class gets one defined the

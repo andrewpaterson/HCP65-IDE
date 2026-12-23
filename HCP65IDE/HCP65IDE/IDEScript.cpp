@@ -1139,6 +1139,7 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 		{ "extractpointers:", true, false, &CIDEScript::EditExtractpointers },
 		{ "extractstatic:", true, false, &CIDEScript::EditExtractstatic },
 		{ "extractduplicates:", true, false, &CIDEScript::EditExtractduplicates },
+		{ "extractliterals:", true, false, &CIDEScript::EditExtractliterals },
 		{ "typedefable", false, false, &CIDEScript::EditTypedefable },
 		{ "typedef:", true, false, &CIDEScript::EditTypedef },
 		{ "typedefone:", true, false, &CIDEScript::EditTypedefone },

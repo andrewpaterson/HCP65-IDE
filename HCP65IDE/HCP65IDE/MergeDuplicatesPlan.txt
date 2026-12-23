@@ -1,5 +1,4 @@
-Status: in progress 2026-12-23 — steps 0 to 9 built, tried on real code and checked; step 10 agreed, not started
-Next: step 10, Extract Method on a selection offers places whose literals differ.
+Status: finished 2026-12-23 — steps 0 to 10 built, tried on real code and checked
 
 Merge Duplicates (plan, 2026-12-23)
 ===================================
@@ -138,9 +137,19 @@ In CommonLibraries, BaseLib's CTextUndo, so every editor's and every edit's of s
   inspections-merge-all-undone.
 
 
-Not built yet
--------------
+Built since: 10. Extract Method on a selection offers places whose literals differ
+---------------------------------------------------------------------------------
 
-10. Extract Method on a selection offers places that differ in at most two literals (Q7).  Ticking one gives the
-    function a parameter for each literal, named in the dialog, and the selection's own call passes its own; unticking
-    it takes them away again.  IDELiterals.h does this for a finding's runs already.  With checks and extract.md.
+CIDEExtractMethod's FindDuplicates finds them and GiveLiterals gives the function the parameters of those ticked.
+
+- They start unticked, and the ones written the same ticked, as before: leaving the ticks extracts what the first dialog
+  showed.
+- Duplicates Detected says what each has ("with 20 for 10"), and has the signature and the parameters' table, worked out
+  again at each tick.  A name typed is kept.
+- Places that would take three parameters between them are all listed; OK refuses them together.
+- Not listed: a literal selected by itself, which every other would match, and one of two places that overlap.
+- Checks: extract-method-literals and extract-method-literals-dialog.
+
+
+Finished (2026-12-23).  Its design and what isn't done are on the design pages Docs/ide/design/refactoring.md and
+analysis.md; this file is kept only as the record.  Don't add to it: change the pages.

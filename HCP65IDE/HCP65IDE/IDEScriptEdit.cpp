@@ -1753,15 +1753,16 @@ void CIDEScript::EditMergecopies(const char* szArgument, Ptr<CIDEEditorTab>)
 // What Extract Method found for the selection: the function it would be and each variable's part in it; or,
 // with szName, the method extracted with that name, with what it would be given by reference given by pointer
 // (bPointers, the dialog's tick), or static (bStatic), or with the other places it is written made calls too
-// (bDuplicates: "Duplicates: line 40 in CMix::Sum, ...").
+// (bDuplicates: "Duplicates: line 40 in CMix::Sum, ..."), those whose literals are others too (bLiterals).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ExtractMethodStep(const char* szName, bool bPointers, bool bStatic, bool bDuplicates)
+void CIDEScript::ExtractMethodStep(const char* szName, bool bPointers, bool bStatic, bool bDuplicates, bool bLiterals)
 {
 	SIDEExtraction				sExtraction;
 	CArrayIDEExtractDuplicates	apsDuplicates;
 	CChars						szPrinted;
 	size						uiDuplicate;
+	bool						bGiven;
 
 	sExtraction.Init();
 	if (!mpcContent->GetExtractMethod()->FindExtraction(&sExtraction))
@@ -1784,13 +1785,21 @@ void CIDEScript::ExtractMethodStep(const char* szName, bool bPointers, bool bSta
 				printf("Duplicates:%s", (apsDuplicates.NumElements() == 0) ? " none" : "");
 				for (uiDuplicate = 0; uiDuplicate < apsDuplicates.NumElements(); uiDuplicate++)
 				{
-					printf("%s line %d in %s%s", (uiDuplicate > 0) ? "," : "", (int)apsDuplicates.GetPtr(uiDuplicate)->iLine + 1, apsDuplicates.GetPtr(uiDuplicate)->sExtraction.szQualifier.Text(),
-						   apsDuplicates.GetPtr(uiDuplicate)->sExtraction.sFunction.szOwnName.Text());
+					szPrinted.Init();
+					AppendIDELiteralsThere(&apsDuplicates.GetPtr(uiDuplicate)->asLiterals, &szPrinted);
+					printf("%s line %d in %s%s%s", (uiDuplicate > 0) ? "," : "", (int)apsDuplicates.GetPtr(uiDuplicate)->iLine + 1, apsDuplicates.GetPtr(uiDuplicate)->sExtraction.szQualifier.Text(),
+						   apsDuplicates.GetPtr(uiDuplicate)->sExtraction.sFunction.szOwnName.Text(), szPrinted.Text());
+					szPrinted.Kill();
+					apsDuplicates.GetPtr(uiDuplicate)->bChosen |= bLiterals;
 				}
 				printf("\n");
 			}
-			szPrinted.Init();
-			mpcContent->GetExtractMethod()->Extract(&sExtraction, szName, &szPrinted, &apsDuplicates);
+			bGiven = mpcContent->GetExtractMethod()->GiveLiterals(&sExtraction, &apsDuplicates);
+			szPrinted.Init(bGiven ? "" : "too many parameters");
+			if (bGiven)
+			{
+				mpcContent->GetExtractMethod()->Extract(&sExtraction, szName, &szPrinted, &apsDuplicates);
+			}
 			printf("Status: %s\n", szPrinted.Text());
 			szPrinted.Kill();
 			mpcContent->GetExtractMethod()->KillDuplicates(&apsDuplicates);
@@ -1808,7 +1817,7 @@ void CIDEScript::ExtractMethodStep(const char* szName, bool bPointers, bool bSta
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::EditExtractable(const char*, Ptr<CIDEEditorTab>)
 {
-	ExtractMethodStep(NULL, false, false, false);
+	ExtractMethodStep(NULL, false, false, false, false);
 }
 
 
@@ -1819,7 +1828,7 @@ void CIDEScript::EditExtractable(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::EditExtract(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	ExtractMethodStep(szArgument, false, false, false);
+	ExtractMethodStep(szArgument, false, false, false, false);
 }
 
 
@@ -1831,7 +1840,7 @@ void CIDEScript::EditExtract(const char* szArgument, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::EditExtractpointers(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	ExtractMethodStep(szArgument, true, false, false);
+	ExtractMethodStep(szArgument, true, false, false, false);
 }
 
 
@@ -1842,7 +1851,7 @@ void CIDEScript::EditExtractpointers(const char* szArgument, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::EditExtractstatic(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	ExtractMethodStep(szArgument, false, true, false);
+	ExtractMethodStep(szArgument, false, true, false, false);
 }
 
 
@@ -1854,7 +1863,18 @@ void CIDEScript::EditExtractstatic(const char* szArgument, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::EditExtractduplicates(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	ExtractMethodStep(szArgument, false, false, true);
+	ExtractMethodStep(szArgument, false, false, true, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// extractliterals:<...>: the same, with the places whose literals are others too, a parameter in place of each.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditExtractliterals(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	ExtractMethodStep(szArgument, false, false, true, true);
 }
 
 
