@@ -22,12 +22,13 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_PROFILE_FILE_H__
 #define __IDE_PROFILE_FILE_H__
 #include "BaseLib/Chars.h"
+#include "InspectionLib/InspectionProfile.h"
 
 
 class CIDEContent;
 
 
-//The .inspections file that Disable Inspection and Settings' Inspections page change: the one in the folder Analyse
+//The .inspections file that Disable Inspection, Set Severity and Settings' Inspections page change: the one in the folder Analyse
 //Solution names its files from, the first solution's repository or its own folder.  It is read as its editor has it if
 //it is open, and changed there too, as one edit that is then saved.  InspectionLib's CInspectionProfile reads the lines
 //and puts them in (SetLine), and is what a run asks; the files of the folders under it aren't changed by the IDE.
@@ -42,15 +43,15 @@ protected:
 	bool			mbChanged;
 
 public:
-	void		Init(CIDEContent* pcContent);
-	void		Kill(void);
+	void				Init(CIDEContent* pcContent);
+	void				Kill(void);
 
-	bool		HasFile(void);
-	const char*	GetRoot(void);
-	bool		IsOff(const char* szCheck);
-	void		Set(const char* szCheck, bool bOn);
-	bool		IsChanged(void);
-	bool		Write(void);
+	bool				HasFile(void);
+	const char*			GetRoot(void);
+	EInspectionState	GetState(const char* szCheck);
+	void				Set(const char* szCheck, EInspectionState eState);
+	bool				IsChanged(void);
+	bool				Write(void);
 };
 
 

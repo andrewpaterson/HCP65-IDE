@@ -22,7 +22,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "StandardLib/ClassDefines.h"
-#include "InspectionLib/InspectionProfile.h"
 #include "IDEContent.h"
 #include "IDEInspectionResults.h"
 #include "IDEProfileFile.h"
@@ -33,6 +32,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_INSPECTIONS_REFRESH		500		//Milliseconds edits must stop for before the tab shows where they moved its findings.
 #define IDE_INSPECTIONS_ROOT_KEY	"root"
 #define IDE_INSPECTIONS_CHECK_KEY	"check "
+#define IDE_INSPECTIONS_TIER_KEY	"\ntier "	//After a row's key, for one under the tier that isn't its check's own.
 
 #define IDE_INSPECTIONS_SETTINGS_TAG		"InspectionResults"
 #define IDE_INSPECTIONS_SEVERITY_ATTRIBUTE	"GroupBySeverity"
@@ -179,6 +179,7 @@ void CIDEInspectionResults::CreatePane(void)
 {
 	Ptr<CCommandSet>	pCommands;
 	Ptr<CCommand>		pCommand;
+	Ptr<CMenuContainer>	pMenu;
 
 	OTMallocHeld<CIDEResultsPane>(mpPane, mpcContent, this, "findings", false);
 	pCommands = mpPane->GetCommands();
@@ -200,6 +201,10 @@ void CIDEInspectionResults::CreatePane(void)
 	pCommand = pCommands->AddPosted("Inspections.Disable", "Disable Inspection", "", Ptr<CImageCel>(), this, &CIDEInspectionResults::Disable);  //Posted: it writes a file.
 	pCommand->SetEnabledCheck(this, &CIDEInspectionResults::CanDisable);
 	mpPane->AddMenuCommand(pCommand);
+	pMenu = mpPane->GetMenu()->AddSubMenu("Set Severity");
+	AddSeverityCommand(pMenu, "Inspections.SetWarning", "Warning", &CIDEInspectionResults::SetWarning);
+	AddSeverityCommand(pMenu, "Inspections.SetReview", "For Review", &CIDEInspectionResults::SetReview);
+	AddSeverityCommand(pMenu, "Inspections.SetOwnSeverity", "Default", &CIDEInspectionResults::SetOwnSeverity);
 	pCommand = pCommands->AddPosted("Inspections.EditSettings", "Edit Settings", "", mpcContent->GetToolIcon(ITI_Settings), this, &CIDEInspectionResults::EditSettings);
 	mpPane->AddToolbarCommand(pCommand, ITI_Settings);
 	mpPane->AddMenuCommand(pCommand);
@@ -216,6 +221,21 @@ void CIDEInspectionResults::CreatePane(void)
 	pCommand->SetCheckedCheck(this, &CIDEInspectionResults::IsFilterResolved);
 	mpPane->AddToolbarCommand(pCommand, ITI_Filter);
 	mpPane->AddViewCommands();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One of Set Severity's items: posted, as it writes a file.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::AddSeverityCommand(Ptr<CMenuContainer> pMenu, const char* szName, const char* szCaption, void (CIDEInspectionResults::*fSet)(void))
+{
+	Ptr<CCommand>	pCommand;
+
+	pCommand = mpPane->GetCommands()->AddPosted(szName, szCaption, "", Ptr<CImageCel>(), this, fSet);
+	pCommand->SetEnabledCheck(this, &CIDEInspectionResults::CanDisable);
+	pMenu->AddItem(pCommand);
 }
 
 
@@ -836,6 +856,8 @@ void CIDEInspectionResults::ShowResultDetail(CIDEResultsPane* pcPane)
 {
 	SIDEInspectionFinding*	psFinding;
 	const char*				szCheck;
+	CInspection*			pcInspection;
+	CIDEProfileFile			cFile;
 	CChars					szMessage;
 
 	mbCanFix = CanApplyFix() || CanFixAll();
@@ -855,7 +877,10 @@ void CIDEInspectionResults::ShowResultDetail(CIDEResultsPane* pcPane)
 	}
 	else if (szCheck && mcChecks.GetInspection(szCheck))
 	{
-		mpDetail->ShowCheck(mcChecks.GetInspection(szCheck), HasFixes(szCheck), CanFixAll(), CanDisable());
+		pcInspection = mcChecks.GetInspection(szCheck);
+		cFile.Init(mpcContent);
+		mpDetail->ShowCheck(pcInspection, CInspectionProfile::GetTier(cFile.GetState(szCheck), pcInspection->GetTier()), HasFixes(szCheck), CanFixAll(), CanDisable());
+		cFile.Kill();
 	}
 	else
 	{
@@ -1173,39 +1198,55 @@ bool CIDEInspectionResults::CanSuppress(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Disable Inspection: the selected check, or the selected finding's, turned
-// off in the root's .inspections file (CIDEProfileFile), and its findings
-// resolved, but for those in a folder whose own file turns it on.
+// off; and Set Severity's, its findings made warnings, for review, or what
+// the check itself says.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEInspectionResults::Disable(void)
+void CIDEInspectionResults::Disable(void) { SetState(IPS_Off); }
+void CIDEInspectionResults::SetWarning(void) { SetState(IPS_Warning); }
+void CIDEInspectionResults::SetReview(void) { SetState(IPS_Review); }
+void CIDEInspectionResults::SetOwnSeverity(void) { SetState(IPS_On); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The selected check's state set in the root's .inspections file
+// (CIDEProfileFile), and its findings given what the files over them say
+// now: those turned off are resolved, and the others have their tier.  One
+// in a folder whose own file names the check stays as it is.  A check's row
+// that is under the other tier now is selected there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::SetState(EInspectionState eState)
 {
 	CIDEProfileFile			cFile;
 	CInspectionProfile		cProfile;
 	SIDEInspectionFinding*	psFinding;
+	EInspectionTier			eOwn;
+	EInspectionState		eFinding;
 	CChars					szCheck;
 	CChars					szStatus;
+	const char*				szSelected;
 	size					i;
+	bool					bWritten;
+	bool					bCheckRow;
 
 	if (!CanDisable())
 	{
 		return;
 	}
 	szCheck.Init(GetSelectedCheck());
-	szStatus.Init(szCheck);
+	eOwn = mcChecks.GetInspection(szCheck.Text())->GetTier();
+	if ((eState != IPS_Off) && (CInspectionProfile::GetTier(eState, eOwn) == eOwn))
+	{
+		//Its own needs no line.
+		eState = IPS_On;
+	}
 	cFile.Init(mpcContent);
-	cFile.Set(szCheck.Text(), false);
-	if (!cFile.IsChanged())
-	{
-		szStatus.Append(" is turned off already in ")->Append(cFile.GetRoot())->Append(INSPECTION_PROFILE_FILE)->Append('.');
-	}
-	else if (cFile.Write())
-	{
-		szStatus.Append(" is turned off in ")->Append(cFile.GetRoot())->Append(INSPECTION_PROFILE_FILE)->Append('.');
-	}
-	else
-	{
-		szStatus.Append(" couldn't be turned off: ")->Append(cFile.GetRoot())->Append(INSPECTION_PROFILE_FILE)->Append(" couldn't be written.");
-	}
+	cFile.Set(szCheck.Text(), eState);
+	bWritten = !cFile.IsChanged() || cFile.Write();
+	szStatus.Init(szCheck);
+	AppendStateStatus(eState, eOwn, cFile.IsChanged(), bWritten, cFile.GetRoot(), &szStatus);
 	mpcContent->ShowStatus(szStatus.Text());
 
 	cProfile.Init(cFile.GetRoot(), NULL);
@@ -1215,14 +1256,79 @@ void CIDEInspectionResults::Disable(void)
 		if (psFinding->szCheck.Equals(szCheck))
 		{
 			cProfile.AddFolders(psFinding->szFile.Text());
-			psFinding->bResolved |= !cProfile.IsOn(szCheck.Text(), psFinding->szFile.Text());
+			eFinding = cProfile.GetState(szCheck.Text(), psFinding->szFile.Text());
+			psFinding->bResolved |= eFinding == IPS_Off;
+			psFinding->eTier = CInspectionProfile::GetTier(eFinding, eOwn);
 		}
+	}
+	bCheckRow = GetSelectedFinding() == NULL;
+	ShowFindings();
+	szSelected = GetSelectedCheck();
+	if (bCheckRow && (!szSelected || !szCheck.Equals(szSelected)))
+	{
+		SelectCheck(szCheck.Text());
 	}
 	cProfile.Kill();
 	cFile.Kill();
 	szStatus.Kill();
 	szCheck.Kill();
-	ShowFindings();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A check's row selected, the first if it is under both tiers.  Nothing is
+// if it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::SelectCheck(const char* szCheck)
+{
+	CChars	szKey;
+	CChars	szSplitKey;
+	size	i;
+
+	szKey.Init(IDE_INSPECTIONS_CHECK_KEY);
+	szKey.Append(szCheck);
+	szSplitKey.Init(szKey);
+	szSplitKey.Append(IDE_INSPECTIONS_TIER_KEY);
+	for (i = 0; i < maszKeys.NumElements(); i++)
+	{
+		if (maszKeys.Get(i)->Equals(szKey) || maszKeys.Get(i)->StartsWith(szSplitKey.Text()))
+		{
+			mpPane->EndShowAt((int32)i);
+			mpPane->ShowSelected();
+			break;
+		}
+	}
+	szSplitKey.Kill();
+	szKey.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The status line, after the check's name, of its state set in the file
+// under szRoot, or not: it was that already, or the file couldn't be
+// written.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::AppendStateStatus(EInspectionState eState, EInspectionTier eOwn, bool bChanged, bool bWritten, const char* szRoot, CChars* pszDest)
+{
+	const char*	szSet;
+
+	szSet = (eState == IPS_Off) ? "turned off" : ((CInspectionProfile::GetTier(eState, eOwn) == IT_Warning) ? "made a warning" : "set for review");
+	if (!bWritten)
+	{
+		pszDest->Append(" couldn't be ")->Append(szSet)->Append(": ")->Append(szRoot)->Append(INSPECTION_PROFILE_FILE)->Append(" couldn't be written.");
+	}
+	else if (eState == IPS_On)
+	{
+		pszDest->Append(" has its own severity ")->Append(bChanged ? "again" : "already")->Append((eOwn == IT_Warning) ? ", a warning." : ", for review.");
+	}
+	else
+	{
+		pszDest->Append(" is ")->Append(szSet)->Append(bChanged ? " in " : " already in ")->Append(szRoot)->Append(INSPECTION_PROFILE_FILE)->Append('.');
+	}
 }
 
 
@@ -1610,7 +1716,8 @@ int32 CIDEInspectionResults::AddGroupRow(int32 iParent, SIDEInspectionRow* pasRo
 	AppendKey(psFinding, eLevel, &szKey);
 	if (eLevel == IIL_Check)
 	{
-		if (psFinding->iLastRun >= 0)
+		//How many there were is of both tiers, so it isn't said of one.
+		if ((psFinding->iLastRun >= 0) && !IsSplit(psFinding))
 		{
 			szDetail.Append(szDetail.Empty() ? "  last run " : ", last run ")->Append(psFinding->iLastRun);
 		}
@@ -1699,6 +1806,31 @@ void CIDEInspectionResults::AppendKey(SIDEInspectionFinding* psFinding, EIDEInsp
 		pszDest->Append("file ")->Append(psFinding->szCheck)->Append('\n')->Append(psFinding->szFile);
 		break;
 	}
+	if (mbBySeverity && (eLevel != IIL_Tier) && (psFinding->eTier != mcChecks.GetInspection(psFinding->szCheck.Text())->GetTier()))
+	{
+		//The check may have a row under the other tier too.
+		pszDest->Append(IDE_INSPECTIONS_TIER_KEY)->Append((int32)psFinding->eTier);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a finding's check has rows under both tiers.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInspectionResults::IsSplit(SIDEInspectionFinding* psFinding)
+{
+	size	i;
+
+	for (i = 0; mbBySeverity && (i < masFindings.NumElements()); i++)
+	{
+		if ((masFindings.Get(i)->eTier != psFinding->eTier) && IsFindingShown(i) && masFindings.Get(i)->szCheck.Equals(psFinding->szCheck))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 

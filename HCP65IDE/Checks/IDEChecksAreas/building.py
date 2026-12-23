@@ -946,7 +946,7 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:outputmenu:build:Analysed,edit:key:escape,'
 		         'resultstool:inspections:Expand All,resultsselect:inspections:36,resultsmenu:inspections,resultsmenuclick:inspections:Apply Fix,answered:1,printstatus,fixed,'
 		         'configuration:Release|Win32,edit:fixfinding:Run(),printstatus'}),
-		[r'^Menu Output: ', r'^Menu Results: .*, Apply Fix \[Alt\+Enter\], Fix All of This Check, Suppress, Disable Inspection, Edit Settings$', r'^Status line: Deleted Unused: 1 declaration in 1 file\.$',
+		[r'^Menu Output: ', r'^Menu Results: .*, Apply Fix \[Alt\+Enter\], Fix All of This Check, Suppress, Disable Inspection, Set Severity>, Edit Settings$', r'^Status line: Deleted Unused: 1 declaration in 1 file\.$',
 		 r'^Fix: Safe Delete Run\(\)$', r'^Not fixed$',
 		 r"^Status line: Analyse Solution read Debug\|Win32 and the configuration is now Release\|Win32: run it again for this configuration's findings\.$"],
 		[r'^Menu Output: .*Fix', r'^Fixed$', r'Deleted Run']),

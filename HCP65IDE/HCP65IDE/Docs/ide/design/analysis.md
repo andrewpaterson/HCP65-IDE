@@ -176,6 +176,14 @@ the second: `warning` or `review` there gives the check's findings the other tie
 check can have findings of both.  The summary then shows both counts; the last run's count beside them is the check's
 whole one, so runs compare whatever the files say.
 
+Set Severity in the Inspection Results tab ([`CIDEInspectionResults::SetState`], Disable Inspection's function too)
+writes the root's file and gives the check's findings the tiers the files now say, with no run.  The tier a check is
+built with needs no line, so choosing it takes the line out.
+
+With Group by Severity a check with findings of both tiers has a row under each.  The one under the tier that isn't its
+own has a key of its own ([`CIDEInspectionResults::AppendKey`]), so each is open or closed by itself, and neither says
+how many the last run found, which is a count of both.
+
 ## Suppression
 
 A `//noinspection Name` comment keeps a finding out of the next run.  It applies to the declaration or statement whose

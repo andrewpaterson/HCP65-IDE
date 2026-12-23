@@ -22,7 +22,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
-#include "InspectionLib/InspectionProfile.h"
 #include "IDEContent.h"
 #include "IDEProfileFile.h"
 
@@ -74,35 +73,35 @@ const char* CIDEProfileFile::GetRoot(void) { return mszRoot.Text(); }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether this file, by itself, turns a check off.
+// What this file, by itself, says of a check: on if it doesn't name it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEProfileFile::IsOff(const char* szCheck)
+EInspectionState CIDEProfileFile::GetState(const char* szCheck)
 {
 	SInspectionProfileFile	sFile;
 	SInspectionProfileLine*	psLine;
-	bool					bOff;
+	EInspectionState		eState;
 
 	sFile.Init(mszFile.Text());
 	sFile.Read(mszText.Text());
 	psLine = sFile.Find(szCheck);
-	bOff = psLine && (psLine->eState == IPS_Off);
+	eState = psLine ? psLine->eState : IPS_On;
 	sFile.Kill();
-	return bOff;
+	return eState;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A check turned off or on in the text read (Write writes it).
+// A check's state set in the text read (Write writes it).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEProfileFile::Set(const char* szCheck, bool bOn)
+void CIDEProfileFile::Set(const char* szCheck, EInspectionState eState)
 {
 	CChars	szText;
 
 	szText.Init();
-	if (CInspectionProfile::SetLine(mszText.Text(), szCheck, bOn ? IPS_On : IPS_Off, &szText))
+	if (CInspectionProfile::SetLine(mszText.Text(), szCheck, eState, &szText))
 	{
 		mszText.Set(szText);
 		mbChanged = true;

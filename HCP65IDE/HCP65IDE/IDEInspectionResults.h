@@ -26,6 +26,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Object.h"
 #include "StandardLib/Pointer.h"
 #include "InspectionLib/Analysis.h"
+#include "InspectionLib/InspectionProfile.h"
 #include "IDEFeature.h"
 #include "IDEResultsPane.h"
 
@@ -105,7 +106,7 @@ enum EIDEInspectionLevel
 //or it is excluded.
 //The fixes are CIDEFindingFixes': a finding given to it with a fix is resolved once it hasn't that fix any more,
 //however the fix went (Poll sees that its fixes changed), and one suppressed (CIDESuppression) or whose check is
-//turned off (CIDEProfileFile) is resolved at once.
+//turned off (CIDEProfileFile) is resolved at once.  One whose check's severity is set has its new tier at once too.
 //
 //A finding whose line isn't what the run read any more says "changed since the run" and is dim, but is open still: only
 //another run knows whether it was fixed.  So does one whose file was changed outside the IDE (FileChangedOutside), and
@@ -167,6 +168,9 @@ public:
 	bool					CanSuppress(void);
 	void					Disable(void);
 	bool					CanDisable(void);
+	void					SetWarning(void);
+	void					SetReview(void);
+	void					SetOwnSeverity(void);
 	void					EditSettings(void);
 	void					ToggleFilterResolved(void);
 	bool					IsFilterResolved(void);
@@ -197,6 +201,10 @@ public:
 	void					ExcludedResultsChanged(CIDEResultsPane* pcPane) override;
 
 protected:
+	void					AddSeverityCommand(Ptr<CMenuContainer> pMenu, const char* szName, const char* szCaption, void (CIDEInspectionResults::*fSet)(void));
+	void					SetState(EInspectionState eState);
+	void					SelectCheck(const char* szCheck);
+	static void				AppendStateStatus(EInspectionState eState, EInspectionTier eOwn, bool bChanged, bool bWritten, const char* szRoot, CChars* pszDest);
 	void					KillFindings(void);
 	void					FindResolved(void);
 	void					KeepLines(CWorkspaceFileTexts* pcTexts);
@@ -214,6 +222,7 @@ protected:
 	void					AddKey(int32 iNode, const char* szKey, bool bOpen);
 	void					AppendCounts(SIDEInspectionRow* pasRows, size uiCount, CChars* pszDest);
 	bool					IsFindingShown(size uiFinding);
+	bool					IsSplit(SIDEInspectionFinding* psFinding);
 	SIDEInspectionFinding*	GetSelectedFinding(void);
 	const char*				GetSelectedCheck(void);
 	bool					HasFixes(const char* szCheck);

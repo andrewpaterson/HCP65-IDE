@@ -333,7 +333,13 @@ in another.  `on` means on, with the check's own severity, the one in the table 
 
 The summary names what each file sets (`Severities set by .inspections: LockConsistency warning, RepeatedValueSet
 review`), and a run over a change's lines says when the change itself sets a check for review: `This change sets for
-review: DeadStore (.inspections).`  A check with findings of both shows how many of each: `LongFunction: 2 warnings, 5 for review`.
+review: DeadStore (.inspections).`  A check with findings of both shows how many of each: `LongFunction: 2 warnings, 5
+for review`.
+
+**Set Severity**, on a finding's or a check's menu, writes the root's file: **Warning**, **For Review**, or
+**Default**, the check's own.  Choosing the check's own takes its line out of the file.  The check's findings in the tab
+have the new severity at once, but for those in a folder whose own file names the check, so Group by Severity can show a
+check under both.  Its report says the one it is built with too: *Warning (built in: For review)*.
 
 There are only the two.  A warning doesn't fail a build, and `hcp65index -analyse` exits with 0 whatever it finds.
 

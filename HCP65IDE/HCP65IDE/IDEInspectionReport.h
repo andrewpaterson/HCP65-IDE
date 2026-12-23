@@ -24,11 +24,11 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Pointer.h"
 #include "WindowLib/MenuContainer.h"
 #include "WindowLib/RichView.h"
+#include "InspectionLib/Inspection.h"
 #include "IDEFeature.h"
 
 
 class CIDEContent;
-class CInspection;
 class CMarkdownBlock;
 class CMarkdownDocument;
 class CWindow;
@@ -61,11 +61,12 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	void				ShowCheck(CInspection* pcInspection);
+	void				ShowCheck(CInspection* pcInspection, EInspectionTier eTier);
 	Ptr<CRichView>		GetView(void) const;
 	void				LinkPressed(CRichView* pcView, const char* szTarget);
 	void				LinkMenuOpening(CMenuContainer* pcMenu);
 	void				OpenOnWebsite(CMenuItem* pcItem);
+	static const char*	GetTierName(EInspectionTier eTier);
 
 protected:
 	void				FindLinks(CMarkdownBlock* pcBlock);

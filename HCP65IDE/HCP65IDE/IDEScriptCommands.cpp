@@ -416,7 +416,8 @@ void CIDEScript::CommandResultsempty(const char* szArgument, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 //
 // resultsmenuclick:<...>:
-// resultsmenuclick:<window>:<item>: that item of the window's open results menu clicked.
+// resultsmenuclick:<window>:<item>: that item of the window's open results menu clicked, one in a sub menu by
+// <sub menu>/<item>.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandResultsmenuclick(const char* szArgument, Ptr<CIDEEditorTab>)

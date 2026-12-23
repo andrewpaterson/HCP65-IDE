@@ -176,17 +176,18 @@ void CIDEInspectionDetail::ShowFinding(const char* szFix, bool bFixEnabled, bool
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A check's report, over it Fix All of This Check, if its findings have
-// fixes, and Disable Inspection.
+// A check's report, with the tier the root's .inspections file gives it, and
+// over it Fix All of This Check, if its findings have fixes, and Disable
+// Inspection.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEInspectionDetail::ShowCheck(CInspection* pcInspection, bool bFixes, bool bFixAllEnabled, bool bDisableEnabled)
+void CIDEInspectionDetail::ShowCheck(CInspection* pcInspection, EInspectionTier eTier, bool bFixes, bool bFixAllEnabled, bool bDisableEnabled)
 {
 	SetEnabled(mpFixAll, &mbFixAllEnabled, bFixAllEnabled);
 	SetEnabled(mpDisable, &mbDisableEnabled, bDisableEnabled);
 	SetButtons(bFixes ? (IDE_INSPECTION_FIX_ALL | IDE_INSPECTION_DISABLE) : IDE_INSPECTION_DISABLE);
 	SetShown(mpMessageHolder, &mbMessage, false, 1);
-	mpReport->ShowCheck(pcInspection);
+	mpReport->ShowCheck(pcInspection, eTier);
 	ShowReport(true);
 }
 

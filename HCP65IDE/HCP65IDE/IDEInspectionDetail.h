@@ -32,7 +32,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CIDEContent;
-class CInspection;
 
 
 //The right side of the Inspection Results tab (CIDEInspectionResults), as IntelliJ's: for a finding, a strip of
@@ -74,7 +73,7 @@ public:
 	Ptr<CButton>		GetSuppressButton(void) const;
 	void				AddPreview(Ptr<CComponent> pPreview);
 	void				ShowFinding(const char* szFix, bool bFixEnabled, bool bSuppressEnabled, const char* szMessage);
-	void				ShowCheck(CInspection* pcInspection, bool bFixes, bool bFixAllEnabled, bool bDisableEnabled);
+	void				ShowCheck(CInspection* pcInspection, EInspectionTier eTier, bool bFixes, bool bFixAllEnabled, bool bDisableEnabled);
 	void				Clear(void);
 	Ptr<CRichView>		GetReport(void);  //Null unless a check is shown.
 	void				Print(CChars* pszDest);

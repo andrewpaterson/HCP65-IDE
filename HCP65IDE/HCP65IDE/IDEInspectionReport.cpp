@@ -94,14 +94,16 @@ void CIDEInspectionReport::Free(void)
 	SafeKill(mpcMarkdown);
 }
 Ptr<CRichView> CIDEInspectionReport::GetView(void) const { return mpView; }
+const char* CIDEInspectionReport::GetTierName(EInspectionTier eTier) { return (eTier == IT_Warning) ? "Warning" : "For review"; }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A check's report parsed as a page is, and its links found.
+// A check's report parsed as a page is, and its links found.  eTier is its
+// findings' tier: the check's own is said too if that is the other.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEInspectionReport::ShowCheck(CInspection* pcInspection)
+void CIDEInspectionReport::ShowCheck(CInspection* pcInspection, EInspectionTier eTier)
 {
 	CMarkdownParser	cParser;
 	CFileUtil		cFileUtil;
@@ -111,7 +113,12 @@ void CIDEInspectionReport::ShowCheck(CInspection* pcInspection)
 	szPage.Init(IDE_INSPECTION_PAGE);
 	cFileUtil.FullPath(&szPage);
 	szText.Init("# ");
-	szText.Append(pcInspection->GetName())->Append((pcInspection->GetTier() == IT_Warning) ? "\n\n*Warning*\n\n" : "\n\n*For review*\n\n");
+	szText.Append(pcInspection->GetName())->Append("\n\n*")->Append(GetTierName(eTier));
+	if (eTier != pcInspection->GetTier())
+	{
+		szText.Append(" (built in: ")->Append(GetTierName(pcInspection->GetTier()))->Append(")");
+	}
+	szText.Append("*\n\n");
 	szText.Append(pcInspection->GetFinds())->Append("\n\n**What to do:** ")->Append(pcInspection->GetDo())->Append("\n");
 	SafeKill(mpcMarkdown);
 	mpcMarkdown = NewMalloc<CMarkdownDocument>();

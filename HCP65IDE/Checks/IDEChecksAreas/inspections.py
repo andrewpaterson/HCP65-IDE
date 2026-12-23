@@ -110,17 +110,17 @@ CHECKS = [
 		         'resultstool:inspections:Filter Resolved Items,printshownresults:inspections,'
 		         'configuration:Release|Win32,resultsselect:inspections:22,resultsmenu:inspections,edit:key:escape,edit:focus:inspections,command:Refactor.ContextActions,printstatus'}),
 		[r'^Toolbar: Rerun, Previous Occurrence\(disabled\), Next Occurrence, Expand All, Collapse All, Apply Fix\(disabled\), .*Filter Resolved Items\(on\), ',
-		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\), Suppress, Disable Inspection, Edit Settings$', r'^Status line: There is no fix for this row\.$',
-		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\], Fix All of This Check, Suppress, Disable Inspection, Edit Settings$', r'^Status line: Deleted Unused: 1 declaration in 1 file\.$',
+		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\), Suppress, Disable Inspection, Set Severity>, Edit Settings$', r'^Status line: There is no fix for this row\.$',
+		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\], Fix All of This Check, Suppress, Disable Inspection, Set Severity>, Edit Settings$', r'^Status line: Deleted Unused: 1 declaration in 1 file\.$',
 		 r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 14 for review$', r'^  UnusedStaticFunction  1 warning$', r'^    Analysed\.cpp  1 warning$', r'^      ' + UNUSED_ROW % (8, 'Dead'),
 		 r'^Results selected: ' + UNUSED_ROW % (8, 'Dead'), r'^Status line: Deleted Dead: 1 declaration in 1 file\.$', r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 14 for review$',
 		 r'^Results selected: 37  No call of Count\(int\)', r'^Status: Deleted EShade::SH_Green: ', r'^Status: Deleted EShade::SH_Blue: ',
 		 r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 13 for review$', r'^  \(resolved\) UnusedEnumerator$', r'^    \(resolved\) Analysed\.cpp$', r"^      \(resolved\) 23  2 of EShade's 3 enumerators",
 		 r'^  \(resolved\) UnusedStaticFunction$', r'^      \(resolved\) ' + UNUSED_ROW % (8, 'Dead'), r'^Results selected: 41  Run\(\) is never called\.',
-		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check, Suppress\(disabled\), Disable Inspection, Edit Settings$', r'^Status line: Fixed 2 findings of UnusedParameter\.$',
+		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check, Suppress\(disabled\), Disable Inspection, Set Severity>, Edit Settings$', r'^Status line: Fixed 2 findings of UnusedParameter\.$',
 		 r'^      35  Count\(int\) is called only by functions that are never run', r'^      41  Run\(\) is never called\.', r'^  \(resolved\) UnusedParameter$', r'^Results selected: UnusedParameter$',
 		 r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 11 for review$', r'^  UnusedFunction  3 for review$', r'^  UnusedResult  1 for review$', r'^Results selected: UnusedResult  1 for review$',
-		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\), Suppress, Disable Inspection, Edit Settings$', r'^Status line: Analyse Solution read Debug\|Win32 and the configuration is now Release\|Win32: '],
+		 r'^Menu Results: .*, Apply Fix \[Alt\+Enter\]\(disabled\), Fix All of This Check\(disabled\), Suppress, Disable Inspection, Set Severity>, Edit Settings$', r'^Status line: Analyse Solution read Debug\|Win32 and the configuration is now Release\|Win32: '],
 		[r'ERROR']),
 	('inspections-group', dict(MakeAnalysisCopy(bFolder=True), **{
 		#Group by Severity puts the checks under Warnings and For review, and Group by Directory a check's files under
@@ -302,7 +302,7 @@ CHECKS = [
 		         'resultsselect:inspections:18,resultsmenu:inspections,resultsmenuclick:inspections:Suppress,printstatus,placesshown,edit:printline:14,edit:printline:15,edit:printline:16,printshownresults:inspections,'
 		         'resultsselect:inspections:9,edit:inspectionsuppress,printstatus,placesshown,edit:printline:15,edit:undo,edit:printline:15,edit:undo,edit:printline:15,edit:redo,edit:redo,edit:printline:15,'
 		         'command:Build.Analyse,analysed,printshownresults:inspections,printbuild'}),
-		[r'^Menu Results: .*, Apply Fix \[Alt\+Enter\], Fix All of This Check, Suppress, Disable Inspection, Edit Settings$', r'^Status: Suppressed UnusedStaticFunction\.$',
+		[r'^Menu Results: .*, Apply Fix \[Alt\+Enter\], Fix All of This Check, Suppress, Disable Inspection, Set Severity>, Edit Settings$', r'^Status: Suppressed UnusedStaticFunction\.$',
 		 r'^Line 14: \[\]$', r'^Line 15: \[//noinspection UnusedStaticFunction\]$', r'^Line 16: \[static int Dead\(void\)\]$',
 		 r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 6 for review$', r'^      16  This function only returns 3', r'^  UnusedStaticFunction  1 warning$',
 		 r'^Status: Suppressed StubBody\.$', r'^Line 15: \[//noinspection UnusedStaticFunction, StubBody\]$', r'^Line 15: \[//noinspection UnusedStaticFunction\]$',
@@ -315,7 +315,7 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Sink.cpp',
 		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstool:inspections:Expand All,'
 		         'resultsselect:inspections:8,resultsmenu:inspections,edit:printinspectiondetail,edit:inspectionsuppress,printstatus,printshownresults:inspections'}),
-		[r'^Menu Results: .*, Suppress\(disabled\), Disable Inspection, Edit Settings$', r'^Buttons: \[Optimise #includes of Main\.cpp\] \[Suppress\]\(disabled\)$', r'^Status line: $', r'^Includes\.vcxproj in Debug\|Win32  16 for review$'],
+		[r'^Menu Results: .*, Suppress\(disabled\), Disable Inspection, Set Severity>, Edit Settings$', r'^Buttons: \[Optimise #includes of Main\.cpp\] \[Suppress\]\(disabled\)$', r'^Status line: $', r'^Includes\.vcxproj in Debug\|Win32  16 for review$'],
 		[r'ERROR', r'Script step', r'^Status: Suppressed']),
 	('inspections-suppress-comment', dict(MakeStaleCommentCopy(), **{
 		#A finding in a comment that is in no declaration: Suppress says why it writes nothing, and the finding stays.
@@ -375,12 +375,31 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp',
 		'DEBUG': 'command:Build.Analyse,analysed,resultstool:inspections:Expand All,resultsselect:inspections:17,resultsmenu:inspections,resultsmenuclick:inspections:Disable Inspection,printstatus,printdisklines:.inspections,printshownresults:inspections,'
 		         'resultsselect:inspections:1,edit:printinspectiondetail,command:Build.Analyse,analysed,printshownresults:inspections,printbuild'}),
-		[r', Suppress, Disable Inspection, Edit Settings$', r'^Status: UnusedStaticFunction is turned off in \S*/Analysis/\.inspections\.$', r'^Status line: UnusedStaticFunction is turned off',
+		[r', Suppress, Disable Inspection, Set Severity>, Edit Settings$', r'^Status: UnusedStaticFunction is turned off in \S*/Analysis/\.inspections\.$', r'^Status line: UnusedStaticFunction is turned off',
 		 r'^1\|# Ours\.$', r'^2\|UnusedStaticFunction off$', r'^2 lines$', r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 6 for review$',
 		 r'^  UnusedStaticFunction  1 warning$', r'^    Nested\.cpp  1 warning$', r'^Buttons: \[Fix All of This Check\] \[Disable Inspection\]$', r'^Heading 0-0 level 1 "DuplicatedCode"$',
 		 r'^  UnusedStaticFunction  1 warning, last run 3$', r'^Analysed 3 files: 3 warnings, 6 for review, 0 suppressed\.$',
 		 r'^Turned off by \S*\.inspections: UnusedStaticFunction$'],
 		[r'ERROR', r'Script step', r'Changed outside the IDE', r'is static and nothing in its file calls it.*\n.*is static and nothing']),
+	('inspections-severity', dict(MakeAnalysisCopy(bFolder=True, szProfile='# Ours.\n'), **{
+		#Set Severity writes the selected check's severity to the .inspections file beside the solution and moves its
+		#findings under it at once, but for one in a folder whose own file names the check, so the check is under both; its
+		#report says the severity it is built with.  The next run has the same.  Default takes the line out, and so does
+		#choosing the check's own severity.  A check whose findings all move stays selected.
+		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp',
+		'DEBUG': 'command:Build.Analyse,analysed,resultstool:inspections:Group by Severity,resultsselect:inspections:3,resultsmenu:inspections,resultsmenuclick:inspections:Set Severity/For Review,printstatus,printdisklines:.inspections,printresults:inspections,edit:printinspectiondetail,'
+		         'command:Build.Analyse,analysed,printresults:inspections,printbuild,'
+		         'resultsselect:inspections:7,resultsmenu:inspections,resultsmenuclick:inspections:Set Severity/Default,printstatus,printdisklines:.inspections,printresults:inspections,'
+		         'resultsselect:inspections:5,resultsmenu:inspections,resultsmenuclick:inspections:Set Severity/Warning,printstatus,printshownresults:inspections,edit:printinspectiondetail,'
+		         'resultsmenu:inspections,resultsmenuclick:inspections:Set Severity/For Review,printstatus,printdisklines:.inspections'}),
+		[r'^Menu Results/Set Severity: Warning, For Review, Default$', r'^Status: UnusedStaticFunction is set for review in \S*/Analysis/\.inspections\.$', r'^1\|# Ours\.$', r'^2\|UnusedStaticFunction review$', r'^2 lines$',
+		 r'^  Warnings  3 warnings$', r'^    UnusedStaticFunction  1 warning$', r'^      Nested\.cpp  1 warning$', r'^  For review  8 for review$', r'^    UnusedStaticFunction  2 for review$', r'^      Analysed\.cpp  2 for review$',
+		 r'^Heading 0-0 level 1 "UnusedStaticFunction"$', r'^Paragraph 2-2 "For review \(built in: Warning\)"i$',
+		 r'^    UnusedStaticFunction  1 warning$', r'^    UnusedStaticFunction  2 for review$', r'^  UnusedStaticFunction: 1 warning, 2 for review, last run 3, 1 suppressed$', r'^Severities set by \S*\.inspections: UnusedStaticFunction review$',
+		 r'^Status: UnusedStaticFunction has its own severity again, a warning\.$', r'^1\|# Ours\.$', r'^1 lines$', r'^    UnusedStaticFunction  3 warnings, last run 3$', r'^  For review  6 for review$',
+		 r'^Status: StubBody is made a warning in \S*/Analysis/\.inspections\.$', r'^  Warnings  9 warnings$', r'^    StubBody  4 warnings, last run 4$', r'^Results selected: StubBody  4 warnings, last run 4$', r'^Paragraph 2-2 "Warning \(built in: For review\)"i$',
+		 r'^Status: StubBody has its own severity again, for review\.$', r'^1 lines$'],
+		[r'ERROR', r'Script step', r'Changed outside the IDE', r'StubBody (warning|review)$']),
 	('inspections-settings', dict(MakeAnalysisCopy(szProfile='# Ours.\nStubBody off  # placeholders are wanted\n'), **{
 		#Settings' Inspections page: every check, ticked unless the .inspections file turns it off, its tier, and the
 		#selected one's report.  Edit Settings in the tab shows it with the selected check.  OK writes the ticks changed,

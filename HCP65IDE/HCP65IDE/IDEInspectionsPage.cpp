@@ -21,7 +21,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
 #include "StandardLib/ClassDefines.h"
-#include "InspectionLib/InspectionProfile.h"
 #include "WindowLib/Label.h"
 #include "IDEContent.h"
 #include "IDEInspectionsPage.h"
@@ -88,7 +87,7 @@ void CIDEInspectionsPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	{
 		pcInspection = mcChecks.GetInspection(i);
 		iRow = mpTable->AddRow();
-		mpTable->SetCellTicked(iRow, IDE_INSPECTIONS_PAGE_ON, !mcFile.IsOff(pcInspection->GetName()));
+		mpTable->SetCellTicked(iRow, IDE_INSPECTIONS_PAGE_ON, mcFile.GetState(pcInspection->GetName()) != IPS_Off);
 		mpTable->SetCellText(iRow, IDE_INSPECTIONS_PAGE_CHECK, pcInspection->GetName());
 		mpTable->SetCellText(iRow, IDE_INSPECTIONS_PAGE_TIER, (pcInspection->GetTier() == IT_Warning) ? "Warning" : "For review");
 	}
@@ -165,9 +164,9 @@ void CIDEInspectionsPage::Keep(void)
 	{
 		szCheck = mcChecks.GetInspection(i)->GetName();
 		bOn = mpTable->IsCellTicked((int32)i, IDE_INSPECTIONS_PAGE_ON);
-		if (bOn == mcFile.IsOff(szCheck))
+		if (bOn == (mcFile.GetState(szCheck) == IPS_Off))
 		{
-			mcFile.Set(szCheck, bOn);
+			mcFile.Set(szCheck, bOn ? IPS_On : IPS_Off);
 		}
 	}
 	if (mcFile.IsChanged() && !mcFile.Write())
@@ -236,7 +235,7 @@ void CIDEInspectionsPage::RowSelected(void)
 	pcInspection = (mpTable->GetSelectedRow() >= 0) ? mcChecks.GetInspection((size)mpTable->GetSelectedRow()) : NULL;
 	if (pcInspection)
 	{
-		mpReport->ShowCheck(pcInspection);
+		mpReport->ShowCheck(pcInspection, pcInspection->GetTier());
 	}
 }
 

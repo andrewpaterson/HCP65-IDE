@@ -1379,12 +1379,15 @@ void CIDEScript::PrintOpenMenu(const char* szName, Ptr<CMenuContainer> pMenu)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The item called szItem of an open menu clicked, if it is enabled.
+// The item called szItem of an open menu clicked, if it is enabled; one in
+// a sub menu, which opens, by "<sub menu>/<item>".
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEScript::ClickMenuItem(Ptr<CMenuContainer> pMenu, const char* szItem)
 {
-	size	i;
+	Ptr<CMenuItem>	pItem;
+	size			i;
+	size			uiLength;
 
 	if (pMenu.IsNull() || !pMenu->IsOpen())
 	{
@@ -1392,9 +1395,20 @@ bool CIDEScript::ClickMenuItem(Ptr<CMenuContainer> pMenu, const char* szItem)
 	}
 	for (i = 0; i < pMenu->NumItems(); i++)
 	{
-		if (pMenu->GetItem(i).IsNotNull() && (StringCompare(pMenu->GetItem(i)->GetText(), szItem) == 0) && pMenu->GetItem(i)->IsEnabled())
+		pItem = pMenu->GetItem(i);
+		if (pItem.IsNull() || !pItem->IsEnabled())
 		{
-			pMenu->Click(pMenu->GetItem(i));
+			continue;
+		}
+		uiLength = strlen(pItem->GetText());
+		if (pItem->HasSubMenu() && (strncmp(szItem, pItem->GetText(), uiLength) == 0) && (szItem[uiLength] == '/'))
+		{
+			pMenu->OpenSubMenu(pMenu->GetItemRow(pItem), false);
+			return ClickMenuItem(pItem->GetSubMenu(), &szItem[uiLength + 1]);
+		}
+		if (StringCompare(pItem->GetText(), szItem) == 0)
+		{
+			pMenu->Click(pItem);
 			return true;
 		}
 	}
