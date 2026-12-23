@@ -154,7 +154,8 @@ Each file the body goes into is given an `#include` of the solution's header for
 what they expand to included.  A header the file already has, directly or through another, isn't added.  One undo takes
 back the body and the `#include`s.
 
-The compiler's own headers aren't added: a body that calls `strlen` needs `<string.h>` where it goes.
+For a thing of the compiler's, `strlen` or `INT_MAX`, the file is given the `<>` `#include` that brings it, of those the
+function's own file has.
 
 ### What isn't inlined
 

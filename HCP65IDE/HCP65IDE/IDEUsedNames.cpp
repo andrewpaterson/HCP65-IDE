@@ -395,6 +395,126 @@ void CIDEUsedNames::FindMissing(const char* szFileName, CIncludeGraph* pcGraph, 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What the file szFileName lacks of the compiler's own things the code
+// names (strlen), if the code were written in it: the <> #includes that
+// bring them ("string.h"), of those the code's own file has, or has
+// through its headers.  The one that finds the header that declares the
+// thing, before one that reaches it.  pcGraph follows the compiler's
+// headers (FollowSystem).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUsedNames::FindMissingSystem(const char* szFileName, CIncludeGraph* pcGraph, CArrayChars* paszIncludes)
+{
+	SIDEUsedName*	psName;
+	SIDELocation*	psLocation;
+	CArrayInt		aiFiles;
+	CArrayInt		aiSystem;
+	CArrayInt		aiFound;
+	CArrayInt		aiDeclared;
+	CArrayChars		aszSystem;
+	const char*		szSystem;
+	size			i;
+	size			j;
+	int				iFile;
+	int				iIncluded;
+	int				iPass;
+	bool			bHas;
+
+	//The code's file, what it reaches of the solution's, and the <> #includes those have.
+	iFile = pcGraph->Get(szFileName);
+	aiFiles.Init();
+	aiFiles.Add(pcGraph->Get(mszFileName.Text()));
+	aiSystem.Init();
+	aszSystem.Init();
+	for (i = 0; i < aiFiles.NumElements(); i++)
+	{
+		for (j = 0; j < pcGraph->NumIncludes(aiFiles.GetValue(i)); j++)
+		{
+			iIncluded = pcGraph->GetInclude(aiFiles.GetValue(i), j);
+			szSystem = pcGraph->GetSystemName(aiFiles.GetValue(i), j);
+			if (szSystem[0] == '\0')
+			{
+				aiFiles.AddIfUnique(iIncluded);
+			}
+			else if (aiSystem.Find(iIncluded) == ARRAY_ELEMENT_NOT_FOUND)
+			{
+				aiSystem.Add(iIncluded);
+				aszSystem.Add(szSystem);
+			}
+		}
+	}
+
+	//First what an #include finds the header of; then what only comes with one, if none of those has it.
+	aiFound.Init();
+	for (iPass = 0; iPass < 2; iPass++)
+	{
+		for (i = 0; i < masNames.NumElements(); i++)
+		{
+			psName = masNames.Get(i);
+			if ((psName->uiKind == CPPSK_Namespace) || (psName->uiKind == CPPSK_TypeParameter) || (psName->uiKind == CPPSK_BuiltinType))
+			{
+				continue;
+			}
+			aiDeclared.Init();
+			bHas = false;
+			for (j = 0; (j < psName->asDeclared.NumElements()) && !bHas; j++)
+			{
+				psLocation = psName->asDeclared.Get(j);
+				aiDeclared.AddIfUnique(pcGraph->Get(psLocation->szFileName.Text()));
+				bHas = (mpcModel->FindProjectOfFile(psLocation->szFileName.Text()) != WORKSPACE_NO_PROJECT);
+			}
+			bHas = bHas || IsAnyReached(pcGraph, iFile, &aiDeclared);
+			for (j = 0; (j < aiFound.NumElements()) && !bHas; j++)
+			{
+				bHas = (aiDeclared.Find(aiFound.GetValue(j)) != ARRAY_ELEMENT_NOT_FOUND) || ((iPass == 1) && IsAnyReached(pcGraph, aiFound.GetValue(j), &aiDeclared));
+			}
+			for (j = 0; (j < aiSystem.NumElements()) && !bHas; j++)
+			{
+				bHas = (iPass == 0) ? (aiDeclared.Find(aiSystem.GetValue(j)) != ARRAY_ELEMENT_NOT_FOUND) : IsAnyReached(pcGraph, aiSystem.GetValue(j), &aiDeclared);
+				if (bHas)
+				{
+					aiFound.Add(aiSystem.GetValue(j));
+				}
+			}
+			aiDeclared.Kill();
+		}
+	}
+	for (i = 0; i < aiSystem.NumElements(); i++)
+	{
+		if (aiFound.Find(aiSystem.GetValue(i)) != ARRAY_ELEMENT_NOT_FOUND)
+		{
+			paszIncludes->Add(aszSystem.GetText(i));
+		}
+	}
+	aiFound.Kill();
+	aszSystem.Kill();
+	aiSystem.Kill();
+	aiFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a file reaches one of others.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEUsedNames::IsAnyReached(CIncludeGraph* pcGraph, int iFile, CArrayInt* paiFiles)
+{
+	size	i;
+
+	for (i = 0; i < paiFiles->NumElements(); i++)
+	{
+		if (pcGraph->Reaches(iFile, paiFiles->GetValue(i), -1, NULL))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What the code names that its own file declares only after iLine, and has
 // from no header: what code written there can't name.  Not a member of the
 // class szInClass, whose functions can name what it declares after them.

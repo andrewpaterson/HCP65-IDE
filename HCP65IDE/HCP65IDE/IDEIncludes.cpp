@@ -2002,6 +2002,51 @@ bool CIDEIncludes::MakeDependantEdits(SIDEIncludePlan* psPlan, const char* szFil
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file given a <> #include of each of paszNames ("string.h"), after its
+// last one, or before its first #include if it has none, as an edit of its
+// text.  False if there are none to add.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIncludes::AddSystemIncludes(const char* szFileName, const char* szText, CArrayChars* paszNames, CIDETextEdits* pcEdits)
+{
+	CArrayWorkspaceIncludes	asIncludes;
+	SWorkspaceInclude*		psInclude;
+	CChars					szAdded;
+	size					uiPlace;
+	size					i;
+	bool					bPlaced;
+
+	if (paszNames->NumElements() == 0)
+	{
+		return false;
+	}
+	asIncludes.Init();
+	mpcContent->GetCodeModel()->FindIncludesIn(szFileName, szText, &asIncludes);
+	uiPlace = FindIDEIncludePlace(&asIncludes, szText);
+	bPlaced = false;
+	for (i = 0; i < asIncludes.NumElements(); i++)
+	{
+		psInclude = asIncludes.Get(i);
+		if (!psInclude->bConditional && !psInclude->bText && (psInclude->bSystem || !bPlaced))
+		{
+			uiPlace = psInclude->bSystem ? psInclude->uiLineEnd : psInclude->uiLineStart;
+			bPlaced = true;
+		}
+	}
+	szAdded.Init();
+	for (i = 0; i < paszNames->NumElements(); i++)
+	{
+		szAdded.Append("#include <")->Append(paszNames->GetText(i))->Append(">\n");
+	}
+	pcEdits->Insert(uiPlace, szAdded.Text());
+	szAdded.Kill();
+	KillWorkspaceIncludes(&asIncludes);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A file given an #include of each of the headers it hasn't one of, each
 // after the last of its own that it would come after (MakeOrderedEdits;
 // its own stay in their order), as edits of its text.  False if it has

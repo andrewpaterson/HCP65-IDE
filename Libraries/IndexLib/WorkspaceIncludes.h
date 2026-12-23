@@ -123,6 +123,7 @@ struct SIncludeGraphFile
 	bool		bOpaque;		//Found by a <> #include: what it #includes isn't followed.
 	int			iExported;		//An exported header (its solution's settings say), -1 until it is asked.
 	CArrayInt	aiIncludes;
+	CArrayChars	aszSystem;		//For each, the name a <> #include gives it, empty for a "" one.
 };
 
 
@@ -130,7 +131,8 @@ typedef CArrayTemplate<SIncludeGraphFile>	CArrayIncludeGraphFiles;
 
 
 //Which file #includes which, read from the files' texts as it is asked (every #include a text writes, whatever #if
-//it is in).  A file a <> #include finds is a leaf: the compiler's own headers aren't followed.  One made with InitHeld
+//it is in).  A file a <> #include finds is a leaf: the compiler's own headers aren't followed, unless it is asked to
+//(FollowSystem), to say which <> #include brings a name of theirs.  One made with InitHeld
 //is read with the index's mutex held (the Analyse command's checks).
 //Facility: In the IDE
 class CIncludeGraph
@@ -140,11 +142,13 @@ protected:
 	CWorkspaceFileTexts*	mpcTexts;
 	CArrayIncludeGraphFiles	masFiles;
 	bool					mbIndexHeld;
+	bool					mbFollowSystem;
 
 public:
 	void	Init(CWorkspaceIndex* pcIndex, CWorkspaceFileTexts* pcTexts);
 	void	InitHeld(CWorkspaceIndex* pcIndex, CWorkspaceFileTexts* pcTexts);
 	void	Kill(void);
+	void	FollowSystem(void);
 
 	int		Get(const char* szFileName);
 	char*	GetFileName(int iFile);
@@ -153,6 +157,7 @@ public:
 	size	NumFiles(void);
 	size	NumIncludes(int iFile);
 	int		GetInclude(int iFile, size uiIndex);
+	char*	GetSystemName(int iFile, size uiIndex);
 	void	FindReached(int iFrom, int iCutFrom, CArrayInt* paiCutTo, CArrayInt* paiDest);
 	bool	Reaches(int iFrom, int iTo, int iCutFrom, CArrayInt* paiCutTo);
 	int		FindProvider(CArrayInt* paiIncluded, int iDeclared);

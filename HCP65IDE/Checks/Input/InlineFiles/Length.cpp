@@ -1,0 +1,17 @@
+#include <stdio.h>
+#include <limits.h>
+#include <string.h>
+#include "Length.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int LengthOf(const char* sz)
+{
+	size_t	uiLength;
+
+	uiLength = strlen(sz);
+	return (uiLength > INT_MAX) ? INT_MAX : (int)uiLength;
+}

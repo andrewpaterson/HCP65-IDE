@@ -2863,6 +2863,7 @@ void CIDEInlineFunction::AddNeededIncludes(SIDEInlineEditing* psEditing, int iMo
 	CArrayIDEInlineCalls	apsCalls;
 	CIDEUsedNames			cNames;
 	CIncludeGraph			cGraph;
+	CArrayChars				aszSystem;
 	CArrayChars				aszHeaders;
 	CArrayChars				aszNames;
 	CArrayChars				aszFiles;
@@ -2878,6 +2879,7 @@ void CIDEInlineFunction::AddNeededIncludes(SIDEInlineEditing* psEditing, int iMo
 	}
 	FindBodyNames(psEditing->psInlining, &cNames);
 	cGraph.Init(mpcContent->GetCodeModel(), &mpcContent->GetDocuments());
+	cGraph.FollowSystem();
 	for (i = 0; i < apsCalls.NumElements(); i++)
 	{
 		szFileName = apsCalls.GetPtr(i)->szFileName.Text();
@@ -2886,6 +2888,13 @@ void CIDEInlineFunction::AddNeededIncludes(SIDEInlineEditing* psEditing, int iMo
 		aszNames.Init();
 		aszFiles.Init();
 		cNames.FindMissing(szFileName, &cGraph, &aszHeaders, &aszNames, &aszFiles);
+		if (szText)
+		{
+			aszSystem.Init();
+			cNames.FindMissingSystem(szFileName, &cGraph, &aszSystem);
+			mpcContent->GetIncludes()->AddSystemIncludes(szFileName, szText, &aszSystem, psEditing->cFiles.GetEdits(szFileName));
+			aszSystem.Kill();
+		}
 		if (szText && (aszHeaders.NumElements() > 0))
 		{
 			mpcContent->GetIncludes()->AddIncludes(szFileName, szText, &aszHeaders, psEditing->cFiles.GetEdits(szFileName));

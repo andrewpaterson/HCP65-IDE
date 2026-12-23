@@ -1334,6 +1334,7 @@ void CIncludeGraph::Init(CWorkspaceIndex* pcIndex, CWorkspaceFileTexts* pcTexts)
 	mpcTexts = pcTexts;
 	masFiles.Init();
 	mbIndexHeld = false;
+	mbFollowSystem = false;
 }
 
 
@@ -1360,6 +1361,7 @@ void CIncludeGraph::Kill(void)
 
 	for (i = 0; i < masFiles.NumElements(); i++)
 	{
+		masFiles.Get(i)->aszSystem.Kill();
 		masFiles.Get(i)->aiIncludes.Kill();
 		masFiles.Get(i)->szFileName.Kill();
 	}
@@ -1390,6 +1392,7 @@ int CIncludeGraph::Get(const char* szFileName)
 	psFile->bOpaque = false;
 	psFile->iExported = -1;
 	psFile->aiIncludes.Init();
+	psFile->aszSystem.Init();
 	return (int)(masFiles.NumElements() - 1);
 }
 
@@ -1441,6 +1444,31 @@ int CIncludeGraph::GetInclude(int iFile, size uiIndex)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The name a file's <> #include gives what it #includes ("string.h"),
+// empty if it is a "" one.
+//
+//////////////////////////////////////////////////////////////////////////
+char* CIncludeGraph::GetSystemName(int iFile, size uiIndex)
+{
+	Read(iFile);
+	return masFiles.Get((size)iFile)->aszSystem.GetText(uiIndex);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The compiler's own headers' #includes are followed too: asked before
+// any file is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIncludeGraph::FollowSystem(void)
+{
+	mbFollowSystem = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The files a file #includes, read from its text once.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1449,6 +1477,7 @@ void CIncludeGraph::Read(int iFile)
 	CTextFile				cFile;
 	CArrayWorkspaceIncludes	asIncludes;
 	SWorkspaceInclude*		psInclude;
+	CChars					szName;
 	CChars					szFileName;
 	const char*				szText;
 	size					uiLength;
@@ -1460,7 +1489,7 @@ void CIncludeGraph::Read(int iFile)
 		return;
 	}
 	masFiles.Get((size)iFile)->bRead = true;
-	if (masFiles.Get((size)iFile)->bOpaque)
+	if (masFiles.Get((size)iFile)->bOpaque && !mbFollowSystem)
 	{
 		return;
 	}
@@ -1490,7 +1519,17 @@ void CIncludeGraph::Read(int iFile)
 			{
 				masFiles.Get((size)iIncluded)->bOpaque = true;
 			}
-			masFiles.Get((size)iFile)->aiIncludes.AddIfUnique(iIncluded);
+			if (masFiles.Get((size)iFile)->aiIncludes.Find(iIncluded) == ARRAY_ELEMENT_NOT_FOUND)
+			{
+				masFiles.Get((size)iFile)->aiIncludes.Add(iIncluded);
+				szName.Init();
+				if (psInclude->bSystem)
+				{
+					szName.AppendSubString(szText, psInclude->uiNameStart, psInclude->uiNameEnd);
+				}
+				masFiles.Get((size)iFile)->aszSystem.Add(szName.Text());
+				szName.Kill();
+			}
 		}
 		KillWorkspaceIncludes(&asIncludes);
 	}

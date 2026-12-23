@@ -217,7 +217,7 @@ struct SIDEFunctionInlining
 //
 //A file other than the function's own that its body goes into is given the #includes the body needs there: the
 //solution's header for each thing the body names, macros too, that nothing the file #includes reaches
-//(CIDEUsedNames).
+//(CIDEUsedNames), and the <> #includes of the function's own file that bring what is the compiler's.
 //
 //Refused: a virtual function, a recursive one, a constructor, destructor or operator, a function template, one that
 //takes any number of arguments ("...").  Shown first as Problems Detected: a call that is part of an expression it

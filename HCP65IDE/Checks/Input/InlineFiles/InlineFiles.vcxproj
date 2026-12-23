@@ -11,6 +11,10 @@
     <ClCompile Include="Has.cpp" />
     <ClCompile Include="Lacks.cpp" />
     <ClCompile Include="Reaches.cpp" />
+    <ClCompile Include="Length.cpp" />
+    <ClCompile Include="LengthBare.cpp" />
+    <ClCompile Include="LengthHas.cpp" />
+    <ClCompile Include="LengthReaches.cpp" />
     <ClCompile Include="Vat.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -18,6 +22,8 @@
     <ClInclude Include="Gauge.h" />
     <ClInclude Include="Limits.h" />
     <ClInclude Include="Panel.h" />
+    <ClInclude Include="Length.h" />
+    <ClInclude Include="LengthThrough.h" />
     <ClInclude Include="Through.h" />
     <ClInclude Include="Units.h" />
     <ClInclude Include="Vat.h" />

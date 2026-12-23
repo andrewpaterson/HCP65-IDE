@@ -1163,6 +1163,16 @@ CHECKS = [
 		 r'^\d+\|\t\tiHalf2 = iHalf / 2;$',
 		 r'^\d+\|\t\tiAfter = iHalf2;$'],
 		[r'^Conflict: Its variable i has .* line 446 ', r'^Status: Inlined CRack::Made']),
+	('inline-function-includes-system', dict(MakeInlineFilesCopy(), **{
+		#What the body names of the compiler's (strlen, size_t, INT_MAX): the <> #includes of its own file that bring it, but
+		#not stdio.h, which string.h makes needless.  A file that has one, itself or through a header, isn't given it.
+		'WAIT_INDEX': '1', 'OPEN': 'Length.cpp', 'CARET': '11:6',
+		'DEBUG': 'edit:renamesearch:---s,edit:inlinefunction:keep,printdisklines:LengthBare.cpp,printdisklines:LengthHas.cpp,printdisklines:LengthReaches.cpp'}),
+		[r'^Status: Inlined LengthOf: 3 calls\.$'] +
+		WrittenLines(1, '#include <limits.h>\n#include <string.h>\n#include "Length.h"\n\n') +
+		WrittenLines(1, '#include <string.h>\n#include <limits.h>\n#include "Length.h"\n\n') +
+		WrittenLines(1, '#include <limits.h>\n#include "LengthThrough.h"\n\n'),
+		[r'stdio', r'^Conflict']),
 	('inline-function-includes-undo', dict(MakeInlineFilesCopy(), **{
 		#One undo (its first press only shows the edit, which is in another file) takes back the body and the #includes in all of them.
 		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '41:5',
