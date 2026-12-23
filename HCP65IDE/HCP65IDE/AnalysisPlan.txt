@@ -1,4 +1,5 @@
-Status: built through step 18 (checked 2026-12-21).  Steps 0, 0b and 1-18 were built 2026-12-07 to 2026-12-18 (step 14 ended without a table), and every ruling since (step 1's a-c, 13a's eleven, r1-r11, s1-s7, t1-t6, u1-u4, v1-v2, w1-w2, x1, f1-f7, g1-g4) is built or recorded as kept.  The last full run (2026-12-18, the IDE's and the emulator's solutions) gave 1,680 warnings and 6,525 for review over 4,794 files.  Left: the gaps in Docs/ide/design/analysis.md's What isn't done, a scope for the command and one check run by name (Later, below; the rest of Later, checks as you type and on a change, won't be done: 2026-12-23), and the two plans of their own (differential testing of the compilers, mutation testing).  No step is planned next.
+Status: in progress 2026-12-23 — built through step 18; step 19, severities, being built.  Steps 0, 0b and 1-18 were built 2026-12-07 to 2026-12-18 (step 14 ended without a table), and every ruling since (step 1's a-c, 13a's eleven, r1-r11, s1-s7, t1-t6, u1-u4, v1-v2, w1-w2, x1, f1-f7, g1-g4) is built or recorded as kept.  The last full run (2026-12-18, the IDE's and the emulator's solutions) gave 1,680 warnings and 6,525 for review over 4,794 files.  Left: the gaps in Docs/ide/design/analysis.md's What isn't done, a scope for the command and one check run by name (Later, below; the rest of Later, checks as you type and on a change, won't be done: 2026-12-23), and the two plans of their own (differential testing of the compilers, mutation testing).
+Next: step 19's parts, in order; step 20 (limits) only if one of the numbers bothers me.
 
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
@@ -1690,6 +1691,29 @@ TestInspectionLib: code each check must flag and code like it that it must not),
       suite above passes Release x64, the 65 suites on both processors, the apps build, the IDE's checks pass
       (debug-data-tip timed out once among the 12 lanes and passes alone);
       the full run: MemberPrefix 0 (1 suppressed), 1,680 warnings and 6,525 for review over 4,794 files.
+  19. Severities (planned 2026-12-23): a .inspections file makes a check a warning or for review, for its folder and
+      every one under it, as it turns one off now ("LockConsistency warning", "RepeatedValueSet review").  The
+      nearest file that names the check decides; "on" is on at the check's own tier, and so is a check none names.
+      Two levels, no Error (r9).  No .inspections file is added to the repositories.
+      a. The file: CInspectionProfile reads and writes the two words, and a finding's tier is what its own file's
+         folder says (CAnalysis::AddFinding).
+      b. The summary: a check with findings of both levels shows both counts, and a line names the levels each file
+         sets.  The last run's counts still compare: they are by check.
+      c. A commit that sets a check for review says so, as one that turns a check off does: in -changed runs and in
+         CommonLibraries' analysis_hook.py.
+      d. The Inspection Results tab: Set Severity on the menu (Warning, For Review, Default), which writes the root's
+         file and moves the findings listed at once; the report says the check's own tier where the file differs.
+      e. Settings' Inspections page: the tier's column a choice, the check's own tier taking its line out, and the
+         folders with a .inspections file of their own listed.
+      Then the whole IDE suite, the site's build, and the Release hcp65index rebuilt: one from before this reports
+      the new words as lines it can't read.
+  20. Limits (planned 2026-12-23, to be built only if one of the numbers bothers me): "LongFunction limit 200", for
+      LongFunction (150 lines), LargeClass (80 member functions) and LongParameterList (8 parameters), each of which
+      looks at one function or class, so the limits of two folders can't clash.  A level and a limit are found
+      separately, so a folder changes one and inherits the other.  limit on another check, or a number under 1, is a
+      line that can't be read; the summary lists the limits set, as they change the counts; Settings' page has a
+      column for them.  Not for DuplicatedCode, NearDuplicate and RepeatedExpression: copies in two folders would need
+      a rule for whose limit wins.
 Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
 comes in as Review until it is precise enough to be a Warning.
 As plans of their own, not the command's (Step 0b S5's K6 and K7): differential testing of the compilers (Csmith,
