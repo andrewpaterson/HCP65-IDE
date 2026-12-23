@@ -111,6 +111,7 @@ static int CompareIDEDuplicatePlaces(const void* pv1, const void* pv2)
 // (CIDEDuplicates' lists: it outlives a search).
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Parse makes mcUnit and sets mbParsed, and Stop frees it.
 void CIDEDuplicateSearch::Init(CIDEContent* pcContent, CArrayChars* paszFiles, CArrayIDEDuplicateGroups* pasGroups, CArrayIDEDuplicatePlaces* pasPlaces)
 {
 	mpcContent = pcContent;
@@ -122,6 +123,7 @@ void CIDEDuplicateSearch::Init(CIDEContent* pcContent, CArrayChars* paszFiles, C
 	muiMinimumStatements = 0;
 	muiMinimumTokens = 0;
 	mbParsed = false;
+	mcMatcher.Init(NULL, NULL, false);
 	meKind = IDK_Function;
 	maszFree.Init();
 	maszFixed.Init();

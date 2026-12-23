@@ -73,6 +73,8 @@ void CIDEDebugWindows::Init(CIDEContent* pcContent, CIDEDebugStop* pcStop)
 	msTipPointer.Init(0, 0);
 	muiRestPosition = MAX_SIZE;
 	miRestTime = 0;
+	mbProcessorsShown = false;
+	mbThreadsShown = false;
 	PostInit();
 }
 

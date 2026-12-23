@@ -54,6 +54,7 @@ static const char* gaszGCCDefines[] = { "__GNUC__=13", "__GNUC_MINOR__=3", "__GN
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: CWorkspaceIndex makes mcTree as it parses the unit and sets mbTree, which whatever reads it asks for first.
 void CParsedUnit::Init(CCPP65UnitWorkspace* pcWorkspace)
 {
 	mpcUnit = NULL;
@@ -73,11 +74,15 @@ void CParsedUnit::Init(CCPP65UnitWorkspace* pcWorkspace)
 // project compiles it with, for its target or pcTarget (NULL for its
 // own); bKeep keeps what the check made, for a refactoring to
 // look at.  Whether it checked (before, four writers each did this
-// themselves).
+// themselves): not if it has no tree, its file never having been parsed.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CParsedUnit::Check(CCPPSemanticPass* pcPass, bool bKeep, CCPPTarget* pcTarget)
 {
+	if (!mbTree)
+	{
+		return false;
+	}
 	pcPass->SetOptions(&mcOptions);
 	return pcPass->Check(&mcTree, pcTarget ? pcTarget : mpcTarget, bKeep);
 }
@@ -90,7 +95,8 @@ bool CParsedUnit::Check(CCPPSemanticPass* pcPass, bool bKeep, CCPPTarget* pcTarg
 // messages (szMessages, "file (line, column): message" a line, as
 // ParseUnit gives them), the parser's errors, and a check's errors, and
 // with bWarnings its warnings, in that order, only those in the file
-// (the IDE's Problems pane's, and a page's examples').
+// (the IDE's Problems pane's, and a page's examples').  Without a tree
+// there are only the messages.
 //
 //////////////////////////////////////////////////////////////////////////
 void CParsedUnit::FindProblems(const char* szMessages, const char* szFileName, bool bWarnings, CArrayUnitProblems* pasDest)
@@ -98,6 +104,10 @@ void CParsedUnit::FindProblems(const char* szMessages, const char* szFileName, b
 	CCPPSemanticPass	cPass;
 
 	AddMessageProblems(szMessages, szFileName, pasDest);
+	if (!mbTree)
+	{
+		return;
+	}
 	AddErrorProblems(mcTree.GetErrors(), szFileName, false, pasDest);
 	cPass.Init();
 	Check(&cPass, false);

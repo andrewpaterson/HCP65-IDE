@@ -1443,6 +1443,31 @@ void TestWorkspaceIndexThreadsForMemory(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A unit that was never parsed has no tree to check, and only the
+// preprocessor's messages for problems.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWorkspaceIndexUnparsedUnit(void)
+{
+	CParsedUnit			cUnit;
+	CCPPSemanticPass	cPass;
+	CArrayUnitProblems	asProblems;
+
+	cUnit.Init();
+	cPass.Init();
+	AssertFalse(cUnit.Check(&cPass, false));
+	cPass.Kill();
+
+	asProblems.Init();
+	cUnit.FindProblems("C:\\Unit.cpp (3, 1): No such file\n", "C:\\Unit.cpp", true, &asProblems);
+	AssertSize(1, asProblems.NumElements());
+	KillUnitProblems(&asProblems);
+	cUnit.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndex(void)
@@ -1456,6 +1481,7 @@ void TestWorkspaceIndex(void)
 	TestWorkspaceIndexUnincluded();
 	TestWorkspaceIndexForgetFinishedProjects();
 	TestWorkspaceIndexThreadsForMemory();
+	TestWorkspaceIndexUnparsedUnit();
 	TestWorkspaceIndexThreadMarks();
 	TestWorkspaceIndexProgressWhileHeld();
 	TestWorkspaceIndexConfiguration();

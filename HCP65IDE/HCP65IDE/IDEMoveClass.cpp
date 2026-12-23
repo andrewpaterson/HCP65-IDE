@@ -167,6 +167,7 @@ void CIDEMoveClass::Init(CIDEContent* pcContent)
 	mpsMove = NULL;
 	mpsFunctionMove = NULL;
 	mcUnits.Init(pcContent);
+	maszCreated.Init();
 	PostInit();
 }
 
@@ -196,6 +197,7 @@ void CIDEMoveClass::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMoveClass::Free(void)
 {
+	maszCreated.Kill();
 	mcUnits.Kill();
 }
 
