@@ -228,7 +228,8 @@ The IDE changes the root's file only ([`CIDEProfileFile`]).  It edits the text l
 ([`CInspectionProfile::SetLine`]), so the file's comments and its other lines stay, and a check turned on again loses
 its line.  A file open in an editor is changed there, as one undo step, and saved.  Disable Inspection resolves the
 findings the files now turn off, so not those in a folder whose own file turns the check on.  The settings page
-([`CIDEInspectionsPage`]) changes nothing in the tab.
+([`CIDEInspectionsPage`]) changes nothing in the tab.  It names the folders with a file of their own, found over the
+solutions' files as a run finds them, but not what those say.
 
 ## UnusedStaticFunction
 
@@ -2544,7 +2545,7 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
 - Suppress works on one finding at a time, not on a file's or a folder's row: a comment is a claim that somebody looked
   at that finding.  It doesn't ask for a reason, which is typed after the name.  It can't reach a finding that is in no
   declaration or statement, as a comment has nothing there to apply to, and the status line says so.
-- Settings' Inspections page shows the root's `.inspections` file only.
+- Settings' Inspections page changes the root's `.inspections` file only, and only names the others.
 
 ## Checks
 

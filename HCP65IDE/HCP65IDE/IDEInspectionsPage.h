@@ -33,10 +33,11 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 class CIDEContent;
 
 
-//Settings' Inspections page, as IntelliJ IDEA's Editor > Inspections with only its ticks: every check of Analyse
-//Solution's, ticked unless the root's .inspections file (CIDEProfileFile) turns it off, with its tier, and under them
-//what the one selected says of itself.  OK writes the ticks changed to the file; the last run's findings stay as they
-//are until the next.  With no solution open there is no file, so the ticks can't be changed.
+//Settings' Inspections page, as IntelliJ IDEA's Editor > Inspections with only its ticks and severities: every check of Analyse
+//Solution's, ticked unless the root's .inspections file (CIDEProfileFile) turns it off, with its severity, which can be
+//the other one, and under them what the one selected says of itself.  OK writes what was changed to the file; the last
+//run's findings stay as they are until the next.  The folders with a file of their own are named, as the page doesn't
+//show what those say.  With no solution open there is no file, so nothing can be changed.
 //Design page: Docs/ide/design/analysis.md
 class CIDEInspectionsPage : public CSettingsPage
 {
@@ -66,6 +67,8 @@ public:
 	void			ApplyEdits(const char* szEdits);
 
 protected:
+	EInspectionTier	GetRowTier(int32 iRow);
+	void			AppendFolders(CChars* pszDest);
 	int32			FindRow(const char* szCheck);
 	void			RowSelected(void);
 	void			ShowSelectedRow(void);

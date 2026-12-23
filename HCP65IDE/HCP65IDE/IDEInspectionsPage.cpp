@@ -30,9 +30,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_INSPECTIONS_PAGE_REPORT	150	//The least height of what a check says.
 
 //The table's columns.
-#define IDE_INSPECTIONS_PAGE_ON		0
-#define IDE_INSPECTIONS_PAGE_CHECK	1
-#define IDE_INSPECTIONS_PAGE_TIER	2
+#define IDE_INSPECTIONS_PAGE_ON			0
+#define IDE_INSPECTIONS_PAGE_CHECK		1
+#define IDE_INSPECTIONS_PAGE_SEVERITY	2
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -41,14 +41,16 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CIDEInspectionsPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 {
-	Ptr<CWindow>	pWindow;
-	SDialogLook*	psLook;
-	Ptr<CLabel>		pLabel;
-	Ptr<CLabel>		pFile;
-	CInspection*	pcInspection;
-	CChars			szText;
-	size			i;
-	int32			iRow;
+	Ptr<CWindow>		pWindow;
+	SDialogLook*		psLook;
+	Ptr<CLabel>			pLabel;
+	Ptr<CLabel>			pFile;
+	Ptr<CLabel>			pFolders;
+	CInspection*		pcInspection;
+	CChars				szText;
+	EInspectionState	eState;
+	size				i;
+	int32				iRow;
 
 	PreInit();
 	CSettingsPage::Init();
@@ -61,7 +63,7 @@ void CIDEInspectionsPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	pWindow = pDialog->GetWindow();
 	psLook = pDialog->GetLook();
 
-	pLabel = OTMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), mcFile.HasFile() ? "Analyse Solution's checks.  One without a tick is turned off, in this file:" : "Analyse Solution's checks.  They are turned off for a solution: open one to change them.");
+	pLabel = OTMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), mcFile.HasFile() ? "Analyse Solution's checks.  What is changed here is kept in this file:" : "Analyse Solution's checks.  They are changed for a solution: open one to change them.");
 	pLabel->SetAlignment(CSH_Left, CSV_Top);
 	szText.Init();
 	if (mcFile.HasFile())
@@ -71,7 +73,14 @@ void CIDEInspectionsPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	pFile = OTMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), szText.Text());
 	pFile->SetAlignment(CSH_Stretch, CSV_Top);
 	pFile->SetShortens(true);
-	szText.Kill();
+	szText.Clear();
+	if (mcFile.HasFile())
+	{
+		AppendFolders(&szText);
+	}
+	pFolders = OTMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), szText.Text());
+	pFolders->SetAlignment(CSH_Stretch, CSV_Top);
+	pFolders->SetShortens(true);
 
 	OTMallocHeld<CTable>(mpTable, pWindow, psLook->pcTheme);
 	mpTable->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -79,17 +88,20 @@ void CIDEInspectionsPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpTable->SetVisibleRows(IDE_INSPECTIONS_PAGE_ROWS);
 	mpTable->AddColumn("On", TCK_Tick, 0);
 	mpTable->AddColumn("Check");
-	mpTable->AddColumn("Tier", TCK_Text, 0, 12);
+	mpTable->AddColumn("Severity", TCK_Choice, 0, 14);
+	mpTable->AddColumnChoice(IDE_INSPECTIONS_PAGE_SEVERITY, CIDEInspectionReport::GetTierName(IT_Warning));
+	mpTable->AddColumnChoice(IDE_INSPECTIONS_PAGE_SEVERITY, CIDEInspectionReport::GetTierName(IT_Review));
 	mpTable->SetColumnEditable(IDE_INSPECTIONS_PAGE_ON, mcFile.HasFile());
 	mpTable->SetColumnEditable(IDE_INSPECTIONS_PAGE_CHECK, false);
-	mpTable->SetColumnEditable(IDE_INSPECTIONS_PAGE_TIER, false);
+	mpTable->SetColumnEditable(IDE_INSPECTIONS_PAGE_SEVERITY, mcFile.HasFile());
 	for (i = 0; i < mcChecks.NumInspections(); i++)
 	{
 		pcInspection = mcChecks.GetInspection(i);
 		iRow = mpTable->AddRow();
-		mpTable->SetCellTicked(iRow, IDE_INSPECTIONS_PAGE_ON, mcFile.GetState(pcInspection->GetName()) != IPS_Off);
+		eState = mcFile.GetState(pcInspection->GetName());
+		mpTable->SetCellTicked(iRow, IDE_INSPECTIONS_PAGE_ON, eState != IPS_Off);
 		mpTable->SetCellText(iRow, IDE_INSPECTIONS_PAGE_CHECK, pcInspection->GetName());
-		mpTable->SetCellText(iRow, IDE_INSPECTIONS_PAGE_TIER, (pcInspection->GetTier() == IT_Warning) ? "Warning" : "For review");
+		mpTable->SetCellText(iRow, IDE_INSPECTIONS_PAGE_SEVERITY, CIDEInspectionReport::GetTierName(CInspectionProfile::GetTier(eState, pcInspection->GetTier())));
 	}
 	OTMallocHeld<CIDEInspectionReport>(mpReport, pcContent, pWindow, false);
 	mpReport->GetView()->SetDesiredSize(1, IDE_INSPECTIONS_PAGE_REPORT);
@@ -98,10 +110,16 @@ void CIDEInspectionsPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpBody->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpBody->AddComponent(pLabel, 0, 0, 1, 1, 1, 0);
 	mpBody->AddComponent(pFile, 0, 1, 1, 1, 1, 0);
-	mpBody->AddGap(0, 2, 1, SETTINGS_PAGE_ROW_GAP);
-	mpBody->AddComponent(mpTable, 0, 3, 1, 1, 1, 2);
-	mpBody->AddGap(0, 4, 1, SETTINGS_PAGE_ROW_GAP);
-	mpBody->AddComponent(mpReport->GetView(), 0, 5, 1, 1, 1, 1);
+	if (!szText.Empty())
+	{
+		mpBody->AddComponent(pFolders, 0, 2, 1, 1, 1, 0);
+	}
+	szText.Kill();
+	mpBody->AddGap(0, 3, 1, SETTINGS_PAGE_ROW_GAP);
+	mpBody->AddComponent(mpTable, 0, 4, 1, 1, 1, 2);
+	mpBody->AddGap(0, 5, 1, SETTINGS_PAGE_ROW_GAP);
+	mpBody->AddComponent(mpReport->GetView(), 0, 6, 1, 1, 1, 1);
+	mpTable->GetChangeEvent()->Add(this, &CIDEInspectionsPage::RowSelected);
 	mpTable->GetSelectionEvent()->Add(this, &CIDEInspectionsPage::RowSelected);
 	mpTable->SelectCell(0, IDE_INSPECTIONS_PAGE_CHECK);
 	RowSelected();
@@ -136,6 +154,7 @@ void CIDEInspectionsPage::Free(void)
 	if (mpTable.IsNotNull())
 	{
 		mpTable->GetSelectionEvent()->Remove(this);
+		mpTable->GetChangeEvent()->Remove(this);
 	}
 	mcFile.Kill();
 	mcChecks.Kill();
@@ -150,29 +169,103 @@ Ptr<CComponent> CIDEInspectionsPage::GetFirstEditor(void) const { return mpRows;
 
 //////////////////////////////////////////////////////////////////////////
 //
-// OK: the ticks changed are written to the file.  Nothing changed leaves it
-// alone, so none is made.
+// OK: the ticks and severities changed are written to the file.  Nothing
+// changed leaves it alone, so none is made.  A check's own severity needs no
+// line, and one without a tick is only off.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEInspectionsPage::Keep(void)
 {
-	const char*	szCheck;
-	size		i;
-	bool		bOn;
+	const char*			szCheck;
+	EInspectionTier		eOwn;
+	EInspectionTier		eTier;
+	EInspectionState	eState;
+	size				i;
 
 	for (i = 0; i < mcChecks.NumInspections(); i++)
 	{
 		szCheck = mcChecks.GetInspection(i)->GetName();
-		bOn = mpTable->IsCellTicked((int32)i, IDE_INSPECTIONS_PAGE_ON);
-		if (bOn == (mcFile.GetState(szCheck) == IPS_Off))
+		eOwn = mcChecks.GetInspection(i)->GetTier();
+		eTier = GetRowTier((int32)i);
+		eState = mcFile.GetState(szCheck);
+		if (!mpTable->IsCellTicked((int32)i, IDE_INSPECTIONS_PAGE_ON))
 		{
-			mcFile.Set(szCheck, bOn ? IPS_On : IPS_Off);
+			if (eState != IPS_Off)
+			{
+				mcFile.Set(szCheck, IPS_Off);
+			}
+		}
+		else if ((eState == IPS_Off) || (CInspectionProfile::GetTier(eState, eOwn) != eTier))
+		{
+			mcFile.Set(szCheck, (eTier == eOwn) ? IPS_On : ((eTier == IT_Warning) ? IPS_Warning : IPS_Review));
 		}
 	}
 	if (mcFile.IsChanged() && !mcFile.Write())
 	{
 		mszKeepProblem.Set("The checks' " INSPECTION_PROFILE_FILE " file couldn't be written.");
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The severity a row has now.
+//
+//////////////////////////////////////////////////////////////////////////
+EInspectionTier CIDEInspectionsPage::GetRowTier(int32 iRow)
+{
+	return (StringCompare(mpTable->GetCellText(iRow, IDE_INSPECTIONS_PAGE_SEVERITY), CIDEInspectionReport::GetTierName(IT_Warning)) == 0) ? IT_Warning : IT_Review;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The folders under the root, with a file of the solutions' in them or
+// under them, that have a .inspections file of their own.  Nothing if none
+// has.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionsPage::AppendFolders(CChars* pszDest)
+{
+	CInspectionProfile	cProfile;
+	CIDECodeModel*		pcCodeModel;
+	CArrayChars			aszFolders;
+	CChars				szFolder;
+	const char*			szFile;
+	size				uiRoot;
+	size				uiName;
+	size				i;
+
+	pcCodeModel = mpcContent->GetCodeModel();
+	uiRoot = strlen(mcFile.GetRoot());
+	cProfile.Init(mcFile.GetRoot(), NULL);
+	for (i = 0; i < pcCodeModel->NumProjectFiles(); i++)
+	{
+		if (strncmp(pcCodeModel->GetProjectFile(i), mcFile.GetRoot(), uiRoot) == 0)
+		{
+			cProfile.AddFolders(pcCodeModel->GetProjectFile(i));
+		}
+	}
+	aszFolders.Init();
+	for (i = 0; i < cProfile.NumFiles(); i++)
+	{
+		szFile = cProfile.GetFile(i)->szFile.Text();
+		uiName = (size)(FindPathFileName(szFile) - szFile);
+		if (uiName > uiRoot)
+		{
+			szFolder.Init();
+			szFolder.AppendSubString(&szFile[uiRoot], &szFile[uiName - 1]);
+			aszFolders.Add(szFolder.Text());
+			szFolder.Kill();
+		}
+	}
+	aszFolders.QuickSort();
+	for (i = 0; i < aszFolders.NumElements(); i++)
+	{
+		pszDest->Append((i == 0) ? "Folders with a file of their own, which can say otherwise: " : ", ")->Append(aszFolders.GetText(i));
+	}
+	aszFolders.Kill();
+	cProfile.Kill();
 }
 
 
@@ -225,7 +318,8 @@ void CIDEInspectionsPage::ShowSelectedRow(void) { mpTable->GetList()->ShowRow(mp
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The check selected's report under the table.
+// The check selected's report under the table, with the severity its row
+// has: again when that is changed.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEInspectionsPage::RowSelected(void)
@@ -235,7 +329,7 @@ void CIDEInspectionsPage::RowSelected(void)
 	pcInspection = (mpTable->GetSelectedRow() >= 0) ? mcChecks.GetInspection((size)mpTable->GetSelectedRow()) : NULL;
 	if (pcInspection)
 	{
-		mpReport->ShowCheck(pcInspection, pcInspection->GetTier());
+		mpReport->ShowCheck(pcInspection, GetRowTier(mpTable->GetSelectedRow()));
 	}
 }
 
@@ -244,6 +338,7 @@ void CIDEInspectionsPage::RowSelected(void)
 //
 // The IDE's checks' edits, as if made with the mouse
 // (HCP65_IDE_INSPECTIONS_EDITS): "tick:<check>" presses a check's tick,
+// "severity:<check>" opens its severity's choices and chooses the other,
 // "select:<check>" selects it and "print" prints the page.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -262,6 +357,15 @@ void CIDEInspectionsPage::ApplyEdits(const char* szEdits)
 		{
 			mpTable->SelectCell(FindRow(szArgument), IDE_INSPECTIONS_PAGE_ON);
 			mpTable->ToggleTick();
+		}
+		else if ((szArgument = FindIDEStepArgument(aszEdits.GetText(i), "severity:")) != NULL)
+		{
+			mpTable->SelectCell(FindRow(szArgument), IDE_INSPECTIONS_PAGE_SEVERITY);
+			if (mpTable->BeginEdit())
+			{
+				mpTable->GetEditCombo()->Select(1 - mpTable->GetEditCombo()->GetSelected());
+				mpTable->ComboChosen(&mpTable->GetEditCombo());
+			}
 		}
 		else if ((szArgument = FindIDEStepArgument(aszEdits.GetText(i), "select:")) != NULL)
 		{
@@ -282,12 +386,14 @@ void CIDEInspectionsPage::ApplyEdits(const char* szEdits)
 //////////////////////////////////////////////////////////////////////////
 //
 // What the page shows, for a script: how many checks, those without a tick,
-// and the one selected with its report.
+// those whose severity isn't their own, the folders with a file of their
+// own, and the check selected with its report.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEInspectionsPage::Print(CChars* pszDest)
 {
 	int32	iRow;
+	size	uiEnd;
 
 	pszDest->Append("Inspections page: ")->Append(mpTable->NumRows())->Append(" checks, off:");
 	for (iRow = 0; iRow < mpTable->NumRows(); iRow++)
@@ -297,11 +403,25 @@ void CIDEInspectionsPage::Print(CChars* pszDest)
 			pszDest->Append(' ')->Append(mpTable->GetCellText(iRow, IDE_INSPECTIONS_PAGE_CHECK));
 		}
 	}
-	pszDest->Append("\nTicks can")->Append(mpTable->IsCellEditable(0, IDE_INSPECTIONS_PAGE_ON) ? "" : "'t")->Append(" be changed\nSelected: ");
+	pszDest->Append("\nSeverities changed:");
+	for (iRow = 0; iRow < mpTable->NumRows(); iRow++)
+	{
+		if (GetRowTier(iRow) != mcChecks.GetInspection((size)iRow)->GetTier())
+		{
+			pszDest->Append(' ')->Append(mpTable->GetCellText(iRow, IDE_INSPECTIONS_PAGE_CHECK));
+		}
+	}
+	pszDest->Append('\n');
+	uiEnd = pszDest->Length();
+	if (mcFile.HasFile())
+	{
+		AppendFolders(pszDest);
+	}
+	pszDest->Append((pszDest->Length() > uiEnd) ? "\n" : "")->Append("Ticks can")->Append(mpTable->IsCellEditable(0, IDE_INSPECTIONS_PAGE_ON) ? "" : "'t")->Append(" be changed\nSelected: ");
 	iRow = mpTable->GetSelectedRow();
 	if (iRow >= 0)
 	{
-		pszDest->Append(mpTable->GetCellText(iRow, IDE_INSPECTIONS_PAGE_CHECK))->Append(", ")->Append(mpTable->GetCellText(iRow, IDE_INSPECTIONS_PAGE_TIER));
+		pszDest->Append(mpTable->GetCellText(iRow, IDE_INSPECTIONS_PAGE_CHECK))->Append(", ")->Append(mpTable->GetCellText(iRow, IDE_INSPECTIONS_PAGE_SEVERITY));
 	}
 	pszDest->Append('\n');
 	mpReport->GetView()->GetDocument()->Print(pszDest);

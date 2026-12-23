@@ -61,12 +61,12 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
+	static const char*	GetTierName(EInspectionTier eTier);
 	void				ShowCheck(CInspection* pcInspection, EInspectionTier eTier);
 	Ptr<CRichView>		GetView(void) const;
 	void				LinkPressed(CRichView* pcView, const char* szTarget);
 	void				LinkMenuOpening(CMenuContainer* pcMenu);
 	void				OpenOnWebsite(CMenuItem* pcItem);
-	static const char*	GetTierName(EInspectionTier eTier);
 
 protected:
 	void				FindLinks(CMarkdownBlock* pcBlock);

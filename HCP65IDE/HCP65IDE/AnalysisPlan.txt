@@ -1691,7 +1691,7 @@ TestInspectionLib: code each check must flag and code like it that it must not),
       suite above passes Release x64, the 65 suites on both processors, the apps build, the IDE's checks pass
       (debug-data-tip timed out once among the 12 lanes and passes alone);
       the full run: MemberPrefix 0 (1 suppressed), 1,680 warnings and 6,525 for review over 4,794 files.
-  19. Severities (planned 2026-12-23): a .inspections file makes a check a warning or for review, for its folder and
+  19. Severities (planned and built 2026-12-23): a .inspections file makes a check a warning or for review, for its folder and
       every one under it, as it turns one off now ("LockConsistency warning", "RepeatedValueSet review").  The
       nearest file that names the check decides; "on" is on at the check's own tier, and so is a check none names.
       Two levels, no Error (r9).  No .inspections file is added to the repositories.
@@ -1707,6 +1707,15 @@ TestInspectionLib: code each check must flag and code like it that it must not),
          folders with a .inspections file of their own listed.
       Then the whole IDE suite, the site's build, and the Release hcp65index rebuilt: one from before this reports
       the new words as lines it can't read.
+      Built, a commit each.  What the parts settled as they were built:
+      - A check with findings of both is "LongFunction: 2 warnings, 5 for review"; one with none is shown at the
+        root's severity.  The line is "Severities set by .inspections: ...".
+      - Any review line a change adds is said ("This change sets for review: ..."), whatever the check was before; a
+        warning line taken out isn't seen, as an on line isn't.
+      - Choosing the severity a check is built with takes its line out, in the tab and on the page; a line already
+        there that says it is left until that check is changed.
+      - Under Group by Severity a check in both groups has no "last run", which is a count of both.
+      - The page names the folders with a file of their own and not what they say.
   20. Limits (planned 2026-12-23, to be built only if one of the numbers bothers me): "LongFunction limit 200", for
       LongFunction (150 lines), LargeClass (80 member functions) and LongParameterList (8 parameters), each of which
       looks at one function or class, so the limits of two folders can't clash.  A level and a limit are found

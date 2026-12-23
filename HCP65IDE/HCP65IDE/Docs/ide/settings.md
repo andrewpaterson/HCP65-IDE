@@ -82,16 +82,17 @@ line, each a [regular expression](navigation.md#regular-expressions) whatever it
 
 ## Inspections
 
-Every check of [Analyse Solution](analysis.md), by name, with a tick for one that is on and its tier; what the
-selected check finds, and what to do about it, is shown under the list.  OK writes the ticks you changed to the
-[`.inspections` file](analysis.md#turning-a-check-off) at the root of the first solution's git repository (its own
-folder if it is in none), and keeps that file's comments.  The findings already listed stay as they are until the next
-run.
+Every check of [Analyse Solution](analysis.md), by name, with a tick for one that is on and its severity, Warning or
+For review, which you choose from the list in its cell; what the selected check finds, and what to do about it, is
+shown under the list.  OK writes what you changed to the [`.inspections` file](analysis.md#turning-a-check-off) at the
+root of the first solution's git repository (its own folder if it is in none), and keeps that file's comments.
+Choosing [the severity the check is built with](analysis.md#changing-a-checks-severity) takes its line out of the file.
+The findings already listed stay as they are until the next run.
 
-![Settings' Inspections page: the checks with their ticks and tiers, and under them what the selected one, DuplicatedCode, finds](images/settings-inspections.png)
+![Settings' Inspections page: the checks with their ticks and severities, and under them what the selected one, DuplicatedCode, finds](images/settings-inspections.png)
 
-The page shows the root's file only: a folder that has one of its own can differ.  With no solution open the ticks
-can't be changed.
+The page shows the root's file only.  The folders that have one of their own, which can say otherwise for the files
+under them, are named over the list.  With no solution open nothing can be changed.
 
 ## Where settings are kept
 

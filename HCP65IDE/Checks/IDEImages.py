@@ -253,7 +253,7 @@ IMAGES = [
 		'WAIT_INDEX': '1', 'DOCK': 'size:Problems:380', 'OPEN': 'Copied.cpp',
 		'DEBUG': 'command:Build.Analyse,analysed,resultsselect:inspections:4'}},
 	{'image': 'ide/images/settings-inspections.png', 'copy': 'Analysis', 'solution': 'Analysis.vcxproj', 'neutral': True, 'dialog': True, 'variables': {
-		#Settings' Inspections page: the checks with their ticks and tiers, and the selected one's report.
+		#Settings' Inspections page: the checks with their ticks and severities, and the selected one's report.
 		'WAIT_INDEX': '1', 'SETTINGS_PAGE': 'Inspections', 'INSPECTIONS_EDITS': 'select:DuplicatedCode', 'DEBUG': 'command:File.Settings'}},
 	{'image': 'ide/images/settings.png', 'dialog': True, 'variables': {
 		#File, Settings...: its pages on the left, the keymap first.

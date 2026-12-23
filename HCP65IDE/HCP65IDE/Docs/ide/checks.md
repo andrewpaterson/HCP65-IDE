@@ -94,8 +94,8 @@ has steps of its own:
 - `edit:inspectionfix` and `edit:inspectionsuppress` press the finding's fix and Suppress.
 - `edit:inspectionlink:<text>` presses the link of a check's report that has that text.
 
-`INSPECTIONS_EDITS` works Settings' Inspections page when the dialog opens: `tick:<check>`, `select:<check>` and
-`print`, with a `;` between them.
+`INSPECTIONS_EDITS` works Settings' Inspections page when the dialog opens: `tick:<check>`, `severity:<check>`
+(the other of the two is chosen), `select:<check>` and `print`, with a `;` between them.
 
 With `HCP65_IDE_VERIFY_REDRAW`, `HCP65_IDE_VERIFY_LAYOUT` or `HCP65_IDE_VERIFY_PRESENT` set, every paint, layout or
 present is checked as well, and one that went wrong fails its check.

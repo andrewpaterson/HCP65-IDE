@@ -401,7 +401,7 @@ CHECKS = [
 		 r'^Status: StubBody has its own severity again, for review\.$', r'^1 lines$'],
 		[r'ERROR', r'Script step', r'Changed outside the IDE', r'StubBody (warning|review)$']),
 	('inspections-settings', dict(MakeAnalysisCopy(szProfile='# Ours.\nStubBody off  # placeholders are wanted\n'), **{
-		#Settings' Inspections page: every check, ticked unless the .inspections file turns it off, its tier, and the
+		#Settings' Inspections page: every check, ticked unless the .inspections file turns it off, its severity, and the
 		#selected one's report.  Edit Settings in the tab shows it with the selected check.  OK writes the ticks changed,
 		#keeping the file's comments, and leaves the tab as it is.
 		'WAIT_INDEX': '1', 'OPEN': '.inspections', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK', 'INSPECTIONS_EDITS': 'print;tick:StubBody;tick:UnusedLocal;select:ThreadRole;print',
@@ -410,10 +410,21 @@ CHECKS = [
 		 r'^Inspections page: 101 checks, off: UnusedLocal$', r'^Selected: ThreadRole, For review$', r'^Heading 0-0 level 1 "ThreadRole"$', r'^Dialog \[Settings\] answered OK$',
 		 r'^1\|# Ours\.$', r'^2\|UnusedLocal off$', r'^2 lines$', r'\.inspections line 3: \[\]$', r'^  DuplicatedCode  2 warnings$'],
 		[r'ERROR', r'Script step', r'Changed outside the IDE', r'\|StubBody']),
+	('inspections-settings-severity', dict(MakeAnalysisCopy(bFolder=True, szProfile='# Ours.\nStubBody warning  # ours to write\nUnusedLocal off\nDuplicatedCode warning\n'), **{
+		#The page's severities: chosen from the column's two, written by OK, and the check's own takes its line out.  A
+		#check turned off stays off whatever its severity, a line that says a check's own is left, and the folders with a
+		#file of their own are named.
+		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK', 'SETTINGS_PAGE': 'Inspections',
+		'INSPECTIONS_EDITS': 'select:StubBody;print;severity:StubBody;severity:ThreadRole;severity:UnusedLocal;select:ThreadRole;print',
+		'DEBUG': 'command:File.Settings,answered:1,printdisklines:.inspections'}),
+		[r'^Inspections page: 101 checks, off: UnusedLocal$', r'^Severities changed: StubBody$', r'^Folders with a file of their own, which can say otherwise: Tools$', r'^Selected: StubBody, Warning$', r'^Paragraph 2-2 "Warning \(built in: For review\)"i$',
+		 r'^Severities changed: ThreadRole UnusedLocal$', r'^Selected: ThreadRole, Warning$', r'^Paragraph 2-2 "Warning \(built in: For review\)"i$', r'^Dialog \[Settings\] answered OK$',
+		 r'^1\|# Ours\.$', r'^2\|UnusedLocal off$', r'^3\|DuplicatedCode warning$', r'^4\|ThreadRole warning$', r'^4 lines$'],
+		[r'ERROR', r'Script step', r'\|StubBody']),
 	('inspections-settings-none', dict(MakeAnalysisCopy(szProfile='# Ours.\n'), **{
 		#With no solution open there is no file: the ticks can't be changed, and OK writes nothing.
-		'WAIT_INDEX': '1', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK', 'SETTINGS_PAGE': 'Inspections', 'INSPECTIONS_EDITS': 'tick:StubBody;print',
+		'WAIT_INDEX': '1', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK', 'SETTINGS_PAGE': 'Inspections', 'INSPECTIONS_EDITS': 'tick:StubBody;severity:StubBody;print',
 		'DEBUG': 'printdisklines:.inspections,command:File.CloseSolution,command:File.Settings,answered:1'}),
-		[r'^1\|# Ours\.$', r'^Inspections page: 101 checks, off:$', r"^Ticks can't be changed$", r'^Dialog \[Settings\] answered OK$'],
+		[r'^1\|# Ours\.$', r'^Inspections page: 101 checks, off:$', r'^Severities changed:$', r"^Ticks can't be changed$", r'^Dialog \[Settings\] answered OK$'],
 		[r'ERROR', r'Script step', r'is turned off']),
 ]
