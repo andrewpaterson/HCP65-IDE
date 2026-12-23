@@ -183,6 +183,7 @@
     <ClCompile Include="IDENewProjectDialog.cpp" />
     <ClCompile Include="IDEFileTemplatesPage.cpp" />
     <ClCompile Include="IDESingleExit.cpp" />
+    <ClCompile Include="IDEUsedNames.cpp" />
     <ClCompile Include="IDETemplateVariables.cpp" />
     <ClCompile Include="IDEFileTemplates.cpp" />
     <ClCompile Include="IDETemplateInterface.cpp" />
@@ -326,6 +327,7 @@
     <ClInclude Include="IDECloseGuard.h" />
     <ClInclude Include="IDEDocuments.h" />
     <ClInclude Include="IDESingleExit.h" />
+    <ClInclude Include="IDEUsedNames.h" />
     <ClInclude Include="IDESolutionPage.h" />
     <ClInclude Include="IDESolutions.h" />
     <ClInclude Include="IDEBuildConfigurationsDialog.h" />

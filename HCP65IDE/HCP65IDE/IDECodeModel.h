@@ -362,11 +362,13 @@ public:
 	bool	HasOtherLabel(const char* szKey, const char* szName);
 	bool	GetSymbolAt(const char* szFileName, int iLine, int iColumn, CChars* pszKey, uint8* puiKind);
 	bool	GetSymbolLocations(const char* szKey, CArrayIDELocations* pasDest, uint8* puiKind);
+	bool	GetSymbolDeclarations(const char* szKey, CArrayIDELocations* pasDest, uint8* puiKind);
 	bool	GetSymbolKind(const char* szKey, uint8* puiKind);
 	size	FindSymbolsDeclaredIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys);
 	size	FindMembersOf(const char* szClassKey, CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys);
 	size	FindSymbolsUsedIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys);
-	size	FindSymbolsIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys, bool bUsed);
+	size	FindMacrosUsedIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys);
+	size	FindSymbolsIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys, bool bUsed, bool bMacros = false);
 	size	FindClassBases(const char* szKey, bool bAll, CArrayChars* paszKeys);
 	size	FindClassDerived(const char* szKey, bool bAll, CArrayChars* paszKeys);
 	bool	GetSymbolKey(int32 iSymbol, CChars* pszKey, uint8* puiKind);

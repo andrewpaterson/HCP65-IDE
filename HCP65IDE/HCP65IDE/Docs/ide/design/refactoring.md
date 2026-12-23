@@ -379,6 +379,28 @@ a destructor, such as a lock's guard, ends where it did.  A name declared anywhe
 arguments, object, target or branch also use would hide theirs, and is a conflict
 ([`CIDEInlineFunction::FindHidden`]).
 
+## Code written in another file
+
+[`CIDEUsedNames`] is what a piece of code names that is declared outside it, each with the places that declare it.
+Move Class and Move Function give the file a function moves to an `#include` for each
+([`CIDEMoveClass::AddUsedIncludes`]).  Inline Function gives them to each file a body goes into other than its own
+([`CIDEInlineFunction::AddNeededIncludes`]), in the same edits, so that one undo takes back both.
+
+[`CIDEUsedNames::FindMissing`] says what a file lacks of the names:
+
+- **A header** is needed if none that declares the thing is reached from the file ([`CIncludeGraph::Reaches`]).  A class
+  or an enum must have its definition reached, as a forward declaration may not do.  Of the headers needed, one that
+  another of them reaches is left out.
+- **A macro's body** is read as well ([`CIDEUsedNames::FindMacros`]), as the file that expands the macro needs what the
+  body names.  A member it names isn't followed: it is a different class's in each expansion.
+- **A name no `#include` can give** is a conflict ([`CIDEInlineFunction::FindFileConflicts`]).  It is the source file's
+  own, or its header `#include`s the file.  Two source files that each define the name have two things, so a file with
+  its own `SPair` still lacks the body's.
+- **The compiler's names** are left out: what a `<>` `#include` brings isn't followed, so nothing says whether the file
+  has `strlen`.
+
+[`CIDEIncludes::AddIncludes`] places the `#include`s, in the order Optimise #includes keeps.
+
 ## What they write
 
 Most of what each refactoring writes is on its own page.  These parts are not:
@@ -457,8 +479,10 @@ Most of what each refactoring writes is on its own page.  These parts are not:
   refuses a static function and makes no new file.  What is in an unnamed or inline namespace can't be moved.
 - **Extract Method**: a variable declared in the selection and used after it is handled only when it is the one
   returned; no name is suggested.
-- **Inline Function** refuses a function template.  It doesn't add the `#include`s a body needs to another file it
-  goes into, nor see that the body names something only its own file has.
+- **Inline Function** refuses a function template.  It doesn't say that a body calls a function of the compiler's whose
+  header another file it goes into may not have.
+- **Move Class** and **Move Function** give the new file no `#include` for a macro the moved code uses, and give it one
+  of a header it already reaches through another.
 - **#includes**: the compiler's own headers aren't followed, so `<>` `#include`s are never touched; a class
   template is never forward declared; the files given an `#include` aren't checked themselves; a header is checked in
   only as many of its units as Settings says.  A macro body's references are kept once per place, so one that was

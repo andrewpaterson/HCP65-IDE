@@ -137,6 +137,17 @@ def MakeInlineReturnsCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'InlineReturns.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeInlineFilesCopy():
+	#A copy of Input/InlineFiles: Gauge.cpp's functions, called in files that #include none of what their bodies name
+	#(Lacks.cpp, and Panel.h's own functions), have it (Has.cpp), or reach it through another header (Reaches.cpp).
+	#Its main prints what they give, so that what is inlined can be built and compared by hand.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'InlineFiles')
+	shutil.copytree(os.path.join(HERE, 'Input', 'InlineFiles'), szFolder)
+	return {'SOLUTION': os.path.join(szFolder, 'InlineFiles.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
 def WrittenLines(iFirst, szText):
 	#What printdisklines prints of a file that has szText from line iFirst on.
 	return [r'^%d\|%s$' % (iFirst + i, re.escape(szLine)) for i, szLine in enumerate(szText.split('\n'))]
@@ -1055,6 +1066,43 @@ CHECKS = [
 		WrittenLines(687, 'int UseHalved(int iValue)\n{\n\tint\tiHalf;\n\tint\tiHalved;\n\n\t{\n\t\tgiNotes++;\n\t\tint\tiHalf = iValue / 2;\n\t\tiHalved = iHalf + 1;\n\t}\n\tiHalf = iHalved + 3;\n\treturn iHalf;\n}') +
 		WrittenLines(720, 'int UseSize(void* pvList)\n{\n\tif (!((CList*)pvList))\n\t{\n\t\treturn 0;\n\t}\n\treturn ((CList*)pvList)->miCount;\n}'),
 		[r'overlap']),
+	('inline-function-includes', dict(MakeInlineFilesCopy(), **{
+		#A body in another file: that file is given an #include of the header of each thing the body names, of a type, a
+		#function and a macro, and of what a macro's body names (LIMIT_SHIFTED's UNIT_SHIFT).  One that has the header,
+		#or reaches it through another, isn't.  A header is given its own.
+		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:69:5,edit:inlinefunction:keep,printdisklines:Lacks.cpp,edit:open:Gauge.cpp,edit:caret:123:5,edit:inlinefunction:keep,edit:open:Gauge.cpp,edit:caret:41:5,edit:inlinefunction:keep,'
+				 'printdisklines:Has.cpp,printdisklines:Reaches.cpp,printdisklines:Panel.h'}),
+		[r'^Status: Inlined Shifted: 1 call\.$'] +
+		WrittenLines(1, '#include <stdio.h>\n#include "Panel.h"\n#include "Limits.h"\n#include "Units.h"\n\n') +
+		[r'^46\|\tiResult = LIMIT_SHIFTED\(iValue\);$', r'^Status: Inlined Fitted: 1 call\.$', r'^Status: Inlined Scaled: 3 calls\.$'] +
+		WrittenLines(1, '#include "Gauge.h"\n#include "Units.h"\n\n') +
+		WrittenLines(9, 'int HasScaled(int iValue)\n{\n\tint\tiResult;\n\tSUnit\tsUnit;\n\n\tsUnit.iScale = UnitScale(iValue);\n\tsUnit.iOffset = 1;\n\tiResult = sUnit.iScale + sUnit.iOffset;\n\treturn iResult;\n}') +
+		WrittenLines(1, '#include "Through.h"\n#include "Gauge.h"\n\n') +
+		WrittenLines(3, '#include "Gauge.h"\n#include "Units.h"\n\n') +
+		[r'^13\|\tint\t\tFit\(void\) \{ return UnitScale\(miWidth\) - 1; \}$'],
+		[r'^Conflict', r'overlap']),
+	('inline-function-includes-conflicts', dict(MakeInlineFilesCopy(), **{
+		#What no #include can give the other file: a static function, a #define and a type of the function's own source
+		#file (one that the other file has a different type of the same name of, too; not each of its members), and what
+		#a header that #includes the other file has.  Nothing is inlined, unless it is asked for anyway.
+		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:79:5,edit:inlinefunction:keep,edit:caret:99:5,edit:inlinefunction:keep,edit:caret:113:5,edit:inlinefunction:keep,edit:caret:89:5,edit:inlinefunction:keep,printdisklines:Lacks.cpp,edit:inlinefunction:keep:anyway'}),
+		[r"^Conflict: The body names Half, which is Gauge\.cpp's own: the call at Lacks\.cpp line 57 is in another file\.$",
+		 r"^Conflict: The body names SPair, which is Gauge\.cpp's own: the call at Lacks\.cpp line 83 is in another file\.$",
+		 r"^Conflict: The body names SPair, which is Gauge\.cpp's own: the call at Reaches\.cpp line 32 is in another file\.$",
+		 r"^Conflict: The body names FRAME_BORDER, whose header, Frame\.h, #includes Panel\.h: the call at Panel\.h line 11 can't have it\.$",
+		 r"^Conflict: The body names CAP, which is Gauge\.cpp's own: the call at Lacks\.cpp line 70 is in another file\.$",
+		 r'^2\|#include "Panel\.h"$', r'^3\|$', r'^57\|\tiResult = Trimmed\(iValue\);$', r'^70\|\tiResult = Capped\(iValue\);$', r'^83\|\tiResult = Paired\(iValue\);$',
+		 r'^Status: Inlined Capped: 1 call\.$'],
+		[r'SPair::', r'^Status: Inlined (Trimmed|Paired|Framed)']),
+	('inline-function-includes-undo', dict(MakeInlineFilesCopy(), **{
+		#One undo (its first press only shows the edit, which is in another file) takes back the body and the #includes in all of them.
+		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '41:5',
+		'DEBUG': 'edit:renamesearch:---s,edit:inlinefunction:all,printdisklines:Lacks.cpp,edit:undoall,edit:undoall,edit:saveall,printdisklines:Lacks.cpp,printdisklines:Has.cpp,printdisklines:Gauge.h'}),
+		[r'^Status: Inlined Scaled: 3 calls; the function is taken out\.$', r'^3\|#include "Units\.h"$', r'^4\|$',
+		 r'^2\|#include "Panel\.h"$', r'^3\|$', r'^18\|\tiResult = Scaled\(iValue\);$', r'^13\|\tiResult = Scaled\(iValue\);$', r'^4\|$', r'^5\|int Scaled\(int iValue\);$'],
+		[]),
 	('inline-function-temporaries', dict(MakeInlineFunctionCopy(), **{
 		#A function that changes its parameter is inlined with a variable for it (numbered where the function it
 		#goes into has the name), and a call inside a bigger expression is taken out of it: the statements before

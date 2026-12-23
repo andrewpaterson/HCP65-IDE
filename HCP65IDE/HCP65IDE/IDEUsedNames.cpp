@@ -1,0 +1,457 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela HCP65IDE
+
+Codaphela HCP65IDE is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela HCP65IDE is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/FileUtil.h"
+#include "BaseLib/TextFile.h"
+#include "CppCompilerLib/CPPIndex.h"
+#include "IndexLib/WorkspaceIncludes.h"
+#include "IDEText.h"
+#include "IDEUsedNames.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEUsedName::Init(const char* szSymbol)
+{
+	szKey.Init(szSymbol);
+	uiKind = CPPSK_Namespace;
+	asDeclared.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEUsedName::Kill(void)
+{
+	KillIDELocations(&asDeclared);
+	szKey.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUsedNames::Init(CIDECodeModel* pcModel)
+{
+	mpcModel = pcModel;
+	masNames.Init();
+	mszFileName.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUsedNames::Kill(void)
+{
+	size	i;
+
+	mszFileName.Kill();
+	for (i = 0; i < masNames.NumElements(); i++)
+	{
+		masNames.Get(i)->Kill();
+	}
+	masNames.Kill();
+	mpcModel = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the range names, but its macros (FindMacros).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUsedNames::Find(SIDEFileRange* psRange)
+{
+	CArrayIDEFileRanges	asRanges;
+	CArrayChars			aszKeys;
+
+	mszFileName.Set(psRange->szFileName);
+	asRanges.Init();
+	asRanges.Add()->Init(psRange->szFileName.Text(), psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn);
+	aszKeys.Init();
+	mpcModel->FindSymbolsUsedIn(&asRanges, &aszKeys);
+	AddNames(&aszKeys, psRange);
+	aszKeys.Kill();
+	KillIDEFileRanges(&asRanges);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The macros the range names, and what their bodies name in turn, which
+// the file that expands them needs too: macros and things of no class (a
+// member in a macro's body is whichever class's each expansion is in).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUsedNames::FindMacros(SIDEFileRange* psRange, CWorkspaceFileTexts* pcTexts)
+{
+	CArrayIDEFileRanges	asRanges;
+	CArrayChars			aszKeys;
+	CArrayChars			aszBodyKeys;
+	CTextFile			cFile;
+	CChars				szScope;
+	SIDEUsedName*		psName;
+	SIDELocation*		psLocation;
+	const char*			szText;
+	size				uiLength;
+	size				uiNames;
+	size				i;
+	size				j;
+	int32				iEndLine;
+
+	mszFileName.Set(psRange->szFileName);
+	asRanges.Init();
+	asRanges.Add()->Init(psRange->szFileName.Text(), psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn);
+	aszKeys.Init();
+	mpcModel->FindMacrosUsedIn(&asRanges, &aszKeys);
+	while (aszKeys.NumElements() > 0)
+	{
+		//Those that are new (AddNames leaves out those it has, so this ends), then what the bodies of the solution's name.
+		uiNames = masNames.NumElements();
+		AddNames(&aszKeys, psRange);
+		aszKeys.ReInit();
+		KillIDEFileRanges(&asRanges);
+		asRanges.Init();
+		for (i = uiNames; i < masNames.NumElements(); i++)
+		{
+			psName = masNames.Get(i);
+			for (j = 0; (psName->uiKind == CPPSK_Macro) && (j < psName->asDeclared.NumElements()); j++)
+			{
+				psLocation = psName->asDeclared.Get(j);
+				cFile.Init();
+				if ((mpcModel->FindProjectOfFile(psLocation->szFileName.Text()) != WORKSPACE_NO_PROJECT) && pcTexts->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength))
+				{
+					iEndLine = FindMacroEndLine(szText, psLocation->iLine);
+					asRanges.Add()->Init(psLocation->szFileName.Text(), psLocation->iLine, psLocation->iColumn + psLocation->iLength, iEndLine, 0);
+				}
+				cFile.Kill();
+			}
+		}
+		if (asRanges.NumElements() > 0)
+		{
+			mpcModel->FindMacrosUsedIn(&asRanges, &aszKeys);
+			aszBodyKeys.Init();
+			mpcModel->FindSymbolsUsedIn(&asRanges, &aszBodyKeys);
+			for (i = 0; i < aszBodyKeys.NumElements(); i++)
+			{
+				szScope.Init();
+				GetIDESymbolScope(aszBodyKeys.GetText(i), &szScope);
+				if (szScope.Empty())
+				{
+					aszKeys.Add(aszBodyKeys.GetText(i));
+				}
+				szScope.Kill();
+			}
+			aszBodyKeys.Kill();
+		}
+	}
+	aszKeys.Kill();
+	KillIDEFileRanges(&asRanges);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line after the last of the #define that starts on iLine: the lines
+// a backslash continues it on to are its own.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEUsedNames::FindMacroEndLine(const char* szText, int32 iLine)
+{
+	size	uiLine;
+	size	uiNext;
+	size	uiEnd;
+	bool	bContinued;
+
+	uiLine = FindIDETextOffset(szText, iLine, 0);
+	do
+	{
+		uiNext = FindIDENextLine(szText, uiLine);
+		for (uiEnd = uiNext; (uiEnd > uiLine) && ((szText[uiEnd - 1] == '\n') || (szText[uiEnd - 1] == '\r')); uiEnd--)
+		{
+		}
+		bContinued = (uiEnd > uiLine) && (szText[uiEnd - 1] == '\\') && (szText[uiNext] != '\0');
+		uiLine = uiNext;
+		iLine++;
+	}
+	while (bContinued);
+	return iLine;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The symbols paszKeys added, each with where it is declared, but those
+// there already, a function's parameters and locals, and what the range
+// itself declares.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUsedNames::AddNames(CArrayChars* paszKeys, SIDEFileRange* psRange)
+{
+	SIDEUsedName*	psName;
+	SIDELocation*	psLocation;
+	CChars			szScope;
+	size			i;
+	size			j;
+	bool			bSkip;
+
+	for (i = 0; i < paszKeys->NumElements(); i++)
+	{
+		szScope.Init();
+		GetIDESymbolScope(paszKeys->GetText(i), &szScope);
+		bSkip = szScope.Contains("(") || (paszKeys->GetText(i)[0] == '@');
+		szScope.Kill();
+		for (j = 0; (j < masNames.NumElements()) && !bSkip; j++)
+		{
+			bSkip = masNames.Get(j)->szKey.Equals(paszKeys->GetText(i));
+		}
+		if (bSkip)
+		{
+			continue;
+		}
+		psName = masNames.Add();
+		psName->Init(paszKeys->GetText(i));
+		mpcModel->GetSymbolDeclarations(paszKeys->GetText(i), &psName->asDeclared, &psName->uiKind);
+		for (j = 0; (j < psName->asDeclared.NumElements()) && !bSkip; j++)
+		{
+			psLocation = psName->asDeclared.Get(j);
+			bSkip = psRange->Has(psLocation->szFileName.Text(), psLocation->iLine, psLocation->iColumn);
+		}
+		if (bSkip)
+		{
+			psName->Kill();
+			masNames.RemoveAt(masNames.NumElements() - 1);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEUsedNames::NumNames(void) const
+{
+	return masNames.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+SIDEUsedName* CIDEUsedNames::Get(size uiIndex)
+{
+	return masNames.Get(uiIndex);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a file is a header of an open solution, that code can #include.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEUsedNames::IsSolutionHeader(const char* szFileName)
+{
+	return IsSourceHeaderFile(szFileName) && (mpcModel->FindProjectOfFile(szFileName) != WORKSPACE_NO_PROJECT);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the file szFileName lacks of what the code names, if the code were
+// written in it: the headers to #include (paszHeaders), and the names that
+// no #include can give it (paszNames), each with the file that has it
+// (paszNamesFiles): the code's own file, if it is a source file that has
+// the name for itself (a static function; a class, a variable or a macro
+// no header has), or a header that #includes szFileName.  Not a member of
+// a class that is there itself.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUsedNames::FindMissing(const char* szFileName, CIncludeGraph* pcGraph, CArrayChars* paszHeaders, CArrayChars* paszNames, CArrayChars* paszNamesFiles)
+{
+	SIDEUsedName*	psName;
+	SIDELocation*	psOwn;
+	CArrayInt		aiHeaders;
+	CChars			szName;
+	CChars			szScope;
+	const char*		szHeader;
+	size			uiNames;
+	size			i;
+	size			j;
+	int				iFile;
+	int				iHeader;
+	bool			bCircular;
+	bool			bOwn;
+
+	iFile = pcGraph->Get(szFileName);
+	uiNames = paszNames->NumElements();
+	aiHeaders.Init();
+	for (i = 0; i < masNames.NumElements(); i++)
+	{
+		psName = masNames.Get(i);
+		if ((psName->uiKind == CPPSK_Namespace) || (psName->uiKind == CPPSK_TypeParameter) || (psName->uiKind == CPPSK_BuiltinType))
+		{
+			//Declared wherever it is named.
+			continue;
+		}
+		psOwn = (IsSourceHeaderFile(mszFileName.Text()) || pcGraph->Reaches(iFile, pcGraph->Get(mszFileName.Text()), -1, NULL)) ? NULL : FindOwn(psName, mszFileName.Text());
+		bOwn = psOwn && (psOwn->uiFlags & CPPIF_INTERNAL);
+		bCircular = false;
+		szHeader = NULL;
+		if (!bOwn)
+		{
+			if (!IsHeaderNeeded(psName, iFile, pcGraph, &szHeader, &bCircular))
+			{
+				continue;
+			}
+			//No header has it: the file may declare it too, but a definition in each is two things of one name.
+			bOwn = !szHeader && psOwn && (!FindOwn(psName, szFileName) || ((psOwn->uiRole == CPPIR_Definition) && (FindOwn(psName, szFileName)->uiRole == CPPIR_Definition)));
+		}
+		if (szHeader && !bCircular)
+		{
+			aiHeaders.AddIfUnique(pcGraph->Get(szHeader));
+		}
+		else if (szHeader || bOwn)
+		{
+			szName.Init();
+			GetIDEScopedName(psName->szKey.Text() + ((psName->uiKind == CPPSK_Macro) ? 1 : 0), &szName);
+			paszNames->Add(szName.Text());
+			paszNamesFiles->Add(szHeader ? szHeader : mszFileName.Text());
+			szName.Kill();
+		}
+	}
+
+	//A class's members say no more than the class.
+	for (i = paszNames->NumElements(); i > uiNames; i--)
+	{
+		szScope.Init();
+		GetIDESymbolScope(paszNames->GetText(i - 1), &szScope);
+		if (!szScope.Empty() && paszNames->Contains(szScope.Text()))
+		{
+			paszNames->Remove(i - 1);
+			paszNamesFiles->Remove(i - 1);
+		}
+		szScope.Kill();
+	}
+
+	//One that another of them reaches comes with it.
+	for (i = 0; i < aiHeaders.NumElements(); i++)
+	{
+		iHeader = aiHeaders.GetValue(i);
+		for (j = 0; (j < aiHeaders.NumElements()) && (iHeader != -1); j++)
+		{
+			if ((j != i) && (aiHeaders.GetValue(j) != -1) && pcGraph->Reaches(aiHeaders.GetValue(j), iHeader, -1, NULL))
+			{
+				iHeader = -1;
+				aiHeaders.SetValue(i, -1);
+			}
+		}
+		if (iHeader != -1)
+		{
+			paszHeaders->Add(pcGraph->GetFileName(iHeader));
+		}
+	}
+	aiHeaders.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a file declares a name: its definition of it, if it has one.  NULL
+// if it doesn't.
+//
+//////////////////////////////////////////////////////////////////////////
+SIDELocation* CIDEUsedNames::FindOwn(SIDEUsedName* psName, const char* szFileName)
+{
+	SIDELocation*	psLocation;
+	SIDELocation*	psFound;
+	size			i;
+
+	psFound = NULL;
+	for (i = 0; i < psName->asDeclared.NumElements(); i++)
+	{
+		psLocation = psName->asDeclared.Get(i);
+		if ((StringInsensitiveCompare(psLocation->szFileName.Text(), szFileName) == 0) && (!psFound || (psLocation->uiRole == CPPIR_Definition)))
+		{
+			psFound = psLocation;
+		}
+	}
+	return psFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether nothing iFile #includes has the name: true, with the header of
+// the solution that declares it (a class's or an enum's is the one that
+// defines it, if one does), or none if no header of it does.  *pbCircular:
+// each that does #includes iFile, so can't be #included by it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEUsedNames::IsHeaderNeeded(SIDEUsedName* psName, int iFile, CIncludeGraph* pcGraph, const char** pszHeader, bool* pbCircular)
+{
+	SIDELocation*	psLocation;
+	size			i;
+	int				iDeclared;
+	bool			bDefined;
+
+	bDefined = false;
+	for (i = 0; (i < psName->asDeclared.NumElements()) && !bDefined; i++)
+	{
+		psLocation = psName->asDeclared.Get(i);
+		bDefined = (IsCPPClassKind(psName->uiKind) || (psName->uiKind == CPPSK_Enum)) && (psLocation->uiRole == CPPIR_Definition) && IsSourceHeaderFile(psLocation->szFileName.Text());
+	}
+	*pszHeader = NULL;
+	*pbCircular = false;
+	for (i = 0; i < psName->asDeclared.NumElements(); i++)
+	{
+		psLocation = psName->asDeclared.Get(i);
+		if (!IsSourceHeaderFile(psLocation->szFileName.Text()) || (bDefined && (psLocation->uiRole != CPPIR_Definition)))
+		{
+			continue;
+		}
+		iDeclared = pcGraph->Get(psLocation->szFileName.Text());
+		if ((iDeclared == iFile) || pcGraph->Reaches(iFile, iDeclared, -1, NULL))
+		{
+			return false;
+		}
+		if ((*pszHeader && !*pbCircular) || !IsSolutionHeader(psLocation->szFileName.Text()))
+		{
+			continue;
+		}
+		*pszHeader = psLocation->szFileName.Text();
+		*pbCircular = pcGraph->Reaches(iDeclared, iFile, -1, NULL);
+	}
+	return true;
+}

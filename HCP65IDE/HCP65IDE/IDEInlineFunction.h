@@ -36,6 +36,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CIDEContent;
+class CIDEUsedNames;
 struct SIDEInlineEditing;
 
 
@@ -137,7 +138,8 @@ struct SIDEFunctionInlining
 	bool					bPossible;
 	CChars					szWhyNot;
 	SIDESignature			sSignature;			//Its declarations, definition and calls (Change Signature's).
-	CChars					szFileName;			//The file its definition is in.
+	CChars					szFileName;			//The file its definition is in,
+	SCPPSyntaxRange			sBody;				//and its body there.
 	CChars					szClassKey;			//Its class, empty if it has none.
 	CChars					szClassName;		//...as it is written before a type or constant of it.
 	bool					bExpression;		//Its body is "return <expression>;": it can go wherever a call is.
@@ -201,13 +203,18 @@ struct SIDEFunctionInlining
 //goes in; or with its returns as they are, or as what leaves there, where the call is the last thing its function or
 //its loop does (ChooseReturns).
 //
+//A file other than the function's own that its body goes into is given the #includes the body needs there: the
+//solution's header for each thing the body names, macros too, that nothing the file #includes reaches
+//(CIDEUsedNames).
+//
 //Refused: a virtual function, a recursive one, a constructor, destructor or operator, a function template.  Shown
 //first as Problems Detected: a call that is part of an expression it can't be taken out of, where the function has
 //statements (it stays a call, and the function isn't taken out), and one whose returns can't be written there (a macro
 //makes one, or an #if is in the body); an argument that does something and would be written more than once, or not at
 //all, or after a return that may stop it being run; a member that isn't
 //public named where the call is outside the class; one of its variables' names that the function it goes into uses;
-//and, where it is to be taken out, a place it is named without being called.
+//a thing only its own source file has (a static function, a type or a #define there), where the call is in another
+//file; and, where it is to be taken out, a place it is named without being called.
 class CIDEInlineFunction : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEInlineFunction);
@@ -250,6 +257,10 @@ protected:
 	void							ChooseReturns(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall);
 	bool	IsInlined(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, int iMode);
 	void	AppendPlace(SIDEInlineCall* psCall, CChars* pszDest);
+	size	FindOtherFiles(SIDEFunctionInlining* psInlining, int iMode, CArrayIDEInlineCalls* papsCalls);
+	void	FindBodyNames(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames);
+	void	FindFileConflicts(SIDEFunctionInlining* psInlining, int iMode, CArrayChars* paszDest);
+	void	AddNeededIncludes(SIDEInlineEditing* psEditing, int iMode);
 	void	KeepNestedCalls(SIDEFunctionInlining* psDest);
 	void	ComposeNestedCalls(SIDEFunctionInlining* psInlining, int iMode, CIDEFileEdits* pcFiles, const char* szDefinition);
 	void	AddDeclaration(CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts, SIDEInlineCall* psCall, const char* szFile, const char* szDeclaration);

@@ -87,6 +87,9 @@
     <ClCompile Include="IDEFileTemplatesPage.cpp">
       <Filter>Source\Settings</Filter>
     </ClCompile>
+    <ClCompile Include="IDEUsedNames.cpp">
+      <Filter>Source\Refactoring</Filter>
+    </ClCompile>
     <ClCompile Include="IDESingleExit.cpp">
       <Filter>Source\Refactoring\Inline</Filter>
     </ClCompile>
@@ -511,6 +514,9 @@
     </ClInclude>
     <ClInclude Include="IDEDocuments.h">
       <Filter>Source\Documents</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEUsedNames.h">
+      <Filter>Source\Refactoring</Filter>
     </ClInclude>
     <ClInclude Include="IDESingleExit.h">
       <Filter>Source\Refactoring\Inline</Filter>

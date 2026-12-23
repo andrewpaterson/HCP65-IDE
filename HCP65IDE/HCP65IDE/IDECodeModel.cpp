@@ -1571,6 +1571,36 @@ bool CIDECodeModel::GetSymbolLocations(const char* szKey, CArrayIDELocations* pa
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The places the symbol szKey is declared or defined at (not those that
+// only name it, which a much used one has thousands of), added to pasDest,
+// and its kind.  False if the index has no such symbol.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDECodeModel::GetSymbolDeclarations(const char* szKey, CArrayIDELocations* pasDest, uint8* puiKind)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	size				i;
+
+	mcIndexMutex.LockShared();
+	pcSymbol = mcIndex.FindSymbol(szKey);
+	if (pcSymbol)
+	{
+		for (i = 0; i < pcSymbol->NumLocations(); i++)
+		{
+			if (pcSymbol->GetLocation(i)->uiRole != CPPIR_Reference)
+			{
+				CopyLocation(pcSymbol->GetLocation(i), pasDest->Add());
+			}
+		}
+		*puiKind = (uint8)pcSymbol->meKind;
+	}
+	mcIndexMutex.UnlockShared();
+	return pcSymbol != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The kind (ECPPSymbolKind) of the symbol szKey, given to puiKind; false,
 // and puiKind not changed, if the index has no symbol of that key.  Not its
 // locations: GetSymbolLocations for those.
@@ -1651,6 +1681,18 @@ size CIDECodeModel::FindMembersOf(const char* szClassKey, CArrayIDEFileRanges* p
 size CIDECodeModel::FindSymbolsUsedIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys)
 {
 	return FindSymbolsIn(pasRanges, paszKeys, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The macros named in one of the ranges (their keys are "#" and the name),
+// as FindSymbolsUsedIn has the rest.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDECodeModel::FindMacrosUsedIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys)
+{
+	return FindSymbolsIn(pasRanges, paszKeys, true, true);
 }
 
 
@@ -1783,11 +1825,11 @@ void CIDECodeModel::FindNamespaces(CArrayChars* paszDest)
 //////////////////////////////////////////////////////////////////////////
 //
 // The symbols declared or defined (or, bUsed, only named) in one of the
-// ranges.  Not macros: the refactorings that ask read those from the
-// text (CIDEConvertMacro).
+// ranges: the macros (bMacros), or all but those, which most of the
+// refactorings that ask read from the text (CIDEConvertMacro).
 //
 //////////////////////////////////////////////////////////////////////////
-size CIDECodeModel::FindSymbolsIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys, bool bUsed)
+size CIDECodeModel::FindSymbolsIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys, bool bUsed, bool bMacros)
 {
 	CHashSetString<>	cKeys;
 	CArrayInt			aiRangeFiles;
@@ -1819,7 +1861,7 @@ size CIDECodeModel::FindSymbolsIn(CArrayIDEFileRanges* pasRanges, CArrayChars* p
 	for (i = 0; i < mcIndex.NumSymbols(); i++)
 	{
 		pcSymbol = mcIndex.GetSymbol(i);
-		if (pcSymbol->meKind == CPPSK_Macro)
+		if ((pcSymbol->meKind == CPPSK_Macro) != bMacros)
 		{
 			continue;
 		}

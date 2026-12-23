@@ -35,6 +35,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEMoveClass.h"
 #include "IDEMoveNamespace.h"
 #include "IDEContextActions.h"
+#include "IDEUsedNames.h"
 
 
 #define IDE_MOVE_CLASS_END_LINE		0x3fffffff
@@ -2429,42 +2430,28 @@ void CIDEMoveClass::AddInclude(const char* szFileName, const char* szBeside, con
 //////////////////////////////////////////////////////////////////////////
 void CIDEMoveClass::AddUsedIncludes(SIDEFileRange* psRange, const char* szTarget, const char* szOtherTarget, SIDEFunctionMove* psMove, CIDEFileEdits* pcEdits, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts)
 {
-	CIDECodeModel*		pcModel;
-	CArrayIDEFileRanges	asRanges;
-	CArrayIDELocations	asLocations;
-	CArrayChars			aszKeys;
-	SIDELocation*		psLocation;
-	CChars				szScope;
-	const char*			szDeclared;
-	size				i;
-	size				j;
-	uint8				uiKind;
-	bool				bLocal;
+	CIDEUsedNames	cNames;
+	SIDEUsedName*	psName;
+	SIDELocation*	psLocation;
+	const char*		szDeclared;
+	size			i;
+	size			j;
 
-	pcModel = mpcContent->GetCodeModel();
-	asRanges.Init();
-	asRanges.Add()->Init(psRange->szFileName.Text(), psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn);
-	aszKeys.Init();
-	pcModel->FindSymbolsUsedIn(&asRanges, &aszKeys);
-	KillIDEFileRanges(&asRanges);
-	for (i = 0; i < aszKeys.NumElements(); i++)
+	cNames.Init(mpcContent->GetCodeModel());
+	cNames.Find(psRange);
+	for (i = 0; i < cNames.NumNames(); i++)
 	{
-		szScope.Init();
-		GetIDESymbolScope(aszKeys.GetText(i), &szScope);
-		bLocal = szScope.Contains("(") || (aszKeys.GetText(i)[0] == '@') || aszKeys.Get(i)->Equals(psMove->szKey.Text());
-		szScope.Kill();
-		if (bLocal)
+		psName = cNames.Get(i);
+		if (psName->szKey.Equals(psMove->szKey))
 		{
 			continue;
 		}
 		//The header that declares it: the first of the solution's; none if the text's own files do.
-		asLocations.Init();
-		pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind);
 		szDeclared = NULL;
-		for (j = 0; j < asLocations.NumElements(); j++)
+		for (j = 0; j < psName->asDeclared.NumElements(); j++)
 		{
-			psLocation = asLocations.Get(j);
-			if ((psLocation->uiRole == CPPIR_Reference) || IsFunctionMoved(psMove, psLocation->szFileName.Text(), psLocation->iLine))
+			psLocation = psName->asDeclared.Get(j);
+			if (IsFunctionMoved(psMove, psLocation->szFileName.Text(), psLocation->iLine))
 			{
 				continue;
 			}
@@ -2473,7 +2460,7 @@ void CIDEMoveClass::AddUsedIncludes(SIDEFileRange* psRange, const char* szTarget
 				szDeclared = NULL;
 				break;
 			}
-			if (!szDeclared && IsSourceHeaderFile(psLocation->szFileName.Text()) && (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != WORKSPACE_NO_PROJECT))
+			if (!szDeclared && cNames.IsSolutionHeader(psLocation->szFileName.Text()))
 			{
 				szDeclared = psLocation->szFileName.Text();
 			}
@@ -2482,9 +2469,8 @@ void CIDEMoveClass::AddUsedIncludes(SIDEFileRange* psRange, const char* szTarget
 		{
 			AddInclude(szTarget, "", szDeclared, pcEdits, pasInserts, paszTexts);
 		}
-		KillIDELocations(&asLocations);
 	}
-	aszKeys.Kill();
+	cNames.Kill();
 }
 
 

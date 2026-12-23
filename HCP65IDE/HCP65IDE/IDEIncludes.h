@@ -186,6 +186,7 @@ public:
 	bool	CanOptimise(void);
 	bool	FindPlan(SIDEIncludePlan* psDest);
 	bool	FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest);
+	bool	AddIncludes(const char* szFileName, const char* szText, CArrayChars* paszHeaders, CIDETextEdits* pcEdits);
 	size	OptimiseExplorerSelection(void);
 	bool	Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus = NULL);
 	char*	PrintPlan(SIDEIncludePlan* psPlan, CChars* pszDest);

@@ -146,6 +146,14 @@ as they are.  Such a function is inlined at `return Find(i);`; its other calls s
 A body that declares a variable after its first statements is written in braces, so that the variable ends where it
 did.
 
+### Into another file
+
+Each file the body goes into is given an `#include` of the solution's header for each thing the body names, macros and
+what they expand to included.  A header the file already has, directly or through another, isn't added.  One undo takes
+back the body and the `#include`s.
+
+The compiler's own headers aren't added: a body that calls `strlen` needs `<string.h>` where it goes.
+
 ### What isn't inlined
 
 Refused: a virtual function; a recursive one; one with a `goto` or a label; a constructor, destructor
@@ -163,9 +171,9 @@ Problems Detected first:
 - a member that isn't public named where the call is outside the class;
 - one of its variables' names that the function it goes into already uses, or that would hide a variable the call
   names;
+- a thing the body names that a file it goes into can't have: one that is the function's own source file's (a `static`
+  function, or a type, a variable or a `#define` that no header has), or one whose header `#include`s that file;
 - where it is to be taken out, a place it is named without being called.
-
-The `#include`s the body needs aren't added to a file it is inlined into.
 
 ## Inline a macro
 

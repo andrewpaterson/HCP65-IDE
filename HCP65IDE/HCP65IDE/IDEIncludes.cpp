@@ -1974,16 +1974,44 @@ void CIDEIncludes::MakeEdits(SIDEIncludePlan* psPlan, const char* szText, CIDETe
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The #includes a file that depended on the header's is given, each
-// after the last of its own that it would come after (MakeOrderedEdits;
-// its own stay in their order): the edits of its text.  False if it is
-// given none.
+// The #includes a file that depended on the header's is given
+// (AddIncludes): the edits of its text.  False if it is given none.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIncludes::MakeDependantEdits(SIDEIncludePlan* psPlan, const char* szFileName, const char* szText, CIDETextEdits* pcEdits)
 {
-	CIDECodeModel*			pcModel;
 	SIDEIncludeDependant*	psDependant;
+	CArrayChars				aszHeaders;
+	size					i;
+	bool					bAdded;
+
+	aszHeaders.Init();
+	for (i = 0; i < psPlan->asDependants.NumElements(); i++)
+	{
+		psDependant = psPlan->asDependants.Get(i);
+		if (StringInsensitiveCompare(psDependant->szFile.Text(), szFileName) == 0)
+		{
+			aszHeaders.AddIfUnique(psDependant->szHeader.Text());
+		}
+	}
+	bAdded = AddIncludes(szFileName, szText, &aszHeaders, pcEdits);
+	aszHeaders.Kill();
+	return bAdded;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file given an #include of each of the headers it hasn't one of, each
+// after the last of its own that it would come after (MakeOrderedEdits;
+// its own stay in their order), as edits of its text.  False if it has
+// them all.  Inline Function's too, for what a body names in the files it
+// goes into.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIncludes::AddIncludes(const char* szFileName, const char* szText, CArrayChars* paszHeaders, CIDETextEdits* pcEdits)
+{
+	CIDECodeModel*			pcModel;
 	CArrayWorkspaceIncludes	asIncludes;
 	CArrayChars				aszAdded;
 	CChars					szAdded;
@@ -2000,25 +2028,20 @@ bool CIDEIncludes::MakeDependantEdits(SIDEIncludePlan* psPlan, const char* szFil
 	pcModel->FindIncludesIn(szFileName, szText, &asIncludes);
 	aszAdded.Init();
 	szAdded.Init();
-	for (i = 0; i < psPlan->asDependants.NumElements(); i++)
+	for (i = 0; i < paszHeaders->NumElements(); i++)
 	{
-		psDependant = psPlan->asDependants.Get(i);
-		if (StringInsensitiveCompare(psDependant->szFile.Text(), szFileName) != 0)
-		{
-			continue;
-		}
 		bHas = false;
 		for (j = 0; (j < asIncludes.NumElements()) && !bHas; j++)
 		{
-			bHas = !asIncludes.Get(j)->bConditional && (StringInsensitiveCompare(asIncludes.Get(j)->szFileName.Text(), psDependant->szHeader.Text()) == 0);
+			bHas = !asIncludes.Get(j)->bConditional && (StringInsensitiveCompare(asIncludes.Get(j)->szFileName.Text(), paszHeaders->GetText(i)) == 0);
 		}
 		if (!bHas)
 		{
 			szName.Init();
-			pcModel->MakeIncludeName(szFileName, psDependant->szHeader.Text(), &szName);
+			pcModel->MakeIncludeName(szFileName, paszHeaders->GetText(i), &szName);
 			szAdded.Append("#include \"")->Append(szName)->Append("\"\n");
 			szName.Kill();
-			aszAdded.AddIfUnique(psDependant->szHeader.Text());
+			aszAdded.Add(paszHeaders->GetText(i));
 		}
 	}
 	bHas = !szAdded.Empty();

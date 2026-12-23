@@ -35,6 +35,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEMoveMembers.h"
 #include "IDEInlineVariable.h"
 #include "IDEIntroduceVariable.h"
+#include "IDEIncludes.h"
+#include "IDEUsedNames.h"
 #include "IDEInlineFunction.h"
 
 
@@ -118,6 +120,7 @@ void SIDEFunctionInlining::Init(void)
 	szWhyNot.Init();
 	sSignature.Init();
 	szFileName.Init();
+	memset(&sBody, 0, sizeof(SCPPSyntaxRange));
 	szClassKey.Init();
 	szClassName.Init();
 	bExpression = false;
@@ -1596,6 +1599,7 @@ bool CIDEInlineFunction::FindInlining(SIDEFunctionInlining* psDest)
 	if (psDest->bPossible)
 	{
 		psDest->szFileName.Set(psDefinition->szFileName);
+		psDest->sBody = psDefinition->sBody;
 
 		//Virtual, by what its declarations say; and a function template has no one body.
 		for (i = 0; psDest->bPossible && (i < psSignature->apsSites.NumElements()); i++)
@@ -1959,6 +1963,7 @@ void CIDEInlineFunction::FindConflicts(SIDEFunctionInlining* psInlining, int iMo
 			}
 		}
 	}
+	FindFileConflicts(psInlining, iMode, paszDest);
 	if (iMode == IDE_INLINE_ALL_AND_DELETE)
 	{
 		for (i = 0; i < psInlining->sSignature.asOtherUses.NumElements(); i++)
@@ -2151,6 +2156,175 @@ void SIDEInlineEditing::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The first call in each file other than the function's own that a mode
+// writes the body in, added to papsCalls: the number of those files.  The
+// calls stay psInlining's.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEInlineFunction::FindOtherFiles(SIDEFunctionInlining* psInlining, int iMode, CArrayIDEInlineCalls* papsCalls)
+{
+	SIDEInlineCall*	psCall;
+	size			i;
+	size			j;
+	bool			bFound;
+
+	for (i = 0; i < psInlining->apsCalls.NumElements(); i++)
+	{
+		psCall = psInlining->apsCalls.GetPtr(i);
+		if (((iMode == IDE_INLINE_THIS) && !psCall->bSelected) || !IsInlined(psInlining, psCall, iMode) || (StringInsensitiveCompare(psCall->szFileName.Text(), psInlining->szFileName.Text()) == 0))
+		{
+			continue;
+		}
+		bFound = false;
+		for (j = 0; (j < papsCalls->NumElements()) && !bFound; j++)
+		{
+			bFound = StringInsensitiveCompare(papsCalls->GetPtr(j)->szFileName.Text(), psCall->szFileName.Text()) == 0;
+		}
+		if (!bFound)
+		{
+			papsCalls->Add(psCall);
+		}
+	}
+	return papsCalls->NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the function's body names that is declared outside it, macros too,
+// added to pcNames (initialised here).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::FindBodyNames(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames)
+{
+	SIDEFileRange		sBody;
+	SCPPSyntaxRange*	psBody;
+
+	psBody = &psInlining->sBody;
+	sBody.Init(psInlining->szFileName.Text(), psBody->iLine, psBody->iColumn, psBody->iEndLine, psBody->iEndColumn);
+	pcNames->Init(mpcContent->GetCodeModel());
+	pcNames->Find(&sBody);
+	pcNames->FindMacros(&sBody, &mpcContent->GetDocuments());
+	sBody.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What stands in the way of the body going into other files, a line each:
+// what it names that is its own source file's, and what no #include
+// can give a file that the thing's header #includes.  Once for each name
+// and file, at the first call there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::FindFileConflicts(SIDEFunctionInlining* psInlining, int iMode, CArrayChars* paszDest)
+{
+	CArrayIDEInlineCalls	apsCalls;
+	CIDEUsedNames			cNames;
+	CIncludeGraph			cGraph;
+	CArrayChars				aszHeaders;
+	CArrayChars				aszNames;
+	CArrayChars				aszFiles;
+	SIDEInlineCall*			psCall;
+	CChars					szLine;
+	size					i;
+	size					j;
+
+	apsCalls.Init();
+	if (FindOtherFiles(psInlining, iMode, &apsCalls) == 0)
+	{
+		apsCalls.Kill();
+		return;
+	}
+	FindBodyNames(psInlining, &cNames);
+	cGraph.Init(mpcContent->GetCodeModel(), &mpcContent->GetDocuments());
+	for (i = 0; i < apsCalls.NumElements(); i++)
+	{
+		psCall = apsCalls.GetPtr(i);
+		aszHeaders.Init();
+		aszNames.Init();
+		aszFiles.Init();
+		cNames.FindMissing(psCall->szFileName.Text(), &cGraph, &aszHeaders, &aszNames, &aszFiles);
+		for (j = 0; j < aszNames.NumElements(); j++)
+		{
+			szLine.Init("The body names ");
+			szLine.Append(aszNames.GetText(j));
+			if (StringInsensitiveCompare(aszFiles.GetText(j), psInlining->szFileName.Text()) == 0)
+			{
+				szLine.Append(", which is ")->Append(FindPathFileName(aszFiles.GetText(j)))->Append("'s own: the call at ");
+				AppendPlace(psCall, &szLine);
+				szLine.Append(" is in another file.");
+			}
+			else
+			{
+				szLine.Append(", whose header, ")->Append(FindPathFileName(aszFiles.GetText(j)))->Append(", #includes ")->Append(FindPathFileName(psCall->szFileName.Text()))->Append(": the call at ");
+				AppendPlace(psCall, &szLine);
+				szLine.Append(" can't have it.");
+			}
+			paszDest->Add(szLine.Text());
+			szLine.Kill();
+		}
+		aszFiles.Kill();
+		aszNames.Kill();
+		aszHeaders.Kill();
+	}
+	cGraph.Kill();
+	cNames.Kill();
+	apsCalls.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each file other than the function's own that its body was written in
+// given the #includes the body needs there, in the edits the inlining
+// makes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::AddNeededIncludes(SIDEInlineEditing* psEditing, int iMode)
+{
+	CArrayIDEInlineCalls	apsCalls;
+	CIDEUsedNames			cNames;
+	CIncludeGraph			cGraph;
+	CArrayChars				aszHeaders;
+	CArrayChars				aszNames;
+	CArrayChars				aszFiles;
+	const char*				szFileName;
+	const char*				szText;
+	size					i;
+
+	apsCalls.Init();
+	if ((psEditing->uiInlined == 0) || (FindOtherFiles(psEditing->psInlining, iMode, &apsCalls) == 0))
+	{
+		apsCalls.Kill();
+		return;
+	}
+	FindBodyNames(psEditing->psInlining, &cNames);
+	cGraph.Init(mpcContent->GetCodeModel(), &mpcContent->GetDocuments());
+	for (i = 0; i < apsCalls.NumElements(); i++)
+	{
+		szFileName = apsCalls.GetPtr(i)->szFileName.Text();
+		szText = psEditing->cFiles.GetText(szFileName);
+		aszHeaders.Init();
+		aszNames.Init();
+		aszFiles.Init();
+		cNames.FindMissing(szFileName, &cGraph, &aszHeaders, &aszNames, &aszFiles);
+		if (szText && (aszHeaders.NumElements() > 0))
+		{
+			mpcContent->GetIncludes()->AddIncludes(szFileName, szText, &aszHeaders, psEditing->cFiles.GetEdits(szFileName));
+		}
+		aszFiles.Kill();
+		aszNames.Kill();
+		aszHeaders.Kill();
+	}
+	cGraph.Kill();
+	cNames.Kill();
+	apsCalls.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The function inlined where a mode says, and taken out if it says so
 // and nothing is left that names it.  One undo across the files.
 //
@@ -2175,6 +2349,7 @@ bool CIDEInlineFunction::Inline(SIDEFunctionInlining* psInlining, int iMode, CCh
 		InlineCall(&sEditing, psInlining->apsCalls.GetPtr(i), iMode);
 	}
 	PlaceHoistsAndDeclarations(&sEditing);
+	AddNeededIncludes(&sEditing, iMode);
 	bDeleted = TakeOutFunction(&sEditing, iMode);
 	bOverlap = false;
 	if (sEditing.szDefinition && ((sEditing.uiInlined > 0) || bDeleted))
