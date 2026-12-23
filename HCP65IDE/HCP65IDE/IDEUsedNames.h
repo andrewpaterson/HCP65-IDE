@@ -50,7 +50,8 @@ typedef CArrayTemplate<SIDEUsedName>	CArrayIDEUsedNames;
 //
 //FindMissing says what a file lacks of it: the solution's headers to #include, each of which nothing the file
 //#includes reaches; and the names no #include can give it.  A thing that isn't the solution's (printf) is in neither:
-//what a <> #include brings isn't known.
+//what a <> #include brings isn't known.  FindLater says what the code's own file declares only further down than a
+//place in it.
 //Design page: Docs/ide/design/refactoring.md
 class CIDEUsedNames
 {
@@ -69,9 +70,11 @@ public:
 	SIDEUsedName*	Get(size uiIndex);
 	bool			IsSolutionHeader(const char* szFileName);
 	void			FindMissing(const char* szFileName, CIncludeGraph* pcGraph, CArrayChars* paszHeaders, CArrayChars* paszNames, CArrayChars* paszNamesFiles);
+	void			FindLater(int32 iLine, const char* szInClass, CIncludeGraph* pcGraph, CArrayChars* paszNames);
 
 protected:
 	void			AddNames(CArrayChars* paszKeys, SIDEFileRange* psRange);
+	static void		RemoveMembers(CArrayChars* paszNames, CArrayChars* paszNamesFiles, size uiFirst);
 	static int32	FindMacroEndLine(const char* szText, int32 iLine);
 	SIDELocation*	FindOwn(SIDEUsedName* psName, const char* szFileName);
 	bool			IsHeaderNeeded(SIDEUsedName* psName, int iFile, CIncludeGraph* pcGraph, const char** pszHeader, bool* pbCircular);

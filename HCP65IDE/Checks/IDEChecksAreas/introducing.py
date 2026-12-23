@@ -1100,12 +1100,23 @@ CHECKS = [
 		#A member the body names that the calling function can't: a private one of its class, though it is in a class
 		#derived from it, and one of another object.  A protected one can be named in the derived class.
 		'WAIT_INDEX': '1', 'OPEN': 'Vat.cpp',
-		'DEBUG': 'edit:renamesearch:---s,edit:caret:19:12,edit:inlinefunction:keep,edit:caret:39:12,edit:inlinefunction:keep,edit:caret:29:12,edit:inlinefunction:keep,edit:caret:29:12,edit:inlinefunction:keep:anyway,printdisklines:Vat.cpp'}),
-		[r"^Conflict: The body names miRaw, which is private: the call at Vat\.cpp line 51 is outside the class\.$",
-		 r"^Conflict: The body names miRaw, which is private: the call at Vat\.cpp line 61 is outside the class\.$",
-		 r"^Conflict: The body names miSeen, which isn't public: the call at Vat\.cpp line 61 is outside the class\.$",
-		 r'^Status: Inlined CVat::Seen: 2 calls\.$', r'^51\|\treturn Raw\(\) \+ \(miSeen \+ 1\);$'],
-		[r'^Conflict: The body names miSeen, .* line 51 ']),
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:20:12,edit:inlinefunction:keep,edit:caret:40:12,edit:inlinefunction:keep,edit:caret:30:12,edit:inlinefunction:keep,edit:caret:30:12,edit:inlinefunction:keep:anyway,printdisklines:Vat.cpp'}),
+		[r"^Conflict: The body names miRaw, which is private: the call at Vat\.cpp line 52 is outside the class\.$",
+		 r"^Conflict: The body names miRaw, which is private: the call at Vat\.cpp line 62 is outside the class\.$",
+		 r"^Conflict: The body names miSeen, which isn't public: the call at Vat\.cpp line 62 is outside the class\.$",
+		 r'^Status: Inlined CVat::Seen: 2 calls\.$', r'^52\|\treturn Raw\(\) \+ \(miSeen \+ 1\);$'],
+		[r'^Conflict: The body names miSeen, .* line 52 ']),
+	('inline-function-own-file', dict(MakeInlineFilesCopy(), **{
+		#In its own file: a body that names a static function declared after the call; one that takes any number of
+		#arguments, refused; and one with a static variable, which each copy of the body would have its own of, unless
+		#there is one call and the function goes.  A const one that nothing writes is the same in each.
+		'WAIT_INDEX': '1', 'OPEN': 'Vat.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:90:5,edit:inlinefunction:keep,edit:caret:100:5,edit:inlinefunction:keep,edit:caret:119:5,edit:inlinefunction:keep,edit:caret:119:5,edit:inlinefunction:all'}),
+		[r'^Conflict: The body names VatHidden, which is declared after the call at Vat\.cpp line 72\.$',
+		 r"^Inline Function: VatSum can't be inlined: it takes any number of arguments \(\.\.\.\)$",
+		 r'^Conflict: Its variable iNext is static, and keeps its value from one call to the next: each copy of the body would have its own\.$',
+		 r'^Status: Inlined VatNext: 1 call; the function is taken out\.$'],
+		[r'^Conflict: Its variable iBy', r'^Status: Inlined Vat(Late|Sum)']),
 	('inline-function-includes-undo', dict(MakeInlineFilesCopy(), **{
 		#One undo (its first press only shows the edit, which is in another file) takes back the body and the #includes in all of them.
 		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '41:5',

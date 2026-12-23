@@ -148,6 +148,7 @@ struct SIDEFunctionInlining
 	bool					bExits;				//cExit writes its body, and the places of its statements aren't set: it returns before its end, or is in braces.
 	bool					bBraces;			//It declares something after its first statements: written in braces, which that ends in as it does in it.
 	CIDESingleExit			cExit;
+	CArrayChars				aszStatic;			//The names of its static variables that keep a value from one call to the next.
 	bool					bVoid;				//It returns nothing.
 	size					uiValue;			//What it returns: the expression of its last statement's return,
 	size					uiValueEnd;			//in the definition's file's text; empty (both 0) if it returns nothing.
@@ -208,14 +209,16 @@ struct SIDEFunctionInlining
 //solution's header for each thing the body names, macros too, that nothing the file #includes reaches
 //(CIDEUsedNames).
 //
-//Refused: a virtual function, a recursive one, a constructor, destructor or operator, a function template.  Shown
-//first as Problems Detected: a call that is part of an expression it can't be taken out of, where the function has
-//statements (it stays a call, and the function isn't taken out), and one whose returns can't be written there (a macro
-//makes one, or an #if is in the body); an argument that does something and would be written more than once, or not at
-//all, or after a return that may stop it being run; a member that isn't
-//public, of any class, named where the call is in no function that can name it; one of its variables' names that the function it goes into uses;
-//a thing only its own source file has (a static function, a type or a #define there), where the call is in another
-//file; and, where it is to be taken out, a place it is named without being called.
+//Refused: a virtual function, a recursive one, a constructor, destructor or operator, a function template, one that
+//takes any number of arguments ("...").  Shown first as Problems Detected: a call that is part of an expression it
+//can't be taken out of, where the function has statements (it stays a call, and the function isn't taken out), and
+//one whose returns can't be written there (a macro makes one, or an #if is in the body); an argument that does
+//something and would be written more than once, or not at all, or after a return that may stop it being run; a
+//member that isn't public, of any class, named where the call is in no function that can name it; one of its
+//variables' names that the function it goes into uses; a thing only its own source file has (a static function, a
+//type or a #define there), where the call is in another file, or that its file declares after the call; a static
+//variable that keeps its value, unless there is one call and the function is taken out; and, where it is to be taken
+//out, a place it is named without being called.
 class CIDEInlineFunction : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEInlineFunction);
@@ -239,6 +242,7 @@ protected:
 	bool	Refuse(SIDEFunctionInlining* psDest, const char* szWhyNot);
 	static bool	IsExceptionSpecified(CCPPSyntaxFunctionDefinition* pcFunction);
 	bool	ReadBody(CIDERefactorUnit* pcUnit, SIDESignatureSite* psSite, const char* szText, SIDEFunctionInlining* psDest, CCPPSyntax** ppcValue);
+	void	ReadStatics(CIDERefactorUnit* pcUnit, CCPPSyntaxCompoundStatement* pcBody, const char* szText, SIDEFunctionInlining* psDest);
 	void	ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSite* psSite, const char* szText, SIDEFunctionInlining* psDest);
 	void	AddReplace(SIDEFunctionInlining* psDest, size uiStart, size uiEnd, int iKind, int iIndex, bool bOperand);
 	bool	ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue, SIDEFunctionInlining* psDest, int iCaretLine, const char* szCaretFile);

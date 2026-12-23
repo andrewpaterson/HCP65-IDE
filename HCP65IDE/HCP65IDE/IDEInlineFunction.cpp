@@ -139,6 +139,7 @@ void SIDEFunctionInlining::Init(void)
 	aszDeclarations.Init();
 	aszDeclared.Init();
 	aszInner.Init();
+	aszStatic.Init();
 	asReplaces.Init();
 	aiParameterUses.Init();
 	aszTemplateParameters.Init();
@@ -171,6 +172,7 @@ void SIDEFunctionInlining::Kill(void)
 	aszTemplateParameters.Kill();
 	aiParameterUses.Kill();
 	asReplaces.Kill();
+	aszStatic.Kill();
 	aszInner.Kill();
 	aszDeclared.Kill();
 	aszDeclarations.Kill();
@@ -363,6 +365,97 @@ public:
 };
 
 
+//The static variables' declarators in a statement, at any depth.
+class CIDEStaticFinder : public CCPPSyntaxChildVisitor
+{
+public:
+	CArraySyntax*	mpacpDeclarators;
+
+	void	Look(CCPPSyntax* pcNode)
+	{
+		CCPPSyntaxSimpleDeclaration*	pcDeclaration;
+		CCPPSyntax*						pcDeclarator;
+		size							i;
+
+		pcDeclaration = (pcNode->GetKind() == CPPS_SimpleDeclaration) ? (CCPPSyntaxSimpleDeclaration*)pcNode : NULL;
+		if (pcDeclaration && pcDeclaration->mpcSpecifiers && ((pcDeclaration->mpcSpecifiers->muiFlags & (CPPDS_STATIC | CPPDS_CONSTEXPR)) == CPPDS_STATIC))
+		{
+			for (i = 0; i < pcDeclaration->macpDeclarators.NumElements(); i++)
+			{
+				pcDeclarator = pcDeclaration->macpDeclarators.GetPtr(i);
+				mpacpDeclarators->Add((pcDeclarator->GetKind() == CPPS_InitDeclarator) ? ((CCPPSyntaxInitDeclarator*)pcDeclarator)->mpcDeclarator : pcDeclarator);
+			}
+		}
+		pcNode->VisitFields(this);
+	}
+
+	void	Visit(CCPPSyntax* pcChild) override	{ Look(pcChild); }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The body's static variables that keep a value from one call to the next:
+// all but one that is declared const and nothing writes (a table), which
+// is the same in every copy of the body.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::ReadStatics(CIDERefactorUnit* pcUnit, CCPPSyntaxCompoundStatement* pcBody, const char* szText, SIDEFunctionInlining* psDest)
+{
+	CIDEStaticFinder		cStatics;
+	CArraySyntax			acpDeclarators;
+	CArrayIDELocations		asLocations;
+	CCPPSyntaxDeclarator*	pcDeclarator;
+	SCPPSyntaxRange			sRange;
+	CChars					szName;
+	CChars					szKey;
+	CChars					szLine;
+	size					uiAt;
+	size					i;
+	size					j;
+	uint8					uiKind;
+	bool					bKeeps;
+
+	acpDeclarators.Init();
+	cStatics.mpacpDeclarators = &acpDeclarators;
+	cStatics.Look(pcBody);
+	for (i = 0; i < acpDeclarators.NumElements(); i++)
+	{
+		pcDeclarator = (CCPPSyntaxDeclarator*)acpDeclarators.GetPtr(i);
+		if (!pcDeclarator || !pcDeclarator->GetName())
+		{
+			continue;
+		}
+		szName.Init();
+		szKey.Init();
+		szLine.Init();
+		asLocations.Init();
+		pcUnit->AppendTokens(pcDeclarator->GetName()->miFirstToken, pcDeclarator->GetName()->miLastToken, &szName);
+		bKeeps = true;
+		if (pcUnit->GetTokensRange(pcDeclarator->GetName()->miFirstToken, pcDeclarator->GetName()->miFirstToken, &sRange))
+		{
+			uiAt = FindIDETextOffset(szText, sRange.iLine, 0);
+			szLine.AppendSubString(szText, uiAt, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn));
+			bKeeps = !ContainsWholeWord(szLine.Text(), "const") || !mpcContent->GetCodeModel()->GetSymbolAt(psDest->szFileName.Text(), sRange.iLine, sRange.iColumn, &szKey, &uiKind) ||
+					 !mpcContent->GetCodeModel()->GetSymbolLocations(szKey.Text(), &asLocations, &uiKind);
+		}
+		for (j = 0; (j < asLocations.NumElements()) && !bKeeps; j++)
+		{
+			bKeeps = (asLocations.Get(j)->uiRole == CPPIR_Reference) && (asLocations.Get(j)->uiUsage == CPPUT_Write);
+		}
+		if (bKeeps)
+		{
+			psDest->aszStatic.Add(szName.Text());
+		}
+		KillIDELocations(&asLocations);
+		szLine.Kill();
+		szKey.Kill();
+		szName.Kill();
+	}
+	acpDeclarators.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The function's body, as its definition writes it: an expression it
@@ -402,6 +495,10 @@ bool CIDEInlineFunction::ReadBody(CIDERefactorUnit* pcUnit, SIDESignatureSite* p
 	if (!pcFunction || !pcFunction->mpcBody || (pcFunction->mpcBody->GetKind() != CPPS_CompoundStatement))
 	{
 		return !Refuse(psDest, "its body can't be read (a macro makes it)");
+	}
+	if (pcFunction->mpcDeclarator && pcFunction->mpcDeclarator->GetFunctionSuffix() && pcFunction->mpcDeclarator->GetFunctionSuffix()->mbVariadic)
+	{
+		return !Refuse(psDest, "it takes any number of arguments (...)");
 	}
 	if (pcUnit->IsExceptions() && IsExceptionSpecified(pcFunction))
 	{
@@ -503,6 +600,8 @@ bool CIDEInlineFunction::ReadBody(CIDERefactorUnit* pcUnit, SIDESignatureSite* p
 		psDest->bBraces = psDest->bBraces || (pcBody->macpStatements.GetPtr(i)->GetKind() == CPPS_DeclarationStatement);
 		cNames.Look(pcBody->macpStatements.GetPtr(i));
 	}
+
+	ReadStatics(pcUnit, pcBody, szText, psDest);
 
 	//Whether it returns before its end: its body is then written by cExit, which reads what it needs.
 	psDest->cExit.Read(pcUnit, pcBody, uiFirst, szText);
@@ -1850,6 +1949,7 @@ void CIDEInlineFunction::FindConflicts(SIDEFunctionInlining* psInlining, int iMo
 	size			i;
 	size			j;
 	size			k;
+	bool			bAlone;
 	bool			bTemplate;
 
 	bTemplate = false;
@@ -1970,6 +2070,15 @@ void CIDEInlineFunction::FindConflicts(SIDEFunctionInlining* psInlining, int iMo
 	}
 	FindFileConflicts(psInlining, &cNames, iMode, paszDest);
 	cNames.Kill();
+	bAlone = (iMode == IDE_INLINE_ALL_AND_DELETE) && (uiStay == 0) && (psInlining->apsCalls.NumElements() == 1) && (psInlining->sSignature.asOtherUses.NumElements() == 0);
+	for (i = 0; !bAlone && (i < psInlining->aszStatic.NumElements()); i++)
+	{
+		//The function's one variable would be several.
+		szLine.Init("Its variable ");
+		szLine.Append(psInlining->aszStatic.GetText(i))->Append(" is static, and keeps its value from one call to the next: each copy of the body would have its own.");
+		paszDest->Add(szLine.Text());
+		szLine.Kill();
+	}
 	if (iMode == IDE_INLINE_ALL_AND_DELETE)
 	{
 		for (i = 0; i < psInlining->sSignature.asOtherUses.NumElements(); i++)
@@ -2217,10 +2326,11 @@ void CIDEInlineFunction::FindBodyNames(SIDEFunctionInlining* psInlining, CIDEUse
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What stands in the way of the body going into other files, a line each:
-// what it names that is its own source file's, and what no #include
-// can give a file that the thing's header #includes.  Once for each name
-// and file, at the first call there.
+// What stands in the way of the body being written where the calls are, a
+// line each: what it names that its own file declares after a call there;
+// and, for other files, what is its own source file's, and what no
+// #include can give a file that the thing's header #includes, once for
+// each name and file, at the first call there.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEInlineFunction::FindFileConflicts(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames, int iMode, CArrayChars* paszDest)
@@ -2235,13 +2345,30 @@ void CIDEInlineFunction::FindFileConflicts(SIDEFunctionInlining* psInlining, CID
 	size					i;
 	size					j;
 
-	apsCalls.Init();
-	if (FindOtherFiles(psInlining, iMode, &apsCalls) == 0)
-	{
-		apsCalls.Kill();
-		return;
-	}
 	cGraph.Init(mpcContent->GetCodeModel(), &mpcContent->GetDocuments());
+	for (i = 0; i < psInlining->apsCalls.NumElements(); i++)
+	{
+		psCall = psInlining->apsCalls.GetPtr(i);
+		if (((iMode == IDE_INLINE_THIS) && !psCall->bSelected) || !IsInlined(psInlining, psCall, iMode) || (StringInsensitiveCompare(psCall->szFileName.Text(), psInlining->szFileName.Text()) != 0))
+		{
+			continue;
+		}
+		aszNames.Init();
+		pcNames->FindLater(psCall->iLine, psCall->szInClass.Text(), &cGraph, &aszNames);
+		for (j = 0; j < aszNames.NumElements(); j++)
+		{
+			szLine.Init("The body names ");
+			szLine.Append(aszNames.GetText(j))->Append(", which is declared after the call at ");
+			AppendPlace(psCall, &szLine);
+			szLine.Append('.');
+			paszDest->Add(szLine.Text());
+			szLine.Kill();
+		}
+		aszNames.Kill();
+	}
+
+	apsCalls.Init();
+	FindOtherFiles(psInlining, iMode, &apsCalls);
 	for (i = 0; i < apsCalls.NumElements(); i++)
 	{
 		psCall = apsCalls.GetPtr(i);

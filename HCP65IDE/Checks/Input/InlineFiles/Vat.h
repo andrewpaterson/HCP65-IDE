@@ -26,6 +26,10 @@ public:
 
 
 int VatDepth(CDeepVat* pcVat);
+int VatEarly(void);
+int VatLate(int iValue);
+int VatSum(int iCount, ...);
+int VatNext(void);
 
 
 #endif // __VAT_H__

@@ -396,6 +396,8 @@ Move Class and Move Function give the file a function moves to an `#include` for
 - **A name no `#include` can give** is a conflict ([`CIDEInlineFunction::FindFileConflicts`]).  It is the source file's
   own, or its header `#include`s the file.  Two source files that each define the name have two things, so a file with
   its own `SPair` still lacks the body's.
+- **In the code's own file** a name declared only after the call is a conflict too ([`CIDEUsedNames::FindLater`]).  It
+  isn't declared ahead for the user.
 - **The compiler's names** are left out: what a `<>` `#include` brings isn't followed, so nothing says whether the file
   has `strlen`.
 

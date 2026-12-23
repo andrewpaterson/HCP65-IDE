@@ -156,11 +156,11 @@ The compiler's own headers aren't added: a body that calls `strlen` needs `<stri
 
 ### What isn't inlined
 
-Refused: a virtual function; a recursive one; one with a `goto` or a label; a constructor, destructor
-or operator; and a function template.  In a program built with exceptions also: a function whose body is a
-function-try-block (its handlers can't be written where it is called), and one with an exception specification
-(`noexcept`, `throw()`, `throw(A, B)`) whose body may throw, by a call, a `new` or a `throw`, since inlined the
-exception would no longer stop at it.
+Refused: a virtual function; a recursive one; one with a `goto` or a label; one that takes any number of arguments
+(`...`); a constructor, destructor or operator; and a function template.  In a program built with exceptions also: a
+function whose body is a function-try-block (its handlers can't be written where it is called), and one with an
+exception specification (`noexcept`, `throw()`, `throw(A, B)`) whose body may throw, by a call, a `new` or a
+`throw`, since inlined the exception would no longer stop at it.
 
 Problems Detected first:
 
@@ -168,11 +168,15 @@ Problems Detected first:
   call, and the function isn't taken out);
 - an argument that does something and would be written more than once, or not at all, or only after a return that may
   stop it being run;
-- a member that isn't public named where the call is outside the class;
+- a member, of any object, named where the call can't name it: outside the class, or for a private one in a class that
+  derives from it;
+- a `static` variable of its own that keeps its value from one call to the next, as each copy of the body would have its
+  own, unless there is one call and the function is taken out;
 - one of its variables' names that the function it goes into already uses, or that would hide a variable the call
   names;
 - a thing the body names that a file it goes into can't have: one that is the function's own source file's (a `static`
   function, or a type, a variable or a `#define` that no header has), or one whose header `#include`s that file;
+- a thing the body names that its file declares only after the call;
 - where it is to be taken out, a place it is named without being called.
 
 ## Inline a macro

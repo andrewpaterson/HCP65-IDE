@@ -305,7 +305,6 @@ void CIDEUsedNames::FindMissing(const char* szFileName, CIncludeGraph* pcGraph, 
 	SIDELocation*	psOwn;
 	CArrayInt		aiHeaders;
 	CChars			szName;
-	CChars			szScope;
 	const char*		szHeader;
 	size			uiNames;
 	size			i;
@@ -353,18 +352,7 @@ void CIDEUsedNames::FindMissing(const char* szFileName, CIncludeGraph* pcGraph, 
 		}
 	}
 
-	//A class's members say no more than the class.
-	for (i = paszNames->NumElements(); i > uiNames; i--)
-	{
-		szScope.Init();
-		GetIDESymbolScope(paszNames->GetText(i - 1), &szScope);
-		if (!szScope.Empty() && paszNames->Contains(szScope.Text()))
-		{
-			paszNames->Remove(i - 1);
-			paszNamesFiles->Remove(i - 1);
-		}
-		szScope.Kill();
-	}
+	RemoveMembers(paszNames, paszNamesFiles, uiNames);
 
 	//One that another of them reaches comes with it.
 	for (i = 0; i < aiHeaders.NumElements(); i++)
@@ -384,6 +372,94 @@ void CIDEUsedNames::FindMissing(const char* szFileName, CIncludeGraph* pcGraph, 
 		}
 	}
 	aiHeaders.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the code names that its own file declares only after iLine, and has
+// from no header: what code written there can't name.  Not a member of the
+// class szInClass, whose functions can name what it declares after them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUsedNames::FindLater(int32 iLine, const char* szInClass, CIncludeGraph* pcGraph, CArrayChars* paszNames)
+{
+	SIDEUsedName*	psName;
+	SIDELocation*	psLocation;
+	CChars			szScope;
+	const char*		szHeader;
+	size			uiNames;
+	size			i;
+	size			j;
+	int				iFile;
+	bool			bLater;
+	bool			bBefore;
+
+	iFile = pcGraph->Get(mszFileName.Text());
+	uiNames = paszNames->NumElements();
+	for (i = 0; i < masNames.NumElements(); i++)
+	{
+		psName = masNames.Get(i);
+		bLater = false;
+		bBefore = false;
+		for (j = 0; j < psName->asDeclared.NumElements(); j++)
+		{
+			psLocation = psName->asDeclared.Get(j);
+			if (StringInsensitiveCompare(psLocation->szFileName.Text(), mszFileName.Text()) == 0)
+			{
+				bLater |= (psLocation->iLine > iLine);
+				bBefore |= (psLocation->iLine <= iLine);
+			}
+		}
+		szScope.Init();
+		GetIDESymbolScope(psName->szKey.Text(), &szScope);
+		if (bLater && !bBefore && (psName->uiKind != CPPSK_Namespace) && (szScope.Empty() || !szScope.Equals(szInClass)))
+		{
+			//A header that isn't the file itself may declare it.
+			for (j = 0; (j < psName->asDeclared.NumElements()) && bLater; j++)
+			{
+				szHeader = psName->asDeclared.Get(j)->szFileName.Text();
+				bLater = (StringInsensitiveCompare(szHeader, mszFileName.Text()) == 0) || !pcGraph->Reaches(iFile, pcGraph->Get(szHeader), -1, NULL);
+			}
+			if (bLater)
+			{
+				szScope.Clear();
+				GetIDEScopedName(psName->szKey.Text() + ((psName->uiKind == CPPSK_Macro) ? 1 : 0), &szScope);
+				paszNames->Add(szScope.Text());
+			}
+		}
+		szScope.Kill();
+	}
+	RemoveMembers(paszNames, NULL, uiNames);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The names from uiFirst on that are members of a class that is among them
+// taken out, as they say no more than it does, with the file of each
+// (paszNamesFiles, if not NULL).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUsedNames::RemoveMembers(CArrayChars* paszNames, CArrayChars* paszNamesFiles, size uiFirst)
+{
+	CChars	szScope;
+	size	i;
+
+	for (i = paszNames->NumElements(); i > uiFirst; i--)
+	{
+		szScope.Init();
+		GetIDESymbolScope(paszNames->GetText(i - 1), &szScope);
+		if (!szScope.Empty() && paszNames->Contains(szScope.Text()))
+		{
+			paszNames->Remove(i - 1);
+			if (paszNamesFiles)
+			{
+				paszNamesFiles->Remove(i - 1);
+			}
+		}
+		szScope.Kill();
+	}
 }
 
 
