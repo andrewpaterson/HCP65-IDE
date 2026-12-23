@@ -71,16 +71,16 @@ void TestInspectionProfileNearest(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A file's text with a check turned off or on: its comments and its other
-// lines stay.
+// A file's text with a check's state set: its comments and its other lines
+// stay.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AssertSetLine(const char* szExpected, const char* szText, const char* szCheck, bool bOn)
+static void AssertSetLine(const char* szExpected, const char* szText, const char* szCheck, EInspectionState eState)
 {
 	CChars	sz;
 
 	sz.Init();
-	AssertTrue(CInspectionProfile::SetLine(szText, szCheck, bOn, &sz));
+	AssertTrue(CInspectionProfile::SetLine(szText, szCheck, eState, &sz));
 	AssertString(szExpected, sz.Text());
 	sz.Kill();
 }
@@ -90,18 +90,91 @@ void TestInspectionProfileSetLine(void)
 {
 	CChars	sz;
 
-	AssertSetLine("UnusedLocal off\n", "", "UnusedLocal", false);
-	AssertSetLine("# Ours.\nStubBody off\nUnusedLocal off\n", "# Ours.\nStubBody off", "UnusedLocal", false);
-	AssertSetLine("# Ours.\nUnusedLocal off  # kept\nStubBody on\n", "# Ours.\nUnusedLocal on  # kept\nStubBody on\n", "UnusedLocal", false);
-	AssertSetLine("# Ours.\nStubBody off\n", "# Ours.\nUnusedLocal off  # noisy\nStubBody off\n", "UnusedLocal", true);
+	AssertSetLine("UnusedLocal off\n", "", "UnusedLocal", IPS_Off);
+	AssertSetLine("# Ours.\nStubBody off\nUnusedLocal off\n", "# Ours.\nStubBody off", "UnusedLocal", IPS_Off);
+	AssertSetLine("# Ours.\nUnusedLocal off  # kept\nStubBody on\n", "# Ours.\nUnusedLocal on  # kept\nStubBody on\n", "UnusedLocal", IPS_Off);
+	AssertSetLine("# Ours.\nStubBody off\n", "# Ours.\nUnusedLocal off  # noisy\nStubBody off\n", "UnusedLocal", IPS_On);
+	AssertSetLine("UnusedLocal review\n", "", "UnusedLocal", IPS_Review);
+	AssertSetLine("UnusedLocal warning  # kept\r\nStubBody off\r\n", "UnusedLocal review  # kept\r\nStubBody off\r\n", "UnusedLocal", IPS_Warning);
+	AssertSetLine("UnusedLocal review", "UnusedLocal off", "UnusedLocal", IPS_Review);
+	AssertSetLine("UnusedLocal off\n", "UnusedLocal warning\n", "UnusedLocal", IPS_Off);
+	AssertSetLine("StubBody review\n", "UnusedLocal warning\nStubBody review\n", "UnusedLocal", IPS_On);
 
 	sz.Init();
-	AssertFalse(CInspectionProfile::SetLine("UnusedLocal off\n", "UnusedLocal", false, &sz));
+	AssertFalse(CInspectionProfile::SetLine("UnusedLocal off\n", "UnusedLocal", IPS_Off, &sz));
 	sz.Clear();
-	AssertFalse(CInspectionProfile::SetLine("StubBody off\n", "UnusedLocal", true, &sz));
+	AssertFalse(CInspectionProfile::SetLine("StubBody off\n", "UnusedLocal", IPS_On, &sz));
 	sz.Clear();
-	AssertFalse(CInspectionProfile::SetLine("UnusedLocal on\n", "UnusedLocal", true, &sz));
+	AssertFalse(CInspectionProfile::SetLine("UnusedLocal on\n", "UnusedLocal", IPS_On, &sz));
+	sz.Clear();
+	AssertFalse(CInspectionProfile::SetLine("UnusedLocal review\n", "UnusedLocal", IPS_Review, &sz));
 	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The nearest file that names a check gives it its tier, "on" the check's
+// own; a word that is no state is a line that can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestInspectionProfileState(void)
+{
+	CInspectionProfile	cProfile;
+	CFileUtil			cFileUtil;
+
+	cFileUtil.RemoveDir("Output/Profile");
+	WriteProfile("Output/Profile/Root", "UnusedLocal review\nStubBody warning  # matters here\nTodoComment off\nUnusedField warnings\nUnusedField Review\nUnusedField review now\n");
+	WriteProfile("Output/Profile/Root/Tools", "UnusedLocal on\nStubBody off\nTodoComment review\n");
+
+	cProfile.Init("Output/Profile/Root/", NULL);
+	cProfile.AddFolders("Output/Profile/Root/Tools/C.cpp");
+	AssertInt(IPS_Review, cProfile.GetState("UnusedLocal", "Output/Profile/Root/A.cpp"));
+	AssertInt(IPS_On, cProfile.GetState("UnusedLocal", "Output/Profile/Root/Tools/C.cpp"));
+	AssertInt(IPS_Warning, cProfile.GetState("StubBody", "Output/Profile/Root/Deep/B.cpp"));
+	AssertInt(IPS_Off, cProfile.GetState("StubBody", "Output/Profile/Root/Tools/C.cpp"));
+	AssertInt(IPS_Review, cProfile.GetState("TodoComment", "Output/Profile/Root/Tools/C.cpp"));
+	AssertInt(IPS_On, cProfile.GetState("UnusedField", "Output/Profile/Root/A.cpp"));
+	AssertTrue(cProfile.IsOn("UnusedLocal", "Output/Profile/Root/A.cpp"));
+
+	//Off at the root, a tier in a folder under it turns it on there.
+	AssertTrue(cProfile.IsOnAnywhere("TodoComment"));
+	cProfile.Kill();
+
+	AssertInt(IT_Warning, CInspectionProfile::GetTier(IPS_On, IT_Warning));
+	AssertInt(IT_Review, CInspectionProfile::GetTier(IPS_On, IT_Review));
+	AssertInt(IT_Warning, CInspectionProfile::GetTier(IPS_Warning, IT_Review));
+	AssertInt(IT_Review, CInspectionProfile::GetTier(IPS_Review, IT_Warning));
+	cFileUtil.RemoveDir("Output/Profile");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A finding's tier is what its own file's folder says.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestInspectionProfileFindingTier(void)
+{
+	CIndexedText	cText;
+	CFileUtil		cFileUtil;
+	CChars			sz;
+
+	cFileUtil.RemoveDir("Output/Profile");
+	WriteProfile("Output/Profile/Root", "UnusedStaticFunction review\n");
+	WriteProfile("Output/Profile/Root/Tools", "UnusedStaticFunction on\n");
+
+	cText.Init("Output/Profile/Root");
+	cText.AddWritten("Output/Profile/Root/A.cpp", "static int Unused(void) { return 1; }\n");
+	cText.AddWritten("Output/Profile/Root/Tools/B.cpp", "static int Unused(void) { return 2; }\n");
+	cText.Run(&sz);
+	AssertSize(1, cText.mcAnalysis.NumFindings(IT_Warning));
+	AssertSize(1, cText.mcAnalysis.NumFindings(IT_Review));
+	AssertInt(IT_Review, cText.mcAnalysis.GetFinding(0)->eTier);
+	AssertInt(IT_Warning, cText.mcAnalysis.GetFinding(1)->eTier);
+	sz.Kill();
+	cText.Kill();
+	cFileUtil.RemoveDir("Output/Profile");
 }
 
 
@@ -134,7 +207,7 @@ Analysed 2 files: 1 warnings, 0 for review, 0 suppressed.\n\
   UnusedStaticFunction (warning): 1\n\
 Turned off by .inspections: UnusedStaticFunction\n\
 .inspections:2:1: warning: NoSuchCheck is no check of Analyse's.\n\
-.inspections:3:1: warning: a line is a check's name and on or off.\n", cText.Run(&sz));
+.inspections:3:1: warning: a line is a check's name and on, off, warning or review.\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 
@@ -170,7 +243,9 @@ void TestInspectionProfile(void)
 	BeginTests();
 
 	TestInspectionProfileNearest();
+	TestInspectionProfileState();
 	TestInspectionProfileSetLine();
+	TestInspectionProfileFindingTier();
 	TestInspectionProfileRun();
 
 	TestStatistics();

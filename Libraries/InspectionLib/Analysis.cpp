@@ -960,14 +960,21 @@ bool CAnalysis::IsThirdParty(const char* szFileName)
 // the root.  eFix is the refactoring that does what the message says to,
 // to the symbol with the key szSymbol (several keys: a line each) and its
 // parameter iParameter, from 0.  Returns it, NULL if its file isn't
-// analysed or is third-party code (IsThirdParty).
+// analysed or is third-party code (IsThirdParty), or a .inspections file
+// turns the check off there.
 //
 //////////////////////////////////////////////////////////////////////////
 SInspectionFinding* CAnalysis::AddFinding(CInspection* pcInspection, const char* szFileName, int32 iLine, int32 iColumn, const char* szMessage, EInspectionFix eFix, const char* szSymbol, int32 iParameter)
 {
 	SInspectionFinding*	psFinding;
+	EInspectionState	eState;
 
-	if (!IsAnalysed(szFileName) || IsThirdParty(szFileName) || (mpcProfile && !mpcProfile->IsOn(pcInspection->GetName(), szFileName)))
+	if (!IsAnalysed(szFileName) || IsThirdParty(szFileName))
+	{
+		return NULL;
+	}
+	eState = mpcProfile ? mpcProfile->GetState(pcInspection->GetName(), szFileName) : IPS_On;
+	if (eState == IPS_Off)
 	{
 		return NULL;
 	}
@@ -975,7 +982,7 @@ SInspectionFinding* CAnalysis::AddFinding(CInspection* pcInspection, const char*
 	psFinding->szFile.Init(szFileName);
 	psFinding->iLine = iLine;
 	psFinding->iColumn = iColumn;
-	psFinding->eTier = pcInspection->GetTier();
+	psFinding->eTier = CInspectionProfile::GetTier(eState, pcInspection->GetTier());
 	psFinding->szName = pcInspection->GetName();
 	psFinding->szMessage.Init(szMessage);
 	psFinding->eFix = eFix;
@@ -2396,7 +2403,7 @@ void CAnalysis::PrintProfile(CChars* pszDest, bool bRelative)
 				szWrong.Append(szShown)->Append(':')->Append(psLine->iLine + 1)->Append(":1: warning: ")->Append(psLine->szCheck)->Append(" is no check of Analyse's.");
 				szWrong.AppendNewLine();
 			}
-			else if (!psLine->bOn && (psFile->Find(psLine->szCheck.Text()) == psLine))
+			else if ((psLine->eState == IPS_Off) && (psFile->Find(psLine->szCheck.Text()) == psLine))
 			{
 				szOff.Append(szOff.Empty() ? "" : ", ")->Append(psLine->szCheck);
 				if (mpcChanged && mpcChanged->IsChanged(psFile->szFile.Text(), psLine->iLine))
@@ -2407,7 +2414,7 @@ void CAnalysis::PrintProfile(CChars* pszDest, bool bRelative)
 		}
 		for (j = 0; j < psFile->aiWrong.NumElements(); j++)
 		{
-			szWrong.Append(szShown)->Append(':')->Append(psFile->aiWrong.GetValue(j) + 1)->Append(":1: warning: a line is a check's name and on or off.");
+			szWrong.Append(szShown)->Append(':')->Append(psFile->aiWrong.GetValue(j) + 1)->Append(":1: warning: a line is a check's name and on, off, warning or review.");
 			szWrong.AppendNewLine();
 		}
 		if (!szOff.Empty())

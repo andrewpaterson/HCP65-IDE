@@ -26,7 +26,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //How sure a check is of its findings.  A Warning's check has had its precision measured on this code; a new check
-//comes in as Review and is promoted when a sample of its findings has been read (Docs/ide/design/analysis.md).
+//comes in as Review and is promoted when a sample of its findings has been read (Docs/ide/design/analysis.md).  A
+//.inspections file may give its findings the other in a folder (CInspectionProfile::GetTier).
 enum EInspectionTier
 {
 	IT_Warning,

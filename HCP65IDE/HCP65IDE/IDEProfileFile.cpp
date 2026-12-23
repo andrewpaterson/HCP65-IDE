@@ -86,7 +86,7 @@ bool CIDEProfileFile::IsOff(const char* szCheck)
 	sFile.Init(mszFile.Text());
 	sFile.Read(mszText.Text());
 	psLine = sFile.Find(szCheck);
-	bOff = psLine && !psLine->bOn;
+	bOff = psLine && (psLine->eState == IPS_Off);
 	sFile.Kill();
 	return bOff;
 }
@@ -102,7 +102,7 @@ void CIDEProfileFile::Set(const char* szCheck, bool bOn)
 	CChars	szText;
 
 	szText.Init();
-	if (CInspectionProfile::SetLine(mszText.Text(), szCheck, bOn, &szText))
+	if (CInspectionProfile::SetLine(mszText.Text(), szCheck, bOn ? IPS_On : IPS_Off, &szText))
 	{
 		mszText.Set(szText);
 		mbChanged = true;

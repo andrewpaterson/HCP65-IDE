@@ -319,6 +319,20 @@ report, turns the check off, makes the file if there is none, and resolves the c
 **Edit Settings**, on the menu and the toolbar, opens [Settings' Inspections page](settings.md#inspections) on the
 check.
 
+## Changing a check's severity
+
+`warning` or `review` in place of `off` makes a check's findings warnings or for review, whichever they are otherwise:
+
+```text
+LockConsistency warning  # matters here, though the check isn't always right
+RepeatedValueSet review
+```
+
+The nearest file that names the check decides this too, so the same check can be a warning in one folder and for review
+in another.  `on` means on, with the check's own severity, the one in the table above.
+
+There are only the two.  A warning doesn't fail a build, and `hcp65index -analyse` exits with 0 whatever it finds.
+
 ## Marking threads
 
 ThreadRole, SharedPool and LockConsistency know which thread each function runs on from marks in the code, macros

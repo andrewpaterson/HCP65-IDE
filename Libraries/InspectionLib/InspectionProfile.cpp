@@ -77,28 +77,79 @@ static size ReadProfileWord(const char** pszAt, const char** pszWord)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the line at szAt names a check and says on or off, and which.
-// *pbBlank is set if it says nothing (a comment, an empty line), and
-// *pszState is where its on or off is.
+// The word a file's line has for a state.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool ReadProfileLine(const char* szAt, CChars* pszCheck, const char** pszState, bool* pbOn, bool* pbBlank)
+const char* CInspectionProfile::GetStateName(EInspectionState eState)
+{
+	switch (eState)
+	{
+	case IPS_Off:
+		return "off";
+	case IPS_On:
+		return "on";
+	case IPS_Warning:
+		return "warning";
+	case IPS_Review:
+		return "review";
+	}
+	return "";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tier of a check's findings where the profile says eState of it.
+//
+//////////////////////////////////////////////////////////////////////////
+EInspectionTier CInspectionProfile::GetTier(EInspectionState eState, EInspectionTier eOwn)
+{
+	switch (eState)
+	{
+	case IPS_Warning:
+		return IT_Warning;
+	case IPS_Review:
+		return IT_Review;
+	default:
+		return eOwn;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the line at szAt names a check and says a state of it, and
+// which.  *pbBlank is set if it says nothing (a comment, an empty line),
+// and *pszState is where the state's word is.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool ReadProfileLine(const char* szAt, CChars* pszCheck, const char** pszState, EInspectionState* peState, bool* pbBlank)
 {
 	const char*	szCheck;
 	const char*	szMore;
+	const char*	szName;
 	size		uiCheck;
 	size		uiState;
+	int32		iState;
 
 	uiCheck = ReadProfileWord(&szAt, &szCheck);
 	*pbBlank = uiCheck == 0;
 	uiState = ReadProfileWord(&szAt, pszState);
-	*pbOn = (uiState == 2) && (strncmp(*pszState, "on", 2) == 0);
-	if ((uiCheck == 0) || (!*pbOn && ((uiState != 3) || (strncmp(*pszState, "off", 3) != 0))) || (ReadProfileWord(&szAt, &szMore) != 0))
+	if ((uiCheck == 0) || (ReadProfileWord(&szAt, &szMore) != 0))
 	{
 		return false;
 	}
-	pszCheck->Append(szCheck, uiCheck);
-	return true;
+	for (iState = IPS_Off; iState <= IPS_Review; iState++)
+	{
+		szName = CInspectionProfile::GetStateName((EInspectionState)iState);
+		if ((strlen(szName) == uiState) && (strncmp(*pszState, szName, uiState) == 0))
+		{
+			*peState = (EInspectionState)iState;
+			pszCheck->Append(szCheck, uiCheck);
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -125,19 +176,19 @@ void SInspectionProfileFile::Read(const char* szText)
 	const char*				szAt;
 	const char*				szState;
 	int32					iLine;
-	bool					bOn;
+	EInspectionState		eState;
 	bool					bBlank;
 
 	iLine = 0;
 	for (szAt = szText; szAt; szAt = FindNextLine(szAt))
 	{
 		szCheck.Init();
-		if (ReadProfileLine(szAt, &szCheck, &szState, &bOn, &bBlank))
+		if (ReadProfileLine(szAt, &szCheck, &szState, &eState, &bBlank))
 		{
 			psLine = asLines.Add();
 			psLine->szCheck.Init(szCheck);
 			psLine->iLine = iLine;
-			psLine->bOn = bOn;
+			psLine->eState = eState;
 		}
 		else if (!bBlank)
 		{
@@ -282,11 +333,11 @@ void CInspectionProfile::AddFolders(const char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a check is on for a file: the nearest .inspections file over it
-// that names the check says.
+// What a check is for a file: the nearest .inspections file over it that
+// names the check says.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CInspectionProfile::IsOn(const char* szCheck, const char* szFileName)
+EInspectionState CInspectionProfile::GetState(const char* szCheck, const char* szFileName)
 {
 	SInspectionProfileLine*	psLine;
 	size					uiFolder;
@@ -298,11 +349,12 @@ bool CInspectionProfile::IsOn(const char* szCheck, const char* szFileName)
 		psLine = (uiFile != MAX_SIZE) ? masFiles.Get(uiFile)->Find(szCheck) : NULL;
 		if (psLine)
 		{
-			return psLine->bOn;
+			return psLine->eState;
 		}
 	}
-	return true;
+	return IPS_On;
 }
+bool CInspectionProfile::IsOn(const char* szCheck, const char* szFileName) { return GetState(szCheck, szFileName) != IPS_Off; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -324,7 +376,7 @@ bool CInspectionProfile::IsOnAnywhere(const char* szCheck)
 	{
 		psFile = masFiles.Get(i);
 		psLine = psFile->Find(szCheck);
-		if (psLine && psLine->bOn)
+		if (psLine && (psLine->eState != IPS_Off))
 		{
 			return true;
 		}
@@ -336,23 +388,24 @@ bool CInspectionProfile::IsOnAnywhere(const char* szCheck)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A .inspections file's text with a check turned off or on, its comments
-// and other lines kept: the line that decides it changed, or taken out if
-// it is to be on, which is what a check no line names is; one added at the
-// end to turn it off if there is none.  False if it said so already.
+// A .inspections file's text with a check's state set, its comments and
+// other lines kept: the line that decides it changed, or taken out if it
+// is to be on, which is what a check no line names is; one added at the end
+// for another state if there is none.  False if it said so already.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CInspectionProfile::SetLine(const char* szText, const char* szCheck, bool bOn, CChars* pszDest)
+bool CInspectionProfile::SetLine(const char* szText, const char* szCheck, EInspectionState eState, CChars* pszDest)
 {
-	CChars		szLineCheck;
-	const char*	szAt;
-	const char*	szNext;
-	const char*	szState;
-	size		uiLength;
-	bool		bLineOn;
-	bool		bBlank;
-	bool		bNamed;
-	bool		bChanged;
+	CChars				szLineCheck;
+	const char*			szAt;
+	const char*			szNext;
+	const char*			szState;
+	const char*			szAfter;
+	size				uiLength;
+	EInspectionState	eLine;
+	bool				bBlank;
+	bool				bNamed;
+	bool				bChanged;
 
 	bNamed = false;
 	bChanged = false;
@@ -361,14 +414,15 @@ bool CInspectionProfile::SetLine(const char* szText, const char* szCheck, bool b
 		szNext = FindNextLine(szAt);
 		uiLength = szNext ? (size)(szNext - szAt) : strlen(szAt);
 		szLineCheck.Init();
-		if (ReadProfileLine(szAt, &szLineCheck, &szState, &bLineOn, &bBlank) && szLineCheck.Equals(szCheck) && (bLineOn != bOn))
+		if (ReadProfileLine(szAt, &szLineCheck, &szState, &eLine, &bBlank) && szLineCheck.Equals(szCheck) && (eLine != eState))
 		{
 			bChanged = true;
-			if (!bOn)
+			if (eState != IPS_On)
 			{
-				//Its "on", kept with what follows it (a comment).
+				//Its word changed, and what follows it (a comment) kept.
 				bNamed = true;
-				pszDest->Append(szAt, (size)(szState - szAt))->Append("off")->Append(szState + 2, uiLength - (size)(szState + 2 - szAt));
+				szAfter = szState + strlen(GetStateName(eLine));
+				pszDest->Append(szAt, (size)(szState - szAt))->Append(GetStateName(eState))->Append(szAfter, uiLength - (size)(szAfter - szAt));
 			}
 		}
 		else
@@ -378,13 +432,13 @@ bool CInspectionProfile::SetLine(const char* szText, const char* szCheck, bool b
 		}
 		szLineCheck.Kill();
 	}
-	if (!bOn && !bNamed)
+	if ((eState != IPS_On) && !bNamed)
 	{
 		if (!pszDest->Empty() && !pszDest->EndsWith('\n'))
 		{
 			pszDest->Append('\n');
 		}
-		pszDest->Append(szCheck)->Append(" off\n");
+		pszDest->Append(szCheck)->Append(' ')->Append(GetStateName(eState))->Append('\n');
 		bChanged = true;
 	}
 	return bChanged;

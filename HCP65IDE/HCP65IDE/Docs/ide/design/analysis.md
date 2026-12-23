@@ -170,6 +170,11 @@ check comes in as Review, and is promoted when its false positives are gone.  A
 library's public function the open solution doesn't call is Review (UnusedLibraryFunction), not a Warning, because
 the other solutions that use the library can't all be known.
 
+So the tier says how sure a check is, not how much its findings matter in a given folder.  A `.inspections` file says
+the second: `warning` or `review` there gives the check's findings the other tier under that folder
+([`CInspectionProfile::GetTier`]).  Each finding keeps the tier its own file has ([`CAnalysis::AddFinding`]), so one
+check can have findings of both.
+
 ## Suppression
 
 A `//noinspection Name` comment keeps a finding out of the next run.  It applies to the declaration or statement whose
@@ -202,7 +207,7 @@ root above several repositories finds each one's own.  Each folder's file is rea
 - [`CAnalysis::Run`] reads the files first ([`CAnalysis::ReadProfile`]).  A check that the root's file turns off and no
   other file turns on isn't run at all ([`CInspectionProfile::IsOnAnywhere`]).
 - Any other check runs over every file, as one that compares files must, and [`CAnalysis::AddFinding`] drops what it
-  finds in a file it is off for ([`CInspectionProfile::IsOn`]).
+  finds in a file it is off for ([`CInspectionProfile::GetState`]).
 - A check that wasn't run has no count, in the summary or in the counts kept for the next run, as a 0 would read as
   "nothing left to fix".  The summary names what each file turns off ([`CAnalysis::PrintProfile`]).
 - A line that a change adds or changes and that turns a check off is named in the summary of a run over the change's
@@ -2517,8 +2522,7 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
   that the index joins for every class, only the object allocators' Init are read.  Locks are fields, so two
   objects of a class are one lock.
 - DuplicatedCode's groups ranked in the Duplicates tool window: the Inspection Results tab lists them.
-- A check's findings can't be made a warning or a review by a `.inspections` file, which only turns a check off or on,
-  and a check has no options.
+- A check has no options, such as how long a function may be.
 - The checks run only when the command is, not as you type or on each uncommitted change.  That is meant: a run finds
   them all, and many of the checks need the whole solution to judge one line.
 - Analyse Solution runs every check over the whole solution: there is no run of one check, or over some of the files,
