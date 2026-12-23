@@ -590,6 +590,23 @@ def MakeExtractMethodMoreCopy():
 	return asCopy
 
 
+def MakeExtractMethodResultsCopy():
+	#A copy of Input/ExtractMethod where Mix.cpp has CMix::Init, whose iWide and iHigh are declared and set by the
+	#statements at :171-174 and used after them; Pairs, whose iLow and iMost are at :185-186, and whose bFull is set at
+	#:189; and Kept, which declares an SPoint, a const int and an int at :204-206.
+	asCopy = MakeExtractMethodCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szBanner = '\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n'
+	with open(os.path.join(szFolder, 'Mix.cpp'), 'a', newline='') as cFile:
+		cFile.write(szBanner + 'void CMix::Init(int iBase, int iTop)\n{\n\tint\tiWide = iBase * 2;\n\tint\tiHigh;\n\n\tiHigh = iTop + iBase;\n\tmiCount = iWide * iHigh;\n}\n' +
+			szBanner + 'int Pairs(int iA)\n{\n\tint\t\tiLow = iA - 1;\n\tint\t\tiMost = iA + 1;\n\tbool\tbFull;\n\n\tbFull = iLow > iMost;\n\tif (bFull)\n\t{\n\t\treturn iLow;\n\t}\n\treturn iMost;\n}\n' +
+			szBanner + 'int Kept(CMix* pcMix)\n{\n\tSPoint\t\tsPoint;\n\tconst int\tiFixed = 3;\n\tint\t\t\tiMore = 4;\n\n\tsPoint.iX = 1;\n\tsPoint.iY = iFixed;\n\tpcMix->Move(&sPoint);\n\treturn sPoint.iX + iMore + iFixed;\n}\n')
+	szHeader = open(os.path.join(szFolder, 'Mix.h'), newline='').read()
+	iAt = szHeader.index('\n', szHeader.index('Init(int iBase);')) + 1
+	open(os.path.join(szFolder, 'Mix.h'), 'w', newline='').write(szHeader[:iAt] + '\tvoid\tInit(int iBase, int iTop);\n' + szHeader[iAt:])
+	return asCopy
+
+
 def MakeExtractMethodCopy():
 	#A copy of Input/ExtractMethod (CMix, whose functions have statements that read, change and return variables in
 	#every way; CPile, a class template; Larger, a function template), to extract methods in.

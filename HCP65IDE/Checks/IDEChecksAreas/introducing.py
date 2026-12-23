@@ -784,6 +784,25 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:66:29-66:40,edit:introduce:class,printdisklines:Calc.cpp'}),
 		[r"^Status: Introduce Variable: It isn't a name\.$", r'^66\|'],
 		[r'^Status: Introduced', r'\bclass = ']),
+	('extract-method-results', dict(MakeExtractMethodResultsCopy(), **{
+		#Two variables declared in the selection and used after it: their declarations go before the call, without the
+		#value one had there, and they are passed by pointer.
+		'WAIT_INDEX': '1', 'OPEN': 'Mix.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:171:1-174:23,edit:extractable,edit:extractpointers:Around,printdisklines:Mix.cpp,printdisklines:Mix.h'}),
+		[r'^Extract Method: statements, \[void CMix::X\(int iBase, int iTop, int& iWide, int& iHigh\)\], called \[X\(iBase, iTop, iWide, iHigh\)\]$',
+		 r'^  iWide: a reference parameter, declared before the call$', r'^  iHigh: a reference parameter, declared before the call$',
+		 r'^Status: Extracted void CMix::Around\(int iBase, int iTop, int\* piWide, int\* piHigh\)\.$',
+		 r'^171\|\tint\tiWide;$', r'^172\|\tint\tiHigh;$', r'^173\|$', r'^174\|\tAround\(iBase, iTop, &iWide, &iHigh\);$', r'^175\|\tmiCount = iWide \* iHigh;$',
+		 r'^\d+\|\t\*piWide = iBase \* 2;$', r'^\d+\|\t\*piHigh = iTop \+ iBase;$'],
+		[r'^\d+\|\tint\t\*?piWide']),
+	('extract-method-results-refused', dict(MakeExtractMethodResultsCopy(), **{
+		#A const one has to have its value where it is declared, so it is refused; without it in the selection the int
+		#declared there with a value goes before the call.
+		'WAIT_INDEX': '1', 'OPEN': 'Mix.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:204:1-208:16,edit:extractable,edit:selecttext:206:1-208:16,edit:extractpointers:Made,printdisklines:Mix.cpp'}),
+		[r"^Extract Method: can't be: iFixed is declared in the selection and used after it, it isn't the one thing the new function could return, and it can't be declared before the call: it is const$",
+		 r'^Status: Extracted void Made\(SPoint& sPoint, int\* piMore\)\.$', r'^\d+\|\t\*piMore = 4;$', r'^\d+\|\tint\t\t\tiMore;$', r'^\d+\|\tMade\(sPoint, &iMore\);$'],
+		[]),
 	('extract-method-static', dict(MakeExtractMethodCopy(), **{
 		#Static, where the selection uses nothing of its object: declared static in the class, and not const.  Where
 		#it uses a field it can't be, and is as it would be without.

@@ -63,6 +63,10 @@ void SIDEExtractVariable::Init(void)
 	bAlone = false;
 	uiDeclaration = 0;
 	uiDeclarationEnd = 0;
+	uiName = 0;
+	szDeclaration.Init();
+	bConstructed = false;
+	bDeclaredBefore = false;
 	iRole = IDE_EXTRACT_NONE;
 }
 
@@ -73,6 +77,7 @@ void SIDEExtractVariable::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void SIDEExtractVariable::Kill(void)
 {
+	szDeclaration.Kill();
 	szAfter.Kill();
 	szBefore.Kill();
 	szName.Kill();
@@ -507,6 +512,12 @@ void CIDEExtractMethod::FindVariables(CIDERefactorUnit* pcUnit, CCPPSyntaxFuncti
 					sVariable.bAlone = true;
 					sVariable.uiDeclaration = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
 					sVariable.uiDeclarationEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
+					sVariable.bConstructed = pcInit && (pcInit->meInitializer != CPPI_None) && ((pcInit->meInitializer != CPPI_Equals) || sVariable.bObject || sVariable.bArray);
+					if (pcUnit->GetTokensRange(pcName->miFirstToken, pcDeclarator->miLastToken, &sRange))
+					{
+						sVariable.uiName = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
+						sVariable.szDeclaration.AppendSubString(szText, sVariable.uiDeclaration, FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn));
+					}
 				}
 				continue;
 			}
@@ -568,15 +579,55 @@ void CIDEExtractMethod::FindVariables(CIDERefactorUnit* pcUnit, CCPPSyntaxFuncti
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Why a variable the selection declares can't be declared before the call
+// instead, NULL if it can: the new function can only assign to it.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIDEExtractMethod::FindDeclaredBeforeRefusal(SIDEExtractVariable* psVariable)
+{
+	const char*	szStar;
+
+	if (psVariable->bConstructed)
+	{
+		return "it is made with a value the new function couldn't assign to it";
+	}
+	if (!psVariable->bAlone)
+	{
+		return "it is declared with others";
+	}
+	if (psVariable->szBefore.EndsWith("&"))
+	{
+		return "it is a reference";
+	}
+	if (ContainsWholeWord(psVariable->szBefore.Text(), "static"))
+	{
+		return "it is static";
+	}
+	if (ContainsWholeWord(psVariable->szBefore.Text(), "auto"))
+	{
+		return "its type is what its value has";
+	}
+	szStar = strrchr(psVariable->szBefore.Text(), '*');
+	if (psVariable->bHasValue && ContainsWholeWord(szStar ? szStar : psVariable->szBefore.Text(), "const"))
+	{
+		return "it is const";
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What each variable is to the new function (see the class's comment).
-// It is refused if more than one thing would have to be returned and one
-// of them is declared in the selection.
+// It is refused if one the selection declares is used after it, isn't the
+// one thing returned, and can't be declared before the call.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEExtractMethod::ChooseRoles(SIDEExtraction* psDest)
 {
 	SIDEExtractVariable*	psVariable;
 	size					uiOutputs;
+	const char*				szWhyNot;
 	size					i;
 	bool					bOutput;
 
@@ -596,10 +647,18 @@ void CIDEExtractMethod::ChooseRoles(SIDEExtraction* psDest)
 		}
 		else if (bOutput && psVariable->bDeclaredInside)
 		{
-			psDest->bPossible = false;
-			psDest->szWhyNot.Set(psVariable->szName);
-			psDest->szWhyNot.Append(" is declared in the selection and used after it, and it isn't the one thing the new function could return");
-			return;
+			szWhyNot = FindDeclaredBeforeRefusal(psVariable);
+			if (szWhyNot)
+			{
+				psDest->bPossible = false;
+				psDest->szWhyNot.Set(psVariable->szName);
+				psDest->szWhyNot.Append(" is declared in the selection and used after it, it isn't the one thing the new function could return, and it can't be declared before the call: ")->Append(szWhyNot);
+				return;
+			}
+			//Its class may have no constructor it can be declared by alone.
+			psVariable->iRole = IDE_EXTRACT_REFERENCE;
+			psVariable->bDeclaredBefore = true;
+			psDest->bCompiled = true;
 		}
 		else if (bOutput)
 		{
@@ -896,6 +955,50 @@ bool CIDEExtractMethod::HasPointers(SIDEExtraction* psExtraction, bool bIfAsked)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether anything the selection declares is declared before the call.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEExtractMethod::HasDeclaredBefore(SIDEExtraction* psExtraction)
+{
+	size	i;
+
+	for (i = 0; i < psExtraction->asVariables.NumElements(); i++)
+	{
+		if (psExtraction->asVariables.Get(i)->bDeclaredBefore)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The declarations written before the call, a line each and a blank one,
+// without the values they had.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::AppendDeclaredBefore(SIDEExtraction* psExtraction, CChars* pszDest)
+{
+	size	i;
+
+	for (i = 0; i < psExtraction->asVariables.NumElements(); i++)
+	{
+		if (psExtraction->asVariables.Get(i)->bDeclaredBefore)
+		{
+			pszDest->Append(psExtraction->szIndent)->Append(psExtraction->asVariables.Get(i)->szDeclaration)->Append(";\n");
+		}
+	}
+	if (HasDeclaredBefore(psExtraction))
+	{
+		pszDest->Append('\n');
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the selection uses the object of the function it is in: it
 // names this, or a field or a member function of its class (or of a base
 // class) that isn't static.  A function that doesn't can be static.
@@ -1024,7 +1127,9 @@ static void RenameIDEWord(CChars* pszText, const char* szOld, const char* szNew)
 //////////////////////////////////////////////////////////////////////////
 //
 // The selected statements as the new function has them where they change:
-// a literal that is another in a copy is its parameter's name, and where it
+// a literal that is another in a copy is its parameter's name, the
+// declaration of one declared before the call is gone ("int iLow = 0;" is
+// "iLow = 0;"), and where it
 // is given variables by pointer each use of one is rewritten as a
 // pointer's is (CIDEConvertPointer::ConvertUsesIn: "iLow = 0" is "*piLow = 0",
 // "sOther.iAt" is "psOther->iAt", "&sOther" is "psOther") and named by
@@ -1039,6 +1144,8 @@ bool CIDEExtractMethod::AppendChangedBody(SIDEExtraction* psExtraction, CChars* 
 	CChars					szConverted;
 	CChars					szPointer;
 	const char*				szText;
+	size					uiStart;
+	size					uiEnd;
 	size					i;
 	bool					bResult;
 
@@ -1062,11 +1169,32 @@ bool CIDEExtractMethod::AppendChangedBody(SIDEExtraction* psExtraction, CChars* 
 	{
 		pcEdits = cScratch.GetEdits(psExtraction->szFileName.Text());
 		ReplaceIDELiterals(&psExtraction->asLiterals, szText, pcEdits);
+		for (i = 0; i < psExtraction->asVariables.NumElements(); i++)
+		{
+			psVariable = psExtraction->asVariables.Get(i);
+			if (psVariable->bDeclaredBefore && psVariable->bHasValue)
+			{
+				pcEdits->Replace(psVariable->uiDeclaration, psVariable->uiName, IsPointer(psExtraction, psVariable) ? "*" : "");
+			}
+			else if (psVariable->bDeclaredBefore)
+			{
+				uiStart = psVariable->uiDeclaration;
+				uiEnd = psVariable->uiDeclarationEnd;
+				ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
+				pcEdits->Replace(uiStart, uiEnd, "");
+			}
+		}
 		szConverted.Init();
 		pcEdits->ApplyTo(szText, &szConverted);
 		pszSelected->Clear();
 		pszSelected->AppendSubString(szConverted.Text(), pcEdits->AdjustPosition(psExtraction->uiStart), pcEdits->AdjustPosition(psExtraction->uiEnd));
 		szConverted.Kill();
+		if (HasDeclaredBefore(psExtraction))
+		{
+			//The blank line that kept the declarations from the statements.
+			uiStart = SkipIDEWhiteSpace(pszSelected->Text(), 0);
+			pszSelected->RemoveFromStart(SkipIDEBlanksBack(pszSelected->Text(), uiStart));
+		}
 		for (i = 0; i < psExtraction->asVariables.NumElements(); i++)
 		{
 			psVariable = psExtraction->asVariables.Get(i);
@@ -1905,7 +2033,7 @@ bool CIDEExtractMethod::GiveLiterals(SIDEExtraction* psExtraction, CArrayIDEExtr
 	}
 	KillRecords(&psExtraction->asLiterals);
 	psExtraction->asLiterals = asLiterals;
-	psExtraction->bCompiled = (asLiterals.NumElements() > 0);
+	psExtraction->bCompiled = (asLiterals.NumElements() > 0) || HasDeclaredBefore(psExtraction);
 	aiLeft.Kill();
 	aszUsed.Kill();
 	return bGiven;
@@ -2031,6 +2159,7 @@ void CIDEExtractMethod::AppendDuplicateCall(SIDEExtraction* psExtraction, SIDEEx
 	bValue = !psExtraction->szFunctionReturn.Empty() && !psExtraction->szFunctionReturn.Equals("void");
 	if (!psExtraction->bExpression)
 	{
+		AppendDeclaredBefore(&psDuplicate->sExtraction, pszDest);
 		pszDest->Append(psDuplicate->sExtraction.szIndent);
 		for (i = 0; i < psExtraction->asVariables.NumElements(); i++)
 		{
@@ -2446,7 +2575,7 @@ bool CIDEExtractMethod::MakeMethodBody(SIDEExtraction* psExtraction, const char*
 	szSelected.Init();
 	szSelected.AppendSubString(szText, psExtraction->uiStart, psExtraction->uiEnd);
 	szWhyNot.Init();
-	if ((HasPointers(psExtraction, false) || (psExtraction->asLiterals.NumElements() > 0)) && !AppendChangedBody(psExtraction, &szSelected, &szWhyNot))
+	if ((HasPointers(psExtraction, false) || (psExtraction->asLiterals.NumElements() > 0) || HasDeclaredBefore(psExtraction)) && !AppendChangedBody(psExtraction, &szSelected, &szWhyNot))
 	{
 		ShowMethodProblem(szWhyNot.Text(), ".", pszStatus);
 		szWhyNot.Kill();
@@ -2683,6 +2812,7 @@ void CIDEExtractMethod::MakeMethodCall(SIDEExtraction* psExtraction, const char*
 		AppendCall(psExtraction, szName, pszCall);
 		return;
 	}
+	AppendDeclaredBefore(psExtraction, pszCall);
 	pszCall->Append(psExtraction->szIndent);
 	for (i = 0; i < psExtraction->asVariables.NumElements(); i++)
 	{
@@ -2789,7 +2919,7 @@ char* CIDEExtractMethod::PrintExtraction(SIDEExtraction* psExtraction, CChars* p
 	for (i = 0; i < psExtraction->asVariables.NumElements(); i++)
 	{
 		psVariable = psExtraction->asVariables.Get(i);
-		pszDest->Append("  ")->Append(psVariable->szName)->Append(": ")->Append(aszRoles[psVariable->iRole])->Append('\n');
+		pszDest->Append("  ")->Append(psVariable->szName)->Append(": ")->Append(aszRoles[psVariable->iRole])->Append(psVariable->bDeclaredBefore ? ", declared before the call" : "")->Append('\n');
 	}
 	if (psExtraction->bCanBeStatic)
 	{

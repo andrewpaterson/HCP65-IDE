@@ -29,9 +29,15 @@ It works out what to pass and return from how the selection uses the function's 
 - one the selection reads is a parameter;
 - one it changes that is used afterwards is what it returns (`iSum = Sum(iA, iB);`); if there is more than one of
   those, each is passed by pointer (or reference);
+- one declared in the selection that is used afterwards is what it returns, if it is the only one.  Otherwise its
+  declaration goes before the call and it is passed as the others are (`int iLow;`, then `Around(iA, &iLow, &iHigh);`);
 - an object (a variable whose type is a class) is always passed by pointer or reference, never copied;
 - one only the selection uses becomes the new function's own, its declaration going with it; one the selection
   gives a value first, that nothing reads afterwards, is declared again in the new function.
+
+A variable declared in the selection can't be passed so, and the extraction is refused, if it is made with a value it
+needs there: an object made with constructor arguments, a reference, a `const` one, `static` or `auto`; or if it is
+declared with others in one declaration.
 
 A variable counts as read by the selection unless a statement of the selection itself (not one inside an `if` or a
 loop) assigns it before anything reads it, and as used afterwards if anything after the selection names it, or,

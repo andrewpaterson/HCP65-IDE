@@ -70,6 +70,11 @@ struct SIDEExtractVariable
 	bool	bAlone;				//Its declaration declares nothing else, so it can be taken out:
 	size	uiDeclaration;		//the declaration's statement, in the file's text.
 	size	uiDeclarationEnd;
+	size	uiName;				//Where its name starts there,
+	CChars	szDeclaration;		//and the declaration to the end of its declarator, as it is written: "int\t\tiLow", "char\tsz[8]".
+	bool	bConstructed;		//Its value there can't be an assignment: (3), {1, 2}, an object's or an array's.
+	bool	bDeclaredBefore;		//The selection declares it and it is used after it, but it isn't returned: it is declared before the
+								//call, and given to the new function by reference.
 	int		iRole;				//IDE_EXTRACT_.
 
 	void	Init(void);
@@ -152,7 +157,9 @@ struct SIDEExtractRuns
 //What the function is given and gives back is worked out from how the selection uses the function's variables and
 //parameters (F3).  One the selection reads is a parameter; one it changes that is used afterwards is what it returns
 //("iSum = Sum(iA, iB);"), or, if there is more than one of those, each is a reference parameter; an object (a
-//variable whose type is a class) is always given by reference, never copied.  One that only the selection uses is
+//variable whose type is a class) is always given by reference, never copied.  One of those that the selection declares
+//is declared before the call instead, its value there made an assignment in the new function; it is refused where that
+//value can't be one ("CTank cTank(3);").  One that only the selection uses is
 //the new function's own, and its declaration goes with it; one the selection gives a value first, that nothing reads
 //afterwards, is declared again in the new function.  A variable counts as read by the selection unless a statement of
 //the selection itself (not one inside an if or a loop) assigns it before anything reads it; and as used afterwards
@@ -222,6 +229,9 @@ protected:
 	void	AppendParameters(SIDEExtraction* psExtraction, bool bNamesOnly, CChars* pszDest);
 	bool	IsPointer(SIDEExtraction* psExtraction, SIDEExtractVariable* psVariable);
 	bool	HasPointers(SIDEExtraction* psExtraction, bool bIfAsked);
+	bool	HasDeclaredBefore(SIDEExtraction* psExtraction);
+	void	AppendDeclaredBefore(SIDEExtraction* psExtraction, CChars* pszDest);
+	const char*	FindDeclaredBeforeRefusal(SIDEExtractVariable* psVariable);
 	bool	FindObjectUse(SIDEExtraction* psDest, const char* szText);
 	bool	AppendChangedBody(SIDEExtraction* psExtraction, CChars* pszSelected, CChars* pszWhyNot);
 	void	ShowSignature(void);
