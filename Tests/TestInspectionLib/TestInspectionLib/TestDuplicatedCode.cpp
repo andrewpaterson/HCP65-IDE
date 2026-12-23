@@ -643,7 +643,7 @@ Analysed 1 files: 3 warnings, 0 for review, 1 suppressed.\n\
 	AssertInt(IF_MergeDuplicates, psFinding->eFix);
 	AssertString("Total(int*, int)\nTotal(int*, int, bool)", psFinding->szSymbol.Text());
 	AssertString("", psFinding->szStatements.Text());
-	AssertString("Total(int*, int)\nTotal(int*, int, bool)", cText.mcAnalysis.GetFinding(1)->szSymbol.Text());
+	AssertString("Total(int*, int, bool)\nTotal(int*, int)", cText.mcAnalysis.GetFinding(1)->szSymbol.Text());
 	AssertInt(IF_None, cText.mcAnalysis.GetFinding(2)->eFix);
 	cText.Kill();
 
@@ -676,8 +676,8 @@ int Second(int a, int c)\n\
 	AssertInt(2, (int)cText.mcAnalysis.NumFindings());
 	psFinding = cText.mcAnalysis.GetFinding(1);
 	AssertInt(IF_MergeDuplicates, psFinding->eFix);
-	AssertString("First(int)\nSecond(int, int)", psFinding->szSymbol.Text());
-	AssertString("1 6\n0 6", psFinding->szStatements.Text());
+	AssertString("Second(int, int)\nFirst(int)", psFinding->szSymbol.Text());
+	AssertString("0 6\n1 6", psFinding->szStatements.Text());
 	cText.Kill();
 }
 

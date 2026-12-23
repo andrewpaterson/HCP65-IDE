@@ -179,8 +179,8 @@ const char* CDuplicatedCode::GetFinds(void)
 //////////////////////////////////////////////////////////////////////////
 const char* CDuplicatedCode::GetDo(void)
 {
-	return "Keep one: call it from the others, or [Extract Method](refactoring/extract.md#extract-method) from one "
-		"copy and call that.";
+	return "Keep one and call it from the others ([Merge Duplicates](refactoring/merge-duplicates.md)), or [Extract "
+		"Method](refactoring/extract.md#extract-method) from one copy and call that.";
 }
 
 
@@ -911,6 +911,7 @@ void CDuplicatedCode::GiveFixes(CAnalysis* pcAnalysis, CArrayFunctionPlaces* pas
 	CChars				szStatements;
 	size				i;
 	size				j;
+	size				k;
 	size				uiCopies;
 	int32				iLine;
 	int32				iColumn;
@@ -936,8 +937,10 @@ void CDuplicatedCode::GiveFixes(CAnalysis* pcAnalysis, CArrayFunctionPlaces* pas
 		szKeys.Init();
 		szStatements.Init();
 		uiCopies = 0;
-		for (j = 0; j < psGroup->masPlaces.NumElements(); j++)
+		for (k = 0; k < psGroup->masPlaces.NumElements(); k++)
 		{
+			//Its own first, then the others in their order.
+			j = (k == 0) ? i : ((k <= i) ? (k - 1) : k);
 			psOther = psGroup->masPlaces.Get(j);
 			if ((aiMergeable.GetValue(j) == 0) || ((j != i) && (FindLiteralsDiffering(psPlace, psOther, &iHere, &iThere) > 0)))
 			{

@@ -1458,6 +1458,13 @@ script outside worked carets out from line numbers and had to go bottom-up throu
   is gone: the fixes kept for the old key are moved to the new one, and those for a later parameter down one
   ([`CIDEFindingFixes::RemoveKeyParameter`]). Without that, the second unused parameter of a function would find
   nothing.
+- DuplicatedCode's fix for whole bodies is [`CIDEMergeDuplicates`]' ([Merging duplicates](refactoring.md#merging-duplicates)),
+  of the functions the finding has ([`CIDEFindingFixes::MergeDuplicates`]).  Every copy has a finding, and one merge
+  fixes several, so the merge says what it did, from a finding or from the caret, and
+  [`CIDEFindingFixes::ForgetMerged`] works out which are resolved: those of the copies merged, and one of a copy with no
+  other left.  One left with others has only them in its fix.  Its button names the function and the other one, or how
+  many (`Merge Sum() and Total()`), not which is kept: that takes finding every use of each, too slow for each finding
+  selected.  A run of statements has no fix yet.
 - A fix whose symbol the index no longer has says so and does nothing.
 - A fix is forgotten once it is applied, and that is how the Inspection Results tab knows its finding is resolved:
   [`CIDEInspectionResults`] keeps every finding of the run, and one that was given to [`CIDEFindingFixes`] with a fix
@@ -2501,8 +2508,9 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
   as the window's; a function given away by its address (a callback) is the window's; of the calls a template makes
   that the index joins for every class, only the object allocators' Init are read.  Locks are fields, so two
   objects of a class are one lock.
-- DuplicatedCode's groups ranked in the Duplicates tool window, and Merge Duplicates (one kept, the others made calls
-  to it): the Inspection Results tab lists them.
+- DuplicatedCode's groups ranked in the Duplicates tool window: the Inspection Results tab lists them.
+- A finding on a line between two of a fix's edits in one file is moved below them when the fix is undone: the edits
+  are undone as one, and the text between them with them.
 - A check's findings can't be made a warning or a review by a `.inspections` file, which only turns a check off or on,
   and a check has no options.  The checks don't run as you type.
 - Analyse Solution runs every check over the whole solution: there is no run of one check, or over some of the files,

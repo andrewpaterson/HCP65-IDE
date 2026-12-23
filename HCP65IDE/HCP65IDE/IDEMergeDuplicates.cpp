@@ -1103,6 +1103,7 @@ bool CIDEMergeDuplicates::Merge(SIDEMerging* psMerging, CChars* pszStatus)
 
 	if (bResult)
 	{
+		mpcContent->GetBuilding()->GetFixes()->ForgetMerged(psMerging);
 		ShowMergedStatus(psMerging, pszStatus);
 	}
 	else

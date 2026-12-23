@@ -134,7 +134,7 @@ void CIDEFindingFixes::Keep(CAnalysis* pcAnalysis)
 	for (i = 0; i < pcAnalysis->NumFindings(); i++)
 	{
 		psFinding = pcAnalysis->GetFinding(i);
-		if ((psFinding->eFix != IF_None) && (psFinding->eFix != IF_MergeDuplicates))  //Merge Duplicates isn't built yet (MergeDuplicatesPlan.txt, step 5).
+		if ((psFinding->eFix != IF_None) && psFinding->szStatements.Empty())  //A run's copies aren't merged yet (MergeDuplicatesPlan.txt, step 6).
 		{
 			masFixes.Add()->Init(psFinding, i);
 			FindLocalFunction(masFixes.Get(masFixes.NumElements() - 1));
@@ -290,6 +290,7 @@ char* CIDEFindingFixes::AppendFixName(size uiFix, CChars* pszDest)
 {
 	SIDEFindingFix*	psFix;
 	CChars			szSymbols;
+	CArrayChars		aszKeys;
 	CFileUtil		cFileUtil;
 
 	psFix = masFixes.Get(uiFix);
@@ -329,6 +330,22 @@ char* CIDEFindingFixes::AppendFixName(size uiFix, CChars* pszDest)
 		{
 			pszDest->Append("Remove field ")->Append(szSymbols);
 		}
+		break;
+	case IF_MergeDuplicates:
+		aszKeys.Init();
+		psFix->szSymbol.Split(&aszKeys, '\n');
+		GetIDEScopedName(aszKeys.GetText(0), pszDest->Append("Merge "));
+		pszDest->Append("() and ");
+		if (aszKeys.NumElements() == 2)
+		{
+			GetIDEScopedName(aszKeys.GetText(1), pszDest);
+			pszDest->Append("()");
+		}
+		else
+		{
+			pszDest->Append((uint32)(aszKeys.NumElements() - 1))->Append(" others");
+		}
+		aszKeys.Kill();
 		break;
 	default:
 		break;
@@ -400,6 +417,9 @@ bool CIDEFindingFixes::Apply(size uiFix, bool bAsk)
 	case IF_RemoveVariable:
 		bResult = RemoveVariable(psFix, bAsk);
 		break;
+	case IF_MergeDuplicates:
+		//Its own fix goes with those of the other copies' findings (ForgetMerged).
+		return MergeDuplicates(psFix, bAsk);
 	default:
 		bResult = false;
 		break;
@@ -779,6 +799,8 @@ bool CIDEFindingFixes::RemoveKeyParameter(const char* szKey, size uiParameter, C
 void CIDEFindingFixes::KeyChanged(const char* szOldKey, const char* szNewKey, int32 iRemoved)
 {
 	SIDEFindingFix*	psFix;
+	CChars			szOldLine;
+	CChars			szNewLine;
 	size			i;
 
 	for (i = 0; i < masFixes.NumElements(); i++)
@@ -795,6 +817,20 @@ void CIDEFindingFixes::KeyChanged(const char* szOldKey, const char* szNewKey, in
 			{
 				psFix->iParameter--;
 			}
+		}
+		else if (psFix->eFix == IF_MergeDuplicates)
+		{
+			psFix->szSymbol.Insert(0, '\n');
+			psFix->szSymbol.Append('\n');
+			szOldLine.Init("\n");
+			szOldLine.Append(szOldKey)->Append('\n');
+			szNewLine.Init("\n");
+			szNewLine.Append(szNewKey)->Append('\n');
+			psFix->szSymbol.Replace(szOldLine.Text(), szNewLine.Text());
+			psFix->szSymbol.RemoveFromStart(1);
+			psFix->szSymbol.RemoveLastCharacter();
+			szNewLine.Kill();
+			szOldLine.Kill();
 		}
 	}
 }
@@ -891,6 +927,115 @@ bool CIDEFindingFixes::RemoveVariable(SIDEFindingFix* psFix, bool bAsk)
 		return false;
 	}
 	return mpcContent->GetRemoveVariable()->Remove(bAsk ? IRE_Ask : IRE_Extract, bAsk);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// DuplicatedCode's fix for whole bodies: Merge Duplicates of the finding's
+// copies.  Asked (bAsk), its dialog says which is kept; otherwise the one
+// suggested is, and every copy that can be is merged.  False if the
+// finding's own function wasn't, though others were.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::MergeDuplicates(SIDEFindingFix* psFix, bool bAsk)
+{
+	Ptr<CIDEMergeDuplicates>	pMerge;
+	SIDEMerging					sMerging;
+	CArrayChars					aszKeys;
+	CChars						szWhyNot;
+	CChars						szName;
+	size						uiFinding;
+	size						uiOwn;
+	bool						bResult;
+
+	pMerge = mpcContent->GetMergeDuplicates();
+	uiFinding = psFix->uiFinding;
+	aszKeys.Init();
+	psFix->szSymbol.Split(&aszKeys, '\n');
+	sMerging.Init();
+	pMerge->FindMerging(&aszKeys, &sMerging);
+	if (bAsk || !sMerging.bPossible)
+	{
+		bResult = pMerge->ShowMerging(&sMerging);
+	}
+	else
+	{
+		bResult = pMerge->Merge(&sMerging);
+		for (uiOwn = 0; (uiOwn < sMerging.apsCopies.NumElements()) && !sMerging.apsCopies.GetPtr(uiOwn)->szKey.Equals(aszKeys.GetText(0)); uiOwn++);
+		if (bResult && (FindFixOf(uiFinding) != -1) && (uiOwn < sMerging.apsCopies.NumElements()))
+		{
+			szWhyNot.Init((uiOwn == sMerging.uiKept) ? "another copy of it is left" : sMerging.GetPair(sMerging.uiKept, uiOwn)->szWhyNot.Text());
+			szName.Init();
+			GetIDEScopedName(aszKeys.GetText(0), &szName);
+			mpcContent->ShowCannot("merge ", szName.Text(), szWhyNot.Text());
+			szName.Kill();
+			szWhyNot.Kill();
+			bResult = false;
+		}
+	}
+	sMerging.Kill();
+	aszKeys.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Copies have been merged, from a finding or from the caret: each finding
+// of one that was is resolved, and a finding of one that is left has the
+// others it can still be merged with, resolved if there are none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::ForgetMerged(SIDEMerging* psMerging)
+{
+	SIDEFindingFix*	psFix;
+	CArrayChars		aszKeys;
+	CChars			szOwn;
+	const char*		szKey;
+	size			i;
+	size			j;
+	size			k;
+	bool			bOwn;
+
+	for (i = masFixes.NumElements(); i > 0; i--)
+	{
+		psFix = masFixes.Get(i - 1);
+		if (psFix->eFix != IF_MergeDuplicates)
+		{
+			continue;
+		}
+		aszKeys.Init();
+		psFix->szSymbol.Split(&aszKeys, '\n');
+		szOwn.Init(aszKeys.GetText(0));
+		bOwn = false;
+		for (j = 0; j < psMerging->apsCopies.NumElements(); j++)
+		{
+			szKey = psMerging->apsCopies.GetPtr(j)->szKey.Text();
+			for (k = aszKeys.NumElements(); (k > 0) && psMerging->IsMerged(j); k--)
+			{
+				if (aszKeys.Get(k - 1)->Equals(szKey))
+				{
+					bOwn |= szOwn.Equals(szKey);
+					aszKeys.Remove(k - 1);
+				}
+			}
+		}
+		if (bOwn || (aszKeys.NumElements() < 2))
+		{
+			RemoveFix(i - 1);
+		}
+		else
+		{
+			psFix->szSymbol.Clear();
+			for (k = 0; k < aszKeys.NumElements(); k++)
+			{
+				psFix->szSymbol.Append((k > 0) ? "\n" : "")->Append(aszKeys.GetText(k));
+			}
+		}
+		szOwn.Kill();
+		aszKeys.Kill();
+	}
 }
 
 
@@ -1025,6 +1170,8 @@ void CIDEFindingFixes::ApplyNextOfAll(void)
 {
 	CChars	szMessage;
 	size	uiFix;
+	size	uiFixes;
+	bool	bResult;
 
 	while ((muiNextOfAll > 0) && !IsFixOfCheck(muiNextOfAll - 1, mszFixingAll.Text()))
 	{
@@ -1049,16 +1196,15 @@ void CIDEFindingFixes::ApplyNextOfAll(void)
 	uiFix = muiNextOfAll - 1;
 	szMessage.Init();
 	AppendFixName(uiFix, &szMessage);
-	if (Apply(uiFix, false))
-	{
-		muiFixedOfAll++;
-	}
-	else
+	muiNextOfAll = uiFix;
+	uiFixes = masFixes.NumElements();
+	bResult = Apply(uiFix, false);
+	muiFixedOfAll += uiFixes - masFixes.NumElements();
+	if (!bResult)
 	{
 		szMessage.Append(": ")->Append(mpcContent->GetStatus());
 		maszNotFixed.Add(szMessage.Text());
 	}
-	muiNextOfAll = uiFix;
 	szMessage.Kill();
 	mpcContent->GetWindow()->RequestTick(IDE_FIX_POLL);
 }
@@ -1074,6 +1220,10 @@ void CIDEFindingFixes::RemoveFix(size uiFix)
 	mpcContent->GetInspectionResults()->FixMade(muiFixedFinding);
 	masFixes.Get(uiFix)->Kill();
 	masFixes.RemoveAt(uiFix, true);
+	if (uiFix < muiNextOfAll)
+	{
+		muiNextOfAll--;
+	}
 	muiChanges++;
 	mpcContent->GetWindow()->RequestTick(0);
 }

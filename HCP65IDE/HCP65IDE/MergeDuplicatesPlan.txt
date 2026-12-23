@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — steps 0 to 2 built
-Next: steps 3 and 4, the merge itself.
+Status: in progress 2026-12-23 — steps 0 to 5 built, and step 7 for whole bodies
+Next: step 6, runs of statements.
 Waiting on the user: the questions at the end.
 
 Merge Duplicates (plan, 2026-12-23)
@@ -44,11 +44,14 @@ Steps, each built, checked and committed alone
 2. CIDEMergeDuplicates compares the copies, picks the one to keep and lists what is in the way.  No edits; a script
    step prints it.  Built (check merge-duplicates-found, the script's mergeable).  Of the copies that as many can be
    merged into, the one that most of those can be deleted for is kept, before the one with the most calls.
-3. Whole bodies made a call, with any #include it needs.
-4. Whole bodies deleted, their callers changed and arguments reordered.
-5. The Inspection Results tab: the button, Alt+Enter, the dialog, a whole group resolved and undone.
+3. Whole bodies made a call, with any #include it needs.  Built (checks merge-duplicates and merge-duplicates-stays).
+4. Whole bodies deleted, their callers changed and arguments reordered.  Built (merge-duplicates-members, -hidden and
+   -compiled).
+5. The Inspection Results tab: the button, Alt+Enter, the dialog, a whole group resolved and undone.  Built
+   (inspections-merge).  The button names the functions, "Merge Sum() and Total()", not which is kept (Q2).
 6. Runs of statements: Extract Method already replaces the copies within one file; this adds other files, and the fix.
-7. Fix All of This Check, then Refactor > Merge Duplicates.
+7. Fix All of This Check, then Refactor > Merge Duplicates.  Built for whole bodies (inspections-merge-all,
+   merge-duplicates-dialog).
 
 
 Step 0's count
@@ -74,3 +77,10 @@ Questions
 ---------
 
 Q1. Should different literals become parameters?  They are refused as it is built.
+
+Q2. Should the button say which is kept, "Merge Total() into Sum()"?  Finding that takes every use of each copy, each
+    time a finding is selected, so it names the two and the dialog says which.
+
+Q3. A fix undone leaves a finding between two of its edits in one file on a wrong line until the next run, since the
+    edits are undone as one.  Any refactoring that edits a file in several places does it, not only this one.  Should
+    the editor undo them each in its place?

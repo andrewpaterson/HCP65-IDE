@@ -137,7 +137,9 @@ struct SIDEMerging
 //The change is checked by compiling each file as it would be before any is changed; if the callers wouldn't, every copy
 //is made a call instead.  It is one undo.
 //
-//From the caret (Refactor, Merge Duplicates) the copies are every function with the body of the one it is on.
+//From the caret (Refactor, Merge Duplicates) the copies are every function with the body of the one it is on; from a
+//finding, those the finding has (CIDEFindingFixes::MergeDuplicates).  Either way the findings kept that it fixes are
+//resolved (CIDEFindingFixes::ForgetMerged).
 //Design page: Docs/ide/design/refactoring.md
 class CIDEMergeDuplicates : public CIDEFeature
 {

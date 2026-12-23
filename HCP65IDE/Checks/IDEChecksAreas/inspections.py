@@ -3,7 +3,7 @@
 #IDEChecks.py runs them, and its constants and the fixtures several areas use are theirs (CleanupPlan2 K4).
 from IDEChecks import *
 from .building import MakeAnalysisCopy, UNUSED_ROW
-from .refactoring import MakeIncludesCopy
+from .refactoring import MakeIncludesCopy, MakeMergeCopiesCopy
 
 
 def MakeStaleCommentCopy():
@@ -146,16 +146,35 @@ CHECKS = [
 		#button makes the fix, as Apply Fix does.  Another configuration chosen, it is dim.
 		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK',
 		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:printinspectiondetail,resultstool:inspections:Expand All,'
-		         'resultsselect:inspections:36,edit:printinspectiondetail,resultsselect:inspections:7,edit:printinspectiondetail,resultsselect:inspections:20,edit:printinspectiondetail,'
+		         'resultsselect:inspections:36,edit:printinspectiondetail,resultsselect:inspections:7,edit:printinspectiondetail,resultsselect:inspections:14,edit:printinspectiondetail,resultsselect:inspections:20,edit:printinspectiondetail,'
 		         'resultsselect:inspections:36,edit:inspectionfix,answered:1,fixed,placesshown,printstatus,edit:printinspectiondetail,'
 		         'configuration:Release|Win32,edit:printinspectiondetail'}),
 		[r'^Buttons:$',
 		 r'^Buttons: \[Safe Delete Unused\(\)\] \[Suppress\]$', r'^Message: Unused\(\) is static and nothing in its file calls it, so nothing can\.  Delete it \(Safe Delete\)\.$',
-		 r'^Buttons: \[Suppress\]$', r"^Message: Sum's body is the same as Total \(Copied\.cpp:16\)\.  Keep one and call it from the others\.$",
+		 r'^Buttons: \[Merge Sum\(\) and Total\(\)\] \[Suppress\]$', r"^Message: Sum's body is the same as Total \(Copied\.cpp:16\)\.  Keep one and call it from the others\.$",
+		 r'^Buttons: \[Suppress\]$', r'^Message: This function only returns ',
 		 r'^Buttons: \[Safe Delete EShade::SH_Green, EShade::SH_Blue\] \[Suppress\]$', r"^Message: 2 of EShade's 3 enumerators are never used: ",
 		 r'^Status: Deleted Unused: 1 declaration in 1 file\.$', r'^Buttons: \[Safe Delete Dead\(\)\] \[Suppress\]$', r'^Message: Dead\(\) is static ',
 		 r'^Buttons: \[Safe Delete Dead\(\)\]\(disabled\) \[Suppress\]$', r'^Message: Dead\(\) is static '],
 		[r'ERROR', r'Script step']),
+	('inspections-merge', dict(MakeAnalysisCopy(), **{
+		#DuplicatedCode's fix is Merge Duplicates, with its dialog: Total goes, and the findings of both are resolved
+		#together.  Undone, both come back; redone, both are resolved again.
+		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:printfixes,resultstool:inspections:Expand All,resultsselect:inspections:3,editsdone,edit:inspectionfix,answered:1,fixed,placesshown,printstatus,'
+		         'printshownresults:inspections,edit:undo,placesshown,printshownresults:inspections,edit:redo,placesshown,printshownresults:inspections,edit:saveall,printdisklines:Copied.cpp'}),
+		[r'^  Merge Sum\(\) and Total\(\)$', r'^  Merge Total\(\) and Sum\(\)$', r'^Dialog \[Merge Duplicates\] answered OK$', r'^Status line: Merged Total into Sum: deleted, nothing called it\.$',
+		 r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 6 for review$', r'^  DuplicatedCode  2 warnings$', r"^      2  Sum's body ", r"^      16  Total's body ", r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 6 for review$',
+		 r'^13\|\}$', r'^1[34] lines$'],
+		[r'ERROR', r'Script step', r'^\d+\|int Total']),
+	('inspections-merge-all', dict(MakeMergeCopiesCopy(), **{
+		#Fix All: Total and AddUp are made one with Sum, and theirs are the findings fixed.  SumShorts can't be, so its
+		#finding and Sum's keep their fix, which has only each other in it now.
+		'WAIT_INDEX': '1', 'OPEN': 'Tally.cpp', 'SETTINGS': MakeSettingsFile(),
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstool:inspections:Expand All,edit:fixall:DuplicatedCode,fixed,placesshown,printstatus,edit:printnotfixed,edit:printfixes,printshownresults:inspections'}),
+		[r"^Status line: Fixed 2 findings of DuplicatedCode; 2 weren't \(they keep their fix\)\.$", r"^  Merge SumShorts\(\) and 3 others: Can't merge SumShorts: asValues is short\*, and int\* in Sum\.$",
+		 r"^  Merge Sum\(\) and SumShorts\(\): Can't merge the duplicates of Sum: ", r'^  Merge Sum\(\) and SumShorts\(\)$', r'^  Merge SumShorts\(\) and Sum\(\)$', r'^  DuplicatedCode  2 warnings$'],
+		[r'ERROR', r'Script step', r'^Dialog']),
 	('inspections-edited', dict(MakeAnalysisCopy(), **{
 		#A finding whose line is edited says so, dim and still counted; a line put in above it, and an edit undone, leave it
 		#as it was.  Its line deleted with its function, it is where that was, and back in its place when that is undone.

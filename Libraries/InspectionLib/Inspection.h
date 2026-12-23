@@ -47,7 +47,7 @@ enum EInspectionFix
 	IF_OptimiseIncludes,	//The finding's file's #includes optimised.
 	IF_Rename,				//szSymbol renamed szNewName (Rename).
 	IF_RemoveVariable,		//The field or local szSymbol, which nothing reads, taken out with its writes (Remove field, Remove variable).
-	IF_MergeDuplicates,		//szSymbol's functions, whose bodies are the same or have the same run of statements (szStatements), made one.
+	IF_MergeDuplicates,		//szSymbol's functions, whose bodies are the same or have the same run of statements (szStatements), made one: the finding's own function first.
 };
 
 

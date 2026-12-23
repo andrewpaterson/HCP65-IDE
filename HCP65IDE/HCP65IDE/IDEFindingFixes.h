@@ -28,6 +28,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CIDEContent;
+struct SIDEMerging;
 
 
 //A finding of the last Analyse Solution that a refactoring fixes, kept after the run has gone.
@@ -57,15 +58,17 @@ typedef CArrayTemplate<SIDEFindingFix>	CArrayIDEFindingFixes;
 //UnusedParameter's and UnusedResult's are Change Signature's change made at once (the parameter taken out, void
 //returned), Problems Detected shown first if anything stands in the way; InconsistentDeclarationParameterName's is
 //Unify Parameter Names; IncludeHygiene's is Optimise #includes of the file; MemberPrefix's and ParameterPrefix's is
-//Rename, to the name the finding gives (a parameter's comments in its function renamed with it).  A finding that
-//takes a person (a field written but never read, a duplicate) has none.
+//Rename, to the name the finding gives (a parameter's comments in its function renamed with it).  DuplicatedCode's of
+//whole bodies is Merge Duplicates, with its dialog.  A finding that takes a person (a field written but never read) has
+//none.
 //
 //The fix is made where the symbol is now, found by its key in the index, not at the finding's line: an edit outside
 //an open file may have moved it since.  A symbol no longer in the index was fixed or changed, and the status line
 //says so.  A local's key is its place, so one is found by its function and its name.  Taking a parameter out changes
 //its function's key, so the findings kept for that function are given the new one.  A finding of several symbols (a
 //library's family, an enum's unused enumerators) is fixed one after another, each once the index has the last one's
-//edit (Continue, on the window's tick).
+//edit (Continue, on the window's tick).  One merge fixes the findings of every copy merged, and the kept one's once no
+//other copy is left (ForgetMerged).
 //
 //Fix All (the tab's menu's, IntelliJ's "Fix all problems" of an inspection) applies every fix of one check, one at a
 //time, each once the index has the last one's edit; one that can't be made keeps its fix, and why is kept for the
@@ -117,6 +120,7 @@ public:
 	void	Continue(void);
 	char*	AppendFixName(size uiFix, CChars* pszDest);
 	void	ForgetRemoved(const char* szKey);
+	void	ForgetMerged(SIDEMerging* psMerging);
 
 	static bool	RemoveKeyParameter(const char* szKey, size uiParameter, CChars* pszDest);
 
@@ -132,6 +136,7 @@ protected:
 	bool	OptimiseIncludes(SIDEFindingFix* psFix);
 	bool	Rename(SIDEFindingFix* psFix);
 	bool	RemoveVariable(SIDEFindingFix* psFix, bool bAsk);
+	bool	MergeDuplicates(SIDEFindingFix* psFix, bool bAsk);
 	bool	FindLocal(SIDEFindingFix* psFix);
 	void	FindLocalFunction(SIDEFindingFix* psFix);
 	void	ApplyNextOfAll(void);
