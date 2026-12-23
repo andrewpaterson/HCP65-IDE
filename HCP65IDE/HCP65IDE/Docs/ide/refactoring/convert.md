@@ -26,7 +26,7 @@ Encapsulating `CPoint::miX`: before, the dialog, and after.
 They are declared at the end of the class's public part and defined on one line each at the bottom of the class's
 `.cpp`, where the one-line functions are, the getter `const`; in the class itself where it has no `.cpp` or is a
 template.  For a `static` field both are `static` (and the getter not `const`).  Their bodies come from the
-[Getter Body and Setter Body templates](../templates.md#the-templates).  A name the class has a function of already
+[Getter Body and Setter Body templates](../templates.md#templates).  A name the class has a function of already
 (with the setter's parameter, for the setter) is refused.  Made protected, the field goes to the end of the class's
 protected part, or to one made at its start, after which the class's own access goes on (`public:` in a struct).
 

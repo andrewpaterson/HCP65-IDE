@@ -1,10 +1,10 @@
 # Settings and Keys
 
 File, Settings... (Ctrl+Alt+S) has nine pages: **Keymap**, [File and Code
-Templates](templates.md#the-templates), **Find Duplicates**, **Refactoring**, **Solution**,
+Templates](templates.md#templates), **Find Duplicates**, **Refactoring**, **Solution**,
 [Claude](claude-tab.md), **Editor**, **TODO** and **Inspections**.  What OK changes applies straight away.
 
-## The keymap
+## Keymap
 
 The Keymap page lists every command of the IDE in the groups you know them by (File, Edit, Navigate,
 Refactor, Build, Debug, Solution Explorer, Editor Actions...), each with its keys, as IntelliJ IDEA's does.
@@ -69,9 +69,9 @@ code) and **Show what a name is when the pointer rests on it** (the tool tip ove
   Down; deleting; and typing.  **Held before repeating (milliseconds)** is how long it is held first (500,
   from 100 to 2000), and **Repeats a second** how fast it then goes (30, from 1 to 60).
 - **Code font size (pixels)** (13, from 8 to 32) and **Change the font size with Control+Mouse Wheel**
-  (on to begin with): see [The font size](editor.md#the-font-size).
+  (on to begin with): see [Font size](editor.md#font-size).
 - **Scroll a page's preview with its editor, and its editor with its preview** (on to begin with): see
-  [The preview](documentation.md#the-preview).
+  [Preview](documentation.md#preview).
 
 ## TODO
 
@@ -155,7 +155,7 @@ Workspaces](solutions.md#files-kept-beside-the-solution).
 | Ctrl+Shift+R | Replace in Files |
 | Ctrl+Alt+Shift+D | Find Duplicates |
 
-### The editor
+### In the editor
 
 | Keys | Command |
 |---|---|
@@ -237,7 +237,7 @@ Workspaces](solutions.md#files-kept-beside-the-solution).
 | Ctrl+Shift+D | Generate Definition |
 | Ctrl+Alt+O | Optimise #includes |
 
-The other refactorings have no keys: use the [Refactor menu](refactoring/index.md#the-refactor-menu) or
+The other refactorings have no keys: use the [Refactor menu](refactoring/index.md#refactor-menu) or
 Alt+Enter.
 
 ### Build, run and debug

@@ -21,7 +21,7 @@ so a program built with exceptions (or multi word casts, or C conversions) is re
 
 Each works on the symbol at the caret (the name the caret is in), or on what is selected.
 
-## The Refactor menu
+## Refactor menu
 
 | Refactoring | Keys | Page |
 |---|---|---|
@@ -102,7 +102,7 @@ in assembly changed."
 
 **The house style.**  What a refactoring writes is laid out as the code round it is: declarations at the top of
 a function, names lined up with tabs, the banner of slashes over each definition, one-line functions at the
-bottom of a `.cpp`.  The pieces it writes come from the [Code templates](../templates.md#the-templates), which
+bottom of a `.cpp`.  The pieces it writes come from the [Code templates](../templates.md#templates), which
 can be changed.
 
 ## Templates

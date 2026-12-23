@@ -7,7 +7,7 @@ These keep a function's declaration and its definition in step, and move a defin
 
 **Ctrl+Shift+D**, on a function that is declared and not defined: it is defined, with an empty body, in the file
 its class's other functions are defined in, in the class's order (after the definition of the function declared
-before it), under a [banner](../templates.md#the-templates) like theirs, two blank lines apart.  If none of the
+before it), under a [banner](../templates.md#templates) like theirs, two blank lines apart.  If none of the
 class's functions is defined outside it, it goes at the end of its header's `.cpp`.  A class template's member goes
 under its `template<...>` in the header, before its `#endif`.  A function of a namespace's defined outside the
 namespace's blocks is written with the namespace's name, and so is what it returns if that is the namespace's

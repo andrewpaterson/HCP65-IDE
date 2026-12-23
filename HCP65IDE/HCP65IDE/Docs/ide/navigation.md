@@ -291,7 +291,7 @@ Ctrl+Shift+E lists the places [Back](#going-to-a-definition) would return to, th
 place's line, its file and line number, and the code around it beside the list.  Type to narrow it.
 **Show Changed Only** lists the places you have edited instead, and **Show All** goes back.
 
-### The Switcher
+### Switcher
 
 Hold Ctrl and press Tab: the Switcher lists the open files, most recent first, each with its folder
 ([as paths are shown](#how-paths-are-shown)), then the tool windows.
@@ -378,7 +378,7 @@ Breadcrumbs and sticky lines can each be turned off: File, Settings..., **Editor
 | Ctrl+F11 | Toggle Bookmark on the caret's line. |
 | Ctrl+Shift+F11 | Toggle Bookmark with Mnemonic: asks for a digit or a letter. |
 | Alt+F2, Alt+Shift+F2 | Next and Previous Bookmark in this file, round its ends. |
-| Ctrl+1 to Ctrl+9 | Go to the bookmark with that digit, in whichever file.  Go to Bookmark 0 has no key, as Ctrl+0 is [Reset Font Size](editor.md#the-font-size); give it one in the [Keymap](settings.md#the-keymap). |
+| Ctrl+1 to Ctrl+9 | Go to the bookmark with that digit, in whichever file.  Go to Bookmark 0 has no key, as Ctrl+0 is [Reset Font Size](editor.md#font-size); give it one in the [Keymap](settings.md#keymap). |
 
 A bookmarked line has a yellow ribbon in the gutter, as IntelliJ IDEA draws one, or its mnemonic on a
 yellow cell if it has one, and a mark on the scroll bar.  A press on it takes the bookmark off.  A
@@ -548,7 +548,7 @@ Ctrl+Alt+Shift+D", "Show a type, method or call hierarchy with Ctrl+H, Ctrl+Shif
 
 Right-clicking in the tree gives Jump to Source, Copy (Ctrl+C: the selected row's text), Exclude, Include,
 Remove, Expand All and Collapse All.  The Find, Duplicates, Hierarchy, Bookmarks, Problems, TODO and
-[Breakpoints](debugging.md#the-breakpoints-window) trees have the same menu, the Hierarchy's, Problems', TODO's
+[Breakpoints](debugging.md#breakpoints-window) trees have the same menu, the Hierarchy's, Problems', TODO's
 and Breakpoints' without Exclude, Include and Remove.
 
 A usage's line is coloured as code, as the editor colours it, with the name found bold: its keywords,
@@ -583,7 +583,7 @@ while the tab's search does (a change of grouping or filter keeps it); Rerun is 
 with none.  After a replace, Find finds what is left again and the results that were excluded stay so.
 Replace Selected on an excluded row replaces nothing and says so on the status line.
 
-The [Inspection Results](analysis.md#the-inspection-results-tab) tab of Problems has Exclude and Include too, but no
+The [Inspection Results](analysis.md#inspection-results-tab) tab of Problems has Exclude and Include too, but no
 Remove, and an excluded finding does leave its counts.
 
 ### Scopes
@@ -700,7 +700,7 @@ an item, and [Next and Previous Occurrence](#next-and-previous-occurrence) step 
 It has no key of its own.  The editor colours each item in its own colour over the comment's (see
 [What the editor shows](editor.md#what-the-editor-shows)).
 
-## The tool windows' keys
+## Tool windows' keys
 
 | Keys | Tool window |
 |---|---|
@@ -723,7 +723,7 @@ editor: so Alt+6 looks at the build's errors and Alt+6 again gets them out of th
 is showing but the keys are elsewhere, its key just moves the keys to it.  Alt+1 is the exception: it
 always shows Solution Explorer with the file you are editing selected, and never hides it.  Duplicates
 and Indexing have no keys, but you can give them some; the keys can be changed in
-[Settings](settings.md#the-keymap).  Problems and TODO have no command of their own to give keys to; the
+[Settings](settings.md#keymap).  Problems and TODO have no command of their own to give keys to; the
 Profiler is shown by the Debug menu's Show Profile, and Breakpoints by Ctrl+Shift+F8.  Every tool window is in
 the View menu, each with its keys beside its name.
 
@@ -746,7 +746,7 @@ window that last had the keys, if it has been hidden since, and puts the keys ba
 
 Ctrl+Alt+Down and Ctrl+Alt+Up step through the results of the tool window with the keys: Find Usages',
 Find's, Duplicates', Bookmarks', Problems' (the tab shown: Current File, Project or
-[Inspection Results](analysis.md#the-inspection-results-tab)), TODO's or Indexing's rows, a [hierarchy's](#hierarchies) rows, or the
-[Build tab's](building.md#the-build-tab) errors.  From an editor, they step through the one such tool window
+[Inspection Results](analysis.md#inspection-results-tab)), TODO's or Indexing's rows, a [hierarchy's](#hierarchies) rows, or the
+[Build tab's](building.md#build-tab) errors.  From an editor, they step through the one such tool window
 that can be seen and has something to step to; if there are none, or more than one, the
 status line says so.  Each step opens the place in the editor.

@@ -3,7 +3,7 @@
 IntelliJ's Pull Members Up and Push Members Down, for the class the caret is in: on one of its members (which is the
 one offered, ticked) or on its name.
 
-## The dialog
+## Dialog
 
 | Part | What it is |
 |---|---|

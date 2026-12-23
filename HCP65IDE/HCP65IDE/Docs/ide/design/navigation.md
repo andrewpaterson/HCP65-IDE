@@ -14,7 +14,7 @@ came before it; the plan made them users of the same pieces.  Most of what it le
 NavigationGapsPlan.txt (2026-12-06), also kept as the record.  [`Navigation.txt`] lists what IntelliJ has that
 the IDE hasn't: a list to choose from, not to finish.
 
-## The symbol at the caret
+## Symbol at the caret
 
 Every command that works on the symbol at the caret finds it with [`CIDEDocuments::FindSymbolPlace`], so they all
 agree where that is, and asks [`CIDECodeModel::GetSymbolAt`] for its key and kind.  Before a command that needs the
@@ -31,7 +31,7 @@ What the index knows and doesn't decides how a feature is made:
 | Callers and callees | [`CIDECodeModel::FindCallers`]: the function's places that are calls, by the function each is in; [`CIDECodeModel::FindCallees`]: a scan of every symbol's call places for those inside the function |
 | A variable's type | Not in the index: [`CIDENavigator::FindTypeOf`] reads it from the declaration's syntax ([`CIDERefactorUnit::FindDeclaredTypeName`]) |
 | An expression's type | The checked parse ([`CIDEIntroduceVariable::FindCaretExpressionType`]), only where the symbol at the caret gives nothing |
-| A macro | The index's symbol `#!text #NAME` ([code model](code-model.md#the-index)); one the index hasn't (in code a configuration leaves out) from the files' text, [`CIDEConvertMacro::FindDefine`] |
+| A macro | The index's symbol `#!text #NAME` ([code model](code-model.md#index)); one the index hasn't (in code a configuration leaves out) from the files' text, [`CIDEConvertMacro::FindDefine`] |
 | What a file declares, in order | Not in the index: the file's outline (below) |
 
 ## Going to places
@@ -129,7 +129,7 @@ Quick Documentation's press on a place or a page is acted on at the next tick: a
 the keys takes them from the editor ([`CFocus::GetPressEvent`] is heard, not an action of the popup's).  The
 popup's scrolling keys go before the editor's own Page Up and Page Down by [`CInputAction::SetGoesFirst`].
 
-## The outline of a file
+## Outline of a file
 
 [`CIDEOutline`] is what a file declares, in order and nested ([`SIDEOutlineEntry`]: kind, name as written, what
 follows it, whether it is a definition, where its name and all of it are, the entry it is in).  It is gathered in
@@ -463,7 +463,7 @@ last highlights it was given ([`CIDEEditorTab::Recolour`]), so a change of patte
 once, without a parse.  Every editor that shows coloured code passes the feature (the diff view, Find in Files'
 preview and the results panes' preview).
 
-## The Go to dialog
+## Go to dialog
 
 Go to Class, File, Symbol and Action is WindowLib's [`CGoToDialog`], a native window, not a popup, with no All tab,
 no Shift Shift and no Text tab.  WindowLib's key chords take Alt, so Go to Symbol has IntelliJ's

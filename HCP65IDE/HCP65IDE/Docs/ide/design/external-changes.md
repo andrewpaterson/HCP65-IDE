@@ -6,7 +6,7 @@ read again, a solution whose projects changed is read again, and the index catch
 [Solutions and Workspaces](../solutions.md#files-changed-outside-the-ide).  This page is how it is built:
 BaseLib's [`CDirectoryWatcher`] and the IDE's [`CIDEExternalChanges`].
 
-## The watcher
+## Watcher
 
 [`CDirectoryWatcher`] watches folders on a thread of its own: `ReadDirectoryChangesW` on Windows, inotify on Linux.
 The folders are those of every file the IDE holds, not the solutions' whole trees, so a build writing its outputs
@@ -33,7 +33,7 @@ starting.
 Their folders are watched, and the files tracked.  Nothing outside those is noticed: a new file in a project's
 folder is not the project's until the project says so.
 
-## The IDE's own writes
+## IDE's own writes
 
 The IDE writes files itself: Save, the workspace file, the projects when a file is added or renamed.  Those aren't
 changes from outside.  The files the IDE has read into its model (the workspace's, the solutions', the projects'

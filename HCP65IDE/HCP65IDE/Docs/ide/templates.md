@@ -88,7 +88,7 @@ Any folder that builds can be a template: put it in `projectTemplates` with a `T
 opened after.  Each `Keep` is text the word is left alone in, such as a four character ID written into the program.
 Write the template's comments so the word is only ever the program's name.
 
-## The templates
+## Templates
 
 File, Settings, **File and Code Templates** shows them, in three tabs:
 
@@ -127,7 +127,7 @@ A template is looked for in two **schemes**, then among the built-in ones:
 Each template is a file there, `<Tab>\<Name>.ft` (a Files template's `<Name>.<extension>.ft`), with the
 list of them in `Templates.xml`, so they can be read and compared like code.
 
-## The template language
+## Template language
 
 Templates are written in a subset of **Apache Velocity**, the language IntelliJ IDEA and CLion use, so a
 template written for either works here and the other way.

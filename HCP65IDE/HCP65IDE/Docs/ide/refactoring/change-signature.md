@@ -9,7 +9,7 @@ The caret can be on the function's name where it is declared, defined or called,
 parentheses: on a parameter, or on an argument of a call.  From there the dialog opens with that parameter's row
 selected.
 
-## The dialog
+## Dialog
 
 ```text
 Name         [ Fill                         ]
@@ -51,7 +51,7 @@ Adding `int iTimes` to `Geometry::Detail::Twice`, passed 2 in its calls: before,
   `return a && F();` becomes an `if`.  Where the `return` was all an `if` or a loop ran, the statements that
   replace it are put in braces.  A `return` inside a lambda is the lambda's and is left.
 
-  Afterwards what is left for you is listed in the [Build tab](../building.md#the-build-tab), after whatever it
+  Afterwards what is left for you is listed in the [Build tab](../building.md#build-tab), after whatever it
   already shows, and counted on the status line ("2 things left to look at, in the Build tab."): a variable of
   the body that only the returns read (it is now assigned and never read), and a comment above a declaration or
   definition that says what it returned.  Each is a line with its place as the change left it, and a double

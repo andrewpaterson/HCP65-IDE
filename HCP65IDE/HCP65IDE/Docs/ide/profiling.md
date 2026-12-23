@@ -11,7 +11,7 @@ the whole emulated machine, devices and all, a little slower than unprofiled.
 A profiled run takes no breakpoints and ends with the program: when its process ends, or when it stops the processor
 (a 65C64 program).  Stop Debugging ends it early, keeping what was counted; a kernal's or a driver's run ends only
 that way.  What it counted is added to the configuration's profile, the file beside the startup project that a
-W65C816 build [reads](../compiler/building.md#the-programs-profile): `<project>.<configuration>.profile`
+W65C816 build [reads](../compiler/building.md#programs-profile): `<project>.<configuration>.profile`
 (`HCP65ModPlay.Release-HCP65C816.profile`).  The Build tab says which file it adds to, and the status line when it
 was written.  Each run adds to it, so a profile can hold many runs; a function whose code has changed since it was
 measured has its counts started again from that run.  Clear Profile deletes the file.
@@ -26,7 +26,7 @@ Profile builds the configuration first, as IntelliJ IDEA's does (Start Debugging
 build succeeds: a profile is always of the code the editors show.  It needs the files the build writes beside the
 program, its debug info and its map, and a driver must be on the run configuration's card for the kernal to load.
 
-## The Profiler
+## Profiler
 
 When a profiled run ends, the **Profiler** tool window shows the configuration's profile, as IntelliJ IDEA's opens
 on what its profiler recorded; Show Profile (in the Debug menu) shows it at any time.  It is a tool window as the
@@ -46,5 +46,5 @@ line added up, shown as it is below 10,000 (`1234`), in thousands below 10 milli
 (`56M`).  When the Profiler is closed, they go.  A function is shown by the C++ name its label stands for: `Sum`,
 [`CCounter::Add`].
 
-The profile is the [profile file](../compiler/reference/listings.md#the-profile-file), so the Profiler shows one the
+The profile is the [profile file](../compiler/reference/listings.md#profile-file), so the Profiler shows one the
 Lib65 suites' runner wrote just as well.

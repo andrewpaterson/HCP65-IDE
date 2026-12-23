@@ -16,7 +16,7 @@ It runs on Windows (`HCP65IDE.exe`) and Linux (`HCP65IDE`).  The source is in
 `HCP65-IDE/HCP65IDE`; [Building and Running the IDE](building-the-ide.md) says how to build it, run it, and
 build W65C816 programs with it.
 
-## The window
+## Window
 
 ![The IDE's window: Solution Explorer on the left, Shapes.cpp open in the editor, the tool windows underneath](images/window.png)
 
@@ -31,7 +31,7 @@ build W65C816 programs with it.
   Each can be dragged to another edge, tabbed with others, floated in a window of its own, auto hidden on an edge,
   or closed.  View opens a closed one again, and Window, Reset
   Window Layout puts them all back where they start.  Shift+Escape hides the tool window that has
-  the keys; most have [a key of their own](navigation.md#the-tool-windows-keys) (Alt+1 to Alt+9) that
+  the keys; most have [a key of their own](navigation.md#tool-windows-keys) (Alt+1 to Alt+9) that
   shows or hides them, and Ctrl+Shift+F12 hides them all to give the editor the whole window.
 - **The status line.**  What the last command did, or why it couldn't.  Every refactoring says what
   it changed here ("Moved Geometry::Area to Shapes: 1 use; 1 label in assembly changed.").
@@ -52,7 +52,7 @@ menu of what has the keys.  An item that can't be used where the menu was opened
 | A file's tab | Float, Dock, Close, Close Multiple (All, Others, Unmodified, to the Left, to the Right), Copy Path (the file's full path, to the clipboard), Select in Solution Explorer, Rename File. |
 | Solution Explorer | [Its own](solutions.md), by what is selected. |
 | Structure | [Sorting and Hide Fields](navigation.md#moving-in-a-file). |
-| The trees of Find Usages, Find, Duplicates, Hierarchy, Bookmarks, Problems, TODO and Breakpoints | Jump to Source (F4), Copy (Ctrl+C: the selected row's text), Expand All, Collapse All.  Find Usages, Find, Duplicates and Bookmarks have [Exclude, Include and Remove](navigation.md#excluding-results) after Copy, and Problems' [Inspection Results](analysis.md#the-inspection-results-tab) Exclude, Include, Apply Fix, Fix All of This Check, Suppress, Disable Inspection and Edit Settings.  Find adds Replace All and Replace Selected to a replace's results; Bookmarks adds Remove Bookmark (Delete); Breakpoints adds Delete Breakpoint (Delete). |
+| The trees of Find Usages, Find, Duplicates, Hierarchy, Bookmarks, Problems, TODO and Breakpoints | Jump to Source (F4), Copy (Ctrl+C: the selected row's text), Expand All, Collapse All.  Find Usages, Find, Duplicates and Bookmarks have [Exclude, Include and Remove](navigation.md#excluding-results) after Copy, and Problems' [Inspection Results](analysis.md#inspection-results-tab) Exclude, Include, Apply Fix, Fix All of This Check, Suppress, Disable Inspection and Edit Settings.  Find adds Replace All and Replace Selected to a replace's results; Bookmarks adds Remove Bookmark (Delete); Breakpoints adds Delete Breakpoint (Delete). |
 | The Build and Indexing tabs | Copy, Copy All (the whole text, whatever is selected), Select All, Jump to Source (F4: opens the message the caret is on), Clear All. |
 | The Run tab | Copy, Copy All, Select All, Clear All, Start Without Debugging, Stop Running. |
 | The Claude tab's conversation | Copy, Copy All, Select All, Stop, New Conversation. |
@@ -60,7 +60,7 @@ menu of what has the keys.  An item that can't be used where the menu was opened
 | The debugger's [values](debugging.md) | Its own, for the row. |
 | Any other text (a dialog's box, the Claude tab's request, the Debug tab) | Cut, Copy, Paste, Select All. |
 
-## The pages
+## Pages
 
 | Page | What it covers |
 |---|---|
@@ -83,7 +83,7 @@ menu of what has the keys.  An item that can't be used where the menu was opened
 ## Conventions in these pages
 
 - Keys are written as the IDE's keymap writes them: Ctrl+Alt+V, Shift+F6.  Every one can be
-  changed in [Settings](settings.md#the-keymap).
+  changed in [Settings](settings.md#keymap).
 - "The caret" is the text cursor; "at the caret" means the name or expression it is in.
 - The examples are in the house style the IDE writes: Hungarian prefixes (`miCount`, `pcPoint`),
   tabs to line up names, and a banner of slashes over each function definition.

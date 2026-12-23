@@ -8,7 +8,7 @@ is saved with the line ends it had: lines typed into a file whose lines end with
 both too.
 
 The keys are Visual Studio's and IntelliJ IDEA's where those agree, and IntelliJ's where they don't.
-All of them can be changed in [Settings](settings.md#the-keymap).
+All of them can be changed in [Settings](settings.md#keymap).
 
 Over text you can edit or select (an editor, a text field, a preview) the pointer is an I-beam.
 
@@ -251,7 +251,7 @@ for its type.  Where no type is known to be wanted, or nothing has it, the statu
 - **Bookmarks and override marks.**  In the gutter's next two columns.  See
   [Bookmarks](navigation.md#bookmarks) and [overrides](navigation.md#changes-usages-and-overrides).
 - **A page's preview.**  A Markdown page is shown beside its text as the website will show it.  See
-  [The preview](documentation.md#the-preview).
+  [Preview](documentation.md#preview).
 - **TODO items.**  A comment's part that matches a TODO pattern is coloured, to the comment's end on
   its line.  See [TODO](navigation.md#todo).
 - **Marks on the scroll bar.**  Each of Find's matches, bookmarks, changed lines and the usages kept
@@ -259,7 +259,7 @@ for its type.  Where no type is known to be wanted, or nothing has it, the statu
 
 ![The usages of CPoint::Sum with the caret on its name: its definition and its call in Area highlighted](images/editor-usages.png)
 
-## The font size
+## Font size
 
 View, **Increase Font Size** (Ctrl+=) and **Decrease Font Size** (Ctrl+-) make the code's font a pixel
 bigger or smaller, from 8 to 32 pixels, and **Reset Font Size** (Ctrl+0) puts it back to 13, as IntelliJ

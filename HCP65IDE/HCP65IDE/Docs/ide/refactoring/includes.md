@@ -45,7 +45,7 @@ If one has an error it hadn't, the `#include`s that went are tried back one at a
 header that needs another before it), saying which file didn't compile without it.  The errors are compared, not counted: an error the change takes away
 doesn't hide one it brings.
 
-### The order
+### Order
 
 The `#include`s are put in order too (there is no command to sort them alone):
 

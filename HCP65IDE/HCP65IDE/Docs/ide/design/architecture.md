@@ -4,7 +4,7 @@ The IDE is a WindowLib application: one window whose content, [`CIDEContent`], h
 dock and the status line, and an object for each feature of the IDE.  The features don't know each other directly:
 each reaches the others, and what they share, through the content's getters.
 
-## The content and its features
+## Content and its features
 
 [`CIDEApp`] makes the window and its content and runs it (`HCP65IDE_Linux.cpp` and `HCP65IDE_Windows.cpp` are the two
 `main`s; `HCP65IDERef.cpp` is the reference build, drawn into memory for the [checks](checks.md)).  The content is
@@ -83,7 +83,7 @@ What a feature keeps between runs it reads and writes itself:
 
 Where each user file is kept is on [Settings](../settings.md).
 
-## The tick
+## Tick
 
 Work that follows the user, rather than answering a key, is polled.  The window's tick calls [`CIDEContent::Tick`],
 which polls the build, the run, the debugger and Claude's output, then each feature that keeps up with the editor:
@@ -173,7 +173,7 @@ that started it ends.  The emulator closes when the debugger detaches (`--exit-o
 or was killed never detached, and an IDE that never attached left it waiting at its first instruction
 (`--debug-wait`), its card held open.
 
-## The Claude tab
+## Claude tab
 
 The Claude tab ([Claude Tab](../claude-tab.md)) sends a request to Claude Code run headless, as GitLib runs
 git: the user's own `claude`, signed in as they are, with their settings.  ClaudeLib does the running and reading:

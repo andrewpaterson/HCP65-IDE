@@ -89,7 +89,7 @@ where the index knows one.
 
 | Choice | Written |
 |---|---|
-| A comment over the template | `//M must have:` and each member's declaration (the [Template Interface Comment template](../templates.md#the-templates)). |
+| A comment over the template | `//M must have:` and each member's declaration (the [Template Interface Comment template](../templates.md#templates)). |
 | An abstract class before it | Each function pure virtual: what an argument can derive from, to be held to it.  Named by **Class's name**.  Only where every member is a function with a known declaration, for one parameter. |
 
 **Make the classes it is used with derive from it** (not ticked to begin with): with the abstract class, the classes the

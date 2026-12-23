@@ -7,14 +7,14 @@ Debug menu and keys.  It knows nothing of the processor itself: the emulator des
 addresses and disassembles its own code, so the same debugger works for the W65C816 and the 65C64.  It
 runs the emulator with a shared memory channel to it, or attaches to one already running over the network.
 
-## The Debug menu
+## Debug menu
 
 | Item | Keys | What it does |
 |---|---|---|
 | Start Debugging | F5 | Starts the emulator under the debugger, running to the first breakpoint; while stopped, continues.  The toolbar's bug. |
 | Start Without Debugging | Ctrl+F5 | [Runs](building.md#running) the run configuration's tool without the debugger. |
 | Profile | | Runs the program in the emulator and measures it, adding what it measured to the configuration's profile (see [Profiling](profiling.md)). |
-| Show Profile | | Shows the configuration's profile in the [Profiler](profiling.md#the-profiler). |
+| Show Profile | | Shows the configuration's profile in the [Profiler](profiling.md#profiler). |
 | Clear Profile | | Deletes the configuration's profile. |
 | Stop Debugging | Shift+F5 | Ends the emulator. |
 | Stop Running | | Ends what Ctrl+F5 started. |
@@ -29,7 +29,7 @@ runs the emulator with a shared memory channel to it, or attaches to one already
 | New Data Breakpoint... | | A [data breakpoint](#data-breakpoints) on an expression's value or at an address. |
 | Delete All Breakpoints | | Takes them all away, data breakpoints too. |
 | Edit Configurations... | | The [run configurations](building.md#run-configurations). |
-| Windows > | | Breakpoints (Ctrl+Shift+F8, see [The Breakpoints window](#the-breakpoints-window)), Call Stack, Processors, Threads, Locals, Autos, Watch > Watch 1-4, and Hexadecimal Display (see [The debugger's windows](#the-debuggers-windows)). |
+| Windows > | | Breakpoints (Ctrl+Shift+F8, see [Breakpoints window](#breakpoints-window)), Call Stack, Processors, Threads, Locals, Autos, Watch > Watch 1-4, and Hexadecimal Display (see [Debugger's windows](#debuggers-windows)). |
 | QuickWatch... | Shift+F9 | The expression at the caret, in a dialog (see [QuickWatch](#quickwatch)). |
 
 A step is one instruction when the disassembly has the keys, and one source line in a source file.
@@ -55,7 +55,7 @@ Start Debugging uses the chosen run configuration's build configuration:
    as `\OS\STARTUP.TXT`, all in one write of the image ([Running a test suite on the
    HCP65](building.md#running-a-test-suite-on-the-hcp65)).  With `KeepCard` the emulator writes the card
    there as it closes.
-4. It checks the kernal on the card (see [The kernal on the card](#the-kernal-on-the-card)).
+4. It checks the kernal on the card (see [Kernal on the card](#kernal-on-the-card)).
 5. It resets the emulator so it starts from what was loaded, and runs.
 
 What it did, and the emulator's own output, go in the Build tab.
@@ -65,7 +65,7 @@ A program on the card needn't be the one the kernal starts: TestBaseLib's is run
 there all the same, as the emulator stops before its process runs so its breakpoints can be given (see [A program
 the kernal runs](#a-program-the-kernal-runs)).
 
-## The Debug tab
+## Debug tab
 
 The Debug tab under the editor shows the **disassembly** beside the **registers**:
 
@@ -80,7 +80,7 @@ built program has a line for, that file is opened with its line marked.
 
 ![Debugging.cpp stopped at the breakpoint on line 37: its red circle with the yellow arrow on it](images/debug-stopped.png)
 
-## The debugger's windows
+## Debugger's windows
 
 The IDE has Visual Studio's Call Stack, Locals, Autos and Watch windows, docked together beside the editors on
 the right.  Call Stack and Locals are shown when debugging starts; the others are opened from Debug > Windows.
@@ -189,7 +189,7 @@ Breakpoint**; **Enable Breakpoint** turns it on again.  A disabled breakpoint is
 a hollow circle or diamond, doesn't stop the program, and is saved disabled.  A data breakpoint is turned off
 and on from its row's menu in Locals, Autos or Watch: **Disable Data Breakpoint** and **Enable Data Breakpoint**.
 
-### The Breakpoints window
+### Breakpoints window
 
 Debug > Windows > **Breakpoints** (Ctrl+Shift+F8, IntelliJ IDEA's View Breakpoints key) lists every
 breakpoint in a tool window laid out as the Bookmarks window is:
@@ -242,7 +242,7 @@ When the configuration's program is one the kernal runs as a process (its file o
 starts and ends; when the program's process starts, the emulator stops before it runs so its breakpoints
 can be given, and goes on.  That stop isn't shown.
 
-### The kernal on the card
+### Kernal on the card
 
 The kernal isn't loaded by the IDE: the boot loader reads it from the card.  Its line table is only
 right if the card's `OS.SYS` is the one that was built, so when debugging starts the IDE compares

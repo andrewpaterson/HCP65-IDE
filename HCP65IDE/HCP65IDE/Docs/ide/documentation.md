@@ -67,11 +67,11 @@ A page is coloured as Markdown: headings, code spans, HTML comments and fences; 
 it names (a class, a function...), or as an error when it names nothing; a ```` ```cpp ```` block's C++ by its
 words (keywords, strings, numbers, comments).
 
-## The preview
+## Preview
 
 A page's tab shows the page as the website will show it, beside its text, as IntelliJ IDEA's Markdown editor does.
 Three buttons at the top right of the tab choose what it shows, and View has the same three commands (no keys to
-begin with; the [keymap](settings.md#the-keymap) can give them some):
+begin with; the [keymap](settings.md#keymap) can give them some):
 
 | Layout | What the tab shows |
 |---|---|

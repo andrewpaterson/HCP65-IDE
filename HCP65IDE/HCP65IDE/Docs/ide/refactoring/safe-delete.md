@@ -39,7 +39,7 @@ the whole deletion is one undo.  The status line then says what went and what st
 (`Deleted with it: gaiLookups.  Nothing else uses Scale.`).  One you keep isn't asked about again in that
 deletion.
 
-## The dialog
+## Dialog
 
 It says what will be deleted, and has:
 

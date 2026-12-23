@@ -6,7 +6,7 @@ Refactor, **Move to Namespace...** (and Alt+Enter; it has no key, as IntelliJ's 
 another namespace, a new one, or the global namespace.  It takes a class, struct, union or enum; a typedef or alias; a
 function; a variable; a class, function, alias or variable template; or a namespace itself, at namespace scope.
 
-### The dialog
+### Dialog
 
 | Field | What it does |
 |---|---|
@@ -90,7 +90,7 @@ Geometry::TLength Shapes::Area(Geometry::CPoint* pcPoint)
 // Main.cpp, which had "using namespace Geometry;":   Area(&cOther)  becomes  Shapes::Area(&cOther)
 ```
 
-### The functions that take a class
+### Functions that take a class
 
 A call like `Area(&cPoint)` can find `Geometry::Area` through its argument's namespace (argument dependent lookup), so a
 class moved out of `Geometry` leaves such functions harder to find.  The dialog lists the old namespace's functions and

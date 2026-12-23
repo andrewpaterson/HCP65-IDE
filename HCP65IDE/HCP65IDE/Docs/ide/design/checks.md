@@ -19,7 +19,7 @@ check's meaning readable and its failure explained: the last 40 lines of what th
 
 The checks run on `HCP65IDERef` ([`HCP65IDERef.cpp`]): the same IDE, its window on WinRefLib's reference
 screen instead of X11 or Windows (see
-[Backends](../../libraries/windowlib/backends.md#the-reference-screen-winreflib)).  The three programs,
+[Backends](../../libraries/windowlib/backends.md#reference-screen-winreflib)).  The three programs,
 `HCP65IDE_Windows.cpp` (Windows), `HCP65IDE_Linux.cpp` (X11) and `HCP65IDERef.cpp`, only make their window factory and
 native input and call the shared [`StartIDE`], [`RunIDE`] and [`StopIDE`] ([`IDEMain.cpp`]); the CMake
 build makes them from one library, `HCP65IDELib`, and the Visual Studio solution has a Reference|x64 configuration

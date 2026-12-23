@@ -91,7 +91,7 @@ The two ticks are off to begin with and are kept in your [settings](settings.md#
 Alt+Insert in Solution Explorer makes a [new file](templates.md#new-files) in the selected project,
 filter or file's directory.
 
-## The startup project
+## Startup project
 
 The startup project is the one of a solution's applications (its projects that aren't static
 libraries) that is built into the solution's program and run, as Visual Studio's is.  An HCP65 build
@@ -107,7 +107,7 @@ with Set as Startup Project, or the solution's first application if none was cho
 | `<project>.hcp65project` | A project's licence for new files.  Shared. |
 | `fileTemplates\` | The workspace's [file and code templates](templates.md#schemes), where it has changed any.  Shared. |
 | `<workspace>.layout.user` | The window layout and the files that were open.  Yours alone. |
-| `<workspace>.hcp65user` | Your [breakpoints](debugging.md#breakpoints) and watch expressions, [bookmarks](navigation.md#bookmarks), [recent files](navigation.md#recent-files), the classes and symbols [Go to](navigation.md#go-to-class-file-symbol-and-action) went to last, and the layout each page's [preview](documentation.md#the-preview) was left in.  Yours alone. |
+| `<workspace>.hcp65user` | Your [breakpoints](debugging.md#breakpoints) and watch expressions, [bookmarks](navigation.md#bookmarks), [recent files](navigation.md#recent-files), the classes and symbols [Go to](navigation.md#go-to-class-file-symbol-and-action) went to last, and the layout each page's [preview](documentation.md#preview) was left in.  Yours alone. |
 
 With no workspace, the `.layout.user` and `.hcp65user` files are named for the solution, or for the
 project opened on its own.
@@ -120,7 +120,7 @@ The IDE keeps a **code model** of everything open:
   directories, its defines, and Visual Studio's own as MSVC would see them.
 - An **index** of every name the solutions' `.cpp` files declare, define and use: each use read,
   written or called, in its class or function, with base classes and virtual functions.  It is built
-  on worker threads when a solution opens, and the [Indexing tab](building.md#the-indexing-tab)
+  on worker threads when a solution opens, and the [Indexing tab](building.md#indexing-tab)
   shows how far it has got.
 - As you type, the file is parsed again after a short pause, for its colours and so the index has
   its new text.

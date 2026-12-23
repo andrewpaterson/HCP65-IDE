@@ -32,7 +32,7 @@ hcp65build <file.sln | file.vcxproj | file.hcp65workspace> [options]
 | `-run "ModPlay Debug"` | The [run configuration](../ide/building.md#run-configurations): it names the configuration to build, and its card file says which card `-card` writes.  Default: the first run configuration that builds the configuration. |
 | `-rebuild` | Build everything.  Without it a GCC or MSVC build leaves what is up to date; an HCP65 build compiles everything either way. |
 | `-startup <project>` | The project whose program is built.  Default: the one the workspace names, else the first. |
-| `-no-profile` | Build without the [profile](#the-programs-profile) beside the startup project. |
+| `-no-profile` | Build without the [profile](#programs-profile) beside the startup project. |
 | `-card` | Once the whole build has succeeded, also make the run configuration's SD card image as a run in the IDE makes it: a copy of the card file's base, its files and folders, `\OS\STARTUP.TXT` from the run configuration's start up lines, and each executable, module and carded image (such as `OS.SYS`) the workspace builds at the path the card file gives.  If the startup solution's program wouldn't go on a card (no run configuration builds the configuration, the one that does has no card file, or its card file has no `Program` for the program) it says which and builds nothing, with exit code 2. |
 | `-show-plain <file>` | Write the build as a [plain command line](#a-plain-command-line) instead of building.  `hcp65build @<file>` then builds the same thing. |
 
@@ -43,7 +43,7 @@ the solution.  For example, from `HCP65/ModPlay`:
 hcp65build HCP65ModPlay.sln -config "Release|HCP65C816"
 ```
 
-### The project's HCP65 settings
+### Project's HCP65 settings
 
 How a program is compiled and what it is linked into are in its project, the `.vcxproj`, in groups for the HCP65
 platforms `HCP65C816` and `HCP65C64`, or `SFT65C816` for a ROM for the SFT board.  Visual Studio has no such platform
@@ -91,7 +91,7 @@ They are of two kinds:
 | `MultiWordCasts` `true` | Accept `unsigned int(3)`, a cast written as a type of more than one word and brackets, as the Microsoft compiler does.  Without it that is an error, as C++14 has it: write `unsigned(3)` or `(unsigned int)3`. |
 | `CConversions` `true` | The sources are C: a `void*` becomes a pointer to any object, and a number an enum's value, with no cast; an enum is incremented; and a pointer is compared with `0` by `<` and `>`.  C++ refuses each of these. |
 | `StubMissing` `true` | A function used but defined by no unit is a warning, and the program stops if it gets there.  Without it the build fails naming each one.  A module (a driver) is never checked: what it doesn't define is imported from the kernal when it is loaded. |
-| `UseProfile` `false` | Build without the [profile](#the-programs-profile) beside the project, though it is there. |
+| `UseProfile` `false` | Build without the [profile](#programs-profile) beside the project, though it is there. |
 | `Debug` `true` | Built for the debugger: each variable, parameters too, is kept in its frame where the debugger reads it, nothing is inlined, and every function has a frame of its own.  The rest is still optimised, so the kernal still fits.  Usually set on the `Debug\|HCP65C816` configuration. |
 | `Unoptimised` `true` | The project is built for the debugger without the optimiser at all, so stepping follows every line as it is written: for a program that is being stepped through, at the cost of its size and speed. |
 
@@ -136,7 +136,7 @@ more: a build of a solution that still has one says so.
 debug info, `<program>.debug` (which source line each address is for, the frames and the variables), and the
 linker's map, `<program>.map` (where each function's code is): the IDE's debugger and its Profile command read them.
 
-### The program's profile
+### Program's profile
 
 A W65C816 build of a solution is guided by a measured profile when there is one: the file
 `<project>.<configuration>.profile` beside the startup project, the configuration's name with a `-` for its `|`
@@ -148,7 +148,7 @@ has changed since it was measured is built as without a profile, until it is mea
 
 A build given its profile says so, `Profile: HCP65ModPlay.Release-HCP65C816.profile`; one that can't read it fails.
 `-no-profile`, or `UseProfile` `false` in the program's project, builds without it.  A 65C64 build is the same with
-a profile or without.  The file is the [profile file](reference/listings.md#the-profile-file) the Lib65 suites'
+a profile or without.  The file is the [profile file](reference/listings.md#profile-file) the Lib65 suites'
 runner writes, and can be kept with the project's sources.
 
 ## A plain command line
@@ -188,7 +188,7 @@ units are linked only when something uses them.  Sources can be `.cpp` or `.asm`
 | `-seldom <file> -seldom-entry <symbol>... [-seldom-forbidden <symbol>...]` | The image's seldom code. |
 | `-module <file> -entry <symbol> [-limit <n>]` | Link a module (a driver). |
 | `-coprocessor <file> -entry <symbol> [-limit <n>]` | Link a coprocessor program. |
-| `-profile <file>` | Build the W65C816 code with this [profile](#the-programs-profile).  `-show-plain` writes it when the solution's build would use one. |
+| `-profile <file>` | Build the W65C816 code with this [profile](#programs-profile).  `-show-plain` writes it when the solution's build would use one. |
 | `-o <dir>`, `-listings <dir>` | Where the program and the listings go (default: `Output/<target>/Plain` and `Listing/<target>/Plain`). |
 
 Options for both ways of building:

@@ -10,7 +10,7 @@ conflicts, and templates planned for from the start rather than left as a limit.
 `Refactorings.txt`, named is built: IntelliJ's, and C++ ones IntelliJ hasn't (declarations and definitions,
 `#include`s, macros, templates, namespaces, pointers and references).
 
-## The building blocks
+## Building blocks
 
 | Block | Is |
 |---|---|
@@ -551,7 +551,7 @@ Most of what each refactoring writes is on its own page.  These parts are not:
 
 - **Code a macro made.**  It has no source of its own, so a refactoring refuses where its selection or a place it
   would change is in a macro's expansion (the index flags such names), and says so.  A macro itself is the
-  index's symbol (`#!text #NAME`, the [code model](code-model.md#the-index)), so Rename, Safe Delete, Convert Macro
+  index's symbol (`#!text #NAME`, the [code model](code-model.md#index)), so Rename, Safe Delete, Convert Macro
   and Inline Macro find its `#define`s and uses there ([`CIDEConvertMacro::FindUses`]), and none of them sees a
   `#define` or a use in code a configuration leaves out.  A use `##` pasting makes is placed at the use of the macro
   that pasted it and flagged: Rename refuses the macro, Safe Delete counts it as a use, and Inline Macro won't take

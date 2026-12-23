@@ -3,7 +3,7 @@
 How the HCP65 IDE is built and why, for whoever changes it: the design of each part, with its reasons, and what isn't
 done.  The [user pages](../index.md) say what the IDE does; these pages link to them rather than repeat them.
 
-## The goal
+## Goal
 
 The IDE's end goal is refactoring C++.  Everything under it, the index of every name, the type checking of every unit,
 undo across files, is groundwork for that.  Two references decide how it looks and behaves:
@@ -37,7 +37,7 @@ The IDE itself is `HCP65IDE/HCP65IDE`: one class per feature, reached through [`
 ([Architecture](architecture.md)).  `hcp65index` (`HCP65Index`) indexes solutions with the same [`CWorkspaceIndex`]
 for the website's references, so the IDE and the website resolve a reference the same way.
 
-## The pages
+## Pages
 
 | Page | Is |
 |---|---|

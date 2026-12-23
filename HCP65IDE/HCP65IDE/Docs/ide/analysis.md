@@ -1,7 +1,7 @@
 # Analysing a Solution
 
 **Build > Analyse Solution** looks over the whole solution for code that needs fixing or cleaning up, and shows what it
-finds in the [Inspection Results tab](#the-inspection-results-tab) of the Problems tool window.  The Build tab shows
+finds in the [Inspection Results tab](#inspection-results-tab) of the Problems tool window.  The Build tab shows
 how the run is getting on, and its summary once it has ended:
 
 ```text
@@ -59,7 +59,7 @@ Declaration in a file you have just changed) waits for the analysis, in a dialog
 analysis and goes on.  Extend Selection and File Structure don't wait.  Saving a header that sends the whole solution
 to be indexed again, changing the configuration or closing the solution stops the analysis first.
 
-## The checks
+## Checks
 
 <!-- checks: from hcp65index -checks, by HCP65/Website/tools/inspection_table.py -->
 
@@ -169,7 +169,7 @@ to be indexed again, changing the configuration or closing the solution stops th
 
 <!-- checks end -->
 
-## The Inspection Results tab
+## Inspection Results tab
 
 When a run ends the Problems tool window comes up on its **Inspection Results** tab, as IntelliJ IDEA shows what
 Inspect Code found.  The findings are in a tree: the solution and the configuration that was analysed, each check in
@@ -200,7 +200,7 @@ The selected finding is shown at the right: a button for its fix, named for what
 whole message, and its code.  The toolbar's **Preview** hides all three.
 
 On a check's row the right side is the check's report: what it finds and what to do about it, as in [the table
-above](#the-checks), with **Disable Inspection** as a button, and **Fix All of This Check** if its findings have
+above](#checks), with **Disable Inspection** as a button, and **Fix All of This Check** if its findings have
 fixes.  Click a class or a function it names to go to its code, and a link to open its page.
 Right-click a link and choose **Open on Website** to open the page on [hcp65.co.za](https://hcp65.co.za/) in your
 browser instead.

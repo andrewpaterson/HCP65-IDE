@@ -20,7 +20,7 @@ program is run on the fast emulator, stopped, walked and its variables read with
 It was built from `DebuggerPlan.txt`, `Debugger65C64Plan.txt`, `DebuggerGapsPlan.txt`, `DebuggerFPlan.txt` and
 `DebuggerFixesPlan.txt`, in `HCP65IDE/HCP65IDE`: finished, and kept as the record the code cites.
 
-## The emulator and the protocol
+## Emulator and protocol
 
 The IDE knows nothing of a processor.  The emulator says what it is in its welcome: its registers (with their
 flags' letters), how its addresses are written, whether it decodes instructions, has processes, loads modules or
@@ -136,7 +136,7 @@ aren't.  Any breakpoint can be disabled and enabled again without being removed,
 - a data breakpoint's values window menu;
 - its row's check box in the Breakpoints tool window.
 
-### The Breakpoints tool window
+### Breakpoints tool window
 
 [`CIDEBreakpointsWindow`] lists every breakpoint in a results pane, laid out as the Bookmarks tool window is: the
 source breakpoints by file, each with its line's text and a preview, then groups for those at addresses and those on
@@ -211,7 +211,7 @@ walker the client's page cache as its memory.  When memory it missed comes, it w
   kernal call goes on through "[Kernal call]" into the program that made it.
 - At most 64 calls ([`IDE_DEBUG_MOST_FRAMES`]); code with no records ends the walk as "[External Code]".
 
-### The frame model
+### Frame model
 
 A call's **frame address** is S as its caller had it just before the call: the return address is just below it, and
 it doesn't move while the call runs.  So everything about a call (its variables in memory, the registers it saved
@@ -377,7 +377,7 @@ With no data breakpoint on a coprocessor the board runs as before.  TestHCP65Lib
 coprocessors, 64-bit Release, callgrind, 2026-12-10) ran 8,843,079,336 host instructions before D1-D4 and
 8,843,954,375 after (0.01% more), 8,835,040,021 with P1-P2 too.
 
-## The emulators
+## Emulators
 
 The **HCP65 Emulator** is the HCP65's W65C816, memory map, kernal and devices ([`CHCP65DebugTarget`]; see [The
 HCP65 emulator](../../hcp65/emulator.md)).  `HCP65EmulatorRef`, built beside it, is the same emulator

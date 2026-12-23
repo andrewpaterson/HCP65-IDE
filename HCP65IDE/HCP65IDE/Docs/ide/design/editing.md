@@ -3,7 +3,7 @@
 How the IDE's editing is built: the editor tab, the selection, the clipboard history, the file and code templates new
 files and generated code are written from, the startup project and a page's Markdown preview.  What they do for the
 user is [Editor](../editor.md), [New Files and Templates](../templates.md) and [Solutions and
-Workspaces](../solutions.md#the-startup-project).
+Workspaces](../solutions.md#startup-project).
 
 The editing itself (the caret, the selection, box selection, Extend Selection, drag and drop, undo of one text and
 the clipboard) isn't the IDE's: it is BaseLib's [`CTextEditing`] and WindowLib's [`CTextEditingInput`], shared by
@@ -11,22 +11,22 @@ every text area and field of every application, and its design is WindowLib's [T
 Area](../../libraries/windowlib/text-area.md) and [Input](../../libraries/windowlib/input.md).  This page is what
 the IDE adds on top and why.
 
-## The editor tab
+## Editor tab
 
 An open file is a [`CIDEEditorTab`]: WindowLib's [`CCodeEditor`] in a scroll pane, with the bars round it (the Find
-bar, breadcrumbs, sticky lines: [Navigation](navigation.md#the-outline-of-a-file)).  The tab keeps what the edits
+bar, breadcrumbs, sticky lines: [Navigation](navigation.md#outline-of-a-file)).  The tab keeps what the edits
 thread worked out from its text, each with the editor's change count it was made at: the highlights, the syntax
 ranges for Extend Selection, the outline, and the check's problems.  How the edits thread makes them is [Code
 Model](code-model.md).  When the tab is made it turns on the selected text's occurrences
 ([`CTextArea::SetHighlightOccurrences`]) and makes itself the editor's source of syntax ranges
 ([`CTextArea::SetSelectionRanges`]).
 
-## The colours
+## Colours
 
 <!-- tests TestCppHighlighterSource TestCppHighlighterSplices TestCppHighlighterRespelledAndRawTokens
 TestCppHighlighterInactiveGroups TestCppHighlighterNames TestCppHighlighterHeaderIncludedTwice -->
 
-The edits thread colours a file from the same parse it indexes ([Code Model](code-model.md#the-edits-thread)):
+The edits thread colours a file from the same parse it indexes ([Code Model](code-model.md#edits-thread)):
 CppCompilerLib's [`CCPPHighlighter`] makes a sorted list of spans ([`SCPPHighlight`]: line, column, length, kind and
 whether it is a declaration) from the preprocessor's side tables and the parser's tokens and tree.  The kinds
 ([`ECPPHighlight`]) are the comments, the lines conditional compilation skipped, directives, a macro's name where it
@@ -108,7 +108,7 @@ edited tabs out there and then ([`CIDEEditedFiles::UpdateEditedTabsNow`]), on th
 file is parsed on demand rather than falling back to the text's ranges.  A header gives only what its includer's parse
 reached.
 
-## The clipboard history
+## Clipboard history
 
 The history, its dialog and Paste from History are WindowLib's
 ([Input](../../libraries/windowlib/input.md#clipboard-history-and-paste-from-history)), as close to IntelliJ's as
@@ -243,7 +243,7 @@ kernal).  What the measuring settled:
 Formatting twice changes nothing: only names with room to spare vote for a run's column, and the names put in
 it have ([`CCodeFormatter::AlignRun`]).
 
-## The startup project
+## Startup project
 
 A solution can have several applications, its projects that aren't static libraries (an HCP65 program's projects
 are Makefile projects, so they count).  The startup project is the one built into the solution's program and run,
@@ -265,9 +265,9 @@ Its tests are TestBuildLib's, on Input/Workspace/Tools (First, Second and a shar
 startup-project-default, -set, -library and -build (`#!text HCP65_IDE_STARTUP_PROJECT=<solution>:<project>`, the
 script's `#!text printstartup` and `#!text printworkspace`).
 
-## The Markdown preview
+## Markdown preview
 
-A documentation page's tab ([Documentation Pages](../documentation.md#the-preview)) has a [`CIDEMarkdownPreview`]: a
+A documentation page's tab ([Documentation Pages](../documentation.md#preview)) has a [`CIDEMarkdownPreview`]: a
 grid of a toolbar (a stretch, then the three layouts' buttons, at the right) over a [`CSplitContainer`] of the
 editor's scroll pane and a [`CRichView`] (WindowLib's [Rich View](../../libraries/windowlib/rich-view.md)).
 [`CIDEEditorTab::MakePreview`] puts it in the tab's holder in the editor's place.  Editor Only hides the split's
@@ -277,7 +277,7 @@ page's layout (`#!text <PreviewLayout File="..." Layout="..."/>`), and takes the
 and Preview, IntelliJ's default, and then in the layout it was left in.
 
 The page is parsed on the edits thread, with its colouring ([`CIDECodeModel::ParsePage`], [Code
-Model](code-model.md#the-edits-thread)), by IndexLib's parser, and the [`CMarkdownDocument`] is handed to the preview
+Model](code-model.md#edits-thread)), by IndexLib's parser, and the [`CMarkdownDocument`] is handed to the preview
 with the change count it was made at.  The preview turns it into a [`CRichDocument`]
 ([`CIDEMarkdownPreview::MakeRichDocument`]) on the UI thread: each block kind to its rich kind; a reference's run in
 its symbol kind's highlight colour (the editor's own, [`CMarkdownHighlighter::GetSymbolHighlight`]) or, unresolved,

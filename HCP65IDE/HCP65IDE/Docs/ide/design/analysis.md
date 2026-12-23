@@ -7,7 +7,7 @@ writes that needs fixing or cleaning up: what is dead, repeated, superseded or s
 [Analysing a Solution](../analysis.md).  This page is how it is built.  The plan it is built from, with its
 measurements, its questions and the order the checks come in, is [`AnalysisPlan.txt`].
 
-## The parts
+## Parts
 
 | Part | Is |
 |---|---|
@@ -115,7 +115,7 @@ measurements, its questions and the order the checks come in, is [`AnalysisPlan.
 | `hcp65index -analyse` | The same run from the command line, after indexing the solutions cold. |
 | [`CWorkspaceIndex::GetUnparsedUnits`] | The units whose last parse had errors, for the summary. |
 
-## The run
+## Run
 
 What is analysed is the open solutions' files under the repository the first solution is in, or under its folder if it
 isn't in a repository.  On the command line `-root` can name another folder.  The index is the code model's, in the
@@ -151,10 +151,10 @@ run and an IDE run compare with each other.  Every repository's `.gitignore` has
 `hcp65index -analyse`'s exit code is 0 whatever it finds, and 1 only if the solutions couldn't be read: the findings
 are a list of work to do, not a failure.
 
-## The checks' descriptions
+## Checks' descriptions
 
 What a check finds and what to do about it are said once, in the check: [`CInspection::GetFinds`] and
-[`CInspection::GetDo`] return the text of its row in the table on [Analysing a Solution](../analysis.md#the-checks).
+[`CInspection::GetDo`] return the text of its row in the table on [Analysing a Solution](../analysis.md#checks).
 They are Markdown as that page is written, with its references to code and its links.
 
 `hcp65index -checks` prints the checks in the order of their names, a row each ([`CAnalysis::PrintChecks`]), and the
@@ -401,7 +401,7 @@ a tab where [`CTextNavigation::IsSpaceOrTab`] is.  Review.
 Not done: helpers of more than a `return` (up to three statements were planned), and the call written out with its
 arguments.
 
-## The unused checks
+## Unused checks
 
 UnusedLocal, UnusedParameter and UnusedPrivateMember read the index's places only. [`CAnalysis::GetUses`] says how a
 symbol is used: read (any reference but a write or a documentation page's) or written.  A write whose value is used,
@@ -583,7 +583,7 @@ Measured 2026-12-07 (Release): none in HCP65-IDE; 3 in CommonLibraries' 17 nativ
 ([`CW65CCore::IsOverflowSet`], another name for `IsOverflowFlag`), a library's function giving [`LoadRAW`] its family's
 argument order, and a test that returns through two calls on purpose.  Review.
 
-## The speculative generality checks
+## Speculative generality checks
 
 Generality nothing uses.  Each was measured on HCP65-IDE (HCP65IDE.sln) and CommonLibraries' 17 native test solutions
 indexed together (Release, 2026-12-07), samples of 20 read, the rules below made from what the readers found, and
@@ -1239,7 +1239,7 @@ with the scope and prefix rules, inherited members, plurals and underscores, 30 
 to [`CCPPUnit`]'s parts when it was split ([`CCPPDesugarings::GetLiteralCall`], [`CCPPBuiltins::FindBuiltin`]).
 Review.
 
-## The includes checks
+## Includes checks
 
 HeaderIncludeCycle, LayerViolation and IncludeHygiene read the files' #includes as Optimise #includes does, so the
 command and the IDE agree. That reading is IndexLib's ([`IndexLib/WorkspaceIncludes.h`], moved from the IDE's
@@ -2208,7 +2208,7 @@ build names both there and where it was used.  43 are loop counters (an `int` co
 code; whether a count ever passes 32,767 is the reader's to say, so it stays Review.  The IDE's and the emulator's
 solutions in their host configurations: none.
 
-## The checks within a function
+## Checks within a function
 
 These checks read a control-flow graph over the typed syntax tree, rather than over the IR's blocks, which host code
 never has (it is only checked), and whose places are the lowered code's.  [`CFlowGraph`] makes a body's blocks: block

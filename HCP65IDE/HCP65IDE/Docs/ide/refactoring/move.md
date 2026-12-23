@@ -15,7 +15,7 @@ A class that shares a header with other things gets a header of its own and, if 
 source file, a source file of its own, in the directories of the files it leaves.  The dialog asks for the files'
 stem (`Header (.h):` or `Files (.h and .cpp):`), suggested from the class's name without its `C`.
 
-- The new header is written from the [C++ Header template](../templates.md#the-templates): the licence; an include
+- The new header is written from the [C++ Header template](../templates.md#templates): the licence; an include
   guard; the old header's `#include`s (those it always makes: not one in an `#if`, nor one after its code, a `.inl`
   at its end); the class with the comment over it; and what the old header defines outside the class (a class
   template's members, inline ones).

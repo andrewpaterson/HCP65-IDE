@@ -10,9 +10,9 @@ refactoring ask it; none of them reads C++ as text.
 | [`CCPPSemanticPass`] | CppCompilerLib | Types a unit's expressions with the compiler's type checker, so `pc->Init()` and an overloaded call are resolved. |
 | [`CWorkspaceIndex`] | IndexLib | A workspace indexed as its configuration compiles it, on worker threads, and its documentation pages. |
 | [`CIDECodeModel`] | the IDE | Derives from [`CWorkspaceIndex`]: the edits thread and the queries the IDE's features make. |
-| [`CIDERefactorUnit`] | the IDE | One file parsed with a kept check, for a refactoring ([Refactoring](refactoring.md#the-building-blocks)). |
+| [`CIDERefactorUnit`] | the IDE | One file parsed with a kept check, for a refactoring ([Refactoring](refactoring.md#building-blocks)). |
 
-## The index
+## Index
 
 [`CCPPIndex`] is the compiler's, not the IDE's: the IDE drives it and shows what it finds.  Its tests are
 TestCppCompilerLib's TestCppIndex, each written up below under what it shows.
@@ -91,7 +91,7 @@ time its name is written, with
     - [`CPPIF_INSTANCE`]: a name in a template's body that an instance resolved (below);
     - [`CPPIF_MACRO_BODY`]: a name a macro's body gives its expansions, placed at the body's token (below).
 
-### The class hierarchy and template families
+### Class hierarchy and template families
 
 <!-- tests TestCppIndexOverrides TestCppIndexAnyBase TestCppIndexRemoveFile TestCppIndexRemoveFileHierarchy
 TestCppIndexTemplateInstances TestCppIndexMemberNameStart -->
@@ -204,7 +204,7 @@ and forgotten with its file, so the edits thread keeps them current.
   [`CWorkspaceIndex::SetUnitChecks`]).  What they find is kept as findings, each named by its check
   ([`SCPPIndexFinding`], [`CCPPIndexUnit::AddFinding`]), once for a place and check.
 
-## The semantic pass
+## Semantic pass
 
 <!-- tests TestCppIndexSemanticPass TestCppSemanticPassQueued TestCppSemanticPassDeclarations
 TestCppSemanticPassExceptionsOff TestCppSemanticPassLambdaBodies TestCppSemanticPassUndeclaredTypes
@@ -294,7 +294,7 @@ tokens, and the parser goes on as it was before it ([`CCPPParser::RecoverAt`]): 
 declared where it should be `#!case TestCppParserRecovery`.  Each error is kept with its token
 ([`CCPPSyntaxTree::GetErrorToken`]) and its line, the declarations after it are still symbols, and the tree prints
 the skipped text as it was written `#!case TestCppParserErrorRecovery`.  The rest of the parser is the compiler's
-([the parser](../../compiler/design/front-end.md#the-parser-and-the-syntax-tree)).
+([the parser](../../compiler/design/front-end.md#parser-and-syntax-tree)).
 
 ## How a workspace is indexed
 
@@ -366,7 +366,7 @@ without `-threads` it runs as many threads as the memory available holds ([`CWor
 from [`SystemMemoryAvailable`], which a cgroup's limit lowers): 2 GB and 0.5 GB a thread, up to twelve.
 `-progress` prints how many.
 
-## The edits thread
+## Edits thread
 
 The index is built from the files on disk; an open file with edits is indexed again from its editor.  That is
 [`CIDECodeModel`]'s own work, on one edits thread beside the indexing threads:
@@ -409,9 +409,9 @@ preview ([`CIDECodeModel::ParsePage`]): IndexLib's [`CMarkdownParser`] reads it 
 ([`CWorkspaceIndex::GetDocsSiteMap`], read once when the site is found), and each reference link is given what the
 page's resolve found for it on that line (its kind, the line it goes to, or its error).  The [`CMarkdownDocument`]
 goes to the UI thread with the highlights, which gives it to the tab's preview
-([Editing](editing.md#the-markdown-preview)).
+([Editing](editing.md#markdown-preview)).
 
-## The index's locks
+## Index's locks
 
 The index, the includers and the pages are behind one mutex, which the indexing threads and the edits thread hold
 only to merge what they parsed (the parse is done outside it).  What the UI thread asks on every tick has mutexes of

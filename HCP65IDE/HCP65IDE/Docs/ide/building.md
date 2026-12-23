@@ -1,6 +1,6 @@
 # Building and Running
 
-## The toolbar
+## Toolbar
 
 The two combo boxes at the left of the toolbar choose the **build configuration**, as Visual Studio's do: one the
 configuration (`Debug`, `Release`), the other the platform (`HCP65C816`, `Win32`).  Build builds that pair, and the
@@ -103,7 +103,7 @@ An HCP65 configuration's:
 | Entry, Limit | An executable's, a module's or a coprocessor program's entry, and the address the program must end before. |
 | Executable's symbols | `Name=Value`, separated by semicolons. |
 | Image's size, fill, load address, text address, regions | An image's; its regions are `Start-End@Offset`, separated by semicolons. |
-| Image's Intel hex file; late code file, region and entries; seldom code file and entries; Roots seldom code is forbidden to | An image's other files: the same image as Intel hex, and the late and seldom code it loads itself (the kernal's `OS2.SYS` and `OS3.SYS`), as [Building Programs](../compiler/building.md#the-projects-hcp65-settings) says. |
+| Image's Intel hex file; late code file, region and entries; seldom code file and entries; Roots seldom code is forbidden to | An image's other files: the same image as Intel hex, and the late and seldom code it loads itself (the kernal's `OS2.SYS` and `OS3.SYS`), as [Building Programs](../compiler/building.md#projects-hcp65-settings) says. |
 | Built for the debugger | Every variable is kept where the [debugger](debugging.md) reads it, nothing is inlined and every function has a frame of its own, the rest still optimised. |
 | Compiled without the optimiser | The project is built for the debugger without the optimiser at all, so stepping follows every line. |
 | Warn about overrides not declared override | Ticked to begin with: a function that overrides a base class's virtual function without `override` (or `final`) is a warning in the Build tab. |
@@ -213,7 +213,7 @@ something they are made from was.  The Build tab says how much was left (`Up to 
 All** builds everything whatever is there.  An MSVC build is MSBuild's, which keeps its own account of what is up to
 date and is told to rebuild; an HCP65 build compiles everything either way.
 
-### The Build tab
+### Build tab
 
 The Build tab under the editor shows what the build writes, kept scrolled to its end, over a bar showing
 how far it has got: blue while it runs, green when it has succeeded, red when it hasn't.  With more than
@@ -227,7 +227,7 @@ opening each in the editor.  Enter, a double click or F4 on a message's line ope
 Right-clicking in the tab gives Copy, Copy All (the whole output, whatever is selected), Select All, Jump
 to Source (what F4 does) and Clear All, which empties the tab.  The Indexing tab has the same menu.
 
-### The Indexing tab
+### Indexing tab
 
 The Indexing tab beside it follows the code model's index as it is built: a bar (blue while it runs,
 then green, or red if some files had problems), the files it couldn't find for an `#include`, each once,

@@ -5,7 +5,7 @@
 **Ctrl+Alt+M**: the selected statements, or the selected expression, become a function, and a call of it is
 written where they were.
 
-### The dialog
+### Dialog
 
 | Field | What it does |
 |---|---|
@@ -110,7 +110,7 @@ void CPump::Total(int* piSum, int* piCount)
 IntelliJ's Extract Superclass, Extract Interface and Extract Class (Extract Delegate), for the class the caret is in.
 Each makes a new class of members chosen from it, in a header of its own named for the new class without its `C`
 (`CGauge` gives `Gauge.h`), in the class's header's directory, and a source file of its own if any member that moves
-is defined in one.  The files are written from the [C++ Header and C++ Source templates](../templates.md#the-templates),
+is defined in one.  The files are written from the [C++ Header and C++ Source templates](../templates.md#templates),
 added to the projects, staged in git and saved.  The class's header `#include`s the new one.  (A superclass whose
 class has a base declared in the class's own header goes in that header instead: see
 [Extract Superclass](#extract-superclass).)
