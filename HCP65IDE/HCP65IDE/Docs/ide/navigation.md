@@ -52,9 +52,10 @@ repository.  With CommonLibraries, HCP65 and HCP65-IDE checked out side by side 
 `CommonLibraries/Libraries/BaseLib/Calculator.cpp`.  Nothing is set up for this: the repository is found from git.
 
 A file in no repository is shown from the folder of the open solution it is in, and in full if it is in none.  The
-folders are separated as the platform separates them, `\` on Windows.  Three places keep the full path: the
-Directory box of [Find in Files](#find-in-files), Copy Path on a file's tab, and the compiler's output in the Build
-tab, which is shown as the compiler wrote it.
+folders are separated as the platform separates them, `\` on Windows.  **Copy Relative Path** in
+[Solution Explorer](solutions.md#solution-explorer)'s menu copies the path as it is shown.  Four places keep the full
+path: the Directory box of [Find in Files](#find-in-files), Copy Path on a file's tab, Copy Full Path in Solution
+Explorer's menu, and the compiler's output in the Build tab, which is shown as the compiler wrote it.
 
 ## Going to a definition
 

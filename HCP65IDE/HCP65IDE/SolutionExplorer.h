@@ -108,6 +108,8 @@ public:
 	bool					GetNodeFilePath(int32 iNode, CChars* pszDest);
 	bool					GetSelectedFilePath(CChars* pszDest);
 	bool					IsCodeSelected(void);
+	bool					GetSelectedName(CChars* pszDest);
+	bool					GetSelectedPath(CChars* pszDest);
 	size					GetNodeProject(int32 iNode);
 	size					GetNodeSolution(int32 iNode);
 	int32					FindSolutionNode(size uiSolution);

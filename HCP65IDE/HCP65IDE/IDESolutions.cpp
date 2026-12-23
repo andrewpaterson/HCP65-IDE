@@ -1131,6 +1131,10 @@ void CIDESolutions::ExplorerMenuOpening(CMenuContainer*)
 		AddExplorerItem("Explorer.OpenWithSystemProgram");
 		AddExplorerItem("Explorer.ReformatCode");
 		AddExplorerItem("Explorer.OptimiseIncludes");
+		mpExplorerMenu->AddSeparator();
+		AddExplorerItem("Explorer.CopyName");
+		AddExplorerItem("Explorer.CopyFullPath");
+		AddExplorerItem("Explorer.CopyRelativePath");
 		if (psNode->eType == SENT_Project)
 		{
 			mpExplorerMenu->AddSeparator();
@@ -1198,6 +1202,9 @@ void CIDESolutions::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommands->AddPosted("Explorer.RemoveSolution", "Remove Solution", "", Ptr<CImageCel>(), this, &CIDESolutions::RemoveSelectedSolution);
 	pCommands->AddPosted("Explorer.ProjectProperties", "Properties...", "", Ptr<CImageCel>(), this, &CIDESolutions::ShowProjectProperties)->SetEnabledCheck(this, &CIDESolutions::CanShowProjectProperties);
 	pCommands->AddPosted("Explorer.OpenWithSystemProgram", "Open with System Program", "", Ptr<CImageCel>(), this, &CIDESolutions::OpenWithSystemProgram)->SetEnabledCheck(this, &CIDESolutions::CanOpenWithSystemProgram);
+	pCommands->Add("Explorer.CopyName", "Copy Name", "", Ptr<CImageCel>(), this, &CIDESolutions::CopyName)->SetEnabledCheck(this, &CIDESolutions::CanCopyName);
+	pCommands->Add("Explorer.CopyFullPath", "Copy Full Path", "", Ptr<CImageCel>(), this, &CIDESolutions::CopyFullPath)->SetEnabledCheck(this, &CIDESolutions::CanCopyFullPath);
+	pCommands->Add("Explorer.CopyRelativePath", "Copy Relative Path", "", Ptr<CImageCel>(), this, &CIDESolutions::CopyRelativePath)->SetEnabledCheck(this, &CIDESolutions::CanCopyRelativePath);
 	pCommands->Add("View.SolutionExplorer", "Solution Explorer", "Alt+1", Ptr<CImageCel>(), this, &CIDESolutions::ShowActiveFileInExplorer);
 	pCommands->Add("Explorer.AlwaysSelectOpenedFile", "Always Select Opened File", "", Ptr<CImageCel>(), this, &CIDESolutions::ToggleAlwaysSelect)->SetCheckedCheck(this, &CIDESolutions::IsAlwaysSelect);
 	pCommands->Add("Explorer.OpenFilesWithSingleClick", "Open Files with Single Click", "", Ptr<CImageCel>(), this, &CIDESolutions::ToggleSingleClick)->SetCheckedCheck(this, &CIDESolutions::IsSingleClick);
@@ -1416,6 +1423,118 @@ void CIDESolutions::AddFileItems(Ptr<CMenuContainer> pFile)
 	pFile->AddItem("Recent Solutions", NULL, mpRecentMenu);
 	pFile->AddItem(pCommands->Find("File.ClearRecentSolutions"));
 	ShowRecentMenu();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The path of what is selected in Solution Explorer as the IDE shows
+// paths (CIDEPaths): from the folder above its git repository, else from
+// its solution's folder.  False if it has none but its full path.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDESolutions::GetSelectedRelativePath(CChars* pszDest)
+{
+	CChars	szPath;
+	CChars	szShown;
+	bool	bRelative;
+
+	szPath.Init();
+	szShown.Init();
+	bRelative = false;
+	if (mpExplorer->GetSelectedPath(&szPath))
+	{
+		mpcContent->GetPaths()->AppendShown(&szShown, szPath.Text());
+		bRelative = !szShown.Equals(szPath);
+	}
+	if (bRelative)
+	{
+		pszDest->Append(szShown);
+	}
+	szShown.Kill();
+	szPath.Kill();
+	return bRelative;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Solution Explorer's Copy Name, Copy Full Path and Copy Relative Path:
+// the selected node's, to the clipboard.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESolutions::CopyName(void)
+{
+	CChars	szText;
+
+	szText.Init();
+	if (mpExplorer->GetSelectedName(&szText))
+	{
+		mpcContent->GetWindow()->GetClipboard()->SetText(szText.Text());
+	}
+	szText.Kill();
+}
+
+
+void CIDESolutions::CopyFullPath(void)
+{
+	CChars	szText;
+
+	szText.Init();
+	if (mpExplorer->GetSelectedPath(&szText))
+	{
+		mpcContent->GetWindow()->GetClipboard()->SetText(szText.Text());
+	}
+	szText.Kill();
+}
+
+
+void CIDESolutions::CopyRelativePath(void)
+{
+	CChars	szText;
+
+	szText.Init();
+	if (GetSelectedRelativePath(&szText))
+	{
+		mpcContent->GetWindow()->GetClipboard()->SetText(szText.Text());
+	}
+	szText.Kill();
+}
+
+
+bool CIDESolutions::CanCopyName(void)
+{
+	CChars	szText;
+	bool	bResult;
+
+	szText.Init();
+	bResult = mpExplorer.IsNotNull() && mpExplorer->GetSelectedName(&szText);
+	szText.Kill();
+	return bResult;
+}
+
+
+bool CIDESolutions::CanCopyFullPath(void)
+{
+	CChars	szText;
+	bool	bResult;
+
+	szText.Init();
+	bResult = mpExplorer.IsNotNull() && mpExplorer->GetSelectedPath(&szText);
+	szText.Kill();
+	return bResult;
+}
+
+
+bool CIDESolutions::CanCopyRelativePath(void)
+{
+	CChars	szText;
+	bool	bResult;
+
+	szText.Init();
+	bResult = mpExplorer.IsNotNull() && GetSelectedRelativePath(&szText);
+	szText.Kill();
+	return bResult;
 }
 
 

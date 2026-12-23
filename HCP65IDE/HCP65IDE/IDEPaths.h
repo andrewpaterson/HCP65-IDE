@@ -33,7 +33,8 @@ class CIDEContent;
 //repository from the folder above the repository (CommonLibraries/Libraries/BaseLib/Calculator.cpp, the repositories
 //being side by side there), else from an open solution's folder when it is in one, else as it was given.  Shown with
 //the platform's separators.  The folder above a repository is found from git, not configured.  Only what is shown
-//changes: the IDE keeps full paths for everything it does, and Copy Path and Find in Files' Directory are full.
+//changes: the IDE keeps full paths for everything it does, and Copy Path, Solution Explorer's Copy Full Path and Find in
+//Files' Directory are full.  Solution Explorer's Copy Relative Path gives the path as it is shown.
 //The repositories found are kept for each path asked about, until the solutions are closed (Forget).
 //Design page: Docs/ide/design/navigation.md
 class CIDEPaths : public CIDEFeature

@@ -820,6 +820,92 @@ bool CSolutionExplorer::IsCodeSelected(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The name of what is selected appended to pszDest: a file's with its
+// extension, a folder's, a project's or a solution's, without what the
+// tree adds to it ("Solution 'Name'", "Name (load failed)").  False if
+// nothing is selected.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSolutionExplorer::GetSelectedName(CChars* pszDest)
+{
+	SSolutionExplorerNode*		psNode;
+	CBuildWorkspaceSolution*	pcSolution;
+	CFileUtil					cFileUtil;
+
+	psNode = GetNode(mpTree->GetSelectedNode());
+	if (psNode == NULL)
+	{
+		return false;
+	}
+	pcSolution = mpcWorkspace->GetSolution(psNode->uiSolution);
+	if (psNode->eType == SENT_Project)
+	{
+		pszDest->Append(pcSolution->mcSolution.GetProject(psNode->uiProject)->GetName());
+	}
+	else if ((psNode->eType == SENT_Solution) && pcSolution->mbRead)
+	{
+		pszDest->Append(pcSolution->mcSolution.GetName());
+	}
+	else if (psNode->eType == SENT_Solution)
+	{
+		cFileUtil.GetFileName(pszDest, pcSolution->mszFile.Text());
+	}
+	else
+	{
+		mpTree->GetNodeText(mpTree->GetSelectedNode(), pszDest);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The full path of the selected file, or of the selected project's or
+// solution's file, appended to pszDest.  False for a filter or a solution
+// folder, which aren't on the disk.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSolutionExplorer::GetSelectedPath(CChars* pszDest)
+{
+	SSolutionExplorerNode*		psNode;
+	CBuildWorkspaceSolution*	pcSolution;
+	CFileUtil					cFileUtil;
+	CChars						szPath;
+	bool						bPath;
+
+	psNode = GetNode(mpTree->GetSelectedNode());
+	if (psNode == NULL)
+	{
+		return false;
+	}
+	pcSolution = mpcWorkspace->GetSolution(psNode->uiSolution);
+	szPath.Init();
+	if (psNode->eType == SENT_Solution)
+	{
+		szPath.Append(pcSolution->mszFile);
+	}
+	else if (psNode->eType == SENT_Project)
+	{
+		szPath.Append(pcSolution->mcSolution.GetProject(psNode->uiProject)->GetFullPath());
+	}
+	else
+	{
+		GetSelectedFilePath(&szPath);
+	}
+	bPath = !szPath.Empty();
+	if (bPath)
+	{
+		cFileUtil.FixSeparators(&szPath);
+		cFileUtil.FullPath(&szPath);
+		pszDest->Append(szPath);
+	}
+	szPath.Kill();
+	return bPath;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The workspace's project a project's file node is in (the code
 // model's), or WORKSPACE_NO_PROJECT for any other node (a
 // solution item isn't built by a project).

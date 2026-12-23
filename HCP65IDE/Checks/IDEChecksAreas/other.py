@@ -205,7 +205,7 @@ CHECKS = [
 		 r'^Menu Window: Reset Window Layout, Close All Documents, Switcher \[Ctrl\+Tab\], Select Next Tab \[Alt\+Right\], Select Previous Tab \[Alt\+Left\], Reopen Closed Tab(\(disabled\))?$',
 		 r'^Menu Editor: Go to Source \[Ctrl\+B\], Find Usages \[Alt\+F7\], Find Usages Settings\.\.\. \[Ctrl\+Alt\+Shift\+F7\], Show Class Uses Diagram \[Ctrl\+Alt\+Shift\+U\], Show Class Users Diagram \[Ctrl\+Alt\+Shift\+I\], Show Context Actions \[Alt\+Enter\], Rename\.\.\. \[Shift\+F6\], Refactor>, Toggle Bookmark \[Ctrl\+F11\], Toggle Breakpoint \[F9\], Add Watch, QuickWatch\.\.\. \[Shift\+F9\](\(disabled\))?, Cut \[Ctrl\+X\], Copy \[Ctrl\+C\], Paste \[Ctrl\+V\], Paste from History\.\.\. \[Ctrl\+Shift\+V\], Compare with Clipboard, Ask Claude\.\.\.$',
 		 r"^Menu Editor/Refactor: Rename File\.\.\., Safe Delete\.\.\. \[Alt\+Delete\], Introduce Variable\.\.\. \[Ctrl\+Alt\+V\], Introduce Field\.\.\. \[Ctrl\+Alt\+F\], Introduce Constant\.\.\. \[Ctrl\+Alt\+C\], Introduce Parameter\.\.\. \[Ctrl\+Alt\+P\], Introduce Typedef\.\.\. \[Ctrl\+Alt\+K\](\(disabled\))?, Inline\.\.\. \[Ctrl\+Alt\+N\], Change Signature\.\.\. \[Ctrl\+F6\], Unify Parameter Names, Generate Definition \[Ctrl\+Shift\+D\], Generate Declaration, Move Definition out of Class, Move Definition into Class, Pull Members Up\.\.\., Push Members Down\.\.\., Move\.\.\. \[F6\], Copy Class\.\.\., Move to Namespace\.\.\., Extract Method\.\.\. \[Ctrl\+Alt\+M\](\(disabled\))?, Merge Duplicates\.\.\., Extract Superclass\.\.\., Extract Interface\.\.\., Extract Class\.\.\., Encapsulate Field\.\.\., Optimise \#includes \[Ctrl\+Alt\+O\], Convert Macro\.\.\., Convert Pointer to Reference, Convert Reference to Pointer, Convert Enum to Enum Class\.\.\., Write Template's Interface\.\.\., Make Member Function const, Make Member Function static, Convert Function to Member Function, Convert Member Function to Function, Extract Template Parameter\.\.\., Remove Template Parameter$",
-		 r'^Menu Explorer: Rename\.\.\., Open with System Program, Reformat Code, Optimise #includes, Always Select Opened File, Open Files with Single Click$',
+		 r'^Menu Explorer: Rename\.\.\., Open with System Program, Reformat Code, Optimise #includes, Copy Name, Copy Full Path, Copy Relative Path, Always Select Opened File, Open Files with Single Click$',
 		 r'^Menu New: C\+\+ Class\.\.\., C\+\+ Header\.\.\., C\+\+ Source\.\.\., Copy Class\.\.\.$',
 		 r'^Menu item \[View/Nope\] not found$'], []),
 	('menu-clicks', {
@@ -230,19 +230,31 @@ CHECKS = [
 		'DEBUG': "edit:explorerselect:Solution 'Shapes',edit:explorermenu,edit:explorerselect:Solution 'Drawing',edit:explorermenu,"
 		         'edit:explorerselect:Namespaces,edit:explorermenu,edit:explorerselect:Shapes.cpp,edit:explorermenu,edit:explorerspacemenu,edit:explorermenu,'
 		         "edit:explorerselect:Solution 'Drawing',clickmenu:Explorer/Set as Startup Solution,edit:explorermenu,edit:explorerselect:Solution 'Shapes',edit:explorermenu"},
-		[r'^Menu Explorer: Remove Solution, Reformat Code, Optimise #includes, Always Select Opened File, Open Files with Single Click$',
-		 r'^Menu Explorer: Set as Startup Solution, Remove Solution, Reformat Code, Optimise #includes, Always Select Opened File, Open Files with Single Click$',
-		 r'^Menu Explorer: Reformat Code, Optimise #includes, Properties\.\.\., Always Select Opened File, Open Files with Single Click$',
-		 r'^Menu Explorer: Rename\.\.\., Open with System Program, Reformat Code, Optimise #includes, Always Select Opened File, Open Files with Single Click$',
+		[r'^Menu Explorer: Remove Solution, Reformat Code, Optimise #includes, Copy Name, Copy Full Path, Copy Relative Path, Always Select Opened File, Open Files with Single Click$',
+		 r'^Menu Explorer: Set as Startup Solution, Remove Solution, Reformat Code, Optimise #includes, Copy Name, Copy Full Path, Copy Relative Path, Always Select Opened File, Open Files with Single Click$',
+		 r'^Menu Explorer: Reformat Code, Optimise #includes, Copy Name, Copy Full Path, Copy Relative Path, Properties\.\.\., Always Select Opened File, Open Files with Single Click$',
+		 r'^Menu Explorer: Rename\.\.\., Open with System Program, Reformat Code, Optimise #includes, Copy Name, Copy Full Path, Copy Relative Path, Always Select Opened File, Open Files with Single Click$',
 		 r'^Menu Explorer space: Always Select Opened File, Open Files with Single Click$',
 		 r'^Menu Explorer: Rename\.\.\., Open with System Program, Reformat Code, ',
 		 r'^Menu Explorer: Remove Solution, ', r'^Menu Explorer: Set as Startup Solution, Remove Solution, '], [r'^Menu Explorer.*disabled', r'not found']),
 	('explorer-menus-assembly', {
-		#An assembly file, which Reformat Code and Optimise #includes do nothing to, hasn't them; its filter has.
+		#An assembly file, which Reformat Code and Optimise #includes do nothing to, hasn't them; its filter has, but no path.
 		'SOLUTION': os.path.join(ROOT, 'HCP65', 'Libraries', 'Raster65Lib', 'Programs', 'Raster65Geometry', 'Raster65Geometry.sln'), 'OPEN': 'Raster65Bin.asm', 'EDIT': 'explorer',
 		'DEBUG': 'edit:explorermenu,edit:explorerselect:Raster65Lib,edit:explorermenu'},
-		[r'^Menu Explorer: Rename\.\.\., Open with System Program, Always Select Opened File, Open Files with Single Click$',
-		 r'^Menu Explorer: Reformat Code, Optimise #includes, Always Select Opened File, Open Files with Single Click$'], [r'^Menu Explorer.*disabled']),
+		[r'^Menu Explorer: Rename\.\.\., Open with System Program, Copy Name, Copy Full Path, Copy Relative Path, Always Select Opened File, Open Files with Single Click$',
+		 r'^Menu Explorer: Reformat Code, Optimise #includes, Copy Name, Always Select Opened File, Open Files with Single Click$'], [r'^Menu Explorer.*disabled']),
+	('explorer-copy', {
+		#Copy Name, Copy Full Path and Copy Relative Path, of a file, a project and a solution: its name without what the
+		#tree adds, its file's full path, and that from the folder above its git repository.  A filter has only its name.
+		'SOLUTION': os.path.join(ROOT, 'HCP65', 'Libraries', 'Raster65Lib', 'Programs', 'Raster65Geometry', 'Raster65Geometry.sln'), 'OPEN': 'Raster65Bin.asm', 'EDIT': 'explorer',
+		'DEBUG': 'clickmenu:Explorer/Copy Name,edit:printclipboard,clickmenu:Explorer/Copy Full Path,edit:printclipboard,clickmenu:Explorer/Copy Relative Path,edit:printclipboard,'
+		         'edit:explorerselect:Raster65Geometry,clickmenu:Explorer/Copy Name,edit:printclipboard,clickmenu:Explorer/Copy Full Path,edit:printclipboard,clickmenu:Explorer/Copy Relative Path,edit:printclipboard,'
+		         "edit:explorerselect:Solution 'Raster65Geometry',clickmenu:Explorer/Copy Name,edit:printclipboard,clickmenu:Explorer/Copy Full Path,edit:printclipboard,clickmenu:Explorer/Copy Relative Path,edit:printclipboard,"
+		         'edit:explorerselect:Raster65Lib,clickmenu:Explorer/Copy Name,edit:printclipboard,clickmenu:Explorer/Copy Full Path'},
+		[r'^Raster65Bin\.asm$', r'^(/|[A-Z]:).*[/\\]HCP65[/\\]Libraries[/\\]Raster65Lib[/\\]Raster65Bin\.asm$', r'^HCP65[/\\]Libraries[/\\]Raster65Lib[/\\]Raster65Bin\.asm$',
+		 r'^Raster65Geometry$', r'^(/|[A-Z]:).*[/\\]Raster65Geometry[/\\]Raster65Geometry\.vcxproj$', r'^HCP65[/\\]Libraries[/\\].*[/\\]Raster65Geometry\.vcxproj$',
+		 r'^Raster65Geometry$', r'^(/|[A-Z]:).*[/\\]Raster65Geometry[/\\]Raster65Geometry\.sln$', r'^HCP65[/\\]Libraries[/\\].*[/\\]Raster65Geometry\.sln$',
+		 r'^Raster65Lib$', r'^Menu item \[Explorer/Copy Full Path\] not found$'], []),
 	('explorer-options', {
 		#Solution Explorer's menu's Always Select Opened File selects the file of the editor shown in the tree as tabs
 		#are chosen (the checks' own opening of a file selects it there anyway), and Open Files with Single Click has

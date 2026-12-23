@@ -110,6 +110,13 @@ public:
 
 protected:
 	Ptr<CMenuContainer>	CreateExplorerMenu(void);
+	bool				GetSelectedRelativePath(CChars* pszDest);
+	bool				CanCopyName(void);
+	bool				CanCopyFullPath(void);
+	bool				CanCopyRelativePath(void);
+	void				CopyName(void);
+	void				CopyFullPath(void);
+	void				CopyRelativePath(void);
 	void				ExplorerMenuPressed(SComponentInputEvent* psEvent);
 	void				ExplorerMenuKey(SComponentInputEvent* psEvent);
 	void				ExplorerMenuOpening(CMenuContainer* pcMenu);
