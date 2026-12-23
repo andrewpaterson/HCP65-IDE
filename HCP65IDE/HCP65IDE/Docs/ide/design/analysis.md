@@ -1910,9 +1910,9 @@ A pointer to an object is a plain pointer and isn't one.  The field's class must
 `#!text Ptr` missing from its `#!text Class()`, is ClassFieldsMissing's.
 
 Measured 2026-12-17: five, each the rule broken: [`SFocusTabStops`]'s four (a struct on the stack of
-[`CFocus::FindTabStops`]'s caller, holding the components Tab moves between) and [`CKeyGiver::mpOwner`] (a
-`#!text CWindow` held by a class embedded in [`CKeymapPage`]).  The plan asked for an Error; there are two tiers, so
-it is a Warning, read first.
+[`CFocus::FindTabStops`]'s caller, holding the components Tab moves between) and [`CKeyGiver`]'s owner (a
+`#!text CWindow` held by a class embedded in [`CKeymapPage`]; a plain pointer since 2026-12-23).  The plan
+asked for an Error; there are two tiers, so it is a Warning, read first.
 
 ## TransientMark
 
