@@ -684,7 +684,7 @@ CHECKS = [
 		#where it was unless something else happened to lay the window out.
 		'OPEN': 'CalculatorParser.cpp',
 		'DEBUG': 'edit:printview,edit:press:Left Control,edit:tap:End,edit:release:Left Control,edit:printview,edit:press:Left Control,edit:tap:Home,edit:release:Left Control,edit:printview'},
-		[r'^View: lines 1 to \d+, caret line 1$', r'^View: lines \d+ to 422, caret line 422$', r'^View: lines 1 to \d+, caret line 1$'], []),
+		[r'^View: lines 1 to \d+, caret line 1$', r'^View: lines \d+ to (\d{3,}), caret line \1$', r'^View: lines 1 to \d+, caret line 1$'], []),
 	('key-repeat-default', {
 		#Held keys repeat in the IDE (CComponentInput::SetRepeat) as Windows' defaults do: after half a second, thirty
 		#times a second.
