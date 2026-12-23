@@ -97,7 +97,7 @@ What its returns become depends on the call:
 
 For the last, what follows an `if` that returned goes in its other branch.  A return in a loop or a `switch` is a
 `break`, and what follows is run only if nothing was returned.  That is asked of the value itself where it can say
-(a `bool` that is only `true` when found, a pointer that is `NULL` when not), or of a new variable, `bFinished`.
+(a `bool` that is only `true` when found, a pointer that is [`NULL`] when not), or of a new variable, `bFinished`.
 
 ```{.cpp .no-check}
 // Before: Ctrl+Alt+N on Find
@@ -154,7 +154,7 @@ Each file the body goes into is given an `#include` of the solution's header for
 what they expand to included.  A header the file already has, directly or through another, isn't added.  One undo takes
 back the body and the `#include`s.
 
-For a thing of the compiler's, `strlen` or `INT_MAX`, the file is given the `<>` `#include` that brings it, of those the
+For a thing of the compiler's, [`strlen`] or [`INT_MAX`], the file is given the `<>` `#include` that brings it, of those the
 function's own file has.
 
 ### What isn't inlined

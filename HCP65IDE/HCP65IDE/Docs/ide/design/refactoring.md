@@ -402,7 +402,7 @@ Move to File gives the files a function moves to an `#include` for each they lac
   its own `SPair` still lacks the body's.
 - **In the code's own file** a name declared only after the call is a conflict too ([`CIDEUsedNames::FindLater`]).  It
   isn't declared ahead for the user.
-- **The compiler's names** (`strlen`) are found apart ([`CIDEUsedNames::FindMissingSystem`]).  The graph then follows the
+- **The compiler's names** ([`strlen`]) are found apart ([`CIDEUsedNames::FindMissingSystem`]).  The graph then follows the
   compiler's headers too ([`CIncludeGraph::FollowSystem`]), whatever `#if` an `#include` of theirs is in.  The `<>`
   `#include`s to add are chosen from those the code's own file has, or has through its headers: first the one that finds
   the declaring header, else one that reaches it.  A name that none of them brings is left out.
