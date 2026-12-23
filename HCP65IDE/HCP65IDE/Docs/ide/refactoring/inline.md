@@ -60,7 +60,7 @@ The function's body is written where it is called, at every call or at the one a
 - In the body, each parameter becomes the call's argument, in brackets where it is more than one thing and is an
   operand.  `->` on a parameter given as `&cOther` is `.` on `cOther`, unless its class has an `operator &` of its
   own.  A member named alone gets the call's object before it (`cTank.miLevel`, `pcTank->Fill()`), `this`
-  becomes the object (its address, or what its `->` gives if it is a `Ptr`), and a type or constant of the class gets
+  becomes the object (its address, or what its `->` gives if it is a [`Ptr`]), and a type or constant of the class gets
   the class's name.  So does a static member, where the call is outside the class.  A class template's member inlined
   outside the template has the template's parameters replaced by the instance's arguments.
 
