@@ -555,7 +555,8 @@ Most of what each refactoring writes is on its own page.  These parts are not:
 - **Extract Method**: a variable declared in the selection and used after it is handled only when it is the one
   returned; no name is suggested.
 - **Inline Function** refuses a function template.  It doesn't say that a body calls a function of the compiler's whose
-  header another file it goes into may not have.
+  header another file it goes into may not have.  A variable of the body's whose name the calling function uses is a
+  conflict: it isn't renamed, as IntelliJ does.
 - **Move Class** and **Move Function** give the new file no `#include` for a macro the moved code uses, and give it one
   of a header it already reaches through another.
 - **#includes**: the compiler's own headers aren't followed, so `<>` `#include`s are never touched; a class

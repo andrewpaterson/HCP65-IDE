@@ -1,5 +1,4 @@
-Status: in progress 2026-12-23 — steps 0 to 6 and 8 built; step 7's pages written
-Next: the references on step 7's pages checked by a site build, and the whole IDE check suite.
+Status: finished 2026-12-23 — steps 0 to 8 built, tried on 500 functions of the libraries, and the whole IDE check suite passes but for the three checks that don't fit this machine (debug-kernal-seldom, testbaselib-run, testbaselib-breakpoint).  Design page Docs/ide/design/refactoring.md
 
 Inline Function and early returns (plan, 2026-12-22)
 ====================================================
@@ -151,3 +150,6 @@ Not in it
     work.
   - Extract Method of a selection that returns part of the way through, which refuses for the same reason.
   - A goto or a label, still refused.
+
+Finished (2026-12-23).  Its design and what isn't done are on the design page Docs/ide/design/refactoring.md; this file
+is kept only as the record.  Don't add to it: change the page.
