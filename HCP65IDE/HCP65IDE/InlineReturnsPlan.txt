@@ -1,5 +1,5 @@
 Status: in progress 2026-12-22 — steps 0 to 5 built; step 7's pages written; step 6's trial begun
-Next: the rest of step 6 (about 200 functions of each kind; what has been inlined is under the step), then the references on step 7's pages checked by a site build.
+Next: the rest of step 6 (about 200 functions of each kind; what has been inlined is under the step), then the references on step 7's pages checked by a site build, then step 8.
 
 Inline Function and early returns (plan, 2026-12-22)
 ====================================================
@@ -124,6 +124,14 @@ Steps
    inline.md: what happens to returns, with an example, and Refused without them.  design/refactoring.md: how a body
    is given one exit, and the gap's line in Not done left with the function template only.  The entry in CLAUDE.md
    and this plan's status.
+
+8. A body inlined into another file (2026-12-23).
+   The file gets the #includes the body needs, as IntelliJ adds imports.  What the body names that only its own file
+   has (a static function, a #define in the .cpp) is listed in Problems Detected first.  Today neither is done, and
+   the result may not compile.  To look at first: Move Class's AddUsedIncludes and CWorkspaceIndex::FindNeeds.
+   Checks: a type the file doesn't include; one it has already; a static function; a #define of the .cpp's.  The
+   trial's rounds then take functions called from other files too.  Then inline.md, and the line in the design page's
+   Not done.
 
 
 Not in it
