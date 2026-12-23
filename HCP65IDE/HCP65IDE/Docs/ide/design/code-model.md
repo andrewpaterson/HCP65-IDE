@@ -1,4 +1,4 @@
-# The Code Model
+# Code Model
 
 What the IDE knows of the code is an index of every name the workspace's C and C++ files declare and use, built by
 the compiler's own front end as the build configuration compiles each file.  Navigation, Find Usages and every

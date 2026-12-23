@@ -1,4 +1,4 @@
-# The Claude Tab
+# Claude Tab
 
 The Claude tab under the editor sends requests to [Claude Code](https://claude.com/claude-code) and shows
 what it does, so you can ask for a change ("make this function a member of CTank", "write the tests for

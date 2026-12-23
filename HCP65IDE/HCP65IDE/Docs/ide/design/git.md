@@ -53,7 +53,7 @@ repository's last commit changes ([`CIDEGitStatus::ReadGitBase`]).  An untracked
 bars; one added since the last commit has an empty one, so every line is added.  At each tick, an editor whose
 change count isn't the one its bars were made for is compared again ([`CIDEEditorTab::NeedsChangeBars`],
 [`CIDEGitStatus::UpdateChangeBars`]), so the bars follow typing; the whole file is compared each time.  The bars
-are WindowLib's ([`CCodeEditor::AddChangeBar`]; [The Text Area](../../libraries/windowlib/text-area.md)).
+are WindowLib's ([`CCodeEditor::AddChangeBar`]; [Text Area](../../libraries/windowlib/text-area.md)).
 
 A click on one ([`CCodeEditor::GetChangeBarClickEvent`]) shows a popup with the old lines, Show Diff and Rollback
 ([`CIDEGitStatus::ShowChange`]).  Rollback replaces the lines in the editor ([`CIDEGitStatus::RollbackChange`]), so
@@ -67,7 +67,7 @@ at a revision git knows or the file as it is (its editor's text if open, else th
 them: Compare with HEAD, a branch, a revision, or another file.  A tab follows its sides: 400 ms after an edit in a
 side's editor it is made again ([`CIDEDiffTab::NeedsRefresh`]), and a revision is read again when its repository's
 last commit changes ([`CIDEDiffs::RefreshMovedDiffs`]).  The view itself, unaligned and read only as
-IntelliJ's default view is, is on [The Diff View](../../libraries/windowlib/diff-view.md).
+IntelliJ's default view is, is on [Diff View](../../libraries/windowlib/diff-view.md).
 
 ## Annotate
 
@@ -97,7 +97,7 @@ back as it was committed shows its commit again; so does a new head in its repos
 A click on a line's annotation ([`CCodeEditor::GetAnnotationClickEvent`]) opens [`CIDEDiffs::OpenCommitDiff`]: the
 file in the commit's parent, by the path it had there, against the file in the commit, each by the first
 [`IDE_ANNOTATE_HASH`] characters of its hash.  A root commit has no parent, so its left side is empty, named "(none)",
-and the whole file shows as inserted.  The column itself is WindowLib's ([`CCodeEditor::SetLineAnnotation`]; [The Text
+and the whole file shows as inserted.  The column itself is WindowLib's ([`CCodeEditor::SetLineAnnotation`]; [Text
 Area](../../libraries/windowlib/text-area.md)).
 
 ## What the IDE writes to git
@@ -114,7 +114,7 @@ TestGitLib parses statuses and blames as git writes them, compares lines, and ma
 blames (two authors, a line changed in the work tree, a rename).  The IDE's checks `git-and-diffs`,
 `git-change-popup-closes` and `git-dialogs` drive the statuses, bars, popup and diffs; `annotate`, `annotate-edit`,
 `annotate-close`, `annotate-click`, `annotate-menu` and `annotate-not-in-git` drive the annotations on a copy of a
-project in a repository of its own, with two commits at fixed times ([The IDE Checks](checks.md)).
+project in a repository of its own, with two commits at fixed times ([IDE Checks](checks.md)).
 
 ## Not done
 
@@ -123,4 +123,4 @@ project in a repository of its own, with two commits at fixed times ([The IDE Ch
 - Annotations: IntelliJ's options (which fields show, the colours, ignoring whitespace), annotating a previous
   revision, and closing them with a middle click on the column.
 - After a save or a commit the column is blamed again, but no check drives that.
-- An editable right side in a diff ([The Diff View](../../libraries/windowlib/diff-view.md#not-done)).
+- An editable right side in a diff ([Diff View](../../libraries/windowlib/diff-view.md#not-done)).

@@ -66,7 +66,7 @@ menu of what has the keys.  An item that can't be used where the menu was opened
 |---|---|
 | [Building and Running the IDE](building-the-ide.md) | Building the IDE on Linux and Windows, running it, and building and running W65C816 programs with it. |
 | [Solutions and Workspaces](solutions.md) | Opening solutions and projects, several solutions at once, Solution Explorer, the startup solution and project, the files kept beside a solution. |
-| [The Editor](editor.md) | Typing, moving and selecting, indenting, comments, box selection, Extend Selection, drag and drop, undo across files, paste history, code completion, the highlights and the gutter. |
+| [Editor](editor.md) | Typing, moving and selecting, indenting, comments, box selection, Extend Selection, drag and drop, undo across files, paste history, code completion, the highlights and the gutter. |
 | [Finding Your Way](navigation.md) | Go to Class, File, Symbol and Action; Go to Source, Implementation and Super Method; what a name is (its declaration, Quick Definition, Parameter Info, Type Info, Quick Documentation, its tool tip); the Type, Method and Call Hierarchies; Recent Files, the Switcher and edit locations; File Structure, breadcrumbs, bookmarks; Find and Replace, in the file and in files; Find Usages; Next and Previous Occurrence. |
 | [Building and Running](building.md) | Build configurations and toolchains, the Build and Indexing tabs, listings in the gutter, run configurations and the Run tab. |
 | [Analysing a Solution](analysis.md) | Analyse Solution's checks, applying their fixes, keeping a finding out, and `hcp65index -analyse`. |
@@ -76,7 +76,7 @@ menu of what has the keys.  An item that can't be used where the menu was opened
 | [Documentation Pages](documentation.md) | Markdown pages in the projects: references to code, examples that compile, the preview. |
 | [New Files and Templates](templates.md) | New C++ Class, Header and Source, the File and Code Templates, their language and variables, project licences, Save File as Template. |
 | [Refactoring](refactoring/index.md) | What every refactoring does, and how they all behave. |
-| [The Claude Tab](claude-tab.md) | Asking Claude Code to make changes from inside the IDE. |
+| [Claude Tab](claude-tab.md) | Asking Claude Code to make changes from inside the IDE. |
 | [Settings and Keys](settings.md) | The Settings dialog, the keymap, and every key the IDE has. |
 | [Checking the IDE](checks.md) | How the IDE is tested: its scripted checks. |
 

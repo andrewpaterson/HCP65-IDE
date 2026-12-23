@@ -1,4 +1,4 @@
-# The Debugger
+# Debugger
 
 The IDE debugs W65C816 programs in the HCP65 Emulator (an SFT board's in the SFT Emulator) and 65C64 programs in
 the X65C64 Emulator, with Visual Studio's Debug menu, keys and windows.  What it shows and how it is used is on
@@ -526,7 +526,7 @@ map and the profile have, and the debug records' names are by address, not label
 | TestEmulatorDebugLib | The protocol on both flat targets: memory pages, steps, step ranges in a recursion, data breakpoints, another bus master's watch space and its aliases moving, data breakpoints in another processor's space, a profiled session's counts and their messages in parts, two processors' programs counted at once under their IDs (`TestDebugServerProfileProcessors`), one ended alone and its ID given again (`TestDebugServerEndOneProfile`), a step kept to its thread while another runs its code (`TestDebugServerThreads`). |
 | TestMicroprocessorLib | Each simulator's data watches. |
 | TestHCP65Lib | The kernal's Walk (each of a program's kernal calls walked up to `main`), data breakpoints in kernel and user space, and in physical memory: the copier's, the kernal's and the SD card's DMA writes (LowWatch); a card program profiled in its process (Profile); a coprocessor's watched writes, its own and the host's through the window, and a step of one stopped by the CPU's (`TestHCP65CoprocessorDataWatches`); a coprocessor's program counted in its space and not its neighbour's (`TestHCP65CoprocessorProfile`); the threads read from a slot table, their states and saved registers (`TestHCP65DebugThreads`), and from the kernal's own at a stack overflow's stop (Threads). |
-| The IDE's checks | The `debug-*` and `profile*` checks, written once and run on both processors ([The IDE Checks](checks.md)); `breakpoints-window`, the Breakpoints tool window without a session. |
+| The IDE's checks | The `debug-*` and `profile*` checks, written once and run on both processors ([IDE Checks](checks.md)); `breakpoints-window`, the Breakpoints tool window without a session. |
 
 ## Not done
 

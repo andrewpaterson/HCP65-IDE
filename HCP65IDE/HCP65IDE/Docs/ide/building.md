@@ -371,7 +371,7 @@ Its run configuration, `HCP65/Tests/TestBaseLibHCP65/.run/TestBaseLib HCP65.hcp6
 
 | | Meaning |
 |---|---|
-| `Arguments` | The emulator's: the Large machine (with a Video Board and three Memory Boards), and `--fast`, which runs the HCP65 as fast as this computer can rather than at its 20MHz clock (how fast: [The Emulator](../hcp65/design/emulator.md)). |
+| `Arguments` | The emulator's: the Large machine (with a Video Board and three Memory Boards), and `--fast`, which runs the HCP65 as fast as this computer can rather than at its 20MHz clock (how fast: [Emulator](../hcp65/design/emulator.md)). |
 | `<StartUp Line/>` | A line of the card's `\OS\STARTUP.TXT`, written before each run; without any the card's own is left.  Here `INIT.EXE` loads the maths tables and runs the suite, and the console's text goes to the UART as well, which the emulator prints ([STARTUP.TXT](../hcp65/boot.md#startuptxt)). |
 | `KeepCard` | A file the emulator writes the card to as it closes (`--keep-card`), to look at what the program wrote; the card's own image is left as it was made. |
 

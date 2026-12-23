@@ -190,7 +190,7 @@ that start `noinspection` ([`SCPPIndexSuppression`]: the file, the names, and th
 whose first token is the first after the comment; [`CCPPIndex::GatherSuppressions`], CommonLibraries commit
 48d041497), so they are merged, removed with their file and kept current by the IDE's edits thread like the rest of
 the index: a comment just typed and not saved counts once it is indexed.  What the index keeps of the comments, and
-their test, are on [The Code Model](code-model.md#what-the-checks-read).  [`CAnalysis::IsSuppressed`] matches a
+their test, are on [Code Model](code-model.md#what-the-checks-read).  [`CAnalysis::IsSuppressed`] matches a
 finding's file, check name and place against them.
 
 ## Checks turned off
@@ -245,7 +245,7 @@ The index keeps what it needs ([`CCPPIndexBodies`], CommonLibraries commits 9676
 gathered, each function body's tokens, a local or a literal marked, the text of each kept once, and the statements
 of its blocks, with how many statements each is ([`CountCPPStatements`], which Find Duplicates also uses) and
 whether it only declares.  The bodies are merged once per place and forgotten with their file, so the edits thread
-keeps them current as it does the rest of the index ([The Code Model](code-model.md#what-the-checks-read)).
+keeps them current as it does the rest of the index ([Code Model](code-model.md#what-the-checks-read)).
 
 The check:
 

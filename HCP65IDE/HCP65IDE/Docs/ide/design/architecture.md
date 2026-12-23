@@ -30,7 +30,7 @@ them one for each refactoring.  The content's header lists them with a line each
 | What they share: [`CIDEContent::GetWindow`], [`CIDEContent::GetTheme`], [`CIDEContent::GetDialogLook`], [`CIDEContent::GetCommands`], [`CIDEContent::GetDock`], the icons ([`CIDEContent::GetSymbolIcon`] ...), [`CIDEContent::GetCodeModel`], [`CIDEContent::GetWorkspace`], [`CIDEContent::ShowStatus`], [`CIDEContent::IsKeepingSettings`] | The window and its look, the code model and the workspace, the status line. |
 
 Two things are still the content's own: the workspace ([`CBuildWorkspace`], the solutions open) and the code model
-([`CIDECodeModel`], see [The Code Model](code-model.md)), which nearly every feature uses.
+([`CIDECodeModel`], see [Code Model](code-model.md)), which nearly every feature uses.
 
 ## Commands
 
@@ -175,7 +175,7 @@ or was killed never detached, and an IDE that never attached left it waiting at 
 
 ## The Claude tab
 
-The Claude tab ([The Claude Tab](../claude-tab.md)) sends a request to Claude Code run headless, as GitLib runs
+The Claude tab ([Claude Tab](../claude-tab.md)) sends a request to Claude Code run headless, as GitLib runs
 git: the user's own `claude`, signed in as they are, with their settings.  ClaudeLib does the running and reading:
 
 | Class | Does |

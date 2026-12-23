@@ -2,7 +2,7 @@
 
 How the IDE's editing is built: the editor tab, the selection, the clipboard history, the file and code templates new
 files and generated code are written from, the startup project and a page's Markdown preview.  What they do for the
-user is [The Editor](../editor.md), [New Files and Templates](../templates.md) and [Solutions and
+user is [Editor](../editor.md), [New Files and Templates](../templates.md) and [Solutions and
 Workspaces](../solutions.md#the-startup-project).
 
 The editing itself (the caret, the selection, box selection, Extend Selection, drag and drop, undo of one text and
@@ -16,7 +16,7 @@ the IDE adds on top and why.
 An open file is a [`CIDEEditorTab`]: WindowLib's [`CCodeEditor`] in a scroll pane, with the bars round it (the Find
 bar, breadcrumbs, sticky lines: [Navigation](navigation.md#the-outline-of-a-file)).  The tab keeps what the edits
 thread worked out from its text, each with the editor's change count it was made at: the highlights, the syntax
-ranges for Extend Selection, the outline, and the check's problems.  How the edits thread makes them is [The Code
+ranges for Extend Selection, the outline, and the check's problems.  How the edits thread makes them is [Code
 Model](code-model.md).  When the tab is made it turns on the selected text's occurrences
 ([`CTextArea::SetHighlightOccurrences`]) and makes itself the editor's source of syntax ranges
 ([`CTextArea::SetSelectionRanges`]).
@@ -26,7 +26,7 @@ Model](code-model.md).  When the tab is made it turns on the selected text's occ
 <!-- tests TestCppHighlighterSource TestCppHighlighterSplices TestCppHighlighterRespelledAndRawTokens
 TestCppHighlighterInactiveGroups TestCppHighlighterNames TestCppHighlighterHeaderIncludedTwice -->
 
-The edits thread colours a file from the same parse it indexes ([The Code Model](code-model.md#the-edits-thread)):
+The edits thread colours a file from the same parse it indexes ([Code Model](code-model.md#the-edits-thread)):
 CppCompilerLib's [`CCPPHighlighter`] makes a sorted list of spans ([`SCPPHighlight`]: line, column, length, kind and
 whether it is a declaration) from the preprocessor's side tables and the parser's tokens and tree.  The kinds
 ([`ECPPHighlight`]) are the comments, the lines conditional compilation skipped, directives, a macro's name where it
@@ -276,7 +276,7 @@ workspace's user file ([`CIDEUserPart`]), makes one for each page tab opened, ow
 page's layout (`#!text <PreviewLayout File="..." Layout="..."/>`), and takes the link presses.  A page opens in Editor
 and Preview, IntelliJ's default, and then in the layout it was left in.
 
-The page is parsed on the edits thread, with its colouring ([`CIDECodeModel::ParsePage`], [The Code
+The page is parsed on the edits thread, with its colouring ([`CIDECodeModel::ParsePage`], [Code
 Model](code-model.md#the-edits-thread)), by IndexLib's parser, and the [`CMarkdownDocument`] is handed to the preview
 with the change count it was made at.  The preview turns it into a [`CRichDocument`]
 ([`CIDEMarkdownPreview::MakeRichDocument`]) on the UI thread: each block kind to its rich kind; a reference's run in

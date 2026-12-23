@@ -1,4 +1,4 @@
-# The Editor
+# Editor
 
 Each open file is a tab in the editor: its text in a fixed width font, line numbers in the gutter,
 and C++ coloured as it is parsed.  A tab's name ends with `*` while it has changes that aren't saved.

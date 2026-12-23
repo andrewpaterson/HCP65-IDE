@@ -1,4 +1,4 @@
-# The IDE Checks
+# IDE Checks
 
 The IDE is tested by running it.  [`HCP65IDE/Checks/IDEChecks.py`] starts it scripted, has it open a solution,
 press keys, run refactorings, answer dialogs and print what it did, and matches what it printed.  How to run them
@@ -223,7 +223,7 @@ the script sets off again.  A scripted run writes no `.hcp65user` unless it keep
 (`HCP65_IDE_SAVE_LAYOUT`); the checks that read one back set it.
 
 The checks are written once, `DebuggingChecks(P)`, with what differs between the processors (the solution, the
-emulator, how a pointer and an address print) in a table, and run on both.  See [The Debugger](debugger.md).
+emulator, how a pointer and an address print) in a table, and run on both.  See [Debugger](debugger.md).
 
 Two checks run TestBaseLib on the HCP65: a copy of its solution beside it in CommonLibraries
 (`Tests/IDEChecks-<process>`, so its paths up to the libraries, HCP65 and the base card hold), whose `main` runs
