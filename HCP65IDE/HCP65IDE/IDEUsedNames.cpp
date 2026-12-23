@@ -36,6 +36,7 @@ void SIDEUsedName::Init(const char* szSymbol)
 	szKey.Init(szSymbol);
 	uiKind = CPPSK_Namespace;
 	asDeclared.Init();
+	iAccess = -1;
 }
 
 

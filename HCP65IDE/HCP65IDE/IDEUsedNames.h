@@ -34,6 +34,7 @@ struct SIDEUsedName
 	CChars				szKey;		//A macro's is "#" and its name.
 	uint8				uiKind;		//ECPPSymbolKind.
 	CArrayIDELocations	asDeclared;
+	int32				iAccess;	//What its class gives it, IDE_ACCESS_, once it is asked for; -1.
 
 	void	Init(const char* szSymbol);
 	void	Kill(void);

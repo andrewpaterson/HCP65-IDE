@@ -11,6 +11,7 @@
     <ClCompile Include="Has.cpp" />
     <ClCompile Include="Lacks.cpp" />
     <ClCompile Include="Reaches.cpp" />
+    <ClCompile Include="Vat.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Frame.h" />
@@ -19,6 +20,7 @@
     <ClInclude Include="Panel.h" />
     <ClInclude Include="Through.h" />
     <ClInclude Include="Units.h" />
+    <ClInclude Include="Vat.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{8E3F4051-0000-4000-8000-0000000000F1}</ProjectGuid>

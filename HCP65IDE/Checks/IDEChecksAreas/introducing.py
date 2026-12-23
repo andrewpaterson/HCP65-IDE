@@ -1096,6 +1096,16 @@ CHECKS = [
 		 r'^2\|#include "Panel\.h"$', r'^3\|$', r'^57\|\tiResult = Trimmed\(iValue\);$', r'^70\|\tiResult = Capped\(iValue\);$', r'^83\|\tiResult = Paired\(iValue\);$',
 		 r'^Status: Inlined Capped: 1 call\.$'],
 		[r'SPair::', r'^Status: Inlined (Trimmed|Paired|Framed)']),
+	('inline-function-access', dict(MakeInlineFilesCopy(), **{
+		#A member the body names that the calling function can't: a private one of its class, though it is in a class
+		#derived from it, and one of another object.  A protected one can be named in the derived class.
+		'WAIT_INDEX': '1', 'OPEN': 'Vat.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:19:12,edit:inlinefunction:keep,edit:caret:39:12,edit:inlinefunction:keep,edit:caret:29:12,edit:inlinefunction:keep,edit:caret:29:12,edit:inlinefunction:keep:anyway,printdisklines:Vat.cpp'}),
+		[r"^Conflict: The body names miRaw, which is private: the call at Vat\.cpp line 51 is outside the class\.$",
+		 r"^Conflict: The body names miRaw, which is private: the call at Vat\.cpp line 61 is outside the class\.$",
+		 r"^Conflict: The body names miSeen, which isn't public: the call at Vat\.cpp line 61 is outside the class\.$",
+		 r'^Status: Inlined CVat::Seen: 2 calls\.$', r'^51\|\treturn Raw\(\) \+ \(miSeen \+ 1\);$'],
+		[r'^Conflict: The body names miSeen, .* line 51 ']),
 	('inline-function-includes-undo', dict(MakeInlineFilesCopy(), **{
 		#One undo (its first press only shows the edit, which is in another file) takes back the body and the #includes in all of them.
 		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '41:5',
