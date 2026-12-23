@@ -62,11 +62,12 @@ protected:
 	const char*		mszRoot;
 	size			muiRootLength;
 	bool			mbProgress;
+	bool			mbParseErrors;
 	const char*		mszDumps;
 	const char*		mszDumpsFull;
 
 public:
-	void			SetProgress(const char* szRoot, bool bProgress);
+	void			SetProgress(const char* szRoot, bool bProgress, bool bParseErrors = false);
 	void			SetDumps(const char* szDumps, const char* szFull);
 	const char*		Shown(const char* szFileName);
 
@@ -79,14 +80,17 @@ protected:
 //////////////////////////////////////////////////////////////////////////
 //
 // With bProgress each unit indexed is printed, its file relative to
-// szRoot when it is under it.
+// szRoot when it is under it.  With bParseErrors each unit the parser
+// found errors in is printed with the first of them: why the unit is one
+// of -analyse's "units that didn't parse".
 //
 //////////////////////////////////////////////////////////////////////////
-void CHCP65Index::SetProgress(const char* szRoot, bool bProgress)
+void CHCP65Index::SetProgress(const char* szRoot, bool bProgress, bool bParseErrors)
 {
 	mszRoot = szRoot;
 	muiRootLength = StrLen(szRoot);
 	mbProgress = bProgress;
+	mbParseErrors = bParseErrors;
 }
 
 
@@ -157,6 +161,12 @@ void CHCP65Index::UnitParsed(const char* szFileName, CParsedUnit* pcUnit)
 	CChars	szErrors;
 	bool	bFull;
 
+	if (mbParseErrors && (pcUnit->mcTree.NumErrors() > 0))
+	{
+		//One call a unit, so that the indexing threads' lines don't run into each other.
+		fprintf(stderr, "hcp65index: didn't parse %s, %d %s, the first: %s\n", Shown(szFileName), (int)pcUnit->mcTree.NumErrors(), (pcUnit->mcTree.NumErrors() == 1) ? "error" : "errors", pcUnit->mcTree.GetError(0));
+		fflush(stderr);
+	}
 	if (mszDumps == NULL)
 	{
 		return;
@@ -186,7 +196,8 @@ static void PrintUsage(void)
 	printf("  Indexes the solutions' C++ together, as the IDE does (in the build configuration -config names, \"Release|GCC-x64\",\n");
 	printf("  else each solution's first), and writes the\n");
 	printf("  symbol table: one line a symbol, <key> TAB <kind> TAB <file> TAB <line>, the file relative to -root.\n");
-	printf("  Only symbols declared under -root are written.  -problems lists what the units couldn't include.\n");
+	printf("  Only symbols declared under -root are written.  -problems lists what the units couldn't include, and on\n");
+	printf("  stderr each unit the parser found errors in, with the first of them.\n");
 	printf("  -relations prints every link between the classes, as -relations alone does (below), from the same index.\n");
 	printf("  -progress prints each unit to stderr as it is indexed: \"hcp65index: indexed 412 of 1830: <file>\".\n");
 	printf("  -dumps writes each unit's preprocessed tokens and syntax tree to the folder as hashes (<file>.dump, its\n");
@@ -506,7 +517,7 @@ static int IndexSolutions(SIndexingOptions* psOptions, STableOutputs* psOutputs)
 	if (iResult == HCP65_INDEX_EXIT_OK)
 	{
 		InitIndex(&cIndex, &cWorkspace, psOptions);
-		cIndex.SetProgress(psOptions->szRoot, psOptions->bProgress);
+		cIndex.SetProgress(psOptions->szRoot, psOptions->bProgress, psOutputs->bProblems);
 		cIndex.SetDumps(psOutputs->szDumps, psOutputs->szDumpsFull);
 		cIndex.SetThreads(psOptions->iThreads);
 		if (cIndex.IsMissingSystemDirectories())
