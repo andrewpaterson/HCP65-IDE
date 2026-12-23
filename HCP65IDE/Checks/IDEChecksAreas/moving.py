@@ -5,6 +5,14 @@ import os
 from IDEChecks import *
 
 
+def MakeStaticClashCopy():
+	#A copy of Input/InlineFiles whose Vat.cpp has a Half of its own that isn't static: Gauge.cpp's is.
+	asCopy = MakeInputCopy('InlineFiles')
+	with open(os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Vat.cpp'), 'a', newline='') as cFile:
+		cFile.write('\n\nint Half(int iValue)\n{\n\treturn iValue / 2;\n}\n')
+	return asCopy
+
+
 def MakeNamespacesMoreCopy():
 	#A copy of Input/Namespaces where Shapes.h's Geometry has Count, which takes a CPointList, not a CPoint (Shapes.h:24),
 	#and Drawing has CPen, whose friend declaration names Plot (:43), and an extern "C" block with Erase (:48); and
@@ -736,8 +744,8 @@ CHECKS = [
 	('move-function-refused', dict(MakeDefinitionsCopy(), **{
 		#Where it can't go, and what isn't a function outside a class.
 		'WAIT_INDEX': '1', 'OPEN': 'Gauge.h', 'CARET': '6:8',
-		'DEBUG': 'edit:renamesearch:---s,edit:movefunction:Nope.h,edit:movefunction:Gauge.h,edit:movefunction:Tank.cpp,edit:caret:3:1,edit:movablefunction,edit:open:Tank.h,edit:caret:14:8,edit:movablefunction'}),
-		[r'^Move to File: there is no Nope\.h in the solution$', r'^Move to File: it is in Gauge\.h already$', r'^Move to File: it goes to a header: a \.h file of the solution$',
+		'DEBUG': 'edit:renamesearch:---s,edit:movefunction:No pe.h,edit:movefunction:Gauge.h,edit:movefunction:Tank.cpp,edit:caret:3:1,edit:movablefunction,edit:open:Tank.h,edit:caret:14:8,edit:movablefunction'}),
+		[r'^Move to File: there is no No pe\.h in the solution, and a new one is named with letters, digits, _ and -$', r'^Move to File: it is in Gauge\.h already$', r'^Move to File: it goes to a header: a \.h file$',
 		 r'^Move to File: no function$', r"^Move to File: CTank::Fill\(int, int\) can't be moved: it is in CTank$"],
 		[r'^Move to File: moved']),
 	('move-function-undo', dict(MakeDefinitionsCopy(), **{
@@ -746,6 +754,42 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:movefunction:Tank.h,edit:undoall,edit:undoall,edit:saveall,printdisklines:Gauge.h,printdisklines:Gauge.cpp,printdisklines:Tank.h,printdisklines:Tank.cpp'}),
 		[r'^Status: Moved ReadGauge to Tank\.h and Tank\.cpp', r'^5\|int\t\tReadGauge\(int iGauge, int iScale = 1\);$', r'^30 lines$', r'^8\|int ReadGauge\(int iIndex, int iScale\)$', r'^21 lines$',
 		 r'^49\|int\t\tMeasureTank\(CTank\* pcTank\);$', r'^50\|$', r'^52 lines$', r'^1\|#include "Tank\.h"$', r'^2\|$', r'^65 lines$'],
+		[]),
+	('move-function-new-file', dict(MakeDefinitionsCopy(), **{
+		#A header that isn't there is made with its source file, in the project; what names the function #includes it.
+		'WAIT_INDEX': '1', 'OPEN': 'Gauge.h', 'CARET': '5:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:movefunction:Fresh.h,printprojectfiles,printdisklines:Fresh.h,printdisklines:Fresh.cpp,printdisklines:Main.cpp,printdisklines:Gauge.cpp'}),
+		[r'^Status: Moved ReadGauge to Fresh\.h and Fresh\.cpp: 5 files changed\.$', r'^Project files: .*Fresh\.cpp .*Fresh\.h',
+		 r'^Disk lines Fresh\.h:$', r'^1\|#ifndef __FRESH_H__$', r'^2\|#define __FRESH_H__$', r'^3\|$', r'^4\|$', r'^5\|int\t\tReadGauge\(int iGauge, int iScale = 1\);$', r'^6\|$', r'^7\|#endif // __FRESH_H__$',
+		 r'^Disk lines Fresh\.cpp:$', r'^1\|#include "Fresh\.h"$', r'^2\|#include "Gauge\.h"$', r'^9\|int ReadGauge\(int iIndex, int iScale\)$', r'^12\|\}$', r'^Disk lines Main\.cpp:$', r'^\d+\|#include "Fresh\.h"$'],
+		[r'Conflict', r'ERROR']),
+	('move-function-new-file-undo', dict(MakeDefinitionsCopy(), **{
+		#One undo takes it all back, the new files and the project's items too; redo makes them again.
+		'WAIT_INDEX': '1', 'OPEN': 'Gauge.h', 'CARET': '5:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:movefunction:Fresh.h,edit:undoall,edit:undoall,edit:saveall,printprojectfiles,printdisklines:Fresh.h,printdisklines:Fresh.cpp,printdisklines:Gauge.h,printdisklines:Gauge.cpp,'
+				 'edit:redoall,edit:redoall,edit:saveall,printprojectfiles,printdisklines:Fresh.h'}),
+		[r'^Status: Moved ReadGauge to Fresh\.h and Fresh\.cpp', r'^Project files: (?!.*Fresh)', r'^Disk lines Fresh\.h:$', r'^\(none\)$', r'^Disk lines Fresh\.cpp:$', r'^\(none\)$',
+		 r'^5\|int\t\tReadGauge\(int iGauge, int iScale = 1\);$', r'^8\|int ReadGauge\(int iIndex, int iScale\)$', r'^21 lines$',
+		 r'^Project files: .*Fresh\.cpp', r'^5\|int\t\tReadGauge\(int iGauge, int iScale = 1\);$'],
+		[r'ERROR']),
+	('move-function-static', dict(MakeInputCopy('InlineFiles'), **{
+		#A static function stops being static, and the header it goes to declares it; its file #includes that.
+		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '21:12',
+		'DEBUG': 'edit:renamesearch:---s,edit:movablefunction,edit:movefunction:Fresh.h,printdisklines:Fresh.h,printdisklines:Fresh.cpp,printdisklines:Gauge.cpp'}),
+		[r'^Move to File: Half\(int\), defined in Gauge\.cpp, static, 1 file names it$', r'^Status: Moved Half to Fresh\.h and Fresh\.cpp: 3 files changed\.$',
+		 r'^5\|int Half\(int iValue\);$', r'^8\|int Half\(int iValue\)$', r'^\d+\|#include "Fresh\.h"$'],
+		[r'^\d+\|.*static int Half', r'Conflict', r'ERROR']),
+	('move-function-static-clash', dict(MakeStaticClashCopy(), **{
+		#Another file's Half, which isn't static, would be the same function to the linker.
+		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '21:12',
+		'DEBUG': 'edit:renamesearch:---s,edit:movefunction:Fresh.h,edit:saveall,printprojectfiles'}),
+		[r"^Conflict: Vat\.cpp has a Half too, and this one won't be static\.$", r'^Project files: (?!.*Fresh)'],
+		[r'^Move to File: moved']),
+	('move-function-new-file-dialog', dict(MakeDefinitionsCopy(), **{
+		#A new header's name typed in the dialog.
+		'WAIT_INDEX': '1', 'OPEN': 'Gauge.h', 'CARET': '5:8', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': 'type:Fresh.h', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'moveclass,answered:1,printstatus,printprojectfiles'}),
+		[r'^Dialog \[Move ReadGauge to File\] answered OK$', r'^Status: Moved ReadGauge to Fresh\.h and Fresh\.cpp', r'^Project files: .*Fresh\.cpp'],
 		[]),
 	('move-function-dialog', dict(MakeDefinitionsCopy(), **{
 		#The dialog asks for the header; the same F6 that moves a class.

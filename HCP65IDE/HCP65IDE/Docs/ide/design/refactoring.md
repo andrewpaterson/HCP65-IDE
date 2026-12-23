@@ -193,6 +193,11 @@ disk, out of the projects, unstaged) and redo makes it again with its text.  A f
 round ([`CUndoLog::Deleted`]).  Safe Delete deletes a class's emptied files outright, not to a recycle bin.  New files
 are written from the [file templates](../templates.md), so they come out as the New commands make them.
 
+Move to File makes a new header and source file with what their templates give for nothing in them, and then moves the
+function into them as into any others ([`CIDEMoveClass::MakeNewFunctionFiles`]).  The index has one symbol for the static
+functions of a name and parameters in every file, so a static function's places are those in its own file
+([`CIDEMoveClass::IsAnotherFilesOwn`]).
+
 ## Remove field and Remove variable
 
 [`CIDERemoveVariable`] is IntelliJ's Remove Unused Variable quick fix.  It is a quick fix and not a menu item, as in
@@ -610,7 +615,7 @@ Most of what each refactoring writes is on its own page.  These parts are not:
   more than one class keep their assembly labels.  Move Class refuses a class defined across several source files
   ([`CppCompilerLib/CPPPreprocessor_Linux.cpp`] and [`CppCompilerLib/CPPPreprocessor_Windows.cpp`]) and one that each
   needs the other with its header, and leaves a source file it emptied with only its `#include`s.  Move to File
-  refuses a static function and makes no new file.  What is in an unnamed or inline namespace can't be moved.
+  refuses a static function that is a template or `constexpr`.  What is in an unnamed or inline namespace can't be moved.
 - **Extract Method**: a variable declared in the selection and used after it that has to be made where it is (with
   constructor arguments, a reference, a `const`) is refused.
 - **#includes**: the compiler's own headers aren't followed, so `<>` `#include`s are never touched; a class

@@ -64,14 +64,22 @@ written with its namespace (`int Geometry::Area(...)`) goes as it is.  A block i
 **A variable template** (`template<class M> M gmPi = M(3.14159265);`) goes whole, with its `template<...>`, and its
 explicit specialisations (`template<> int gmPi<int> = 3;`) go after it.
 
-A `static` function is refused: only its own file can use it.
+**To a new file**: a header name the solution hasn't makes the header, and a source file of the same name if the
+definition is in one, in the folders of the files the function leaves.  They are written from the
+[C++ Header and C++ Source templates](../templates.md#templates) and added to those files' projects, as Move Class to Its
+Own Files adds its own.  One undo takes everything back, the new files too.
+
+**A static function** of a source file stops being `static` (and `inline`), and the header it goes to declares it, with
+its default values.  A static function in a header, a static template or a `constexpr` one is refused.
 
 Problems Detected lists first what would not compile after the move, and Cancel there moves nothing:
 
 - a thing the function names that only the source file it leaves has: a `static` function or variable, or a type or a
   `#define` that no header has;
 - a thing the function names whose header `#include`s the header it goes to, as each would then need the other;
-- a header that names the function, where the header it goes to `#include`s that one.
+- a header that names the function, where the header it goes to `#include`s that one;
+- for a `static` function, another file's function of the same name and parameters that it would clash with once it
+  isn't static.
 
 ## Copy Class
 

@@ -318,11 +318,32 @@ size CIDEEdit::GetUndoGroup(void) { return mcUndoLog.FindUndoGroup(); }  //The g
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether an undo group made the file, a refactoring's new one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEEdit::IsCreatedInGroup(const char* szFileName, size uiGroup)
+{
+	size	i;
+
+	for (i = 0; i < mcUndoLog.NumSteps(); i++)
+	{
+		if (mcUndoLog.IsCreated(i) && (mcUndoLog.Get(i)->uiGroup == uiGroup) && mcUndoLog.Get(i)->szDocument.Equals(szFileName))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Undoes the steps of uiGroup not undone yet, newest first, each in its
 // own file.  A file edited since (its text isn't as the step left it)
 // isn't changed: its later edits would go too.  A file Rename File
 // renamed is renamed back, before the group's edits are undone, as they
-// are kept under its name.  With bShow the last file undone is shown.
+// are kept under its name.  With bShow the last file undone is shown, but
+// for one the group made, which is gone.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEEdit::UndoLogGroup(size uiGroup, bool bShow)
@@ -384,7 +405,7 @@ bool CIDEEdit::UndoLogGroup(size uiGroup, bool bShow)
 				if (pTab.IsNotNull() && (pTab->GetEditor()->GetUndoId() == psStep->uiIdAfter))
 				{
 					pTab->GetEditor()->UndoTo(psStep->uiIdBefore);
-					pShown = pTab;
+					pShown = IsCreatedInGroup(psStep->szDocument.Text(), uiGroup) ? pShown : pTab;
 				}
 			}
 			mcUndoLog.MarkUndone(i - 1);

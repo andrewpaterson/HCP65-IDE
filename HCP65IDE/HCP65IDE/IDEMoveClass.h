@@ -78,12 +78,18 @@ struct SIDEFunctionMove
 	CArrayChars				aszUsers;		//The files that name it, outside those.
 	CChars					szNamespace;	//The namespace it is in ("A::B"), empty for none: it goes into a block of it.
 	CArrayIDEFileRanges		asSpecialisations;	//A variable template's explicit specialisations: they go after it.
+	bool					bStatic;		//A source file's own function, which isn't once a header declares it: its static goes,
+	CChars					szPrototype;	//and what declares it, if nothing does: "int\tCap(int iMost);".
+	SIDEFileRange			sSignature;		//...and where that is written: its definition, up to its body.
+	CChars					szNewHeader;	//Files to make, where the header it is to go to isn't there (FindFunctionProblem): their
+	CChars					szNewSource;	//paths, the source file's empty if its definition is a header's.
 
 	void			Init(void);
 	void			Kill(void);
 	size			NumPieces(void) const;
 	SIDEFileRange*	GetPiece(size uiPiece);
 	bool			IsDeclarationPiece(size uiPiece);
+	bool			IsPrototypeMade(void) const;
 };
 
 
@@ -124,7 +130,8 @@ struct SIDEFunctionMove
 //to, beside their #include of the one it left; and the files it goes to #include the headers of what its text names,
 //macros and the compiler's things too.  None is given one that it reaches already (CIDEUsedNames).  One in a
 //namespace goes into a block of its namespace there (or one of its own); a variable template goes whole, with its
-//explicit specialisations after it.  A static function is refused.  What its text names that the file it goes to can't
+//explicit specialisations after it.  A header that isn't there is made, with a source file of the same name
+//(MakeNewFunctionFiles).  A source file's static function stops being static and gets a prototype.  What its text names that the file it goes to can't
 //have is listed first in Problems Detected (FindFunctionConflicts): a thing of the old source file's own, or one whose
 //header #includes that file.
 class CIDEMoveClass : public CIDEFeature
@@ -192,6 +199,14 @@ protected:
 	void	AppendHeaderText(const char* szPath, CChars* pszDest);
 	bool				ShowFunctionMove(SIDEFunctionMove* psMove);
 	bool				IsFunctionMoved(SIDEFunctionMove* psMove, const char* szFileName, int32 iLine);
+	bool				HasOwn(const char* szFileName, CArrayIDELocations* pasLocations);
+	bool				IsAnotherFilesOwn(const char* szFileName, CArrayIDELocations* pasLocations, SIDELocation* psLocation);
+	void				FindPrototype(const char* szFileName, SIDESignatureSite* psSite, SIDEFunctionMove* psDest);
+	void				RemoveDefaults(SIDEFunctionMove* psMove, const char* szText, CIDETextEdits* pcEdits);
+	void				FindNewFilesProblem(SIDEFunctionMove* psMove, const char* szHeaderName, CChars* pszDest);
+	bool				MakeNewFunctionFiles(SIDEFunctionMove* psMove);
+	void				MakePlain(SIDEFunctionMove* psMove, const char* szText, SIDEFileRange* psRange, CChars* pszPlain, SIDEFileRange* psPlain);
+	void				AddPiece(SIDEFunctionMove* psMove, const char* szText, SIDEFileRange* psRange, const char* szTarget, bool bDeclaration, bool bInBlocks, CIDEFileEdits* pcEdits, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts);
 	bool				FindPrototypePlace(const char* szHeader, const char* szText, size* puiAt);
 	size				FindEndPlace(const char* szText);
 	void				FindPieceNames(SIDEFileRange* psRange, SIDEFunctionMove* psMove, CIDEUsedNames* pcNames);

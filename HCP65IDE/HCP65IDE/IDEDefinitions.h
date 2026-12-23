@@ -98,6 +98,7 @@ public:
 	bool	MoveDefinitionIn(void);
 	void	AppendBodyOutside(const char* szBody, CChars* pszDest);
 	void	AppendBodyInClass(const char* szBody, const char* szIndent, CChars* pszDest);
+	void	AppendParameters(SIDESignatureSite* psSite, const char* szText, bool bDefaults, CChars* pszDest);
 
 protected:
 	void				GenerateDefinitionCommand(void);
@@ -118,7 +119,6 @@ protected:
 	void				MatchSite(SIDESignatureSite* psChanged, const char* szChangedText, SIDESignatureSite* psModel, const char* szModelText, bool bDeclaration, CIDETextEdits* pcEdits);
 	bool				MoveFunctionToSource(SIDEFunction* psFunction, CIDEFileEdits* pcEdits, CChars* pszFileName, const char** pszWhyNot);
 	bool				MoveFunctionToHeader(SIDEFunction* psFunction, CIDEFileEdits* pcEdits, CChars* pszFileName, const char** pszWhyNot);
-	void				AppendParameters(SIDESignatureSite* psSite, const char* szText, bool bDefaults, CChars* pszDest);
 	void				AppendBanner(const char* szText, size uiDefinition, CChars* pszDest, const char** pszWhyNot);
 	bool				AppendNewBanner(CChars* pszDest, const char** pszWhyNot);
 	void				ShowDefinition(const char* szFileName, size uiAt);

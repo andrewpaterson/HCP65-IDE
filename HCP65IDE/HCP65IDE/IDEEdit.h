@@ -88,6 +88,7 @@ public:
 	bool				CanPressUndo(bool bRedo) override;
 	void				BeginUndoGroup(void);
 	bool				UndoLastLogGroup(void);
+	bool				IsCreatedInGroup(const char* szFileName, size uiGroup);
 	size				GetUndoGroup(void);
 	void				EndUndoGroup(void);
 

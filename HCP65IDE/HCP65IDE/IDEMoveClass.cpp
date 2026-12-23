@@ -2033,6 +2033,11 @@ void SIDEFunctionMove::Init(void)
 	aszUsers.Init();
 	szNamespace.Init();
 	asSpecialisations.Init();
+	bStatic = false;
+	szPrototype.Init();
+	sSignature.Init("", 0, 0, 0, 0);
+	szNewHeader.Init();
+	szNewSource.Init();
 }
 
 
@@ -2075,10 +2080,26 @@ bool SIDEFunctionMove::IsDeclarationPiece(size uiPiece)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the header is to be given a declaration that isn't written yet:
+// a source file's own function with only its definition.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SIDEFunctionMove::IsPrototypeMade(void) const
+{
+	return bStatic && (asDeclarations.NumElements() == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void SIDEFunctionMove::Kill(void)
 {
+	szNewSource.Kill();
+	szNewHeader.Kill();
+	sSignature.Kill();
+	szPrototype.Kill();
 	KillIDEFileRanges(&asSpecialisations);
 	szNamespace.Kill();
 	aszUsers.Kill();
@@ -2118,6 +2139,42 @@ bool CIDEMoveClass::IsFunctionMoved(SIDEFunctionMove* psMove, const char* szFile
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Past the static and inline a declaration starts with, at uiAt.
+//
+//////////////////////////////////////////////////////////////////////////
+static size SkipIDEStatic(const char* szText, size uiAt)
+{
+	while (((strncmp(&szText[uiAt], "static", 6) == 0) || (strncmp(&szText[uiAt], "inline", 6) == 0)) && !IsAsciiNameCharacter(szText[uiAt + 6]))
+	{
+		uiAt = SkipIDEWhiteSpace(szText, uiAt + 6);
+	}
+	return uiAt;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a function's tokens start as a template's, or say constexpr
+// before its parameters: its definition has to be where it is used.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsConstantOrTemplate(CIDERefactorUnit* pcUnit, int32 iFirst, int32 iLast)
+{
+	int32	i;
+
+	for (i = iFirst; (i <= iLast) && !pcUnit->IsToken(i, "("); i++)
+	{
+		if (pcUnit->IsToken(i, "constexpr") || pcUnit->IsToken(i, "template"))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What Move to File has to work with, for the function or variable at
 // the caret that is in no class.  False if there is none there;
 // psDest->bMovable says whether it can be moved, szWhyNot why not.
@@ -2137,6 +2194,8 @@ bool CIDEMoveClass::FindFunctionMove(SIDEFunctionMove* psDest)
 	CCPPSyntax*				pcSpecialisation;
 	SCPPSyntaxRange			sRange;
 	CChars					szScope;
+	CChars					szCaretFile;
+	bool					bStatic;
 	const char*				szWhyNot;
 	int32					iFirst;
 	int32					iLast;
@@ -2175,12 +2234,13 @@ bool CIDEMoveClass::FindFunctionMove(SIDEFunctionMove* psDest)
 	}
 	szScope.Kill();
 
+	szCaretFile.Init(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
 	asLocations.Init();
 	pcModel->GetSymbolLocations(psDest->szKey.Text(), &asLocations, &uiKind);
 	for (i = 0; psDest->bMovable && (i < asLocations.NumElements()); i++)
 	{
 		psLocation = asLocations.Get(i);
-		if (psLocation->uiRole == CPPIR_Reference)
+		if ((psLocation->uiRole == CPPIR_Reference) || IsAnotherFilesOwn(szCaretFile.Text(), &asLocations, psLocation))
 		{
 			continue;
 		}
@@ -2204,6 +2264,10 @@ bool CIDEMoveClass::FindFunctionMove(SIDEFunctionMove* psDest)
 			bRead = mpcContent->GetSignatures()->ReadSite(pcUnit, psLocation, "", &sSite, &szWhyNot);
 			sRange = sSite.sAll;
 			bBody = sSite.bBody;
+			if (bRead && bBody && psDest->szPrototype.Empty())
+			{
+				FindPrototype(psLocation->szFileName.Text(), &sSite, psDest);
+			}
 			sSite.Kill();
 		}
 		else if (pcUnit)
@@ -2244,7 +2308,13 @@ bool CIDEMoveClass::FindFunctionMove(SIDEFunctionMove* psDest)
 				break;
 			}
 		}
-		if (pcUnit->FindTokensIn(sRange.iLine, sRange.iColumn, sRange.iEndLine, sRange.iEndColumn, &iFirst, &iLast) && pcUnit->IsToken(iFirst, "static"))
+		bStatic = pcUnit->FindTokensIn(sRange.iLine, sRange.iColumn, sRange.iEndLine, sRange.iEndColumn, &iFirst, &iLast) && pcUnit->IsToken(iFirst, "static");
+		if (psDest->bFunction && (psLocation->uiFlags & CPPIF_INTERNAL) && !IsSourceHeaderFile(psLocation->szFileName.Text()) && !IsConstantOrTemplate(pcUnit, iFirst, iLast))
+		{
+			//Its file's own, by a static here or on another declaration of it, which goes.
+			psDest->bStatic = true;
+		}
+		else if (bStatic || (psDest->bFunction && (psLocation->uiFlags & CPPIF_INTERNAL)))
 		{
 			psDest->bMovable = false;
 			psDest->szWhyNot.Set("it is static: only ");
@@ -2266,15 +2336,142 @@ bool CIDEMoveClass::FindFunctionMove(SIDEFunctionMove* psDest)
 	for (i = 0; psDest->bMovable && (i < asLocations.NumElements()); i++)
 	{
 		psLocation = asLocations.Get(i);
-		if ((psLocation->uiRole == CPPIR_Reference) && !IsFunctionMoved(psDest, psLocation->szFileName.Text(), psLocation->iLine) && (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != WORKSPACE_NO_PROJECT))
+		if ((psLocation->uiRole == CPPIR_Reference) && !IsAnotherFilesOwn(szCaretFile.Text(), &asLocations, psLocation) && !IsFunctionMoved(psDest, psLocation->szFileName.Text(), psLocation->iLine) && (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != WORKSPACE_NO_PROJECT))
 		{
 			psDest->aszUsers.AddIfUnique(psLocation->szFileName.Text());
 		}
 	}
+	psDest->bStatic = psDest->bStatic && psDest->bMovable;
 	KillIDELocations(&asLocations);
+	szCaretFile.Kill();
 	mcUnits.Clear();
 	mpcContent->GetMoveNamespace()->KillUnits();
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a file declares a function for itself (static), by the places
+// the index has of its name.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMoveClass::HasOwn(const char* szFileName, CArrayIDELocations* pasLocations)
+{
+	SIDELocation*	psLocation;
+	size			i;
+
+	for (i = 0; i < pasLocations->NumElements(); i++)
+	{
+		psLocation = pasLocations->Get(i);
+		if ((psLocation->uiRole != CPPIR_Reference) && (psLocation->uiFlags & CPPIF_INTERNAL) && (StringInsensitiveCompare(psLocation->szFileName.Text(), szFileName) == 0))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a place is another function's than the one in szFileName: a
+// source file's static function has its name for itself, and the index has
+// those of every file, and the one that isn't static, as one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMoveClass::IsAnotherFilesOwn(const char* szFileName, CArrayIDELocations* pasLocations, SIDELocation* psLocation)
+{
+	bool	bSame;
+
+	bSame = (StringInsensitiveCompare(psLocation->szFileName.Text(), szFileName) == 0);
+	if (bSame || IsSourceHeaderFile(szFileName))
+	{
+		return !bSame && !IsSourceHeaderFile(psLocation->szFileName.Text()) && HasOwn(psLocation->szFileName.Text(), pasLocations);
+	}
+	return HasOwn(szFileName, pasLocations) || (!IsSourceHeaderFile(psLocation->szFileName.Text()) && HasOwn(psLocation->szFileName.Text(), pasLocations));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What declares a function that has only its definition, for a header:
+// what that starts with, but for its static and inline, its parameters
+// with their default values, and what follows them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveClass::FindPrototype(const char* szFileName, SIDESignatureSite* psSite, SIDEFunctionMove* psDest)
+{
+	CTextFile	cFile;
+	const char*	szText;
+	CChars		szStart;
+	size		uiLength;
+
+	psDest->sSignature.Kill();
+	psDest->sSignature.Init(szFileName, psSite->sAll.iLine, psSite->sAll.iColumn, psSite->sParameters.iEndLine, psSite->sParameters.iEndColumn);
+	cFile.Init();
+	if (mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
+	{
+		szStart.Init();
+		szStart.AppendSubString(szText, SkipIDEStatic(szText, FindIDETextOffset(szText, psSite->sAll.iLine, psSite->sAll.iColumn)), FindIDETextOffset(szText, psSite->sName.iLine, psSite->sName.iColumn));
+		szStart.Replace("\r", "");
+		szStart.Replace('\n', ' ');
+		psDest->szPrototype.Append(szStart);
+		szStart.Kill();
+		AppendIDERangeText(szText, &psSite->sName, &psDest->szPrototype);
+		psDest->szPrototype.Append('(');
+		mpcContent->GetDefinitions()->AppendParameters(psSite, szText, true, &psDest->szPrototype);
+		psDest->szPrototype.Append(')')->Append(psSite->szQualifiers)->Append(';');
+	}
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A definition's default values taken out of it, for one whose prototype
+// has them (AppendPrototype).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveClass::RemoveDefaults(SIDEFunctionMove* psMove, const char* szText, CIDETextEdits* pcEdits)
+{
+	CIDERefactorUnit*	pcUnit;
+	CArrayIDELocations	asLocations;
+	SIDESignatureSite	sSite;
+	SIDEWrittenParameter*	psParameter;
+	const char*			szWhyNot;
+	size				uiStart;
+	size				uiEnd;
+	size				i;
+	size				j;
+	uint8				uiKind;
+
+	asLocations.Init();
+	mpcContent->GetCodeModel()->GetSymbolLocations(psMove->szKey.Text(), &asLocations, &uiKind);
+	pcUnit = mcUnits.Get(psMove->sDefinition.szFileName.Text());
+	for (i = 0; pcUnit && (i < asLocations.NumElements()); i++)
+	{
+		if ((asLocations.Get(i)->uiRole != CPPIR_Definition) || !psMove->sDefinition.Has(asLocations.Get(i)->szFileName.Text(), asLocations.Get(i)->iLine, asLocations.Get(i)->iColumn))
+		{
+			continue;
+		}
+		sSite.Init();
+		if (mpcContent->GetSignatures()->ReadSite(pcUnit, asLocations.Get(i), "", &sSite, &szWhyNot))
+		{
+			for (j = 0; j < sSite.asParameters.NumElements(); j++)
+			{
+				psParameter = sSite.asParameters.Get(j);
+				if (psParameter->bDefault)
+				{
+					uiStart = SkipIDEWhiteSpaceBack(szText, FindIDETextOffset(szText, psParameter->sDefault.iLine, psParameter->sDefault.iColumn));
+					uiEnd = FindIDETextOffset(szText, psParameter->sAll.iEndLine, psParameter->sAll.iEndColumn);
+					pcEdits->Replace(uiStart, uiEnd, "");
+				}
+			}
+		}
+		sSite.Kill();
+	}
+	KillIDELocations(&asLocations);
 }
 
 
@@ -2303,9 +2500,11 @@ CCPPSyntax* CIDEMoveClass::FindExplicitSpecialisation(CIDERefactorUnit* pcUnit, 
 //
 // The header a function is to go to, named as it is typed: its path and,
 // if the function is defined in a source file, the path of the header's
-// source file.  True, with why, if it can't go there: no such header in
-// the solution, or more than one, or it is there already, or the header
-// has no source file.
+// source file.  A header the solution hasn't is to be made, with its source
+// file, beside the function's (psMove's szNewHeader, szNewSource).  True,
+// with why, if it can't go there: more than one header has the name, or it
+// is there already, or the header has no source file, or a file to be made
+// is there.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEMoveClass::FindFunctionProblem(SIDEFunctionMove* psMove, const char* szHeaderName, CChars* pszHeader, CChars* pszSource, CChars* pszDest)
@@ -2316,15 +2515,17 @@ bool CIDEMoveClass::FindFunctionProblem(SIDEFunctionMove* psMove, const char* sz
 	bool		bThere;
 
 	aszFound.Init();
+	psMove->szNewHeader.Clear();
+	psMove->szNewSource.Clear();
 	if (!IsSourceHeaderFile(szHeaderName))
 	{
-		pszDest->Set("it goes to a header: a .h file of the solution");
+		pszDest->Set("it goes to a header: a .h file");
 	}
 	else if (mpcContent->GetCodeModel()->FindFilesNamed(szHeaderName, &aszFound) == 0)
 	{
-		pszDest->Set("there is no ");
-		pszDest->Append(szHeaderName);
-		pszDest->Append(" in the solution");
+		FindNewFilesProblem(psMove, szHeaderName, pszDest);
+		pszHeader->Set(psMove->szNewHeader);
+		pszSource->Set(psMove->szNewSource);
 	}
 	else if (aszFound.NumElements() > 1)
 	{
@@ -2427,6 +2628,157 @@ static bool IsInSameFolder(const char* szPath, const char* szOther)
 
 	uiFolder = FindPathFileName(szPath) - szPath;
 	return (szPath[0] != '\0') && (uiFolder == (size)(FindPathFileName(szOther) - szOther)) && (MemICmp(szPath, szOther, uiFolder) == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The files to make for a header the solution hasn't: the header beside
+// the one that declares the function, or beside its definition if none
+// does, and a source file beside a source file's definition.  Why they
+// can't be, if they can't.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveClass::FindNewFilesProblem(SIDEFunctionMove* psMove, const char* szHeaderName, CChars* pszDest)
+{
+	CFileUtil	cFileUtil;
+	CChars		szStem;
+	const char*	szDefined;
+	const char*	szBeside;
+	size		i;
+	bool		bName;
+
+	szStem.Init(szHeaderName);
+	bName = szStem.EndsWith(".h") && (szStem.Length() > 2);
+	if (bName)
+	{
+		szStem.SetLength(szStem.Length() - 2);
+	}
+	for (i = 0; bName && (i < szStem.Length()); i++)
+	{
+		bName = IsAsciiNameCharacter(szStem.Text()[i]) || (szStem.Text()[i] == '-');
+	}
+	szDefined = psMove->bDefinition ? psMove->sDefinition.szFileName.Text() : "";
+	szBeside = szDefined;
+	for (i = psMove->asDeclarations.NumElements(); i > 0; i--)
+	{
+		if (IsSourceHeaderFile(psMove->asDeclarations.Get(i - 1)->szFileName.Text()) || (szBeside[0] == '\0'))
+		{
+			szBeside = psMove->asDeclarations.Get(i - 1)->szFileName.Text();
+		}
+	}
+	if (!bName)
+	{
+		pszDest->Append("there is no ")->Append(szHeaderName)->Append(" in the solution, and a new one is named with letters, digits, _ and -");
+	}
+	else if (HasIDEUnsafeFileChar(szBeside) || HasIDEUnsafeFileChar(szDefined))
+	{
+		pszDest->Append(FindPathFileName(HasIDEUnsafeFileChar(szBeside) ? szBeside : szDefined))->Append(": ")->Append(IDE_UNSAFE_FILE_NAME);
+	}
+	else
+	{
+		AppendNewPath(szBeside, szStem.Text(), ".h", &psMove->szNewHeader);
+		if (psMove->bDefinition && !IsSourceHeaderFile(szDefined))
+		{
+			AppendNewPath(szDefined, szStem.Text(), ".cpp", &psMove->szNewSource);
+		}
+		if (cFileUtil.Exists(psMove->szNewHeader.Text()))
+		{
+			pszDest->Append(szHeaderName)->Append(" is there already, and isn't in the solution");
+		}
+		else if (!psMove->szNewSource.Empty() && cFileUtil.Exists(psMove->szNewSource.Text()))
+		{
+			pszDest->Append(FindPathFileName(psMove->szNewSource.Text()))->Append(" is there already");
+		}
+	}
+	szStem.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A new header and source file made for a function (BeginCreating before
+// it), each what its template makes with nothing in it.  The header goes
+// in the projects beside a header in its folder: the one that declares the
+// function, its source file's, or else the project's first there; with none,
+// where its kind goes.  False if one can't be made.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMoveClass::MakeNewFunctionFiles(SIDEFunctionMove* psMove)
+{
+	CIDECodeModel*	pcModel;
+	CArrayChars		aszRelated;
+	CTextFile		cFile;
+	CChars			szText;
+	CVcxProject*	pcProject;
+	size			uiProject;
+	const char*		szDefined;
+	const char*		szBeside;
+	const char*		szPath;
+	size			uiEnd;
+	size			uiGuard;
+	size			i;
+	size			j;
+	bool			bResult;
+
+	szDefined = psMove->bDefinition ? psMove->sDefinition.szFileName.Text() : psMove->asDeclarations.Get(0)->szFileName.Text();
+	aszRelated.Init();
+	for (i = 0; i < psMove->asDeclarations.NumElements(); i++)
+	{
+		aszRelated.Add(psMove->asDeclarations.Get(i)->szFileName.Text());
+	}
+	aszRelated.Add(szDefined);
+	mpcContent->GetFileRename()->FindRelatedFiles(szDefined, &aszRelated);
+	pcModel = mpcContent->GetCodeModel();
+	uiProject = pcModel->FindProjectOfFile(szDefined);
+	for (i = 0; i < pcModel->NumProjectFiles(); i++)
+	{
+		if (pcModel->FindProjectOfFile(pcModel->GetProjectFile(i)) == uiProject)
+		{
+			aszRelated.AddIfUnique(pcModel->GetProjectFile(i));
+		}
+	}
+	szBeside = NULL;
+	for (i = 0; (i < aszRelated.NumElements()) && !szBeside; i++)
+	{
+		if (IsSourceHeaderFile(aszRelated.GetText(i)) && IsInSameFolder(aszRelated.GetText(i), psMove->szNewHeader.Text()))
+		{
+			szBeside = aszRelated.GetText(i);
+		}
+	}
+	if (szBeside)
+	{
+		bResult = CreateFile(psMove->szNewHeader.Text(), szBeside);
+	}
+	else
+	{
+		pcProject = (uiProject != WORKSPACE_NO_PROJECT) ? mpcContent->GetWorkspace()->GetSolutionProject(uiProject)->GetProject() : NULL;
+		bResult = CreateNewFile(psMove->szNewHeader.Text(), pcProject, "", szDefined);
+	}
+	aszRelated.Kill();
+	bResult = bResult && (psMove->szNewSource.Empty() || CreateFile(psMove->szNewSource.Text(), szDefined));
+
+	for (j = 0; bResult && (j < (psMove->szNewSource.Empty() ? (size)1 : (size)2)); j++)
+	{
+		szPath = (j == 0) ? psMove->szNewHeader.Text() : psMove->szNewSource.Text();
+		szText.Init();
+		bResult = AppendNewFileText((j == 0) ? IDE_TEMPLATE_CPP_HEADER : IDE_TEMPLATE_CPP_SOURCE, szPath, szDefined, "", "", "", &szText);
+		cFile.Init();
+		//The template's blank lines for what a class would have there are left out: one stays before the #endif.
+		uiEnd = FindEndPlace(szText.Text());
+		uiGuard = uiEnd;
+		while (szText.Text()[uiGuard] == '\n')
+		{
+			uiGuard++;
+		}
+		cFile.mcText.Append(szText.Text(), uiEnd);
+		cFile.mcText.Append((uiGuard > uiEnd) ? "\n" : "");
+		cFile.mcText.Append(&szText.Text()[uiGuard]);
+		bResult = bResult && cFile.Write(szPath);
+		cFile.Kill();
+		szText.Kill();
+	}
+	return bResult;
 }
 
 
@@ -2539,10 +2891,12 @@ void CIDEMoveClass::FindFunctionConflicts(SIDEFunctionMove* psMove, const char* 
 	CArrayChars		aszHeaders;
 	CArrayChars		aszNames;
 	CArrayChars		aszFiles;
+	CArrayIDELocations	asLocations;
 	SIDEFileRange*	psRange;
 	CChars			szLine;
 	const char*		szTarget;
 	const char*		szUser;
+	uint8			uiKind;
 	size			uiPieces;
 	size			i;
 	size			j;
@@ -2550,10 +2904,10 @@ void CIDEMoveClass::FindFunctionConflicts(SIDEFunctionMove* psMove, const char* 
 	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	InitMoveGraph(psMove, szHeader, szSource, &cGraph);
 	uiPieces = psMove->NumPieces();
-	for (i = 0; i < uiPieces; i++)
+	for (i = 0; i < uiPieces + (psMove->IsPrototypeMade() ? 1 : 0); i++)
 	{
-		psRange = psMove->GetPiece(i);
-		szTarget = GetPieceTarget(psMove, i, szHeader, szSource);
+		psRange = (i < uiPieces) ? psMove->GetPiece(i) : &psMove->sSignature;
+		szTarget = (i < uiPieces) ? GetPieceTarget(psMove, i, szHeader, szSource) : szHeader;
 		aszHeaders.Init();
 		aszNames.Init();
 		aszFiles.Init();
@@ -2582,6 +2936,26 @@ void CIDEMoveClass::FindFunctionConflicts(SIDEFunctionMove* psMove, const char* 
 		aszFiles.Kill();
 		aszNames.Kill();
 		aszHeaders.Kill();
+	}
+
+	if (psMove->bStatic)
+	{
+		//Another of its name, which its file had for itself: one that isn't static, or one of a file that will have both.
+		asLocations.Init();
+		mpcContent->GetCodeModel()->GetSymbolLocations(psMove->szKey.Text(), &asLocations, &uiKind);
+		for (i = 0; i < asLocations.NumElements(); i++)
+		{
+			szUser = asLocations.Get(i)->szFileName.Text();
+			if ((asLocations.Get(i)->uiRole != CPPIR_Reference) && !IsFunctionMoved(psMove, szUser, asLocations.Get(i)->iLine) &&
+				(!(asLocations.Get(i)->uiFlags & CPPIF_INTERNAL) || (StringInsensitiveCompare(szUser, szSource) == 0) || cGraph.Reaches(cGraph.Get(szUser), cGraph.Get(szHeader), -1, NULL)))
+			{
+				szLine.Init(FindPathFileName(szUser));
+				szLine.Append(" has a ")->Append(psMove->szName)->Append(" too, and this one won't be static.");
+				paszDest->AddIfUnique(szLine.Text());
+				szLine.Kill();
+			}
+		}
+		KillIDELocations(&asLocations);
 	}
 
 	for (i = 0; i < psMove->aszUsers.NumElements(); i++)
@@ -2826,14 +3200,14 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 	CArrayIDEFileRanges	asInserts;
 	CArrayIDEFileRanges	asTaken;
 	CArrayChars			aszTexts;
+	CArrayChars			aszNone;
 	SIDEFileRange*		psRange;
-	CChars				szBlock;
+	SIDEFileRange		sPlain;
+	CChars				szPlain;
 	CChars				szMessage;
 	const char*			szTarget;
 	const char*			szOldHeader;
 	const char*			szText;
-	const char*			szTargetText;
-	size				uiAt;
 	size				uiStart;
 	size				uiEnd;
 	size				uiPieces;
@@ -2841,10 +3215,25 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 	size				i;
 	bool				bResult;
 	bool				bInBlocks;
+	bool				bNewFiles;
+	bool				bOverlap;
 	SIDENamespaceSite	sNamespaceSite;
 	CChars				szWhyNot;
 
 	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
+
+	//The new files, in the projects with nothing in them: one undo with the edits that fill them.
+	bNewFiles = !psMove->szNewHeader.Empty();
+	if (bNewFiles)
+	{
+		BeginCreating();
+		if (!MakeNewFunctionFiles(psMove))
+		{
+			EndCreating(false);
+			mpcContent->ShowCannot("move ", psMove->szName.Text(), "a new file couldn't be made", pszStatus);
+			return false;
+		}
+	}
 	szWhyNot.Init();
 	cEdits.Init(mpcContent);
 	asInserts.Init();
@@ -2861,8 +3250,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 		psRange = psMove->GetPiece(i);
 		szTarget = GetPieceTarget(psMove, i, szHeader, szSource);
 		szText = cEdits.GetText(psRange->szFileName.Text());
-		szTargetText = cEdits.GetText(szTarget);
-		if (!szText || !szTargetText)
+		if (!szText || !cEdits.GetText(szTarget))
 		{
 			bResult = false;
 			break;
@@ -2871,28 +3259,22 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 		{
 			szOldHeader = psRange->szFileName.Text();
 		}
-		szBlock.Init();
 		sNamespaceSite.Init();
 		bInBlocks = !psMove->szNamespace.Empty() && mpcContent->GetMoveNamespace()->FindSite(psRange->szFileName.Text(), psRange->iLine, psRange->iColumn, false, &cEdits, &sNamespaceSite, &szWhyNot) &&
 					!sNamespaceSite.bQualified && (sNamespaceSite.asBlocks.NumElements() > 0);
-		if (bInBlocks)
+		if (psMove->IsPrototypeMade())
 		{
-			//In its namespace's blocks: into the last block of the namespace there, or one of its own at the end.
-			AppendNamespacedBlock(psMove->szNamespace.Text(), szText, psRange, szTarget, szTargetText, &cEdits, &uiAt, &szBlock);
+			//What declares it, which nothing did.
+			sPlain.Init(szHeader, 0, 0, 0, (int32)psMove->szPrototype.Length());
+			AddPiece(psMove, psMove->szPrototype.Text(), &sPlain, szHeader, true, bInBlocks, &cEdits, &asInserts, &aszTexts);
+			sPlain.Kill();
+			AddUsedIncludes(&psMove->sSignature, szHeader, &cGraph, psMove, &cEdits, &asInserts, &aszTexts);
 		}
-		else if (psMove->IsDeclarationPiece(i) && FindPrototypePlace(szHeader, szTargetText, &uiAt))
-		{
-			AppendBlock(szText, psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn, &szBlock);
-		}
-		else
-		{
-			//Two blank lines from what is before it, and, before a header's #endif, the blank lines there stay.
-			uiAt = FindEndPlace(szTargetText);
-			szBlock.Append(((uiAt > 0) && (szTargetText[uiAt - 1] != '\n')) ? "\n\n\n" : "\n\n");
-			AppendBlock(szText, psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn, &szBlock);
-		}
-		AddInsert(szTarget, uiAt, szBlock.Text(), &asInserts, &aszTexts);
-		szBlock.Kill();
+		szPlain.Init();
+		MakePlain(psMove, szText, psRange, &szPlain, &sPlain);
+		AddPiece(psMove, szPlain.Text(), &sPlain, szTarget, psMove->IsDeclarationPiece(i), bInBlocks, &cEdits, &asInserts, &aszTexts);
+		sPlain.Kill();
+		szPlain.Kill();
 		AddUsedIncludes(psRange, szTarget, &cGraph, psMove, &cEdits, &asInserts, &aszTexts);
 
 		uiStart = FindIDETextOffset(szText, psRange->iLine, psRange->iColumn);
@@ -2944,21 +3326,33 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 		{
 			cEdits.GetEdits(asInserts.Get(i)->szFileName.Text())->Insert(asInserts.Get(i)->uiStart, aszTexts.GetText(i));
 		}
-		if (cEdits.HasOverlap())
-		{
-			mpcContent->ShowCannot("move ", psMove->szName.Text(), IDE_EDITS_OVERLAP, pszStatus);
-			aszTexts.Kill();
-			KillIDEFileRanges(&asTaken);
-			KillIDEFileRanges(&asInserts);
-			cGraph.Kill();
-			cEdits.Kill();
-			mcUnits.Clear();
-			mpcContent->GetMoveNamespace()->KillUnits();
-			szWhyNot.Kill();
-			return false;
-		}
-		cEdits.Apply();
+	}
 
+	//The parsed files are forgotten before the projects are read again, as FinishCreating does.
+	mcUnits.Clear();
+	mpcContent->GetMoveNamespace()->KillUnits();
+	bOverlap = false;
+	if (bNewFiles)
+	{
+		aszNone.Init();
+		bResult = FinishCreating(&cEdits, &aszNone, &aszNone, bResult, &bOverlap);
+		aszNone.Kill();
+	}
+	else if (bResult)
+	{
+		bOverlap = cEdits.HasOverlap();
+		bResult = !bOverlap;
+		if (bResult)
+		{
+			cEdits.Apply();
+		}
+	}
+	if (bOverlap)
+	{
+		mpcContent->ShowCannot("move ", psMove->szName.Text(), IDE_EDITS_OVERLAP, pszStatus);
+	}
+	if (bResult)
+	{
 		szMessage.Init("Moved ");
 		szMessage.Append(psMove->szName);
 		szMessage.Append(" to ");
@@ -2978,10 +3372,80 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 	KillIDEFileRanges(&asInserts);
 	cGraph.Kill();
 	cEdits.Kill();
-	mcUnits.Clear();
-	mpcContent->GetMoveNamespace()->KillUnits();
 	szWhyNot.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file's text as a piece of what moves goes out of it, and where the
+// piece is in that: a source file's own function without its static (and
+// inline), nor the default values its new declaration has.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveClass::MakePlain(SIDEFunctionMove* psMove, const char* szText, SIDEFileRange* psRange, CChars* pszPlain, SIDEFileRange* psPlain)
+{
+	CIDETextEdits	cPlain;
+	size			uiStart;
+	size			uiEnd;
+
+	psPlain->Init(psRange->szFileName.Text(), psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn);
+	if (!psMove->bStatic)
+	{
+		pszPlain->Append(szText);
+		return;
+	}
+	uiStart = FindIDETextOffset(szText, psRange->iLine, psRange->iColumn);
+	uiEnd = FindIDETextOffset(szText, psRange->iEndLine, psRange->iEndColumn);
+	cPlain.Init();
+	if (SkipIDEStatic(szText, uiStart) > uiStart)
+	{
+		cPlain.Replace(uiStart, SkipIDEStatic(szText, uiStart), "");
+	}
+	if (psMove->IsPrototypeMade())
+	{
+		RemoveDefaults(psMove, szText, &cPlain);
+	}
+	cPlain.ApplyTo(szText, pszPlain);
+	FindIDELineColumn(pszPlain->Text(), cPlain.AdjustPosition(uiEnd), &psPlain->iEndLine, &psPlain->iEndColumn);
+	cPlain.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A piece of what moves (psRange of szText) gathered to go into its file:
+// in its namespace's blocks, into the last block of the namespace there,
+// or one of its own at the end; a declaration, after the header's other
+// prototypes; anything else, at the end.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveClass::AddPiece(SIDEFunctionMove* psMove, const char* szText, SIDEFileRange* psRange, const char* szTarget, bool bDeclaration, bool bInBlocks, CIDEFileEdits* pcEdits, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts)
+{
+	CChars		szBlock;
+	const char*	szTargetText;
+	size		uiAt;
+
+	szTargetText = pcEdits->GetText(szTarget);
+	szBlock.Init();
+	if (bInBlocks)
+	{
+		AppendNamespacedBlock(psMove->szNamespace.Text(), szText, psRange, szTarget, szTargetText, pcEdits, &uiAt, &szBlock);
+	}
+	else if (bDeclaration && FindPrototypePlace(szTarget, szTargetText, &uiAt))
+	{
+		AppendBlock(szText, psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn, &szBlock);
+	}
+	else
+	{
+		//Two blank lines from what is before it, and, before a header's #endif, the blank lines there stay.
+		uiAt = FindEndPlace(szTargetText);
+		szBlock.Append(((uiAt > 0) && (szTargetText[uiAt - 1] != '\n')) ? "\n\n\n" : "\n\n");
+		AppendBlock(szText, psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn, &szBlock);
+	}
+	AddInsert(szTarget, uiAt, szBlock.Text(), pasInserts, paszTexts);
+	szBlock.Kill();
 }
 
 
@@ -3092,7 +3556,7 @@ char* CIDEMoveClass::PrintFunctionMove(SIDEFunctionMove* psMove, CChars* pszDest
 	{
 		pszDest->Append(", specialised in ")->Append(FindPathFileName(psMove->asSpecialisations.Get(i)->szFileName.Text()));
 	}
-	pszDest->Append(", ");
+	pszDest->Append(psMove->bStatic ? ", static, " : ", ");
 	AppendIDECount(pszDest, psMove->aszUsers.NumElements(), " file names it\n", " files name it\n");
 	return pszDest->Text();
 }
