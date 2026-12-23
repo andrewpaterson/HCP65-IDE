@@ -77,7 +77,6 @@ void CIDEReformat::AddCommands(Ptr<CCommandSet> pCommands)
 
 
 void CIDEReformat::AddEditItems(Ptr<CMenuContainer> pMenu) { pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.ReformatCode")); }
-void CIDEReformat::AddExplorerItems(Ptr<CMenuContainer> pMenu) { pMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.ReformatCode")); }
 void CIDEReformat::ExplorerReformatQueued(void) { ReformatExplorerSelection(); }
 
 
@@ -307,7 +306,7 @@ void CIDEReformat::FindExplorerFiles(int32 iNode, CArrayChars* paszFiles)
 
 bool CIDEReformat::CanReformatExplorerSelection(void)
 {
-	return mpcContent->GetSolutions()->GetExplorer()->GetTree()->GetSelectedNode() != TREE_NO_NODE;
+	return mpcContent->GetSolutions()->GetExplorer()->IsCodeSelected();
 }
 
 

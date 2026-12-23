@@ -107,6 +107,7 @@ public:
 	SSolutionExplorerNode*	GetNode(int32 iNode);
 	bool					GetNodeFilePath(int32 iNode, CChars* pszDest);
 	bool					GetSelectedFilePath(CChars* pszDest);
+	bool					IsCodeSelected(void);
 	size					GetNodeProject(int32 iNode);
 	size					GetNodeSolution(int32 iNode);
 	int32					FindSolutionNode(size uiSolution);

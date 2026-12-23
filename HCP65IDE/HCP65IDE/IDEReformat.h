@@ -53,7 +53,6 @@ public:
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditItems(Ptr<CMenuContainer> pMenu);
-	void	AddExplorerItems(Ptr<CMenuContainer> pMenu);
 
 	bool	ReformatActiveFile(void);
 	size	ReformatExplorerSelection(void);

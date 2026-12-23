@@ -73,20 +73,21 @@ Double-click a file, or press Enter on it, to open it.  Right opens the selected
 solution and Left closes it; **\*** (on the number pad, or typed) opens everything closed that you can
 see by one level, so each press shows a level more.  The same keys work in every tree in the IDE.
 
-Its right-click menu has:
+Its right-click menu has the items for what you right-click, which is selected first.  Below the last row it has only
+the last two.
 
-| Item | What it does |
-|---|---|
-| Set as Startup Solution | Makes the selected solution the one that is debugged and run. |
-| Set as Startup Project | Makes the selected application the solution's startup project: the one an HCP65 build links into the solution's program, and the one a GCC build's run starts. |
-| Remove Solution | Takes the solution out of the workspace.  Its files aren't touched. |
-| Rename... | [Rename File](refactoring/rename.md#rename-file) on the selected file. |
-| Open with System Program | Opens the selected file in the program the system has for it (a PDF's, a spreadsheet's): `xdg-open`'s on Linux, the file type's on Windows.  The IDE doesn't wait for it. |
-| Reformat Code | [Reformat Code](editor.md#reformat-code) on the selected file, or on every C and C++ file of the selected folder, project or solution. |
-| Optimise #includes | [Optimise #includes](refactoring/includes.md) on the selected file, or on every file of the selected folder, project or solution. |
-| Properties... | On a project: the licence its new files are written with (LGPL 3, AGPL 3 or None), kept in `<project>.hcp65project` beside the `.vcxproj`.  See [New Files and Templates](templates.md#a-projects-licence). |
-| Always Select Opened File | Ticked, the tree selects the file of whichever editor is shown as you go from tab to tab, without Alt+1. |
-| Open Files with Single Click | Ticked, one click on a file opens it. |
+| Item | On | What it does |
+|---|---|---|
+| Set as Startup Solution | A solution that isn't the startup one | Makes the selected solution the one that is debugged and run. |
+| Remove Solution | A solution | Takes the solution out of the workspace.  Its files aren't touched. |
+| Set as Startup Project | An application that isn't its solution's startup project | Makes the selected application the solution's startup project: the one an HCP65 build links into the solution's program, and the one a GCC build's run starts. |
+| Rename... | A file | [Rename File](refactoring/rename.md#rename-file) on the selected file. |
+| Open with System Program | A file | Opens the selected file in the program the system has for it (a PDF's, a spreadsheet's): `xdg-open`'s on Linux, the file type's on Windows.  The IDE doesn't wait for it. |
+| Reformat Code | A solution, project or folder, or a C or C++ file | [Reformat Code](editor.md#reformat-code) on the selected file, or on every C and C++ file of the selected folder, project or solution. |
+| Optimise #includes | A solution, project or folder, or a C or C++ file | [Optimise #includes](refactoring/includes.md) on the selected file, or on every file of the selected folder, project or solution. |
+| Properties... | A project | The licence the project's new files are written with (LGPL 3, AGPL 3 or None), kept in `<project>.hcp65project` beside the `.vcxproj`.  See [New Files and Templates](templates.md#a-projects-licence). |
+| Always Select Opened File | Everything | Ticked, the tree selects the file of whichever editor is shown as you go from tab to tab, without Alt+1. |
+| Open Files with Single Click | Everything | Ticked, one click on a file opens it. |
 
 The two ticks are off to begin with and are kept in your [settings](settings.md#where-settings-are-kept).
 

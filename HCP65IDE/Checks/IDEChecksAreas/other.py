@@ -205,14 +205,14 @@ CHECKS = [
 		 r'^Menu Window: Reset Window Layout, Close All Documents, Switcher \[Ctrl\+Tab\], Select Next Tab \[Alt\+Right\], Select Previous Tab \[Alt\+Left\], Reopen Closed Tab(\(disabled\))?$',
 		 r'^Menu Editor: Go to Source \[Ctrl\+B\], Find Usages \[Alt\+F7\], Find Usages Settings\.\.\. \[Ctrl\+Alt\+Shift\+F7\], Show Class Uses Diagram \[Ctrl\+Alt\+Shift\+U\], Show Class Users Diagram \[Ctrl\+Alt\+Shift\+I\], Show Context Actions \[Alt\+Enter\], Rename\.\.\. \[Shift\+F6\], Refactor>, Toggle Bookmark \[Ctrl\+F11\], Toggle Breakpoint \[F9\], Add Watch, QuickWatch\.\.\. \[Shift\+F9\](\(disabled\))?, Cut \[Ctrl\+X\], Copy \[Ctrl\+C\], Paste \[Ctrl\+V\], Paste from History\.\.\. \[Ctrl\+Shift\+V\], Compare with Clipboard, Ask Claude\.\.\.$',
 		 r"^Menu Editor/Refactor: Rename File\.\.\., Safe Delete\.\.\. \[Alt\+Delete\], Introduce Variable\.\.\. \[Ctrl\+Alt\+V\], Introduce Field\.\.\. \[Ctrl\+Alt\+F\], Introduce Constant\.\.\. \[Ctrl\+Alt\+C\], Introduce Parameter\.\.\. \[Ctrl\+Alt\+P\], Introduce Typedef\.\.\. \[Ctrl\+Alt\+K\](\(disabled\))?, Inline\.\.\. \[Ctrl\+Alt\+N\], Change Signature\.\.\. \[Ctrl\+F6\], Unify Parameter Names, Generate Definition \[Ctrl\+Shift\+D\], Generate Declaration, Move Definition out of Class, Move Definition into Class, Pull Members Up\.\.\., Push Members Down\.\.\., Move\.\.\. \[F6\], Copy Class\.\.\., Move to Namespace\.\.\., Extract Method\.\.\. \[Ctrl\+Alt\+M\](\(disabled\))?, Merge Duplicates\.\.\., Extract Superclass\.\.\., Extract Interface\.\.\., Extract Class\.\.\., Encapsulate Field\.\.\., Optimise \#includes \[Ctrl\+Alt\+O\], Convert Macro\.\.\., Convert Pointer to Reference, Convert Reference to Pointer, Convert Enum to Enum Class\.\.\., Write Template's Interface\.\.\., Make Member Function const, Make Member Function static, Convert Function to Member Function, Convert Member Function to Function, Extract Template Parameter\.\.\., Remove Template Parameter$",
-		 r'^Menu Explorer: Set as Startup Solution, Set as Startup Project(\(disabled\))?, Remove Solution, Rename\.\.\., Open with System Program(\(disabled\))?, Reformat Code(\(disabled\))?, Optimise #includes(\(disabled\))?, Properties\.\.\.(\(disabled\))?, Always Select Opened File, Open Files with Single Click$',
+		 r'^Menu Explorer: Rename\.\.\., Open with System Program, Reformat Code, Optimise #includes, Always Select Opened File, Open Files with Single Click$',
 		 r'^Menu New: C\+\+ Class\.\.\., C\+\+ Header\.\.\., C\+\+ Source\.\.\., Copy Class\.\.\.$',
 		 r'^Menu item \[View/Nope\] not found$'], []),
 	('menu-clicks', {
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '38:4', 'DIALOG_ANSWER': 'Cancel',
 		'DEBUG': 'clickmenu:Editor/Rename...,answered:1,clickmenu:Navigate/File...,answered:2,clickmenu:Editor/Find Usages,'
 			'clickmenu:Editor/Go to Source,printtabs,clickmenu:Edit/Select All,clickmenu:View/Build,'
-			'clickmenu:Window/Reset Window Layout,clickmenu:Explorer/Set as Startup Solution,clickmenu:File/Save All,printtabs'},
+			'clickmenu:Window/Reset Window Layout,clickmenu:Explorer/Always Select Opened File,clickmenu:File/Save All,printtabs'},
 		[r'^Dialog \[Rename\] answered Cancel$', r'^Dialog \[Go To\] answered Cancel$',
 		 r'^Tabs: .*>CalculatorParser\.h$', r'^Tabs: .*>CalculatorParser\.h$'], [r'not found', r'disabled']),
 	('user-file-not-kept', dict(MakeNavigationCopy('  <RecentFile File="{folder}/Shapes.h" Line="6" Column="2"/>\n  <Bookmark File="{folder}/Shapes.cpp" Line="12"/>\n'), **{
@@ -222,6 +222,27 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h',
 		'DEBUG': 'edit:caret:5:1,command:Bookmarks.Toggle,waitdelay:userfile,printuserfile'}),
 		[r'^User file:$', r'<RecentFile File="\S*Shapes\.h" Line="6" Column="2"/>', r'<Bookmark File="\S*Shapes\.cpp" Line="12"/>'], [r'Shapes\.h" Line="5"']),
+	('explorer-menus', {
+		#Solution Explorer's menu, opened by the right button, has the items for what was pressed on: the startup solution
+		#can't be made it, a folder, a project and a C++ file can be reformatted, and below the rows it is for no node,
+		#though one is still selected.  Made the startup solution, the other one hasn't the item and the first has.
+		'SOLUTION': os.path.join(HERE, 'Input', 'Pictures', 'Pictures.hcp65workspace'), 'OPEN': 'Shapes.cpp',
+		'DEBUG': "edit:explorerselect:Solution 'Shapes',edit:explorermenu,edit:explorerselect:Solution 'Drawing',edit:explorermenu,"
+		         'edit:explorerselect:Namespaces,edit:explorermenu,edit:explorerselect:Shapes.cpp,edit:explorermenu,edit:explorerspacemenu,edit:explorermenu,'
+		         "edit:explorerselect:Solution 'Drawing',clickmenu:Explorer/Set as Startup Solution,edit:explorermenu,edit:explorerselect:Solution 'Shapes',edit:explorermenu"},
+		[r'^Menu Explorer: Remove Solution, Reformat Code, Optimise #includes, Always Select Opened File, Open Files with Single Click$',
+		 r'^Menu Explorer: Set as Startup Solution, Remove Solution, Reformat Code, Optimise #includes, Always Select Opened File, Open Files with Single Click$',
+		 r'^Menu Explorer: Reformat Code, Optimise #includes, Properties\.\.\., Always Select Opened File, Open Files with Single Click$',
+		 r'^Menu Explorer: Rename\.\.\., Open with System Program, Reformat Code, Optimise #includes, Always Select Opened File, Open Files with Single Click$',
+		 r'^Menu Explorer space: Always Select Opened File, Open Files with Single Click$',
+		 r'^Menu Explorer: Rename\.\.\., Open with System Program, Reformat Code, ',
+		 r'^Menu Explorer: Remove Solution, ', r'^Menu Explorer: Set as Startup Solution, Remove Solution, '], [r'^Menu Explorer.*disabled', r'not found']),
+	('explorer-menus-assembly', {
+		#An assembly file, which Reformat Code and Optimise #includes do nothing to, hasn't them; its filter has.
+		'SOLUTION': os.path.join(ROOT, 'HCP65', 'Libraries', 'Raster65Lib', 'Programs', 'Raster65Geometry', 'Raster65Geometry.sln'), 'OPEN': 'Raster65Bin.asm', 'EDIT': 'explorer',
+		'DEBUG': 'edit:explorermenu,edit:explorerselect:Raster65Lib,edit:explorermenu'},
+		[r'^Menu Explorer: Rename\.\.\., Open with System Program, Always Select Opened File, Open Files with Single Click$',
+		 r'^Menu Explorer: Reformat Code, Optimise #includes, Always Select Opened File, Open Files with Single Click$'], [r'^Menu Explorer.*disabled']),
 	('explorer-options', {
 		#Solution Explorer's menu's Always Select Opened File selects the file of the editor shown in the tree as tabs
 		#are chosen (the checks' own opening of a file selects it there anyway), and Open Files with Single Click has

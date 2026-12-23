@@ -1316,6 +1316,8 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 		{ "key:", true, false, &CIDEScript::ViewKey },
 		{ "explorer", false, false, &CIDEScript::ViewExplorer },
 		{ "explorerselect:", true, false, &CIDEScript::ViewExplorerselect },
+		{ "explorermenu", false, false, &CIDEScript::ViewExplorermenu },
+		{ "explorerspacemenu", false, false, &CIDEScript::ViewExplorerspacemenu },
 		{ "caret:", true, false, &CIDEScript::ViewCaret },
 		{ "doubleclick:", true, false, &CIDEScript::ViewDoubleclick },
 		{ "tripleclick:", true, false, &CIDEScript::ViewTripleclick },

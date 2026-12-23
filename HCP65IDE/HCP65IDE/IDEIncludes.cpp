@@ -308,9 +308,8 @@ void CIDEIncludes::AddCommands(Ptr<CCommandSet> pCommands)
 }
 
 
-void CIDEIncludes::AddExplorerItems(Ptr<CMenuContainer> pMenu) { pMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.OptimiseIncludes")); }
 void CIDEIncludes::ExplorerOptimiseQueued(void) { OptimiseExplorerSelection(); }
-bool CIDEIncludes::CanOptimiseExplorerSelection(void) { return mpcContent->GetSolutions()->GetExplorer()->GetTree()->GetSelectedNode() != TREE_NO_NODE; }
+bool CIDEIncludes::CanOptimiseExplorerSelection(void) { return mpcContent->GetSolutions()->GetExplorer()->IsCodeSelected(); }
 
 
 //////////////////////////////////////////////////////////////////////////

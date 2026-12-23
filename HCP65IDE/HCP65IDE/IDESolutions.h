@@ -50,7 +50,7 @@ protected:
 	Ptr<CMenuContainer>		mpRecentMenu;  //File, Recent Solutions: an item for each, or one saying there are none.
 	Ptr<CSolutionExplorer>	mpExplorer;  //The solutions' projects, folders and files.
 	Ptr<CDockPane>			mpExplorerTool;
-	Ptr<CMenuContainer>		mpExplorerMenu;  //A solution's: Set as Startup Solution and Remove.
+	Ptr<CMenuContainer>		mpExplorerMenu;  //The selected node's, made as it opens.
 	Ptr<CFileChooser>		mpFileChooser;  //The solution to open or add, while it's shown.
 	CRecentFiles			mcRecent;			//The solutions and workspaces opened last.
 	CChars					mszRecentFile;		//Where they are kept, empty if they aren't.
@@ -58,6 +58,7 @@ protected:
 	bool					mbAlwaysSelect;		//Solution Explorer selects the file of the editor shown.
 	bool					mbSingleClick;		//Solution Explorer opens a file with one click.
 	bool					mbSelectPosted;		//SelectActiveFile is posted.
+	bool					mbMenuBelowRows;	//Solution Explorer's menu was opened last below its rows.
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
@@ -93,6 +94,7 @@ public:
 	bool					IsSolutionFile(size uiSolution, size uiProject);
 	bool					SetStartupSolution(size uiSolution);
 	bool					SetStartupProject(size uiSolution, size uiProject);
+	bool					CanSetStartupSolution(void);
 	bool					CanSetStartupProject(void);
 	bool					ShowOpenSolutionDialog(void);
 	bool					ShowAddSolutionDialog(void);
@@ -108,6 +110,10 @@ public:
 
 protected:
 	Ptr<CMenuContainer>	CreateExplorerMenu(void);
+	void				ExplorerMenuPressed(SComponentInputEvent* psEvent);
+	void				ExplorerMenuKey(SComponentInputEvent* psEvent);
+	void				ExplorerMenuOpening(CMenuContainer* pcMenu);
+	bool				AddExplorerItem(const char* szCommand);
 	void				WriteRecent(void);
 	void				ReadFileTemplates(const char* szFileName);
 	bool				CanShowProjectProperties(void);

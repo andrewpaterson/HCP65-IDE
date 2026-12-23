@@ -68,7 +68,7 @@ void CSolutionExplorer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mpSolutionIcon = CJewelImageGenerator::CreateFile(SOLUTION_EXPLORER_SOLUTION_COLOUR, &cFormat);
 
 	OTMallocHeld<CTreeContainer>(mpTree, pWindow, pTheme);
-	mpTree->SetAlignment(CSH_Stretch, CSV_Top);
+	mpTree->SetAlignment(CSH_Stretch, CSV_Stretch);  //The space below its rows is its too, for its menu there.
 	mpTree->SetTypeToFind(true);
 	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, pTheme);
 	mpScrollPane->SetContent(mpTree);
@@ -793,6 +793,28 @@ int32 CSolutionExplorer::FindFilePathNode(const char* szPath, size uiProject)
 bool CSolutionExplorer::GetSelectedFilePath(CChars* pszDest)
 {
 	return GetNodeFilePath(mpTree->GetSelectedNode(), pszDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the node selected could have C or C++ in it: a C or C++ file, or
+// a folder, project or solution.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSolutionExplorer::IsCodeSelected(void)
+{
+	CChars	szPath;
+	bool	bCode;
+
+	if (GetNode(mpTree->GetSelectedNode()) == NULL)
+	{
+		return false;
+	}
+	szPath.Init();
+	bCode = !GetSelectedFilePath(&szPath) || (FindSourceFileKind(szPath.Text()) != SFK_Other);
+	szPath.Kill();
+	return bCode;
 }
 
 

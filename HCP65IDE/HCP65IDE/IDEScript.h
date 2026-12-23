@@ -578,6 +578,8 @@ protected:
 	void	ViewKey(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewExplorer(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewExplorerselect(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewExplorermenu(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewExplorerspacemenu(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewCaret(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewDoubleclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewTripleclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);

@@ -59,6 +59,7 @@ void CIDESolutions::Init(CIDEContent* pcContent)
 	mpExplorer = NULL;
 	mpExplorerTool = NULL;
 	mpExplorerMenu = NULL;
+	mbMenuBelowRows = false;
 	mpFileChooser = NULL;
 	mcRecent.Init();
 	mszRecentFile.Init();
@@ -88,6 +89,7 @@ void CIDESolutions::Class(void)
 	U_Bool(mbAlwaysSelect);
 	U_Bool(mbSingleClick);
 	U_Bool(mbSelectPosted);
+	U_Bool(mbMenuBelowRows);
 }
 
 
@@ -666,6 +668,21 @@ bool CIDESolutions::ShowProjectProperties(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the solution of Solution Explorer's selected node could be made
+// the startup one: it isn't it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDESolutions::CanSetStartupSolution(void)
+{
+	size	uiSolution;
+
+	uiSolution = mpExplorer.IsNotNull() ? mpExplorer->GetNodeSolution(mpExplorer->GetTree()->GetSelectedNode()) : SOLUTION_EXPLORER_NO_SOLUTION;
+	return (uiSolution < mpcContent->GetWorkspace()->NumSolutions()) && (uiSolution != mpcContent->GetWorkspace()->GetStartup());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether Solution Explorer's selected node is a project that could be
 // made its solution's startup project: an application that isn't it.
 //
@@ -1024,8 +1041,8 @@ void CIDESolutions::OpenQueuedSolution(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Solution Explorer, at psPlace: a file's node opens it, and a solution's
-// menu (CreateExplorerMenu) sets it as the startup one or removes it.
+// Solution Explorer, at psPlace: a file's node opens it, and each node has
+// the menu of what it is (CreateExplorerMenu).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDESolutions::CreateExplorerPane(SDockPlace* psPlace)
@@ -1033,6 +1050,9 @@ void CIDESolutions::CreateExplorerPane(SDockPlace* psPlace)
 	OTMallocHeld<CSolutionExplorer>(mpExplorer, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpExplorer->SetBoldColours(mpcContent->GetBoldColours());
 	mpExplorer->GetTree()->GetActivationEvent()->Add(this, &CIDESolutions::ExplorerActivated);
+	//Before the menu's own actions, so it is known what the menu is for as it opens.
+	mpExplorer->GetTree()->AddInputAction(CIC_ContextMenu, this, &CIDESolutions::ExplorerMenuPressed);
+	mpExplorer->GetTree()->AddInputAction(CIC_ContextMenuKey, this, &CIDESolutions::ExplorerMenuKey);
 	mpExplorer->GetTree()->SetContextMenu(CreateExplorerMenu());
 	mpExplorerTool = mpcContent->GetDock()->AddPane(IDE_EXPLORER_ID, "Solution Explorer", NULL, mpExplorer->GetComponent(), DPK_Tool, psPlace);
 }
@@ -1040,28 +1060,106 @@ void CIDESolutions::CreateExplorerPane(SDockPlace* psPlace)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Solution Explorer's menu, for the solution of the node selected: Set as
-// Startup Solution and Remove; and for a project selected, Set as Startup
-// Project.
+// Solution Explorer's menu, made again each time it opens for what it was
+// opened on (ExplorerMenuOpening).
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMenuContainer> CIDESolutions::CreateExplorerMenu(void)
 {
 	OTMallocHeld<CMenuContainer>(mpExplorerMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
-	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.SetStartupSolution"));
-	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.SetStartupProject"));
-	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.RemoveSolution"));
-	mpExplorerMenu->AddSeparator();
-	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.RenameFile"));
-	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.OpenWithSystemProgram"));
-	mpcContent->GetReformat()->AddExplorerItems(mpExplorerMenu);
-	mpcContent->GetIncludes()->AddExplorerItems(mpExplorerMenu);
-	mpExplorerMenu->AddSeparator();
-	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.ProjectProperties"));
-	mpExplorerMenu->AddSeparator();
-	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.AlwaysSelectOpenedFile"));
-	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.OpenFilesWithSingleClick"));
+	mpExplorerMenu->GetOpeningEvent()->Add(this, &CIDESolutions::ExplorerMenuOpening);
+	ExplorerMenuOpening(NULL);  //A context menu with no items doesn't open.
 	return mpExplorerMenu;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The right button on Solution Explorer's tree, before its menu opens:
+// below the rows the menu is for no node, though one stays selected.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESolutions::ExplorerMenuPressed(SComponentInputEvent* psEvent)
+{
+	SInt32Vec2	sPosition;
+
+	psEvent->bPass = true;
+	sPosition = mpExplorer->GetTree()->GetPosition();
+	mbMenuBelowRows = mpExplorer->GetTree()->FindRowAt(psEvent->x + sPosition.x, psEvent->y + sPosition.y) < 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Menu key or Shift+F10: the menu is the selected node's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESolutions::ExplorerMenuKey(SComponentInputEvent* psEvent)
+{
+	psEvent->bPass = true;
+	mbMenuBelowRows = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The items that are for the node selected, by what it is; one that can
+// do nothing with it is left out.  The two ways Solution Explorer works
+// are in every node's menu, and are all there is below the rows or with
+// no node selected.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESolutions::ExplorerMenuOpening(CMenuContainer*)
+{
+	SSolutionExplorerNode*	psNode;
+
+	mpExplorerMenu->RemoveAllItems();
+	psNode = mbMenuBelowRows ? NULL : mpExplorer->GetNode(mpExplorer->GetTree()->GetSelectedNode());
+	if (psNode)
+	{
+		if (psNode->eType == SENT_Solution)
+		{
+			AddExplorerItem("Explorer.SetStartupSolution");
+			AddExplorerItem("Explorer.RemoveSolution");
+			mpExplorerMenu->AddSeparator();
+		}
+		else if ((psNode->eType == SENT_Project) && AddExplorerItem("Explorer.SetStartupProject"))
+		{
+			mpExplorerMenu->AddSeparator();
+		}
+		AddExplorerItem("Explorer.RenameFile");
+		AddExplorerItem("Explorer.OpenWithSystemProgram");
+		AddExplorerItem("Explorer.ReformatCode");
+		AddExplorerItem("Explorer.OptimiseIncludes");
+		if (psNode->eType == SENT_Project)
+		{
+			mpExplorerMenu->AddSeparator();
+			AddExplorerItem("Explorer.ProjectProperties");
+		}
+		mpExplorerMenu->AddSeparator();
+	}
+	AddExplorerItem("Explorer.AlwaysSelectOpenedFile");
+	AddExplorerItem("Explorer.OpenFilesWithSingleClick");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The command szCommand's item, if the command can be done now.  Whether
+// it was added.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDESolutions::AddExplorerItem(const char* szCommand)
+{
+	Ptr<CCommand>	pCommand;
+
+	pCommand = mpcContent->GetCommands()->Find(szCommand);
+	if (!pCommand->IsEnabled())
+	{
+		return false;
+	}
+	mpExplorerMenu->AddItem(pCommand);
+	return true;
 }
 
 
@@ -1095,7 +1193,7 @@ void CIDESolutions::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommands->AddPosted("File.AddSolution", "Add Solution...", "", Ptr<CImageCel>(), this, &CIDESolutions::ShowAddSolutionDialog);
 	pCommands->AddPosted("File.CloseSolution", "Close Solution", "", Ptr<CImageCel>(), this, &CIDESolutions::CloseSelectedSolution);
 	pCommands->AddPosted("File.ClearRecentSolutions", "Clear Recent Solutions", "", Ptr<CImageCel>(), this, &CIDESolutions::ClearRecentSolutions);
-	pCommands->AddPosted("Explorer.SetStartupSolution", "Set as Startup Solution", "", Ptr<CImageCel>(), this, &CIDESolutions::SetSelectedStartupSolution);
+	pCommands->AddPosted("Explorer.SetStartupSolution", "Set as Startup Solution", "", Ptr<CImageCel>(), this, &CIDESolutions::SetSelectedStartupSolution)->SetEnabledCheck(this, &CIDESolutions::CanSetStartupSolution);
 	pCommands->AddPosted("Explorer.SetStartupProject", "Set as Startup Project", "", Ptr<CImageCel>(), this, &CIDESolutions::SetSelectedStartupProject)->SetEnabledCheck(this, &CIDESolutions::CanSetStartupProject);
 	pCommands->AddPosted("Explorer.RemoveSolution", "Remove Solution", "", Ptr<CImageCel>(), this, &CIDESolutions::RemoveSelectedSolution);
 	pCommands->AddPosted("Explorer.ProjectProperties", "Properties...", "", Ptr<CImageCel>(), this, &CIDESolutions::ShowProjectProperties)->SetEnabledCheck(this, &CIDESolutions::CanShowProjectProperties);

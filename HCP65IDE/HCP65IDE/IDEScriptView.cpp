@@ -2083,6 +2083,54 @@ void CIDEScript::ViewExplorerselect(const char* szArgument, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// explorermenu:
+// The right button on Solution Explorer's selected row: the menu that opens, which is then closed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewExplorermenu(const char*, Ptr<CIDEEditorTab>)
+{
+	Ptr<CTreeContainer>	pTree;
+	int32				iTop;
+	int32				iHeight;
+
+	pTree = mpcContent->GetExplorer()->GetTree();
+	mpcContent->GetWindow()->Layout();
+	if (pTree->GetRowBounds(pTree->GetSelected(), &iTop, &iHeight))
+	{
+		mpcContent->GetWindow()->PointerMoved(pTree->GetPosition().x + 10, iTop + iHeight / 2);
+		mpcContent->GetWindow()->InputCommand(CIC_ContextMenu, true);
+	}
+	PrintOpenMenu("Explorer", mpcContent->GetSolutions()->GetExplorerMenu());
+	mpcContent->GetSolutions()->GetExplorerMenu()->Close();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// explorerspacemenu:
+// The right button in Solution Explorer's space below its last row: the menu that opens, which is then closed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewExplorerspacemenu(const char*, Ptr<CIDEEditorTab>)
+{
+	Ptr<CTreeContainer>	pTree;
+	int32				iTop;
+	int32				iHeight;
+
+	pTree = mpcContent->GetExplorer()->GetTree();
+	mpcContent->GetWindow()->Layout();
+	if (pTree->GetRowBounds(pTree->NumRows() - 1, &iTop, &iHeight))
+	{
+		mpcContent->GetWindow()->PointerMoved(pTree->GetPosition().x + 10, iTop + 2 * iHeight);
+		mpcContent->GetWindow()->InputCommand(CIC_ContextMenu, true);
+	}
+	PrintOpenMenu("Explorer space", mpcContent->GetSolutions()->GetExplorerMenu());
+	mpcContent->GetSolutions()->GetExplorerMenu()->Close();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // caret:<...>:
 // caret:<line>:<column>, from 1, as HCP65_IDE_CARET.
 //

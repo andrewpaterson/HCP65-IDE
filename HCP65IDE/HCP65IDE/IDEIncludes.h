@@ -181,7 +181,6 @@ public:
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
-	void	AddExplorerItems(Ptr<CMenuContainer> pMenu);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanOptimise(void);
 	bool	FindPlan(SIDEIncludePlan* psDest);
