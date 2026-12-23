@@ -38,6 +38,15 @@ class CMarkupTag;
 class CIDEContent;
 
 
+//What Solution Explorer's menu copies of the node selected.
+enum EIDEExplorerCopy
+{
+	IEC_Name,
+	IEC_FullPath,
+	IEC_RelativePath,
+};
+
+
 //The solutions open: File's Open Project/Solution, Add Solution, Close Solution and Recent Solutions, Solution
 //Explorer's Set as Startup Solution and Remove, the workspace they make (kept beside them), the git repositories their
 //files are in, and the settings files kept beside the startup solution.
@@ -111,6 +120,9 @@ public:
 protected:
 	Ptr<CMenuContainer>	CreateExplorerMenu(void);
 	bool				GetSelectedRelativePath(CChars* pszDest);
+	bool				GetSelectedCopy(EIDEExplorerCopy eCopy, CChars* pszDest);
+	bool				CanCopySelected(EIDEExplorerCopy eCopy);
+	void				CopySelected(EIDEExplorerCopy eCopy);
 	bool				CanCopyName(void);
 	bool				CanCopyFullPath(void);
 	bool				CanCopyRelativePath(void);

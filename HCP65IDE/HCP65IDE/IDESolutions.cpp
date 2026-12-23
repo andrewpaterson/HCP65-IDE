@@ -1459,16 +1459,47 @@ bool CIDESolutions::GetSelectedRelativePath(CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Solution Explorer's Copy Name, Copy Full Path and Copy Relative Path:
-// the selected node's, to the clipboard.
+// What eCopy copies of the node selected in Solution Explorer, appended
+// to pszDest.  False if the node has none, or there is no node selected.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDESolutions::CopyName(void)
+bool CIDESolutions::GetSelectedCopy(EIDEExplorerCopy eCopy, CChars* pszDest)
+{
+	if (mpExplorer.IsNull())
+	{
+		return false;
+	}
+	switch (eCopy)
+	{
+	case IEC_Name:
+		return mpExplorer->GetSelectedName(pszDest);
+	case IEC_FullPath:
+		return mpExplorer->GetSelectedPath(pszDest);
+	case IEC_RelativePath:
+		return GetSelectedRelativePath(pszDest);
+	}
+	return false;
+}
+
+
+bool CIDESolutions::CanCopySelected(EIDEExplorerCopy eCopy)
+{
+	CChars	szText;
+	bool	bResult;
+
+	szText.Init();
+	bResult = GetSelectedCopy(eCopy, &szText);
+	szText.Kill();
+	return bResult;
+}
+
+
+void CIDESolutions::CopySelected(EIDEExplorerCopy eCopy)
 {
 	CChars	szText;
 
 	szText.Init();
-	if (mpExplorer->GetSelectedName(&szText))
+	if (GetSelectedCopy(eCopy, &szText))
 	{
 		mpcContent->GetWindow()->GetClipboard()->SetText(szText.Text());
 	}
@@ -1476,66 +1507,12 @@ void CIDESolutions::CopyName(void)
 }
 
 
-void CIDESolutions::CopyFullPath(void)
-{
-	CChars	szText;
-
-	szText.Init();
-	if (mpExplorer->GetSelectedPath(&szText))
-	{
-		mpcContent->GetWindow()->GetClipboard()->SetText(szText.Text());
-	}
-	szText.Kill();
-}
-
-
-void CIDESolutions::CopyRelativePath(void)
-{
-	CChars	szText;
-
-	szText.Init();
-	if (GetSelectedRelativePath(&szText))
-	{
-		mpcContent->GetWindow()->GetClipboard()->SetText(szText.Text());
-	}
-	szText.Kill();
-}
-
-
-bool CIDESolutions::CanCopyName(void)
-{
-	CChars	szText;
-	bool	bResult;
-
-	szText.Init();
-	bResult = mpExplorer.IsNotNull() && mpExplorer->GetSelectedName(&szText);
-	szText.Kill();
-	return bResult;
-}
-
-
-bool CIDESolutions::CanCopyFullPath(void)
-{
-	CChars	szText;
-	bool	bResult;
-
-	szText.Init();
-	bResult = mpExplorer.IsNotNull() && mpExplorer->GetSelectedPath(&szText);
-	szText.Kill();
-	return bResult;
-}
-
-
-bool CIDESolutions::CanCopyRelativePath(void)
-{
-	CChars	szText;
-	bool	bResult;
-
-	szText.Init();
-	bResult = mpExplorer.IsNotNull() && GetSelectedRelativePath(&szText);
-	szText.Kill();
-	return bResult;
-}
+bool CIDESolutions::CanCopyName(void) { return CanCopySelected(IEC_Name); }
+bool CIDESolutions::CanCopyFullPath(void) { return CanCopySelected(IEC_FullPath); }
+bool CIDESolutions::CanCopyRelativePath(void) { return CanCopySelected(IEC_RelativePath); }
+void CIDESolutions::CopyName(void) { CopySelected(IEC_Name); }
+void CIDESolutions::CopyFullPath(void) { CopySelected(IEC_FullPath); }
+void CIDESolutions::CopyRelativePath(void) { CopySelected(IEC_RelativePath); }
 
 
 //////////////////////////////////////////////////////////////////////////
