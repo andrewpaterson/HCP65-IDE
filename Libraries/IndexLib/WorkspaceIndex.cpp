@@ -610,12 +610,14 @@ void CWorkspaceIndex::StopJobs(void)
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::AddDefaultSystemDirectories(void)
 {
+	mcProjectsMutex.Lock();
 	if (!FindSystemHeaderDirectories(&maszSystemDirectories))
 	{
 		mbSystemDirectoriesMissing = true;
 	}
 	maszGCCDirectories.ReInit();
 	mbGCCDirectoriesFound = false;
+	mcProjectsMutex.Unlock();
 }
 
 
@@ -645,9 +647,14 @@ CArrayChars* CWorkspaceIndex::FindGCCDirectories(void)
 // once (IndexJob) in place of each of them.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWorkspaceIndex::IsMissingGCCDirectories(void) const
+bool CWorkspaceIndex::IsMissingGCCDirectories(void)
 {
-	return mbGCCDirectoriesFound && (maszGCCDirectories.NumElements() == 0);
+	bool	bMissing;
+
+	mcProjectsMutex.Lock();
+	bMissing = mbGCCDirectoriesFound && (maszGCCDirectories.NumElements() == 0);
+	mcProjectsMutex.Unlock();
+	return bMissing;
 }
 
 
@@ -670,11 +677,13 @@ void CWorkspaceIndex::SetLibc65Directory(const char* szDirectory)
 {
 	CFileUtil	cFileUtil;
 
+	mcProjectsMutex.Lock();
 	mszLibc65.Set(szDirectory);
 	if (!mszLibc65.Empty())
 	{
 		cFileUtil.FullPath(&mszLibc65);
 	}
+	mcProjectsMutex.Unlock();
 }
 
 
@@ -1418,6 +1427,7 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	CChars					szNoGCCHeaders;
 	CCPP65UnitWorkspace*	pcWorkspace;
 	bool					bProjectDone;
+	CBuildConfiguration*	pcBuild;
 
 	mcCountsMutex.Lock();
 	bCancelled = mbCancelled;
@@ -1465,7 +1475,8 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 
 	//A GCC configuration's project read without Linux's headers (as on Windows without WSL): one line says why, in
 	//place of each <...> include that wasn't found.
-	bNoGCCHeaders = IsMissingGCCDirectories() && (FindProjectBuildConfiguration(psJob->uiProject) != NULL) && FindProjectBuildConfiguration(psJob->uiProject)->IsGCC();
+	pcBuild = FindProjectBuildConfiguration(psJob->uiProject);
+	bNoGCCHeaders = (pcBuild != NULL) && pcBuild->IsGCC() && IsMissingGCCDirectories();
 	szNoGCCHeaders.Init();
 	if (bNoGCCHeaders)
 	{
@@ -1688,8 +1699,8 @@ void CWorkspaceIndex::GatherUnit(CParsedUnit* pcUnit, CCPPIndexUnit* pcDest, CCP
 // The header szFileName is preprocessed from szText (its editor's text)
 // from now on, or from the file again if szText is NULL.  The headers'
 // output kept for all the units that depends on it is forgotten first:
-// it points into the header's old text.  Call it once the indexing has
-// finished (IsIndexing).
+// it points into the header's old text.  The units being indexed read the
+// header's tokens with no lock, so it waits for the indexing.
 //
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::SetHeaderText(const char* szFileName, const char* szText)
@@ -1701,6 +1712,7 @@ void CWorkspaceIndex::SetHeaderText(const char* szFileName, const char* szText)
 	CArrayPPHeaderFiles	apcHeaders;
 
 	//Another user of the projects (the IDE's edits thread) may be preprocessing the header.
+	WaitForIndexing();
 	WaitForProjectUsers(false);
 	mcProjectsMutex.Lock();
 	apcHeaders.Init();

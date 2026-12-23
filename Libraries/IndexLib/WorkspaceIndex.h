@@ -230,7 +230,7 @@ public:
 	const char*		GetConfiguration(void) const;
 	const char*		GetSolutionConfiguration(size uiSolution);
 	void			AddDefaultSystemDirectories(void);
-	bool			IsMissingGCCDirectories(void) const;
+	bool			IsMissingGCCDirectories(void);
 	void			SetLibc65Directory(const char* szDirectory);
 	CArrayChars*	GetSystemDirectories(void);
 	bool			IsMissingSystemDirectories(void) const;

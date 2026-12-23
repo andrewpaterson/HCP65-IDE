@@ -1443,6 +1443,49 @@ void TestWorkspaceIndexThreadsForMemory(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A header given a text while the workspace is still being indexed waits
+// for it: the units being parsed read the header's old text.  The next unit
+// parsed has the new one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWorkspaceIndexSetHeaderTextWaits(void)
+{
+	CBuildWorkspace		cWorkspace;
+	CWorkspaceIndex		cIndex;
+	CParsedUnit			cUnit;
+	CChars				szUnit;
+	CChars				szPairs;
+	CChars				szErrors;
+	CFileUtil			cFileUtil;
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_WORKSPACE_INDEX_TYPEDEFS));
+	cIndex.Init(&cWorkspace);
+	szUnit.Init("Input" _FS_ "Typedefs" _FS_ "PairsUse.cpp");
+	cFileUtil.FullPath(&szUnit);
+	szPairs.Init("Input" _FS_ "Typedefs" _FS_ "Pairs.h");
+	cFileUtil.FullPath(&szPairs);
+
+	cIndex.StartIndexing();
+	cIndex.SetHeaderText(szPairs.Text(), "#define PAIRS_NEW 1\n");
+	AssertFalse(cIndex.IsIndexing());
+
+	szErrors.Init();
+	cUnit.Init();
+	AssertTrue(cIndex.ParseUnit(cIndex.FindProjectOfFile(szUnit.Text()), szUnit.Text(), "#include \"Pairs.h\"\n#ifndef PAIRS_NEW\n#error no pairs\n#endif\n", &cUnit, &szErrors));
+	AssertString("", szErrors.Text());
+	cUnit.Kill();
+	szErrors.Kill();
+
+	szPairs.Kill();
+	szUnit.Kill();
+	cIndex.Kill();
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A unit that was never parsed has no tree to check, and only the
 // preprocessor's messages for problems.
 //
@@ -1492,6 +1535,7 @@ void TestWorkspaceIndex(void)
 	TestWorkspaceIndexGCCVersions();
 	TestWorkspaceIndexTypedefNeeds();
 	TestWorkspaceIndexHeaderTexts();
+	TestWorkspaceIndexSetHeaderTextWaits();
 	TestWorkspaceIndexUnitWorkspaces();
 
 	TestStatistics();

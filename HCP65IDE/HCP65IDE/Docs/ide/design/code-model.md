@@ -378,8 +378,8 @@ The index is built from the files on disk; an open file with edits is indexed ag
 2. The thread parses the file once and makes everything from that parse: the highlights, the syntax ranges, the
    outline (breadcrumbs, File Structure), the index's places for the file (its old ones forgotten), and the
    problems a build would find (the Problems tab's Current File).  A header is parsed in the unit that includes it,
-   with what comes before it there ([`CWorkspaceIndex::SetHeaderText`]); only the headers' cached output that
-   depends on it is forgotten.
+   with what comes before it there ([`CWorkspaceIndex::SetHeaderText`], which waits for any indexing, as the units
+   being indexed read the header's old text); only the headers' cached output that depends on it is forgotten.
 3. The UI thread takes the results ([`CIDECodeModel::TakeEditedFiles`]) and applies the highlights, outline and
    problems only if the editor hasn't changed since its text was copied.
 
