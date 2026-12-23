@@ -91,6 +91,7 @@ protected:
 	size					muiNextOfAll;		//One past the fix it looks at next: it goes from the last back.
 	size					muiFixedOfAll;
 	CArrayChars				maszNotFixed;		//Each fix it couldn't make: its name and why.
+	size					muiFixedFinding;	//The finding whose fix was made last, of which more symbols may be pending.
 	size					muiChanges;			//How many times the fixes kept have changed (NumChanges).
 
 public:
@@ -124,6 +125,7 @@ protected:
 	bool	IsFixOfCheck(size uiFix, const char* szCheck);
 	bool	OpenSymbol(const char* szKey);
 	bool	DeleteNext(void);
+	void	DeletePending(void);
 	void	DeletePosted(void);
 	bool	ChangeSignature(SIDEFindingFix* psFix, bool bAsk);
 	bool	UnifyNames(SIDEFindingFix* psFix);

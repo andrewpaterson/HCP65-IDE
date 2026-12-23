@@ -313,6 +313,7 @@ bool CIDEEdit::UndoLastLogGroup(void)
 {
 	return UndoLogGroup(mcUndoLog.FindUndoGroup(), false);
 }
+size CIDEEdit::GetUndoGroup(void) { return mcUndoLog.FindUndoGroup(); }  //The group of the last edit not undone, MAX_SIZE if there is none.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -390,6 +391,7 @@ bool CIDEEdit::UndoLogGroup(size uiGroup, bool bShow)
 		}
 	}
 	mbLogUndoing = false;
+	mpcContent->GetInspectionResults()->GroupUndone(uiGroup);
 	if (bRenames)
 	{
 		RenamesChanged(uiGroup);
@@ -470,6 +472,7 @@ bool CIDEEdit::RedoLogGroup(size uiGroup, bool bShow)
 		}
 	}
 	mbLogUndoing = false;
+	mpcContent->GetInspectionResults()->GroupRedone(uiGroup);
 	if (bRenames)
 	{
 		RenamesChanged(uiGroup);

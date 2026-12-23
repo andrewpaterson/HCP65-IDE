@@ -39,6 +39,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_INSPECTIONS_DIRECTORY_ATTRIBUTE	"GroupByDirectory"
 #define IDE_INSPECTIONS_FILTER_ATTRIBUTE	"FilterResolved"
 
+#define IDE_INSPECTIONS_CHANGED	"changed since the run"	//After the message of a finding that has (SIDEInspectionFinding::IsChanged).
+
 
 //////////////////////////////////////////////////////////////////////////
 //
@@ -55,6 +57,14 @@ void SIDEInspectionFinding::Init(SInspectionFinding* psFinding, int32 iLastRunCo
 	szFix.Init();
 	iLastRun = iLastRunCount;
 	bResolved = false;
+	bSuppressed = false;
+	uiFirstFix = MAX_SIZE;
+	uiLastFix = MAX_SIZE;
+	szLine.Init();
+	bCheckLine = false;
+	bEdited = false;
+	bStale = false;
+	ForgetTouched();
 }
 
 
@@ -64,10 +74,26 @@ void SIDEInspectionFinding::Init(SInspectionFinding* psFinding, int32 iLastRunCo
 //////////////////////////////////////////////////////////////////////////
 void SIDEInspectionFinding::Kill(void)
 {
+	szLine.Kill();
 	szFix.Kill();
 	szMessage.Kill();
 	szCheck.Kill();
 	szFile.Kill();
+}
+
+
+bool SIDEInspectionFinding::IsChanged(void) const { return (bEdited || bStale) && !bResolved; }  //Its row says so.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEInspectionFinding::ForgetTouched(void)
+{
+	iTouchedLine = -1;
+	iTouchedColumn = 0;
+	uiTouchedState = MAX_SIZE;
 }
 
 
@@ -236,6 +262,7 @@ void CIDEInspectionResults::Keep(CAnalysis* pcAnalysis, const char* szSolution, 
 		psFinding = pcAnalysis->GetFinding(i);
 		masFindings.Add()->Init(psFinding, pcLastCounts ? pcLastCounts->Get(psFinding->szName, -1) : -1);
 	}
+	KeepLines(pcAnalysis->GetFileTexts());
 	mszTitle.Set(FindPathFileName(szSolution));
 	mszTitle.Append(" in ");
 	mszTitle.Append(mpcContent->GetBuildConfigurations()->GetConfigurationName());
@@ -415,15 +442,366 @@ void CIDEInspectionResults::AdjustPlaces(const char* szFile, SIDEPlaceChange* ps
 	for (i = 0; i < masFindings.NumElements(); i++)
 	{
 		psFinding = masFindings.Get(i);
-		if (psFinding->szFile.EqualsIgnoreCase(szFile))
+		if (!psFinding->szFile.EqualsIgnoreCase(szFile))
 		{
-			bMoved |= AdjustIDEPlace(&psFinding->iLine, &psFinding->iColumn, psChange);
+			continue;
 		}
+		if (IsTouched(psFinding->iLine, psChange))
+		{
+			if ((psFinding->iTouchedLine == -1) && psChange->psChange)
+			{
+				psFinding->iTouchedLine = psFinding->iLine;
+				psFinding->iTouchedColumn = psFinding->iColumn;
+			}
+			psFinding->bCheckLine = true;
+			bMoved = true;
+		}
+		bMoved |= AdjustIDEPlace(&psFinding->iLine, &psFinding->iColumn, psChange);
 	}
 	if (bMoved)
 	{
 		miMoved = GetDebugTickCount();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an edit may have changed the text of line iLine, or has taken it
+// out: UpdateEdited says whether it did.  A file's edits thrown away may
+// have changed any.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInspectionResults::IsTouched(int32 iLine, SIDEPlaceChange* psChange)
+{
+	int32	iFirst;
+	int32	iLast;
+
+	if (psChange->psChange == NULL)
+	{
+		return true;
+	}
+	iFirst = (int32)psChange->psChange->uiLine;
+	iLast = (psChange->psChange->eChange == TDC_Removed) ? iFirst + (int32)psChange->psChange->uiLines : iFirst;
+	return (iLine >= iFirst) && (iLine <= iLast);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An open file's undo history has changed.  An edit just kept is the one
+// that touched the findings with no state yet: they were where they were
+// touched in the state before it.  An undo or a redo that goes back past
+// that state has made the text what it was, so they are there again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::EditorUndoChanged(CTextArea* pcEditor, STextUndoChange* psUndo)
+{
+	Ptr<CIDEEditorTab>		pTab;
+	SIDEInspectionFinding*	psFinding;
+	size					i;
+	bool					bBack;
+
+	pTab = mpcContent->GetDocuments()->FindTab(pcEditor);
+	if (pTab.IsNull())
+	{
+		return;
+	}
+	for (i = 0; i < masFindings.NumElements(); i++)
+	{
+		psFinding = masFindings.Get(i);
+		if ((psFinding->iTouchedLine == -1) || !psFinding->szFile.EqualsIgnoreCase(pTab->GetFileName()))
+		{
+			continue;
+		}
+		if (psFinding->uiTouchedState == MAX_SIZE)
+		{
+			psFinding->uiTouchedState = psUndo->uiIdBefore;
+			continue;
+		}
+		//An edit merged into others is undone with them, to the state before the first.
+		bBack = (psUndo->eChange == TUC_Undone) && (psFinding->uiTouchedState >= psUndo->uiIdAfter) && (psFinding->uiTouchedState < psUndo->uiIdBefore);
+		bBack = bBack || ((psUndo->eChange == TUC_Redone) && (psFinding->uiTouchedState > psUndo->uiIdBefore) && (psFinding->uiTouchedState <= psUndo->uiIdAfter));
+		if (bBack)
+		{
+			psFinding->iLine = psFinding->iTouchedLine;
+			psFinding->iColumn = psFinding->iTouchedColumn;
+			psFinding->ForgetTouched();
+			psFinding->bCheckLine = true;
+			Moved();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a finding's row shows has changed with no edit of the text: Poll
+// shows it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::Moved(void)
+{
+	miMoved = GetDebugTickCount();
+	mpcContent->GetWindow()->RequestTick(IDE_INSPECTIONS_REFRESH);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file's tab is closing, and its undo history with it: the edits that
+// touched its findings can't be undone any more.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::FileClosed(const char* szFile)
+{
+	size	i;
+
+	for (i = 0; i < masFindings.NumElements(); i++)
+	{
+		if (masFindings.Get(i)->szFile.EqualsIgnoreCase(szFile))
+		{
+			masFindings.Get(i)->ForgetTouched();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file was changed outside the IDE: its findings are where the run found
+// them, whatever is there now, so each says it has changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::FileChangedOutside(const char* szFile)
+{
+	size	i;
+
+	for (i = 0; i < masFindings.NumElements(); i++)
+	{
+		if (masFindings.Get(i)->szFile.EqualsIgnoreCase(szFile))
+		{
+			masFindings.Get(i)->bStale = true;
+			Moved();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A finding's fix or suppression has just been made, as the last undo
+// group; or another part of its fix, for one of several symbols.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::FixMade(size uiFinding)
+{
+	SIDEInspectionFinding*	psFinding;
+
+	if (uiFinding < masFindings.NumElements())
+	{
+		psFinding = masFindings.Get(uiFinding);
+		psFinding->uiLastFix = mpcContent->GetEdit()->GetUndoGroup();
+		if (psFinding->uiFirstFix == MAX_SIZE)
+		{
+			psFinding->uiFirstFix = psFinding->uiLastFix;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An undo of what made a finding's fix, or of a part of it: the finding is
+// open again.  Its fix isn't kept once it has been made, so it has none
+// until the next run.  A suppression undone leaves it as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::GroupUndone(size uiGroup)
+{
+	SIDEInspectionFinding*	psFinding;
+	size					i;
+
+	for (i = 0; i < masFindings.NumElements(); i++)
+	{
+		psFinding = masFindings.Get(i);
+		if ((psFinding->uiFirstFix != MAX_SIZE) && (uiGroup >= psFinding->uiFirstFix) && (uiGroup <= psFinding->uiLastFix))
+		{
+			psFinding->bResolved = false;
+			if (!psFinding->bSuppressed)
+			{
+				psFinding->bStale = true;
+				psFinding->szFix.Clear();
+			}
+			Moved();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// And a redo of the last of it: resolved again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::GroupRedone(size uiGroup)
+{
+	size	i;
+
+	for (i = 0; i < masFindings.NumElements(); i++)
+	{
+		if ((masFindings.Get(i)->uiLastFix != MAX_SIZE) && (masFindings.Get(i)->uiLastFix == uiGroup))
+		{
+			masFindings.Get(i)->bResolved = true;
+			Moved();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each finding's line kept, from the texts the run read.  The findings are
+// in order of file and line, so a file is read once and gone through once.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::KeepLines(CWorkspaceFileTexts* pcTexts)
+{
+	SIDEInspectionFinding*	psFinding;
+	CTextFile				cFile;
+	const char*				szFile;
+	const char*				szText;
+	const char*				szEnd;
+	size					uiLength;
+	size					i;
+	int32					iLine;
+
+	szFile = NULL;
+	szText = NULL;
+	szEnd = NULL;
+	iLine = 0;
+	cFile.Init();
+	for (i = 0; pcTexts && (i < masFindings.NumElements()); i++)
+	{
+		psFinding = masFindings.Get(i);
+		if ((szFile == NULL) || !psFinding->szFile.Equals(szFile))
+		{
+			cFile.Kill();
+			cFile.Init();
+			szFile = psFinding->szFile.Text();
+			iLine = 0;
+			if (!pcTexts->GetFileText(szFile, &cFile, &szText, &uiLength))
+			{
+				szText = NULL;
+			}
+			szEnd = szText ? szText + uiLength : NULL;
+		}
+		if (szText && (psFinding->iLine >= iLine))
+		{
+			szText = FindLine(szText, szEnd, psFinding->iLine - iLine);
+			iLine = psFinding->iLine;
+			if (szText)
+			{
+				SetLine(&psFinding->szLine, szText, szEnd);
+			}
+		}
+	}
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The start of the line iLines after the one szText starts, NULL if the
+// text ends before it.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIDEInspectionResults::FindLine(const char* szText, const char* szEnd, int32 iLines)
+{
+	for (; szText && (iLines > 0); iLines--)
+	{
+		szText = (const char*)memchr(szText, '\n', szEnd - szText);
+		if (szText)
+		{
+			szText++;
+		}
+	}
+	return szText;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pszDest set to the line at szLine without the white space around it, so
+// code only indented again is the same.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::SetLine(CChars* pszDest, const char* szLine, const char* szEnd)
+{
+	const char*	szLineEnd;
+
+	szLineEnd = (const char*)memchr(szLine, '\n', szEnd - szLine);
+	pszDest->Clear();
+	pszDest->AppendSubString(szLine, szLineEnd ? szLineEnd : szEnd);
+	pszDest->StripWhitespace(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the line of each finding an edit has touched is still what the
+// run read.  One that is gone isn't: the finding is then where it was, on
+// what follows it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInspectionResults::UpdateEdited(void)
+{
+	SIDEInspectionFinding*	psFinding;
+	CTextFile				cFile;
+	CChars					szNow;
+	const char*				szFile;
+	const char*				szText;
+	const char*				szLine;
+	size					uiLength;
+	size					i;
+
+	szFile = NULL;
+	szText = NULL;
+	uiLength = 0;
+	szNow.Init();
+	cFile.Init();
+	for (i = 0; i < masFindings.NumElements(); i++)
+	{
+		psFinding = masFindings.Get(i);
+		if (!psFinding->bCheckLine)
+		{
+			continue;
+		}
+		psFinding->bCheckLine = false;
+		if (psFinding->szLine.Empty())
+		{
+			continue;
+		}
+		if ((szFile == NULL) || !psFinding->szFile.Equals(szFile))
+		{
+			cFile.Kill();
+			cFile.Init();
+			szFile = psFinding->szFile.Text();
+			if (!mpcContent->GetDocuments()->GetFileText(szFile, &cFile, &szText, &uiLength))
+			{
+				szText = NULL;
+			}
+		}
+		szLine = szText ? FindLine(szText, szText + uiLength, psFinding->iLine) : NULL;
+		szNow.Clear();
+		if (szLine)
+		{
+			SetLine(&szNow, szLine, szText + uiLength);
+		}
+		psFinding->bEdited = !psFinding->szLine.Equals(szNow);
+	}
+	cFile.Kill();
+	szNow.Kill();
 }
 
 
@@ -450,20 +828,30 @@ void CIDEInspectionResults::FileRenamed(const char* szFrom, const char* szTo)
 //////////////////////////////////////////////////////////////////////////
 //
 // The selected finding's fix and message over its code, or the selected
-// check's report.
+// check's report.  That the finding has changed is said after its message
+// here too, as in the tree a long message leaves it out of sight.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEInspectionResults::ShowResultDetail(CIDEResultsPane* pcPane)
 {
 	SIDEInspectionFinding*	psFinding;
 	const char*				szCheck;
+	CChars					szMessage;
 
 	mbCanFix = CanApplyFix() || CanFixAll();
 	psFinding = GetSelectedFinding();
 	szCheck = GetSelectedCheck();
 	if (psFinding)
 	{
-		mpDetail->ShowFinding(psFinding->szFix.Text(), CanApplyFix(), CanSuppress(), psFinding->szMessage.Text());
+		szMessage.Init(psFinding->szMessage);
+		if (psFinding->IsChanged())
+		{
+			szMessage.Append("  (");
+			szMessage.Append(IDE_INSPECTIONS_CHANGED);
+			szMessage.Append(')');
+		}
+		mpDetail->ShowFinding(psFinding->szFix.Text(), CanApplyFix(), CanSuppress(), szMessage.Text());
+		szMessage.Kill();
 	}
 	else if (szCheck && mcChecks.GetInspection(szCheck))
 	{
@@ -565,6 +953,18 @@ bool CIDEInspectionResults::IsFindingShown(size uiFinding)
 bool CIDEInspectionResults::IsResultResolved(CIDEResultsPane* pcPane, int64 iData)
 {
 	return (iData > 0) && ((size)iData <= masFindings.NumElements()) && masFindings.Get((size)iData - 1)->bResolved;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A finding whose line has changed since the run has a dim row too, but is
+// open: it is counted, and stepped to.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInspectionResults::IsResultChanged(CIDEResultsPane* pcPane, int64 iData)
+{
+	return (iData > 0) && ((size)iData <= masFindings.NumElements()) && masFindings.Get((size)iData - 1)->IsChanged();
 }
 
 
@@ -725,6 +1125,8 @@ void CIDEInspectionResults::Suppress(void)
 		szStatus.Init("Suppressed ");
 		szStatus.Append(psFinding->szCheck);
 		psFinding->bResolved = true;
+		psFinding->bSuppressed = true;
+		FixMade(masFindings.GetIndex(psFinding));
 		ShowFindings();
 	}
 	else
@@ -981,6 +1383,7 @@ void CIDEInspectionResults::ShowFindings(void)
 	{
 		return;
 	}
+	UpdateEdited();
 	KeepOpenRows();
 	pTree = mpPane->GetTree();
 	iOldNode = pTree->GetSelectedNode();
@@ -1132,7 +1535,8 @@ bool CIDEInspectionResults::IsSameGroup(SIDEInspectionRow* psLeft, SIDEInspectio
 //
 // The rows of eLevel under iParent for its findings (pasRows, sorted), and
 // under each the levels inside it.  A finding's row is its line's number,
-// dim, and its message, with its tier's icon.
+// dim, and its message, with its tier's icon, and whether it has changed
+// since the run.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEInspectionResults::AddRows(int32 iParent, SIDEInspectionRow* pasRows, size uiRows, EIDEInspectionLevel eLevel)
@@ -1147,7 +1551,7 @@ void CIDEInspectionResults::AddRows(int32 iParent, SIDEInspectionRow* pasRows, s
 		for (i = 0; i < uiRows; i++)
 		{
 			psFinding = pasRows[i].psFinding;
-			mpPane->AddNumberedMessage(iParent, psFinding->iLine, psFinding->szMessage.Text(), mpcContent->GetInspectionIcon(psFinding->eTier), (int64)pasRows[i].uiFinding + 1);
+			mpPane->AddNumberedMessage(iParent, psFinding->iLine, psFinding->szMessage.Text(), psFinding->IsChanged() ? IDE_INSPECTIONS_CHANGED : "", mpcContent->GetInspectionIcon(psFinding->eTier), (int64)pasRows[i].uiFinding + 1);
 			maszKeys.Add("");
 		}
 		return;

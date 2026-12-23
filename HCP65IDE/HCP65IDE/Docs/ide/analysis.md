@@ -191,6 +191,11 @@ Double-click a finding, or press Enter or F4 on it, to go to its place; Ctrl+Alt
 them](navigation.md#next-and-previous-occurrence), opening the checks as they come to them.  The findings follow your
 edits: change a file and they stay on the same code.
 
+A finding whose line you have edited or deleted says **changed since the run** after its message, in the tree and at
+the right, and is dim.  It is still counted and stepped to, as it may not be fixed: run Analyse again to know.  Undo
+the edit and it is as it was; a line only indented again hasn't changed.  When a file is changed outside the IDE all
+its findings are marked, and they are where the run had them.
+
 The selected finding is shown at the right: a button for its fix, named for what it does ("Safe Delete Dead()"), its
 whole message, and its code.  The toolbar's **Preview** hides all three.
 
@@ -203,7 +208,8 @@ fixes.  Click a class or a function it names to go to its code, and a link to op
 A finding with a fix can be [fixed from the tab](#applying-a-findings-fix).  It is then **resolved**: it leaves the
 counts, and **Filter Resolved Items** on the toolbar, on to start, takes its row out, with its file's and its check's
 when nothing is left in them, and selects the next finding.  Turn the filter off to see the resolved findings, dim.
-Stepping passes over them.
+Stepping passes over them.  Undo the fix and its finding is back, marked as changed since the run and with no fix until
+you run Analyse again; redo it and it is resolved again.
 
 To set a finding aside without changing the code, select it and press **Delete** (**Exclude** on its menu); on a check's
 or a file's row that excludes every finding under it.  An excluded finding is out of the counts and is hidden by the

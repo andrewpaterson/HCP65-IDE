@@ -1461,6 +1461,24 @@ script outside worked carets out from line numbers and had to go bottom-up throu
   after a Fix All.  Which findings are excluded is the results pane's to keep, as it is for the other tool windows; it
   tells the tab when that changes ([`CIDEResultsSource::ExcludedResultsChanged`]), so the counts are made again, and Fix
   All asks the tab before it makes a fix ([`CIDEInspectionResults::IsFindingExcluded`]).
+- A fix undone brings its finding back.  The tab is told of each fix as it is made ([`CIDEInspectionResults::FixMade`])
+  and keeps the undo groups it was made in, the first and the last as several symbols are deleted an edit each; the
+  edits' undo and redo tell it their group ([`CIDEInspectionResults::GroupUndone`],
+  [`CIDEInspectionResults::GroupRedone`]).  The fix was forgotten when it was made and what it was for may be another
+  thing now, so the finding has none until the next run.  Suppress's comment is kept the same way, but undoing it leaves
+  the finding with its fix and unmarked.
+- A finding keeps its line as the run read it ([`CIDEInspectionResults::KeepLines`]), without the white space around it.
+  An edit that touches the line has it compared again when the tree is next made
+  ([`CIDEInspectionResults::UpdateEdited`]), and one that isn't the same is marked: its row is dim but open
+  ([`CIDEResultsSource::IsResultChanged`]).  Comparing, not only marking what was touched, is why Enter at a line's
+  start marks nothing and an edit typed back clears the mark.
+- An edit that deletes a finding's line moves it to where the line was, and the undo putting the text back can't tell
+  which of its lines the finding was on.  So the place it had before the first edit that touched it is kept, with the
+  undo id the text had then, and an undo or a redo that passes that id puts it back
+  ([`CIDEInspectionResults::EditorUndoChanged`]).  The id is taken from the undo event after the edit: while an undo is
+  being made the editor's own is already the one it is going to.
+- A file changed outside the IDE marks all its findings, open or not
+  ([`CIDEInspectionResults::FileChangedOutside`]): what became of each line isn't known.
 - The tree's levels are [`EIDEInspectionLevel`]'s, and Group by Severity's and Group by Directory's are passed over
   when they are off ([`CIDEInspectionResults::GetNextLevel`]).  The findings are sorted by the levels there are, and a
   row is made for each run of findings alike down to its level, so one function makes every grouping's tree
@@ -2481,8 +2499,8 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
 - Analyse Solution runs every check over the whole solution: there is no run of one check, or over some of the files,
   and the tab keeps one run.
 - Export writes the tree as text, not as XML, SARIF or HTML.
-- A finding fixed by hand, or whose fix is undone, isn't noticed until the next run, and a file changed outside the IDE
-  leaves its findings' places as the run had them.
+- A finding fixed by hand is marked as changed, not resolved, until the next run: nothing is checked again as a file is
+  edited.  A file changed outside the IDE leaves its findings' places as the run had them.
 - Suppress works on one finding at a time, not on a file's or a folder's row, doesn't ask for a reason, and can't reach
   a finding that is in no declaration or statement.
 - Settings' Inspections page shows the root's `.inspections` file only.
@@ -2496,7 +2514,8 @@ second check's copy of the first's.  The IDE's checks `analyse`, `analyse-last-r
 run's counts read from the file, a copied body and an edit that makes it differ, and a comment typed and not yet
 saved.  `analyse-fix`, `analyse-fix-all`, `analyse-fix-all-members` and `analyse-fix-menu` apply findings' fixes, one
 at a time, all of one check, and from the tab's menu; the tab's own checks are `inspections-tree`, `inspections-none`,
-`inspections-step`, `inspections-resolved`, `inspections-exclude`, `inspections-group`, `inspections-finding`,
+`inspections-step`, `inspections-resolved`, `inspections-edited`, `inspections-fix-undone`, `inspections-outside`,
+`inspections-exclude`, `inspections-group`, `inspections-finding`,
 `inspections-suppress` with its two others, `inspections-report` with its two, `inspections-profile`,
 `inspections-disable` and `inspections-settings`.  `analyse-unlisted-header` reads the includes of a header no project
 lists; `analyse-running`, `analyse-cancel`, `analyse-edit-waits`, `analyse-edit-cancel`, `analyse-extend-selection`

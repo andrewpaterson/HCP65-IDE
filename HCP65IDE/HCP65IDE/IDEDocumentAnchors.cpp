@@ -232,4 +232,5 @@ void CIDEDocumentAnchors::ReloadTab(Ptr<CIDEEditorTab> pTab, const char* szText)
 	mbReloading = true;
 	pTab->Reload(szText);
 	mbReloading = false;
+	mpcContent->GetInspectionResults()->FileChangedOutside(pTab->GetFileName());
 }

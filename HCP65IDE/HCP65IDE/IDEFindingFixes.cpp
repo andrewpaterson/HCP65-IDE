@@ -76,6 +76,7 @@ void CIDEFindingFixes::Init(CIDEContent* pcContent)
 	muiNextOfAll = 0;
 	muiFixedOfAll = 0;
 	maszNotFixed.Init();
+	muiFixedFinding = 0;
 	muiChanges = 0;
 	PostInit();
 }
@@ -97,6 +98,7 @@ void CIDEFindingFixes::Class(void)
 	U_Size(muiNextOfAll);
 	U_Size(muiFixedOfAll);
 	U_Unknown(CArrayChars, maszNotFixed);
+	U_Size(muiFixedFinding);
 	U_Size(muiChanges);
 }
 
@@ -434,7 +436,7 @@ void CIDEFindingFixes::Continue(void)
 	}
 	else if (maszPending.NumElements() > 0)
 	{
-		DeleteNext();
+		DeletePending();
 	}
 	else
 	{
@@ -598,7 +600,21 @@ void CIDEFindingFixes::DeletePosted(void)
 {
 	if ((maszPending.NumElements() > 0) && !mbDeleting && !IsIndexBusy())
 	{
-		DeleteNext();
+		DeletePending();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Another symbol of the finding being fixed: its undo is of that fix too.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::DeletePending(void)
+{
+	if (DeleteNext())
+	{
+		mpcContent->GetInspectionResults()->FixMade(muiFixedFinding);
 	}
 }
 
@@ -1054,6 +1070,8 @@ void CIDEFindingFixes::ApplyNextOfAll(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindingFixes::RemoveFix(size uiFix)
 {
+	muiFixedFinding = masFixes.Get(uiFix)->uiFinding;
+	mpcContent->GetInspectionResults()->FixMade(muiFixedFinding);
 	masFixes.Get(uiFix)->Kill();
 	masFixes.RemoveAt(uiFix, true);
 	muiChanges++;

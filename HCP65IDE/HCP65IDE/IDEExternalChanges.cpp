@@ -659,6 +659,7 @@ bool CIDEExternalChanges::TakeChanges(void)
 			{
 				aszNew.Add(szPath);
 				muiNoticed++;
+				mpcContent->GetInspectionResults()->FileChangedOutside(szPath);
 			}
 		}
 	}

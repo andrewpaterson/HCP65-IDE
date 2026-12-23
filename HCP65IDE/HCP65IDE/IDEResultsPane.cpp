@@ -58,6 +58,7 @@ bool CIDEResultsSource::RemovesResults(void) { return true; }
 void CIDEResultsSource::ExcludedResultsChanged(CIDEResultsPane* pcPane) {}
 void CIDEResultsSource::ShowResultDetail(CIDEResultsPane* pcPane) {}
 bool CIDEResultsSource::IsResultResolved(CIDEResultsPane* pcPane, int64 iData) { return false; }
+bool CIDEResultsSource::IsResultChanged(CIDEResultsPane* pcPane, int64 iData) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -577,13 +578,15 @@ int32 CIDEResultsPane::AddMessage(int32 iParent, const char* szText, const char*
 //////////////////////////////////////////////////////////////////////////
 //
 // A result that is a message on a line (the Inspection Results tab's):
-// pIcon, the line's number (iLine from 0, shown from 1) dim, and its text.
+// pIcon, the line's number (iLine from 0, shown from 1) dim, its text, and
+// szNote after it, dim, if it isn't empty.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CIDEResultsPane::AddNumberedMessage(int32 iParent, int32 iLine, const char* szText, Ptr<CImageCel> pIcon, int64 iData)
+int32 CIDEResultsPane::AddNumberedMessage(int32 iParent, int32 iLine, const char* szText, const char* szNote, Ptr<CImageCel> pIcon, int64 iData)
 {
 	CChars	szRow;
 	size	uiNumber;
+	size	uiNote;
 	int32	iNode;
 
 	szRow.Init();
@@ -591,8 +594,18 @@ int32 CIDEResultsPane::AddNumberedMessage(int32 iParent, int32 iLine, const char
 	uiNumber = szRow.Length();
 	szRow.Append("  ");
 	szRow.Append(szText);
+	uiNote = szRow.Length();
+	if (szNote[0] != '\0')
+	{
+		szRow.Append("  ");
+		szRow.Append(szNote);
+	}
 	iNode = mpTree->AddNode(iParent, szRow.Text(), pIcon, iData);
 	mpTree->AddNodeRange(iNode, 0, uiNumber, mpcContent->GetDimFont());
+	if (szRow.Length() > uiNote)
+	{
+		mpTree->AddNodeRange(iNode, uiNote, szRow.Length() - uiNote, mpcContent->GetDimFont());
+	}
 	szRow.Kill();
 	return iNode;
 }
@@ -1114,7 +1127,8 @@ bool CIDEResultsPane::IsNodeResolved(int32 iNode)
 //
 // A resolved result's row (CIDEResultsSource::IsResultResolved) is
 // dim, and so is a group's with only those: a tree is made again for a
-// result to be resolved, so no row is made undim.
+// result to be resolved, so no row is made undim.  A changed result's
+// (CIDEResultsSource::IsResultChanged) is dim alone.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEResultsPane::ShowMarks(void)
@@ -1140,7 +1154,7 @@ void CIDEResultsPane::ShowMarks(void)
 			}
 		}
 		mpTree->SetNodeStruck(iNode, bStruck);
-		if (IsNodeResolved(iNode))
+		if (IsNodeResolved(iNode) || ((iData > 0) && mpcSource->IsResultChanged(this, iData)))
 		{
 			mpTree->SetNodeFont(iNode, mpcContent->GetDimFont());
 		}

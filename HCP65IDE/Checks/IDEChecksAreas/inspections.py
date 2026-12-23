@@ -146,6 +146,60 @@ CHECKS = [
 		 r'^Status: Deleted Unused: 1 declaration in 1 file\.$', r'^Buttons: \[Safe Delete Dead\(\)\] \[Suppress\]$', r'^Message: Dead\(\) is static ',
 		 r'^Buttons: \[Safe Delete Dead\(\)\]\(disabled\) \[Suppress\]$', r'^Message: Dead\(\) is static '],
 		[r'ERROR', r'Script step']),
+	('inspections-edited', dict(MakeAnalysisCopy(), **{
+		#A finding whose line is edited says so, dim and still counted; a line put in above it, and an edit undone, leave it
+		#as it was.  Its line deleted with its function, it is where that was, and back in its place when that is undone.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstool:inspections:Expand All,'
+		         'edit:replace:2|Unused|Unwanted,placesshown,printstatus,printshownresults:inspections,edit:undo,placesshown,printshownresults:inspections,'
+		         'edit:caret:2:1,edit:key:enter,placesshown,printshownresults:inspections,edit:undo,placesshown,'
+		         'edit:selecttext:15:1-19:1,edit:keys:Delete,placesshown,printshownresults:inspections,edit:undo,placesshown,printshownresults:inspections'}),
+		#edited: marked, and counted; undone: not
+		[r'^Analysis\.vcxproj in Debug\|Win32  4 warnings 6 for review$', r'^      2  This function only returns 1: .*its calls\.  changed since the run$',
+		 r'^      9  This function only returns 2: .*its calls\.$', r'^      2  Unused\(\) is static .*\(Safe Delete\)\.  changed since the run$',
+		 r'^Analysis\.vcxproj in Debug\|Win32  4 warnings 6 for review$', r'^      2  This function only returns 1: .*its calls\.$', r'^      2  Unused\(\) is static .*\(Safe Delete\)\.$',
+		 #a line put in above
+		 r'^Analysis\.vcxproj in Debug', r'^      3  This function only returns 1: .*its calls\.$', r'^      3  Unused\(\) is static .*\(Safe Delete\)\.$',
+		 #deleted, and undone
+		 r'^Analysis\.vcxproj in Debug\|Win32  4 warnings 6 for review$', r'^      15  This function only returns 3: .*its calls\.  changed since the run$',
+		 r'^      17  This function only returns 4: .*its calls\.$', r'^      15  Dead\(\) is static .*\(Safe Delete\)\.  changed since the run$',
+		 r'^Analysis\.vcxproj in Debug\|Win32  4 warnings 6 for review$', r'^      15  This function only returns 3: .*its calls\.$', r'^      21  This function only returns 4: .*its calls\.$',
+		 r'^      15  Dead\(\) is static .*\(Safe Delete\)\.$'],
+		[r'ERROR', r'Script step', r'(returns [24]:|Total|Sum).*changed since']),
+	('inspections-fix-undone', dict(MakeAnalysisCopy(bFixes=True), **{
+		#A fix undone brings its finding back, which says it has changed and has no fix until the next run; redone, it is
+		#resolved again.  A fix of two symbols is undone with the first of them.  A suppression undone leaves the finding as
+		#it was, with its fix.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstool:inspections:Expand All,'
+		         'resultsselect:inspections:36,editsdone,edit:inspectionfix,answered:1,fixed,placesshown,printshownresults:inspections,'
+		         'edit:undo,placesshown,resultsselect:inspections:36,edit:printinspectiondetail,printshownresults:inspections,edit:redo,placesshown,printshownresults:inspections,'
+		         'resultsselect:inspections:36,edit:inspectionsuppress,placesshown,printshownresults:inspections,edit:undo,placesshown,resultsselect:inspections:36,edit:printinspectiondetail,printshownresults:inspections,'
+		         'resultsselect:inspections:20,editsdone,edit:inspectionfix,answered:3,fixed,placesshown,printshownresults:inspections,edit:undo,placesshown,printshownresults:inspections'}),
+		#fixed, undone, redone
+		[r'^Status: Deleted Unused: 1 declaration in 1 file\.$', r'^  UnusedStaticFunction  1 warning$',
+		 r'^Buttons: \[Suppress\]$', r'^Message: Unused\(\) .*  \(changed since the run\)$', r'^Analysis\.vcxproj in Debug\|Win32  4 warnings 14 for review$',
+		 r'^      2  Unused\(\) is static .*  changed since the run$', r'^      15  Dead\(\) is static .*\(Safe Delete\)\.$', r'^Results selected: 2  Unused\(\) .*  changed since the run$',
+		 r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 14 for review$', r'^  UnusedStaticFunction  1 warning$', r'^      8  Dead\(\) is static .*\(Safe Delete\)\.$',
+		 #suppressed, and undone
+		 r'^Status: Suppressed UnusedStaticFunction\.$', r'^Analysis\.vcxproj in Debug\|Win32  2 warnings 14 for review$',
+		 r'^Buttons: \[Safe Delete Dead\(\)\] \[Suppress\]$', r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 14 for review$', r'^      8  Dead\(\) is static .*\(Safe Delete\)\.$',
+		 #two symbols' fix, and the second undone
+		 r'^Status: Deleted EShade::SH_Green: ', r'^Status: Deleted EShade::SH_Blue: ', r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 13 for review$',
+		 r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 14 for review$', r"^      30  2 of EShade's 3 enumerators .*  changed since the run$"],
+		[r'ERROR', r'Script step', r'Dead\(\).*changed since', r'being brought up to date']),
+	('inspections-outside', dict(MakeAnalysisCopy(), **{
+		#A file changed outside the IDE, not open and then open: each of its findings says it has changed, and no other
+		#file's.  Another run finds what is there now.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',
+		'DEBUG': 'command:Build.Analyse,analysed,resultstool:inspections:Expand All,diskreplace:Copied.cpp|int Total|\\nint Total,waitexternal,placesshown,printshownresults:inspections,'
+		         'diskreplace:Analysed.cpp|return 4|return 5,waitexternal,placesshown,printshownresults:inspections,command:Build.Analyse,analysed,printshownresults:inspections'}),
+		[r'^Status: Changed outside the IDE: Copied\.cpp\.$', r'^Analysis\.vcxproj in Debug\|Win32  4 warnings 6 for review$', r"^      2  Sum's body .*  changed since the run$",
+		 r"^      16  Total's body .*  changed since the run$", r'^      2  This function only returns 1: .*its calls\.$', r'^      2  Sum\(int\*, int\) .*  changed since the run$', r'^      15  Dead\(\) is static .*\(Safe Delete\)\.$',
+		 r'^Status: Changed outside the IDE: Analysed\.cpp \(read again\)\.$', r'^Analysis\.vcxproj in Debug\|Win32  4 warnings 6 for review$', r'^      2  This function only returns 1: .*  changed since the run$',
+		 r'^      15  Dead\(\) is static .*  changed since the run$',
+		 r'^  DuplicatedCode  2 warnings, last run 2$', r"^      17  Total's body is the same as Sum \(Copied\.cpp:2\)\..*others\.$", r'^      21  This function only returns 5: .*its calls\.$', r'^      15  Dead\(\) is static .*\(Safe Delete\)\.$'],
+		[r'ERROR', r'Script step', r'nothing noticed', r'not watching']),
 	('inspections-suppress', dict(MakeAnalysisCopy(), **{
 		#Suppress writes a //noinspection comment on a line of its own above the declaration the finding is in, indented as
 		#it is, and resolves the finding; a second check's on the same declaration is added to the comment there.  One undo

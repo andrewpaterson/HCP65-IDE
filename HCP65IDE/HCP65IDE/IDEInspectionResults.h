@@ -32,6 +32,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 class CIDEContent;
 class CIDEInspectionDetail;
+class CTextArea;
+class CWorkspaceFileTexts;
+struct STextUndoChange;
 
 
 //A finding of the last Analyse Solution, kept for its row after the run has gone.  Its index in the run, and one, is
@@ -47,9 +50,21 @@ struct SIDEInspectionFinding
 	CChars			szFix;		//What its fix does (CIDEFindingFixes::AppendFixName), empty if it had none.
 	int32			iLastRun;	//How many its check found in the run before, -1 if that isn't known.
 	bool			bResolved;	//CIDEFindingFixes was given its fix and has it no longer: it was made.  Or it was suppressed, or its check turned off.
+	bool			bSuppressed;
+	size			uiFirstFix;		//The undo groups its fix, or its suppression, was made in (FixMade), MAX_SIZE if neither was.
+	size			uiLastFix;
+	CChars			szLine;			//Its line as the run read it, without the white space around it.
+	bool			bCheckLine;		//An edit has touched its line since bEdited was last worked out (UpdateEdited).
+	bool			bEdited;		//Its line isn't szLine any more,
+	bool			bStale;			//or its file was changed outside the IDE, or its fix undone: its row says it has changed.
+	int32			iTouchedLine;	//Where it was before the first edit that touched its line, -1 if none has, and the undo
+	int32			iTouchedColumn;	//id its file's text had then (MAX_SIZE until that edit is kept), to put it back there
+	size			uiTouchedState;	//when the text is what it was (EditorUndoChanged).
 
 	void	Init(SInspectionFinding* psFinding, int32 iLastRunCount);
 	void	Kill(void);
+	bool	IsChanged(void) const;
+	void	ForgetTouched(void);
 };
 
 
@@ -92,6 +107,10 @@ enum EIDEInspectionLevel
 //however the fix went (Poll sees that its fixes changed), and one suppressed (CIDESuppression) or whose check is
 //turned off (CIDEProfileFile) is resolved at once.
 //
+//A finding whose line isn't what the run read any more says "changed since the run" and is dim, but is open still: only
+//another run knows whether it was fixed.  So does one whose file was changed outside the IDE (FileChangedOutside), and
+//one whose fix is undone, which is open again (GroupUndone).  An edit undone leaves its finding as it was.
+//
 //The tree can't have a row taken out or changed, so it is made again whenever what it shows changes (ShowFindings),
 //its rows known by their keys (a check's name, a file's under its check): those that were open are open again, and the
 //row selected is selected again, or the next one of its kind that is still there.
@@ -129,6 +148,12 @@ public:
 	void					Keep(CAnalysis* pcAnalysis, const char* szSolution, CMapStringInt* pcLastCounts);
 	void					Forget(void);
 	void					FileRenamed(const char* szFrom, const char* szTo);
+	void					FileChangedOutside(const char* szFile);
+	void					FileClosed(const char* szFile);
+	void					EditorUndoChanged(CTextArea* pcEditor, STextUndoChange* psUndo);
+	void					FixMade(size uiFinding);
+	void					GroupUndone(size uiGroup);
+	void					GroupRedone(size uiGroup);
 	size					NumFindings(void) const;
 	bool					IsShownNow(void);
 	bool					IsFindingExcluded(size uiFinding);
@@ -161,6 +186,7 @@ public:
 	bool					GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SIDELocation* psDest) override;
 	void					GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest) override;
 	bool					IsResultResolved(CIDEResultsPane* pcPane, int64 iData) override;
+	bool					IsResultChanged(CIDEResultsPane* pcPane, int64 iData) override;
 	bool					RerunsResults(void) override;
 	bool					CanRerunResults(CIDEResultsPane* pcPane) override;
 	void					RerunResults(CIDEResultsPane* pcPane) override;
@@ -173,6 +199,9 @@ public:
 protected:
 	void					KillFindings(void);
 	void					FindResolved(void);
+	void					KeepLines(CWorkspaceFileTexts* pcTexts);
+	void					UpdateEdited(void);
+	void					Moved(void);
 	void					ShowFindings(void);
 	void					ViewChanged(void);
 	void					KeepOpenRows(void);
@@ -191,6 +220,9 @@ protected:
 	int32					FindKeyNode(const char* szKey);
 	int32					FindLikeNode(SIDEInspectionFinding* psWanted, const char* szKey);
 	int32					FindNodeAfter(CArrayInt64* paiOldData, CArrayChars* paszOldKeys, int32 iOldNode);
+	static bool				IsTouched(int32 iLine, SIDEPlaceChange* psChange);
+	static const char*		FindLine(const char* szText, const char* szEnd, int32 iLines);
+	static void				SetLine(CChars* pszDest, const char* szLine, const char* szEnd);
 	static bool				IsSameGroup(SIDEInspectionRow* psLeft, SIDEInspectionRow* psRight, EIDEInspectionLevel eLevel);
 	static int				CompareRows(const void* pvLeft, const void* pvRight);
 };

@@ -1303,6 +1303,8 @@ void CIDEContent::PaneClosed(CDockPane* pcPane)
 	mpRecent->FileClosed(pTab);
 	pTab->GetEditor()->GetUndoEvent()->Remove(&mpEdit);
 	pTab->GetEditor()->GetUndoEvent()->Remove(&mpBreakpoints);
+	pTab->GetEditor()->GetUndoEvent()->Remove(&mpInspectionResults);
+	mpInspectionResults->FileClosed(pTab->GetFileName());
 	pTab->GetEditor()->GetLinkEvent()->Remove(&mpNavigator);
 	mpEdit->FileClosed(pTab->GetFileName());
 	if (pTab->IsModified())

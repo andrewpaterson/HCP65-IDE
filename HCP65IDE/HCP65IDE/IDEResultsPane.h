@@ -114,6 +114,10 @@ public:
 	//Whether a result has been dealt with (an Inspection Results finding whose fix was made): its row is dim, as a group's
 	//with only such rows under it is, and Next and Previous Occurrence pass over it.  False, the default, for none.
 	virtual bool	IsResultResolved(CIDEResultsPane* pcPane, int64 iData);
+
+	//Whether a result may not be what was found any more (an Inspection Results finding whose line was edited): its row is
+	//dim, but it is stepped to and a group with only such rows isn't dim.  False, the default, for none.
+	virtual bool	IsResultChanged(CIDEResultsPane* pcPane, int64 iData);
 };
 
 
@@ -268,7 +272,7 @@ public:
 	int32				AddResult(int32 iParent, CIDEFileLines* pcLines, const char* szFileName, int32 iLine, int32 iColumn, int32 iLength, const char* szNote, int64 iData);
 	int32				AddSymbol(int32 iParent, const char* szName, const char* szDetail, uint8 uiKind, int64 iData);
 	int32				AddMessage(int32 iParent, const char* szText, const char* szDetail, Ptr<CImageCel> pIcon, int64 iData);
-	int32				AddNumberedMessage(int32 iParent, int32 iLine, const char* szText, Ptr<CImageCel> pIcon, int64 iData);
+	int32				AddNumberedMessage(int32 iParent, int32 iLine, const char* szText, const char* szNote, Ptr<CImageCel> pIcon, int64 iData);
 	int32				FindResultNode(int64 iData);
 	int64				GetResultData(int32 iNode);
 	bool				IsResultExcluded(int64 iData);
