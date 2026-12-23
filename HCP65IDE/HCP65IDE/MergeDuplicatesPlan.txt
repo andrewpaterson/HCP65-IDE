@@ -1,6 +1,6 @@
 Status: in progress 2026-12-23 — all 7 steps built, tried on real code and checked
-Next: nothing until the questions are answered.
-Waiting on the user: Q1 to Q5, at the end.
+Next: step 8, different literals as parameters; then step 9, undo by each edit.
+Waiting on the user: the word to build them.
 
 Merge Duplicates (plan, 2026-12-23)
 ===================================
@@ -85,20 +85,26 @@ that start inside a macro, a variable of another type or used otherwise around i
 and TestBaseLib passed all its 754,441 checks.
 
 
-Questions
----------
+Questions, answered 2026-12-23
+------------------------------
 
-Q1. Should different literals become parameters?  They are refused as it is built.
+Q1. Different literals become parameters, in whole bodies and in runs of statements, where at most two differ; more are
+    still refused.  The dialog has a name for each parameter.  Fix All leaves them, as they need names.  Step 8.
 
-Q2. Should the button say which is kept, "Merge Total() into Sum()"?  Finding that takes every use of each copy, each
-    time a finding is selected, so it names the two and the dialog says which.
+Q2. The button names the two functions, "Merge Sum() and Total()", and the dialog says which is kept.  As built.
 
-Q3. A fix undone leaves a finding between two of its edits in one file on a wrong line until the next run, since the
-    edits are undone as one.  Any refactoring that edits a file in several places does it, not only this one.  Should
-    the editor undo them each in its place?
+Q3. A refactoring undone puts each of its edits back in its own place, still as one undo, so that a finding between two
+    of them keeps its line.  Every refactoring's, and the editor's undo, so a task of its own with its own checks.
+    Step 9.
 
-Q4. Should a function extracted from two files that is of no class be declared in a header?  Which header isn't clear,
-    so the copy in the other file is left.  The count found 3 pairs in two files.
+Q4. A function of no class extracted from two files isn't declared in a header: the copy in the other file is left, and
+    the dialog says why.  As built.
 
-Q5. Should Fix All name the functions it extracts (after the first function the statements are in, say), or go on
-    leaving the runs of statements to be done one at a time?
+Q5. Fix All doesn't name the functions it would extract: runs of statements keep their fix.  As built.
+
+
+Not built yet
+-------------
+
+8. Different literals as parameters (Q1).
+9. Undo and redo of a refactoring's edits each in its own place (Q3).
