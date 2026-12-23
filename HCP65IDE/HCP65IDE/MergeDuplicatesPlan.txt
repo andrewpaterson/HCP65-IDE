@@ -1,6 +1,6 @@
-Status: in progress 2026-12-23 — all 7 steps built
-Next: trying it on real code, then the whole check suite.
-Waiting on the user: the questions at the end.
+Status: in progress 2026-12-23 — all 7 steps built, tried on real code and checked
+Next: nothing until the questions are answered.
+Waiting on the user: Q1 to Q5, at the end.
 
 Merge Duplicates (plan, 2026-12-23)
 ===================================
