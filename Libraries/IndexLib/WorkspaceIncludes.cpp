@@ -96,7 +96,9 @@ static void FollowIncludeBranches(const char* szText, size uiName, size uiDirect
 // comment or a literal isn't.  A string continued onto the lines after it
 // with a \, a raw string and a /* comment are stepped over whole, lines
 // and all (TestPreprocessor.cpp's strings have lines that start
-// #include).  "# include" and indented ones are found.  Each says whether
+// #include).  "# include" and indented ones are found, and GCC's
+// #include_next, which its C++ headers have the C ones by (<math.h>), which
+// says it is one.  Each says whether
 // it is inside braces (code included as text): those of code, not those
 // on a directive's lines nor extern "C"'s.
 //
@@ -122,6 +124,7 @@ void FindIncludeDirectives(const char* szText, size uiLength, CArrayIncludeDirec
 	bool					bDirective;
 	bool					bContinued;
 	bool					bLinkage;
+	bool					bNext;
 	SIncludeDirective*		psDirective;
 
 	aszAtIf.Init();
@@ -163,7 +166,9 @@ void FindIncludeDirectives(const char* szText, size uiLength, CArrayIncludeDirec
 				{
 					p++;
 				}
-				if ((p + 7 < uiLineEnd) && (strncmp(&szText[p], "include", 7) == 0) && ((szText[p + 7] == ' ') || (szText[p + 7] == '\t') || (szText[p + 7] == '"') || (szText[p + 7] == '<')))
+				bNext = (p + 12 < uiLineEnd) && (strncmp(&szText[p], "include_next", 12) == 0);
+				p += bNext ? 5 : 0;
+				if ((p + 7 < uiLineEnd) && (bNext || (strncmp(&szText[p], "include", 7) == 0)) && ((szText[p + 7] == ' ') || (szText[p + 7] == '\t') || (szText[p + 7] == '"') || (szText[p + 7] == '<')))
 				{
 					p += 7;
 					while ((p < uiLineEnd) && ((szText[p] == ' ') || (szText[p] == '\t')))
@@ -182,6 +187,7 @@ void FindIncludeDirectives(const char* szText, size uiLength, CArrayIncludeDirec
 							psDirective->iLine = iLine;
 							psDirective->uiLineStart = uiLineStart;
 							psDirective->bSystem = (cClose == '>');
+							psDirective->bNext = bNext;
 							psDirective->bInBraces = szBraces.Contains('1');
 							p = psDirective->uiNameEnd + 1;
 						}
@@ -230,13 +236,41 @@ void FindIncludeDirectives(const char* szText, size uiLength, CArrayIncludeDirec
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where in the include directories #include_next in the file szIncluder
+// looks from: after the first that the file is in.
+//
+//////////////////////////////////////////////////////////////////////////
+static size FindNextIncludeDirectory(CArrayChars* paszDirectories, const char* szIncluder)
+{
+	CFileUtil	cFileUtil;
+	CChars		szDirectory;
+	size		uiLength;
+	size		i;
+	bool		bIn;
+
+	bIn = false;
+	for (i = 0; (i < paszDirectories->NumElements()) && !bIn; i++)
+	{
+		szDirectory.Init(paszDirectories->GetText(i));
+		cFileUtil.FixSeparators(&szDirectory);
+		cFileUtil.FullPath(&szDirectory);
+		uiLength = szDirectory.Length();
+		bIn = (uiLength > 0) && (strlen(szIncluder) > uiLength) && (MemICmp(szDirectory.Text(), szIncluder, uiLength) == 0) && IsPathSeparator(szIncluder[uiLength]);
+		szDirectory.Kill();
+	}
+	return bIn ? i : 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The file an #include names, as the compiler would find it: "" includes
 // next to the file that includes them first, then each in project
 // uiProject's include directories, then the compiler's.  False if it
 // isn't found.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWorkspaceIndex::FindIncludeFile(size uiProject, const char* szIncluder, const char* szName, bool bSystem, CChars* pszDest)
+bool CWorkspaceIndex::FindIncludeFile(size uiProject, const char* szIncluder, const char* szName, bool bSystem, CChars* pszDest, bool bNext)
 {
 	CFileUtil			cFileUtil;
 	CArrayChars			aszDirectories;
@@ -248,7 +282,7 @@ bool CWorkspaceIndex::FindIncludeFile(size uiProject, const char* szIncluder, co
 	GetIncludeDirectories(uiProject, szIncluder, bSystem, &aszDirectories);
 
 	bFound = false;
-	for (i = 0; (i < aszDirectories.NumElements()) && !bFound; i++)
+	for (i = bNext ? FindNextIncludeDirectory(&aszDirectories, szIncluder) : 0; (i < aszDirectories.NumElements()) && !bFound; i++)
 	{
 		szPath.Init(aszDirectories.GetText(i));
 		cFileUtil.AppendToPath(&szPath, szName);
@@ -984,7 +1018,7 @@ size CWorkspaceIndex::FindIncludesInProject(size uiProject, const char* szFileNa
 			szName.Init();
 			szName.AppendSubString(szText, psDirective->uiNameStart, psDirective->uiNameEnd);
 			szName.Replace('\\', '/');
-			FindIncludeFile(uiProject, szFileName, szName.Text(), psDirective->bSystem, &psInclude->szFileName);
+			FindIncludeFile(uiProject, szFileName, szName.Text(), psDirective->bSystem, &psInclude->szFileName, psDirective->bNext);
 			szName.Kill();
 			i++;
 			uiDirectives++;

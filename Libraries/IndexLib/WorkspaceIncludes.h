@@ -39,6 +39,7 @@ struct SIncludeDirective
 	int32	iLine;		//0 based.
 	size	uiLineStart;
 	bool	bSystem;
+	bool	bNext;		//#include_next: looked for after the include directory its file is in.
 	bool	bInBraces;	//Inside braces (a function's body, a class's, an initialiser's), but not extern "C" { }'s.
 };
 

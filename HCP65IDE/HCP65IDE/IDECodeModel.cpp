@@ -3408,7 +3408,7 @@ size CIDECodeModel::FindIncludesOf(const char* szFileName, CWorkspaceFileTexts* 
 			szName.AppendSubString(szText, psDirective->uiNameStart, psDirective->uiNameEnd);
 			szName.Replace('\\', '/');
 			szFound.Init();
-			if (FindIncludeFile(uiProject, szIncluder, szName.Text(), psDirective->bSystem, &szFound) && (StringInsensitiveCompare(szFound.Text(), szFileName) == 0))
+			if (FindIncludeFile(uiProject, szIncluder, szName.Text(), psDirective->bSystem, &szFound, psDirective->bNext) && (StringInsensitiveCompare(szFound.Text(), szFileName) == 0))
 			{
 				psLocation = pasDest->Add();
 				psLocation->szFileName.Init(szIncluder);

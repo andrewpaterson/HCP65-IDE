@@ -654,7 +654,7 @@ CHECKS = [
 		#indexed with: Other.cpp gets the math.h that sin is declared in.
 		'CONFIGURATION': 'Debug|GCC-x64', 'WAIT_INDEX': '1', 'OPEN': 'Library.cpp', 'CARET': '5:9',
 		'DEBUG': 'edit:renamesearch:---s,edit:movefunction:Other.h,printdisklines:Other.cpp'}),
-		[r'^Status: Moved Turned to Other\.h and Other\.cpp: \d+ files changed\.$', r'^\d+\|#include <math\.h>$', r'^\d+\|#include "Other\.h"$', r'^\d+\|double Turned\(double fAngle\)$'],
+		[r'^Move to File: moved$', r'^\d+\|#include <math\.h>$', r'^\d+\|#include "Other\.h"$', r'^\d+\|double Turned\(double fAngle\)$'],
 		[]),
 	('move-function-conflicts', dict(MakeInlineFilesCopy(), **{
 		#Move to File lists what the function names that its new file can't have, and moves nothing: Gauge.cpp's own

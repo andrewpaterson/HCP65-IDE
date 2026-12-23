@@ -7,7 +7,7 @@
 //////////////////////////////////////////////////////////////////////////
 //
 // The #includes FindIncludeDirectives finds in szText, a line each:
-// "<line> <name>", then " system" and " braces" as they are.
+// "<line> <name>", then " next", " system" and " braces" as they are.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestIncludeDirectivesCheck(const char* szText, const char* szExpected)
@@ -25,7 +25,7 @@ static void TestIncludeDirectivesCheck(const char* szText, const char* szExpecte
 		psDirective = asDirectives.Get(i);
 		szResult.Append(psDirective->iLine + 1)->Append(' ');
 		szResult.AppendSubString(szText, psDirective->uiNameStart, psDirective->uiNameEnd);
-		szResult.Append(psDirective->bSystem ? " system" : "")->Append(psDirective->bInBraces ? " braces" : "")->AppendNewLine();
+		szResult.Append(psDirective->bNext ? " next" : "")->Append(psDirective->bSystem ? " system" : "")->Append(psDirective->bInBraces ? " braces" : "")->AppendNewLine();
 	}
 	AssertString(szExpected, szResult.Text());
 	szResult.Kill();
@@ -95,6 +95,23 @@ void TestIncludeDirectivesBraces(void)
 		"}\n"
 		"#include <D.h>\n",
 		"1 A.h\n4 C.h\n8 Table.inl braces\n14 B.h\n20 Sum.inc braces\n22 D.h system\n");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// GCC's #include_next is an #include that says it is one; a name that
+// only starts with it isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIncludeDirectivesNext(void)
+{
+	TestIncludeDirectivesCheck(
+		"#include_next <math.h>\n"
+		"# include_next \"A.h\"\n"
+		"#include_nexts <B.h>\n"
+		"#include <math.h>\n",
+		"1 math.h next system\n2 A.h next\n4 math.h system\n");
 }
 
 
@@ -241,6 +258,7 @@ void TestWorkspaceIncludes(void)
 
 	TestIncludeDirectivesLiterals();
 	TestIncludeDirectivesBraces();
+	TestIncludeDirectivesNext();
 	TestSolutionSettingsFiles();
 	TestSolutionSettingsFile();
 	TestSolutionSettingsNeeded();

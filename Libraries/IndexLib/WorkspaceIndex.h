@@ -289,7 +289,7 @@ public:
 	bool			FindPageReference(const char* szFileName, int iLine, int iColumn, CChars* pszFile, int* piLine);
 	static bool		IsPageFile(const char* szFileName);
 
-	bool			FindIncludeFile(size uiProject, const char* szIncluder, const char* szName, bool bSystem, CChars* pszDest);
+	bool			FindIncludeFile(size uiProject, const char* szIncluder, const char* szName, bool bSystem, CChars* pszDest, bool bNext = false);
 	size			FindIncludesIn(const char* szFileName, const char* szText, CArrayWorkspaceIncludes* pasDest);
 	size			FindIncludesInHeld(const char* szFileName, const char* szText, CArrayWorkspaceIncludes* pasDest);
 	bool			MakeIncludeName(const char* szIncluder, const char* szTarget, CChars* pszDest);
