@@ -21,7 +21,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayInt.h"
-#include "BaseLib/TextNavigation.h"
 #include "CppCompilerLib/CPPSymbol.h"
 #include "Analysis.h"
 #include "UnusedParameter.h"
@@ -192,7 +191,7 @@ void CUnusedParameter::FindParameters(CAnalysis* pcAnalysis, CArrayParameterPlac
 		psParameter->iLine = psDeclaration->iLine;
 		psParameter->iColumn = psDeclaration->iColumn;
 		psParameter->iPosition = 0;
-		psParameter->bCandidate = !(psDeclaration->uiFlags & CPPIF_MACRO) && pcAnalysis->IsAnalysed(pcIndex->GetFileName(psDeclaration->uiFile)) && (CAnalysis::GetUses(pcSymbol, -1) == 0) && !IsInFunctionType(pcSymbol, pcFunction) && !CAnalysis::IsSignatureFixed(pcIndex, pcFunction);
+		psParameter->bCandidate = !(psDeclaration->uiFlags & CPPIF_MACRO) && pcAnalysis->IsAnalysed(pcIndex->GetFileName(psDeclaration->uiFile)) && (CAnalysis::GetUses(pcSymbol, -1) == 0) && !CAnalysis::IsSignatureFixed(pcIndex, pcFunction);
 	}
 	pasDest->TimSort(CompareParameterPlaces);
 
@@ -330,33 +329,5 @@ bool CUnusedParameter::AppendSignatureShape(CCPPIndexSymbol* pcFunction, CChars*
 	pszDest->Init("::");
 	pszDest->Append(&pcFunction->mszKey.Text()[uiName]);
 	return uiName > 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether pcParameter names a parameter of a function type in one of
-// pcFunction's parameters, void (M::*)(int x, int y): its name is in the
-// function's key, which has only types but for those.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CUnusedParameter::IsInFunctionType(CCPPIndexSymbol* pcParameter, CCPPIndexSymbol* pcFunction)
-{
-	const char*	szName;
-	const char*	szKey;
-	const char*	szFound;
-	size		uiLength;
-
-	szName = CAnalysis::GetLocalName(pcParameter);
-	uiLength = strlen(szName);
-	szKey = pcFunction->mszKey.Text();
-	for (szFound = strstr(szKey, szName); szFound; szFound = strstr(szFound + 1, szName))
-	{
-		if (((szFound == szKey) || !CTextNavigation::IsWordChar(szFound[-1])) && !CTextNavigation::IsWordChar(szFound[uiLength]))
-		{
-			return true;
-		}
-	}
-	return false;
 }
 

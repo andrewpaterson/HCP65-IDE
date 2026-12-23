@@ -36,6 +36,7 @@ class CGuard { public: CGuard(const char* sz) { } CGuard(const int* pi) { } };\n
 class CFloat { public: bool Load(int* pi, int iSize) { return iSize > 0; } };\n\
 class CVoid { public: bool Load(int* pi, int iSize) { return true; } };\n\
 int Call(int (*pf)(int iValue)) { return pf(1); }\n\
+int Local(void) { int (*pf)(int iOther) = Handler; int Declared(int iThird); return pf(1); }\n\
 int main(int argc, char** argv) { return Add(1, 2) + Declared(3) + Unnamed(4); }\n");
 
 	AssertString("\

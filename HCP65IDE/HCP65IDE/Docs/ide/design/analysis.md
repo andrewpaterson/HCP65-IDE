@@ -434,7 +434,7 @@ version reporting such a counter.
   `main`; an overload with as many parameters (`CObjectsGuard(const void*)` beside `CObjectsGuard(const CObjects*)`:
   the type picks it); a member whose name and parameters another class has and whose same parameter, by position, that
   class's definition uses (a template's or a macro's contract, `Load(CFileReader*)`); a function type's parameter,
-  `void (M::*)(int x, int y)` (its name is in the function's key).  The shared-signature rule is narrowed to "and uses
+  `void (M::*)(int x, int y)` (the index has it in no function).  The shared-signature rule is narrowed to "and uses
   it": a parameter no class with the signature uses is reported in each.  It changed no count (12 and 116): every
   shared signature it hid has a class that uses the parameter, so [`CClasses::Init`] is still hidden, as seven other
   `Init(CObjects*)` use theirs.
