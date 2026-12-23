@@ -70,6 +70,20 @@ int JarStep(void);
 int JarSteps(int giJarStep);
 
 
+//Its & is the vat it holds, not its own address.
+class CVatHolder
+{
+public:
+	CVat*	mpcVat;
+
+	CVat*	operator & (void);
+};
+
+
+int VatOpen(CVat* pcVat);
+int VatOpens(CVatHolder cHolder, CVat cVat);
+
+
 struct SVatSize
 {
 	int		iWide;

@@ -57,7 +57,8 @@ The function's body is written where it is called, at every call or at the one a
   argument before the statements; it is numbered if the name is taken.  One passed by reference is the argument
   itself.
 - In the body, each parameter becomes the call's argument, in brackets where it is more than one thing and is an
-  operand.  A member named alone gets the call's object before it (`cTank.miLevel`, `pcTank->Fill()`), `this`
+  operand.  `->` on a parameter given as `&cOther` is `.` on `cOther`, unless its class has an `operator &` of its
+  own.  A member named alone gets the call's object before it (`cTank.miLevel`, `pcTank->Fill()`), `this`
   becomes the object, and a type or constant of the class gets the class's name.  A class template's member
   inlined outside the template has the template's parameters replaced by the instance's arguments.
 

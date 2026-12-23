@@ -52,6 +52,7 @@ void SIDEInlineCall::Init(void)
 	uiEnd = 0;
 	aszArguments.Init();
 	aiEffects.Init();
+	aiAddresses.Init();
 	szObject.Init();
 	szThis.Init("this");
 	bObjectEffects = false;
@@ -110,6 +111,7 @@ void SIDEInlineCall::Kill(void)
 	szInClass.Kill();
 	szThis.Kill();
 	szObject.Kill();
+	aiAddresses.Kill();
 	aiEffects.Kill();
 	aszArguments.Kill();
 	szFileName.Kill();
@@ -911,6 +913,7 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 	CCPPSyntaxFunctionDefinition*	pcFunction;
 	SCPPSyntaxRange					sRange;
 	const char*						szFile;
+	size							i;
 	bool							bChecked;
 	bool							bResult;
 
@@ -933,6 +936,15 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 		pcCall = FindCallNode(&cUnit, psCall, &pcCallee);
 		bResult = pcCall && (pcCall->mpcCallee == pcCallee) && cUnit.GetRange(pcCall, &sRange);
 	}
+	if (bResult && !bChecked && AsksAddress(pcCall, pcCallee))
+	{
+		//Whether an "&" is a class's own is asked of the types.
+		cUnit.Kill();
+		cUnit.Init();
+		bResult = cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psCall->szFileName.Text(), true);
+		pcCall = bResult ? FindCallNode(&cUnit, psCall, &pcCallee) : NULL;
+		bResult = pcCall && cUnit.GetRange(pcCall, &sRange);
+	}
 	if (!bResult)
 	{
 		cUnit.Kill();
@@ -941,6 +953,10 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 	}
 
 	psInline = NewInlineCall(psCall, szFile, &sRange, iCaretLine, szCaretFile);
+	for (i = 0; i < psInline->aszArguments.NumElements(); i++)
+	{
+		psInline->aiAddresses.Add((i < pcCall->macpArguments.NumElements()) && IsObjectAddress(&cUnit, pcCall->macpArguments.GetPtr(i)));
+	}
 	pcMember = ReadCallObject(&cUnit, szFile, pcCallee, psInline);
 	if (cUnit.IsChecked() && pcMember && pcMember->mpcObject && !psInline->szObject.Empty())
 	{
@@ -1025,6 +1041,77 @@ SIDEInlineCall* CIDEInlineFunction::NewInlineCall(SIDESignatureCall* psCall, con
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What an expression takes the address of ("cOther" of "&cOther", brackets
+// round it or not), NULL if it isn't an "&".
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CIDEInlineFunction::GetAddressed(CCPPSyntax* pcExpression)
+{
+	pcExpression = pcExpression->WithoutParentheses();
+	if ((pcExpression->GetKind() != CPPS_UnaryExpression) || (((CCPPSyntaxUnaryExpression*)pcExpression)->meOperator != CT_BitwiseAnd))
+	{
+		return NULL;
+	}
+	return ((CCPPSyntaxUnaryExpression*)pcExpression)->mpcOperand;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an expression is the address of an object of a class, so that
+// "->" on it is "." on the object.  An operator & of the class's own gives
+// something else (a Ptr's, what it points to).  False if the types aren't
+// known.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInlineFunction::IsObjectAddress(CIDERefactorUnit* pcUnit, CCPPSyntax* pcExpression)
+{
+	CCPPSyntax*	pcObject;
+	CChars		szAddress;
+	CChars		szObject;
+	int32		iAddress;
+	int32		iObject;
+	bool		bResult;
+
+	pcObject = GetAddressed(pcExpression);
+	if (!pcObject || !pcUnit->IsChecked())
+	{
+		return false;
+	}
+	szAddress.Init();
+	szObject.Init();
+	bResult = pcUnit->AppendTypeKey(pcExpression->WithoutParentheses(), &szAddress, &iAddress) && pcUnit->AppendTypeKey(pcObject, &szObject, &iObject) &&
+			  (iAddress == 1) && (iObject == 0) && szAddress.Equals(szObject);
+	szObject.Kill();
+	szAddress.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a call has an address in its arguments, or is made on one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInlineFunction::AsksAddress(CCPPSyntaxCallExpression* pcCall, CCPPSyntax* pcCallee)
+{
+	CCPPSyntaxMemberExpression*	pcMember;
+	size						i;
+
+	for (i = 0; i < pcCall->macpArguments.NumElements(); i++)
+	{
+		if (GetAddressed(pcCall->macpArguments.GetPtr(i)))
+		{
+			return true;
+		}
+	}
+	pcMember = (pcCallee->GetKind() == CPPS_MemberExpression) ? (CCPPSyntaxMemberExpression*)pcCallee : NULL;
+	return pcMember && pcMember->mpcObject && pcMember->mbArrow && GetAddressed(pcMember->mpcObject);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What it is called on (szObject, szThis, and whether working it out does
 // anything).  Through an address taken there ("(&cOther)->Kind()") it is
 // the object itself, by ".".  The member expression it is called through,
@@ -1035,7 +1122,6 @@ CCPPSyntaxMemberExpression* CIDEInlineFunction::ReadCallObject(CIDERefactorUnit*
 {
 	CCPPSyntaxMemberExpression*	pcMember;
 	CCPPSyntax*					pcObject;
-	CCPPSyntax*					pcAddressOf;
 	CIDEEffectFinder			cEffects;
 	SCPPSyntaxRange				sRange;
 	CChars						szText;
@@ -1044,11 +1130,9 @@ CCPPSyntaxMemberExpression* CIDEInlineFunction::ReadCallObject(CIDERefactorUnit*
 	pcMember = (pcCallee->GetKind() == CPPS_MemberExpression) ? (CCPPSyntaxMemberExpression*)pcCallee : NULL;
 	pcObject = pcMember ? pcMember->mpcObject : NULL;
 	bArrow = pcMember && pcMember->mbArrow;
-	pcAddressOf = (pcObject && bArrow) ? pcObject->WithoutParentheses() : NULL;
-	if (pcAddressOf && (pcAddressOf->GetKind() == CPPS_UnaryExpression) && (((CCPPSyntaxUnaryExpression*)pcAddressOf)->meOperator == CT_BitwiseAnd) &&
-		((CCPPSyntaxUnaryExpression*)pcAddressOf)->mpcOperand)
+	if (pcObject && bArrow && IsObjectAddress(pcUnit, pcObject))
 	{
-		pcObject = ((CCPPSyntaxUnaryExpression*)pcAddressOf)->mpcOperand;
+		pcObject = GetAddressed(pcObject);
 		bArrow = false;
 	}
 	if (pcObject && pcUnit->GetRange(pcObject, &sRange))
@@ -2165,7 +2249,7 @@ void CIDEInlineFunction::AppendBody(SIDEFunctionInlining* psInlining, SIDEInline
 			for (uiArrow = psReplace->uiEnd; (uiArrow < uiEnd) && ((szText[uiArrow] == ' ') || (szText[uiArrow] == '\t')); uiArrow++)
 			{
 			}
-			if ((szArgument[0] == '&') && !IsIDECompoundText(&szArgument[1]) && (uiArrow + 1 < uiEnd) && (szText[uiArrow] == '-') && (szText[uiArrow + 1] == '>'))
+			if ((szArgument[0] == '&') && ((size)psReplace->iIndex < psCall->aiAddresses.NumElements()) && psCall->aiAddresses.GetValue((size)psReplace->iIndex) && !IsIDECompoundText(&szArgument[1]) && (uiArrow + 1 < uiEnd) && (szText[uiArrow] == '-') && (szText[uiArrow + 1] == '>'))
 			{
 				//A pointer given as an object's address, used through ->: the object, by "." ("cOther.Kind()", not
 				//"(&cOther)->Kind()").

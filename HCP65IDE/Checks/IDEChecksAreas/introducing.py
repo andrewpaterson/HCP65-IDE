@@ -1138,6 +1138,12 @@ CHECKS = [
 		 r'^Conflict: The body names Pour, and CJar has one of its own, which the call at Vat\.cpp line 302 would use\.$',
 		 r'^Conflict: The body names giJarStep, and the function at Vat\.cpp line 322 has a variable of that name\.$'],
 		[r'^Status: Inlined']),
+	('inline-function-own-address', dict(MakeInlineFilesCopy(), **{
+		#An object's address used through -> is the object, by "."; what a class's own operator & gives stays as it is written.
+		'WAIT_INDEX': '1', 'OPEN': 'Vat.cpp', 'CARET': '340:5',
+		'DEBUG': 'edit:renamesearch:---s,edit:inlinefunction:keep,printdisklines:Vat.cpp'}),
+		[r'^Status: Inlined VatOpen: 2 calls\.$', r'^352\|\treturn \(&cHolder\)->Raw\(\) \+ cVat\.Raw\(\);$'],
+		[r'^Conflict: ']),
 	('inline-function-includes-undo', dict(MakeInlineFilesCopy(), **{
 		#One undo (its first press only shows the edit, which is in another file) takes back the body and the #includes in all of them.
 		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '41:5',

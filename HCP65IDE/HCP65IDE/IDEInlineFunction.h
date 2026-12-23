@@ -89,7 +89,8 @@ struct SIDEInlineCall
 	size		uiStart;			//The call, from its object to its ), in its file's text.
 	size		uiEnd;
 	CArrayChars	aszArguments;		//As they are written.
-	CArrayInt	aiEffects;			//Whether each does something.
+	CArrayInt	aiEffects;			//Whether each does something,
+	CArrayInt	aiAddresses;		//and is the address of an object ("&cOther"), not what a class's own operator & gives.
 	CChars		szObject;			//What it is called on, as it goes before a member: "cTank.", "pcTank->"; empty for none or this.
 	CChars		szThis;				//...and as it stands for this: "&cTank", "pcTank"; "this" for none.
 	bool		bObjectEffects;		//What it is called on does something (a call), so can't be written more than once.
@@ -198,7 +199,8 @@ struct SIDEFunctionInlining
 //the argument before the statements.  One passed by reference is the argument itself, as the others are.
 //
 //In the body, each parameter becomes the call's argument (in parentheses where it is more than one thing and is an
-//operand); a member named alone gets the call's object before it ("cTank.miLevel", "pcTank->Fill()"), this becomes
+//operand; "->" on one given as an object's address is "." on the object, unless its class has an operator & of its
+//own); a member named alone gets the call's object before it ("cTank.miLevel", "pcTank->Fill()"), this becomes
 //the object, and a type or constant of the class gets the class's name.  A class template's member inlined where the
 //call isn't in the template has the template's parameters replaced by the instance's arguments there, which the
 //compiler gives from the object's type (T3).
@@ -251,6 +253,9 @@ protected:
 	bool	ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue, SIDEFunctionInlining* psDest, int iCaretLine, const char* szCaretFile);
 	CCPPSyntaxCallExpression*		FindCallNode(CIDERefactorUnit* pcUnit, SIDESignatureCall* psCall, CCPPSyntax** ppcCallee);
 	SIDEInlineCall*					NewInlineCall(SIDESignatureCall* psCall, const char* szFile, SCPPSyntaxRange* psRange, int iCaretLine, const char* szCaretFile);
+	CCPPSyntax*						GetAddressed(CCPPSyntax* pcExpression);
+	bool							IsObjectAddress(CIDERefactorUnit* pcUnit, CCPPSyntax* pcExpression);
+	bool							AsksAddress(CCPPSyntaxCallExpression* pcCall, CCPPSyntax* pcCallee);
 	CCPPSyntaxMemberExpression*		ReadCallObject(CIDERefactorUnit* pcUnit, const char* szFile, CCPPSyntax* pcCallee, SIDEInlineCall* psInline);
 	void							ReadCallContext(CIDERefactorUnit* pcUnit, const char* szFile, CCPPSyntaxCallExpression* pcCall, CCPPSyntax* pcValue, SIDEInlineCall* psInline);
 	CCPPSyntaxFunctionDefinition*	ReadCallingFunction(CIDERefactorUnit* pcUnit, const char* szFile, SIDESignatureCall* psCall, CCPPSyntaxCallExpression* pcCall, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline);
