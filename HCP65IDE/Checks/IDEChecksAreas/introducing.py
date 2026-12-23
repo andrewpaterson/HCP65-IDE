@@ -1177,6 +1177,15 @@ CHECKS = [
 		WrittenLines(1, '#include <string.h>\n#include <limits.h>\n#include "Length.h"\n\n') +
 		WrittenLines(1, '#include <limits.h>\n#include "LengthThrough.h"\n\n'),
 		[r'stdio', r'^Conflict']),
+	('inline-function-this', dict(MakeInlineFilesCopy(), **{
+		#A body that gives this to a function: the object's address, the pointer, what a class's own & gives if its -> is that
+		#too (as a Ptr's), and what its -> gives if its & is something else.  this-> is the object's own . or ->.
+		'WAIT_INDEX': '1', 'OPEN': 'Self.cpp', 'CARET': '8:12',
+		'DEBUG': 'edit:renamesearch:---s,edit:inlinefunction:keep,printdisklines:Self.cpp'}),
+		[r'^Status: Inlined CSelf::Weigh: 4 calls\.$'] +
+		WrittenLines(88, '\tiWeight = WeighSelf(&cSelf, 1) + cSelf.miWeight;\n\tiWeight += WeighSelf(pcSelf, 2) + pcSelf->miWeight;\n'
+		             '\tiWeight += WeighSelf(&pSelf, 3) + pSelf->miWeight;\n\tiWeight += WeighSelf(cKeeper.operator->(), 4) + cKeeper->miWeight;'),
+		[r'^Conflict']),
 	('inline-function-includes-undo', dict(MakeInlineFilesCopy(), **{
 		#One undo (its first press only shows the edit, which is in another file) takes back the body and the #includes in all of them.
 		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '41:5',

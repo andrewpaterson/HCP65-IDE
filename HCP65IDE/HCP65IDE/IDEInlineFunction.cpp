@@ -24,7 +24,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CPP65Type.h"
+#include "CppCompilerLib/CPPClass.h"
+#include "CppCompilerLib/CPPFunction.h"
 #include "CppCompilerLib/CPPIndex.h"
+#include "CppCompilerLib/CPPSyntaxDeclarator.h"
 #include "CppCompilerLib/CPPSyntaxMemberExpression.h"
 #include "CppCompilerLib/CPPSyntaxEnums.h"
 #include "WindowLib/ComboBox.h"
@@ -723,6 +726,7 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 	ECPPSyntax					eParent;
 	SIDEWrittenParameter*		psParameter;
 	bool						bOperand;
+	bool						bArrow;
 	bool						bChanged;
 
 	pcModel = mpcContent->GetCodeModel();
@@ -908,9 +912,11 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 				}
 			}
 			psSource = pcUnit->GetTokeniser()->GetSource(pcUnit->GetTokeniser()->Get((size)iToken));
-			if ((iKind >= 0) && (psSource->iExpansion == -1) && pcUnit->GetTokensRange(iToken, iToken, &sRange))
+			bArrow = (iKind == IDE_INLINE_THIS_WORD) && (iToken < iLast) && pcUnit->IsToken(iToken + 1, "->");
+			psDest->bNamesMembers = psDest->bNamesMembers || (iKind == IDE_INLINE_THIS_WORD);
+			if ((iKind >= 0) && (psSource->iExpansion == -1) && pcUnit->GetTokensRange(iToken, bArrow ? iToken + 1 : iToken, &sRange))
 			{
-				AddReplace(psDest, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn), FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn), iKind, (iKind == IDE_INLINE_TEMPLATE) ? (int)i : 0, false);
+				AddReplace(psDest, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn), FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn), bArrow ? IDE_INLINE_THIS_ARROW : iKind, (iKind == IDE_INLINE_TEMPLATE) ? (int)i : 0, false);
 			}
 		}
 	}
@@ -1070,9 +1076,9 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 		pcCall = FindCallNode(&cUnit, psCall, &pcCallee);
 		bResult = pcCall && (pcCall->mpcCallee == pcCallee) && cUnit.GetRange(pcCall, &sRange);
 	}
-	if (bResult && !bChecked && AsksAddress(pcCall, pcCallee))
+	if (bResult && !bChecked && (AsksAddress(pcCall, pcCallee) || AsksPointer(psDest, pcCallee)))
 	{
-		//Whether an "&" is a class's own is asked of the types.
+		//Whether an "&" or a "->" is a class's own is asked of the types.
 		cUnit.Kill();
 		cUnit.Init();
 		bResult = cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psCall->szFileName.Text(), true);
@@ -1246,6 +1252,82 @@ bool CIDEInlineFunction::AsksAddress(CCPPSyntaxCallExpression* pcCall, CCPPSynta
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the body has a "this" that isn't before "->", and a call is made
+// by "->" on something: if that is an object with an operator -> of its
+// own (a Ptr), it isn't the pointer the body's "this" is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInlineFunction::AsksPointer(SIDEFunctionInlining* psInlining, CCPPSyntax* pcCallee)
+{
+	size	i;
+
+	if ((pcCallee->GetKind() != CPPS_MemberExpression) || !((CCPPSyntaxMemberExpression*)pcCallee)->mbArrow)
+	{
+		return false;
+	}
+	for (i = 0; i < psInlining->asReplaces.NumElements(); i++)
+	{
+		if (psInlining->asReplaces.Get(i)->iKind == IDE_INLINE_THIS_WORD)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What an operator of a class's own that takes nothing gives, NULL if the
+// class declares none.
+//
+//////////////////////////////////////////////////////////////////////////
+static SCPP65Type* GetIDEOperatorResult(CCPPClass* pcClass, const char* szOperator)
+{
+	CCPPFunction*	pcFunction;
+	SCPP65Type*		psResult;
+	CChars			szName;
+	size			i;
+
+	psResult = NULL;
+	for (i = 0; !psResult && (i < pcClass->mapcMembers.NumElements()); i++)
+	{
+		pcFunction = pcClass->mapcMembers.GetPtr(i);
+		if (!pcFunction->mpcDeclarator || !pcFunction->mpcDeclarator->GetName() || (pcFunction->mapsParameters.NumElements() > 0))
+		{
+			continue;
+		}
+		szName.Init();
+		pcFunction->mpcDeclarator->GetName()->PrettyPrint(&szName, 0);
+		if (szName.Equals(szOperator))
+		{
+			psResult = pcFunction->mpsReturn;
+		}
+		szName.Kill();
+	}
+	return psResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether "&" on an object of a class gives the pointer its "->" goes
+// through (a Ptr's), and not the object's own address or something else.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInlineFunction::IsAddressArrow(CCPPClass* pcClass)
+{
+	SCPP65Type*	psArrow;
+	SCPP65Type*	psAddress;
+
+	psArrow = GetIDEOperatorResult(pcClass, "operator ->");
+	psAddress = GetIDEOperatorResult(pcClass, "operator &");
+	return psArrow && psAddress && psArrow->IsPointer() && psAddress->Equals(psArrow);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What it is called on (szObject, szThis, and whether working it out does
 // anything).  Through an address taken there ("(&cOther)->Kind()") it is
 // the object itself, by ".".  The member expression it is called through,
@@ -1257,6 +1339,7 @@ CCPPSyntaxMemberExpression* CIDEInlineFunction::ReadCallObject(CIDERefactorUnit*
 	CCPPSyntaxMemberExpression*	pcMember;
 	CCPPSyntax*					pcObject;
 	CIDEEffectFinder			cEffects;
+	SCPP65Type*					psType;
 	SCPPSyntaxRange				sRange;
 	CChars						szText;
 	bool						bArrow;
@@ -1284,6 +1367,20 @@ CCPPSyntaxMemberExpression* CIDEInlineFunction::ReadCallObject(CIDERefactorUnit*
 			psInline->szObject.Append(bArrow ? "->" : ".");
 			psInline->szThis.Set(bArrow ? "" : "&");
 			psInline->szThis.Append(szText);
+			psType = bArrow ? pcUnit->GetType(pcObject) : NULL;
+			psType = (psType && psType->IsReference()) ? psType->psBase : psType;
+			if (psType && psType->IsClass())
+			{
+				//Through a "->" of the class's own, what is called on is what that gives.
+				if (IsAddressArrow(psType->pcClass))
+				{
+					psInline->szThis.Insert(0, "&");
+				}
+				else
+				{
+					psInline->szThis.Append(".operator->()");
+				}
+			}
 			cEffects.mbEffects = false;
 			cEffects.Look(pcMember->mpcObject);
 			psInline->bObjectEffects = cEffects.mbEffects;
@@ -2429,6 +2526,10 @@ void CIDEInlineFunction::AppendBody(SIDEFunctionInlining* psInlining, SIDEInline
 		else if (psReplace->iKind == IDE_INLINE_THIS_WORD)
 		{
 			pszDest->Append(psCall->szThis);
+		}
+		else if (psReplace->iKind == IDE_INLINE_THIS_ARROW)
+		{
+			pszDest->Append(psCall->szObject.Empty() ? "this->" : psCall->szObject.Text());
 		}
 		else if (psReplace->iKind == IDE_INLINE_SCOPED)
 		{

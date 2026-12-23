@@ -54,6 +54,7 @@ struct SIDEInlineEditing;
 #define IDE_INLINE_TEMPLATE		4	//A class template's parameter: the instance's argument at the call.
 #define IDE_INLINE_OWN_PARAMETER	5	//A parameter the body changes: the variable it gets where it is inlined.
 #define IDE_INLINE_OWN_VARIABLE		6	//A variable of its own: its name, or the one it gets where it is inlined.
+#define IDE_INLINE_THIS_ARROW		7	//this->: the call's object before a member, as IDE_INLINE_MEMBER.
 
 //Where a call is written.
 #define IDE_CALL_IN_EXPRESSION	0	//Part of an expression.
@@ -93,7 +94,7 @@ struct SIDEInlineCall
 	CArrayInt	aiEffects;			//Whether each does something,
 	CArrayInt	aiAddresses;		//and is the address of an object ("&cOther"), not what a class's own operator & gives.
 	CChars		szObject;			//What it is called on, as it goes before a member: "cTank.", "pcTank->"; empty for none or this.
-	CChars		szThis;				//...and as it stands for this: "&cTank", "pcTank"; "this" for none.
+	CChars		szThis;				//...and as it stands for this: "&cTank", "pcTank", "&pTank" (a Ptr); "this" for none.
 	bool		bObjectEffects;		//What it is called on does something (a call), so can't be written more than once.
 	CChars		szObjectClass;		//The class of what it is called on, if that isn't this and is known.
 	bool		bOutside;			//It isn't in a function of the class or of one that derives from it.
@@ -207,7 +208,7 @@ struct SIDEFunctionInlining
 //In the body, each parameter becomes the call's argument (in parentheses where it is more than one thing and is an
 //operand; "->" on one given as an object's address is "." on the object, unless its class has an operator & of its
 //own); a member named alone gets the call's object before it ("cTank.miLevel", "pcTank->Fill()"), this becomes
-//the object, and a type or constant of the class gets the class's name.  A class template's member inlined where the
+//the object's address (what its class's own "->" gives, for a Ptr), and a type or constant of the class gets the class's name.  A class template's member inlined where the
 //call isn't in the template has the template's parameters replaced by the instance's arguments there, which the
 //compiler gives from the object's type (T3).
 //
@@ -262,6 +263,8 @@ protected:
 	CCPPSyntax*						GetAddressed(CCPPSyntax* pcExpression);
 	bool							IsObjectAddress(CIDERefactorUnit* pcUnit, CCPPSyntax* pcExpression);
 	bool							AsksAddress(CCPPSyntaxCallExpression* pcCall, CCPPSyntax* pcCallee);
+	bool							AsksPointer(SIDEFunctionInlining* psInlining, CCPPSyntax* pcCallee);
+	bool							IsAddressArrow(CCPPClass* pcClass);
 	CCPPSyntaxMemberExpression*		ReadCallObject(CIDERefactorUnit* pcUnit, const char* szFile, CCPPSyntax* pcCallee, SIDEInlineCall* psInline);
 	void							ReadCallContext(CIDERefactorUnit* pcUnit, const char* szFile, CCPPSyntaxCallExpression* pcCall, CCPPSyntax* pcValue, SIDEInlineCall* psInline);
 	CCPPSyntaxFunctionDefinition*	ReadCallingFunction(CIDERefactorUnit* pcUnit, const char* szFile, SIDESignatureCall* psCall, CCPPSyntaxCallExpression* pcCall, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline);
