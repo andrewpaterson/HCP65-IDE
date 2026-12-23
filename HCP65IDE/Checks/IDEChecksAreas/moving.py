@@ -588,6 +588,35 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:pushdown:*|Cool(int),printdisklines:Amphora.cpp,printdisklines:Amphora.h'}),
 		[r'^Status: Pushed Cool\(int\) down from CUrn to CAmphora\.$', r'^1\|#include <string\.h>$', r'^2\|#include <stdlib\.h>$', r'^3\|#include "Kiln\.h"$', r'^63\|int CAmphora::Cool\(int iBy\)$', r'^16\|\tint\t\tCool\(int iBy\);$'],
 		[r'Conflict']),
+	('pull-up-types', dict(MakeInputCopy('MoveTypes'), **{
+		#A class's enum, typedef, a field of the enum and a function that takes it, pulled up together: the types go
+		#first in the base class, and each use written with the old class's name gets the base class's.
+		'WAIT_INDEX': '1', 'OPEN': 'Jug.h', 'CARET': '10:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:pullable,edit:pullup:CFlask|EHeld;TGrip;meHeld;Held(CJug::EHeld),printdisklines:Flask.h,printdisklines:Flask.cpp,printdisklines:Jug.cpp'}),
+		[r'^  public type EHeld, chosen$', r'^  public type TGrip$', r'^  public field meHeld$', r'^Status: Pulled 4 members up from CJug to CFlask\.$',
+		 r'^7\|public:$', r'^8\|\t//How it is held\.$', r'^9\|\tenum EHeld$', r'^\d+\|\ttypedef int\tTGrip;$', r'^\d+\|protected:$', r'^\d+\|\tEHeld\tmeHeld;$', r'^\d+\|\tEHeld\tHeld\(EHeld eOther\);$',
+		 r'^\d+\|CFlask::EHeld CFlask::Held\(CFlask::EHeld eOther\)$', r'^\d+\|\tmeHeld = \(eOther == CFlask::EH_Neck\) \? EH_Handle : eOther;$'],
+		[r'CJug::EHeld CJug::Held', r'Conflict']),
+	('pull-up-type-elsewhere', dict(MakeInputCopy('MoveTypes'), **{
+		#The enum alone: what stays in CJug still has it, so uses written with CJug's name are left as they are.
+		'WAIT_INDEX': '1', 'OPEN': 'Jug.h', 'CARET': '10:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:pullup:CFlask|EHeld,printdisklines:Jug.cpp,printdisklines:Jug.h'}),
+		[r'^Status: Pulled EHeld up from CJug to CFlask\.$', r'^8\|CJug::EHeld CJug::Held\(CJug::EHeld eOther\)$'],
+		[r'^\d+\|\tenum EHeld$', r'Conflict']),
+	('push-down-types', dict(MakeInputCopy('MoveTypes'), **{
+		#An enum pushed down to the one class that derives: a use in Flask.cpp gets CJug's name, and the file its
+		#header.  A nested class with a function defined outside it says why it can't move.
+		'WAIT_INDEX': '1', 'OPEN': 'Flask.h', 'CARET': '12:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:pushable,edit:pushdown:*|EMade,printdisklines:Flask.cpp,printdisklines:Jug.h,printdisklines:Flask.h'}),
+		[r'^  public type EMade, chosen$', r'^  public type SStain$', r"^  public type CLid, can't be moved: CFlask::CLid::Turn is defined outside it$", r'^Status: Pushed EMade down from CFlask to CJug\.$',
+		 r'^2\|#include "Jug\.h"$', r'^31\|\treturn \(iMade == CJug::EM_Clay\) \? 2 : 1;$', r'^9\|\t//What a flask is made of\.$', r'^10\|\tenum EMade$'],
+		[r'CFlask::EM_Clay']),
+	('push-down-struct', dict(MakeInputCopy('MoveTypes'), **{
+		#A nested struct, named in a function of no class.
+		'WAIT_INDEX': '1', 'OPEN': 'Flask.h', 'CARET': '18:9',
+		'DEBUG': 'edit:renamesearch:---s,edit:pushdown:*|SStain,printdisklines:Jug.cpp,printdisklines:Jug.h,printdisklines:Flask.h'}),
+		[r'^Status: Pushed SStain down from CFlask to CJug\.$', r'^21\|\tCJug::SStain\tsStain;$', r'^9\|\tstruct SStain$'],
+		[r'CFlask::SStain']),
 	('move-class-undo', dict(MakeMoveMembersCopy(), **{
 		#One undo puts the class back and takes the new files away, off the disk and out of the project: what builds
 		#is what built before.  Redo makes them again, with what they had, and moves the class again.

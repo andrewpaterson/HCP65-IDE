@@ -139,15 +139,28 @@ void CIDEExtractClass::ShowQueuedDelegate(void) { ShowExtract(IDE_EXTRACT_DELEGA
 //////////////////////////////////////////////////////////////////////////
 //
 // The class the caret is in and its members (Pull Members Up's), the one
-// at the caret chosen.  False if there is no class there; bMovable is
-// whether it has members to make a class of.
+// at the caret chosen.  Its types stay in it.  False if there is no class
+// there; bMovable is whether it has members to make a class of.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEExtractClass::FindExtraction(SIDEMembersMove* psDest)
 {
+	SIDEMovedMember*	psMember;
+	size				i;
+
 	if (!mpcContent->GetMoveMembers()->FindMove(true, psDest))
 	{
 		return false;
+	}
+	for (i = psDest->apsMembers.NumElements(); i > 0; i--)
+	{
+		psMember = psDest->apsMembers.GetPtr(i - 1);
+		if (psMember->bType)
+		{
+			psMember->Kill();
+			SafeFree(psMember);
+			psDest->apsMembers.RemoveAt(i - 1, true);
+		}
 	}
 	psDest->bMovable = psDest->apsMembers.NumElements() > 0;
 	psDest->szWhyNot.Set(psDest->bMovable ? "" : "it has no functions or fields");
@@ -1062,7 +1075,7 @@ void CIDEExtractClass::MoveOutsideDefinition(SIDEClassExtraction* psExtraction, 
 	if (!(psMember->bFunction && (psExtraction->psMove->sClass.bTemplate || psExtraction->psTo->bTemplate)))
 	{
 		szBlock.Init();
-		mpcContent->GetMoveMembers()->AppendOutsideText(psMember, psExtraction->psTo, szOutside, &szBlock);
+		mpcContent->GetMoveMembers()->AppendOutsideText(psExtraction->psMove, psMember, psExtraction->psTo, szOutside, &szBlock);
 		if (StringInsensitiveCompare(psMember->szOutsideFile.Text(), psExtraction->psMove->sClass.szFileName.Text()) == 0)
 		{
 			psExtraction->szHeaderBlocks.Append("\n\n");

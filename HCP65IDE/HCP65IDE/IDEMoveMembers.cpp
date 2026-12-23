@@ -26,6 +26,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPIndex.h"
 #include "CppCompilerLib/CPPSyntaxBaseSpecifier.h"
 #include "CppCompilerLib/CPPSyntaxClassSpecifier.h"
+#include "CppCompilerLib/CPPSyntaxEnumSpecifier.h"
 #include "CppCompilerLib/CPPSyntaxMemberExpression.h"
 #include "WindowLib/CheckBox.h"
 #include "WindowLib/ComboBox.h"
@@ -48,7 +49,28 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_MEMBERS_VISIBLE_ROWS	12
 
 
+//What is put in after everything else at its place: the access of what followed a class's { (AddIDEMoveInsert).
+#define IDE_ACCESS_REST		3
+
+
 static const char*	gaszIDEAccess[] = { "public", "protected", "private" };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsIDEPlaceIn(SCPPSyntaxRange* psRange, int32 iLine, int32 iColumn)
+{
+	return !ComesBeforeIDEPlace(iLine, iColumn, psRange->iLine, psRange->iColumn) && ComesBeforeIDEPlace(iLine, iColumn, psRange->iEndLine, psRange->iEndColumn);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsIDEMemberType(uint8 uiKind) { return IsCPPClassKind(uiKind) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -87,6 +109,8 @@ void SIDEMovedMember::Init(void)
 	szName.Init();
 	szOwnName.Init();
 	bFunction = false;
+	bType = false;
+	aszInside.Init();
 	bStatic = false;
 	iAccess = IDE_ACCESS_PUBLIC;
 	memset(&sDeclared, 0, sizeof(SCPPSyntaxRange));
@@ -112,9 +136,36 @@ void SIDEMovedMember::Kill(void)
 	sDefinition.Kill();
 	szOutsideFile.Kill();
 	sDeclaration.Kill();
+	aszInside.Kill();
 	szOwnName.Kill();
 	szName.Kill();
 	szKey.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEMemberQualifier::Init(void)
+{
+	szFileName.Init();
+	iLine = 0;
+	iColumn = 0;
+	iLength = 0;
+	szContainer.Init();
+	psMember = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEMemberQualifier::Kill(void)
+{
+	szContainer.Kill();
+	szFileName.Kill();
 }
 
 
@@ -1198,7 +1249,7 @@ bool CIDEMoveMembers::ReadMember(SIDEMembersMove* psMove, const char* szKey, SID
 
 	pcModel = mpcContent->GetCodeModel();
 	asLocations.Init();
-	if (!pcModel->GetSymbolLocations(szKey, &asLocations, &uiKind) || (!IsCPPFunctionKind(uiKind) && (uiKind != CPPSK_Field) && (uiKind != CPPSK_Variable)))
+	if (!pcModel->GetSymbolLocations(szKey, &asLocations, &uiKind) || (!IsCPPFunctionKind(uiKind) && !IsIDEMemberType(uiKind) && (uiKind != CPPSK_Field) && (uiKind != CPPSK_Variable)))
 	{
 		KillIDELocations(&asLocations);
 		return false;
@@ -1208,6 +1259,7 @@ bool CIDEMoveMembers::ReadMember(SIDEMembersMove* psMove, const char* szKey, SID
 	psDest->szOwnName.Clear();
 	GetIDESymbolName(szKey, &psDest->szOwnName);
 	psDest->bFunction = IsCPPFunctionKind(uiKind);
+	psDest->bType = IsIDEMemberType(uiKind);
 	szClassName.Init();
 	GetIDESymbolName(psMove->sClass.szKey.Text(), &szClassName);
 	if (psDest->szOwnName.Equals(szClassName.Text()) || psDest->szOwnName.StartsWith("~"))
@@ -1256,6 +1308,14 @@ bool CIDEMoveMembers::ReadMember(SIDEMembersMove* psMove, const char* szKey, SID
 				psDest->sOutsideName = psDest->sDefinition.sName;
 			}
 		}
+		else if (psDest->bType)
+		{
+			if (!bInClass || !ReadType(psMove, pcUnit, psLocation, uiKind, psDest))
+			{
+				psDest->szWhyNot.Set(bInClass ? "its declaration can't be read" : "it is defined outside the class");
+				continue;
+			}
+		}
 		else
 		{
 			pcDeclarator = pcUnit->FindOutermostDeclarator(pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn));
@@ -1284,6 +1344,78 @@ bool CIDEMoveMembers::ReadMember(SIDEMembersMove* psMove, const char* szKey, SID
 	{
 		psDest->szWhyNot.Set("its declaration in the class wasn't found");
 	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A type the class declares at psLocation: all of its declaration, and
+// what is declared in it.  One that has something defined outside the
+// class (a function of a nested class's) can't be moved.  False if its
+// declaration can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMoveMembers::ReadType(SIDEMembersMove* psMove, CIDERefactorUnit* pcUnit, SIDELocation* psLocation, uint8 uiKind, SIDEMovedMember* psDest)
+{
+	CIDECodeModel*		pcModel;
+	CArrayIDEFileRanges	asRanges;
+	CArrayIDELocations	asLocations;
+	CArrayChars			aszKeys;
+	CCPPSyntax*			pcNode;
+	CCPPSyntax*			pcType;
+	size				i;
+	size				j;
+	uint8				uiInside;
+
+	pcNode = pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn);
+	if (uiKind == CPPSK_Typedef)
+	{
+		pcType = pcNode ? pcUnit->FindDeclarationOf(pcUnit->FindOutermostDeclarator(pcNode)) : NULL;
+		pcType = (pcNode && !pcType) ? pcUnit->FindAncestor(pcNode, CPPS_AliasDeclaration) : pcType;
+	}
+	else
+	{
+		pcType = pcNode ? pcUnit->FindAncestor(pcNode, (uiKind == CPPSK_Enum) ? CPPS_EnumSpecifier : CPPS_ClassSpecifier) : NULL;
+		pcType = pcType ? pcUnit->FindAncestor(pcType, CPPS_SimpleDeclaration) : NULL;
+	}
+	if (pcType && pcType->mpcParent && (pcType->mpcParent->GetKind() == CPPS_TemplateDeclaration))
+	{
+		pcType = pcType->mpcParent;
+	}
+	if (!pcType || !pcUnit->GetRange(pcType, &psDest->sDeclared) || !IsIDEPlaceIn(&psMove->sClass.sRange, psDest->sDeclared.iLine, psDest->sDeclared.iColumn) ||
+		((psDest->sDeclared.iLine == psMove->sClass.sRange.iLine) && (psDest->sDeclared.iColumn == psMove->sClass.sRange.iColumn)))
+	{
+		return false;
+	}
+
+	pcModel = mpcContent->GetCodeModel();
+	asRanges.Init();
+	asRanges.Add()->Init(psLocation->szFileName.Text(), psDest->sDeclared.iLine, psDest->sDeclared.iColumn, psDest->sDeclared.iEndLine, psDest->sDeclared.iEndColumn);
+	aszKeys.Init();
+	pcModel->FindSymbolsDeclaredIn(&asRanges, &aszKeys);
+	KillIDEFileRanges(&asRanges);
+	for (i = 0; i < aszKeys.NumElements(); i++)
+	{
+		if (aszKeys.Get(i)->Equals(psDest->szKey.Text()) || aszKeys.Get(i)->StartsWith("@") || !aszKeys.Get(i)->StartsWith(psMove->sClass.szKey.Text()))
+		{
+			continue;
+		}
+		psDest->aszInside.Add(aszKeys.GetText(i));
+		asLocations.Init();
+		pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiInside);
+		for (j = 0; j < asLocations.NumElements(); j++)
+		{
+			if ((asLocations.Get(j)->uiRole == CPPIR_Definition) && ((StringInsensitiveCompare(asLocations.Get(j)->szFileName.Text(), psLocation->szFileName.Text()) != 0) || !IsIDEPlaceIn(&psDest->sDeclared, asLocations.Get(j)->iLine, asLocations.Get(j)->iColumn)))
+			{
+				psDest->szWhyNot.Clear();
+				GetIDEScopedName(aszKeys.GetText(i), &psDest->szWhyNot);
+				psDest->szWhyNot.Append(" is defined outside it");
+			}
+		}
+		KillIDELocations(&asLocations);
+	}
+	aszKeys.Kill();
 	return true;
 }
 
@@ -1383,6 +1515,7 @@ bool CIDEMoveMembers::FindMove(bool bUp, SIDEMembersMove* psDest)
 	SIDEMoveClass	sTarget;
 	CChars			szKey;
 	CChars			szClass;
+	CChars			szScope;
 	size			i;
 	uint8			uiKind;
 
@@ -1398,6 +1531,20 @@ bool CIDEMoveMembers::FindMove(bool bUp, SIDEMembersMove* psDest)
 	if (IsCPPClassKind(uiKind))
 	{
 		szClass.Set(szKey);
+
+		//A class of another's that has nowhere for its own members to go is a member of that one's.
+		aszClasses.Init();
+		if (bUp ? (pcModel->FindClassBases(szKey.Text(), false, &aszClasses) == 0) : (pcModel->FindClassDerived(szKey.Text(), false, &aszClasses) == 0))
+		{
+			szScope.Init();
+			GetIDESymbolScope(szKey.Text(), &szScope);
+			if (!szScope.Empty() && pcModel->GetSymbolKind(szScope.Text(), &uiKind) && IsCPPClassKind(uiKind))
+			{
+				szClass.Set(szScope);
+			}
+			szScope.Kill();
+		}
+		aszClasses.Kill();
 	}
 	else
 	{
@@ -1445,7 +1592,7 @@ bool CIDEMoveMembers::FindMove(bool bUp, SIDEMembersMove* psDest)
 	else if (psDest->apsMembers.NumElements() == 0)
 	{
 		psDest->bMovable = false;
-		psDest->szWhyNot.Set("it has no functions or fields");
+		psDest->szWhyNot.Set("it has no functions, fields or types");
 	}
 	szClass.Kill();
 	szKey.Kill();
@@ -1555,6 +1702,7 @@ bool CIDEMoveMembers::ParseSpec(SIDEMembersMove* psMove, const char* szSpec, CCh
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a member is to be moved, or something in a type that is.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEMoveMembers::IsChosen(SIDEMembersMove* psMove, const char* szKey, bool bAbstractToo)
@@ -1565,7 +1713,7 @@ bool CIDEMoveMembers::IsChosen(SIDEMembersMove* psMove, const char* szKey, bool 
 	for (i = 0; i < psMove->apsMembers.NumElements(); i++)
 	{
 		psMember = psMove->apsMembers.GetPtr(i);
-		if (psMember->bChosen && (bAbstractToo || !psMember->bAbstract) && psMember->szKey.Equals(szKey))
+		if (psMember->bChosen && (bAbstractToo || !psMember->bAbstract) && (psMember->szKey.Equals(szKey) || psMember->aszInside.Contains(szKey)))
 		{
 			return true;
 		}
@@ -1589,6 +1737,323 @@ void CIDEMoveMembers::AppendMemberKeyIn(SIDEMovedMember* psMember, const char* s
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The places the chosen types, and what is in them, are written with
+// their class's name before them, that name's in each.  Not one whose
+// class is a template's: its name there is an instance's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveMembers::FindQualifiers(SIDEMembersMove* psMove, CArrayIDEMemberQualifiers* pasDest)
+{
+	CIDECodeModel*			pcModel;
+	CArrayIDELocations		asLocations;
+	SIDELocation*			psLocation;
+	SIDEMovedMember*		psMember;
+	SIDEMemberQualifier*	psQualifier;
+	CTextFile				cFile;
+	CChars					szClassName;
+	const char*				szText;
+	size					uiLength;
+	size					uiAt;
+	size					uiStart;
+	size					i;
+	size					j;
+	size					k;
+	uint8					uiKind;
+
+	pcModel = mpcContent->GetCodeModel();
+	szClassName.Init();
+	GetIDESymbolName(psMove->sClass.szKey.Text(), &szClassName);
+	for (i = 0; i < psMove->apsMembers.NumElements(); i++)
+	{
+		psMember = psMove->apsMembers.GetPtr(i);
+		for (j = 0; psMember->bChosen && psMember->bType && (j <= psMember->aszInside.NumElements()); j++)
+		{
+			asLocations.Init();
+			pcModel->GetSymbolLocations((j == 0) ? psMember->szKey.Text() : psMember->aszInside.GetText(j - 1), &asLocations, &uiKind);
+			for (k = 0; k < asLocations.NumElements(); k++)
+			{
+				psLocation = asLocations.Get(k);
+				cFile.Init();
+				if ((psLocation->uiRole == CPPIR_Reference) && mpcContent->GetDocuments()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength))
+				{
+					uiAt = SkipIDEBlanksBack(szText, FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn));
+					if ((uiAt >= 2) && (szText[uiAt - 1] == ':') && (szText[uiAt - 2] == ':'))
+					{
+						uiAt = SkipIDEBlanksBack(szText, uiAt - 2);
+						for (uiStart = uiAt; (uiStart > 0) && IsAsciiNameCharacter(szText[uiStart - 1]); uiStart--)
+						{
+						}
+						if ((uiAt - uiStart == szClassName.Length()) && (strncmp(&szText[uiStart], szClassName.Text(), uiAt - uiStart) == 0))
+						{
+							psQualifier = pasDest->Add();
+							psQualifier->Init();
+							psQualifier->szFileName.Set(psLocation->szFileName);
+							FindIDELineColumn(szText, uiStart, &psQualifier->iLine, &psQualifier->iColumn);
+							psQualifier->iLength = (int32)(uiAt - uiStart);
+							pcModel->GetSymbolKey(psLocation->iContainer, &psQualifier->szContainer, &uiKind);
+							psQualifier->psMember = psMember;
+						}
+					}
+				}
+				cFile.Kill();
+			}
+			KillIDELocations(&asLocations);
+		}
+	}
+	szClassName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void KillIDEQualifiers(CArrayIDEMemberQualifiers* pasQualifiers)
+{
+	size	i;
+
+	for (i = 0; i < pasQualifiers->NumElements(); i++)
+	{
+		pasQualifiers->Get(i)->Kill();
+	}
+	pasQualifiers->Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a place is in the text of a member that moves: what is written
+// there goes with it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMoveMembers::IsMovedText(SIDEMembersMove* psMove, const char* szFileName, int32 iLine, int32 iColumn)
+{
+	SIDEMovedMember*	psMember;
+	size				i;
+
+	for (i = 0; i < psMove->apsMembers.NumElements(); i++)
+	{
+		psMember = psMove->apsMembers.GetPtr(i);
+		if (!psMember->bChosen || !psMember->szWhyNot.Empty())
+		{
+			continue;
+		}
+		if (((StringInsensitiveCompare(psMove->sClass.szFileName.Text(), szFileName) == 0) && IsIDEPlaceIn(&psMember->sDeclared, iLine, iColumn)) ||
+			(psMember->bOutside && (StringInsensitiveCompare(psMember->szOutsideFile.Text(), szFileName) == 0) && IsIDEPlaceIn(&psMember->sOutside, iLine, iColumn)))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class that has a type pushed down, where it is written with its old
+// class's name in what doesn't move: the class it is written in, if that is
+// one of those chosen, or the only one chosen.  NULL if there is no one such
+// class, or its name isn't enough to name it (a template's).
+//
+//////////////////////////////////////////////////////////////////////////
+SIDEMoveClass* CIDEMoveMembers::FindQualifierClass(SIDEMembersMove* psMove, SIDEMemberQualifier* psQualifier)
+{
+	SIDEMoveClass*	psClass;
+	SIDEMoveClass*	psOnly;
+	CChars			szScope;
+	size			uiChosen;
+	size			i;
+	bool			bIn;
+
+	szScope.Init();
+	GetIDESymbolScope(psQualifier->szContainer.Text(), &szScope);
+	psOnly = NULL;
+	uiChosen = 0;
+	bIn = false;
+	for (i = 0; (i < psMove->asTargets.NumElements()) && !bIn; i++)
+	{
+		psClass = psMove->asTargets.Get(i);
+		if (psClass->bChosen)
+		{
+			bIn = szScope.Equals(psClass->szKey.Text()) || psQualifier->szContainer.Equals(psClass->szKey.Text());
+			psOnly = psClass;
+			uiChosen++;
+		}
+	}
+	szScope.Kill();
+	return (psOnly && (bIn || (uiChosen == 1)) && !psOnly->bTemplate) ? psOnly : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A part of a file's text that goes to the class psTo: as it is, but the
+// types that move with it are that class's where they are written with the
+// name of the class they leave.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveMembers::AppendRequalified(SIDEMembersMove* psMove, SIDEMoveClass* psTo, const char* szFileName, const char* szText, size uiStart, size uiEnd, CChars* pszDest)
+{
+	CArrayIDEMemberQualifiers	asQualifiers;
+	SIDEMemberQualifier*		psQualifier;
+	size						uiNext;
+	size						uiName;
+	size						uiAt;
+	size						i;
+
+	asQualifiers.Init();
+	if (!psTo->bTemplate)
+	{
+		FindQualifiers(psMove, &asQualifiers);
+	}
+	for (;;)
+	{
+		//The next in the part: they are few, and in no order.
+		uiNext = uiEnd;
+		uiName = 0;
+		for (i = 0; i < asQualifiers.NumElements(); i++)
+		{
+			psQualifier = asQualifiers.Get(i);
+			uiAt = (StringInsensitiveCompare(psQualifier->szFileName.Text(), szFileName) == 0) ? FindIDETextOffset(szText, psQualifier->iLine, psQualifier->iColumn) : uiEnd;
+			if ((uiAt >= uiStart) && (uiAt < uiNext))
+			{
+				uiNext = uiAt;
+				uiName = (size)psQualifier->iLength;
+			}
+		}
+		pszDest->AppendSubString(szText, uiStart, uiNext);
+		if (uiName == 0)
+		{
+			break;
+		}
+		GetIDESymbolName(psTo->szKey.Text(), pszDest);
+		uiStart = uiNext + uiName;
+	}
+	KillIDEQualifiers(&asQualifiers);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a type with iAccess goes in a class: before anything the class
+// declares, which may name it.  That is the start of the class's first
+// part with anything in it, if that has the access; otherwise a part of
+// its own is made before that one (*pszBefore), and, where nothing says
+// what access that one has, it is said (*pszAfter).  szText is the class's
+// file's text.  False if the class can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMoveMembers::FindTypePlace(SIDEMoveClass* psClass, const char* szText, int32 iAccess, size* puiAt, CChars* pszBefore, CChars* pszAfter)
+{
+	CIDERefactorUnit*	pcUnit;
+	CArrayIDEFileRanges	asRanges;
+	CArrayIDELocations	asLocations;
+	CArrayChars			aszKeys;
+	SCPPSyntaxRange		sRange;
+	CChars				szPrefix;
+	CChars				szSuffix;
+	int32				iFirst;
+	int32				iLast;
+	int32				iOpen;
+	int32				iDepth;
+	int32				iLabel;
+	int32				iLabelAccess;
+	int32				iMemberLine;
+	int32				i;
+	size				j;
+	size				k;
+	uint8				uiKind;
+	bool				bStart;
+
+	pcUnit = mcUnits.Get(psClass->szFileName.Text());
+	if (!pcUnit || !pcUnit->FindTokensIn(psClass->sRange.iLine, psClass->sRange.iColumn, psClass->sRange.iEndLine, psClass->sRange.iEndColumn, &iFirst, &iLast))
+	{
+		return false;
+	}
+	for (iOpen = iFirst; (iOpen <= iLast) && !pcUnit->IsToken(iOpen, "{"); iOpen++)
+	{
+	}
+
+	//The line of the first thing the class declares.
+	asRanges.Init();
+	asRanges.Add()->Init(psClass->szFileName.Text(), psClass->sRange.iLine, psClass->sRange.iColumn, psClass->sRange.iEndLine, psClass->sRange.iEndColumn);
+	aszKeys.Init();
+	mpcContent->GetCodeModel()->FindMembersOf(psClass->szKey.Text(), &asRanges, &aszKeys);
+	iMemberLine = psClass->sRange.iEndLine;
+	for (j = 0; j < aszKeys.NumElements(); j++)
+	{
+		asLocations.Init();
+		mpcContent->GetCodeModel()->GetSymbolLocations(aszKeys.GetText(j), &asLocations, &uiKind);
+		for (k = 0; k < asLocations.NumElements(); k++)
+		{
+			if ((asLocations.Get(k)->uiRole != CPPIR_Reference) && (StringInsensitiveCompare(asLocations.Get(k)->szFileName.Text(), psClass->szFileName.Text()) == 0) &&
+				IsIDEPlaceIn(&psClass->sRange, asLocations.Get(k)->iLine, asLocations.Get(k)->iColumn) && (asLocations.Get(k)->iLine < iMemberLine))
+			{
+				iMemberLine = asLocations.Get(k)->iLine;
+			}
+		}
+		KillIDELocations(&asLocations);
+	}
+	aszKeys.Kill();
+	KillIDEFileRanges(&asRanges);
+
+	//The last public: (or the like) before it, if there is one.
+	iLabel = -1;
+	iLabelAccess = psClass->bStruct ? IDE_ACCESS_PUBLIC : IDE_ACCESS_PRIVATE;
+	iDepth = 1;
+	for (i = iOpen + 1; (i < iLast) && (iDepth > 0); i++)
+	{
+		iDepth += pcUnit->IsToken(i, "{") ? 1 : (pcUnit->IsToken(i, "}") ? -1 : 0);
+		if ((iDepth != 1) || !pcUnit->IsToken(i + 1, ":") || !pcUnit->GetTokensRange(i, i + 1, &sRange))
+		{
+			continue;
+		}
+		for (j = 0; j < 3; j++)
+		{
+			if (pcUnit->IsToken(i, gaszIDEAccess[j]) && ((iLabel < 0) || (sRange.iLine <= iMemberLine)))
+			{
+				iLabel = (sRange.iLine <= iMemberLine) ? i : iLabel;
+				iLabelAccess = (sRange.iLine <= iMemberLine) ? (int32)j : iLabelAccess;
+			}
+		}
+	}
+
+	bStart = (iLabelAccess == iAccess);
+	szPrefix.Init();
+	szSuffix.Init();
+	if (bStart || (iLabel < 0))
+	{
+		if (!pcUnit->GetTokensRange((iLabel < 0) ? iOpen : iLabel, (iLabel < 0) ? iOpen : iLabel + 1, &sRange))
+		{
+			szSuffix.Kill();
+			szPrefix.Kill();
+			return false;
+		}
+		*puiAt = FindIDELineAfter(szText, FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn), &szPrefix, &szSuffix);
+	}
+	else
+	{
+		pcUnit->GetTokensRange(iLabel, iLabel, &sRange);
+		*puiAt = FindIDELineBefore(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn), &szPrefix, &szSuffix);
+	}
+	pszBefore->Append(szPrefix);
+	if (!bStart)
+	{
+		pszBefore->Append(gaszIDEAccess[iAccess])->Append(":\n");
+		if (iLabel < 0)
+		{
+			pszAfter->Append(gaszIDEAccess[iLabelAccess])->Append(":\n");
+		}
+	}
+	pszAfter->Append(szSuffix);
+	szSuffix.Kill();
+	szPrefix.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What stands in the way of the move as it is chosen, a line each.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1601,6 +2066,7 @@ void CIDEMoveMembers::FindConflicts(SIDEMembersMove* psMove, CArrayChars* paszDe
 	CArrayChars			aszInTargets;
 	CArrayIDEFileRanges	asRanges;
 	CArrayIDELocations	asLocations;
+	CArrayIDEMemberQualifiers	asQualifiers;
 	SIDEMovedMember*	psMember;
 	SIDEMoveClass*		psTo;
 	SIDELocation*		psLocation;
@@ -1628,6 +2094,8 @@ void CIDEMoveMembers::FindConflicts(SIDEMembersMove* psMove, CArrayChars* paszDe
 
 	aszBetween.Init();
 	aszInTargets.Init();
+	asQualifiers.Init();
+	FindQualifiers(psMove, &asQualifiers);
 	FindLeftClasses(psMove, &aszBetween);
 	if (!psMove->bUp)
 	{
@@ -1733,6 +2201,17 @@ void CIDEMoveMembers::FindConflicts(SIDEMembersMove* psMove, CArrayChars* paszDe
 			//In the order of their files, not the order the index happened to get them in: the list is the same each time.
 			asLocations.Init();
 			pcModel->GetSymbolLocations(psMember->szKey.Text(), &asLocations, &uiKind);
+			for (j = 0; j < psMember->aszInside.NumElements(); j++)
+			{
+				//An enum's values are the class's to name too; a class's members are named through it.
+				szScope.Init();
+				GetIDESymbolScope(psMember->aszInside.GetText(j), &szScope);
+				if (szScope.Equals(psMove->sClass.szKey.Text()))
+				{
+					pcModel->GetSymbolLocations(psMember->aszInside.GetText(j), &asLocations, &uiKind);
+				}
+				szScope.Kill();
+			}
 			SortIDELocations(&asLocations);
 			for (j = 0; j < asLocations.NumElements(); j++)
 			{
@@ -1759,7 +2238,7 @@ void CIDEMoveMembers::FindConflicts(SIDEMembersMove* psMove, CArrayChars* paszDe
 				}
 				else
 				{
-					bInside = IsChosen(psMove, szKey.Text(), false) || aszInTargets.Contains(szScope.Text()) || aszInTargets.Contains(szKey.Text()) || IsUsedThrough(psLocation, &aszInTargets);
+					bInside = IsChosen(psMove, szKey.Text(), false) || aszInTargets.Contains(szScope.Text()) || aszInTargets.Contains(szKey.Text()) || (psMember->bType ? IsRequalified(psMove, &asQualifiers, psLocation) : IsUsedThrough(psLocation, &aszInTargets));
 					if (!bInside && !szKey.Empty())
 					{
 						GetIDEScopedName(szKey.Text(), &szLine);
@@ -1792,6 +2271,7 @@ void CIDEMoveMembers::FindConflicts(SIDEMembersMove* psMove, CArrayChars* paszDe
 		paszDest->Add("No member is chosen.");
 	}
 	FindMemberIncludes(psMove, NULL, paszDest);
+	KillIDEQualifiers(&asQualifiers);
 	aszInTargets.Kill();
 	aszBetween.Kill();
 	szToName.Kill();
@@ -1941,11 +2421,10 @@ void CIDEMoveMembers::FindMemberNames(SIDEMembersMove* psMove, SIDEMovedMember* 
 	{
 		pcNames->Find(&asParts[i]);
 		pcNames->FindMacros(&asParts[i], &mpcContent->GetDocuments());
-		asParts[i].Kill();
 	}
 	for (i = pcNames->NumNames(); i > 0; i--)
 	{
-		bSkip = IsChosen(psMove, pcNames->Get(i - 1)->szKey.Text(), true);
+		bSkip = IsChosen(psMove, pcNames->Get(i - 1)->szKey.Text(), true) || (pcNames->Get(i - 1)->szKey.Equals(psMove->sClass.szKey.Text()) && IsOnlyQualifier(psMove, asParts, uiParts));
 		szScope.Init();
 		GetIDESymbolScope(pcNames->Get(i - 1)->szKey.Text(), &szScope);
 		for (j = 0; (j < paszLeft->NumElements()) && !bSkip; j++)
@@ -1958,6 +2437,74 @@ void CIDEMoveMembers::FindMemberNames(SIDEMembersMove* psMove, SIDEMovedMember* 
 			pcNames->Remove(i - 1);
 		}
 	}
+	for (i = 0; i < uiParts; i++)
+	{
+		asParts[i].Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class the members leave is named in the parts only before a
+// type that moves with them, where the name is changed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMoveMembers::IsOnlyQualifier(SIDEMembersMove* psMove, SIDEFileRange* pasParts, size uiParts)
+{
+	CArrayIDEMemberQualifiers	asQualifiers;
+	CArrayIDELocations			asLocations;
+	size						uiNamed;
+	size						i;
+	size						j;
+	uint8						uiKind;
+
+	asQualifiers.Init();
+	FindQualifiers(psMove, &asQualifiers);
+	asLocations.Init();
+	mpcContent->GetCodeModel()->GetSymbolLocations(psMove->sClass.szKey.Text(), &asLocations, &uiKind);
+	uiNamed = 0;
+	for (i = 0; i < uiParts; i++)
+	{
+		for (j = 0; j < asLocations.NumElements(); j++)
+		{
+			uiNamed += pasParts[i].Has(asLocations.Get(j)->szFileName.Text(), asLocations.Get(j)->iLine, asLocations.Get(j)->iColumn) ? 1 : 0;
+		}
+		for (j = 0; j < asQualifiers.NumElements(); j++)
+		{
+			uiNamed -= pasParts[i].Has(asQualifiers.Get(j)->szFileName.Text(), asQualifiers.Get(j)->iLine, asQualifiers.Get(j)->iColumn) ? 1 : 0;
+		}
+	}
+	KillIDELocations(&asLocations);
+	KillIDEQualifiers(&asQualifiers);
+	return uiNamed == 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a place a type pushed down is named at will name the class it
+// goes to: the type is written with its class's name there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMoveMembers::IsRequalified(SIDEMembersMove* psMove, CArrayIDEMemberQualifiers* pasQualifiers, SIDELocation* psLocation)
+{
+	SIDEMemberQualifier*	psQualifier;
+	SIDEMemberQualifier*	psNearest;
+	size					i;
+
+	//The one nearest before the place on its line.
+	psNearest = NULL;
+	for (i = 0; i < pasQualifiers->NumElements(); i++)
+	{
+		psQualifier = pasQualifiers->Get(i);
+		if ((StringInsensitiveCompare(psQualifier->szFileName.Text(), psLocation->szFileName.Text()) == 0) && (psQualifier->iLine == psLocation->iLine) && (psQualifier->iColumn < psLocation->iColumn) &&
+			(!psNearest || (psQualifier->iColumn > psNearest->iColumn)))
+		{
+			psNearest = psQualifier;
+		}
+	}
+	return psNearest && (psNearest->iColumn + psNearest->iLength + 2 == psLocation->iColumn) && FindQualifierClass(psMove, psNearest);
 }
 
 
@@ -1971,6 +2518,9 @@ void CIDEMoveMembers::FindMemberNames(SIDEMembersMove* psMove, SIDEMovedMember* 
 //////////////////////////////////////////////////////////////////////////
 void CIDEMoveMembers::FindMemberIncludes(SIDEMembersMove* psMove, CIDEFileEdits* pcEdits, CArrayChars* paszConflicts)
 {
+	CArrayIDEMemberQualifiers	asQualifiers;
+	SIDEMemberQualifier*	psQualifier;
+	SIDEMoveClass*			psClass;
 	CArrayIDEMoveIncludes	asIncludes;
 	SIDEMoveIncludes*		psIncludes;
 	SIDEMovedMember*		psMember;
@@ -2048,6 +2598,37 @@ void CIDEMoveMembers::FindMemberIncludes(SIDEMembersMove* psMove, CIDEFileEdits*
 			}
 		}
 	}
+
+	//Where a type pushed down is written with its class's name, which is another's now.
+	asQualifiers.Init();
+	if (!psMove->bUp)
+	{
+		FindQualifiers(psMove, &asQualifiers);
+	}
+	for (i = 0; i < asQualifiers.NumElements(); i++)
+	{
+		psQualifier = asQualifiers.Get(i);
+		psClass = FindQualifierClass(psMove, psQualifier);
+		szFrom = psQualifier->szFileName.Text();
+		if (!psClass || IsMovedText(psMove, szFrom, psQualifier->iLine, psQualifier->iColumn) || (StringInsensitiveCompare(psClass->szFileName.Text(), szFrom) == 0) ||
+			cGraph.Reaches(cGraph.Get(szFrom), cGraph.Get(psClass->szFileName.Text()), -1, NULL))
+		{
+			continue;
+		}
+		if (!cGraph.Reaches(cGraph.Get(psClass->szFileName.Text()), cGraph.Get(szFrom), -1, NULL))
+		{
+			GetIDEMoveIncludes(&asIncludes, szFrom)->aszHeaders.AddIfUnique(psClass->szFileName.Text());
+		}
+		else if (paszConflicts)
+		{
+			szLine.Init(FindPathFileName(szFrom));
+			szLine.Append(" names ")->Append(psQualifier->psMember->szName)->Append(", which will be in ")->Append(FindPathFileName(psClass->szFileName.Text()));
+			szLine.Append(": that #includes ")->Append(FindPathFileName(szFrom))->Append(", so it can't be #included there.");
+			paszConflicts->AddIfUnique(szLine.Text());
+			szLine.Kill();
+		}
+	}
+	KillIDEQualifiers(&asQualifiers);
 
 	for (i = 0; i < asIncludes.NumElements(); i++)
 	{
@@ -2154,7 +2735,7 @@ void CIDEMoveMembers::AppendDeclarationText(SIDEMembersMove* psMove, SIDEMovedMe
 	}
 	if (!szOutsideText)
 	{
-		pszDest->AppendSubString(szText, FindSourceCommentStart(szText, uiStart), uiAfter);
+		AppendRequalified(psMove, psTo, psMove->sClass.szFileName.Text(), szText, FindSourceCommentStart(szText, uiStart), uiAfter, pszDest);
 		pszDest->Append(szOverride);
 		pszDest->AppendSubString(szText, uiAfter, uiEnd);
 		if (!pszDest->EndsWith("\n"))
@@ -2447,7 +3028,7 @@ void CIDEMoveMembers::AppendPureText(SIDEMovedMember* psMember, const char* szTe
 // text of the file it is in.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEMoveMembers::AppendOutsideText(SIDEMovedMember* psMember, SIDEMoveClass* psTo, const char* szText, CChars* pszDest)
+void CIDEMoveMembers::AppendOutsideText(SIDEMembersMove* psMove, SIDEMovedMember* psMember, SIDEMoveClass* psTo, const char* szText, CChars* pszDest)
 {
 	size	uiStart;
 	size	uiEnd;
@@ -2477,10 +3058,10 @@ void CIDEMoveMembers::AppendOutsideText(SIDEMovedMember* psMember, SIDEMoveClass
 			break;
 		}
 	}
-	pszDest->AppendSubString(szText, FindSourceCommentStart(szText, uiStart), uiName);
+	AppendRequalified(psMove, psTo, psMember->szOutsideFile.Text(), szText, FindSourceCommentStart(szText, uiStart), uiName, pszDest);
 	pszDest->Append(psTo->szKey);
 	pszDest->Append("::");
-	pszDest->AppendSubString(szText, uiOwn, uiEnd);
+	AppendRequalified(psMove, psTo, psMember->szOutsideFile.Text(), szText, uiOwn, uiEnd, pszDest);
 	pszDest->Append('\n');
 }
 
@@ -2691,6 +3272,7 @@ bool CIDEMoveMembers::InsertIntoTarget(SIDEMembersMoving* psMoving, SIDEMovedMem
 {
 	SIDEMembersMove*	psMove;
 	CChars				szBefore;
+	CChars				szAfter;
 	CChars				szDeclaration;
 	CChars				szKey;
 	const char*			szToText;
@@ -2712,9 +3294,11 @@ bool CIDEMoveMembers::InsertIntoTarget(SIDEMembersMoving* psMoving, SIDEMovedMem
 
 	//A field that goes up goes after the class's last field of its access, as Introduce Field puts one; anything
 	//else, and a field of a class that has none, at the end of the part with its access.
-	bField = szToText && psMove->bUp && !psMember->bFunction && FindLastFieldPlace(psTo, szToText, psMember->iAccess, &uiAt);
-	if (!szToText || (!bField && !FindInsertPlace(psTo, szToText, psMember->iAccess, &uiAt, &szBefore)))
+	bField = szToText && psMove->bUp && !psMember->bFunction && !psMember->bType && FindLastFieldPlace(psTo, szToText, psMember->iAccess, &uiAt);
+	szAfter.Init();
+	if (!szToText || (psMember->bType && !FindTypePlace(psTo, szToText, psMember->iAccess, &uiAt, &szBefore, &szAfter)) || (!psMember->bType && !bField && !FindInsertPlace(psTo, szToText, psMember->iAccess, &uiAt, &szBefore)))
 	{
+		szAfter.Kill();
 		szBefore.Kill();
 		return false;
 	}
@@ -2727,9 +3311,21 @@ bool CIDEMoveMembers::InsertIntoTarget(SIDEMembersMoving* psMoving, SIDEMovedMem
 	{
 		AppendDeclarationText(psMove, psMember, psTo, &psMoving->cEdits, &szDeclaration);
 	}
-	RetypeIDEDeclaration(&szDeclaration, szToText, uiAt);
-	RealignIDEDeclaration(&szDeclaration, FindIDENameColumn(szToText, uiAt));
+	if (psMember->bType)
+	{
+		szDeclaration.Append('\n');
+	}
+	else
+	{
+		RetypeIDEDeclaration(&szDeclaration, szToText, uiAt);
+		RealignIDEDeclaration(&szDeclaration, FindIDENameColumn(szToText, uiAt));
+	}
 	AddIDEMoveInsert(&psMoving->asInserts, psTo->szFileName.Text(), uiAt, psMember->iAccess, szBefore.Text())->Append(szDeclaration);
+	if (!szAfter.Empty())
+	{
+		AddIDEMoveInsert(&psMoving->asInserts, psTo->szFileName.Text(), uiAt, IDE_ACCESS_REST, szAfter.Text());
+	}
+	szAfter.Kill();
 	if (psMove->bUp)
 	{
 		//A class it names that the base's file declares only below the base (one that derives from it) is
@@ -2767,7 +3363,7 @@ void CIDEMoveMembers::PlaceOutsideDefinition(SIDEMembersMoving* psMoving, SIDEMo
 		szDest.Init();
 		FindSourceFile(psTo, &szDest);
 		szBlock.Init();
-		AppendOutsideText(psMember, psTo, szOutsideText, &szBlock);
+		AppendOutsideText(psMove, psMember, psTo, szOutsideText, &szBlock);
 		szDestText = szDest.Empty() ? NULL : psMoving->cEdits.GetText(szDest.Text());
 		if (!szDestText || (StringInsensitiveCompare(szDest.Text(), psMember->szOutsideFile.Text()) == 0))
 		{
@@ -2857,14 +3453,49 @@ void CIDEMoveMembers::TakeOutMember(SIDEMembersMoving* psMoving, SIDEMovedMember
 //////////////////////////////////////////////////////////////////////////
 bool CIDEMoveMembers::ApplyMembersMove(SIDEMembersMoving* psMoving)
 {
-	SIDEMoveInsert*	psInsert;
-	size			i;
+	CArrayIDEMemberQualifiers	asQualifiers;
+	SIDEMemberQualifier*		psQualifier;
+	SIDEMoveInsert*				psInsert;
+	SIDEMoveClass*				psClass;
+	CChars						szClassName;
+	const char*					szText;
+	size						uiAt;
+	size						i;
+	int							iPass;
 
-	for (i = 0; i < psMoving->asInserts.NumElements(); i++)
+	for (iPass = 0; iPass < 2; iPass++)
 	{
-		psInsert = psMoving->asInserts.Get(i);
-		psMoving->cEdits.GetEdits(psInsert->szFileName.Text())->Insert(psInsert->uiAt, psInsert->szText.Text());
+		for (i = 0; i < psMoving->asInserts.NumElements(); i++)
+		{
+			psInsert = psMoving->asInserts.Get(i);
+			if ((psInsert->iAccess == IDE_ACCESS_REST) == (iPass == 1))
+			{
+				psMoving->cEdits.GetEdits(psInsert->szFileName.Text())->Insert(psInsert->uiAt, psInsert->szText.Text());
+			}
+		}
 	}
+
+	//A type pushed down, where it is written with the name of the class it left.
+	asQualifiers.Init();
+	if (!psMoving->psMove->bUp)
+	{
+		FindQualifiers(psMoving->psMove, &asQualifiers);
+	}
+	for (i = 0; i < asQualifiers.NumElements(); i++)
+	{
+		psQualifier = asQualifiers.Get(i);
+		psClass = FindQualifierClass(psMoving->psMove, psQualifier);
+		szText = psMoving->cEdits.GetText(psQualifier->szFileName.Text());
+		if (psClass && szText && !IsMovedText(psMoving->psMove, psQualifier->szFileName.Text(), psQualifier->iLine, psQualifier->iColumn))
+		{
+			szClassName.Init();
+			GetIDESymbolName(psClass->szKey.Text(), &szClassName);
+			uiAt = FindIDETextOffset(szText, psQualifier->iLine, psQualifier->iColumn);
+			psMoving->cEdits.GetEdits(psQualifier->szFileName.Text())->Replace(uiAt, uiAt + (size)psQualifier->iLength, szClassName.Text());
+			szClassName.Kill();
+		}
+	}
+	KillIDEQualifiers(&asQualifiers);
 	FindMemberIncludes(psMoving->psMove, &psMoving->cEdits, NULL);
 	if (psMoving->cEdits.HasOverlap())
 	{
@@ -2966,7 +3597,7 @@ char* CIDEMoveMembers::PrintMove(SIDEMembersMove* psMove, CChars* pszDest)
 	for (i = 0; i < psMove->apsMembers.NumElements(); i++)
 	{
 		psMember = psMove->apsMembers.GetPtr(i);
-		pszDest->Append("  ")->Append(gaszIDEAccess[psMember->iAccess])->Append(psMember->bFunction ? " function " : " field ")->Append(psMember->szName);
+		pszDest->Append("  ")->Append(gaszIDEAccess[psMember->iAccess])->Append(psMember->bFunction ? " function " : (psMember->bType ? " type " : " field "))->Append(psMember->szName);
 		if (psMember->bOutside)
 		{
 			pszDest->Append(", defined in ")->Append(FindPathFileName(psMember->szOutsideFile.Text()));

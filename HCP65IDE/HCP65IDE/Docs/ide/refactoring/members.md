@@ -9,7 +9,7 @@ one offered, ticked) or on its name.
 |---|---|
 | To class | Pull Members Up: which of the class's base classes they go to. |
 | To classes | Push Members Down: the classes that derive from it, each with a tick. |
-| Members | A table of the class's functions and fields, static ones too: **Move** ticks those that go; the third column is **Make abstract** (up) or **Keep abstract** (down). |
+| Members | A table of the class's functions, fields and types (nested classes, enums, typedefs), static ones too: **Move** ticks those that go; the third column is **Make abstract** (up) or **Keep abstract** (down). |
 
 A member that can't move says why beside its name, and can't be ticked.
 
@@ -22,6 +22,9 @@ The members move to the base class:
 - a function defined outside the class has its definition renamed for the base class and moved to the file the base
   class's functions are defined in;
 - a field goes after the base class's last field;
+- a type goes to the start of the base class, in a part with its access, so that what names it there comes after it.
+  What moves with it and is written with the class's name (`CJug::EHeld`) gets the base class's; other uses are left, as
+  the class still has the type;
 - a class a member names that the base class's file declares only below the base class (one that derives from it)
   is declared ahead of it (`class CRack;`);
 - the files the members go to `#include` the headers of what the members name, macros and the compiler's own
@@ -46,6 +49,9 @@ The files are given `#include`s as they are for Pull Members Up.
 
 **Keep abstract**: the class keeps the function, pure virtual.
 
+A type can be pushed down to one class only, as two would each have a type of their own.  Uses written with the class's
+name get that class's, and their files its header.
+
 ## Templates
 
 Where the class or the one a member goes to is a class template, a function defined outside goes with its body into the
@@ -69,5 +75,5 @@ get the class they went to.  Not where members go down to more than one class, n
 
 ## Not done
 
-- A class's nested types and enums aren't offered.
+- A nested class with functions defined outside it can't be moved: its row says so.
 - A member's use of a class template's parameters isn't checked where it goes to a class that isn't that template's.

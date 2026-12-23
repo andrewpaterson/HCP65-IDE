@@ -601,7 +601,8 @@ Most of what each refactoring writes is on its own page.  These parts are not:
   initialiser.
 - **Safe Delete**: not from Solution Explorer on a file; a member of a template nothing instantiates doesn't say
   its uses may be incomplete; a parameter is refused (it is Change Signature's).
-- **Move**: Pull Members Up and Push Members Down don't offer nested types and enums, and don't check a member's use of the source template's parameters; members going down to
+- **Move**: Pull Members Up and Push Members Down don't move a nested class with functions defined
+  outside it, and don't check a member's use of the source template's parameters; members going down to
   more than one class keep their assembly labels.  Move Class refuses a class defined across several source files
   ([`CppCompilerLib/CPPPreprocessor_Linux.cpp`] and [`CppCompilerLib/CPPPreprocessor_Windows.cpp`]) and one that each
   needs the other with its header, and leaves a source file it emptied with only its `#include`s.  Move to File

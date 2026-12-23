@@ -62,14 +62,16 @@ struct SIDEMoveClass
 typedef CArrayTemplate<SIDEMoveClass>	CArrayIDEMoveClasses;
 
 
-//A member of the class: a function or a field (a static one too), as the class declares it and, where it is defined
-//outside the class, as that is written.
+//A member of the class: a function, a field (a static one too) or a type, as the class declares it and, where it is
+//defined outside the class, as that is written.
 struct SIDEMovedMember
 {
 	CChars				szKey;
 	CChars				szName;			//As it is shown and asked for: "Fill(int, int)", "miLevel".
 	CChars				szOwnName;		//"Fill".
 	bool				bFunction;
+	bool				bType;			//A class, an enum or a typedef:
+	CArrayChars			aszInside;		//the keys of what is declared in it (an enum's values, a class's members).
 	bool				bStatic;
 	int32				iAccess;		//IDE_ACCESS_.
 	SCPPSyntaxRange		sDeclared;		//In the class: all of its declaration (a function's body too, if it is there).
@@ -89,6 +91,24 @@ struct SIDEMovedMember
 
 
 typedef CArrayTemplatePtr<SIDEMovedMember>	CArrayIDEMovedMembers;
+
+
+//A place a type that moves, or something in it, is written with its class's name ("CTank::EKind"): that name there.
+struct SIDEMemberQualifier
+{
+	CChars			szFileName;
+	int32			iLine;
+	int32			iColumn;
+	int32			iLength;
+	CChars			szContainer;	//The function, or the class, it is written in.
+	SIDEMovedMember*	psMember;	//The type.
+
+	void	Init(void);
+	void	Kill(void);
+};
+
+
+typedef CArrayTemplate<SIDEMemberQualifier>	CArrayIDEMemberQualifiers;
 
 
 //What Pull Members Up or Push Members Down found for the class at the caret.
@@ -122,6 +142,10 @@ struct SIDEMembersMove
 //
 //Where the class or the one a member goes to is a class template, a function defined outside goes with its body in
 //the class, which is right whatever the template's parameters are called.
+//
+//A type of the class (a class, an enum, a typedef) goes to the start of the class it moves to, as what is declared
+//there may name it.  Where it is written with its class's name ("CTank::EKind") that is changed where it has to be: in
+//what moves with it, and, pushed down to one class, everywhere (pulled up, the class still has it).
 //
 //Each file a member goes to is given the #includes for what the member names that it hasn't (CIDEUsedNames).
 //
@@ -185,10 +209,18 @@ protected:
 	void				FindMemberNames(SIDEMembersMove* psMove, SIDEMovedMember* psMember, bool bDefinition, CArrayChars* paszLeft, CIDEUsedNames* pcNames);
 	void				FindMemberIncludes(SIDEMembersMove* psMove, CIDEFileEdits* pcEdits, CArrayChars* paszConflicts);
 	bool				IsChosen(SIDEMembersMove* psMove, const char* szKey, bool bAbstractToo);
+	bool				ReadType(SIDEMembersMove* psMove, CIDERefactorUnit* pcUnit, SIDELocation* psLocation, uint8 uiKind, SIDEMovedMember* psDest);
+	void				FindQualifiers(SIDEMembersMove* psMove, CArrayIDEMemberQualifiers* pasDest);
+	bool				IsMovedText(SIDEMembersMove* psMove, const char* szFileName, int32 iLine, int32 iColumn);
+	SIDEMoveClass*		FindQualifierClass(SIDEMembersMove* psMove, SIDEMemberQualifier* psQualifier);
+	void				AppendRequalified(SIDEMembersMove* psMove, SIDEMoveClass* psTo, const char* szFileName, const char* szText, size uiStart, size uiEnd, CChars* pszDest);
+	bool				IsOnlyQualifier(SIDEMembersMove* psMove, SIDEFileRange* pasParts, size uiParts);
+	bool				IsRequalified(SIDEMembersMove* psMove, CArrayIDEMemberQualifiers* pasQualifiers, SIDELocation* psLocation);
+	bool				FindTypePlace(SIDEMoveClass* psClass, const char* szText, int32 iAccess, size* puiAt, CChars* pszBefore, CChars* pszAfter);
 	void				AppendMemberKeyIn(SIDEMovedMember* psMember, const char* szClassKey, CChars* pszDest);
 	void				AppendDeclarationText(SIDEMembersMove* psMove, SIDEMovedMember* psMember, SIDEMoveClass* psTo, CIDEFileEdits* pcEdits, CChars* pszDest);
 	void				AppendPureText(SIDEMovedMember* psMember, const char* szText, CChars* pszDest);
-	void				AppendOutsideText(SIDEMovedMember* psMember, SIDEMoveClass* psTo, const char* szText, CChars* pszDest);
+	void				AppendOutsideText(SIDEMembersMove* psMove, SIDEMovedMember* psMember, SIDEMoveClass* psTo, const char* szText, CChars* pszDest);
 	bool				MoveMember(SIDEMembersMoving* psMoving, SIDEMovedMember* psMember);
 	void				MoveMemberLabels(SIDEMembersMoving* psMoving, SIDEMovedMember* psMember);
 	bool				InsertIntoTarget(SIDEMembersMoving* psMoving, SIDEMovedMember* psMember, SIDEMoveClass* psTo, const char* szOutsideText, CChars* pszCopies);
