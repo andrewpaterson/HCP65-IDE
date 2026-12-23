@@ -254,7 +254,7 @@ bool CTemplateText::ReadName(size* puiName)
 	}
 	szStart = mpcParser->Position();
 	uiLength = 0;
-	if (mpcParser->GetIdentifier(NULL, &uiLength, false) != TRITRUE)
+	if (mpcParser->GetIdentifier(NULL, 0, &uiLength, false) != TRITRUE)
 	{
 		return false;
 	}
