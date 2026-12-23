@@ -2521,7 +2521,15 @@ void CIDEInlineFunction::AppendBody(SIDEFunctionInlining* psInlining, SIDEInline
 		}
 		else if (psReplace->iKind == IDE_INLINE_MEMBER)
 		{
-			pszDest->Append(psCall->szObject);
+			if (psCall->szObject.Empty() && psCall->bOutside)
+			{
+				//Called on nothing outside the class, so static, as what it names of the class is.
+				pszDest->Append(psInlining->szClassName)->Append("::");
+			}
+			else
+			{
+				pszDest->Append(psCall->szObject);
+			}
 		}
 		else if (psReplace->iKind == IDE_INLINE_THIS_WORD)
 		{
@@ -2912,7 +2920,7 @@ void CIDEInlineFunction::FindCaptured(SIDEFunctionInlining* psInlining, CIDEUsed
 		{
 			aszFree.Add(psName->szKey.Text());
 		}
-		if (((bMember && psCall->szObject.Empty()) || szScope.Empty()) && psCall->aszLocals.Contains(szName.Text()))
+		if (((bMember && psCall->szObject.Empty() && !psCall->bOutside) || szScope.Empty()) && psCall->aszLocals.Contains(szName.Text()))
 		{
 			szLine.Init("The body names ");
 			GetIDEScopedName(psName->szKey.Text(), &szLine);

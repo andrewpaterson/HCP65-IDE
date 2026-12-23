@@ -10,6 +10,9 @@ public:
 
 	int		Weigh(int iBy);
 	int		Heft(void);
+
+	static int	Grams(int iBy);
+	static int	Doubled(int iBy);
 };
 
 

@@ -1186,6 +1186,13 @@ CHECKS = [
 		WrittenLines(88, '\tiWeight = WeighSelf(&cSelf, 1) + cSelf.miWeight;\n\tiWeight += WeighSelf(pcSelf, 2) + pcSelf->miWeight;\n'
 		             '\tiWeight += WeighSelf(&pSelf, 3) + pSelf->miWeight;\n\tiWeight += WeighSelf(cKeeper.operator->(), 4) + cKeeper->miWeight;'),
 		[r'^Conflict']),
+	('inline-function-static-outside', dict(MakeInlineFilesCopy(), **{
+		#A static function's body outside its class: the static member it names has the class's name, so that a parameter
+		#there of the same name doesn't hide it.
+		'WAIT_INDEX': '1', 'OPEN': 'Self.cpp', 'CARET': '110:12',
+		'DEBUG': 'edit:renamesearch:---s,edit:inlinefunction:keep,printdisklines:Self.cpp'}),
+		[r'^Status: Inlined CSelf::Doubled: 1 call\.$', r'^122\|\treturn CSelf::Grams\(Grams\) \* 2;$'],
+		[r'^Conflict']),
 	('inline-function-includes-undo', dict(MakeInlineFilesCopy(), **{
 		#One undo (its first press only shows the edit, which is in another file) takes back the body and the #includes in all of them.
 		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '41:5',

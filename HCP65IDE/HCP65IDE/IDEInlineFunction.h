@@ -208,9 +208,10 @@ struct SIDEFunctionInlining
 //In the body, each parameter becomes the call's argument (in parentheses where it is more than one thing and is an
 //operand; "->" on one given as an object's address is "." on the object, unless its class has an operator & of its
 //own); a member named alone gets the call's object before it ("cTank.miLevel", "pcTank->Fill()"), this becomes
-//the object's address (what its class's own "->" gives, for a Ptr), and a type or constant of the class gets the class's name.  A class template's member inlined where the
-//call isn't in the template has the template's parameters replaced by the instance's arguments there, which the
-//compiler gives from the object's type (T3).
+//the object's address (what its class's own "->" gives, for a Ptr), and a type or constant of the class gets the
+//class's name, as a static member does where the call is outside the class and on no object.  A class template's
+//member inlined where the call isn't in the template has the template's parameters replaced by the instance's
+//arguments there, which the compiler gives from the object's type (T3).
 //
 //One that returns before its end is written with one exit (CIDESingleExit), its returns setting what the call's value
 //goes in; or with its returns as they are, or as what leaves there, where the call is the last thing its function or
