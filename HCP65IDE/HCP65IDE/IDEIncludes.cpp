@@ -361,6 +361,7 @@ size CIDEIncludes::OptimiseExplorerSelection(void)
 	size				uiChanged;
 	size				uiTestData;
 	size				uiExported;
+	size				uiUnread;
 	size				i;
 	int					iPass;
 
@@ -399,6 +400,7 @@ size CIDEIncludes::OptimiseExplorerSelection(void)
 	uiChanged = 0;
 	uiTestData = 0;
 	uiExported = 0;
+	uiUnread = 0;
 	for (i = 0; i < aszOrdered.NumElements(); i++)
 	{
 		sPlan.Init();
@@ -410,6 +412,10 @@ size CIDEIncludes::OptimiseExplorerSelection(void)
 			{
 				uiChanged++;
 			}
+		}
+		else
+		{
+			uiUnread++;
 		}
 		sPlan.Kill();
 		pTab = mpcContent->GetDocuments()->FindTab(aszOrdered.GetText(i));
@@ -424,7 +430,7 @@ size CIDEIncludes::OptimiseExplorerSelection(void)
 	szStatus.Init();
 	if (aszOrdered.NumElements() == 1)
 	{
-		szStatus.Append("Optimise #includes: ")->Append(FindPathFileName(aszOrdered.GetText(0)))->Append((uiChanged > 0) ? " changed." : " is as it should be.");
+		szStatus.Append("Optimise #includes: ")->Append(FindPathFileName(aszOrdered.GetText(0)))->Append((uiUnread > 0) ? " can't be read as a project compiles it, so it is left as it is." : ((uiChanged > 0) ? " changed." : " is as it should be."));
 	}
 	else
 	{
@@ -436,6 +442,10 @@ size CIDEIncludes::OptimiseExplorerSelection(void)
 		if (uiExported > 0)
 		{
 			AppendIDECount(szStatus.Append("; "), uiExported, " exported header left as it is", " exported headers left as they are");
+		}
+		if (uiUnread > 0)
+		{
+			AppendIDECount(szStatus.Append("; "), uiUnread, " left as it is, as it can't be read as a project compiles it", " left as they are, as they can't be read as a project compiles them");
 		}
 		szStatus.Append('.');
 	}
@@ -501,7 +511,7 @@ void CIDEIncludes::OptimiseQueued(void)
 	SIDEIncludePlan	sPlan;
 
 	sPlan.Init();
-	if (FindPlan(&sPlan))
+	if (FindPlanOrSay(&sPlan))
 	{
 		Optimise(&sPlan);
 	}
@@ -966,8 +976,26 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// FindPlan for a command: why there is none is the status.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIncludes::FindPlanOrSay(SIDEIncludePlan* psDest)
+{
+	if (!FindPlan(psDest))
+	{
+		mpcContent->ShowStatus("Optimise #includes: the file can't be read as a project compiles it, so it is left as it is.");
+		return false;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What Optimise #includes would do to a C or C++ file, open or not.
-// False if its text can't be read.
+// False if it can't be read as its project compiles it: it isn't in
+// one, its text can't be had, or the unit it was indexed in no longer
+// includes it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIncludes::FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest)
@@ -1029,7 +1057,12 @@ bool CIDEIncludes::FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest)
 	}
 
 	cUnit.Init();
-	cUnit.Parse(pcModel, pcTexts, psDest->szFileName.Text(), true);
+	if (!cUnit.Parse(pcModel, pcTexts, psDest->szFileName.Text(), true))
+	{
+		//What it names isn't known: every #include would look like one nothing comes from.
+		cUnit.Kill();
+		return false;
+	}
 	cUnit.FindErrorKeys(&psDest->aszErrors);
 	cFile.Init();
 	if (!pcTexts->GetFileText(psDest->szFileName.Text(), &cFile, &szText, &uiLength))

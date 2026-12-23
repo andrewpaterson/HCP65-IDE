@@ -287,7 +287,8 @@ or a breakpoint, stays on its line.
 ## Optimise #includes
 
 [`CIDEIncludes::FindFilePlan`] works out what becomes of each of a file's `#include`s ([`SIDEIncludePlan`]) before
-anything changes, and [`CIDEIncludes::Optimise`] makes it and checks it (`IncludesPlan.txt`).
+anything changes, and [`CIDEIncludes::Optimise`] makes it and checks it (`IncludesPlan.txt`).  There is no plan for a
+file that can't be parsed as its project compiles it (it has none), and [`CIDEIncludes::FindPlanOrSay`] says so.
 
 - **What the file names** is the index's answer ([`CWorkspaceIndex::FindNeeds`]): each thing it names that another
   file declares, but a name it declares itself with a `typedef` or an alias, or a member of one: the index makes a

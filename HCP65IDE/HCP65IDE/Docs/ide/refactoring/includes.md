@@ -64,6 +64,9 @@ are left in the order they are, and a new one goes after the last.
 `<>` `#include`s, `#include`s inside an `#if`, code included as text (an `#include` inside braces, or of a file that
 isn't a header of declarations: `.inl`, `.inc`), and a file's `#include` of its own header.
 
+A file no project of the workspace has, or a header the file it was indexed in no longer includes, is left as it is
+too: how it compiles isn't known, so neither is what it needs.  The status line says so.
+
 Two lists in the solution's settings (Settings' [Solution](../settings.md#solution) page, kept in the
 `<solution>.hcp65solution` beside the `.sln`, so everyone who opens the solution has them):
 

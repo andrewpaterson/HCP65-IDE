@@ -184,6 +184,7 @@ public:
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanOptimise(void);
 	bool	FindPlan(SIDEIncludePlan* psDest);
+	bool	FindPlanOrSay(SIDEIncludePlan* psDest);
 	bool	FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest);
 	bool	AddSystemIncludes(const char* szFileName, const char* szText, CArrayChars* paszNames, CIDETextEdits* pcEdits);
 	bool	AddIncludes(const char* szFileName, const char* szText, CArrayChars* paszHeaders, CIDETextEdits* pcEdits);

@@ -185,6 +185,14 @@ def MakeIncludesCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'Includes.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeIncludesLooseCopy():
+	#MakeIncludesCopy, with a file the project doesn't have.
+	aFields = MakeIncludesCopy()
+	with open(os.path.join(os.path.dirname(aFields['SOLUTION']), 'Loose.cpp'), 'w', newline='\n') as File:
+		File.write('#include "Units.h"\n#include "Spare.h"\n\nint Loose(void) { return 1; }\n')
+	return aFields
+
+
 def MakeIncludeNoiseCopy():
 	#A copy of Input/IncludeNoise: Use.cpp calls Noisy.h's NoisyValue by a name made by ## pasting, and Noisy.h has
 	#code the IDE's check refuses that g++ compiles, so taking its #include away takes Noisy.h's errors from Use.cpp's
@@ -1320,6 +1328,13 @@ CHECKS = [
 		 r'^Dialog \[Problems Detected\] answered OK$',
 		 r'^Status: Optimised the #includes of Tank\.h: 1 removed, 1 made a forward declaration; 2 files that got names through it given their own #includes\.$'],
 		[]),
+	('includes-no-project', dict(MakeIncludesLooseCopy(), **{
+		#A file no project has can't be read as one compiles it: it is left as it is, and the status says so.
+		'WAIT_INDEX': '1', 'OPEN': 'Loose.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:optimiseincludes,command:Refactor.OptimiseIncludes,printstatus,printdisklines:Loose.cpp'}),
+		[r'^Optimise #includes: no file$', r"^Status: Optimise #includes: the file can't be read as a project compiles it, so it is left as it is\.$",
+		 r'^1\|#include "Units\.h"$', r'^2\|#include "Spare\.h"$'],
+		[r'removed']),
 	('includes-code-as-text', dict(MakeIncludeFaultsCopy(), **{
 		#Code included as text is left as it is: an .inl, an .inc and an #include inside braces (an X-macro list in an
 		#enum), nothing the file names coming from them (IncludesPlan.txt B1: TypeConverter.cpp's .inl was removed).

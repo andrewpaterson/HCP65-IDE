@@ -890,7 +890,7 @@ bool CIDEFindingFixes::OptimiseIncludes(SIDEFindingFix* psFix)
 		return false;
 	}
 	sPlan.Init();
-	bResult = mpcContent->GetIncludes()->FindPlan(&sPlan) && mpcContent->GetIncludes()->Optimise(&sPlan);
+	bResult = mpcContent->GetIncludes()->FindPlanOrSay(&sPlan) && mpcContent->GetIncludes()->Optimise(&sPlan);
 	sPlan.Kill();
 	return bResult;
 }
