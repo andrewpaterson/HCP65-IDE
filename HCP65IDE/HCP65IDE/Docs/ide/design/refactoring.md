@@ -382,7 +382,7 @@ arguments, object, target or branch also use would hide theirs, and is a conflic
 ## Code written in another file
 
 [`CIDEUsedNames`] is what a piece of code names that is declared outside it, each with the places that declare it.
-Move Class and Move Function give the file a function moves to an `#include` for each
+Move to File gives the files a function moves to an `#include` for each they lack
 ([`CIDEMoveClass::AddUsedIncludes`]).  Inline Function gives them to each file a body goes into other than its own
 ([`CIDEInlineFunction::AddNeededIncludes`]), in the same edits, so that one undo takes back both.
 
@@ -562,8 +562,6 @@ Most of what each refactoring writes is on its own page.  These parts are not:
   returned; no name is suggested.
 - **Inline Function** refuses a function template.  A type of the function's class that it returns, or that a parameter
   it changes has, isn't given the class's name where a variable of it is declared outside the class.
-- **Move Class** and **Move Function** give the new file no `#include` for a macro the moved code uses, and give it one
-  of a header it already reaches through another.
 - **#includes**: the compiler's own headers aren't followed, so `<>` `#include`s are never touched; a class
   template is never forward declared; the files given an `#include` aren't checked themselves; a header is checked in
   only as many of its units as Settings says.  A macro body's references are kept once per place, so one that was

@@ -28,8 +28,8 @@ stem (`Header (.h):` or `Files (.h and .cpp):`), suggested from the class's name
   otherwise by each file that names the class or one of its members, beside its `#include` of the old header
   (written as that one is, with its directories) or after its last `#include`.  A file that only declares the class
   ahead (`class CPoint;`) doesn't need it, and isn't given it: it could make a cycle.
-- If the class names something that stays in the old header (its base class), the new header `#include`s the old one.
-  If each needs the other, the class can't be moved until one of them is declared ahead by hand.
+- If the class names something that stays in the old header (its base class, a macro), the new header `#include`s the old
+  one.  If each needs the other, the class can't be moved until one of them is declared ahead by hand.
 - The new files are added to every project the old ones are in, beside them, and to any `CMakeLists.txt` that lists
   the old ones; they are staged in git, and the changed files are saved.
 
@@ -51,8 +51,9 @@ files.  A header whose name another of the solution's files has is written with 
 - Its definition goes to the end of that header's source file (after any `#if` block it ends with); or, if a header
   defined it (`inline`, a function template), to that header.
 - The files that name it `#include` the header it has gone to, beside their `#include` of the one it left, and the
-  files it goes to `#include` the headers that declare what its text names, where they don't already (each named for
-  the thing it declares: include what you use).  An `#include` of a header in another folder than the one beside it
+  files it goes to `#include` the headers of what its text names, macros and what they expand to included, and the
+  compiler's (`<string.h>` for `strlen`) that the function's own file has.  A header a file already has, directly or
+  through another, isn't added.  An `#include` of a header in another folder than the one beside it
   is its path from the file (`#include "Util/Tools.h"`); in an empty file the `#include`s come before the code.
 
 **In a namespace**: what is declared in a namespace's block goes into the target's block of the same namespace (or of

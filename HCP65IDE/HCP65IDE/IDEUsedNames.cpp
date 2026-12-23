@@ -286,6 +286,18 @@ size CIDEUsedNames::NumNames(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A name taken out: one that goes where the code goes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUsedNames::Remove(size uiIndex)
+{
+	masNames.Get(uiIndex)->Kill();
+	masNames.RemoveAt(uiIndex);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //
 //////////////////////////////////////////////////////////////////////////
@@ -400,7 +412,7 @@ void CIDEUsedNames::FindMissing(const char* szFileName, CIncludeGraph* pcGraph, 
 // bring them ("string.h"), of those the code's own file has, or has
 // through its headers.  The one that finds the header that declares the
 // thing, before one that reaches it.  pcGraph follows the compiler's
-// headers (FollowSystem).
+// headers (FollowSystem), and is given them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEUsedNames::FindMissingSystem(const char* szFileName, CIncludeGraph* pcGraph, CArrayChars* paszIncludes)
@@ -484,6 +496,7 @@ void CIDEUsedNames::FindMissingSystem(const char* szFileName, CIncludeGraph* pcG
 		if (aiFound.Find(aiSystem.GetValue(i)) != ARRAY_ELEMENT_NOT_FOUND)
 		{
 			paszIncludes->Add(aszSystem.GetText(i));
+			pcGraph->AddInclude(iFile, aiSystem.GetValue(i));
 		}
 	}
 	aiFound.Kill();

@@ -137,22 +137,6 @@ def MakeInlineReturnsCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'InlineReturns.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
-def MakeInlineFilesCopy():
-	#A copy of Input/InlineFiles: Gauge.cpp's functions, called in files that #include none of what their bodies name
-	#(Lacks.cpp, and Panel.h's own functions), have it (Has.cpp), or reach it through another header (Reaches.cpp).
-	#Its main prints what they give, so that what is inlined can be built and compared by hand.
-	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
-	atexit.register(shutil.rmtree, szRoot, True)
-	szFolder = os.path.join(szRoot, 'InlineFiles')
-	shutil.copytree(os.path.join(HERE, 'Input', 'InlineFiles'), szFolder)
-	return {'SOLUTION': os.path.join(szFolder, 'InlineFiles.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
-
-
-def WrittenLines(iFirst, szText):
-	#What printdisklines prints of a file that has szText from line iFirst on.
-	return [r'^%d\|%s$' % (iFirst + i, re.escape(szLine)) for i, szLine in enumerate(szText.split('\n'))]
-
-
 def MakeInlineFunctionCopy():
 	#A copy of Input/InlineFunction (CPump, with functions that return an expression, have statements, and can't be
 	#inlined each for its own reason; CSlot, a class template; Twice and Report, functions of no class), to inline

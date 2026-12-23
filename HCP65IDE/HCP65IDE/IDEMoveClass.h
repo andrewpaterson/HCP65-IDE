@@ -119,8 +119,8 @@ struct SIDEFunctionMove
 //Its declarations (prototypes, an extern) go to that header, after the last function
 //it declares, or before its #endif; its definition goes to the end of that header's source file, or, if a header
 //defines it (inline, a function template), to that header.  The files that name it #include the header it has gone
-//to, beside their #include of the one it left; and the files it goes to #include the headers that declare what its
-//text names, where they don't already (each named for the thing it declares: include what you use).  One in a
+//to, beside their #include of the one it left; and the files it goes to #include the headers of what its text names,
+//macros and the compiler's things too.  None is given one that it reaches already (CIDEUsedNames).  One in a
 //namespace goes into a block of its namespace there (or one of its own); a variable template goes whole, with its
 //explicit specialisations after it.  A static function is refused.
 class CIDEMoveClass : public CIDEFeature
@@ -189,7 +189,7 @@ protected:
 	bool				IsFunctionMoved(SIDEFunctionMove* psMove, const char* szFileName, int32 iLine);
 	bool				FindPrototypePlace(const char* szHeader, const char* szText, size* puiAt);
 	size				FindEndPlace(const char* szText);
-	void				AddUsedIncludes(SIDEFileRange* psRange, const char* szTarget, const char* szOtherTarget, SIDEFunctionMove* psMove, CIDEFileEdits* pcEdits, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts);
+	void				AddUsedIncludes(SIDEFileRange* psRange, const char* szTarget, CIncludeGraph* pcGraph, SIDEFunctionMove* psMove, CIDEFileEdits* pcEdits, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts);
 	void				AddInclude(const char* szFileName, const char* szBeside, const char* szIncluded, CIDEFileEdits* pcEdits, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts);
 	void				AddInsert(const char* szFileName, size uiAt, const char* szText, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts);
 	void				AddOutside(SIDEClassMove* psMove, const char* szFileName, SCPPSyntaxRange* psRange);

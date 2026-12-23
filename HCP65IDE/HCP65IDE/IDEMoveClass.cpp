@@ -36,6 +36,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEMoveNamespace.h"
 #include "IDEContextActions.h"
 #include "IDEUsedNames.h"
+#include "IDEIncludes.h"
 
 
 #define IDE_MOVE_CLASS_END_LINE		0x3fffffff
@@ -609,6 +610,7 @@ void CIDEMoveClass::FindUsers(SIDEClassMove* psMove)
 	}
 	aszKeys.Init();
 	pcModel->FindSymbolsUsedIn(&asRanges, &aszKeys);
+	pcModel->FindMacrosUsedIn(&asRanges, &aszKeys);
 	for (i = 0; !psMove->bNeedsHeader && (i < aszKeys.NumElements()); i++)
 	{
 		if (aszKeys.Get(i)->Equals(psMove->szKey.Text()) || aszKeys.Get(i)->StartsWith(szPrefix.Text()))
@@ -876,6 +878,23 @@ bool CIDEMoveClass::AppendNewFileText(const char* szTemplate, const char* szPath
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether an #include's file name (at uiFile, of a path that starts at
+// uiName) is szName, whatever its case; in <> only if the case is the
+// same too: <limits.h> isn't a solution's Limits.h.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsSameIncludeName(const char* szText, size uiName, size uiFile, const char* szName)
+{
+	if ((uiName > 0) && (szText[uiName - 1] == '<'))
+	{
+		return strncmp(szName, &szText[uiFile], strlen(szName)) == 0;
+	}
+	return MemICmp(szName, &szText[uiFile], strlen(szName)) == 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where a file gets its #include of the new header (szNewName), and the
 // line: after its #include of the file at szIncluded, written as that
 // one is with the new name in place of the old (true); otherwise after
@@ -912,14 +931,14 @@ bool CIDEMoveClass::FindIncludePlace(const char* szText, const char* szIncluded,
 		for (uiFile = uiNameEnd; (uiFile > uiName) && (szText[uiFile - 1] != '/') && (szText[uiFile - 1] != '\\'); uiFile--)
 		{
 		}
-		if ((uiNameEnd - uiFile == strlen(szNewName)) && (MemICmp(szNewName, &szText[uiFile], strlen(szNewName)) == 0))
+		if ((uiNameEnd - uiFile == strlen(szNewName)) && IsSameIncludeName(szText, uiName, uiFile, szNewName))
 		{
 			//It has it.
 			*puiAt = uiNext;
 			pszLine->Clear();
 			return true;
 		}
-		if (!bFound && (uiOldLength > 0) && (uiNameEnd - uiFile == uiOldLength) && (MemICmp(szOldName, &szText[uiFile], uiOldLength) == 0))
+		if (!bFound && (uiOldLength > 0) && (uiNameEnd - uiFile == uiOldLength) && IsSameIncludeName(szText, uiName, uiFile, szOldName))
 		{
 			bFound = true;
 			*puiAt = uiNext;
@@ -2423,53 +2442,57 @@ void CIDEMoveClass::AddInclude(const char* szFileName, const char* szBeside, con
 //////////////////////////////////////////////////////////////////////////
 //
 // The file that moved text goes to (szTarget) #includes the headers that
-// declare what the text names, where it doesn't already: each thing's,
-// by the header of the solution that declares it.  Nothing for what is
-// declared in the files the text goes to, or moves with it.
+// have what the text names and that nothing it #includes reaches
+// (CIDEUsedNames): the solution's, macros' too, and the compiler's that
+// the text's own file has.  Not for what moves with it.  pcGraph is given
+// each, for the next piece.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEMoveClass::AddUsedIncludes(SIDEFileRange* psRange, const char* szTarget, const char* szOtherTarget, SIDEFunctionMove* psMove, CIDEFileEdits* pcEdits, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts)
+void CIDEMoveClass::AddUsedIncludes(SIDEFileRange* psRange, const char* szTarget, CIncludeGraph* pcGraph, SIDEFunctionMove* psMove, CIDEFileEdits* pcEdits, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts)
 {
 	CIDEUsedNames	cNames;
 	SIDEUsedName*	psName;
-	SIDELocation*	psLocation;
-	const char*		szDeclared;
+	CArrayChars		aszHeaders;
+	CArrayChars		aszNames;
+	CArrayChars		aszFiles;
+	CArrayChars		aszSystem;
 	size			i;
 	size			j;
+	bool			bMoved;
 
 	cNames.Init(mpcContent->GetCodeModel());
 	cNames.Find(psRange);
-	for (i = 0; i < cNames.NumNames(); i++)
+	cNames.FindMacros(psRange, &mpcContent->GetDocuments());
+	for (i = cNames.NumNames(); i > 0; i--)
 	{
-		psName = cNames.Get(i);
-		if (psName->szKey.Equals(psMove->szKey))
+		psName = cNames.Get(i - 1);
+		bMoved = psName->szKey.Equals(psMove->szKey);
+		for (j = 0; (j < psName->asDeclared.NumElements()) && !bMoved; j++)
 		{
-			continue;
+			bMoved = IsFunctionMoved(psMove, psName->asDeclared.Get(j)->szFileName.Text(), psName->asDeclared.Get(j)->iLine);
 		}
-		//The header that declares it: the first of the solution's; none if the text's own files do.
-		szDeclared = NULL;
-		for (j = 0; j < psName->asDeclared.NumElements(); j++)
+		if (bMoved)
 		{
-			psLocation = psName->asDeclared.Get(j);
-			if (IsFunctionMoved(psMove, psLocation->szFileName.Text(), psLocation->iLine))
-			{
-				continue;
-			}
-			if ((StringInsensitiveCompare(psLocation->szFileName.Text(), szTarget) == 0) || (szOtherTarget && (StringInsensitiveCompare(psLocation->szFileName.Text(), szOtherTarget) == 0)))
-			{
-				szDeclared = NULL;
-				break;
-			}
-			if (!szDeclared && cNames.IsSolutionHeader(psLocation->szFileName.Text()))
-			{
-				szDeclared = psLocation->szFileName.Text();
-			}
-		}
-		if (szDeclared)
-		{
-			AddInclude(szTarget, "", szDeclared, pcEdits, pasInserts, paszTexts);
+			cNames.Remove(i - 1);
 		}
 	}
+
+	aszHeaders.Init();
+	aszNames.Init();
+	aszFiles.Init();
+	aszSystem.Init();
+	cNames.FindMissing(szTarget, pcGraph, &aszHeaders, &aszNames, &aszFiles);
+	for (i = 0; i < aszHeaders.NumElements(); i++)
+	{
+		AddInclude(szTarget, "", aszHeaders.GetText(i), pcEdits, pasInserts, paszTexts);
+		pcGraph->AddInclude(pcGraph->Get(szTarget), pcGraph->Get(aszHeaders.GetText(i)));
+	}
+	cNames.FindMissingSystem(szTarget, pcGraph, &aszSystem);
+	mpcContent->GetIncludes()->AddSystemIncludes(szTarget, pcEdits->GetText(szTarget), &aszSystem, pcEdits->GetEdits(szTarget));
+	aszSystem.Kill();
+	aszFiles.Kill();
+	aszNames.Kill();
+	aszHeaders.Kill();
 	cNames.Kill();
 }
 
@@ -2657,6 +2680,7 @@ static void TrimIDEBlockEdges(const char* szText, size* puiStart, size* puiEnd)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader, const char* szSource, CChars* pszStatus)
 {
+	CIncludeGraph		cGraph;
 	CIDEFileEdits		cEdits;
 	CArrayIDEFileRanges	asInserts;
 	CArrayIDEFileRanges	asTaken;
@@ -2686,6 +2710,12 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 	asTaken.Init();
 	aszTexts.Init();
 	szOldHeader = "";
+	cGraph.Init(mpcContent->GetCodeModel(), &mpcContent->GetDocuments());
+	cGraph.FollowSystem();
+	if (psMove->bDefinition && !IsSourceHeaderFile(psMove->sDefinition.szFileName.Text()))
+	{
+		cGraph.AddInclude(cGraph.Get(szSource), cGraph.Get(szHeader));
+	}
 	bResult = true;
 	uiPieces = psMove->NumPieces();
 	for (i = 0; bResult && (i < uiPieces); i++)
@@ -2727,7 +2757,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 		}
 		AddInsert(szTarget, uiAt, szBlock.Text(), &asInserts, &aszTexts);
 		szBlock.Kill();
-		AddUsedIncludes(psRange, szTarget, (szTarget == szSource) ? szHeader : NULL, psMove, &cEdits, &asInserts, &aszTexts);
+		AddUsedIncludes(psRange, szTarget, &cGraph, psMove, &cEdits, &asInserts, &aszTexts);
 
 		uiStart = FindIDETextOffset(szText, psRange->iLine, psRange->iColumn);
 		uiEnd = FindIDETextOffset(szText, psRange->iEndLine, psRange->iEndColumn);
@@ -2757,7 +2787,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 		}
 		for (i = 0; i < psMove->aszUsers.NumElements(); i++)
 		{
-			if (!szSource || (StringInsensitiveCompare(psMove->aszUsers.GetText(i), szSource) != 0))
+			if ((!szSource || (StringInsensitiveCompare(psMove->aszUsers.GetText(i), szSource) != 0)) && !cGraph.Reaches(cGraph.Get(psMove->aszUsers.GetText(i)), cGraph.Get(szHeader), -1, NULL))
 			{
 				AddInclude(psMove->aszUsers.GetText(i), szOldHeader, szHeader, &cEdits, &asInserts, &aszTexts);
 			}
@@ -2784,6 +2814,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 			aszTexts.Kill();
 			KillIDEFileRanges(&asTaken);
 			KillIDEFileRanges(&asInserts);
+			cGraph.Kill();
 			cEdits.Kill();
 			mcUnits.Clear();
 			mpcContent->GetMoveNamespace()->KillUnits();
@@ -2809,6 +2840,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 	aszTexts.Kill();
 	KillIDEFileRanges(&asTaken);
 	KillIDEFileRanges(&asInserts);
+	cGraph.Kill();
 	cEdits.Kill();
 	mcUnits.Clear();
 	mpcContent->GetMoveNamespace()->KillUnits();

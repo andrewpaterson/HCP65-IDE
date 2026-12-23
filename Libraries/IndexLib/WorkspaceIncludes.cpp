@@ -1469,6 +1469,22 @@ void CIncludeGraph::FollowSystem(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An #include a file is to be given, as if it had it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIncludeGraph::AddInclude(int iFile, int iIncluded)
+{
+	Read(iFile);
+	if (masFiles.Get((size)iFile)->aiIncludes.Find(iIncluded) == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		masFiles.Get((size)iFile)->aiIncludes.Add(iIncluded);
+		masFiles.Get((size)iFile)->aszSystem.Add("");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The files a file #includes, read from its text once.
 //
 //////////////////////////////////////////////////////////////////////////

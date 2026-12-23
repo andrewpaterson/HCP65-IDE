@@ -2870,6 +2870,7 @@ void CIDEInlineFunction::AddNeededIncludes(SIDEInlineEditing* psEditing, int iMo
 	const char*				szFileName;
 	const char*				szText;
 	size					i;
+	size					j;
 
 	apsCalls.Init();
 	if ((psEditing->uiInlined == 0) || (FindOtherFiles(psEditing->psInlining, iMode, &apsCalls) == 0))
@@ -2888,6 +2889,10 @@ void CIDEInlineFunction::AddNeededIncludes(SIDEInlineEditing* psEditing, int iMo
 		aszNames.Init();
 		aszFiles.Init();
 		cNames.FindMissing(szFileName, &cGraph, &aszHeaders, &aszNames, &aszFiles);
+		for (j = 0; j < aszHeaders.NumElements(); j++)
+		{
+			cGraph.AddInclude(cGraph.Get(szFileName), cGraph.Get(aszHeaders.GetText(j)));
+		}
 		if (szText)
 		{
 			aszSystem.Init();

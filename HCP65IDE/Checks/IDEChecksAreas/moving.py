@@ -372,13 +372,13 @@ CHECKS = [
 	('move-function-namespace', dict(MakeNamespacesCopy(), **{
 		#Move to File of a function in a namespace (Refactorings.txt 21 g): Area's prototype goes into Drawing.h's
 		#Geometry block, after what is in it; its definition, written with its namespace, goes to the end of
-		#Drawing.cpp as it is.
+		#Drawing.cpp as it is, which reaches Shapes.h through Drawing.h and isn't given it.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '21:10',
 		'DEBUG': 'edit:renamesearch:---s,edit:movablefunction,edit:movefunction:Drawing.h,printdisklines:Shapes.h,printdisklines:Shapes.cpp,printdisklines:Drawing.h,printdisklines:Drawing.cpp'}),
 		[r'^Move to File: Geometry::Area\(Geometry::CPoint\*\), declared in Shapes\.h, defined in Shapes\.cpp, 1 file names it$', r'^Move to File: moved$',
 		 r'^Disk lines Shapes\.h:$', r'^18\|\t\};$', r'^19\|$', r'^20\|$', r'^21\|\textern int\tgiCount;$',
 		 r'^Disk lines Drawing\.h:$', r'^6\|namespace Geometry$', r'^8\|\tint\tHalf\(int i\);$', r'^9\|$', r'^10\|\tTLength\tArea\(CPoint\* pcPoint\);$', r'^11\|\}$', r'^14\|#endif',
-		 r'^Disk lines Drawing\.cpp:$', r'^15\|\}$', r'^22\|Geometry::TLength Geometry::Area\(CPoint\* pcPoint\)$', r'^25 lines$'],
+		 r'^Disk lines Drawing\.cpp:$', r'^14\|\}$', r'^21\|Geometry::TLength Geometry::Area\(CPoint\* pcPoint\)$', r'^24 lines$'],
 		[]),
 	('move-function-namespace-nested', dict(MakeNamespacesCopy(), **{
 		#Geometry::Detail::Twice to Drawing.h, which has a Geometry block and no Detail block: a Detail block in the
@@ -387,7 +387,7 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:movablefunction,edit:movefunction:Drawing.h,printdisklines:Shapes.h,printdisklines:Shapes.cpp,printdisklines:Drawing.h,printdisklines:Drawing.cpp'}),
 		[r'^Move to File: moved$', r'^Disk lines Shapes\.h:$', r'^22\|\textern int\tgiCount;$', r'^23\|\}$', r'^24\|$', r'^25\|$', r'^26\|namespace Drawing$',
 		 r'^Disk lines Drawing\.h:$', r'^7\|\tint\tHalf\(int i\);$', r'^8\|$', r'^9\|\tnamespace Detail$', r'^10\|\t\{$', r'^11\|\t\tint\tTwice\(int i\);$', r'^12\|\t\}$', r'^13\|\}$',
-		 r'^16\|#endif', r'^Disk lines Drawing\.cpp:$', r'^22\|int Geometry::Detail::Twice\(int i\)$'],
+		 r'^16\|#endif', r'^Disk lines Drawing\.cpp:$', r'^21\|int Geometry::Detail::Twice\(int i\)$'],
 		[r'^\d+\|namespace Geometry\n\d+\|\{\n\d+\|\tnamespace Detail']),
 	('move-function-namespace-variable', dict(MakeNamespacesCopy(), **{
 		#giCount: its extern into Drawing.h's Geometry block, and its definition (a variable's is where it is declared
@@ -572,6 +572,23 @@ CHECKS = [
 		 r'^6\|int\t\tResetGauge\(int iGauge\);$', r'^7\|$', r'^8\|$', r'^9\|/{74}$', r'^13\|template<class M>$', r'^20 lines$',
 		 r'^1\|#include "Gauge\.h"$', r'^2\|#include "Valve\.h"$', r'^3\|$', r'^22 lines$',
 		 r'^15\|\};$', r'^16\|$', r'^17\|$', r'^18\|/{74}$', r'^22\|inline int ClampGauge\(int iValue, int iMax = 100\)$', r'^25\|\}$', r'^26\|$', r'^27\|$', r'^28\|#endif // __VALVE_H__$'],
+		[]),
+	('move-function-includes', dict(MakeInlineFilesCopy(), **{
+		#Move to File of LengthOf and then Shifted to LengthTo.h: LengthTo.cpp gets the <> #includes LengthOf's body needs
+		#(not stdio.h, which string.h makes needless), and the headers of the macro Shifted's body names and of the one that
+		#macro's body names; its <limits.h> isn't Limits.h.  LengthReaches.cpp, which calls LengthOf, reaches LengthTo.h
+		#through LengthThrough.h, and isn't given it.
+		'WAIT_INDEX': '1', 'OPEN': 'Length.cpp', 'CARET': '11:6',
+		'DEBUG': 'edit:renamesearch:---s,edit:movefunction:LengthTo.h,edit:open:Gauge.cpp,edit:caret:69:6,edit:movefunction:LengthTo.h,printdisklines:LengthTo.cpp,printdisklines:LengthReaches.cpp'}),
+		[r'^Status: Moved LengthOf to LengthTo\.h and LengthTo\.cpp: \d+ files changed\.$', r'^Status: Moved Shifted to LengthTo\.h and LengthTo\.cpp: \d+ files changed\.$'] +
+		WrittenLines(1, '#include <limits.h>\n#include <string.h>\n#include "LengthTo.h"\n#include "Limits.h"\n#include "Units.h"\n') +
+		[r'^Disk lines LengthReaches\.cpp:$', r'^1\|#include "LengthThrough\.h"$', r'^2\|$'],
+		[r'stdio']),
+	('move-class-macro', dict(MakeInlineFilesCopy(), **{
+		#Move Class of CLengths, which names nothing of Length.h's but a macro: the new header #includes Length.h.
+		'WAIT_INDEX': '1', 'OPEN': 'Length.h', 'CARET': '9:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:moveclass:Lengths,printdisklines:Lengths.h'}),
+		[r'^Status: Moved CLengths to Lengths\.h', r'^\d+\|#include "Length\.h"$', r'^\d+\|class CLengths$'],
 		[]),
 	('move-function-refused', dict(MakeDefinitionsCopy(), **{
 		#Where it can't go, and what isn't a function outside a class.

@@ -149,6 +149,7 @@ public:
 	void	InitHeld(CWorkspaceIndex* pcIndex, CWorkspaceFileTexts* pcTexts);
 	void	Kill(void);
 	void	FollowSystem(void);
+	void	AddInclude(int iFile, int iIncluded);
 
 	int		Get(const char* szFileName);
 	char*	GetFileName(int iFile);

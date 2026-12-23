@@ -15,6 +15,7 @@
     <ClCompile Include="LengthBare.cpp" />
     <ClCompile Include="LengthHas.cpp" />
     <ClCompile Include="LengthReaches.cpp" />
+    <ClCompile Include="LengthTo.cpp" />
     <ClCompile Include="Vat.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -24,6 +25,7 @@
     <ClInclude Include="Panel.h" />
     <ClInclude Include="Length.h" />
     <ClInclude Include="LengthThrough.h" />
+    <ClInclude Include="LengthTo.h" />
     <ClInclude Include="Through.h" />
     <ClInclude Include="Units.h" />
     <ClInclude Include="Vat.h" />
