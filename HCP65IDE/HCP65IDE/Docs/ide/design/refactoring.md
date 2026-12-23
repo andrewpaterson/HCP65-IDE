@@ -498,7 +498,7 @@ Most of what each refactoring writes is on its own page.  These parts are not:
 - **The script's `changesignature:` step**: a list that names no parameter keeps them all (`return=void` changes only
   what is returned), and `-` takes them all out.
 - **Inline Variable** has no dialog, and one undo takes it back.  Inline Function inlines a call on `&cOther` as
-  `cOther.Kind()`, and one on `&` of a class with its own `operator &` (a `Ptr`) as it is written
+  `cOther.Kind()`, and one on `&` of a class with its own `operator &` (a [`Ptr`]) as it is written
   ([`CIDEInlineFunction::IsObjectAddress`]).
 - **A member added to a class** goes in the column the class keeps for virtual and static.
 - **Extract Class** leaves the members it extracts public.  An extracted interface has no virtual destructor.

@@ -141,7 +141,7 @@ int Place(CList* pcList, int iValue)
 }
 ```
 
-A return that a macro makes (`ReturnOnFalse`), or a body with an `#if` in it, can only be written with its returns
+A return that a macro makes ([`ReturnOnFalse`]), or a body with an `#if` in it, can only be written with its returns
 as they are.  Such a function is inlined at `return Find(i);`; its other calls stay calls.
 
 A body that declares a variable after its first statements is written in braces, so that the variable ends where it
