@@ -159,6 +159,7 @@ class CWorkspaceIndex
 protected:
 	CBuildWorkspace*			mpcWorkspace;
 	CChars						mszConfiguration;		//The build configuration, "Release|HCP65C816"; each solution builds its own solution configuration for it.
+	CChars						mszHostConfiguration;	//What a solution without it is read in, unless its first is a 65's; empty for its first.
 	CArrayChars					maszSystemDirectories;	//Where the compiler's own headers are ($(IncludePath)).
 	bool						mbSystemDirectoriesMissing;	//Some that are needed aren't on this machine.
 	CArrayChars					maszGCCDirectories;		//GCC's own headers for Linux, a GCC configuration's (a WSL distribution's on Windows),
@@ -221,6 +222,7 @@ public:
 	void			Kill(void);
 
 	void			SetConfiguration(const char* szConfiguration);
+	void			SetHostConfiguration(const char* szConfiguration);
 	void			SetThreads(int iThreads);
 	int				GetThreads(void) const;
 	static int		ThreadsForMemory(uint64 uiAvailable);

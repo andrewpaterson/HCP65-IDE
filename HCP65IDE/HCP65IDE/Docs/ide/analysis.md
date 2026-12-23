@@ -381,12 +381,16 @@ as `#!text //noinspection LockConsistency: set before the file is given to the e
 relative to the root.  This is the form Claude Code in a terminal works through.
 
 ```text
-hcp65index -analyse [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] [-progress] [-changed <commit>] [-repository <folder>] <solution.sln>...
+hcp65index -analyse [-root <folder>] [-config <name>] [-hostconfig <name>] [-libc65 <directory>] [-threads <n>] [-progress] [-changed <commit>] [-repository <folder>] <solution.sln>...
 ```
 
 `-root` is the folder whose files are analysed; by default it is the git repository the first solution is in.  The
 last run's counts are read from, and written to, the same file the IDE uses.  The exit code is 0 whatever is found,
 and 1 only if a solution couldn't be read.
+
+Each solution is read in the build configuration `-config` names, or its first if it hasn't one of that name.
+`-hostconfig` names another for those solutions, but the ones whose first is the W65C816's or the 65C64's are still
+read in that.  So one run reads the 65s' programs as the 65s' and the rest as `Debug|MSVC-x64`, say.
 
 `-changed <commit>` prints only the findings on the lines a change touches: those the working tree's diff against
 `<commit>` adds or changes (`git diff -U0 -b`, in the git repository the first solution is in; a hunk that only
@@ -431,8 +435,10 @@ parse.  The run then says `Changed files not analysed: 1 of 6.` and lists them, 
 
 `analysis_hook.py all` runs the checks over every solution of every repository and keeps every finding, not only those
 on changed lines.  It is run by hand, now and then: it is the way to see what a check finds in old code, and which
-library functions no solution at all uses.  `analysis_hook.py all Emulator Tester` takes only the solutions with one of
-those texts in their paths.  `analysis_hook.py show all` prints the latest, and `status` lists the last five.
+library functions no solution at all uses.  On Windows it reads the PC's solutions in `Debug|MSVC-x64`, so the code
+only Windows compiles is analysed and what only Linux compiles isn't; on Linux it is the other way round.
+`analysis_hook.py all Emulator Tester` takes only the solutions with one of those texts in their paths.
+`analysis_hook.py show all` prints the latest, and `status` lists the last five.
 
 ## Finding a class that already exists
 

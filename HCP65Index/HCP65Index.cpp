@@ -210,13 +210,15 @@ static void PrintUsage(void)
 	printf("  A solution whose configuration is the W65C816's or the 65C64's is indexed as hcp65build compiles it, with\n");
 	printf("  Libc65's headers: those of the Libc65 project its configuration builds; if it builds none, -libc65's, or\n");
 	printf("  HCP65\\Libraries\\Libc65 found above the first solution.\n");
-	printf("hcp65index -analyse [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] [-progress] [-changed <commit>] [-repository <folder>] <solution.sln>...\n");
+	printf("hcp65index -analyse [-root <folder>] [-config <name>] [-hostconfig <name>] [-libc65 <directory>] [-threads <n>] [-progress] [-changed <commit>] [-repository <folder>] <solution.sln>...\n");
 	printf("  Indexes the solutions as above and runs the IDE's Analyse Solution checks over the files under -root (by\n");
 	printf("  default the git repository the first solution is in): each finding a line, <file>:<line>:<column>:\n");
 	printf("  warning: [Check] <message> (a Review finding's \"note\"), the file relative to -root, then a summary.  A\n");
 	printf("  //noinspection Check comment suppresses its findings in the declaration or statement after it.  Each\n");
 	printf("  check's count is compared with the last run's, kept in <first solution>.analysis beside it.  The exit\n");
 	printf("  code is 0 whatever is found, unless the solutions couldn't be read.\n");
+	printf("  -hostconfig (any form's) is the configuration of the solutions that haven't -config's, but those whose first\n");
+	printf("  is the W65C816's or the 65C64's, which are read in that: \"Debug|MSVC-x64\" for the code only Windows compiles.\n");
 	printf("  -changed prints only the findings on the lines the working tree's diff against <commit> touches (git diff\n");
 	printf("  -U0 -b, in the repository the first solution is in: a line only realigned isn't changed, and a hunk that only\n");
 	printf("  removes touches the line above it), and on the files git doesn't track, then how many those are; the\n");
@@ -301,6 +303,7 @@ struct SIndexingOptions
 	CArrayChars*	paszSolutions;
 	const char*		szRoot;
 	const char*		szConfiguration;
+	const char*		szHostConfiguration;
 	const char*		szLibc65;
 	int				iThreads;
 	bool			bProgress;
@@ -353,7 +356,8 @@ static int OpenRootSolutions(CBuildWorkspace* pcWorkspace, SIndexingOptions* psO
 //////////////////////////////////////////////////////////////////////////
 //
 // The workspace's index, read in the options' configuration (each
-// solution's first if NULL), with this machine's compiler's headers and,
+// solution's first if NULL, or szHostConfiguration if that isn't NULL and
+// its first isn't a 65's), with this machine's compiler's headers and,
 // for the solutions read with an HCP65 configuration that build no
 // Libc65 project (CWorkspaceIndex::FindLibc65), Libc65's: the options'
 // szLibc65 if it isn't NULL, else the one found above the first
@@ -373,6 +377,10 @@ static void InitIndex(CWorkspaceIndex* pcIndex, CBuildWorkspace* pcWorkspace, SI
 	if (psOptions->szConfiguration != NULL)
 	{
 		pcIndex->SetConfiguration(psOptions->szConfiguration);
+	}
+	if (psOptions->szHostConfiguration != NULL)
+	{
+		pcIndex->SetHostConfiguration(psOptions->szHostConfiguration);
 	}
 	pcIndex->AddDefaultSystemDirectories();
 	if (psOptions->szLibc65 != NULL)
@@ -1338,6 +1346,7 @@ int __cdecl main(int argc, char* argv[])
 	szFiles = NULL;
 	sOptions.szLibc65 = NULL;
 	sOptions.szConfiguration = NULL;
+	sOptions.szHostConfiguration = NULL;
 	szDumps = NULL;
 	szDumpsFull = NULL;
 	szClasses = NULL;
@@ -1389,6 +1398,10 @@ int __cdecl main(int argc, char* argv[])
 		else if ((StringCompare(argv[i], "-config") == 0) && (i + 1 < argc))
 		{
 			sOptions.szConfiguration = argv[++i];
+		}
+		else if ((StringCompare(argv[i], "-hostconfig") == 0) && (i + 1 < argc))
+		{
+			sOptions.szHostConfiguration = argv[++i];
 		}
 		else if ((StringCompare(argv[i], "-dumps") == 0) && (i + 1 < argc))
 		{

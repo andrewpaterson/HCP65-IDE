@@ -15,6 +15,7 @@
 #define TEST_WORKSPACE_INDEX_SAMPLE		"Input" _FS_ "Sample" _FS_ "Sample.sln"
 #define TEST_WORKSPACE_INDEX_TARGET		"Input" _FS_ "Target" _FS_ "Target.sln"
 #define TEST_WORKSPACE_INDEX_TARGET_SFT	"Input" _FS_ "Target" _FS_ "TargetSFT.sln"
+#define TEST_WORKSPACE_INDEX_TARGET_PC	"Input" _FS_ "Target" _FS_ "TargetPC.sln"
 #define TEST_WORKSPACE_INDEX_LIBC65		"Input" _FS_ "Target" _FS_ "Libc65"
 #define TEST_WORKSPACE_INDEX_RUNTIME		"Input" _FS_ "Runtime" _FS_ "Runtime.sln"
 #define TEST_WORKSPACE_INDEX_NO_RUNTIME	"Input" _FS_ "Runtime" _FS_ "NoRuntime.sln"
@@ -386,6 +387,44 @@ void TestWorkspaceIndexTarget(void)
 	TestWorkspaceIndexRestoreSystemRoot(&szKept);
 	cFileUtil.RemoveDir(szRoot.Text());
 	szRoot.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two solutions read together with a host configuration both have: the
+// one whose first configuration is GCC's is read in it, and the one whose
+// first is a 65's stays in that.  One neither has changes nothing, and
+// the chosen configuration comes before it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWorkspaceIndexHostConfiguration(void)
+{
+	CBuildWorkspace	cWorkspace;
+	CWorkspaceIndex	cIndex;
+
+	cWorkspace.Init();
+	AssertSize(0, cWorkspace.AddSolution(TEST_WORKSPACE_INDEX_TARGET_PC));
+	AssertSize(1, cWorkspace.AddSolution(TEST_WORKSPACE_INDEX_TARGET_SFT));
+	cIndex.Init(&cWorkspace);
+	AssertString("Debug|GCC-x64", cIndex.GetSolutionConfiguration(0));
+	AssertString("Debug|SFT65C816", cIndex.GetSolutionConfiguration(1));
+
+	cIndex.SetHostConfiguration("Debug|MSVC-x64");
+	AssertString("Debug|MSVC-x64", cIndex.GetSolutionConfiguration(0));
+	AssertString("Debug|SFT65C816", cIndex.GetSolutionConfiguration(1));
+
+	cIndex.SetHostConfiguration("Debug|Missing");
+	AssertString("Debug|GCC-x64", cIndex.GetSolutionConfiguration(0));
+	AssertString("Debug|SFT65C816", cIndex.GetSolutionConfiguration(1));
+
+	cIndex.SetHostConfiguration("Debug|GCC-x64");
+	cIndex.SetConfiguration("Debug|MSVC-x64");
+	AssertString("Debug|MSVC-x64", cIndex.GetSolutionConfiguration(0));
+	AssertString("Debug|MSVC-x64", cIndex.GetSolutionConfiguration(1));
+
+	cIndex.Kill();
+	cWorkspace.Kill();
 }
 
 
@@ -1529,6 +1568,7 @@ void TestWorkspaceIndex(void)
 	TestWorkspaceIndexProgressWhileHeld();
 	TestWorkspaceIndexConfiguration();
 	TestWorkspaceIndexTarget();
+	TestWorkspaceIndexHostConfiguration();
 	TestWorkspaceIndexNoGCCHeaders();
 	TestWorkspaceIndexRuntime();
 	TestWorkspaceIndexProjectOfFile();

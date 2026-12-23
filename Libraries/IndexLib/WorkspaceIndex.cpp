@@ -419,6 +419,7 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 {
 	mpcWorkspace = pcWorkspace;
 	mszConfiguration.Init();
+	mszHostConfiguration.Init();
 	maszSystemDirectories.Init();
 	maszGCCDirectories.Init();
 	mbGCCDirectoriesFound = false;
@@ -509,6 +510,7 @@ void CWorkspaceIndex::Kill(void)
 	mszLibc65.Kill();
 	maszGCCDirectories.Kill();
 	maszSystemDirectories.Kill();
+	mszHostConfiguration.Kill();
 	mszConfiguration.Kill();
 	mpcWorkspace = NULL;
 }
@@ -2011,8 +2013,8 @@ CVcxConfiguration* CWorkspaceIndex::GetProjectConfiguration(size uiProject)
 //////////////////////////////////////////////////////////////////////////
 //
 // The solution configuration ("Release|Win32") a solution builds for the
-// build configuration: its build configuration of that name's, or its
-// first's if it hasn't one, or the solution's own first.  NULL if it has
+// build configuration: that of the build configuration it is read with
+// (FindBuildConfiguration), or the solution's own first.  NULL if it has
 // none.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2034,20 +2036,27 @@ const char* CWorkspaceIndex::GetSolutionConfiguration(size uiSolution)
 //////////////////////////////////////////////////////////////////////////
 //
 // The build configuration a solution is read with: its build configuration
-// of the index's configuration's name, or its first if it hasn't one.
-// NULL if it has none.
+// of the index's configuration's name.  If it hasn't one, the host
+// configuration (SetHostConfiguration), if it has that and its first isn't
+// a 65's, or else its first.  NULL if it has none.
 //
 //////////////////////////////////////////////////////////////////////////
 CBuildConfiguration* CWorkspaceIndex::FindBuildConfiguration(size uiSolution)
 {
 	CBuildWorkspaceSolution*	pcSolution;
 	CBuildConfiguration*		pcConfiguration;
+	CBuildConfiguration*		pcHost;
 
 	pcSolution = mpcWorkspace->GetSolution(uiSolution);
 	pcConfiguration = mpcWorkspace->FindConfiguration(uiSolution, mszConfiguration.Text());
 	if ((pcConfiguration == NULL) && (pcSolution->mcConfigurations.NumConfigurations() > 0))
 	{
 		pcConfiguration = pcSolution->mcConfigurations.GetConfiguration(0);
+		pcHost = mpcWorkspace->FindConfiguration(uiSolution, mszHostConfiguration.Text());
+		if ((pcHost != NULL) && !pcConfiguration->IsHCP65())
+		{
+			pcConfiguration = pcHost;
+		}
 	}
 	return pcConfiguration;
 }
@@ -2249,6 +2258,23 @@ void CWorkspaceIndex::SetConfiguration(const char* szConfiguration)
 {
 	Reset();
 	mszConfiguration.Set(szConfiguration);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The configuration for the solutions that haven't the chosen one, but
+// those whose first is the W65C816's or the 65C64's: they are still read
+// in that.  So solutions of both kinds are read together, each as what it
+// is for, and the others in a configuration other than their first (on
+// Windows MSVC's, which has the code only Windows compiles).  As
+// SetConfiguration, only while nothing is being indexed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::SetHostConfiguration(const char* szConfiguration)
+{
+	Reset();
+	mszHostConfiguration.Set(szConfiguration);
 }
 
 

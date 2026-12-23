@@ -470,7 +470,9 @@ conditional code has places, so what is left is nearly all left-out code.
 ([`CAnalysis::NumLeftOutConditional`]).  It costs a read of every project file, once a run, and only when a check
 has something to report.  A parameter is left out only when the unit has its function's name too.  `hcp65index
 -analyse` prints each solution's configuration after the summary ([`CWorkspaceIndex::GetSolutionConfiguration`]),
-as the answer depends on it.
+as the answer depends on it.  A run over solutions for the PC and for the 65s takes the PC's configuration with
+`-hostconfig` ([`CWorkspaceIndex::SetHostConfiguration`]): `-config` would take the 65s' solutions out of theirs, as
+most have an MSVC configuration too.
 
 Before 2026-12-12 only the field and enumerator checks did this, without a count.  [`CCPPTokeniser::Floating`],
 defined and called in `CppTokeniser.cpp`, was reported unused while that unit didn't parse, and Safe Delete took
@@ -2498,7 +2500,7 @@ didn't parse is given a warning too (a Linux configuration always has 8, Windows
 `-changed`.  Its counts, and those of a run over other than the usual solutions, are kept apart from the usual ones',
 so each `last run` compares runs over the same code.
 
-Runs take a lock in `../build/Analysis` and run a copy of `hcp65index` there, so the next build of it isn't blocked.
+Runs take a lock in `../CodeAnalysis` and run a copy of `hcp65index` there, so the next build of it isn't blocked.
 A run that gets the lock takes every commit of its repository waiting with it, from the earliest's parent to the
 latest, and the others' files point to its.  The files read are the working tree's, not the commit's: a line another
 session has changed since is a few out, which a reader sees at once.
