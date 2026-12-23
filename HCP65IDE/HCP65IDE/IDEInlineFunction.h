@@ -53,6 +53,7 @@ struct SIDEInlineEditing;
 #define IDE_INLINE_SCOPED		3	//A type or constant of the class named alone: the class's name before it.
 #define IDE_INLINE_TEMPLATE		4	//A class template's parameter: the instance's argument at the call.
 #define IDE_INLINE_OWN_PARAMETER	5	//A parameter the body changes: the variable it gets where it is inlined.
+#define IDE_INLINE_OWN_VARIABLE		6	//A variable of its own: its name, or the one it gets where it is inlined.
 
 //Where a call is written.
 #define IDE_CALL_IN_EXPRESSION	0	//Part of an expression.
@@ -111,7 +112,8 @@ struct SIDEInlineCall
 	CArrayChars	aszInstance;		//The call's object's class template's arguments, if they are needed and known.
 	bool		bSelected;			//It is the call at the caret.
 	CChars		szVariable;			//IDE_CALL_HOISTED: a name for the variable what it gives goes in (Introduce Variable's).
-	CArrayChars	aszOwnNames;		//While it is inlined: the variable each changed parameter gets here, empty for the others.
+	CArrayChars	aszOwnNames;		//While it is inlined: the variable each changed parameter gets here, empty for the others,
+	CArrayChars	aszOwnVariables;	//and the name each of its variables gets here, empty for one that keeps its own.
 
 	//For a function that returns before its end:
 	int				iEnds;			//IDE_ENDS_.
@@ -159,9 +161,12 @@ struct SIDEFunctionInlining
 	size					uiStatements;		//Its statements before that return, from the first's line to the last's end,
 	size					uiStatementsEnd;	//after its own variables' declarations; empty if there are none.
 	CChars					szBodyIndent;		//Their indentation.
-	CArrayChars				aszDeclarations;	//Its own variables' declarations, each as its line without indentation,
+	CArrayIDEInlineReplaces	asDeclarations;		//Its own variables' declarations' places, without indentation,
 	CArrayChars				aszDeclared;		//and their names.
 	CArrayChars				aszInner;			//The names of what is declared after those, or inside its statements.
+	CArrayChars				aszVariables;		//The names in either, once each,
+	CArrayInt				aiRenamable;		//and whether each can be written as another: every place it is named is known.
+	CArrayChars				aszBodyNames;		//Every name its body writes.
 	CArrayIDEInlineReplaces	asReplaces;			//In the order they are written.
 	CArrayInt				aiParameterUses;	//How many times the body names each parameter.
 	CArrayChars				aszOwnParameters;	//For each parameter: its name if the body changes it (it gets a variable), or empty,
@@ -185,7 +190,8 @@ struct SIDEFunctionInlining
 //parentheses where what it is written into would take it apart.  One with statements goes only where its call is a
 //statement by itself, or all of what a statement assigns or returns: the statements are written there, at that
 //statement's indentation, and what it returned is assigned, returned, or dropped.  Its own variables' declarations
-//go with the declarations of the function it is inlined into.
+//go with the declarations of the function it is inlined into; one whose name that function uses, or that would hide
+//what the call names, is numbered where the body names it (ReadVariables).
 //
 //A call of one with statements that is part of a bigger expression is taken out of it: the statements are written
 //before the statement the call is in, what it returned is assigned to a variable (named as Introduce Variable would
@@ -219,7 +225,7 @@ struct SIDEFunctionInlining
 //one whose returns can't be written there (a macro makes one, or an #if is in the body); an argument that does
 //something and would be written more than once, or not at all, or after a return that may stop it being run; a
 //member that isn't public, of any class, named where the call is in no function that can name it; one of its
-//variables' names that the function it goes into uses; a thing only its own source file has (a static function, a
+//variables that would be numbered but that a macro names; a thing only its own source file has (a static function, a
 //type or a #define there), where the call is in another file, or that its file declares after the call; a static
 //variable that keeps its value, unless there is one call and the function is taken out; a name in its body that is
 //another where the call is, a variable of the function there or a member of its class; and, where it is to be taken out,
@@ -264,6 +270,8 @@ protected:
 	void							ReadCallExits(CIDERefactorUnit* pcUnit, const char* szFile, CCPPSyntaxCallExpression* pcCall, CCPPSyntaxFunctionDefinition* pcFunction, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline);
 	int								FindCallEnds(CIDERefactorUnit* pcUnit, CCPPSyntax* pcStatement, CCPPSyntaxFunctionDefinition* pcFunction);
 	void							ReadCallBranch(CIDERefactorUnit* pcUnit, const char* szFile, CCPPSyntax* pcCall, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline);
+	void							ReadVariables(CIDERefactorUnit* pcUnit, SIDESignatureSite* psSite, const char* szText, SIDEFunctionInlining* psDest);
+	bool							IsVariableTaken(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, size uiVariable);
 	const char*						FindHidden(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, size uiInner);
 	bool							IsDeclared(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, const char* szName);
 	bool							IsOwnVariable(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctionDefinition* pcFunction, SIDEInlineCall* psInline);
@@ -280,7 +288,7 @@ protected:
 	void	ComposeNestedCalls(SIDEFunctionInlining* psInlining, int iMode, CIDEFileEdits* pcFiles, const char* szDefinition);
 	void	AddDeclaration(CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts, SIDEInlineCall* psCall, const char* szFile, const char* szDeclaration);
 	void	InlineCall(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, int iMode);
-	void	NameOwnParameters(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall);
+	void	NameOwnVariables(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall);
 	void	InlineStatements(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, const char* szFile, CChars* pszValue);
 	void	InlineExits(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, const char* szFile);
 	void	AppendOwnParameters(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, CChars* pszText);

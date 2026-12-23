@@ -411,6 +411,10 @@ function hides a member or a global of its name, a member of its class hides a f
 hides what it declares again ([`CIDECodeModel::FindHiding`]).  The code may still compile and do something else, so each
 is listed, except for an override.
 
+A variable of the body's own that would clash there is numbered instead ([`CIDEInlineFunction::ReadVariables`]).  The
+index gives every place the body names it.  Where a macro's body names it, or the index doesn't have it at some place
+the body writes the word, it keeps its name and is listed.
+
 [`CIDEIncludes::AddIncludes`] places the `#include`s, in the order Optimise #includes keeps.
 
 ## Merging duplicates
@@ -555,8 +559,8 @@ Most of what each refactoring writes is on its own page.  These parts are not:
 - **Extract Method**: a variable declared in the selection and used after it is handled only when it is the one
   returned; no name is suggested.
 - **Inline Function** refuses a function template.  It doesn't say that a body calls a function of the compiler's whose
-  header another file it goes into may not have.  A variable of the body's whose name the calling function uses is a
-  conflict: it isn't renamed, as IntelliJ does.
+  header another file it goes into may not have.  A type of the function's class that it returns, or that a parameter
+  it changes has, isn't given the class's name where a variable of it is declared outside the class.
 - **Move Class** and **Move Function** give the new file no `#include` for a macro the moved code uses, and give it one
   of a header it already reaches through another.
 - **#includes**: the compiler's own headers aren't followed, so `<>` `#include`s are never touched; a class

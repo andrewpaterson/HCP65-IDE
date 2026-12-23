@@ -47,7 +47,8 @@ The function's body is written where it is called, at every call or at the one a
   brackets where what it goes into would take it apart.
 - A function with statements is written where its call is a statement by itself, or all of what a statement
   assigns or returns: its statements go there at that statement's indent, and what it returned is assigned,
-  returned or dropped.  Its own variables are declared with the declarations of the function it goes into.
+  returned or dropped.  Its own variables are declared with the declarations of the function it goes into; one whose
+  name that function uses, or that would hide a variable the call names, is numbered (`i2`).
 - A call of a function with statements that is part of a bigger expression is taken out of it: the statements go
   before the statement the call is in, what it returned goes in a variable (named as Introduce Variable would
   name it), and the variable is written where the call was.  Only where the statement always makes the call, and
@@ -176,8 +177,8 @@ Problems Detected first:
   object of it;
 - a `static` variable of its own that keeps its value from one call to the next, as each copy of the body would have its
   own, unless there is one call and the function is taken out;
-- one of its variables' names that the function it goes into already uses, or that would hide a variable the call
-  names;
+- one of its variables that would be numbered, but that a macro names or that is in a body with an `#if`, so not every
+  place it is named can be changed;
 - a thing the body names that a file it goes into can't have: one that is the function's own source file's (a `static`
   function, or a type, a variable or a `#define` that no header has), or one whose header `#include`s that file;
 - a thing the body names that its file declares only after the call;

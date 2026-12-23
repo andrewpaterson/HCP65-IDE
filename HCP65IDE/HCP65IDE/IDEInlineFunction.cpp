@@ -74,6 +74,7 @@ void SIDEInlineCall::Init(void)
 	bSelected = false;
 	szVariable.Init();
 	aszOwnNames.Init();
+	aszOwnVariables.Init();
 	iEnds = IDE_ENDS_NOTHING;
 	bNegated = false;
 	bBranch = false;
@@ -100,6 +101,7 @@ void SIDEInlineCall::Kill(void)
 	szWhyNot.Kill();
 	sPlan.Kill();
 	szBranch.Kill();
+	aszOwnVariables.Kill();
 	aszOwnNames.Kill();
 	szVariable.Kill();
 	aszInstance.Kill();
@@ -142,9 +144,12 @@ void SIDEFunctionInlining::Init(void)
 	uiStatements = 0;
 	uiStatementsEnd = 0;
 	szBodyIndent.Init();
-	aszDeclarations.Init();
+	asDeclarations.Init();
 	aszDeclared.Init();
 	aszInner.Init();
+	aszVariables.Init();
+	aiRenamable.Init();
+	aszBodyNames.Init();
 	aszStatic.Init();
 	asReplaces.Init();
 	aiParameterUses.Init();
@@ -179,9 +184,12 @@ void SIDEFunctionInlining::Kill(void)
 	aiParameterUses.Kill();
 	asReplaces.Kill();
 	aszStatic.Kill();
+	aszBodyNames.Kill();
+	aiRenamable.Kill();
+	aszVariables.Kill();
 	aszInner.Kill();
 	aszDeclared.Kill();
-	aszDeclarations.Kill();
+	asDeclarations.Kill();
 	szBodyIndent.Kill();
 	szClassName.Kill();
 	cExit.Kill();
@@ -354,6 +362,20 @@ static bool IsInIDEClass(const char* szClass, const char* szOf)
 }
 
 
+//What gives a name its access and its scope: itself, or for an enumerator its enum ("CRack::EShelf" for
+//"CRack::EShelf::SHELF_Low"), whose class's scope it is in.
+static void GetIDEScopedKey(CIDECodeModel* pcModel, const char* szKey, CChars* pszDest)
+{
+	CChars	szScope;
+	uint8	uiKind;
+
+	szScope.Init();
+	GetIDESymbolScope(szKey, &szScope);
+	pszDest->Set((!szScope.Empty() && pcModel->GetSymbolKind(szScope.Text(), &uiKind) && (uiKind == CPPSK_Enum)) ? szScope.Text() : szKey);
+	szScope.Kill();
+}
+
+
 //The names a statement declares, at any depth.
 class CIDEDeclaredNamesFinder : public CCPPSyntaxChildVisitor
 {
@@ -497,6 +519,7 @@ bool CIDEInlineFunction::ReadBody(CIDERefactorUnit* pcUnit, SIDESignatureSite* p
 	CChars							szLine;
 	size							uiStatements;
 	size							uiFirst;
+	size							uiEnd;
 	size							uiLast;
 	size							i;
 	size							j;
@@ -588,11 +611,8 @@ bool CIDEInlineFunction::ReadBody(CIDERefactorUnit* pcUnit, SIDESignatureSite* p
 		{
 			break;
 		}
-		szLine.Init();
-		AppendIDERangeText(szText, &sRange, &szLine);
-		szLine.StripWhitespace();
-		psDest->aszDeclarations.Add(szLine.Text());
-		szLine.Kill();
+		FindIDERangeOffsets(szText, &sRange, &psDest->asDeclarations.Add()->uiStart, &uiEnd);
+		psDest->asDeclarations.Tail()->uiEnd = uiEnd;
 		for (j = 0; j < pcDeclaration->macpDeclarators.NumElements(); j++)
 		{
 			pcNode = pcDeclaration->macpDeclarators.GetPtr(j);
@@ -830,7 +850,10 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 		for (i = 0; i < aszKeys.NumElements(); i++)
 		{
 			szScope.Init();
-			GetIDESymbolScope(aszKeys.GetText(i), &szScope);
+			szName.Init();
+			GetIDEScopedKey(pcModel, aszKeys.GetText(i), &szName);
+			GetIDESymbolScope(szName.Text(), &szScope);
+			szName.Kill();
 			asLocations.Init();
 			if (aszBases.Contains(szScope.Text()) && pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind))
 			{
@@ -889,6 +912,117 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 			{
 				AddReplace(psDest, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn), FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn), iKind, (iKind == IDE_INLINE_TEMPLATE) ? (int)i : 0, false);
 			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The names of the variables its body declares, and the places it names
+// each, which are written differently where the calling function has the
+// name.  One that a macro names, or that isn't found everywhere the body
+// has the word (it is a type's too, or an #if leaves text out), can't be.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::ReadVariables(CIDERefactorUnit* pcUnit, SIDESignatureSite* psSite, const char* szText, SIDEFunctionInlining* psDest)
+{
+	CIDECodeModel*		pcModel;
+	CArrayIDELocations	asLocations;
+	CArrayChars			aszKeys;
+	SIDELocation*		psLocation;
+	SPreprocessedToken*	psSource;
+	SCPPSyntaxRange		sRange;
+	CChars				szName;
+	size				uiBody;
+	size				uiBodyEnd;
+	size				uiAt;
+	size				i;
+	size				j;
+	size				k;
+	int32				iFirst;
+	int32				iLast;
+	int32				iToken;
+	uint8				uiKind;
+	bool				bRenamable;
+	bool				bDirectives;
+
+	pcModel = mpcContent->GetCodeModel();
+	FindIDERangeOffsets(szText, &psSite->sBody, &uiBody, &uiBodyEnd);
+	bDirectives = false;
+	for (uiAt = uiBody; (uiAt < uiBodyEnd) && !bDirectives; uiAt = FindIDELineEnd(szText, uiAt) + 1)
+	{
+		for (i = uiAt; (szText[i] == ' ') || (szText[i] == '\t'); i++)
+		{
+		}
+		bDirectives = (szText[i] == '#');
+	}
+	for (i = 0; i < psDest->aszDeclared.NumElements(); i++)
+	{
+		psDest->aszVariables.AddIfUnique(psDest->aszDeclared.GetText(i));
+	}
+	for (i = 0; i < psDest->aszInner.NumElements(); i++)
+	{
+		psDest->aszVariables.AddIfUnique(psDest->aszInner.GetText(i));
+	}
+
+	//Where the index has each.
+	for (i = 0; i < psDest->aszVariables.NumElements(); i++)
+	{
+		bRenamable = !bDirectives;
+		aszKeys.Init();
+		pcModel->FindLocals(psDest->sSignature.szKey.Text(), psDest->szFileName.Text(), psDest->aszVariables.GetText(i), &aszKeys);
+		for (j = 0; j < aszKeys.NumElements(); j++)
+		{
+			asLocations.Init();
+			pcModel->GetSymbolLocations(aszKeys.GetText(j), &asLocations, &uiKind);
+			for (k = 0; k < asLocations.NumElements(); k++)
+			{
+				psLocation = asLocations.Get(k);
+				uiAt = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
+				if ((psLocation->uiFlags & (CPPIF_MACRO | CPPIF_MACRO_BODY)) || (StringInsensitiveCompare(psLocation->szFileName.Text(), psDest->szFileName.Text()) != 0) || (uiAt < uiBody) || (uiAt >= uiBodyEnd))
+				{
+					bRenamable = false;
+				}
+				else
+				{
+					AddReplace(psDest, uiAt, uiAt + (size)psLocation->iLength, IDE_INLINE_OWN_VARIABLE, (int)i, false);
+				}
+			}
+			KillIDELocations(&asLocations);
+		}
+		aszKeys.Kill();
+		psDest->aiRenamable.Add(bRenamable);
+	}
+
+	//Every name the body writes, and one that is a variable's word but not found above.
+	if (pcUnit->FindTokensIn(psSite->sBody.iLine, psSite->sBody.iColumn, psSite->sBody.iEndLine, psSite->sBody.iEndColumn, &iFirst, &iLast))
+	{
+		for (iToken = iFirst; iToken <= iLast; iToken++)
+		{
+			if (!pcUnit->GetTokeniser()->Get((size)iToken)->IsIdentifier())
+			{
+				continue;
+			}
+			psSource = pcUnit->GetTokeniser()->GetSource(pcUnit->GetTokeniser()->Get((size)iToken));
+			szName.Init();
+			szName.Append(psSource->szText, psSource->uiLength);
+			psDest->aszBodyNames.AddIfUnique(szName.Text());
+			i = psDest->aszVariables.GetIndex(szName.Text());
+			if ((i != ARRAY_ELEMENT_NOT_FOUND) && (psSource->iExpansion == -1) && !pcUnit->IsToken(iToken - 1, ".") && !pcUnit->IsToken(iToken - 1, "->") && !pcUnit->IsToken(iToken - 1, "::") && pcUnit->GetTokensRange(iToken, iToken, &sRange))
+			{
+				uiAt = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
+				bRenamable = false;
+				for (j = 0; (j < psDest->asReplaces.NumElements()) && !bRenamable; j++)
+				{
+					bRenamable = (psDest->asReplaces.Get(j)->uiStart == uiAt) && (psDest->asReplaces.Get(j)->iKind == IDE_INLINE_OWN_VARIABLE);
+				}
+				if (!bRenamable)
+				{
+					psDest->aiRenamable.SetValue(i, false);
+				}
+			}
+			szName.Kill();
 		}
 	}
 }
@@ -1599,12 +1733,34 @@ const char* CIDEInlineFunction::FindHidden(SIDEFunctionInlining* psInlining, SID
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether a name is taken where a call is inlined: the function it is in
-// or the body has it.
+// or the body has it, or something of the body's has been given it there.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEInlineFunction::IsDeclared(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, const char* szName)
 {
-	return psCall->aszNames.Contains(szName) || psInlining->aszDeclared.Contains(szName) || psInlining->aszInner.Contains(szName);
+	return psCall->aszNames.Contains(szName) || psInlining->aszDeclared.Contains(szName) || psInlining->aszInner.Contains(szName) ||
+		   psCall->aszOwnNames.Contains(szName) || psCall->aszOwnVariables.Contains(szName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether one of the body's variables can't keep its name at a call: the
+// function there uses it, or it would hide something of the call's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInlineFunction::IsVariableTaken(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, size uiVariable)
+{
+	const char*	szName;
+	size		i;
+
+	szName = psInlining->aszVariables.GetText(uiVariable);
+	if (!psInlining->bExpression && psInlining->aszDeclared.Contains(szName) && psCall->aszNames.Contains(szName))
+	{
+		return true;
+	}
+	i = psInlining->aszInner.GetIndex(szName);
+	return (i != ARRAY_ELEMENT_NOT_FOUND) && (FindHidden(psInlining, psCall, i) != NULL);
 }
 
 
@@ -1861,6 +2017,7 @@ bool CIDEInlineFunction::FindInlining(SIDEFunctionInlining* psDest)
 	if (psDest->bPossible && ReadBody(&cUnit, psDefinition, szFile, psDest, &pcValue))
 	{
 		ReadReplaces(&cUnit, psDefinition, szFile, psDest);
+		ReadVariables(&cUnit, psDefinition, szFile, psDest);
 	}
 	if (psDest->bPossible)
 	{
@@ -2166,12 +2323,12 @@ void CIDEInlineFunction::FindConflicts(SIDEFunctionInlining* psInlining, int iMo
 		}
 		for (j = 0; !psInlining->bExpression && (j < psInlining->aszDeclared.NumElements()); j++)
 		{
-			if (psCall->aszNames.Contains(psInlining->aszDeclared.GetText(j)))
+			if (psCall->aszNames.Contains(psInlining->aszDeclared.GetText(j)) && !psInlining->aiRenamable.GetValue(psInlining->aszVariables.GetIndex(psInlining->aszDeclared.GetText(j))))
 			{
 				szLine.Init("Its variable ");
 				szLine.Append(psInlining->aszDeclared.GetText(j))->Append(" has a name the function at ");
 				AppendPlace(psCall, &szLine);
-				szLine.Append(" uses.");
+				szLine.Append(" uses, and can't be renamed.");
 				paszDest->Add(szLine.Text());
 				szLine.Kill();
 			}
@@ -2179,12 +2336,12 @@ void CIDEInlineFunction::FindConflicts(SIDEFunctionInlining* psInlining, int iMo
 		for (j = 0; j < psInlining->aszInner.NumElements(); j++)
 		{
 			szHidden = FindHidden(psInlining, psCall, j);
-			if (szHidden)
+			if (szHidden && !psInlining->aiRenamable.GetValue(psInlining->aszVariables.GetIndex(psInlining->aszInner.GetText(j))))
 			{
 				szLine.Init("Its variable ");
 				szLine.Append(psInlining->aszInner.GetText(j))->Append(" would hide ")->Append(szHidden)->Append(" of the call at ");
 				AppendPlace(psCall, &szLine);
-				szLine.Append('.');
+				szLine.Append(", and can't be renamed.");
 				paszDest->Add(szLine.Text());
 				szLine.Kill();
 			}
@@ -2278,6 +2435,17 @@ void CIDEInlineFunction::AppendBody(SIDEFunctionInlining* psInlining, SIDEInline
 			if (psCall->bOutside)
 			{
 				pszDest->Append(psInlining->szClassName)->Append("::");
+			}
+		}
+		else if (psReplace->iKind == IDE_INLINE_OWN_VARIABLE)
+		{
+			if (((size)psReplace->iIndex < psCall->aszOwnVariables.NumElements()) && !psCall->aszOwnVariables.Get((size)psReplace->iIndex)->Empty())
+			{
+				pszDest->Append(psCall->aszOwnVariables.GetText((size)psReplace->iIndex));
+			}
+			else
+			{
+				pszDest->AppendSubString(szText, psReplace->uiStart, psReplace->uiEnd);
 			}
 		}
 		else if (psReplace->iKind == IDE_INLINE_OWN_PARAMETER)
@@ -2542,6 +2710,7 @@ SIDEUsedName* CIDEInlineFunction::FindNotPublic(SIDEFunctionInlining* psInlining
 	CIDECodeModel*	pcModel;
 	SIDEUsedName*	psName;
 	CChars			szScope;
+	CChars			szKey;
 	const char*		szIn;
 	size			i;
 	size			j;
@@ -2554,7 +2723,9 @@ SIDEUsedName* CIDEInlineFunction::FindNotPublic(SIDEFunctionInlining* psInlining
 	{
 		psName = pcNames->Get(i);
 		szScope.Init();
-		GetIDESymbolScope(psName->szKey.Text(), &szScope);
+		szKey.Init();
+		GetIDEScopedKey(pcModel, psName->szKey.Text(), &szKey);
+		GetIDESymbolScope(szKey.Text(), &szScope);
 		bInside = szScope.Empty() || !pcModel->IsClassKey(szScope.Text()) || IsInIDEClass(szIn, szScope.Text());
 		for (j = 0; (j < psName->asDeclared.NumElements()) && !bInside; j++)
 		{
@@ -2565,8 +2736,9 @@ SIDEUsedName* CIDEInlineFunction::FindNotPublic(SIDEFunctionInlining* psInlining
 		}
 		if (!bInside && (psName->iAccess == -1))
 		{
-			psName->iAccess = mpcContent->GetMoveMembers()->FindMemberAccess(psName->szKey.Text());
+			psName->iAccess = mpcContent->GetMoveMembers()->FindMemberAccess(szKey.Text());
 		}
+		szKey.Kill();
 		if (!bInside && (psName->iAccess != IDE_ACCESS_PUBLIC))
 		{
 			bDerived = (psName->iAccess == IDE_ACCESS_PROTECTED) && mpcContent->GetCodeModel()->IsClassOrDerived(szIn, szScope.Text()) && (psCall->szObjectClass.Empty() || mpcContent->GetCodeModel()->IsClassOrDerived(psCall->szObjectClass.Text(), szIn));
@@ -2806,7 +2978,7 @@ void CIDEInlineFunction::InlineCall(SIDEInlineEditing* psEditing, SIDEInlineCall
 		psEditing->uiStayed++;
 		return;
 	}
-	NameOwnParameters(psInlining, psCall);
+	NameOwnVariables(psInlining, psCall);
 	szValue.Init();
 	if (psInlining->uiValueEnd > psInlining->uiValue)
 	{
@@ -2841,26 +3013,41 @@ void CIDEInlineFunction::InlineCall(SIDEInlineEditing* psEditing, SIDEInlineCall
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The variables its changed parameters get here: their own names,
-// numbered where the function it goes into has them.
+// The variables its changed parameters get here, and its own variables:
+// their own names, numbered where the function it goes into has them.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEInlineFunction::NameOwnParameters(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall)
+void CIDEInlineFunction::NameOwnVariables(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall)
 {
 	CChars	szLine;
 	size	j;
 	size	k;
 
 	psCall->aszOwnNames.ReInit();
+	psCall->aszOwnVariables.ReInit();
 	for (j = 0; j < psInlining->aszOwnParameters.NumElements(); j++)
 	{
 		szLine.Init(psInlining->aszOwnParameters.GetText(j));
-		for (k = 2; !szLine.Empty() && (IsDeclared(psInlining, psCall, szLine.Text())); k++)
+		for (k = 2; !szLine.Empty() && (IsDeclared(psInlining, psCall, szLine.Text()) || ((k > 2) && psInlining->aszBodyNames.Contains(szLine.Text()))); k++)
 		{
 			szLine.Set(psInlining->aszOwnParameters.GetText(j));
 			szLine.Append((uint32)k);
 		}
 		psCall->aszOwnNames.Add(szLine.Text());
+		szLine.Kill();
+	}
+	for (j = 0; j < psInlining->aszVariables.NumElements(); j++)
+	{
+		szLine.Init();
+		if (psInlining->aiRenamable.GetValue(j) && IsVariableTaken(psInlining, psCall, j))
+		{
+			for (k = 2; szLine.Empty() || IsDeclared(psInlining, psCall, szLine.Text()) || psInlining->aszBodyNames.Contains(szLine.Text()) || psCall->szVariable.Equals(szLine); k++)
+			{
+				szLine.Set(psInlining->aszVariables.GetText(j));
+				szLine.Append((uint32)k);
+			}
+		}
+		psCall->aszOwnVariables.Add(szLine.Text());
 		szLine.Kill();
 	}
 }
@@ -2967,7 +3154,7 @@ void CIDEInlineFunction::InlineExits(SIDEInlineEditing* psEditing, SIDEInlineCal
 		NameReturned(psEditing, psCall, &szVariable);
 	}
 	szFlag.Init("bFinished");
-	for (i = 2; IsDeclared(psInlining, psCall, szFlag.Text()) || psCall->aszOwnNames.Contains(szFlag.Text()); i++)
+	for (i = 2; IsDeclared(psInlining, psCall, szFlag.Text()); i++)
 	{
 		szFlag.Set("bFinished");
 		szFlag.Append((uint32)i);
@@ -3222,9 +3409,13 @@ void CIDEInlineFunction::DeclareInlineVariables(SIDEInlineEditing* psEditing, SI
 	size					j;
 
 	psInlining = psEditing->psInlining;
-	for (j = 0; j < psInlining->aszDeclarations.NumElements(); j++)
+	for (j = 0; j < psInlining->asDeclarations.NumElements(); j++)
 	{
-		AddDeclaration(&psEditing->asInserts, &psEditing->aszInsertTexts, psCall, szFile, psInlining->aszDeclarations.GetText(j));
+		szLine.Init();
+		AppendBody(psInlining, psCall, psEditing->szDefinition, psInlining->asDeclarations.Get(j)->uiStart, psInlining->asDeclarations.Get(j)->uiEnd, &szLine);
+		szLine.StripWhitespace();
+		AddDeclaration(&psEditing->asInserts, &psEditing->aszInsertTexts, psCall, szFile, szLine.Text());
+		szLine.Kill();
 	}
 	for (j = 0; j < psInlining->aszOwnParameters.NumElements(); j++)
 	{

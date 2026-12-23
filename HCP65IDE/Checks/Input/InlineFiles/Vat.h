@@ -84,6 +84,37 @@ int VatOpen(CVat* pcVat);
 int VatOpens(CVatHolder cHolder, CVat cVat);
 
 
+#define STEP_ON(i)	i += 1
+#define STEP_I()	i += 1
+
+
+//What it holds is of a kind of its own.
+class CRack
+{
+public:
+	enum EShelf
+	{
+		SHELF_Low,
+		SHELF_High,
+	};
+
+	int		maiHeld[4];
+
+	int		Held(void);
+	EShelf	Fullest(void);
+	int		Stepped(void);
+	int		Made(void);
+	int		After(int iBy);
+};
+
+
+int RackHeld(CRack* pcRack);
+int RackFullest(CRack* pcRack);
+int RackStepped(CRack* pcRack);
+int RackMade(CRack* pcRack);
+int RackAfter(CRack* pcRack);
+
+
 struct SVatSize
 {
 	int		iWide;

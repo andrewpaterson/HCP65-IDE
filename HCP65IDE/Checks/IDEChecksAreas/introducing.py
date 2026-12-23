@@ -1044,8 +1044,8 @@ CHECKS = [
 		[r'^Status: Inlined']),
 	('inline-function-returns-braces', dict(MakeInlineReturnsCopy(), **{
 		#What the body names of its class's base gets the call's object too.  A body that declares something after its first
-		#statements is written in braces, whether it returns early or not; one whose variable has the name of an argument is a
-		#conflict.  An argument that is a cast goes in parentheses before a ->.
+		#statements is written in braces, whether it returns early or not; one whose variable has the name of an argument is
+		#renamed there.  An argument that is a cast goes in parentheses before a ->.
 		'WAIT_INDEX': '1', 'OPEN': 'Returns.cpp',
 		'DEBUG': 'edit:renamesearch:---s,edit:open:Returns.cpp,edit:caret:693:8,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:601:26,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:634:10,edit:inlinefunction:keep,edit:open:Returns.cpp,edit:caret:615:11,edit:inlinefunction:keep,printdisklines:Returns.cpp'}),
 		[r'^Inline Function: Size, returns before its end, 1 call$',
@@ -1061,10 +1061,11 @@ CHECKS = [
 		 r'^  Returns\.cpp line 668: taken out of an expression, its returns one exit$',
 		 r'^  Returns\.cpp line 668: taken out of an expression, its returns one exit$',
 		 r'^  Returns\.cpp line 679: returned, its returns kept$',
-		 r'^Conflict: Its variable iTwice would hide an argument of the call at Returns\.cpp line 679\.$'] +
+		 r'^Status: Inlined Doubled: 3 calls\.$'] +
 		WrittenLines(646, 'int UseNamed(CNamedList* pcNamed, int iValue)\n{\n\tint\tiNamed;\n\n\tif (!pcNamed->Contains(iValue))\n\t{\n\t\tiNamed = -pcNamed->miName;\n\t}\n\telse\n\t{\n\t\tiNamed = pcNamed->miCount + pcNamed->miName;\n\t}\n\treturn iNamed;\n}') +
-		WrittenLines(687, 'int UseHalved(int iValue)\n{\n\tint\tiHalf;\n\tint\tiHalved;\n\n\t{\n\t\tgiNotes++;\n\t\tint\tiHalf = iValue / 2;\n\t\tiHalved = iHalf + 1;\n\t}\n\tiHalf = iHalved + 3;\n\treturn iHalf;\n}') +
-		WrittenLines(720, 'int UseSize(void* pvList)\n{\n\tif (!((CList*)pvList))\n\t{\n\t\treturn 0;\n\t}\n\treturn ((CList*)pvList)->miCount;\n}'),
+		WrittenLines(706, 'int UseHidden(int iTwice)\n{\n\tint\tiNotes;\n\n\tgiNotes++;\n\t{\n\t\tiNotes = giNotes;\n\t\tint\tiTwice2 = iTwice * 2;\n\t\tif (iTwice == 4)\n\t\t{\n\t\t\treturn 0;\n\t\t}\n\t\tgiNotes = iNotes + 1;\n\t\treturn iTwice2;\n\t}\n}') +
+		WrittenLines(728, 'int UseHalved(int iValue)\n{\n\tint\tiHalf;\n\tint\tiHalved;\n\n\t{\n\t\tgiNotes++;\n\t\tint\tiHalf = iValue / 2;\n\t\tiHalved = iHalf + 1;\n\t}\n\tiHalf = iHalved + 3;\n\treturn iHalf;\n}') +
+		WrittenLines(761, 'int UseSize(void* pvList)\n{\n\tif (!((CList*)pvList))\n\t{\n\t\treturn 0;\n\t}\n\treturn ((CList*)pvList)->miCount;\n}'),
 		[r'overlap']),
 	('inline-function-includes', dict(MakeInlineFilesCopy(), **{
 		#A body in another file: that file is given an #include of the header of each thing the body names, of a type, a
@@ -1144,6 +1145,24 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:inlinefunction:keep,printdisklines:Vat.cpp'}),
 		[r'^Status: Inlined VatOpen: 2 calls\.$', r'^352\|\treturn \(&cHolder\)->Raw\(\) \+ cVat\.Raw\(\);$'],
 		[r'^Conflict: ']),
+	('inline-function-renamed', dict(MakeInlineFilesCopy(), **{
+		#A variable of the body's whose name the calling function uses gets a number, everywhere the body names it: past a
+		#name the body has (i2), in a macro's argument, and in a block where the call's argument has the name.  One that a
+		#macro names stays a conflict.  A type and an enumerator of the class get its name outside it.
+		'WAIT_INDEX': '1', 'OPEN': 'Vat.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:409:13,edit:inlinefunction:keep,edit:caret:360:13,edit:inlinefunction:keep,edit:caret:395:13,edit:inlinefunction:keep,edit:caret:423:13,edit:inlinefunction:keep,edit:caret:378:23,edit:inlinefunction:keep,printdisklines:Vat.cpp'}),
+		[r"^Conflict: Its variable i has a name the function at Vat\.cpp line 489 uses, and can't be renamed\.$",
+		 r'^\d+\|\tint\ti3;$',
+		 r'^\d+\|\tfor \(i3 = 0; i3 < 4; i3\+\+\)$',
+		 r'^\d+\|\t\ti2 \+= pcRack->maiHeld\[i3\];$',
+		 r'^\d+\|\treturn iHeld \+ i;$',
+		 r'^\d+\|\tCRack::EShelf\teShelf;$',
+		 r'^\d+\|\teShelf = CRack::SHELF_Low;$',
+		 r'^\d+\|\tSTEP_ON\(i2\);$',
+		 r'^\d+\|\t\tint\tiHalf2;$',
+		 r'^\d+\|\t\tiHalf2 = iHalf / 2;$',
+		 r'^\d+\|\t\tiAfter = iHalf2;$'],
+		[r'^Conflict: Its variable i has .* line 446 ', r'^Status: Inlined CRack::Made']),
 	('inline-function-includes-undo', dict(MakeInlineFilesCopy(), **{
 		#One undo (its first press only shows the edit, which is in another file) takes back the body and the #includes in all of them.
 		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '41:5',
