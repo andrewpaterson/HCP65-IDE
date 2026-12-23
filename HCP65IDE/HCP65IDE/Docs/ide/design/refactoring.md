@@ -201,9 +201,13 @@ and the Analyse findings' fix ([`IF_RemoveVariable`]) runs it.
 
 What counts as written but never read is the unused checks' test ([`CIDERemoveVariable::IsWrittenOnly`], as
 [`CAnalysis::GetUses`]).  The index marks an assignment, a `++` or `--`, and an initialiser list's entry as writes,
-and a write whose value is used as a read too ([`CPPIF_WRITE_READ`]).  So every write of such a variable is a
-statement of its own, a `for` statement's increment, a comma's side or an initialiser list's entry.  The refactor
-unit's syntax tree says which; anything else is refused.
+and a write whose value is used as a read too ([`CPPIF_WRITE_READ`]).  So a write of such a variable is a
+statement of its own, a `for` statement's increment, a comma's side or an initialiser list's entry, and the refactor
+unit's syntax tree says which.
+
+A write marked as a read too is an exception if it is an assignment: its value is what is assigned, so that takes its
+place ([`CIDERemoveVariable::PlanValue`]).  The variable's type and the value's have to be the same, as an assignment
+converts, and the variable's place can do nothing (`Next()->miLast = 3`).  Anything else is refused.
 
 What a write does besides writing is found by [`FindIDEEffects`], on [`CIDEEffectFinder`]'s rules: a call, `new`,
 `delete`, `throw`, `++`, `--` or assignment is taken whole, and so is a `?:`, `&&` or `||` that holds one, since its
@@ -629,8 +633,8 @@ Most of what each refactoring writes is on its own page.  These parts are not:
 - **Rename**: no preview of the non-code places it finds, and files outside the workspace's projects (plans, notes)
   aren't searched.
 - **Remove field and Remove variable**:
-    - A write whose value is used is a read to the index, so it is refused.  IntelliJ replaces such a write with its
-      right side (`if ((miLast = Next()) != 0)` would become `if (Next() != 0)`).
+    - A write whose value is used is refused if it is `++`, `--` or `+=`, or if it converts the value.  Analyse finds
+      no variable that has one written so, as the index has it as read.
     - The layout check misses a class's size taken through a class that holds it as a field, through a typedef, in
       a macro's body, or of a variable declared on another line than its type.  It misses values given in order to an
       object inside another's braces, through a typedef, or returned (`return {1, 2};`).

@@ -312,7 +312,7 @@ void CIDERemoveVariable::AddContextActions(SIDECaretContext* psContext)
 	CChars	szCaption;
 	CChars	szName;
 
-	if (!psContext->bSymbol || !IsRemovableKind(psContext->szKey.Text(), psContext->uiKind) || !IsWrittenOnly(mpcContent->GetCodeModel(), psContext->szKey.Text(), psContext->uiKind))
+	if (!psContext->bSymbol || !IsRemovableKind(psContext->szKey.Text(), psContext->uiKind) || !IsWrittenOnly(psContext->szKey.Text(), psContext->uiKind))
 	{
 		return;
 	}
@@ -351,10 +351,12 @@ bool CIDERemoveVariable::IsRemovableKind(const char* szKey, uint8 uiKind)
 //
 // Whether the index has szKey only written, never read (the unused
 // checks' test, CAnalysis::GetUses), and named by no documentation page;
-// a local named nowhere but its declaration is too.
+// a local named nowhere but its declaration is too.  A write whose value
+// is used may be one if it is an assignment, which its value can be left
+// of ("if ((mx = Next()) != 0)").
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDERemoveVariable::IsWrittenOnly(CIDECodeModel* pcModel, const char* szKey, uint8 uiKind)
+bool CIDERemoveVariable::IsWrittenOnly(const char* szKey, uint8 uiKind)
 {
 	CArrayIDELocations	asLocations;
 	SIDELocation*		psLocation;
@@ -364,7 +366,7 @@ bool CIDERemoveVariable::IsWrittenOnly(CIDECodeModel* pcModel, const char* szKey
 	bool				bResult;
 
 	asLocations.Init();
-	bResult = pcModel->GetSymbolLocations(szKey, &asLocations, &uiFound);
+	bResult = mpcContent->GetCodeModel()->GetSymbolLocations(szKey, &asLocations, &uiFound);
 	uiWrites = 0;
 	for (i = 0; (i < asLocations.NumElements()) && bResult; i++)
 	{
@@ -373,7 +375,7 @@ bool CIDERemoveVariable::IsWrittenOnly(CIDECodeModel* pcModel, const char* szKey
 		{
 			continue;
 		}
-		if ((psLocation->uiUsage != CPPUT_Write) || (psLocation->uiFlags & CPPIF_WRITE_READ))
+		if ((psLocation->uiUsage != CPPUT_Write) || ((psLocation->uiFlags & CPPIF_WRITE_READ) && !IsAssigned(psLocation)))
 		{
 			bResult = false;
 		}
@@ -381,6 +383,31 @@ bool CIDERemoveVariable::IsWrittenOnly(CIDECodeModel* pcModel, const char* szKey
 	}
 	KillIDELocations(&asLocations);
 	return bResult && ((uiWrites > 0) || (uiKind != CPPSK_Field));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an = follows the name at psLocation in its file's text.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDERemoveVariable::IsAssigned(SIDELocation* psLocation)
+{
+	CTextFile	cFile;
+	const char*	szText;
+	size		uiLength;
+	size		uiAt;
+	bool		bResult;
+
+	cFile.Init();
+	bResult = mpcContent->GetDocuments()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength);
+	if (bResult)
+	{
+		uiAt = SkipSourceBlanks(szText, FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn) + (size)psLocation->iLength);
+		bResult = (szText[uiAt] == '=') && (szText[uiAt + 1] != '=');
+	}
+	cFile.Kill();
+	return bResult;
 }
 
 
@@ -573,7 +600,7 @@ bool CIDERemoveVariable::FindRemoval(SIDERemoval* psDest, EIDERemoveEffects eEff
 		{
 			bResult = Refuse("a documentation page names it", psLocation->szFileName.Text(), psLocation->iLine);
 		}
-		else if ((psLocation->uiRole == CPPIR_Reference) && ((psLocation->uiUsage != CPPUT_Write) || (psLocation->uiFlags & CPPIF_WRITE_READ)))
+		else if ((psLocation->uiRole == CPPIR_Reference) && (psLocation->uiUsage != CPPUT_Write))
 		{
 			bResult = Refuse("it is read", psLocation->szFileName.Text(), psLocation->iLine);
 		}
@@ -820,7 +847,8 @@ static bool PlanExpression(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyn
 // where it is a loop's or an if's whole body, as IntelliJ leaves it); a
 // for statement's increment, or a side of a comma whose value isn't
 // used, goes from its expression.  With eEffects IRE_Extract, what the
-// write does besides stays in its place, a statement each.
+// write does besides stays in its place, a statement each.  An assignment
+// whose value is used is left that value (PlanValue).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDERemoveVariable::PlanWrite(SIDELocation* psLocation, EIDERemoveEffects eEffects, CIDEFileEdits* pcFiles, size* puiEffects)
@@ -861,6 +889,11 @@ bool CIDERemoveVariable::PlanWrite(SIDELocation* psLocation, EIDERemoveEffects e
 	if (pcWrite->GetKind() == CPPS_MemberInitializer)
 	{
 		return PlanInitializer(pcUnit, szText, pcWrite, eEffects, pcEdits, puiEffects, psLocation);
+	}
+
+	if (psLocation->uiFlags & CPPIF_WRITE_READ)
+	{
+		return PlanValue(psLocation, szText, pcEdits);
 	}
 
 	//What the write does besides: what its target's expression does ("Next()->mx"), and its value.
@@ -906,6 +939,98 @@ bool CIDERemoveVariable::PlanWrite(SIDELocation* psLocation, EIDERemoveEffects e
 	}
 	aszEffects.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The edits that leave an assignment whose value is used that value, as
+// IntelliJ does: "if ((mx = Next()) != 0)" is left "if (Next() != 0)", in
+// the parentheses it had only if it is more than one thing.  Refused for
+// any other write (++, +=), which reads the variable; where the variable's
+// type would change the value; where what is assigned to does something
+// ("Next()->mx = 3"); and where the assignment is used as the variable
+// itself (its address, a reference to it).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDERemoveVariable::PlanValue(SIDELocation* psLocation, const char* szText, CIDETextEdits* pcEdits)
+{
+	CIDERefactorUnit*			pcUnit;
+	CCPPSyntaxBinaryExpression*	pcWrite;
+	CCPPSyntax*					pcNode;
+	CCPPSyntax*					pcOuter;
+	SCPP65Type*					psVariable;
+	SCPP65Type*					psValue;
+	CArrayChars					aszEffects;
+	CChars						szVariable;
+	CChars						szValue;
+	const char*					szFileName;
+	size						uiStart;
+	size						uiEnd;
+	size						uiValue;
+	size						uiValueEnd;
+	int32						iToken;
+	bool						bResult;
+
+	//What a value's type is, is asked of the file checked.
+	szFileName = psLocation->szFileName.Text();
+	pcUnit = mcUnits.Get(szFileName);
+	iToken = pcUnit ? pcUnit->FindTokenAt(psLocation->iLine, psLocation->iColumn) : -1;
+	pcNode = (iToken != -1) ? pcUnit->FindNodeOfTokens(iToken, iToken) : NULL;
+	pcWrite = pcNode ? (CCPPSyntaxBinaryExpression*)FindWrite(pcNode, iToken) : NULL;
+	if (!pcWrite || !pcUnit->IsChecked())
+	{
+		return Refuse("a file it is written in couldn't be checked", szFileName, psLocation->iLine);
+	}
+	if ((pcWrite->GetKind() != CPPS_BinaryExpression) || (pcWrite->meOperator != CT_Assignment))
+	{
+		return Refuse("it is read", szFileName, psLocation->iLine);
+	}
+
+	aszEffects.Init();
+	FindIDEEffects(pcUnit, szText, pcWrite->mpcLeft, &aszEffects);
+	bResult = (aszEffects.NumElements() == 0);
+	aszEffects.Kill();
+	if (!bResult)
+	{
+		return Refuse("it is written in an expression whose value is used, and what it is written by does something", szFileName, psLocation->iLine);
+	}
+
+	pcOuter = FindOuterParentheses(pcWrite);
+	psVariable = pcUnit->GetPass()->GetType(pcWrite->mpcLeft);
+	psValue = pcUnit->GetPass()->GetType(pcWrite->mpcRight);
+	szVariable.Init();
+	szValue.Init();
+	bResult = psVariable && psValue && !psVariable->IsClass() && pcUnit->GetPass()->AppendType(psVariable->Unqualified(), &szVariable) && pcUnit->GetPass()->AppendType(psValue->Unqualified(), &szValue) && szVariable.Equals(szValue.Text());
+	szValue.Kill();
+	szVariable.Kill();
+	if (!bResult)
+	{
+		return Refuse("it is written in an expression whose value is used, and its type may change the value", szFileName, psLocation->iLine);
+	}
+	if (pcUnit->GetPass()->FindChanges(pcOuter) != 0)
+	{
+		return Refuse("the expression it is written in is used as the variable itself", szFileName, psLocation->iLine);
+	}
+
+	if (!pcUnit->GetTokensOffsets(szText, pcOuter->miFirstToken, pcOuter->miLastToken, &uiStart, &uiEnd) || !pcUnit->GetTokensOffsets(szText, pcWrite->mpcRight->miFirstToken, pcWrite->mpcRight->miLastToken, &uiValue, &uiValueEnd))
+	{
+		return Refuse("a place it is written is partly made by a macro", szFileName, psLocation->iLine);
+	}
+	szValue.Init();
+	szValue.AppendSubString(szText, uiValue, uiValueEnd);
+	if ((pcOuter != pcWrite) && (IsIDECompoundText(szValue.Text()) || ((uiStart > 0) && IsAsciiNameCharacter(szText[uiStart - 1]))))
+	{
+		//"return(mx = 3);" is left "return(3);".
+		pcUnit->GetTokensOffsets(szText, pcWrite->miFirstToken, pcWrite->miLastToken, &uiStart, &uiEnd);
+	}
+	szValue.Kill();
+	pcEdits->Replace(uiStart, uiValue, "");
+	if (uiEnd > uiValueEnd)
+	{
+		pcEdits->Replace(uiValueEnd, uiEnd, "");
+	}
+	return true;
 }
 
 

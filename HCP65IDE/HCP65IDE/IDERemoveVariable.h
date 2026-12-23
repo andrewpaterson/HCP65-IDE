@@ -63,7 +63,8 @@ struct SIDERemoval
 
 //IntelliJ's quick fix for a variable that is written but never read, "Remove field 'mx'" or "Remove variable 'i'":
 //the field's or local's declarations go, with every place it is written.  A statement
-//that is a write alone goes whole; a for statement's increment, or one side of a comma, goes from its expression;
+//that is a write alone goes whole; a for statement's increment, or one side of a comma, goes from its expression; an
+//assignment whose value is used is left the value ("if ((mx = Next()) != 0)" is left "if (Next() != 0)");
 //an entry of a constructor's initialiser list goes with its comma, and with the colon if it was the only one.  A local
 //that is never used at all goes with its declaration, as its initialiser is its only write.
 //
@@ -72,9 +73,8 @@ struct SIDERemoval
 //Count(b);" leaves "Count(b);", and an initialiser list's "mx(Load())" puts "Load();" first in the constructor's
 //body); Delete possible side effects takes them with the writes.  With none, it is removed without asking.
 //
-//Refused: anything but a field or a local variable; one something reads (a write whose value is used reads it too:
-//"if ((mx = Next()) != 0)"); one written in an expression that isn't a statement of its own, a for statement's
-//increment or a comma's side; one a macro writes or declares; a local declared in a for statement or a condition;
+//Refused: anything but a field or a local variable; one something reads (a ++ or a += whose value is used reads
+//it too: "if (mx++ > 3)"); one whose type may change a value of an assignment that is used; one a macro writes or declares; a local declared in a for statement or a condition;
 //a value where a field is declared (or a static member defined) that does something, which has nowhere to be kept; and
 //one whose writes do something though nothing reads it: a reference, a volatile one, a union's field and one of a
 //class with a destructor.
@@ -104,7 +104,7 @@ public:
 	bool				CanRemove(void);
 	bool				Remove(EIDERemoveEffects eEffects, bool bAsk, CChars* pszStatus = NULL);
 	Ptr<CMenuContainer>	GetChooser(void) const;
-	static bool			IsWrittenOnly(CIDECodeModel* pcModel, const char* szKey, uint8 uiKind);
+	bool				IsWrittenOnly(const char* szKey, uint8 uiKind);
 	static bool			IsRemovableKind(const char* szKey, uint8 uiKind);
 
 protected:
@@ -116,6 +116,8 @@ protected:
 	bool	Refuse(const char* szWhyNot, const char* szFileName = NULL, int32 iLine = -1);
 	bool	FindRemoval(SIDERemoval* psDest, EIDERemoveEffects eEffects, CIDEFileEdits* pcFiles);
 	bool	PlanWrite(SIDELocation* psLocation, EIDERemoveEffects eEffects, CIDEFileEdits* pcFiles, size* puiEffects);
+	bool	PlanValue(SIDELocation* psLocation, const char* szText, CIDETextEdits* pcEdits);
+	bool	IsAssigned(SIDELocation* psLocation);
 	bool	PlanDeclaration(SIDERemoval* psRemoval, SIDELocation* psLocation, EIDERemoveEffects eEffects, CIDEFileEdits* pcFiles, size* puiEffects);
 	bool	PlanInitializer(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyntax* pcEntry, EIDERemoveEffects eEffects, CIDETextEdits* pcEdits, size* puiEffects, SIDELocation* psLocation);
 	bool	HasDestructor(CIDERefactorUnit* pcUnit, CCPPSyntaxSimpleDeclaration* pcSimple, const char* szFileName);

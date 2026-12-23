@@ -1812,12 +1812,12 @@ CHECKS = [
 		[r'^\d+\|.*mfLevel', r'How full', r'Measure\(\);']),
 	('remove-variable-local', dict(MakeRemoveVariableCopy(), **{
 		#Remove variable: iSpare, never used, goes; iCount's value calls Count, which Extract keeps where its
-		#declaration was.  Refused: miLast, whose write's value is used, and miSize, which is read.
+		#declaration was.  miLast's write is replaced by its value, which is used.  Refused: miSize, which is read.
 		'WAIT_INDEX': '1', 'OPEN': 'Tank.cpp',
 		'DEBUG': 'edit:renamesearch:---s,edit:caret:67:9,edit:removevariable,edit:caret:66:9,edit:removevariable:extract,edit:caret:36:8,edit:removevariable,edit:caret:48:17,edit:removevariable,printdisklines:Tank.cpp'}),
 		[r'^Status: Removed variable iSpare: 1 declaration\.$', r'^Status: Removed variable iCount: 1 declaration and 2 writes, 1 side effect kept\.$',
-		 r"^Status: Can't remove CTank::miLast: it is read \(Tank\.cpp line 36\)\.$", r"^Status: Can't remove CTank::miSize: it is read \(Tank\.cpp line 48\)\.$",
-		 r'^65\|\{$', r'^66\|\tCount\(miSize\);$', r'^67\|$', r'^68\|\treturn miSize;$'],
+		 r'^Status: Removed field CTank::miLast: 1 declaration and 1 write\.$', r"^Status: Can't remove CTank::miSize: it is read \(Tank\.cpp line 48\)\.$",
+		 r'^36\|\tif \(Next\(\) != 0\)$', r'^65\|\{$', r'^66\|\tCount\(miSize\);$', r'^67\|$', r'^68\|\treturn miSize;$'],
 		[r'^\d+\|.*\biSpare', r'^\d+\|.*iCount']),
 	('remove-variable-context', dict(MakeRemoveVariableCopy(), **{
 		#Show Context Actions offers Remove field on a field nothing reads, at a write of it, and Remove variable on a
@@ -1902,13 +1902,26 @@ CHECKS = [
 	('remove-field-commas', dict(MakeRemoveVariableCopy('RemoveVariable'), **{
 		#A write inside an expression is taken out of it (Input/RemoveVariableCommas): a comma's left, middle or
 		#parenthesised side, whose value nothing uses, and a for statement's whole increment.  The calls it makes stay in
-		#its place with commas between.  A comma's last side whose value is used is read, so it is refused.
+		#its place with commas between.  A comma's last side whose value is used is replaced by the value.
 		'WAIT_INDEX': '1', 'OPEN': 'Tank.cpp',
 		'DEBUG': 'edit:renamesearch:---s,edit:replacefile:' + os.path.join(HERE, 'Input', 'RemoveVariableCommas', 'Tank.cpp') + ',command:File.SaveAll,editsdone,'
 				 'edit:caret:8:28,edit:removevariable:extract,edit:caret:11:34,edit:removevariable:extract,edit:caret:17:12,edit:removevariable:extract,edit:caret:18:13,edit:removevariable:extract,edit:caret:19:17,edit:removevariable:extract,'
 				 'printdisklines:Tank.cpp'}),
-		[r"^Status: Can't remove CTank::miLast: it is read \(Tank\.cpp line 19\)\.$", r'^8\|\tfor \(i = 0; i < iTimes; i\+\+\)$', r'^11\|\tfor \(i = 0; i < iTimes; i\+\+, Next\(\), Size\(\)\)$',
-		 r'^14\|\tfor \(i = 0; i < iTimes; Next\(\)\)$', r'^17\|\tNext\(\), Size\(\);$', r'^18\|\t\(Next\(\)\), Size\(\);$', r'^19\|\ti = \(Next\(\), miLast = 2\);$'],
+		[r'^Status: Removed field CTank::miLast: 1 declaration and 1 write\.$', r'^8\|\tfor \(i = 0; i < iTimes; i\+\+\)$', r'^11\|\tfor \(i = 0; i < iTimes; i\+\+, Next\(\), Size\(\)\)$',
+		 r'^14\|\tfor \(i = 0; i < iTimes; Next\(\)\)$', r'^17\|\tNext\(\), Size\(\);$', r'^18\|\t\(Next\(\)\), Size\(\);$', r'^19\|\ti = \(Next\(\), 2\);$'],
+		[r'replacefile:']),
+	('remove-field-value-used', dict(MakeRemoveVariableCopy('RemoveVariable'), **{
+		#A write whose value is used leaves the value in its place (Input/RemoveVariableValues): in an if, an argument
+		#and a return, its parentheses gone but where the value needs them or a word is before them.  Refused: ++ and +=,
+		#whose value is what the variable had, and one that converts what is assigned.
+		'WAIT_INDEX': '1', 'OPEN': 'Tank.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:replacefile:' + os.path.join(HERE, 'Input', 'RemoveVariableValues', 'Tank.cpp') + ',command:File.SaveAll,editsdone,'
+				 'edit:caret:10:8,edit:contextactions,edit:removevariable,edit:caret:24:8,edit:removevariable,edit:caret:26:11,edit:removevariable,edit:caret:28:8,edit:removevariable,edit:caret:44:12,edit:removevariable,'
+				 'printdisklines:Tank.cpp'}),
+		[r"^Context actions: Remove field 'miLast' \| ", r'^Status: Removed field CTank::miLast: 1 declaration and 3 writes\.$', r"^Status: Can't remove CTank::miTicks: it is read \(Tank\.cpp line 24\)\.$",
+		 r"^Status: Can't remove CTank::miFlag: it is read \(Tank\.cpp line 26\)\.$", r'^Status: Removed field CTank::miVolume: 1 declaration and 2 writes\.$',
+		 r"^Status: Can't remove CTank::mfLevel: it is written in an expression whose value is used, and its type may change the value \(Tank\.cpp line 44\)\.$",
+		 r'^10\|\tif \(Next\(\)\)$', r'^12\|\t\treturn \(miSize \+ 1\) \* 2;$', r'^14\|\treturn\(3\);$', r'^28\|\tif \(Next\(\) != 0\)$', r'^30\|\t\treturn Count\(4\);$', r'^44\|\tfHalf = mfLevel = miSize;$'],
 		[r'replacefile:']),
 	('remove-variable-moved', dict(MakeRemoveVariableCopy('RemoveVariableKept'), **{
 		#A local's fix is applied after an earlier one in its function moved it: iDeadA's takes a line out above iDeadB.

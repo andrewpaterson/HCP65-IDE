@@ -110,6 +110,8 @@ Its declarations go, as Safe Delete takes a declaration out, and so does every p
 - a statement that is the write alone (`miLevel = 3;`, `++miLevel;`, `miLevel += 2;`) is deleted;
 - where that statement is an `if`'s or a loop's whole body it is left an empty statement (`if (bFull) ;`);
 - a write in a `for` statement's increment, or a side of a comma (`i++, miTicks++`), is taken out of it;
+- an assignment whose value is used is replaced by the value: `if ((miLast = Next()) != 0)` becomes
+  `if (Next() != 0)`;
 - an entry of a constructor's initialiser list goes with its comma, or with the colon if it was the only one.
 
 A local's value where it is declared is one of its writes.
@@ -133,8 +135,9 @@ Escape changes nothing.  Where nothing besides is done, it is removed without as
 
 **Problems Detected** names each place first: Continue removes the field, Cancel changes nothing.
 
-It is refused, with why, for a variable something reads; one written where its value is used too
-(`if ((miLast = Next()) != 0)`); one a macro names; and one declared in a `for` statement.  A value that does something
+It is refused, with why, for a variable something reads; one whose value is used as `++`, `--` or `+=` changes it
+(`if (++miLast > 3)`), or as an assignment converts it (`fHalf = miLast = fSize`, which
+drops the fraction); one a macro names; and one declared in a `for` statement.  A value that does something
 where a field is declared, or where a static one is defined, has nowhere to be kept, so Extract refuses it.
 
 It is also refused for a variable whose writes do something though nothing reads it:
