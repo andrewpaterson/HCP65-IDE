@@ -1305,6 +1305,81 @@ void CIDEScript::ViewInspectionlink(const char* szArgument, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// inspectionlinkmenu:<text>:
+// The right button on that link of the report, scrolled to, and the menu it
+// opens printed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewInspectionlinkmenu(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CRichView>	pReport;
+	CTextArea*		pcArea;
+	CRichBlock*		pcBlock;
+	SRichRun*		psRun;
+	size			uiArea;
+	size			uiPosition;
+	size			i;
+	int32			x;
+	int32			y;
+	CInt32Rect		cRect;
+
+	pReport = mpcContent->GetInspectionResults()->GetDetail()->GetReport();
+	mpcContent->GetWindow()->Layout();
+	for (uiArea = 0; pReport.IsNotNull() && (uiArea < pReport->NumTextAreas()); uiArea++)
+	{
+		pcArea = pReport->GetTextArea(uiArea);
+		pcBlock = pReport->GetTextAreaBlock(uiArea);
+		for (i = 0; i < pcBlock->NumRuns(); i++)
+		{
+			psRun = pcBlock->GetRun(i);
+			if ((psRun->iLink < 0) || (psRun->uiLength != strlen(szArgument)) || (memcmp(pcBlock->szText.Text() + psRun->uiStart, szArgument, psRun->uiLength) != 0))
+			{
+				continue;
+			}
+			cRect.Init(pcArea->GetPosition().x, pcArea->GetPosition().y, pcArea->GetPosition().x + pcArea->GetActualSize().x, pcArea->GetPosition().y + pcArea->GetActualSize().y);
+			pReport->GetScrollPane()->ScrollToShow(&cRect);
+			mpcContent->GetWindow()->Layout();
+			for (y = 2; y < pcArea->GetActualSize().y; y += 4)
+			{
+				for (x = 2; x < pcArea->GetActualSize().x; x += 4)
+				{
+					if (pcArea->FindCharacterAt(x, y, &uiPosition) && (uiPosition >= psRun->uiStart) && (uiPosition < psRun->uiStart + psRun->uiLength))
+					{
+						mpcContent->GetWindow()->PointerMoved(pcArea->GetPosition().x + x, pcArea->GetPosition().y + y);
+						mpcContent->GetWindow()->InputCommand(CIC_ContextMenu, true);
+						PrintOpenMenu("Link", pReport->GetLinkMenu());
+						return;
+					}
+				}
+			}
+		}
+	}
+	printf("The report has no link %s\n", szArgument);
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// inspectionlinkclick:<item>:
+// That item of the link menu clicked.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewInspectionlinkclick(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CRichView>	pReport;
+
+	pReport = mpcContent->GetInspectionResults()->GetDetail()->GetReport();
+	if (pReport.IsNull() || !ClickMenuItem(pReport->GetLinkMenu(), szArgument))
+	{
+		printf("The link menu has no %s to click\n", szArgument);
+		fflush(stdout);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The link of the first run in pcBlock, or its children, whose text is
 // szText; -1 if none.
 //

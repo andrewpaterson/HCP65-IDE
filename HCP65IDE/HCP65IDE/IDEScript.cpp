@@ -1217,6 +1217,8 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 		{ "inspectionfix", false, false, &CIDEScript::OutputInspectionfix },
 		{ "inspectionsuppress", false, false, &CIDEScript::OutputInspectionsuppress },
 		{ "inspectionlink:", true, false, &CIDEScript::ViewInspectionlink },
+		{ "inspectionlinkmenu:", true, false, &CIDEScript::ViewInspectionlinkmenu },
+		{ "inspectionlinkclick:", true, false, &CIDEScript::ViewInspectionlinkclick },
 		{ "analysisdelay:", true, false, &CIDEScript::OutputAnalysisdelay },
 		{ "todo:", true, false, &CIDEScript::OutputTodo },
 		{ "printtodocolours", false, false, &CIDEScript::OutputPrinttodocolours },

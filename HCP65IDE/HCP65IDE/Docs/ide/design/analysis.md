@@ -1493,6 +1493,9 @@ script outside worked carets out from line numbers and had to go bottom-up throu
   as a page's do ([`CIDEMarkdownPreviews::FollowLink`]).  They are read as `Docs/ide/analysis.md`'s, whose words they
   are: links to other pages are found from that page's folder.  A link that can't be followed is made plain text
   before it is shown, not an error, as a reference often names a class of a library the open solution doesn't have.
+  A link's menu is the view's ([`CRichView::SetLinkMenu`]).  Open on Website makes the page's address from its path under
+  the IDE's `Docs` folder, which is laid out as the site is ([`CIDEInspectionReport::AppendAddress`]), and gives it to
+  the system's program for a web address ([`OpenFileWithSystemProgram`]).
 - The tab keeps a [`CAnalysis`] of its own that is never run, for what each check says of itself.
 - Suppress is [`CIDESuppression`]'s.  A comment covers the outermost declaration or statement whose first token follows
   it, so it parses the finding's file and looks from the finding's line up for the nearest line whose first token starts
@@ -2516,7 +2519,7 @@ saved.  `analyse-fix`, `analyse-fix-all`, `analyse-fix-all-members` and `analyse
 at a time, all of one check, and from the tab's menu; the tab's own checks are `inspections-tree`, `inspections-none`,
 `inspections-step`, `inspections-resolved`, `inspections-edited`, `inspections-fix-undone`, `inspections-outside`,
 `inspections-exclude`, `inspections-group`, `inspections-finding`,
-`inspections-suppress` with its two others, `inspections-report` with its two, `inspections-profile`,
+`inspections-suppress` with its two others, `inspections-report` with its three, `inspections-profile`,
 `inspections-disable` and `inspections-settings`.  `analyse-unlisted-header` reads the includes of a header no project
 lists; `analyse-running`, `analyse-cancel`, `analyse-edit-waits`, `analyse-edit-cancel`, `analyse-extend-selection`
 and `analyse-reindex-cancels` check the run on its thread: the IDE going on beside it, Cancel, an edit waiting for it

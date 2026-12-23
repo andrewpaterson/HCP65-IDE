@@ -13,6 +13,16 @@ def MakeStaleCommentCopy():
 	return asCopy
 
 
+def MakeOpenedCopy():
+	#MakeAnalysisCopy's with the checks' stand-in for the system's program (Input/Docs), which writes what it was given in
+	#Opened.txt beside itself.
+	asCopy = MakeAnalysisCopy()
+	szProgram = 'Open.cmd' if os.name == 'nt' else 'Open.sh'
+	asCopy['SYSTEM_OPEN'] = os.path.join(os.path.dirname(asCopy['SOLUTION']), szProgram)
+	shutil.copy(os.path.join(HERE, 'Input', 'Docs', szProgram), asCopy['SYSTEM_OPEN'])
+	return asCopy
+
+
 def MakePtrCopy(bPtr):
 	#MakeAnalysisCopy's with a struct whose fields nothing reads, for UnusedField's report, which names Ptr; with bPtr the
 	#solution has a class of that name.
@@ -244,6 +254,14 @@ CHECKS = [
 		 r'^Buttons: \[Fix All of This Check\] \[Disable Inspection\]$', r'^Heading 0-0 level 1 "UnusedStaticFunction"$', r'^Paragraph 4-4 "A function declared " "static"c ', r'"Safe Delete"@0 ',
 		 r'^Buttons:$', r'extract\.md \(focus\) line \d+: \[## Extract Method\]$'],
 		[r'ERROR', r'Script step', r'has no link']),
+	('inspections-report-website', dict(MakeOpenedCopy(), **{
+		#The right button on a page's link in a check's report offers Open on Website, which gives the page's address to the
+		#system's program (Open.sh here).
+		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultsselect:inspections:1,edit:inspectionlinkmenu:Extract Method,edit:inspectionlinkclick:Open on Website,printstatus,'
+		         'diskfile:Opened.txt,printdisklines:Opened.txt,edit:print'}),
+		[r'^Menu Link: Open on Website$', r'^Status: Opened https://hcp65\.co\.za/ide/refactoring/extract/#extract-method in the browser\.$', r'https://hcp65\.co\.za/ide/refactoring/extract/#extract-method$'],
+		[r'ERROR', r'Script step', r'has no link', r'to click$', r'\.md']),
 	('inspections-report-reference', dict(MakePtrCopy(True), **{
 		#A class a report names is a link to it when the solution has it.
 		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',

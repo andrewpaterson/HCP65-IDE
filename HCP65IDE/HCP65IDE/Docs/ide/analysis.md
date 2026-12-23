@@ -202,6 +202,8 @@ whole message, and its code.  The toolbar's **Preview** hides all three.
 On a check's row the right side is the check's report: what it finds and what to do about it, as in [the table
 above](#the-checks), with **Disable Inspection** as a button, and **Fix All of This Check** if its findings have
 fixes.  Click a class or a function it names to go to its code, and a link to open its page.
+Right-click a link and choose **Open on Website** to open the page on [hcp65.co.za](https://hcp65.co.za/) in your
+browser instead.
 
 ![A check selected in the Inspection Results tab: at the right its name, its tier, what it finds and what to do, under Fix All of This Check and Disable Inspection](images/inspection-report.png)
 
