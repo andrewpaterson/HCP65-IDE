@@ -20,7 +20,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "BaseLib/Chars.h"
-#include "BaseLib/ArrayInt.h"
 #include "CppCompilerLib/CPPSymbol.h"
 #include "Analysis.h"
 #include "UnusedParameter.h"
