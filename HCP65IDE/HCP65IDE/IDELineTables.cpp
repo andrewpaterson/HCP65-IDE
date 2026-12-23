@@ -18,6 +18,8 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <stdlib.h>
+#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "IDELineTables.h"
@@ -76,13 +78,34 @@ static void IDEKillTableTarget(SIDELineTableTarget* psTarget)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void SIDELineTable::Init(void)
+{
+	cDebugInfo.Init();
+	IDEInitTableTarget(&sTarget);
+}
+
+
+void SIDELineTable::Kill(void)
+{
+	IDEKillTableTarget(&sTarget);
+	cDebugInfo.Kill();
+}
+
+
+void SIDELineTable::Clear(void)
+{
+	cDebugInfo.Clear();
+	IDEClearTableTarget(&sTarget);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CIDELineTables::Init(void)
 {
-	for (muiLineTables = 0; muiLineTables < IDE_DEBUG_LINE_TABLES; muiLineTables++)
-	{
-		macDebugInfos[muiLineTables].Init();
-		IDEInitTableTarget(&masTableTargets[muiLineTables]);
-	}
+	mapsTables.Init();
 	muiLineTables = 0;
 }
 
@@ -95,11 +118,12 @@ void CIDELineTables::Kill(void)
 {
 	size	ui;
 
-	for (ui = 0; ui < IDE_DEBUG_LINE_TABLES; ui++)
+	for (ui = 0; ui < mapsTables.NumElements(); ui++)
 	{
-		macDebugInfos[ui].Kill();
-		IDEKillTableTarget(&masTableTargets[ui]);
+		mapsTables.GetPtr(ui)->Kill();
+		free(mapsTables.GetPtr(ui));
 	}
+	mapsTables.Kill();
 }
 
 
@@ -115,8 +139,7 @@ void CIDELineTables::Clear(void)
 
 	for (ui = 0; ui < muiLineTables; ui++)
 	{
-		macDebugInfos[ui].Clear();
-		IDEClearTableTarget(&masTableTargets[ui]);
+		mapsTables.GetPtr(ui)->Clear();
 	}
 	muiLineTables = 0;
 }
@@ -127,8 +150,7 @@ void CIDELineTables::Clear(void)
 // A program's table, its own space's (bOwnSpace) or every space's; a
 // process's, in its space and only in that process; a module's, in its
 // space, until it is loaded; a coprocessor program's, in each space a
-// coprocessor running it has.  False if it can't be read or there are too
-// many.
+// coprocessor running it has.  False if it can't be read.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDELineTables::Add(const char* szProgram, bool bOwnSpace)
@@ -137,7 +159,7 @@ bool CIDELineTables::Add(const char* szProgram, bool bOwnSpace)
 	{
 		return false;
 	}
-	masTableTargets[muiLineTables].bOwn = bOwnSpace;
+	mapsTables.GetPtr(muiLineTables)->sTarget.bOwn = bOwnSpace;
 	muiLineTables++;
 	return true;
 }
@@ -149,9 +171,9 @@ bool CIDELineTables::AddProcess(const char* szProgram, const char* szSpace, cons
 	{
 		return false;
 	}
-	masTableTargets[muiLineTables].bOwn = false;
-	masTableTargets[muiLineTables].szSpace.Set(szSpace ? szSpace : "");
-	masTableTargets[muiLineTables].szProcess.Set(szProcess ? szProcess : "");
+	mapsTables.GetPtr(muiLineTables)->sTarget.bOwn = false;
+	mapsTables.GetPtr(muiLineTables)->sTarget.szSpace.Set(szSpace ? szSpace : "");
+	mapsTables.GetPtr(muiLineTables)->sTarget.szProcess.Set(szProcess ? szProcess : "");
 	muiLineTables++;
 	return true;
 }
@@ -163,8 +185,8 @@ bool CIDELineTables::AddModule(const char* szProgram, const char* szSpace, const
 	{
 		return false;
 	}
-	masTableTargets[muiLineTables].szSpace.Set(szSpace ? szSpace : "");
-	masTableTargets[muiLineTables].szModule.Set(szModule);
+	mapsTables.GetPtr(muiLineTables)->sTarget.szSpace.Set(szSpace ? szSpace : "");
+	mapsTables.GetPtr(muiLineTables)->sTarget.szModule.Set(szModule);
 	muiLineTables++;
 	return true;
 }
@@ -176,7 +198,7 @@ bool CIDELineTables::AddCoprocessor(const char* szProgram, const char* szCardPat
 	{
 		return false;
 	}
-	masTableTargets[muiLineTables].szCoprocessor.Set(szCardPath);
+	mapsTables.GetPtr(muiLineTables)->sTarget.szCoprocessor.Set(szCardPath);
 	muiLineTables++;
 	return true;
 }
@@ -186,26 +208,30 @@ bool CIDELineTables::AddCoprocessor(const char* szProgram, const char* szCardPat
 //
 // The next table read from beside szProgram (<program>.debug), not yet
 // counted, its target cleared but for the program's name.  False if
-// there is none or there are too many.
+// there is none.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDELineTables::Read(const char* szProgram)
 {
-	CFileUtil	cFileUtil;
-	CChars		szFile;
-	CChars		szDirectory;
-	bool		bResult;
+	CFileUtil		cFileUtil;
+	CChars			szFile;
+	CChars			szDirectory;
+	SIDELineTable*	psTable;
+	bool			bResult;
 
-	if (muiLineTables >= IDE_DEBUG_LINE_TABLES)
+	if (muiLineTables == mapsTables.NumElements())
 	{
-		return false;
+		psTable = NewMalloc<SIDELineTable>();
+		psTable->Init();
+		mapsTables.Add(psTable);
 	}
+	psTable = mapsTables.GetPtr(muiLineTables);
 	szFile.Init(szProgram);
 	szFile.Append(ASM_DEBUG_INFO_EXTENSION);
-	bResult = macDebugInfos[muiLineTables].ReadFile(szFile.Text());
-	IDEClearTableTarget(&masTableTargets[muiLineTables]);
+	bResult = psTable->cDebugInfo.ReadFile(szFile.Text());
+	IDEClearTableTarget(&psTable->sTarget);
 	szDirectory.Init();
-	cFileUtil.SplitPath(szProgram, &masTableTargets[muiLineTables].szProgram, &szDirectory);
+	cFileUtil.SplitPath(szProgram, &psTable->sTarget.szProgram, &szDirectory);
 	szDirectory.Kill();
 	szFile.Kill();
 	return bResult;
@@ -223,7 +249,7 @@ bool CIDELineTables::IsProcess(const char* szProcess)
 
 	for (i = 0; i < muiLineTables; i++)
 	{
-		if (!masTableTargets[i].bOwn && !masTableTargets[i].szProcess.Empty() && (StringInsensitiveCompare(masTableTargets[i].szProcess.Text(), szProcess) == 0))
+		if (!mapsTables.GetPtr(i)->sTarget.bOwn && !mapsTables.GetPtr(i)->sTarget.szProcess.Empty() && (StringInsensitiveCompare(mapsTables.GetPtr(i)->sTarget.szProcess.Text(), szProcess) == 0))
 		{
 			return true;
 		}
@@ -241,7 +267,7 @@ bool CIDELineTables::IsProcess(const char* szProcess)
 //////////////////////////////////////////////////////////////////////////
 bool CIDELineTables::IsLoaded(size uiTable)
 {
-	return (masTableTargets[uiTable].szModule.Empty() && masTableTargets[uiTable].szCoprocessor.Empty()) || masTableTargets[uiTable].bModuleLoaded;
+	return (mapsTables.GetPtr(uiTable)->sTarget.szModule.Empty() && mapsTables.GetPtr(uiTable)->sTarget.szCoprocessor.Empty()) || mapsTables.GetPtr(uiTable)->sTarget.bModuleLoaded;
 }
 
 
@@ -256,7 +282,7 @@ size CIDELineTables::FindRecords(CAsmDebugRecords* pcRecords)
 
 	for (ui = 0; ui < muiLineTables; ui++)
 	{
-		if (pcRecords && (macDebugInfos[ui].GetRecords() == pcRecords))
+		if (pcRecords && (mapsTables.GetPtr(ui)->cDebugInfo.GetRecords() == pcRecords))
 		{
 			return ui;
 		}
@@ -276,10 +302,10 @@ const char* CIDELineTables::GetProgramName(CAsmDebugRecords* pcRecords)
 	size	uiTable;
 
 	uiTable = FindRecords(pcRecords);
-	return (uiTable < muiLineTables) ? masTableTargets[uiTable].szProgram.Text() : "";
+	return (uiTable < muiLineTables) ? mapsTables.GetPtr(uiTable)->sTarget.szProgram.Text() : "";
 }
 
 
-CAsmDebugInfo* CIDELineTables::GetDebugInfo(size uiIndex) { return (uiIndex < muiLineTables) ? &macDebugInfos[uiIndex] : NULL; }
-SIDELineTableTarget* CIDELineTables::GetTarget(size uiIndex) { return (uiIndex < muiLineTables) ? &masTableTargets[uiIndex] : NULL; }
+CAsmDebugInfo* CIDELineTables::GetDebugInfo(size uiIndex) { return (uiIndex < muiLineTables) ? &mapsTables.GetPtr(uiIndex)->cDebugInfo : NULL; }
+SIDELineTableTarget* CIDELineTables::GetTarget(size uiIndex) { return (uiIndex < muiLineTables) ? &mapsTables.GetPtr(uiIndex)->sTarget : NULL; }
 size CIDELineTables::NumTables(void) const { return muiLineTables; }

@@ -21,10 +21,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_LINE_TABLES_H__
 #define __IDE_LINE_TABLES_H__
 #include "BaseLib/Chars.h"
+#include "BaseLib/ArrayTemplatePtr.h"
 #include "AssemblerLib/AsmDebugInfo.h"
-
-
-#define IDE_DEBUG_LINE_TABLES	8		//The most programs' line tables read (a kernal and a program).
 
 
 //Whose a line table's breakpoints are: the configuration's own program's (bOwn); or another program's, in its
@@ -47,6 +45,21 @@ struct SIDELineTableTarget
 };
 
 
+//A program's line table and debug records (<program>.debug), and whose its breakpoints are.
+struct SIDELineTable
+{
+	CAsmDebugInfo		cDebugInfo;
+	SIDELineTableTarget	sTarget;
+
+	void	Init(void);
+	void	Kill(void);
+	void	Clear(void);
+};
+
+
+typedef CArrayTemplatePtr<SIDELineTable>	CArrayIDELineTablePtrs;
+
+
 //The programs' line tables the debugger has read (<program>.debug), each with whose breakpoints it has (CleanupPlan3
 //G5: they were CIDEDebugger's fields): read and cleared here (Add, AddProcess, AddModule, Clear), found by a program's
 //debug records (FindRecords).  CIDEDebugger binds the breakpoints to them after each change, and what needs the
@@ -54,9 +67,8 @@ struct SIDELineTableTarget
 class CIDELineTables
 {
 protected:
-	CAsmDebugInfo			macDebugInfos[IDE_DEBUG_LINE_TABLES];	//Each program's line table and debug records (<program>.debug).
-	SIDELineTableTarget		masTableTargets[IDE_DEBUG_LINE_TABLES];	//Whose each table's breakpoints are.
-	size					muiLineTables;
+	CArrayIDELineTablePtrs	mapsTables;		//Those read and, after them, any cleared and kept for the next read.
+	size					muiLineTables;	//How many are read.
 
 public:
 	void					Init(void);

@@ -110,7 +110,7 @@ tick a frame.
 is debugging, with their UI: the editors' glyph columns, F9 and the Debug menu's breakpoint commands.
 [`CIDEDebugger`] gives them all to the emulator whenever one changes, and [`CIDEDebugging::ShowArrows`] draws the
 debugger's arrows over them.  A source breakpoint is bound through the line tables ([`CIDELineTables`], the
-debugger's) of up to eight programs ([`SIDESourceBreakpoint`], [`IDE_DEBUG_LINE_TABLES`]): to each place its line's
+debugger's) of the programs that can run ([`SIDESourceBreakpoint`], [`SIDELineTable`]): to each place its line's
 code starts, or the next line with code.  Which program a table is for says where its breakpoints go
 ([`SIDELineTableTarget`]):
 
