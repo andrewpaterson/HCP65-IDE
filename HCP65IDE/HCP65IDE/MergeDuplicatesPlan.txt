@@ -135,3 +135,7 @@ In CommonLibraries, BaseLib's CTextUndo, so every editor's and every edit's of s
 - An edit of one place keeps nothing more than it did.
 - Checks: TestTextUndo and TestTextDocument (on the 65C64 and W65C816 too), inspections-undo-places and
   inspections-merge-all-undone.
+
+Finished (2026-12-23), but for Q6 and Q7.  Its design and what isn't done are on the design pages
+Docs/ide/design/refactoring.md and analysis.md; this file is kept only as the record.  Don't add to it: change the
+pages.
