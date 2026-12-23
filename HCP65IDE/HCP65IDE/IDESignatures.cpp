@@ -896,13 +896,13 @@ bool CIDESignatures::AddBareObject(SIDESignature* psSignature, CIDERefactorUnit*
 // An object's initialiser, "(3, 4)" or "{3, 4}", as a call of the
 // constructor: its arguments are the call's.  Only if they are as many as
 // the constructor can take, and no other constructor of the class takes
-// that many (which one is meant is told by the count alone).  False if it
-// isn't taken as one.  One that is the constructor's but can't be read, a
-// macro making its brackets or an argument, is another use of it at
-// psWhere (AddUnreadConstruction), as a call like that is.
+// that many (which one is meant is told by the count alone).  One that is
+// the constructor's but can't be read, a macro making its brackets or an
+// argument, is another use of it at psWhere (AddUnreadConstruction), as a
+// call like that is.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDESignatures::AddInitializer(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, CCPPSyntax* pcInitializer, const char* szFileName, SIDELocation* psWhere)
+void CIDESignatures::AddInitializer(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, CCPPSyntax* pcInitializer, const char* szFileName, SIDELocation* psWhere)
 {
 	CArraySyntax*		papcElements;
 	SIDESignatureCall*	psCall;
@@ -914,7 +914,7 @@ bool CIDESignatures::AddInitializer(SIDESignature* psSignature, CIDERefactorUnit
 
 	if (!pcInitializer)
 	{
-		return false;
+		return;
 	}
 	if (pcInitializer->GetKind() == CPPS_ParenthesisedInitializer)
 	{
@@ -926,23 +926,23 @@ bool CIDESignatures::AddInitializer(SIDESignature* psSignature, CIDERefactorUnit
 	}
 	else
 	{
-		return false;
+		return;
 	}
 	if (!(pcUnit->IsToken(pcInitializer->miFirstToken, "(") || pcUnit->IsToken(pcInitializer->miFirstToken, "{")) || !TakesArguments(psSignature, papcElements->NumElements()))
 	{
-		return false;
+		return;
 	}
 	if (!pcUnit->GetTokensRange(pcInitializer->miFirstToken, pcInitializer->miFirstToken, &sOpen) || !pcUnit->GetTokensRange(pcInitializer->miLastToken, pcInitializer->miLastToken, &sClose))
 	{
 		AddUnreadConstruction(psSignature, psWhere);
-		return false;
+		return;
 	}
 	for (i = 0; i < psSignature->apsCalls.NumElements(); i++)
 	{
 		psCall = psSignature->apsCalls.GetPtr(i);
 		if ((psCall->sArguments.iLine == sOpen.iEndLine) && (psCall->sArguments.iColumn == sOpen.iEndColumn) && psCall->szFileName.Equals(szFileName))
 		{
-			return true;
+			return;
 		}
 	}
 
@@ -962,7 +962,7 @@ bool CIDESignatures::AddInitializer(SIDESignature* psSignature, CIDERefactorUnit
 			psCall->Kill();
 			free(psCall);
 			AddUnreadConstruction(psSignature, psWhere);
-			return false;
+			return;
 		}
 		psCall->asArguments.Add(&sRange);
 		cEffects.mbEffects = false;
@@ -971,7 +971,6 @@ bool CIDESignatures::AddInitializer(SIDESignature* psSignature, CIDERefactorUnit
 	}
 	psCall->bValueUsed = true;
 	psSignature->apsCalls.Add(psCall);
-	return true;
 }
 
 
