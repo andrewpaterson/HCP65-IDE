@@ -2089,19 +2089,7 @@ void CIDEScript::ViewExplorerselect(const char* szArgument, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::ViewExplorermenu(const char*, Ptr<CIDEEditorTab>)
 {
-	Ptr<CTreeContainer>	pTree;
-	int32				iTop;
-	int32				iHeight;
-
-	pTree = mpcContent->GetExplorer()->GetTree();
-	mpcContent->GetWindow()->Layout();
-	if (pTree->GetRowBounds(pTree->GetSelected(), &iTop, &iHeight))
-	{
-		mpcContent->GetWindow()->PointerMoved(pTree->GetPosition().x + 10, iTop + iHeight / 2);
-		mpcContent->GetWindow()->InputCommand(CIC_ContextMenu, true);
-	}
-	PrintOpenMenu("Explorer", mpcContent->GetSolutions()->GetExplorerMenu());
-	mpcContent->GetSolutions()->GetExplorerMenu()->Close();
+	PrintExplorerMenuAt("Explorer", mpcContent->GetExplorer()->GetTree()->GetSelected(), 0);
 }
 
 
@@ -2113,18 +2101,30 @@ void CIDEScript::ViewExplorermenu(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::ViewExplorerspacemenu(const char*, Ptr<CIDEEditorTab>)
 {
+	PrintExplorerMenuAt("Explorer space", mpcContent->GetExplorer()->GetTree()->NumRows() - 1, 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The right button on Solution Explorer's row iRow, or iRowsBelow rows'
+// heights under it: the menu that opens printed as szName's, then closed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::PrintExplorerMenuAt(const char* szName, int32 iRow, int32 iRowsBelow)
+{
 	Ptr<CTreeContainer>	pTree;
 	int32				iTop;
 	int32				iHeight;
 
 	pTree = mpcContent->GetExplorer()->GetTree();
 	mpcContent->GetWindow()->Layout();
-	if (pTree->GetRowBounds(pTree->NumRows() - 1, &iTop, &iHeight))
+	if (pTree->GetRowBounds(iRow, &iTop, &iHeight))
 	{
-		mpcContent->GetWindow()->PointerMoved(pTree->GetPosition().x + 10, iTop + 2 * iHeight);
+		mpcContent->GetWindow()->PointerMoved(pTree->GetPosition().x + 10, iTop + iHeight / 2 + iRowsBelow * iHeight);
 		mpcContent->GetWindow()->InputCommand(CIC_ContextMenu, true);
 	}
-	PrintOpenMenu("Explorer space", mpcContent->GetSolutions()->GetExplorerMenu());
+	PrintOpenMenu(szName, mpcContent->GetSolutions()->GetExplorerMenu());
 	mpcContent->GetSolutions()->GetExplorerMenu()->Close();
 }
 

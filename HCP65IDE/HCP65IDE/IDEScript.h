@@ -147,6 +147,7 @@ public:
 	void		PrintConflict(const char* szConflict);
 	void		PrintMenu(const char* szName, Ptr<CMenuContainer> pMenu);
 	void		PrintOpenMenu(const char* szName, Ptr<CMenuContainer> pMenu);
+	void		PrintExplorerMenuAt(const char* szName, int32 iRow, int32 iRowsBelow);
 	bool		ClickMenuItem(Ptr<CMenuContainer> pMenu, const char* szItem);
 	Ptr<CIDEResultsPane>	FindResultsPane(const char* szWindow);
 	const char*	GetCommandName(Ptr<CButton> pButton);
