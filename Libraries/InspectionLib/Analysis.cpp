@@ -2421,8 +2421,9 @@ EInspectionTier CAnalysis::GetRootTier(CInspection* pcInspection)
 //
 // The summary's lines on the .inspections files: the checks each turns
 // off, so it is seen why a count is missing, and those it gives a tier;
-// those a change shown (SetChanged) turns off itself; and the lines that
-// say nothing the run understands, a name that is no check's among them.
+// those a change shown (SetChanged) turns off or sets for review itself;
+// and the lines that say nothing the run understands, a name that is no
+// check's among them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::PrintProfile(CChars* pszDest, bool bRelative)
@@ -2431,11 +2432,13 @@ void CAnalysis::PrintProfile(CChars* pszDest, bool bRelative)
 	SInspectionProfileLine*	psLine;
 	CChars					szOff;
 	CChars					szTiers;
-	CChars					szChanged;
+	CChars					szChangedOff;
+	CChars					szChangedReview;
 	CChars					szWrong;
 	const char*				szShown;
 	size					i;
 	size					j;
+	bool					bChanged;
 
 	for (i = 0; mpcProfile && (i < mpcProfile->NumFiles()); i++)
 	{
@@ -2443,7 +2446,8 @@ void CAnalysis::PrintProfile(CChars* pszDest, bool bRelative)
 		szShown = Shown(psFile->szFile.Text(), bRelative);
 		szOff.Init();
 		szTiers.Init();
-		szChanged.Init();
+		szChangedOff.Init();
+		szChangedReview.Init();
 		szWrong.Init();
 		for (j = 0; j < psFile->asLines.NumElements(); j++)
 		{
@@ -2452,22 +2456,28 @@ void CAnalysis::PrintProfile(CChars* pszDest, bool bRelative)
 			{
 				szWrong.Append(szShown)->Append(':')->Append(psLine->iLine + 1)->Append(":1: warning: ")->Append(psLine->szCheck)->Append(" is no check of Analyse's.");
 				szWrong.AppendNewLine();
+				continue;
 			}
-			else if (psFile->Find(psLine->szCheck.Text()) != psLine)
+			if (psFile->Find(psLine->szCheck.Text()) != psLine)
 			{
 				continue;
 			}
-			else if (psLine->eState == IPS_Off)
+			bChanged = mpcChanged && mpcChanged->IsChanged(psFile->szFile.Text(), psLine->iLine);
+			if (psLine->eState == IPS_Off)
 			{
 				szOff.Append(szOff.Empty() ? "" : ", ")->Append(psLine->szCheck);
-				if (mpcChanged && mpcChanged->IsChanged(psFile->szFile.Text(), psLine->iLine))
+				if (bChanged)
 				{
-					szChanged.Append(szChanged.Empty() ? "" : ", ")->Append(psLine->szCheck);
+					szChangedOff.Append(szChangedOff.Empty() ? "" : ", ")->Append(psLine->szCheck);
 				}
 			}
 			else if (psLine->eState != IPS_On)
 			{
 				szTiers.Append(szTiers.Empty() ? "" : ", ")->Append(psLine->szCheck)->Append(' ')->Append(CInspectionProfile::GetStateName(psLine->eState));
+				if (bChanged && (psLine->eState == IPS_Review))
+				{
+					szChangedReview.Append(szChangedReview.Empty() ? "" : ", ")->Append(psLine->szCheck);
+				}
 			}
 		}
 		for (j = 0; j < psFile->aiWrong.NumElements(); j++)
@@ -2485,14 +2495,20 @@ void CAnalysis::PrintProfile(CChars* pszDest, bool bRelative)
 			pszDest->Append("Severities set by ")->Append(szShown)->Append(": ")->Append(szTiers);
 			pszDest->AppendNewLine();
 		}
-		if (!szChanged.Empty())
+		if (!szChangedOff.Empty())
 		{
-			pszDest->Append("This change turns off: ")->Append(szChanged)->Append(" (")->Append(szShown)->Append(").");
+			pszDest->Append("This change turns off: ")->Append(szChangedOff)->Append(" (")->Append(szShown)->Append(").");
+			pszDest->AppendNewLine();
+		}
+		if (!szChangedReview.Empty())
+		{
+			pszDest->Append("This change sets for review: ")->Append(szChangedReview)->Append(" (")->Append(szShown)->Append(").");
 			pszDest->AppendNewLine();
 		}
 		pszDest->Append(szWrong);
 		szWrong.Kill();
-		szChanged.Kill();
+		szChangedReview.Kill();
+		szChangedOff.Kill();
 		szTiers.Kill();
 		szOff.Kill();
 	}

@@ -212,8 +212,9 @@ root above several repositories finds each one's own.  Each folder's file is rea
 - A check that wasn't run has no count, in the summary or in the counts kept for the next run, as a 0 would read as
   "nothing left to fix".  The summary names what each file turns off, and the tiers it gives
   ([`CAnalysis::PrintProfile`]).
-- A line that a change adds or changes and that turns a check off is named in the summary of a run over the change's
-  lines ([`CAnalysis::SetChanged`]): a change can't hide its own findings without the run saying so.
+- A line that a change adds or changes and that turns a check off, or sets it for review, is named in the summary of a
+  run over the change's lines ([`CAnalysis::SetChanged`]): a change can't hide or play down its own findings without
+  the run saying so.  A `warning` line taken out isn't seen, only lines added.
 
 The IDE changes the root's file only ([`CIDEProfileFile`]).  It edits the text line by line
 ([`CInspectionProfile::SetLine`]), so the file's comments and its other lines stay, and a check turned on again loses

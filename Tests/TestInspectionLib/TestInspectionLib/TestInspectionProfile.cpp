@@ -208,8 +208,8 @@ Severities set by .inspections: UnusedStaticFunction review\n", cText.Run(&sz));
 //
 // A run leaves a turned-off check's findings out, and its count when no
 // file turns it on; the summary names what each file turns off, and a
-// line that names no check or says neither.  A run over a change says
-// which checks the change turned off.
+// line that names no check or says no state.  A run over a change says
+// which checks the change turned off or set for review.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestInspectionProfileRun(void)
@@ -254,6 +254,22 @@ This change turns off: UnusedStaticFunction (.inspections).\n", cText.Run(&sz));
 	cText.mcAnalysis.GetCounts(&cCounts);
 	AssertInt(-1, cCounts.Get("UnusedStaticFunction"));
 	cCounts.Kill();
+	cText.Kill();
+	cChanged.Kill();
+
+	WriteProfile("Output/Profile/Root", "# Ours.\nUnusedStaticFunction review\n");
+	cChanged.Init();
+	cChanged.AddWholeFile("Output/Profile/Root", ".inspections");
+	cText.Init("Output/Profile/Root");
+	cText.SetChanged(&cChanged);
+	cText.AddWritten("Output/Profile/Root/A.cpp", "int Used(void) { return 1; }\n");
+	AssertString("\
+Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
+On the changed lines: 0 findings, shown above.\n\
+  UnusedStaticFunction (review): 0\n\
+Severities set by .inspections: UnusedStaticFunction review\n\
+This change sets for review: UnusedStaticFunction (.inspections).\n", cText.Run(&sz));
+	sz.Kill();
 	cText.Kill();
 	cChanged.Kill();
 	cFileUtil.RemoveDir("Output/Profile");
