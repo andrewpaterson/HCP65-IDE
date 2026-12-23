@@ -170,6 +170,9 @@ Problems Detected first:
   stop it being run;
 - a member, of any object, named where the call can't name it: a private one outside its class, and a protected one
   outside the classes that derive from it, or of an object that isn't of the calling function's class;
+- a name the body uses that is another at the call: a variable of the calling function has it, or a member of its class;
+- a member the body names that a class derived from its own has another of, where the call is in that class or on an
+  object of it;
 - a `static` variable of its own that keeps its value from one call to the next, as each copy of the body would have its
   own, unless there is one call and the function is taken out;
 - one of its variables' names that the function it goes into already uses, or that would hide a variable the call

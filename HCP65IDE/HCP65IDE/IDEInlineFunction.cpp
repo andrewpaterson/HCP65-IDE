@@ -68,6 +68,7 @@ void SIDEInlineCall::Init(void)
 	uiDeclarations = 0;
 	bDeclarations = false;
 	aszNames.Init();
+	aszLocals.Init();
 	aszInstance.Init();
 	bSelected = false;
 	szVariable.Init();
@@ -101,6 +102,7 @@ void SIDEInlineCall::Kill(void)
 	aszOwnNames.Kill();
 	szVariable.Kill();
 	aszInstance.Kill();
+	aszLocals.Kill();
 	aszNames.Kill();
 	szAssigned.Kill();
 	szIndent.Kill();
@@ -1165,6 +1167,7 @@ void CIDEInlineFunction::ReadCallContext(CIDERefactorUnit* pcUnit, const char* s
 CCPPSyntaxFunctionDefinition* CIDEInlineFunction::ReadCallingFunction(CIDERefactorUnit* pcUnit, const char* szFile, SIDESignatureCall* psCall, CCPPSyntaxCallExpression* pcCall, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline)
 {
 	CIDECodeModel*					pcModel;
+	CIDEDeclaredNamesFinder			cNames;
 	CArrayChars						aszDerived;
 	CCPPSyntaxFunctionDefinition*	pcFunction;
 	CCPPSyntaxCompoundStatement*	pcBody;
@@ -1184,6 +1187,16 @@ CCPPSyntaxFunctionDefinition* CIDEInlineFunction::ReadCallingFunction(CIDERefact
 	psInline->bOutside = !psDest->szClassKey.Empty();
 	if (pcFunction)
 	{
+		cNames.mpcUnit = pcUnit;
+		cNames.mpaszNames = &psInline->aszLocals;
+		if (pcFunction->mpcDeclarator && pcFunction->mpcDeclarator->GetFunctionSuffix())
+		{
+			cNames.Look(pcFunction->mpcDeclarator->GetFunctionSuffix());
+		}
+		if (pcFunction->mpcBody)
+		{
+			cNames.Look(pcFunction->mpcBody);
+		}
 		pcName = pcFunction->mpcDeclarator ? pcFunction->mpcDeclarator->GetName() : NULL;
 		szKey.Init();
 		if (pcName && pcName->GetLast() && pcUnit->GetTokensRange(pcName->GetLast()->miFirstToken, pcName->GetLast()->miFirstToken, &sRange) &&
@@ -2058,6 +2071,7 @@ void CIDEInlineFunction::FindConflicts(SIDEFunctionInlining* psInlining, int iMo
 			paszDest->Add(szLine.Text());
 			szLine.Kill();
 		}
+		FindCaptured(psInlining, &cNames, psCall, paszDest);
 		if (psCall->bOutside && bTemplate && (psCall->aszInstance.NumElements() < psInlining->aszTemplateParameters.NumElements()))
 		{
 			szLine.Init("The body names its class template's parameters, and what they are at the call at ");
@@ -2493,6 +2507,91 @@ SIDEUsedName* CIDEInlineFunction::FindNotPublic(SIDEFunctionInlining* psInlining
 		szScope.Kill();
 	}
 	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the body names alone that would be something else where the call is,
+// a line each: what a variable of the function it is in has the name of,
+// or a member of the class that is in; and what a class that derives from
+// the body's, which the call is in or its object is of, has another of.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::FindCaptured(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames, SIDEInlineCall* psCall, CArrayChars* paszDest)
+{
+	SIDEUsedName*	psName;
+	CArrayChars		aszMembers;
+	CArrayChars		aszFree;
+	CChars			szScope;
+	CChars			szName;
+	CChars			szLine;
+	CChars			szHidden;
+	CChars			szHides;
+	const char*		szFrom;
+	size			i;
+	bool			bMember;
+	bool			bHidden;
+
+	aszMembers.Init();
+	aszFree.Init();
+	for (i = 0; i < pcNames->NumNames(); i++)
+	{
+		psName = pcNames->Get(i);
+		if ((psName->uiKind == CPPSK_Macro) || (psName->uiKind == CPPSK_Namespace))
+		{
+			continue;
+		}
+		szScope.Init();
+		szName.Init();
+		GetIDESymbolScope(psName->szKey.Text(), &szScope);
+		GetIDESymbolName(psName->szKey.Text(), &szName);
+		bMember = !szScope.Empty() && !psInlining->szClassKey.Empty() && IsClassOrDerived(psInlining->szClassKey.Text(), szScope.Text());
+		if (bMember)
+		{
+			aszMembers.Add(psName->szKey.Text());
+		}
+		else if (szScope.Empty())
+		{
+			aszFree.Add(psName->szKey.Text());
+		}
+		if (((bMember && psCall->szObject.Empty()) || szScope.Empty()) && psCall->aszLocals.Contains(szName.Text()))
+		{
+			szLine.Init("The body names ");
+			GetIDEScopedName(psName->szKey.Text(), &szLine);
+			szLine.Append(", and the function at ");
+			AppendPlace(psCall, &szLine);
+			szLine.Append(" has a variable of that name.");
+			paszDest->Add(szLine.Text());
+			szLine.Kill();
+		}
+		szName.Kill();
+		szScope.Kill();
+	}
+
+	szHidden.Init();
+	szHides.Init();
+	szFrom = psCall->szObject.Empty() ? psCall->szInClass.Text() : psCall->szObjectClass.Text();
+	bHidden = (aszMembers.NumElements() > 0) && (szFrom[0] != '\0') && !psInlining->szClassKey.Equals(szFrom) && IsClassOrDerived(szFrom, psInlining->szClassKey.Text()) &&
+			  mpcContent->GetCodeModel()->FindHiding(&aszMembers, szFrom, &szHidden, &szHides);
+	if (!bHidden && (aszFree.NumElements() > 0) && !psCall->szInClass.Empty() && !psInlining->szClassKey.Equals(psCall->szInClass))
+	{
+		bHidden = mpcContent->GetCodeModel()->FindHiding(&aszFree, psCall->szInClass.Text(), &szHidden, &szHides);
+	}
+	if (bHidden)
+	{
+		szLine.Init("The body names ");
+		GetIDEScopedName(szHidden.Text(), &szLine);
+		szLine.Append(", and ")->Append(szHides)->Append(" has one of its own, which the call at ");
+		AppendPlace(psCall, &szLine);
+		szLine.Append(" would use.");
+		paszDest->Add(szLine.Text());
+		szLine.Kill();
+	}
+	szHides.Kill();
+	szHidden.Kill();
+	aszFree.Kill();
+	aszMembers.Kill();
 }
 
 

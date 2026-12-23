@@ -406,6 +406,11 @@ member's access, the class the call is in, the class of the object it is made on
 member ([`CIDEMoveMembers::FindBaseAccess`]).  A friend is taken to be outside, so its calls are listed though they would
 compile.
 
+The body's names must also still be what they were ([`CIDEInlineFunction::FindCaptured`]).  A variable of the calling
+function hides a member or a global of its name, a member of its class hides a function or a global, and a derived class
+hides what it declares again ([`CIDECodeModel::FindHiding`]).  The code may still compile and do something else, so each
+is listed, except for an override.
+
 [`CIDEIncludes::AddIncludes`] places the `#include`s, in the order Optimise #includes keeps.
 
 ## What they write

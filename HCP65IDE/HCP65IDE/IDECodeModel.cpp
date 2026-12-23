@@ -1903,6 +1903,106 @@ size CIDECodeModel::FindSymbolsIn(CArrayIDEFileRanges* pasRanges, CArrayChars* p
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether one of the symbols paszKeys, named alone, is another in a
+// function of the class szFrom: that class, or one it derives from,
+// declares a member of the name.  For a class's member, only a class on
+// the way to its own from szFrom does, and not by a function that
+// overrides it.  The first found (pszKey), and the class (pszClass).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDECodeModel::FindHiding(CArrayChars* paszKeys, const char* szFrom, CChars* pszKey, CChars* pszClass)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	CArrayInt			aiOverrides;
+	CArrayChars			aszClasses;
+	CArrayChars			aszBases;
+	CArrayChars			aszScopes;
+	CArrayChars			aszNames;
+	CChars				szText;
+	CChars				szOwn;
+	const char*			szClass;
+	const char*			szMember;
+	size				uiLength;
+	size				uiName;
+	size				i;
+	size				j;
+	size				k;
+	bool				bHidden;
+
+	aszScopes.Init();
+	aszNames.Init();
+	for (i = 0; i < paszKeys->NumElements(); i++)
+	{
+		szText.Init();
+		GetIDESymbolScope(paszKeys->GetText(i), &szText);
+		aszScopes.Add(szText.Text());
+		szText.Clear();
+		GetIDESymbolName(paszKeys->GetText(i), &szText);
+		aszNames.Add(szText.Text());
+		szText.Kill();
+	}
+	aszClasses.Init();
+	aszClasses.Add(szFrom);
+	FindClassBases(szFrom, true, &aszClasses);
+	bHidden = false;
+	for (i = 0; (i < aszClasses.NumElements()) && !bHidden; i++)
+	{
+		szClass = aszClasses.GetText(i);
+		uiLength = strlen(szClass);
+		szOwn.Init();
+		GetIDESymbolName(szClass, &szOwn);
+		aszBases.Init();
+		FindClassBases(szClass, true, &aszBases);
+		mcIndexMutex.LockShared();
+		for (j = 0; (j < mcIndex.NumSymbols()) && !bHidden; j++)
+		{
+			pcSymbol = mcIndex.GetSymbol(j);
+			if ((pcSymbol->NumLocations() == 0) || (strncmp(pcSymbol->mszKey.Text(), szClass, uiLength) != 0) || (strncmp(&pcSymbol->mszKey.Text()[uiLength], "::", 2) != 0))
+			{
+				continue;
+			}
+			//The member's own name: nothing in it, or in one of its functions.
+			szMember = &pcSymbol->mszKey.Text()[uiLength + 2];
+			uiName = strcspn(szMember, "(:");
+			if ((szMember[uiName] == ':') || strstr(&szMember[uiName], ")::"))
+			{
+				continue;
+			}
+			for (k = 0; (k < aszNames.NumElements()) && !bHidden; k++)
+			{
+				if (((size)aszNames.Get(k)->Length() != uiName) || (strncmp(szMember, aszNames.GetText(k), uiName) != 0) || (!aszScopes.Get(k)->Empty() && !aszBases.Contains(aszScopes.GetText(k))) ||
+					aszNames.Get(k)->Equals(szOwn.Text()))
+				{
+					//Another name, one the class doesn't have from where it is declared, or the class's own (a constructor).
+					continue;
+				}
+				aiOverrides.Init();
+				if (mcIndex.FindSymbol(paszKeys->GetText(k)))
+				{
+					FindOverrides(mcIndex.FindSymbol(paszKeys->GetText(k)), &aiOverrides);
+				}
+				bHidden = (aiOverrides.Find((int)j) == ARRAY_ELEMENT_NOT_FOUND);
+				aiOverrides.Kill();
+				if (bHidden)
+				{
+					pszKey->Set(paszKeys->GetText(k));
+					pszClass->Set(szClass);
+				}
+			}
+		}
+		mcIndexMutex.UnlockShared();
+		aszBases.Kill();
+		szOwn.Kill();
+	}
+	aszClasses.Kill();
+	aszNames.Kill();
+	aszScopes.Kill();
+	return bHidden;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The declarations and definitions of the member functions that override
 // the virtual member function szKey in the classes derived from its
 // class, added to pasDest: what is left overriding nothing if it is taken

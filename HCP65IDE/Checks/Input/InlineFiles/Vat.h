@@ -26,6 +26,50 @@ public:
 };
 
 
+class CKeg
+{
+public:
+	int			miFull;
+
+	int			Fill(int iBy);
+	virtual int	Kind(int iBy);
+	int			Filled(void);
+	int			KindOf(void);
+};
+
+
+class CDeepKeg : public CKeg
+{
+public:
+	int		Fill(void);
+	int		Kind(int iBy) override;
+	int		Use(void);
+};
+
+
+int KegFilled(CDeepKeg* pcKeg, CKeg* pcOther);
+
+
+class CJar
+{
+public:
+	int		miLeft;
+
+	int		Left(void);
+	int		LeftOver(void);
+	int		Pour(int iBy);
+	int		Poured(void);
+};
+
+
+extern int	giJarStep;
+
+
+int JarPour(void);
+int JarStep(void);
+int JarSteps(int giJarStep);
+
+
 struct SVatSize
 {
 	int		iWide;

@@ -375,6 +375,7 @@ public:
 	int32	FindSymbolIndex(const char* szKey);
 	void	FindNamespaces(CArrayChars* paszDest);
 	size	FindOverriders(const char* szKey, CArrayIDELocations* pasDest);
+	bool	FindHiding(CArrayChars* paszKeys, const char* szFrom, CChars* pszKey, CChars* pszClass);
 	size	FindImplementations(const char* szKey, CArrayIDETargets* pasDest);
 	size	FindSuperMethods(const char* szKey, CArrayIDETargets* pasDest);
 	bool	FindTarget(const char* szKey, CArrayIDETargets* pasDest);

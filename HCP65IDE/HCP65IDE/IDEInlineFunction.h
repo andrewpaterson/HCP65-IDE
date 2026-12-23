@@ -105,7 +105,8 @@ struct SIDEInlineCall
 	bool		bComposed;			//While it is inlined: it is in another call's arguments, and is written there.
 	size		uiDeclarations;		//Where the function's own variables' declarations go in the function the call is in,
 	bool		bDeclarations;		//which has declarations there already.
-	CArrayChars	aszNames;			//The names the function the call is in writes.
+	CArrayChars	aszNames;			//The names the function the call is in writes,
+	CArrayChars	aszLocals;			//and those it declares: its parameters and variables.
 	CArrayChars	aszInstance;		//The call's object's class template's arguments, if they are needed and known.
 	bool		bSelected;			//It is the call at the caret.
 	CChars		szVariable;			//IDE_CALL_HOISTED: a name for the variable what it gives goes in (Introduce Variable's).
@@ -218,8 +219,9 @@ struct SIDEFunctionInlining
 //member that isn't public, of any class, named where the call is in no function that can name it; one of its
 //variables' names that the function it goes into uses; a thing only its own source file has (a static function, a
 //type or a #define there), where the call is in another file, or that its file declares after the call; a static
-//variable that keeps its value, unless there is one call and the function is taken out; and, where it is to be taken
-//out, a place it is named without being called.
+//variable that keeps its value, unless there is one call and the function is taken out; a name in its body that is
+//another where the call is, a variable of the function there or a member of its class; and, where it is to be taken out,
+//a place it is named without being called.
 class CIDEInlineFunction : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEInlineFunction);
@@ -267,6 +269,7 @@ protected:
 	void	FindBodyNames(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames);
 	void	FindFileConflicts(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames, int iMode, CArrayChars* paszDest);
 	SIDEUsedName*	FindNotPublic(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames, SIDEInlineCall* psCall);
+	void			FindCaptured(SIDEFunctionInlining* psInlining, CIDEUsedNames* pcNames, SIDEInlineCall* psCall, CArrayChars* paszDest);
 	bool			IsClassOrDerived(const char* szClass, const char* szOf);
 	void	AddNeededIncludes(SIDEInlineEditing* psEditing, int iMode);
 	void	KeepNestedCalls(SIDEFunctionInlining* psDest);

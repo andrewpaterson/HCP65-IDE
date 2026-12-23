@@ -1120,6 +1120,24 @@ CHECKS = [
 		 r'^Conflict: Its variable iNext is static, and keeps its value from one call to the next: each copy of the body would have its own\.$',
 		 r'^Status: Inlined VatNext: 1 call; the function is taken out\.$'],
 		[r'^Conflict: Its variable iBy', r'^Status: Inlined Vat(Late|Sum)']),
+	('inline-function-hidden-member', dict(MakeInlineFilesCopy(), **{
+		#A member the body names that a class derived from its own has another of: Fill(2) in a CDeepKeg is its Fill(),
+		#for a call in it or on an object of it.  One that overrides it is what the body called.
+		'WAIT_INDEX': '1', 'OPEN': 'Vat.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:184:12,edit:inlinefunction:keep,edit:caret:194:12,edit:inlinefunction:keep,printdisklines:Vat.cpp'}),
+		[r'^Conflict: The body names CKeg::Fill, and CDeepKeg has one of its own, which the call at Vat\.cpp line 226 would use\.$',
+		 r'^Conflict: The body names CKeg::Fill, and CDeepKeg has one of its own, which the call at Vat\.cpp line 236 would use\.$',
+		 r'^Status: Inlined CKeg::KindOf: 1 call\.$', r'^226\|\treturn Filled\(\) \+ Kind\(3\);$'],
+		[r'^Conflict: The body names CKeg::Kind', r'^Status: Inlined CKeg::Filled']),
+	('inline-function-captured', dict(MakeInlineFilesCopy(), **{
+		#A name the body uses that is something else where the call is, and compiles there: a variable of the function
+		#hides a member and a global, and a member of its class hides a function.
+		'WAIT_INDEX': '1', 'OPEN': 'Vat.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:257:11,edit:inlinefunction:keep,edit:caret:290:5,edit:inlinefunction:keep,edit:caret:310:5,edit:inlinefunction:keep'}),
+		[r'^Conflict: The body names CJar::miLeft, and the function at Vat\.cpp line 272 has a variable of that name\.$',
+		 r'^Conflict: The body names Pour, and CJar has one of its own, which the call at Vat\.cpp line 302 would use\.$',
+		 r'^Conflict: The body names giJarStep, and the function at Vat\.cpp line 322 has a variable of that name\.$'],
+		[r'^Status: Inlined']),
 	('inline-function-includes-undo', dict(MakeInlineFilesCopy(), **{
 		#One undo (its first press only shows the edit, which is in another file) takes back the body and the #includes in all of them.
 		'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '41:5',
