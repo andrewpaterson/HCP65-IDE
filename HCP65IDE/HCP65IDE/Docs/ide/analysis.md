@@ -241,6 +241,7 @@ Inspection Results tab and press **Alt+Enter**, or choose **Apply Fix** on the t
 | InconsistentDeclarationParameterName | [Unify Parameter Names](refactoring/change-signature.md). |
 | IncludeHygiene (an `#include` to remove) | [Optimise #includes](refactoring/includes.md) of the file: all of its `#include`s, not that one alone. |
 | DuplicatedCode (a function's whole body) | [Merge Duplicates](refactoring/merge-duplicates.md), with its dialog: one of the copies is kept, and the others are deleted or made calls of it.  The findings of all the copies merged are resolved together.  A copy whose literals differ is no part of it, and a finding with no other copy has no fix. |
+| DuplicatedCode (a run of statements) | [Extract Method](refactoring/extract.md#extract-method) from every place the finding has, in whatever files.  Its dialog asks for the function's name and has a tick for each place, and says which can't be a call of it and why. |
 | MemberPrefix, ParameterPrefix | [Rename](refactoring/rename.md) to the name the message gives, made at once.  A parameter's name in the comments above its function and in its body, and in its body's code an `#if` leaves out, is renamed too; a name the function's code already has is refused. |
 
 A change that something stands in the way of shows Problems Detected first, as the refactoring does.  The other
@@ -257,6 +258,7 @@ last one's edit; the status line then says how many were made, and a finding who
 something else already has) keeps it.  Nothing is asked: Remove field keeps what the writes do besides, and leaves a
 field whose class's size is taken, or whose class is given its values in order, which would ask; Safe Delete does too.  Merge
 Duplicates keeps the function its dialog would suggest, and a copy that can't be made one with it keeps its finding.
+A run of statements keeps its fix too: the function needs a name from you.
 
 The findings belong to the configuration Analyse ran in.  After you choose another configuration their fixes are
 refused, and the status line asks you to run Analyse again: what nothing uses in one configuration may be used in

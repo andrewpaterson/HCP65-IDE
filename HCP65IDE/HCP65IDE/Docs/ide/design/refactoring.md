@@ -458,6 +458,23 @@ deleted are made calls, which change nothing at their callers, and it is tried o
 A header is only added to a file whose project already uses something of the header's
 ([`CIDEMergeDuplicates::IsProjectUsed`]): the lower of two libraries isn't made to #include the higher.
 
+### Runs of statements
+
+A run of statements written in several functions is Extract Method's work ([`CIDEExtractMethod::FindRuns`]).  Where its
+own Duplicates Detected looks through one file for what is selected, here the places are given, and may be in several
+files.  Each is read as if it were the selection ([`CIDEExtractMethod::FindExtractionIn`]), since what a run is given
+and gives back depends on the function around it.  The function is made from the place that most of the others can be
+calls of, and of those the first in its file: a function of no class is only seen by what comes after it.
+
+A place is left, and the dialog says why ([`CIDEExtractMethod::IsDuplicate`]), where:
+
+- it is in another class, or in another file and the function would be of no class, which that file couldn't see;
+- a variable it is given or returns is of another type, or is used otherwise by the code around it;
+- it is in a const function and the new one wouldn't be const;
+- in another file, something it names is that file's own ([`CIDEExtractMethod::IsSameUse`]).
+
+What is made is compiled before anything is changed, as a merge of whole bodies is.
+
 ## What they write
 
 Most of what each refactoring writes is on its own page.  These parts are not:

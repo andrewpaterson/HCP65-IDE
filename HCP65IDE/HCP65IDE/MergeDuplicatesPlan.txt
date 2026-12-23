@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — steps 0 to 5 built, and step 7 for whole bodies
-Next: step 6, runs of statements.
+Status: in progress 2026-12-23 — all 7 steps built
+Next: trying it on real code, then the whole check suite.
 Waiting on the user: the questions at the end.
 
 Merge Duplicates (plan, 2026-12-23)
@@ -50,8 +50,9 @@ Steps, each built, checked and committed alone
 5. The Inspection Results tab: the button, Alt+Enter, the dialog, a whole group resolved and undone.  Built
    (inspections-merge).  The button names the functions, "Merge Sum() and Total()", not which is kept (Q2).
 6. Runs of statements: Extract Method already replaces the copies within one file; this adds other files, and the fix.
-7. Fix All of This Check, then Refactor > Merge Duplicates.  Built for whole bodies (inspections-merge-all,
-   merge-duplicates-dialog).
+   Built (inspections-extract).  In another file only for a member function of the same class (Q4).
+7. Fix All of This Check, then Refactor > Merge Duplicates.  Built (inspections-merge-all,
+   merge-duplicates-dialog).  Fix All leaves the runs of statements, which need a name (Q5).
 
 
 Step 0's count
@@ -84,3 +85,9 @@ Q2. Should the button say which is kept, "Merge Total() into Sum()"?  Finding th
 Q3. A fix undone leaves a finding between two of its edits in one file on a wrong line until the next run, since the
     edits are undone as one.  Any refactoring that edits a file in several places does it, not only this one.  Should
     the editor undo them each in its place?
+
+Q4. Should a function extracted from two files that is of no class be declared in a header?  Which header isn't clear,
+    so the copy in the other file is left.  The count found 3 pairs in two files.
+
+Q5. Should Fix All name the functions it extracts (after the first function the statements are in, say), or go on
+    leaving the runs of statements to be done one at a time?

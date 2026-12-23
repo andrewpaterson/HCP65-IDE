@@ -59,6 +59,10 @@ After you give the name, the other places in the file where the same statements 
 comparison not minding what their variables are called.  **Duplicates Detected** lists them, each ticked to be
 replaced by a call; Refactor replaces those ticked.
 
+A [DuplicatedCode](../analysis.md) finding about statements is fixed the same way: **Alt+Enter** on it in the Inspection
+Results tab.  Its places may be in other files too, and are in the one dialog with the name.  Each that can't be a call
+of the new function is listed with the reason: it is in another class, say, or a variable there is of another type.
+
 ```{.cpp .no-check}
 // Before: Ctrl+Alt+M on the two lines, named Total, by pointer
 void CPump::Run(void)

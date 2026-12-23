@@ -39,6 +39,7 @@ struct SIDEFindingFix
 	CChars			szMessage;
 	EInspectionFix	eFix;
 	CChars			szSymbol;	//The index's key of what is fixed (several: a line each).
+	CChars			szStatements;	//Merge Duplicates' run in each of them (SInspectionFinding::szStatements), empty for whole bodies.
 	int32			iParameter;
 	CChars			szNewName;	//Rename's new name.
 	size			uiFinding;	//The finding's index in the run (the Inspection Results tab's row).
@@ -59,7 +60,8 @@ typedef CArrayTemplate<SIDEFindingFix>	CArrayIDEFindingFixes;
 //returned), Problems Detected shown first if anything stands in the way; InconsistentDeclarationParameterName's is
 //Unify Parameter Names; IncludeHygiene's is Optimise #includes of the file; MemberPrefix's and ParameterPrefix's is
 //Rename, to the name the finding gives (a parameter's comments in its function renamed with it).  DuplicatedCode's of
-//whole bodies is Merge Duplicates, with its dialog.  A finding that takes a person (a field written but never read) has
+//whole bodies is Merge Duplicates, with its dialog, and of a run of statements Extract Method, whose dialog has the
+//places it was written in.  A finding that takes a person (a field written but never read) has
 //none.
 //
 //The fix is made where the symbol is now, found by its key in the index, not at the finding's line: an edit outside
@@ -68,7 +70,8 @@ typedef CArrayTemplate<SIDEFindingFix>	CArrayIDEFindingFixes;
 //its function's key, so the findings kept for that function are given the new one.  A finding of several symbols (a
 //library's family, an enum's unused enumerators) is fixed one after another, each once the index has the last one's
 //edit (Continue, on the window's tick).  One merge fixes the findings of every copy merged, and the kept one's once no
-//other copy is left (ForgetMerged).
+//other copy is left (ForgetMerged).  A run's fix finds it again by its statements' tokens, since an edit above it in
+//its function moves it.
 //
 //Fix All (the tab's menu's, IntelliJ's "Fix all problems" of an inspection) applies every fix of one check, one at a
 //time, each once the index has the last one's edit; one that can't be made keeps its fix, and why is kept for the
@@ -137,6 +140,8 @@ protected:
 	bool	Rename(SIDEFindingFix* psFix);
 	bool	RemoveVariable(SIDEFindingFix* psFix, bool bAsk);
 	bool	MergeDuplicates(SIDEFindingFix* psFix, bool bAsk);
+	bool	ExtractRuns(SIDEFindingFix* psFix, bool bAsk);
+	void	ForgetCopies(CArrayChars* paszKeys, CArrayChars* paszStatements);
 	bool	FindLocal(SIDEFindingFix* psFix);
 	void	FindLocalFunction(SIDEFindingFix* psFix);
 	void	ApplyNextOfAll(void);

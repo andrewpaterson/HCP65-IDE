@@ -950,7 +950,8 @@ void CDuplicatedCode::GiveFixes(CAnalysis* pcAnalysis, CArrayFunctionPlaces* pas
 			szKeys.Append((uiCopies > 0) ? "\n" : "")->Append(pcSymbol->mszKey);
 			if (!psGroup->bWhole)
 			{
-				szStatements.Append((uiCopies > 0) ? "\n" : "")->Append(psOther->iStatement)->Append(' ')->Append(psOther->iCount);
+				szStatements.Append((uiCopies > 0) ? "\n" : "")->Append(psOther->iStatement)->Append(' ')->Append(psOther->iCount)->Append(' ');
+				szStatements.AppendHexLower(HashRun(mpcBodies, mpcBodies->GetBody((size)psOther->iBody), (size)psOther->iStatement, (size)psOther->iCount));
 			}
 			uiCopies++;
 		}
@@ -1669,6 +1670,120 @@ int32 CDuplicatedCode::CountMeaningfulTokens(SCPPIndexBody* psBody)
 		}
 	}
 	return iTokens;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where each of a finding's runs is now (SInspectionFinding::szStatements,
+// a line for each of its functions), which edits may have moved: the run
+// of as many statements with the same tokens, the nearest to where it was.
+// How many are still there.
+//
+//////////////////////////////////////////////////////////////////////////
+size CDuplicatedCode::FindFixRuns(CCPPIndex* pcIndex, CArrayChars* paszKeys, CArrayChars* paszStatements, CArrayDuplicateRuns* pasDest)
+{
+	CArrayFunctionPlaces	asFunctions;
+	CCPPIndexSymbol*		pcFunction;
+	SCPPIndexBody*			psBody;
+	size					uiFound;
+	size					i;
+	size					j;
+
+	for (i = 0; i < paszKeys->NumElements(); i++)
+	{
+		pasDest->Add()->iFile = -1;
+	}
+	asFunctions.Init();
+	CAnalysis::FindFunctionPlaces(pcIndex, &asFunctions);
+	uiFound = 0;
+	for (i = 0; i < pcIndex->GetBodies()->NumBodies(); i++)
+	{
+		psBody = pcIndex->GetBodies()->GetBody(i);
+		pcFunction = CAnalysis::FindBodyFunction(pcIndex, &asFunctions, psBody);
+		for (j = 0; pcFunction && (j < paszKeys->NumElements()) && (j < paszStatements->NumElements()); j++)
+		{
+			if ((pasDest->Get(j)->iFile == -1) && pcFunction->mszKey.Equals(paszKeys->GetText(j)))
+			{
+				FindRunNearest(pcIndex->GetBodies(), psBody, paszStatements->GetText(j), pasDest->Get(j));
+				uiFound += (pasDest->Get(j)->iFile != -1) ? 1 : 0;
+			}
+		}
+	}
+	asFunctions.Kill();
+	return uiFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The run of a body a line of szStatements names: "4 6 <hash>".  Its file
+// stays -1 if the body has none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::FindRunNearest(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, const char* szStatements, SDuplicateRun* psDest)
+{
+	SCPPIndexStatement*	psFirst;
+	SCPPIndexStatement*	psLast;
+	char*				szEnd;
+	uint64				ulHash;
+	size				uiFirst;
+	size				uiCount;
+	size				uiBest;
+	size				uiStatements;
+	size				i;
+
+	uiFirst = (size)strtoul(szStatements, &szEnd, 10);
+	uiCount = (size)strtoul(szEnd, &szEnd, 10);
+	ulHash = (uint64)strtoull(szEnd, NULL, 16);
+	uiStatements = psBody->masStatements.NumElements();
+	uiBest = ARRAY_ELEMENT_NOT_FOUND;
+	for (i = 0; (uiCount > 0) && (i + uiCount <= uiStatements); i++)
+	{
+		if ((psBody->masStatements.Get(i)->iBlock == psBody->masStatements.Get(i + uiCount - 1)->iBlock) &&
+			((uiBest == ARRAY_ELEMENT_NOT_FOUND) || (i <= uiFirst) || ((uiBest < uiFirst) && (i - uiFirst < uiFirst - uiBest))) && (HashRun(pcBodies, psBody, i, uiCount) == ulHash))
+		{
+			uiBest = i;
+		}
+	}
+	if (uiBest == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		return;
+	}
+	psFirst = psBody->masStatements.Get(uiBest);
+	psLast = psBody->masStatements.Get(uiBest + uiCount - 1);
+	psDest->iFile = (int32)psBody->uiFile;
+	psDest->iLine = psFirst->iLine;
+	psDest->iColumn = psFirst->iColumn;
+	psDest->iEndLine = psLast->iLastLine;
+	psDest->iEndColumn = psLast->iLastColumn + 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A run's tokens as they are written, its locals' names and literals too:
+// the same run in another index of the code has the same.
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CDuplicatedCode::HashRun(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, size uiStatement, size uiCount)
+{
+	const char*	szText;
+	uint64		ulHash;
+	int32		iLast;
+	int32		i;
+
+	ulHash = 0;
+	iLast = psBody->masStatements.Get(uiStatement + uiCount - 1)->iLast;
+	for (i = psBody->masStatements.Get(uiStatement)->iFirst; i <= iLast; i++)
+	{
+		for (szText = pcBodies->GetTokenText(psBody, i); *szText != '\0'; szText++)
+		{
+			ulHash = MixDuplicateHash(ulHash, (uint64)(uint8)*szText);
+		}
+		ulHash = MixDuplicateHash(ulHash, 0);
+	}
+	return ulHash;
 }
 
 

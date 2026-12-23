@@ -1464,7 +1464,13 @@ script outside worked carets out from line numbers and had to go bottom-up throu
   [`CIDEFindingFixes::ForgetMerged`] works out which are resolved: those of the copies merged, and one of a copy with no
   other left.  One left with others has only them in its fix.  Its button names the function and the other one, or how
   many (`Merge Sum() and Total()`), not which is kept: that takes finding every use of each, too slow for each finding
-  selected.  A run of statements has no fix yet.
+  selected.
+- Its fix for a run of statements is Extract Method's ([`CIDEFindingFixes::ExtractRuns`]).  A finding has each run's
+  first statement in its body, how many there are and a hash of their tokens.  An edit above a run in its function
+  moves it, so it is looked for by the hash, the nearest to where it was ([`CDuplicatedCode::FindFixRuns`]); a run that
+  has been edited isn't found, and is left out.  A copy that couldn't be a call of the new function keeps its finding
+  though no other is left in it: it is still written again, in the new function, as the next run says.  Fix All leaves
+  a run its fix, since nothing here can choose the function's name.
 - A fix whose symbol the index no longer has says so and does nothing.
 - A fix is forgotten once it is applied, and that is how the Inspection Results tab knows its finding is resolved:
   [`CIDEInspectionResults`] keeps every finding of the run, and one that was given to [`CIDEFindingFixes`] with a fix

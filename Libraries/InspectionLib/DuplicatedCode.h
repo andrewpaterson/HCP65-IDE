@@ -56,6 +56,21 @@ struct SDuplicateGroup
 typedef CArrayTemplate<SDuplicateGroup>	CArrayDuplicateGroups;
 
 
+//Where a run of statements is now: its first token's place and its last one's end, lines and columns from 0.  Its file is
+//-1 if the function hasn't the run any more.
+struct SDuplicateRun
+{
+	int32	iFile;
+	int32	iLine;
+	int32	iColumn;
+	int32	iEndLine;
+	int32	iEndColumn;
+};
+
+
+typedef CArrayTemplate<SDuplicateRun>	CArrayDuplicateRuns;
+
+
 //A run of statements of minimum's length starting at a body's statement, by the hash of its tokens.
 struct SDuplicateWindow
 {
@@ -98,10 +113,13 @@ public:
 	void			Inspect(CAnalysis* pcAnalysis) override;
 	void			SetLiteralsFree(bool bLiteralsFree);
 	static void		FindSameBodies(CCPPIndex* pcIndex, const char* szKey, CArrayChars* paszKeys);
+	static size		FindFixRuns(CCPPIndex* pcIndex, CArrayChars* paszKeys, CArrayChars* paszStatements, CArrayDuplicateRuns* pasDest);
 	//noinspection DataClump: the bodies, a body and its statement are how a statement is named (the texts, the tokens, the statement), not a struct waiting to be made.
 	static bool		IsLocalBoilerplate(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
 
 protected:
+	static uint64	HashRun(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, size uiStatement, size uiCount);
+	static void		FindRunNearest(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, const char* szStatements, SDuplicateRun* psDest);
 	void			FindWholeBodies(void);
 	void			FindRuns(void);
 	void			AddWindows(CArrayDuplicateWindows* pasDest);

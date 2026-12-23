@@ -3,7 +3,7 @@
 #IDEChecks.py runs them, and its constants and the fixtures several areas use are theirs (CleanupPlan2 K4).
 from IDEChecks import *
 from .building import MakeAnalysisCopy, UNUSED_ROW
-from .refactoring import MakeIncludesCopy, MakeMergeCopiesCopy
+from .refactoring import MakeIncludesCopy, MakeMergeCopiesCopy, MakeMergeRunsCopy
 
 
 def MakeStaleCommentCopy():
@@ -174,6 +174,28 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstool:inspections:Expand All,edit:fixall:DuplicatedCode,fixed,placesshown,printstatus,edit:printnotfixed,edit:printfixes,printshownresults:inspections'}),
 		[r"^Status line: Fixed 2 findings of DuplicatedCode; 2 weren't \(they keep their fix\)\.$", r"^  Merge SumShorts\(\) and 3 others: Can't merge SumShorts: asValues is short\*, and int\* in Sum\.$",
 		 r"^  Merge Sum\(\) and SumShorts\(\): Can't merge the duplicates of Sum: ", r'^  Merge Sum\(\) and SumShorts\(\)$', r'^  Merge SumShorts\(\) and Sum\(\)$', r'^  DuplicatedCode  2 warnings$'],
+		[r'ERROR', r'Script step', r'^Dialog']),
+	('inspections-extract', dict(MakeMergeRunsCopy(), **{
+		#DuplicatedCode's fix for a run of statements is Extract Method, from any of its findings: CMixer's three are calls
+		#of the new function, the one in its other file too, and the findings of the three are resolved.  CShaker's is
+		#another class's: it is left, and its finding, which says so when its fix is asked for again.  Then the functions
+		#of no class, found though lines above them have moved.
+		'WAIT_INDEX': '1', 'OPEN': 'Mixer.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': 'type:Mingle|type:Bend', 'DIALOG_ANSWER': 'OK|OK',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,resultstool:inspections:Expand All,resultsselect:inspections:9,edit:printinspectiondetail,editsdone,edit:inspectionfix,answered:1,fixed,placesshown,printstatus,'
+		         'edit:printfixes,printshownresults:inspections,resultsselect:inspections:6,edit:printinspectiondetail,editsdone,edit:inspectionfix,printstatus,'
+		         'resultsselect:inspections:3,editsdone,edit:inspectionfix,answered:2,fixed,placesshown,printstatus,edit:printfixes,edit:saveall,printdisklines:Mixer.h,printdisklines:Mixer.cpp,printdisklines:MixerMore.cpp'}),
+		[r'^Buttons: \[Extract Method from 4 places\] \[Suppress\]$', r'^Dialog \[Extract Method\] answered OK$', r'^Status line: Extracted int CMixer::Mingle\(int iFirst, int iSecond\)\.  2 other places it was written are calls of it too\.$',
+		 r'^Fixes: 3$', r'^  DuplicatedCode  3 warnings$', r'^Buttons: \[Extract Method\] \[Suppress\]$', r'^Message: These 6 statements of CShaker::Shake ',
+		 r"^Status line: Can't extract a method: the statements aren't in two places any more: run Analyse Solution again",
+		 r'^Status line: Extracted int Bend\(int iBase, int iTimes\)\.  1 other place it was written is a call of it too\.$', r'^Fixes: 1$',
+		 r'^20\|\tint\t\tMingle\(int iFirst, int iSecond\);$', r'^8\|int Bend\(int iBase, int iTimes\)$', r'^26\|\tiWide = Bend\(iBase, iTimes\);$', r'^36\|\tiThin = Bend\(iFrom, iBy\);$',
+		 r'^52\|\tiMix = Mingle\(iFirst, iSecond\);$', r'^61\|int CMixer::Mingle\(int iFirst, int iSecond\)$', r'^79\|\tiFold = Mingle\(iOne, iTwo\);$', r'^9\|\tiLate = Mingle\(iLeft, iRight\);$'],
+		[r'ERROR', r'Script step']),
+	('inspections-extract-all', dict(MakeMergeRunsCopy(), **{
+		#Fix All can't name a function: the runs keep their fix, and it says why.
+		'WAIT_INDEX': '1', 'OPEN': 'Mixer.cpp', 'SETTINGS': MakeSettingsFile(),
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:fixall:DuplicatedCode,fixed,printstatus,edit:printnotfixed'}),
+		[r"^Status line: Fixed 0 findings of DuplicatedCode; 6 weren't \(they keep their fix\)\.$", r'^  Extract Method from 4 places: Extract Method needs a name for the function: apply its fix from the finding\.$'],
 		[r'ERROR', r'Script step', r'^Dialog']),
 	('inspections-edited', dict(MakeAnalysisCopy(), **{
 		#A finding whose line is edited says so, dim and still counted; a line put in above it, and an edit undone, leave it

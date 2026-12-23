@@ -23,6 +23,16 @@ def MakeMergeCopiesCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'MergeCopies.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeMergeRunsCopy():
+	#A copy of Input/MergeRuns: runs of six statements written again, in two functions of no class in Mixer.cpp, and in
+	#two of CMixer's there, one of its in MixerMore.cpp and one of CShaker's.  Main.cpp prints what they give.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'MergeRuns')
+	shutil.copytree(os.path.join(HERE, 'Input', 'MergeRuns'), szFolder)
+	return {'SOLUTION': os.path.join(szFolder, 'MergeRuns.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
 def MakeMergeCallsCopy(bLocal):
 	#MakeMergeCopiesCopy's with a call of Total where Sum is something else: in a member function of a class with a Sum of
 	#its own, or (bLocal) after a local variable of the name.  And a call of Limited in another's arguments.

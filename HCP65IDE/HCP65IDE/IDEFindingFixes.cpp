@@ -38,6 +38,7 @@ void SIDEFindingFix::Init(SInspectionFinding* psFinding, size uiIndex)
 	szMessage.Init(psFinding->szMessage);
 	eFix = psFinding->eFix;
 	szSymbol.Init(psFinding->szSymbol);
+	szStatements.Init(psFinding->szStatements);
 	iParameter = psFinding->iParameter;
 	szNewName.Init(psFinding->szNewName);
 	szFunction.Init();
@@ -52,6 +53,7 @@ void SIDEFindingFix::Kill(void)
 {
 	szFunction.Kill();
 	szNewName.Kill();
+	szStatements.Kill();
 	szSymbol.Kill();
 	szMessage.Kill();
 	szCheck.Kill();
@@ -134,7 +136,7 @@ void CIDEFindingFixes::Keep(CAnalysis* pcAnalysis)
 	for (i = 0; i < pcAnalysis->NumFindings(); i++)
 	{
 		psFinding = pcAnalysis->GetFinding(i);
-		if ((psFinding->eFix != IF_None) && psFinding->szStatements.Empty())  //A run's copies aren't merged yet (MergeDuplicatesPlan.txt, step 6).
+		if (psFinding->eFix != IF_None)
 		{
 			masFixes.Add()->Init(psFinding, i);
 			FindLocalFunction(masFixes.Get(masFixes.NumElements() - 1));
@@ -334,6 +336,16 @@ char* CIDEFindingFixes::AppendFixName(size uiFix, CChars* pszDest)
 	case IF_MergeDuplicates:
 		aszKeys.Init();
 		psFix->szSymbol.Split(&aszKeys, '\n');
+		if (!psFix->szStatements.Empty())
+		{
+			pszDest->Append("Extract Method");
+			if (aszKeys.NumElements() > 1)
+			{
+				pszDest->Append(" from ")->Append((uint32)aszKeys.NumElements())->Append(" places");
+			}
+			aszKeys.Kill();
+			break;
+		}
 		GetIDEScopedName(aszKeys.GetText(0), pszDest->Append("Merge "));
 		pszDest->Append("() and ");
 		if (aszKeys.NumElements() == 2)
@@ -419,7 +431,7 @@ bool CIDEFindingFixes::Apply(size uiFix, bool bAsk)
 		break;
 	case IF_MergeDuplicates:
 		//Its own fix goes with those of the other copies' findings (ForgetMerged).
-		return MergeDuplicates(psFix, bAsk);
+		return psFix->szStatements.Empty() ? MergeDuplicates(psFix, bAsk) : ExtractRuns(psFix, bAsk);
 	default:
 		bResult = false;
 		break;
@@ -982,46 +994,162 @@ bool CIDEFindingFixes::MergeDuplicates(SIDEFindingFix* psFix, bool bAsk)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Copies have been merged, from a finding or from the caret: each finding
-// of one that was is resolved, and a finding of one that is left has the
-// others it can still be merged with, resolved if there are none.
+// DuplicatedCode's fix for a run of statements: Extract Method from the
+// places the finding has, with its dialog.  Not without asking (bAsk): the
+// function needs a name.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::ExtractRuns(SIDEFindingFix* psFix, bool bAsk)
+{
+	CArrayChars			aszKeys;
+	CArrayChars			aszStatements;
+	CArrayChars			aszGone;
+	CArrayChars			aszGoneStatements;
+	CArrayIDEFileRanges	asFound;
+	CArrayIDEFileRanges	asPlaces;
+	CArrayInt			aiPlaces;
+	SIDEExtractRuns		sRuns;
+	SIDEFileRange*		psRange;
+	size				uiPlace;
+	size				i;
+	bool				bResult;
+
+	if (!bAsk)
+	{
+		mpcContent->ShowStatus("Extract Method needs a name for the function: apply its fix from the finding.");
+		return false;
+	}
+	aszKeys.Init();
+	aszStatements.Init();
+	psFix->szSymbol.Split(&aszKeys, '\n');
+	psFix->szStatements.Split(&aszStatements, '\n');
+	asFound.Init();
+	asPlaces.Init();
+	aiPlaces.Init();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
+	mpcContent->GetCodeModel()->FindFixRuns(&aszKeys, &aszStatements, &asFound);
+	for (i = 0; i < asFound.NumElements(); i++)
+	{
+		psRange = asFound.Get(i);
+		if (!psRange->szFileName.Empty())
+		{
+			asPlaces.Add()->Init(psRange->szFileName.Text(), psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn);
+			aiPlaces.Add((int)i);
+		}
+	}
+
+	sRuns.Init();
+	bResult = false;
+	if (asPlaces.NumElements() < 2)
+	{
+		mpcContent->ShowCannot("extract ", "a method", "the statements aren't in two places any more: run Analyse Solution again to see what they are the same as now");
+	}
+	else if (!mpcContent->GetExtractMethod()->FindRuns(&asPlaces, &sRuns))
+	{
+		mpcContent->ShowCannot("extract ", "a method", sRuns.sExtraction.bPossible ? sRuns.aszLeft.GetText(0) : sRuns.sExtraction.szWhyNot.Text());
+	}
+	else if (mpcContent->GetExtractMethod()->ShowExtraction(&sRuns.sExtraction, &sRuns))
+	{
+		bResult = true;
+		aszGone.Init();
+		aszGoneStatements.Init();
+		for (i = 0; i <= sRuns.apsDuplicates.NumElements(); i++)
+		{
+			if ((i == sRuns.apsDuplicates.NumElements()) || sRuns.apsDuplicates.GetPtr(i)->bChosen)
+			{
+				uiPlace = (size)aiPlaces.GetValue((i == sRuns.apsDuplicates.NumElements()) ? sRuns.uiPlace : sRuns.apsDuplicates.GetPtr(i)->uiPlace);
+				aszGone.Add(aszKeys.GetText(uiPlace));
+				aszGoneStatements.Add(aszStatements.GetText(uiPlace));
+			}
+		}
+		ForgetCopies(&aszGone, &aszGoneStatements);
+		aszGoneStatements.Kill();
+		aszGone.Kill();
+	}
+	sRuns.Kill();
+	aiPlaces.Kill();
+	KillIDEFileRanges(&asPlaces);
+	KillIDEFileRanges(&asFound);
+	aszStatements.Kill();
+	aszKeys.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Copies have been merged, from a finding or from the caret: the findings
+// of each, of its whole body or of a run in it, are resolved.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindingFixes::ForgetMerged(SIDEMerging* psMerging)
 {
+	CArrayChars	aszKeys;
+	size		i;
+
+	aszKeys.Init();
+	for (i = 0; i < psMerging->apsCopies.NumElements(); i++)
+	{
+		if (psMerging->IsMerged(i))
+		{
+			aszKeys.Add(psMerging->apsCopies.GetPtr(i)->szKey.Text());
+		}
+	}
+	ForgetCopies(&aszKeys, NULL);
+	aszKeys.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Functions' bodies (or the runs paszStatements in them) are written there
+// no longer.  A Merge Duplicates finding of one is resolved; one of a copy
+// that is left has the others it can still be merged with, and is resolved
+// if there are none.  Not one of a run: that is written in the function the
+// others became, which the next Analyse finds.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::ForgetCopies(CArrayChars* paszKeys, CArrayChars* paszStatements)
+{
 	SIDEFindingFix*	psFix;
 	CArrayChars		aszKeys;
-	CChars			szOwn;
-	const char*		szKey;
+	CArrayChars		aszStatements;
 	size			i;
 	size			j;
 	size			k;
+	bool			bGone;
 	bool			bOwn;
 
 	for (i = masFixes.NumElements(); i > 0; i--)
 	{
 		psFix = masFixes.Get(i - 1);
-		if (psFix->eFix != IF_MergeDuplicates)
+		if ((psFix->eFix != IF_MergeDuplicates) || (paszStatements && psFix->szStatements.Empty()))
 		{
 			continue;
 		}
 		aszKeys.Init();
+		aszStatements.Init();
 		psFix->szSymbol.Split(&aszKeys, '\n');
-		szOwn.Init(aszKeys.GetText(0));
+		psFix->szStatements.Split(&aszStatements, '\n');
 		bOwn = false;
-		for (j = 0; j < psMerging->apsCopies.NumElements(); j++)
+		for (j = aszKeys.NumElements(); j > 0; j--)
 		{
-			szKey = psMerging->apsCopies.GetPtr(j)->szKey.Text();
-			for (k = aszKeys.NumElements(); (k > 0) && psMerging->IsMerged(j); k--)
+			bGone = false;
+			for (k = 0; (k < paszKeys->NumElements()) && !bGone; k++)
 			{
-				if (aszKeys.Get(k - 1)->Equals(szKey))
+				bGone = paszKeys->Get(k)->Equals(aszKeys.GetText(j - 1)) && (!paszStatements || paszStatements->Get(k)->Equals(aszStatements.GetText(j - 1)));
+			}
+			if (bGone)
+			{
+				bOwn |= (j == 1);
+				aszKeys.Remove(j - 1);
+				if (!psFix->szStatements.Empty())
 				{
-					bOwn |= szOwn.Equals(szKey);
-					aszKeys.Remove(k - 1);
+					aszStatements.Remove(j - 1);
 				}
 			}
 		}
-		if (bOwn || (aszKeys.NumElements() < 2))
+		if (bOwn || ((aszKeys.NumElements() < 2) && psFix->szStatements.Empty()))
 		{
 			RemoveFix(i - 1);
 		}
@@ -1032,8 +1160,17 @@ void CIDEFindingFixes::ForgetMerged(SIDEMerging* psMerging)
 			{
 				psFix->szSymbol.Append((k > 0) ? "\n" : "")->Append(aszKeys.GetText(k));
 			}
+			if (!psFix->szStatements.Empty())
+			{
+				psFix->szStatements.Clear();
+				for (k = 0; k < aszStatements.NumElements(); k++)
+				{
+					psFix->szStatements.Append((k > 0) ? "\n" : "")->Append(aszStatements.GetText(k));
+				}
+			}
+			muiChanges++;
 		}
-		szOwn.Kill();
+		aszStatements.Kill();
 		aszKeys.Kill();
 	}
 }

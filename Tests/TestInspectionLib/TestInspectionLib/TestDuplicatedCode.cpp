@@ -677,8 +677,100 @@ int Second(int a, int c)\n\
 	psFinding = cText.mcAnalysis.GetFinding(1);
 	AssertInt(IF_MergeDuplicates, psFinding->eFix);
 	AssertString("Second(int, int)\nFirst(int)", psFinding->szSymbol.Text());
-	AssertString("0 6\n1 6", psFinding->szStatements.Text());
+	AssertTrue(psFinding->szStatements.StartsWith("0 6 "));
+	AssertTrue(psFinding->szStatements.Contains("\n1 6 "));
 	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A finding's runs found again once the code has changed: moved by an edit
+// above it in its function, and gone once a token of it is another.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDuplicatedCodeFixRuns(void)
+{
+	CIndexedText		cText;
+	CArrayChars			aszKeys;
+	CArrayChars			aszStatements;
+	CArrayDuplicateRuns	asRuns;
+	SInspectionFinding*	psFinding;
+	CChars				sz;
+
+	aszKeys.Init();
+	aszStatements.Init();
+	cText.Init(NULL, "DuplicatedCode");
+	cText.Add("A.cpp", "\
+void Print(int);\n\
+void First(int x)\n\
+{\n\
+	int y = x * x;\n\
+	Print(x + y);\n\
+	Print(y - x);\n\
+	Print(y * 4 + x);\n\
+	Print(y / 2 + x);\n\
+	Print(x);\n\
+}\n\
+int Second(int a, int c)\n\
+{\n\
+	int b = a * a;\n\
+	Print(a + b);\n\
+	Print(b - a);\n\
+	Print(b * 4 + a);\n\
+	Print(b / 2 + a);\n\
+	Print(a);\n\
+	return c;\n\
+}\n");
+	cText.Run(&sz);
+	sz.Kill();
+	psFinding = cText.mcAnalysis.GetFinding(0);
+	AssertString("First(int)\nSecond(int, int)", psFinding->szSymbol.Text());
+	psFinding->szSymbol.Split(&aszKeys, '\n');
+	psFinding->szStatements.Split(&aszStatements, '\n');
+	asRuns.Init();
+	AssertSize(2, CDuplicatedCode::FindFixRuns(&cText.mcIndex, &aszKeys, &aszStatements, &asRuns));
+	AssertInt(3, asRuns.Get(0)->iLine);
+	AssertInt(1, asRuns.Get(0)->iColumn);
+	AssertInt(8, asRuns.Get(0)->iEndLine);
+	AssertInt(10, asRuns.Get(0)->iEndColumn);
+	AssertInt(12, asRuns.Get(1)->iLine);
+	asRuns.Kill();
+	cText.Kill();
+
+	cText.Init(NULL, "DuplicatedCode");
+	cText.Add("A.cpp", "\
+void Print(int);\n\
+void First(int x)\n\
+{\n\
+	Print(7);\n\
+	Print(8);\n\
+	int y = x * x;\n\
+	Print(x + y);\n\
+	Print(y - x);\n\
+	Print(y * 4 + x);\n\
+	Print(y / 2 + x);\n\
+	Print(x);\n\
+}\n\
+int Second(int a, int c)\n\
+{\n\
+	int b = a * a;\n\
+	Print(a + b);\n\
+	Print(b - a);\n\
+	Print(b * 5 + a);\n\
+	Print(b / 2 + a);\n\
+	Print(a);\n\
+	return c;\n\
+}\n");
+	asRuns.Init();
+	AssertSize(1, CDuplicatedCode::FindFixRuns(&cText.mcIndex, &aszKeys, &aszStatements, &asRuns));
+	AssertInt(5, asRuns.Get(0)->iLine);
+	AssertInt(10, asRuns.Get(0)->iEndLine);
+	AssertInt(-1, asRuns.Get(1)->iFile);
+	asRuns.Kill();
+	cText.Kill();
+	aszStatements.Kill();
+	aszKeys.Kill();
 }
 
 
@@ -734,6 +826,7 @@ void TestDuplicatedCode(void)
 	TestDuplicatedCodeRunOverBoilerplate();
 	TestDuplicatedCodeSuppressed();
 	TestDuplicatedCodeFixes();
+	TestDuplicatedCodeFixRuns();
 	TestDuplicatedCodeSameBodies();
 
 	TestStatistics();

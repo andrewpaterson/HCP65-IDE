@@ -28,6 +28,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Dialog.h"
 #include "WindowLib/Label.h"
 #include "WindowLib/MenuContainer.h"
+#include "WindowLib/Table.h"
 #include "WindowLib/TextField.h"
 #include "IDECodeModel.h"
 #include "IDERefactorUnit.h"
@@ -103,13 +104,14 @@ struct SIDEExtraction
 	bool						bPointers;			//Asked for: what the new function is given by reference it is given by pointer ("int* piLow"),
 													//the statements' uses of it rewritten (*piLow) and the call giving its address.
 	bool						bStatic;			//Asked for, where bCanBeStatic: the new function is static.
+	bool						bCompiled;			//Asked for: refused if a file it changes wouldn't compile.
 
 	void	Init(void);
 	void	Kill(void);
 };
 
 
-//Another place in the file the selection's statements (or its expression) are written, the variables' names apart:
+//Another place the selection's statements (or its expression) are written, the variables' names apart:
 //Extract Method can make it a call of the new function too.
 struct SIDEExtractDuplicate
 {
@@ -117,6 +119,7 @@ struct SIDEExtractDuplicate
 	CArrayChars		aszNames;		//What it calls each of the selection's variables, by their number; empty for one it doesn't name.
 	int32			iLine;			//Its first line, from 0.
 	bool			bChosen;		//It is made a call.
+	size			uiPlace;		//Of the places FindRuns was given, which it is.
 
 	void	Init(void);
 	void	Kill(void);
@@ -124,6 +127,20 @@ struct SIDEExtractDuplicate
 
 
 typedef CArrayTemplatePtr<SIDEExtractDuplicate>	CArrayIDEExtractDuplicates;
+
+
+//Statements written in several places, which may be in several files, made one function (CIDEExtractMethod::FindRuns).
+struct SIDEExtractRuns
+{
+	SIDEExtraction				sExtraction;	//From the place it is made from,
+	size						uiPlace;		//which of those given it is,
+	CChars						szFrom;			//and as the dialog says it ("Line 44, in CMixer::Blend"),
+	CArrayIDEExtractDuplicates	apsDuplicates;	//the others that can be calls of it,
+	CArrayChars					aszLeft;		//and those that can't, and why.
+
+	void	Init(void);
+	void	Kill(void);
+};
 
 
 //IntelliJ's Extract Method (Ctrl+Alt+M; Refactorings.txt, 9): the selected statements, or expression, become a
@@ -145,6 +162,9 @@ typedef CArrayTemplatePtr<SIDEExtractDuplicate>	CArrayIDEExtractDuplicates;
 //after the function it came from, with the class's name (and a class template's template<...>) written as that
 //function writes them (T4); const if that function is.  A function of no class gets one defined just before it.  From
 //a function template the new function is a template of the same parameters, and the call names them.
+//
+//DuplicatedCode's finding of a run of statements is fixed by it too (FindRuns): the places are the finding's, in
+//whatever files, and the one the most others can be calls of is what the function is made from.
 class CIDEExtractMethod : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEExtractMethod);
@@ -168,7 +188,10 @@ public:
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanExtract(void);
 	bool	ShowExtract(void);
+	bool	ShowExtraction(SIDEExtraction* psExtraction, SIDEExtractRuns* psRuns);
 	bool	FindExtraction(SIDEExtraction* psDest);
+	bool	FindExtractionIn(const char* szFileName, const char* szText, size uiStart, size uiEnd, SIDEExtraction* psDest);
+	bool	FindRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractRuns* psDest);
 	const char*	GetNameProblem(SIDEExtraction* psExtraction, const char* szName);
 	bool	Extract(SIDEExtraction* psExtraction, const char* szName, CChars* pszStatus = NULL, CArrayIDEExtractDuplicates* papsDuplicates = NULL);
 	size	FindDuplicates(SIDEExtraction* psExtraction, CArrayIDEExtractDuplicates* papsDest);
@@ -191,7 +214,13 @@ protected:
 	bool	FindObjectUse(SIDEExtraction* psDest, const char* szText);
 	bool	AppendPointerBody(SIDEExtraction* psExtraction, CChars* pszSelected, CChars* pszWhyNot);
 	void	TickChanged(CCheckBox* pcBox);
-	bool	IsDuplicate(SIDEExtraction* psExtraction, SIDEExtractDuplicate* psDuplicate);
+	bool	IsDuplicate(SIDEExtraction* psExtraction, SIDEExtractDuplicate* psDuplicate, CChars* pszWhyNot);
+	bool	IsSameUse(SIDEExtraction* psExtraction, SIDEExtraction* psOther);
+	void	FindUsed(SIDEExtraction* psExtraction, CArrayChars* paszKeys);
+	bool	MatchRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractDuplicate* psFrom, SIDEExtractDuplicate* psOther, CIDERefactorUnits* pcUnits, CChars* pszWhyNot);
+	void	AppendDuplicatePlace(SIDEExtractDuplicate* psDuplicate, const char* szFile, CChars* pszDest);
+	Ptr<CTable>	AddDuplicatesTable(CArrayIDEExtractDuplicates* papsDuplicates, const char* szFile);
+	void	ReadDuplicatesTable(Ptr<CTable> pTable, CArrayIDEExtractDuplicates* papsDuplicates);
 	void	AppendDuplicateCall(SIDEExtraction* psExtraction, SIDEExtractDuplicate* psDuplicate, const char* szName, CChars* pszDest);
 	void	ShowMethodProblem(const char* szWhy, const char* szEnd, CChars* pszStatus);
 	bool	MakeMethodBody(SIDEExtraction* psExtraction, const char* szText, CIDETextEdits* pcEdits, CChars* pszBody, CChars* pszStatus);
@@ -202,7 +231,7 @@ protected:
 	void	InsertMethodDefinition(SIDEExtraction* psExtraction, const char* szText, CIDETextEdits* pcEdits, CChars* pszDefinition);
 	void	DeclareMethod(SIDEExtraction* psExtraction, const char* szName, bool bStatic, CIDEFileEdits* pcFiles);
 	void	MakeMethodCall(SIDEExtraction* psExtraction, const char* szName, CChars* pszCall);
-	size	ReplaceDuplicates(SIDEExtraction* psExtraction, const char* szName, const char* szText, CIDETextEdits* pcEdits, CArrayIDEExtractDuplicates* papsDuplicates);
+	size	ReplaceDuplicates(SIDEExtraction* psExtraction, const char* szName, CIDEFileEdits* pcFiles, CArrayIDEExtractDuplicates* papsDuplicates);
 };
 
 

@@ -104,6 +104,7 @@ void SIDEExtraction::Init(void)
 	bCanBeStatic = false;
 	bPointers = false;
 	bStatic = false;
+	bCompiled = false;
 }
 
 
@@ -622,9 +623,30 @@ void CIDEExtractMethod::ChooseRoles(SIDEExtraction* psDest)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEExtractMethod::FindExtraction(SIDEExtraction* psDest)
 {
+	Ptr<CIDEEditorTab>	pTab;
+	size				uiStart;
+	size				uiEnd;
+
+	pTab = mpcContent->GetDocuments()->GetActiveTab();
+	if (pTab.IsNull() || !pTab->GetEditor()->GetSelection(&uiStart, &uiEnd))
+	{
+		return false;
+	}
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
+	return FindExtractionIn(pTab->GetFileName(), pTab->GetEditor()->GetText(), uiStart, uiEnd, psDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Extract Method finds for a range of a file's text.  An expression
+// has to be the active editor's selection (its type is what Introduce
+// Variable finds for that).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEExtractMethod::FindExtractionIn(const char* szFileName, const char* szText, size uiStart, size uiEnd, SIDEExtraction* psDest)
+{
 	CIDERefactorUnit				cUnit;
-	Ptr<CIDEEditorTab>				pTab;
-	Ptr<CTextArea>					pEditor;
 	SIDEIntroduction				sIntroduction;
 	CCPPSyntax*						pcStart;
 	CCPPSyntax*						pcNode;
@@ -636,37 +658,28 @@ bool CIDEExtractMethod::FindExtraction(SIDEExtraction* psDest)
 	SPreprocessedToken*				psSource;
 	SCPPSyntaxRange					sRange;
 	CChars							szName;
-	const char*						szText;
-	size							uiStart;
-	size							uiEnd;
-	size							uiLine;
-	size							uiEndLine;
 	size							uiFirstStatement;
 	size							uiLastStatement;
 	size							i;
 	size							j;
+	int32							iLine;
+	int32							iColumn;
+	int32							iEndLine;
+	int32							iEndColumn;
 	int32							iFirst;
 	int32							iLast;
 	int32							iToken;
 
-	pTab = mpcContent->GetDocuments()->GetActiveTab();
-	if (pTab.IsNull() || !pTab->GetEditor()->GetSelection(&uiStart, &uiEnd))
-	{
-		return false;
-	}
-	pEditor = pTab->GetEditor();
-	psDest->szFileName.Set(pTab->GetFileName());
-	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
+	psDest->szFileName.Set(szFileName);
 	cUnit.Init();
-	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), true) || !cUnit.IsChecked())
+	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, true) || !cUnit.IsChecked())
 	{
 		cUnit.Kill();
 		return Refuse(psDest, "the file doesn't compile as it is: the compiler has to say how the selection uses its variables");
 	}
-	szText = pEditor->GetText();
-	uiLine = pEditor->FindLine(uiStart);
-	uiEndLine = pEditor->FindLine(uiEnd);
-	if (!cUnit.FindTokensIn((int)uiLine, (int)(uiStart - pEditor->GetLineStart(uiLine)), (int)uiEndLine, (int)(uiEnd - pEditor->GetLineStart(uiEndLine)), &iFirst, &iLast))
+	FindIDELineColumn(szText, uiStart, &iLine, &iColumn);
+	FindIDELineColumn(szText, uiEnd, &iEndLine, &iEndColumn);
+	if (!cUnit.FindTokensIn(iLine, iColumn, iEndLine, iEndColumn, &iFirst, &iLast))
 	{
 		cUnit.Kill();
 		return Refuse(psDest, "nothing of the file's is selected");
@@ -886,8 +899,6 @@ bool CIDEExtractMethod::FindObjectUse(SIDEExtraction* psDest, const char* szText
 	CChars				szName;
 	CChars				szScopeName;
 	const char*			szFound;
-	size				uiLineStart;
-	size				uiAt;
 	size				i;
 	int32				iLine;
 	int32				iColumn;
@@ -908,34 +919,8 @@ bool CIDEExtractMethod::FindObjectUse(SIDEExtraction* psDest, const char* szText
 	}
 
 	//The selection's lines and columns, for the index.
-	iLine = 0;
-	uiLineStart = 0;
-	iColumn = 0;
-	iEndLine = 0;
-	iEndColumn = 0;
-	for (uiAt = 0; uiAt <= psDest->uiEnd; uiAt++)
-	{
-		if (uiAt == psDest->uiStart)
-		{
-			iColumn = (int32)(uiAt - uiLineStart);
-			iEndLine = iLine;
-			iLine = iEndLine;
-		}
-		if (uiAt == psDest->uiEnd)
-		{
-			iEndColumn = (int32)(uiAt - uiLineStart);
-			break;
-		}
-		if (szText[uiAt] == '\n')
-		{
-			iEndLine++;
-			if (uiAt < psDest->uiStart)
-			{
-				iLine++;
-			}
-			uiLineStart = uiAt + 1;
-		}
-	}
+	FindIDELineColumn(szText, psDest->uiStart, &iLine, &iColumn);
+	FindIDELineColumn(szText, psDest->uiEnd, &iEndLine, &iEndColumn);
 
 	pcModel = mpcContent->GetCodeModel();
 	aszClasses.Init();
@@ -1219,6 +1204,41 @@ void SIDEExtractDuplicate::Init(void)
 	aszNames.Init();
 	iLine = 0;
 	bChosen = true;
+	uiPlace = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEExtractRuns::Init(void)
+{
+	sExtraction.Init();
+	apsDuplicates.Init();
+	aszLeft.Init();
+	szFrom.Init();
+	uiPlace = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEExtractRuns::Kill(void)
+{
+	size	i;
+
+	for (i = 0; i < apsDuplicates.NumElements(); i++)
+	{
+		apsDuplicates.GetPtr(i)->Kill();
+		free(apsDuplicates.GetPtr(i));
+	}
+	szFrom.Kill();
+	aszLeft.Kill();
+	apsDuplicates.Kill();
+	sExtraction.Kill();
 }
 
 
@@ -1340,7 +1360,7 @@ size CIDEExtractMethod::FindDuplicates(SIDEExtraction* psExtraction, CArrayIDEEx
 	{
 		psDuplicate = papsDest->GetPtr(i - 1);
 		pEditor->Select((size)aiStarts.GetValue(i - 1), (size)aiEnds.GetValue(i - 1));
-		if (!FindExtraction(&psDuplicate->sExtraction) || !IsDuplicate(psExtraction, psDuplicate))
+		if (!FindExtraction(&psDuplicate->sExtraction) || !IsDuplicate(psExtraction, psDuplicate, NULL))
 		{
 			psDuplicate->Kill();
 			free(psDuplicate);
@@ -1376,41 +1396,62 @@ void CIDEExtractMethod::KillDuplicates(CArrayIDEExtractDuplicates* papsDuplicate
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a place written as the selection is can be a call of the
-// selection's new function: it can be extracted itself; it is the same
-// kind of thing, returning the same; each variable the function is given
-// or returns is there the same to it, and of the same type (the others
-// are its own there too); and its function is one that can call the new
-// one (of the same class, const only if the new one is, and after it if
-// it is declared nowhere).
+// Whether what Extract Method finds at a duplicate can be the function
+// extracted: the same class's, giving back and given the same.  Why not
+// otherwise (pszWhyNot, if it is asked for).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEExtractMethod::IsDuplicate(SIDEExtraction* psExtraction, SIDEExtractDuplicate* psDuplicate)
+bool CIDEExtractMethod::IsDuplicate(SIDEExtraction* psExtraction, SIDEExtractDuplicate* psDuplicate, CChars* pszWhyNot)
 {
 	SIDEExtraction*			psOther;
 	SIDEExtractVariable*	psVariable;
 	SIDEExtractVariable*	psThere;
+	CChars					szWhyNot;
 	size					i;
 	size					j;
 	bool					bGiven;
 	bool					bGivenThere;
+	bool					bSameFile;
+	bool					bResult;
 
 	psOther = &psDuplicate->sExtraction;
-	if (!psOther->bPossible || (psOther->bExpression != psExtraction->bExpression) || (psOther->bReturns != psExtraction->bReturns) || !psOther->szType.Equals(psExtraction->szType.Text()) ||
-		(psOther->bReturns && !psOther->szFunctionReturn.Equals(psExtraction->szFunctionReturn.Text())) || !psOther->szClassKey.Equals(psExtraction->szClassKey.Text()) ||
-		!psOther->szTemplateArguments.Equals(psExtraction->szTemplateArguments.Text()))
+	bSameFile = psOther->szFileName.EqualsIgnoreCase(psExtraction->szFileName.Text());
+	szWhyNot.Init();
+	if (!psOther->bPossible)
 	{
-		return false;
+		szWhyNot.Set(psOther->szWhyNot);
 	}
-	if (!(psExtraction->bStatic && psExtraction->bCanBeStatic) && ContainsWholeWord(psOther->sFunction.szQualifiers.Text(), "const") && !ContainsWholeWord(psExtraction->sFunction.szQualifiers.Text(), "const"))
+	else if (!psOther->szClassKey.Equals(psExtraction->szClassKey.Text()))
 	{
-		return false;
+		szWhyNot.Set("it is in another class");
 	}
-	if (psExtraction->szClassKey.Empty() && (psOther->uiStart < psExtraction->uiStart))
+	else if (psExtraction->szClassKey.Empty() && !bSameFile)
 	{
-		return false;
+		szWhyNot.Set("it is in another file, which can't see a function of no class declared in the first");
 	}
-	for (i = 0; i < psExtraction->asVariables.NumElements(); i++)
+	else if (psExtraction->szClassKey.Empty() && (psOther->uiStart < psExtraction->uiStart))
+	{
+		szWhyNot.Set("it is before the function would be");
+	}
+	else if ((psOther->bExpression != psExtraction->bExpression) || (psOther->bReturns != psExtraction->bReturns) || !psOther->szType.Equals(psExtraction->szType.Text()) ||
+			 (psOther->bReturns && !psOther->szFunctionReturn.Equals(psExtraction->szFunctionReturn.Text())))
+	{
+		szWhyNot.Set("what it returns is different");
+	}
+	else if (!psOther->szTemplateArguments.Equals(psExtraction->szTemplateArguments.Text()))
+	{
+		szWhyNot.Set("it is in a function of another template");
+	}
+	else if (!(psExtraction->bStatic && psExtraction->bCanBeStatic) && ContainsWholeWord(psOther->sFunction.szQualifiers.Text(), "const") && !ContainsWholeWord(psExtraction->sFunction.szQualifiers.Text(), "const"))
+	{
+		szWhyNot.Set("it is in a const function");
+	}
+	else if (!bSameFile && !IsSameUse(psExtraction, psOther))
+	{
+		szWhyNot.Set("it names something of its own file's");
+	}
+
+	for (i = 0; (i < psExtraction->asVariables.NumElements()) && szWhyNot.Empty(); i++)
 	{
 		psVariable = psExtraction->asVariables.Get(i);
 		bGiven = (psVariable->iRole == IDE_EXTRACT_VALUE) || (psVariable->iRole == IDE_EXTRACT_REFERENCE) || (psVariable->iRole == IDE_EXTRACT_RETURNED);
@@ -1418,7 +1459,7 @@ bool CIDEExtractMethod::IsDuplicate(SIDEExtraction* psExtraction, SIDEExtractDup
 		{
 			if (bGiven)
 			{
-				return false;
+				szWhyNot.Append(psVariable->szName)->Append(" has nothing for it there");
 			}
 			continue;
 		}
@@ -1432,16 +1473,286 @@ bool CIDEExtractMethod::IsDuplicate(SIDEExtraction* psExtraction, SIDEExtractDup
 		}
 		if (!psThere)
 		{
-			return false;
+			szWhyNot.Append(psDuplicate->aszNames.GetText(i))->Append(" isn't a variable of its function");
+			continue;
 		}
 		bGivenThere = (psThere->iRole == IDE_EXTRACT_VALUE) || (psThere->iRole == IDE_EXTRACT_REFERENCE) || (psThere->iRole == IDE_EXTRACT_RETURNED);
-		if ((bGiven != bGivenThere) || (bGiven && ((psThere->iRole != psVariable->iRole) || !psThere->szBefore.Equals(psVariable->szBefore.Text()) || !psThere->szAfter.Equals(psVariable->szAfter.Text()) ||
-			(psThere->bArray != psVariable->bArray) || (psThere->bReadInside != psVariable->bReadInside) || (psThere->bDeclaredInside != psVariable->bDeclaredInside))))
+		if (bGiven && bGivenThere && (!psThere->szBefore.Equals(psVariable->szBefore.Text()) || !psThere->szAfter.Equals(psVariable->szAfter.Text()) || (psThere->bArray != psVariable->bArray)))
 		{
-			return false;
+			szWhyNot.Append(psThere->szName)->Append(" is ")->Append(psThere->szBefore)->Append(psThere->szAfter)->Append(", and ")->Append(psVariable->szBefore)->Append(psVariable->szAfter)->Append(" in the first");
+		}
+		else if ((bGiven != bGivenThere) || (bGiven && ((psThere->iRole != psVariable->iRole) || (psThere->bReadInside != psVariable->bReadInside) || (psThere->bDeclaredInside != psVariable->bDeclaredInside))))
+		{
+			szWhyNot.Append(psThere->szName)->Append(" is used otherwise around it");
 		}
 	}
-	return true;
+	bResult = szWhyNot.Empty();
+	if (pszWhyNot)
+	{
+		pszWhyNot->Append(szWhyNot);
+	}
+	szWhyNot.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two ranges of code in different files, written the same, name
+// the same symbols: a static function or a macro of the one's file may be
+// another of the name in the other's.  Their locals apart.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEExtractMethod::IsSameUse(SIDEExtraction* psExtraction, SIDEExtraction* psOther)
+{
+	CArrayChars	aszKeys;
+	CArrayChars	aszOther;
+	size		i;
+	bool		bSame;
+
+	aszKeys.Init();
+	aszOther.Init();
+	FindUsed(psExtraction, &aszKeys);
+	FindUsed(psOther, &aszOther);
+	bSame = aszKeys.NumElements() == aszOther.NumElements();
+	for (i = 0; (i < aszKeys.NumElements()) && bSame; i++)
+	{
+		bSame = aszOther.Contains(aszKeys.GetText(i));
+	}
+	aszOther.Kill();
+	aszKeys.Kill();
+	return bSame;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The symbols the code to extract names, but for its function's locals.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::FindUsed(SIDEExtraction* psExtraction, CArrayChars* paszKeys)
+{
+	CArrayIDEFileRanges	asRanges;
+	CArrayChars			aszFound;
+	CTextFile			cFile;
+	const char*			szText;
+	size				uiLength;
+	size				i;
+	int32				iLine;
+	int32				iColumn;
+	int32				iEndLine;
+	int32				iEndColumn;
+
+	cFile.Init();
+	if (mpcContent->GetDocuments()->GetFileText(psExtraction->szFileName.Text(), &cFile, &szText, &uiLength))
+	{
+		FindIDELineColumn(szText, psExtraction->uiStart, &iLine, &iColumn);
+		FindIDELineColumn(szText, psExtraction->uiEnd, &iEndLine, &iEndColumn);
+		asRanges.Init();
+		asRanges.Add()->Init(psExtraction->szFileName.Text(), iLine, iColumn, iEndLine, iEndColumn);
+		aszFound.Init();
+		mpcContent->GetCodeModel()->FindSymbolsUsedIn(&asRanges, &aszFound);
+		for (i = 0; i < aszFound.NumElements(); i++)
+		{
+			if (!aszFound.Get(i)->StartsWith("@"))
+			{
+				paszKeys->AddIfUnique(aszFound.GetText(i));
+			}
+		}
+		aszFound.Kill();
+		KillIDEFileRanges(&asRanges);
+	}
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Extract Method for statements written in several places, which are given
+// (a finding's): the one the function is made from is the one that most of
+// the others can be calls of, and of those the first in its file.  Why each
+// that can't be is left (aszLeft).  False if no two can be one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEExtractMethod::FindRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractRuns* psDest)
+{
+	CArrayIDEExtractDuplicates	apsFound;
+	SIDEExtractDuplicate*		psFound;
+	CIDERefactorUnits			cUnits;
+	SIDEFileRange*				psPlace;
+	SCPPSyntaxRange				sRange;
+	CTextFile					cFile;
+	CChars						szWhyNot;
+	const char*					szText;
+	size						uiLength;
+	size						uiStart;
+	size						uiEnd;
+	size						uiMatched;
+	size						uiMost;
+	size						uiBest;
+	size						i;
+	size						j;
+	bool						bSooner;
+
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
+	apsFound.Init();
+	for (i = 0; i < pasPlaces->NumElements(); i++)
+	{
+		psPlace = pasPlaces->Get(i);
+		psFound = NewMalloc<SIDEExtractDuplicate>();
+		psFound->Init();
+		psFound->iLine = psPlace->iLine;
+		psFound->uiPlace = i;
+		cFile.Init();
+		if (mpcContent->GetDocuments()->GetFileText(psPlace->szFileName.Text(), &cFile, &szText, &uiLength))
+		{
+			sRange.iLine = psPlace->iLine;
+			sRange.iColumn = psPlace->iColumn;
+			sRange.iEndLine = psPlace->iEndLine;
+			sRange.iEndColumn = psPlace->iEndColumn;
+			FindIDERangeOffsets(szText, &sRange, &uiStart, &uiEnd);
+			FindExtractionIn(psPlace->szFileName.Text(), szText, uiStart, uiEnd, &psFound->sExtraction);
+		}
+		cFile.Kill();
+		apsFound.Add(psFound);
+	}
+
+	cUnits.Init(mpcContent);
+	uiBest = 0;
+	uiMost = 0;
+	for (i = 0; i < apsFound.NumElements(); i++)
+	{
+		uiMatched = 0;
+		for (j = 0; j < apsFound.NumElements(); j++)
+		{
+			uiMatched += ((j != i) && MatchRuns(pasPlaces, apsFound.GetPtr(i), apsFound.GetPtr(j), &cUnits, NULL)) ? 1 : 0;
+		}
+		bSooner = apsFound.GetPtr(i)->sExtraction.szFileName.EqualsIgnoreCase(apsFound.GetPtr(uiBest)->sExtraction.szFileName.Text()) && (apsFound.GetPtr(i)->iLine < apsFound.GetPtr(uiBest)->iLine);
+		if ((uiMatched > uiMost) || ((uiMatched == uiMost) && (uiMatched > 0) && bSooner))
+		{
+			uiMost = uiMatched;
+			uiBest = i;
+		}
+	}
+
+	for (j = 0; j < apsFound.NumElements(); j++)
+	{
+		psFound = apsFound.GetPtr(j);
+		if (j == uiBest)
+		{
+			continue;
+		}
+		szWhyNot.Init();
+		if (MatchRuns(pasPlaces, apsFound.GetPtr(uiBest), psFound, &cUnits, &szWhyNot))
+		{
+			psDest->apsDuplicates.Add(psFound);
+			for (i = 0; i < psFound->sExtraction.aszUsed.NumElements(); i++)
+			{
+				//The function's name can't be one of any file it is called in.
+				apsFound.GetPtr(uiBest)->sExtraction.aszUsed.AddIfUnique(psFound->sExtraction.aszUsed.GetText(i));
+			}
+		}
+		else
+		{
+			AppendDuplicatePlace(psFound, pasPlaces->Get(j)->szFileName.Text(), psDest->aszLeft.Add(""));
+			psDest->aszLeft.Get(psDest->aszLeft.NumElements() - 1)->Append(": ")->Append(szWhyNot);
+			psFound->Kill();
+			free(psFound);
+		}
+		szWhyNot.Kill();
+	}
+	if (apsFound.NumElements() > 0)
+	{
+		psFound = apsFound.GetPtr(uiBest);
+		psDest->uiPlace = psFound->uiPlace;
+		AppendDuplicatePlace(psFound, psFound->sExtraction.szFileName.Text(), &psDest->szFrom);
+		psDest->sExtraction.Kill();
+		psDest->sExtraction = psFound->sExtraction;
+		psDest->sExtraction.bCompiled = true;
+		psFound->aszNames.Kill();
+		free(psFound);
+	}
+	cUnits.Kill();
+	apsFound.Kill();
+	return uiMost > 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the code at one place is written at another, its variables' names
+// apart, and can be a call of what is extracted from the first: what the
+// other calls each of its variables is put in its aszNames.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEExtractMethod::MatchRuns(CArrayIDEFileRanges* pasPlaces, SIDEExtractDuplicate* psFrom, SIDEExtractDuplicate* psOther, CIDERefactorUnits* pcUnits, CChars* pszWhyNot)
+{
+	CIDEDuplicateMatcher	cMatcher;
+	CIDERefactorUnit*		pcFrom;
+	CIDERefactorUnit*		pcOther;
+	SIDEFileRange*			psRange;
+	SIDEFileRange*			psThere;
+	CArrayChars				aszVariables;
+	size					i;
+	int32					iFirst;
+	int32					iLast;
+	int32					iThere;
+	int32					iLastThere;
+	bool					bMatch;
+
+	if (!psFrom->sExtraction.bPossible)
+	{
+		if (pszWhyNot)
+		{
+			pszWhyNot->Append(psFrom->sExtraction.szWhyNot);
+		}
+		return false;
+	}
+	psRange = pasPlaces->Get(psFrom->uiPlace);
+	psThere = pasPlaces->Get(psOther->uiPlace);
+	pcFrom = pcUnits->Get(psRange->szFileName.Text());
+	pcOther = pcUnits->Get(psThere->szFileName.Text());
+	aszVariables.Init();
+	for (i = 0; i < psFrom->sExtraction.asVariables.NumElements(); i++)
+	{
+		aszVariables.Add(psFrom->sExtraction.asVariables.Get(i)->szName.Text());
+	}
+	bMatch = pcFrom && pcOther && pcFrom->FindTokensIn(psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn, &iFirst, &iLast) &&
+			 pcOther->FindTokensIn(psThere->iLine, psThere->iColumn, psThere->iEndLine, psThere->iEndColumn, &iThere, &iLastThere) && (iLast - iFirst == iLastThere - iThere);
+	if (bMatch)
+	{
+		cMatcher.Init(pcFrom, &aszVariables, false);
+		cMatcher.StartNames(&psOther->aszNames);
+		bMatch = cMatcher.Match(iFirst, iLast - iFirst + 1, pcOther, iThere, NULL, &psOther->aszNames);
+		cMatcher.Kill();
+	}
+	if (!bMatch && pszWhyNot)
+	{
+		pszWhyNot->Append("it isn't written the same");
+	}
+	bMatch = bMatch && IsDuplicate(&psFrom->sExtraction, psOther, pszWhyNot);
+	aszVariables.Kill();
+	return bMatch;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a duplicate is: "Line 144, in CMix::Second", and its file if it
+// isn't the one the function is made in (szFile).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::AppendDuplicatePlace(SIDEExtractDuplicate* psDuplicate, const char* szFile, CChars* pszDest)
+{
+	pszDest->Append("Line ")->Append((int32)(psDuplicate->iLine + 1));
+	if (szFile)
+	{
+		pszDest->Append(" of ")->Append(FindPathFileName(szFile));
+	}
+	if (!psDuplicate->sExtraction.sFunction.szOwnName.Empty())
+	{
+		pszDest->Append(", in ")->Append(psDuplicate->sExtraction.szQualifier)->Append(psDuplicate->sExtraction.sFunction.szOwnName);
+	}
 }
 
 
@@ -1512,11 +1823,9 @@ void CIDEExtractMethod::AppendDuplicateCall(SIDEExtraction* psExtraction, SIDEEx
 //////////////////////////////////////////////////////////////////////////
 bool CIDEExtractMethod::ChooseDuplicates(CArrayIDEExtractDuplicates* papsDuplicates)
 {
-	Ptr<CTable>				pTable;
-	SIDEExtractDuplicate*	psDuplicate;
-	CChars					szText;
-	size					i;
-	bool					bOK;
+	Ptr<CTable>	pTable;
+	CChars		szText;
+	bool		bOK;
 
 	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Duplicates Detected");
 	szText.Init();
@@ -1524,6 +1833,33 @@ bool CIDEExtractMethod::ChooseDuplicates(CArrayIDEExtractDuplicates* papsDuplica
 																								  " other places in the file are written the same.  Make them calls too?");
 	mpDialog->GetForm()->AddText(szText.Text(), false);
 	szText.Kill();
+	pTable = AddDuplicatesTable(papsDuplicates, NULL);
+	mpDialog->SetOKCaption("Refactor");
+	bOK = mpDialog->Show(560);
+	if (bOK)
+	{
+		ReadDuplicatesTable(pTable, papsDuplicates);
+	}
+	pTable = NULL;
+	mpDialog = NULL;
+	return bOK;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The places with a tick each, in the dialog; each says its file if one is
+// given and it is in another.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CTable> CIDEExtractMethod::AddDuplicatesTable(CArrayIDEExtractDuplicates* papsDuplicates, const char* szFile)
+{
+	Ptr<CTable>				pTable;
+	SIDEExtractDuplicate*	psDuplicate;
+	CChars					szText;
+	size					i;
+	bool					bOther;
+
 	pTable = mpDialog->CreateTable();
 	pTable->AddColumn("Replace", TCK_Tick, 0);
 	pTable->AddColumn("Where", TCK_Text, 1);
@@ -1531,8 +1867,9 @@ bool CIDEExtractMethod::ChooseDuplicates(CArrayIDEExtractDuplicates* papsDuplica
 	for (i = 0; i < papsDuplicates->NumElements(); i++)
 	{
 		psDuplicate = papsDuplicates->GetPtr(i);
-		szText.Init("Line ");
-		szText.Append((int32)(psDuplicate->iLine + 1))->Append(", in ")->Append(psDuplicate->sExtraction.szQualifier)->Append(psDuplicate->sExtraction.sFunction.szOwnName);
+		bOther = szFile && !psDuplicate->sExtraction.szFileName.EqualsIgnoreCase(szFile);
+		szText.Init();
+		AppendDuplicatePlace(psDuplicate, bOther ? psDuplicate->sExtraction.szFileName.Text() : NULL, &szText);
 		pTable->AddRow();
 		pTable->SetCellTicked((int32)i, 0, psDuplicate->bChosen);
 		pTable->SetCellText((int32)i, 1, szText.Text());
@@ -1542,15 +1879,22 @@ bool CIDEExtractMethod::ChooseDuplicates(CArrayIDEExtractDuplicates* papsDuplica
 	pTable->SetAlignment(CSH_Stretch, CSV_Top);
 	pTable->SelectCell(0, 0);
 	mpDialog->AddEditor(NULL, pTable);
-	mpDialog->SetOKCaption("Refactor");
-	bOK = mpDialog->Show(560);
-	for (i = 0; bOK && (i < papsDuplicates->NumElements()); i++)
+	return pTable;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::ReadDuplicatesTable(Ptr<CTable> pTable, CArrayIDEExtractDuplicates* papsDuplicates)
+{
+	size	i;
+
+	for (i = 0; i < papsDuplicates->NumElements(); i++)
 	{
 		papsDuplicates->GetPtr(i)->bChosen = pTable->IsCellTicked((int32)i, 0);
 	}
-	pTable = NULL;
-	mpDialog = NULL;
-	return bOK;
 }
 
 
@@ -1606,14 +1950,20 @@ bool CIDEExtractMethod::Extract(SIDEExtraction* psExtraction, const char* szName
 		MakeMethodCall(psExtraction, szName, &szCall);
 		pcEdits->Replace(psExtraction->uiStart, psExtraction->uiEnd, szCall.Text());
 		szCall.Kill();
-		uiDuplicates = ReplaceDuplicates(psExtraction, szName, szText, pcEdits, papsDuplicates);
+		uiDuplicates = ReplaceDuplicates(psExtraction, szName, &cFiles, papsDuplicates);
 
-		bResult = cFiles.Apply();
+		szProblem = IDE_EDITS_OVERLAP;
+		if (psExtraction->bCompiled && !cFiles.HasOverlap() && (cFiles.CountNewErrors() > 0))
+		{
+			szProblem = "the code wouldn't compile";
+			bResult = false;
+		}
+		bResult = bResult && cFiles.Apply();
 		szMessage.Init(bResult ? "Extracted " : "Can't extract ");
 		AppendSignature(psExtraction, szName, true, &szMessage);
 		if (!bResult)
 		{
-			szMessage.Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+			szMessage.Append(": ")->Append(szProblem)->Append('.');
 		}
 		else
 		{
@@ -1960,11 +2310,13 @@ void CIDEExtractMethod::MakeMethodCall(SIDEExtraction* psExtraction, const char*
 // it used taken out as the selection's are.  How many.
 //
 //////////////////////////////////////////////////////////////////////////
-size CIDEExtractMethod::ReplaceDuplicates(SIDEExtraction* psExtraction, const char* szName, const char* szText, CIDETextEdits* pcEdits, CArrayIDEExtractDuplicates* papsDuplicates)
+size CIDEExtractMethod::ReplaceDuplicates(SIDEExtraction* psExtraction, const char* szName, CIDEFileEdits* pcFiles, CArrayIDEExtractDuplicates* papsDuplicates)
 {
 	SIDEExtractDuplicate*	psDuplicate;
 	SIDEExtractVariable*	psVariable;
-	CArrayInt				aiTaken;
+	CArrayChars				aszTaken;
+	CIDETextEdits*			pcEdits;
+	const char*				szText;
 	CChars					szLine;
 	size					uiDuplicates;
 	size					uiStart;
@@ -1973,7 +2325,7 @@ size CIDEExtractMethod::ReplaceDuplicates(SIDEExtraction* psExtraction, const ch
 	size					j;
 
 	uiDuplicates = 0;
-	aiTaken.Init();
+	aszTaken.Init();
 	for (i = 0; papsDuplicates && (i < papsDuplicates->NumElements()); i++)
 	{
 		psDuplicate = papsDuplicates->GetPtr(i);
@@ -1981,12 +2333,14 @@ size CIDEExtractMethod::ReplaceDuplicates(SIDEExtraction* psExtraction, const ch
 		{
 			continue;
 		}
+		szText = pcFiles->GetText(psDuplicate->sExtraction.szFileName.Text());
+		pcEdits = pcFiles->GetEdits(psDuplicate->sExtraction.szFileName.Text());
 		for (j = 0; j < psDuplicate->sExtraction.asVariables.NumElements(); j++)
 		{
 			psVariable = psDuplicate->sExtraction.asVariables.Get(j);
-			if ((psVariable->iRole == IDE_EXTRACT_MOVED) && (aiTaken.Find((int)psVariable->uiDeclaration) == ARRAY_ELEMENT_NOT_FOUND))
+			if ((psVariable->iRole == IDE_EXTRACT_MOVED) && !aszTaken.Contains(psVariable->szKey.Text()))
 			{
-				aiTaken.Add((int)psVariable->uiDeclaration);
+				aszTaken.Add(psVariable->szKey.Text());
 				uiStart = psVariable->uiDeclaration;
 				uiEnd = psVariable->uiDeclarationEnd;
 				ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
@@ -1999,7 +2353,7 @@ size CIDEExtractMethod::ReplaceDuplicates(SIDEExtraction* psExtraction, const ch
 		szLine.Kill();
 		uiDuplicates++;
 	}
-	aiTaken.Kill();
+	aszTaken.Kill();
 	return uiDuplicates;
 }
 
@@ -2086,10 +2440,9 @@ void CIDEExtractMethod::TickChanged(CCheckBox* pcBox)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEExtractMethod::ShowExtract(void)
 {
-	SIDEExtraction				sExtraction;
-	CArrayIDEExtractDuplicates	apsDuplicates;
-	CChars						szText;
-	bool						bResult;
+	SIDEExtraction	sExtraction;
+	CChars			szText;
+	bool			bResult;
 
 	sExtraction.Init();
 	if (!FindExtraction(&sExtraction))
@@ -2109,11 +2462,32 @@ bool CIDEExtractMethod::ShowExtract(void)
 		return false;
 	}
 
-	mpsShown = &sExtraction;
+	bResult = ShowExtraction(&sExtraction, NULL);
+	sExtraction.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The dialog for what Extract Method found, and the function extracted.  The
+// places found with it (psRuns) are in it, a tick each; with none, the
+// others in the file are looked for, and Duplicates Detected shows them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEExtractMethod::ShowExtraction(SIDEExtraction* psExtraction, SIDEExtractRuns* psRuns)
+{
+	CArrayIDEExtractDuplicates	apsDuplicates;
+	Ptr<CTable>					pTable;
+	CChars						szText;
+	size						i;
+	bool						bResult;
+
+	mpsShown = psExtraction;
 	OTMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Extract Method");
 	mpNameField = mpDialog->AddTextField("Name:", "");
 	szText.Init();
-	AppendSignature(&sExtraction, "...", true, &szText);
+	AppendSignature(psExtraction, "...", true, &szText);
 	mpSignature = mpDialog->GetForm()->CreateLabel(szText.Text(), true);
 	mpDialog->AddEditor("Signature:", mpSignature);
 	szText.Kill();
@@ -2122,28 +2496,49 @@ bool CIDEExtractMethod::ShowExtract(void)
 	//static, for a class's function, where the selection uses nothing of the object.
 	mpPointersBox = NULL;
 	mpStaticBox = NULL;
-	if (HasPointers(&sExtraction, true))
+	if (HasPointers(psExtraction, true))
 	{
 		mpPointersBox = mpDialog->AddCheckBox("Pass what it changes by pointer", true);
 		mpPointersBox->GetChangeEvent()->Add(this, &CIDEExtractMethod::TickChanged);
 	}
-	if (sExtraction.bCanBeStatic)
+	if (psExtraction->bCanBeStatic)
 	{
 		mpStaticBox = mpDialog->AddCheckBox("Static", false);
 		mpStaticBox->GetChangeEvent()->Add(this, &CIDEExtractMethod::TickChanged);
 	}
-	else if (!sExtraction.szClassKey.Empty())
+	else if (!psExtraction->szClassKey.Empty())
 	{
 		//A check box can't be shown that can't be ticked: it says why there is none.
 		mpDialog->GetForm()->AddText("It can't be static: it uses its object.", true);
 	}
 	TickChanged(NULL);
+	pTable = NULL;
+	if (psRuns)
+	{
+		szText.Init("From: ");
+		szText.Append(psRuns->szFrom)->Append(".  Made calls of it too:");
+		mpDialog->GetForm()->AddText(szText.Text(), false);
+		szText.Kill();
+		pTable = AddDuplicatesTable(&psRuns->apsDuplicates, psExtraction->szFileName.Text());
+		for (i = 0; i < psRuns->aszLeft.NumElements(); i++)
+		{
+			szText.Init("Left: ");
+			szText.Append(psRuns->aszLeft.GetText(i))->Append('.');
+			mpDialog->GetForm()->AddText(szText.Text(), true);
+			szText.Kill();
+		}
+	}
 	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");
 	mpDialog->SetApprover(this, &CIDEExtractMethod::ApproveName);
 	bResult = mpDialog->Show(640);
 	szText.Init(bResult ? mpNameField->GetText() : "");
 	mpDialog->ClearApprover();
+	if (bResult && psRuns)
+	{
+		ReadDuplicatesTable(pTable, &psRuns->apsDuplicates);
+	}
+	pTable = NULL;
 	if (mpPointersBox.IsNotNull())
 	{
 		mpPointersBox->GetChangeEvent()->Remove(this);
@@ -2162,13 +2557,12 @@ bool CIDEExtractMethod::ShowExtract(void)
 
 	//The other places it is written, to be made calls too: shown with a tick each.
 	apsDuplicates.Init();
-	if (bResult && (FindDuplicates(&sExtraction, &apsDuplicates) > 0))
+	if (bResult && !psRuns && (FindDuplicates(psExtraction, &apsDuplicates) > 0))
 	{
 		bResult = ChooseDuplicates(&apsDuplicates);
 	}
-	bResult = bResult && Extract(&sExtraction, szText.Text(), NULL, &apsDuplicates);
+	bResult = bResult && Extract(psExtraction, szText.Text(), NULL, psRuns ? &psRuns->apsDuplicates : &apsDuplicates);
 	KillDuplicates(&apsDuplicates);
 	szText.Kill();
-	sExtraction.Kill();
 	return bResult;
 }

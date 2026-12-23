@@ -3059,6 +3059,41 @@ size CIDECodeModel::FindSameBodies(const char* szKey, CArrayChars* paszKeys)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where each of a DuplicatedCode finding's runs of statements is now
+// (CDuplicatedCode::FindFixRuns): a range each, of no file (empty) for one
+// that isn't there any more.  How many are.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDECodeModel::FindFixRuns(CArrayChars* paszKeys, CArrayChars* paszStatements, CArrayIDEFileRanges* pasDest)
+{
+	CArrayDuplicateRuns	asRuns;
+	SDuplicateRun*		psRun;
+	size				uiFound;
+	size				i;
+
+	asRuns.Init();
+	mcIndexMutex.LockShared();
+	uiFound = CDuplicatedCode::FindFixRuns(&mcIndex, paszKeys, paszStatements, &asRuns);
+	for (i = 0; i < asRuns.NumElements(); i++)
+	{
+		psRun = asRuns.Get(i);
+		if (psRun->iFile == -1)
+		{
+			pasDest->Add()->Init("", 0, 0, 0, 0);
+		}
+		else
+		{
+			pasDest->Add()->Init(mcIndex.GetFileName((size)psRun->iFile), psRun->iLine, psRun->iColumn, psRun->iEndLine, psRun->iEndColumn);
+		}
+	}
+	mcIndexMutex.UnlockShared();
+	asRuns.Kill();
+	return uiFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the index has a symbol with szKey, a rename's new name say.
 //
 //////////////////////////////////////////////////////////////////////////
