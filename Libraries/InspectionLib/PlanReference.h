@@ -32,9 +32,9 @@ class CAnalysis;
 //A comment citing a plan (<Name>Plan.txt B8): the plan is a record of how the code came to be, read by
 //whoever wrote it, and a reader of the code without it can't follow the comment, nor can one who comes after the
 //plan is finished and gone.  Any <Name>Plan.txt or <Name>Plan<digits>.txt, with a step or not (ruled 2026-12-17:
-//all of them), and a plan of the projects' named without ".txt" and followed by a step, question or item (13g's g3:
-//ThreadsPlan T4).  One finding a comment's line, at the first.  A test's too (g3), not a page's (a design page's
-//decisions cite their plans as their record).  A Warning (ruled 2026-12-18): the code cites none now.
+//all of them), and a plan of the projects' named without ".txt" and followed by a step, question or item (<Name>Plan T4).
+//One finding a comment's line, at the first.  A test's too, not a page's (a design page's decisions cite their plans as
+//their record).  A Warning (ruled 2026-12-18): the code cites none now.
 class CPlanReference : public CCommentInspection
 {
 protected:

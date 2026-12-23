@@ -111,7 +111,7 @@ protected:
 	bool						mbSessionSeen;		//Debugging when it was last polled (CheckSession).
 	CIDEProfileRun				mcProfileRun;		//The profiled session's profile, while there is one.
 	CArrayTemplatePtr<CIDEProfileRun>	mapcProcessorRuns;	//The coprocessor programs' on its card, each its project's
-	CArrayChars					maszProcessorRunPaths;	//(CoprocessorDebugPlan P3), and each's file on the card.
+	CArrayChars					maszProcessorRunPaths;	//and each's file on the card.
 	bool						mbProfileAfterBuild;	//Profile is building first: the session starts if it succeeds.
 	Ptr<CButton>				mpDebugButton;		//The toolbar's.
 	Ptr<CButton>				mpProfileButton;	//The toolbar's.

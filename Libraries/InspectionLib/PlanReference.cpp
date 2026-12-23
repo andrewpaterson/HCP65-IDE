@@ -214,7 +214,7 @@ bool CPlanReference::FindPlanName(const char* szText, size uiLength, size* puiSt
 //
 // The first word of szText's uiLength characters that is a plan of
 // pcPlans named without ".txt" and followed by a step, question or item
-// (IsItemAfter): "ThreadsPlan T4", "DocsPlan's step 3".  *puiStart is
+// (IsItemAfter): "<Name>Plan T4", "<Name>Plan's step 3".  *puiStart is
 // where it starts and *pszName (initialised if found) is it.
 //
 //////////////////////////////////////////////////////////////////////////
