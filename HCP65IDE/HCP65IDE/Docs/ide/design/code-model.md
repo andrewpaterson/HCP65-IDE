@@ -315,7 +315,7 @@ the skipped text as it was written `#!case TestCppParserErrorRecovery`.  The res
   `__W65C816__` or `__65C64__`, `__LIBC65__`), so the two can't differ, and its machine's define, `__HCP65__` or
   `__SFT65__` ([`CBuildConfiguration::GetMachineDefine`], which the build gives the compiler too).  Its system
   headers are Libc65's, not this machine's: those of the project called Libc65 that the solution's configuration
-  builds, with that project's include directories, as the build finds them ([`CWorkspaceIndex::AddLibc65`]); a
+  builds, with that project's include directories, as the build finds them ([`CWorkspaceIndex::FindLibc65`]); a
   solution that builds none has the directory the index was handed ([`CWorkspaceIndex::SetLibc65Directory`]).  A
   project's own compile options take the place of the program's where it has any
   ([`CWorkspaceIndex::SetOwnOptions`]), as its build compiles it.  And it is type checked for its target

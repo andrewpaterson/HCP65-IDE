@@ -355,7 +355,7 @@ static int OpenRootSolutions(CBuildWorkspace* pcWorkspace, SIndexingOptions* psO
 // The workspace's index, read in the options' configuration (each
 // solution's first if NULL), with this machine's compiler's headers and,
 // for the solutions read with an HCP65 configuration that build no
-// Libc65 project (CWorkspaceIndex::AddLibc65), Libc65's: the options'
+// Libc65 project (CWorkspaceIndex::FindLibc65), Libc65's: the options'
 // szLibc65 if it isn't NULL, else the one found above the first
 // solution.
 //

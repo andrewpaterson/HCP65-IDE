@@ -670,7 +670,7 @@ bool CWorkspaceIndex::IsMissingGCCDirectories(void)
 //
 // It is what a solution that builds no Libc65 is read with: one whose
 // configuration's rows build the project called Libc65 has that project's
-// directory, as its build has (AddLibc65).
+// directory, as its build has (FindLibc65).
 //
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::SetLibc65Directory(const char* szDirectory)
@@ -910,11 +910,10 @@ CProject* CWorkspaceIndex::GetProject(size uiProject)
 	CProject*				pcProject;
 	CVcxSolutionProject*	pcSolutionProject;
 	CVcxConfiguration*		pcConfiguration;
-	CBuildConfiguration*	pcBuild;
-	CArrayChars*			paszSystem;
 	CArrayChars				aszDirectories;
 	CFileUtil				cFileUtil;
 	size					i;
+	bool					bHCP65;
 
 	while (mapcProjects.NumElements() <= uiProject)
 	{
@@ -948,24 +947,49 @@ CProject* CWorkspaceIndex::GetProject(size uiProject)
 		}
 	}
 	aszDirectories.Kill();
-	pcBuild = FindProjectBuildConfiguration(uiProject);
-	if ((pcBuild != NULL) && pcBuild->IsHCP65())
+	aszDirectories.Init();
+	bHCP65 = FindSystemDirectories(uiProject, &aszDirectories);
+	for (i = 0; i < aszDirectories.NumElements(); i++)
 	{
-		if (!AddLibc65(uiProject, pcBuild, pcProject) && !mszLibc65.Empty())
-		{
-			pcProject->AddIncludeDirectory(mszLibc65.Text(), false, true);
-		}
+		//Of an HCP65 configuration's only Libc65 itself is the compiler's own.
+		pcProject->AddIncludeDirectory(aszDirectories.GetText(i), !bHCP65, !bHCP65 || (i == 0));
 	}
-	else
-	{
-		paszSystem = ((pcBuild != NULL) && pcBuild->IsGCC()) ? FindGCCDirectories() : &maszSystemDirectories;
-		for (i = 0; i < paszSystem->NumElements(); i++)
-		{
-			pcProject->AddIncludeDirectory(paszSystem->GetText(i), true, true);
-		}
-	}
+	aszDirectories.Kill();
 	mapcProjects.SetPtr(uiProject, pcProject);
 	return pcProject;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the compiler's own headers are for a project, as its solution is
+// read: Libc65 for an HCP65 configuration (true), Linux's for a GCC one,
+// else this machine's stand-ins for MSVC's.  What indexes the project and
+// what finds the file an #include names both have them from here.  Call it
+// with the projects' mutex held.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWorkspaceIndex::FindSystemDirectories(size uiProject, CArrayChars* paszDest)
+{
+	CBuildConfiguration*	pcBuild;
+	CArrayChars*			paszSystem;
+	size					i;
+
+	pcBuild = (uiProject < mpcWorkspace->NumProjects()) ? FindProjectBuildConfiguration(uiProject) : NULL;
+	if ((pcBuild != NULL) && pcBuild->IsHCP65())
+	{
+		if (!FindLibc65(uiProject, pcBuild, paszDest) && !mszLibc65.Empty())
+		{
+			paszDest->Add(mszLibc65.Text());
+		}
+		return true;
+	}
+	paszSystem = ((pcBuild != NULL) && pcBuild->IsGCC()) ? FindGCCDirectories() : &maszSystemDirectories;
+	for (i = 0; i < paszSystem->NumElements(); i++)
+	{
+		paszDest->Add(paszSystem->GetText(i));
+	}
+	return false;
 }
 
 
@@ -979,7 +1003,7 @@ CProject* CWorkspaceIndex::GetProject(size uiProject)
 // was handed is used then.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWorkspaceIndex::AddLibc65(size uiProject, CBuildConfiguration* pcBuild, CProject* pcProject)
+bool CWorkspaceIndex::FindLibc65(size uiProject, CBuildConfiguration* pcBuild, CArrayChars* paszDest)
 {
 	CVcxSolution*						pcSolution;
 	CVcxSolutionProject*				pcSolutionProject;
@@ -1003,7 +1027,7 @@ bool CWorkspaceIndex::AddLibc65(size uiProject, CBuildConfiguration* pcBuild, CP
 		{
 			continue;
 		}
-		pcProject->AddIncludeDirectory((char*)pcSolutionProject->GetProject()->GetDirectory(), false, true);
+		paszDest->Add(pcSolutionProject->GetProject()->GetDirectory());
 		pcConfiguration = pcBuild->FindProjectConfiguration(pcSolutionProject->GetProject(), pcRow->GetProjectConfiguration());
 		aszDirectories.Init();
 		if (pcConfiguration != NULL)
@@ -1014,7 +1038,7 @@ bool CWorkspaceIndex::AddLibc65(size uiProject, CBuildConfiguration* pcBuild, CP
 		{
 			if (cFileUtil.IsDirectory(aszDirectories.GetText(j)) && (StringCompare(aszDirectories.GetText(j), pcSolutionProject->GetProject()->GetDirectory()) != 0))
 			{
-				pcProject->AddIncludeDirectory(aszDirectories.GetText(j), false, false);
+				paszDest->Add(aszDirectories.GetText(j));
 			}
 		}
 		aszDirectories.Kill();

@@ -87,6 +87,25 @@ def MakeInlineFoldersCopy():
 	return asCopy
 
 
+def MakeGCCMathCopy():
+	#MakeGCCOptionsCopy's library with a function that uses sin, whose <math.h> is in a header its file has, and with
+	#another header and source file.
+	asCopy = MakeGCCOptionsCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	for szName, szText in (('Library.cpp', '#include "Numbers.h"\n#include "Library.h"\n\n\ndouble Turned(double fAngle)\n{\n\treturn sin(fAngle);\n}\n'),
+			('Numbers.h', '#ifndef __NUMBERS_H__\n#define __NUMBERS_H__\n#include <math.h>\n\n\n#endif\n'), ('Library.h', '#ifndef __LIBRARY_H__\n#define __LIBRARY_H__\n\n\ndouble\tTurned(double fAngle);\n\n\n#endif\n'),
+			('Other.h', '#ifndef __OTHER_H__\n#define __OTHER_H__\n\n\nint\tOther(void);\n\n\n#endif\n'), ('Other.cpp', '#include "Other.h"\n\n\nint Other(void)\n{\n\treturn 1;\n}\n')):
+		with open(os.path.join(szFolder, szName), 'w', newline='') as cFile:
+			cFile.write(szText)
+	with open(os.path.join(szFolder, 'Library.vcxproj'), 'rb') as cFile:
+		abText = cFile.read()
+	abOld = b'    <ClCompile Include="Library.cpp" />\r\n'
+	assert abOld in abText
+	with open(os.path.join(szFolder, 'Library.vcxproj'), 'wb') as cFile:
+		cFile.write(abText.replace(abOld, abOld + b'    <ClCompile Include="Other.cpp" />\r\n    <ClInclude Include="Library.h" />\r\n    <ClInclude Include="Numbers.h" />\r\n    <ClInclude Include="Other.h" />\r\n'))
+	return asCopy
+
+
 def MakeMoveMembersListCopy():
 	#MakeMoveMembersCopy's with a CMakeLists.txt that lists the program's sources on one line, as add_executable often does.
 	asCopy = MakeMoveMembersCopy()
@@ -629,6 +648,13 @@ CHECKS = [
 		[r'^Status: Moved CLengths to Lengths\.h'] +
 		WrittenLines(1, '#include "InlineFiles/LengthThrough.h"\n#include "InlineFiles/Lengths.h"\n#ifdef _WIN32\n#include <windows.h>\n#endif\n') +
 		[r'^\d+\|#include <Twice\.h>\\n\\$', r'^\d+\|int x;\\n";$'],
+		[]),
+	('move-function-includes-gcc', dict(MakeGCCMathCopy(), **{
+		#In a GCC configuration, read with Linux's headers and not MinGW's, a <> #include finds the file its project was
+		#indexed with: Other.cpp gets the math.h that sin is declared in.
+		'CONFIGURATION': 'Debug|GCC-x64', 'WAIT_INDEX': '1', 'OPEN': 'Library.cpp', 'CARET': '5:9',
+		'DEBUG': 'edit:renamesearch:---s,edit:movefunction:Other.h,printdisklines:Other.cpp'}),
+		[r'^Status: Moved Turned to Other\.h and Other\.cpp: \d+ files changed\.$', r'^\d+\|#include <math\.h>$', r'^\d+\|#include "Other\.h"$', r'^\d+\|double Turned\(double fAngle\)$'],
 		[]),
 	('move-function-conflicts', dict(MakeInlineFilesCopy(), **{
 		#Move to File lists what the function names that its new file can't have, and moves nothing: Gauge.cpp's own

@@ -280,7 +280,6 @@ void CWorkspaceIndex::GetIncludeDirectories(size uiProject, const char* szInclud
 	CChars				szDirectory;
 	CChars				szFileName;
 	CVcxConfiguration*	pcConfiguration;
-	size				i;
 
 	if (!bSystem && szIncluder)
 	{
@@ -299,10 +298,9 @@ void CWorkspaceIndex::GetIncludeDirectories(size uiProject, const char* szInclud
 			mpcWorkspace->GetSolutionProject(uiProject)->GetProject()->GetIncludeDirectories(pcConfiguration, mpcWorkspace->GetProjectSolution(uiProject)->GetDirectory(), paszDest);
 		}
 	}
-	for (i = 0; i < maszSystemDirectories.NumElements(); i++)
-	{
-		paszDest->Add(maszSystemDirectories.GetText(i));
-	}
+	mcProjectsMutex.Lock();
+	FindSystemDirectories(uiProject, paszDest);
+	mcProjectsMutex.Unlock();
 }
 
 

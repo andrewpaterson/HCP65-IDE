@@ -324,7 +324,8 @@ protected:
 	size					FindIncludesInProject(size uiProject, const char* szFileName, const char* szText, CArrayWorkspaceIncludes* pasDest);
 	void					GetIncludeDirectories(size uiProject, const char* szIncluder, bool bSystem, CArrayChars* paszDest);
 	int						FindDeclaringFile(CCPPIndexSymbol* pcSymbol);
-	bool					AddLibc65(size uiProject, CBuildConfiguration* pcBuild, CProject* pcProject);
+	bool					FindSystemDirectories(size uiProject, CArrayChars* paszDest);
+	bool					FindLibc65(size uiProject, CBuildConfiguration* pcBuild, CArrayChars* paszDest);
 	void					SetOwnOptions(size uiProject, CCPPCompileOptions* pcOptions);
 	void					NoteParse(const char* szFileName, bool bErrors);
 	void					KillProjects(void);

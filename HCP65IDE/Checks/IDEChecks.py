@@ -638,6 +638,17 @@ def MakeMacroSymbolsCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'MacroSymbols.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeGCCOptionsCopy():
+	#A copy of the solution g++'s options are checked on (TestBuildLib's Input/OptionsGCC): a program, the startup
+	#project, and a library, which share a sheet, built as Debug and Release for GCC-x64 and for x64.  The sheet says
+	#the platform's defines, options and libraries and adds -g for Debug; the library has a define of its own for Debug
+	#and the program a library it is linked with.  The run saves to the copy.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	shutil.copytree(os.path.join(ROOT, 'HCP65-IDE', 'Tests', 'TestBuildLib', 'TestBuildLib', 'Input', 'OptionsGCC'), os.path.join(szRoot, 'Program'))
+	return {'SOLUTION': os.path.join(szRoot, 'Program', 'Program.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml'), 'SAVE_LAYOUT': '1'}
+
+
 def MakeInlineFilesCopy():
 	#A copy of Input/InlineFiles: Gauge.cpp's functions, called in files that #include none of what their bodies name
 	#(Lacks.cpp, and Panel.h's own functions), have it (Has.cpp), or reach it through another header (Reaches.cpp).
