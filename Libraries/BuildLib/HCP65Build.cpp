@@ -218,32 +218,9 @@ bool CHCP65Build::Start(CArrayChars* paszLines)
 		{
 			mcBuilder.SetLimit(uiLimit);
 		}
-		if (mpcConfiguration->HasImage() && (mpcConfiguration->GetImage()->GetText() != 0))
+		if (mpcConfiguration->HasImage())
 		{
-			//An image that runs from elsewhere, such as the boot loader's ROM (run from MPU RAM's bank 4).
-			mcBuilder.SetTextAddress(mpcConfiguration->GetImage()->GetText());
-		}
-		if (mpcConfiguration->HasImage() && mpcConfiguration->GetImage()->HasLate())
-		{
-			//Code the image loads itself once it has started (the kernal's OS2.SYS).
-			mcBuilder.SetLate(mpcConfiguration->GetImage()->GetLateStart(), mpcConfiguration->GetImage()->GetLateEnd());
-			for (i = 0; i < mpcConfiguration->GetImage()->NumLateEntries(); i++)
-			{
-				mcBuilder.AddLateEntry(mpcConfiguration->GetImage()->GetLateEntry(i));
-			}
-		}
-		if (mpcConfiguration->HasImage() && mpcConfiguration->GetImage()->HasSeldom())
-		{
-			//Code the image loads itself anywhere, a module (the kernal's OS3.SYS).
-			mcBuilder.SetSeldom();
-			for (i = 0; i < mpcConfiguration->GetImage()->NumSeldomEntries(); i++)
-			{
-				mcBuilder.AddSeldomEntry(mpcConfiguration->GetImage()->GetSeldomEntry(i));
-			}
-			for (i = 0; i < mpcConfiguration->GetImage()->NumSeldomForbidden(); i++)
-			{
-				mcBuilder.AddSeldomForbidden(mpcConfiguration->GetImage()->GetSeldomForbidden(i));
-			}
+			mcBuilder.SetImage(mpcConfiguration->GetImage());
 		}
 		if (!mszLibc65.Empty())
 		{
