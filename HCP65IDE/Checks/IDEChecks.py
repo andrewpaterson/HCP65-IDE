@@ -568,6 +568,15 @@ def MakeMoveMembersCopy(szLicence=None, asTemplates=[]):
 	return {'SOLUTION': os.path.join(szFolder, 'MoveMembers.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeInputCopy(szName):
+	#A copy of Input/<szName>, whose project is <szName>.vcxproj, for a check to change.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, szName)
+	shutil.copytree(os.path.join(HERE, 'Input', szName), szFolder)
+	return {'SOLUTION': os.path.join(szFolder, szName + '.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
 def MakeExtractMethodMoreCopy():
 	#A copy of Input/ExtractMethod where Mix.cpp has Pair, whose int iX, iY; are set by the statements at Mix.cpp:173-174;
 	#Guard, whose iA = iA + 1; iA = iA * 3; has a statement after another on its line (:185); and Count, whose iCount is

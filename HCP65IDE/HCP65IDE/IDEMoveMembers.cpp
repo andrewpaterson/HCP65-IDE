@@ -35,6 +35,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEFileRename.h"
 #include "IDESafeDelete.h"
 #include "IDEIntroduceVariable.h"
+#include "IDEIncludes.h"
+#include "IDEUsedNames.h"
 #include "IDEMoveMembers.h"
 #include "IDEContextActions.h"
 
@@ -1594,7 +1596,6 @@ void CIDEMoveMembers::FindConflicts(SIDEMembersMove* psMove, CArrayChars* paszDe
 {
 	CIDECodeModel*		pcModel;
 	CArrayChars			aszBetween;
-	CArrayChars			aszBases;
 	CArrayChars			aszUsed;
 	CArrayChars			aszSaid;
 	CArrayChars			aszInTargets;
@@ -1625,30 +1626,10 @@ void CIDEMoveMembers::FindConflicts(SIDEMembersMove* psMove, CArrayChars* paszDe
 		GetIDEScopedName(psTo->szKey.Text(), &szToName);
 	}
 
-	//Up: the classes whose members the class to doesn't have: the class and what is between the two.
 	aszBetween.Init();
 	aszInTargets.Init();
-	if (psMove->bUp)
-	{
-		aszBetween.Add(psMove->sClass.szKey.Text());
-		aszBases.Init();
-		pcModel->FindClassBases(psMove->sClass.szKey.Text(), true, &aszBases);
-		for (i = 0; i < aszBases.NumElements(); i++)
-		{
-			aszUsed.Init();
-			pcModel->FindClassBases(aszBases.GetText(i), true, &aszUsed);
-			for (j = 0; j < aszUsed.NumElements(); j++)
-			{
-				if (aszUsed.Get(j)->Equals(psTo->szKey.Text()))
-				{
-					aszBetween.AddIfUnique(aszBases.GetText(i));
-				}
-			}
-			aszUsed.Kill();
-		}
-		aszBases.Kill();
-	}
-	else
+	FindLeftClasses(psMove, &aszBetween);
+	if (!psMove->bUp)
 	{
 		//Down: the classes that will have the members: those chosen, and what derives from them.
 		uiTargets = 0;
@@ -1810,11 +1791,280 @@ void CIDEMoveMembers::FindConflicts(SIDEMembersMove* psMove, CArrayChars* paszDe
 	{
 		paszDest->Add("No member is chosen.");
 	}
+	FindMemberIncludes(psMove, NULL, paszDest);
 	aszInTargets.Kill();
 	aszBetween.Kill();
 	szToName.Kill();
 	szClassName.Kill();
 	KillUnits();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Pulled up, the classes whose members the class to doesn't have: the
+// class and what is between the two.  None, pushed down.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveMembers::FindLeftClasses(SIDEMembersMove* psMove, CArrayChars* paszDest)
+{
+	CIDECodeModel*	pcModel;
+	CArrayChars		aszBases;
+	CArrayChars		aszAbove;
+	size			i;
+
+	if (!psMove->bUp)
+	{
+		return;
+	}
+	pcModel = mpcContent->GetCodeModel();
+	paszDest->Add(psMove->sClass.szKey.Text());
+	aszBases.Init();
+	pcModel->FindClassBases(psMove->sClass.szKey.Text(), true, &aszBases);
+	for (i = 0; i < aszBases.NumElements(); i++)
+	{
+		aszAbove.Init();
+		pcModel->FindClassBases(aszBases.GetText(i), true, &aszAbove);
+		if (aszAbove.Contains(psMove->asTargets.Get(psMove->uiTarget)->szKey.Text()))
+		{
+			paszDest->AddIfUnique(aszBases.GetText(i));
+		}
+		aszAbove.Kill();
+	}
+	aszBases.Kill();
+}
+
+
+//The headers a file that members go to is given: the solution's, and the compiler's by the names #included ("string.h").
+struct SIDEMoveIncludes
+{
+	CChars		szFileName;
+	CArrayChars	aszHeaders;
+	CArrayChars	aszSystem;
+};
+
+
+typedef CArrayTemplate<SIDEMoveIncludes>	CArrayIDEMoveIncludes;
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static SIDEMoveIncludes* GetIDEMoveIncludes(CArrayIDEMoveIncludes* pasIncludes, const char* szFileName)
+{
+	SIDEMoveIncludes*	psIncludes;
+	size				i;
+
+	for (i = 0; i < pasIncludes->NumElements(); i++)
+	{
+		if (StringInsensitiveCompare(pasIncludes->Get(i)->szFileName.Text(), szFileName) == 0)
+		{
+			return pasIncludes->Get(i);
+		}
+	}
+	psIncludes = pasIncludes->Add();
+	psIncludes->szFileName.Init(szFileName);
+	psIncludes->aszHeaders.Init();
+	psIncludes->aszSystem.Init();
+	return psIncludes;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file a member's declaration (bDefinition false), or its definition
+// outside its class, goes to with a class it is moved to.  Empty if that
+// doesn't go there: down, the class has the function already; up, only the
+// declaration of one that is abstract goes; or the definition stays in the
+// file it is in (PlaceOutsideDefinition).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveMembers::FindMemberTarget(SIDEMembersMove* psMove, SIDEMovedMember* psMember, SIDEMoveClass* psTo, bool bDefinition, CChars* pszDest)
+{
+	CChars	szKey;
+	bool	bHas;
+
+	pszDest->Clear();
+	szKey.Init();
+	AppendMemberKeyIn(psMember, psTo->szKey.Text(), &szKey);
+	bHas = !psMove->bUp && psMember->bFunction && mpcContent->GetCodeModel()->HasSymbol(szKey.Text());
+	szKey.Kill();
+	if (bHas || (bDefinition && (!psMember->bOutside || (psMove->bUp && psMember->bAbstract))))
+	{
+		return;
+	}
+	if (!bDefinition || (psMember->bFunction && (psMove->sClass.bTemplate || psTo->bTemplate)))
+	{
+		pszDest->Set(psTo->szFileName);
+		return;
+	}
+	FindSourceFile(psTo, pszDest);
+	if (!pszDest->Empty() && (StringInsensitiveCompare(pszDest->Text(), psMember->szOutsideFile.Text()) == 0))
+	{
+		pszDest->Clear();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a member's declaration, or its definition outside its class, names,
+// macros too: not what is moved with it, nor what the class it goes to
+// won't have (paszLeft's members, which FindConflicts says), nor the class
+// its definition's own name says it is of.  Makes pcNames.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveMembers::FindMemberNames(SIDEMembersMove* psMove, SIDEMovedMember* psMember, bool bDefinition, CArrayChars* paszLeft, CIDEUsedNames* pcNames)
+{
+	SIDEFileRange		asParts[2];
+	SCPPSyntaxRange*	psRange;
+	CChars				szScope;
+	size				uiParts;
+	size				i;
+	size				j;
+	bool				bSkip;
+
+	psRange = bDefinition ? &psMember->sOutside : &psMember->sDeclared;
+	uiParts = bDefinition ? 2 : 1;
+	if (bDefinition)
+	{
+		asParts[0].Init(psMember->szOutsideFile.Text(), psRange->iLine, psRange->iColumn, psMember->sOutsideName.iLine, psMember->sOutsideName.iColumn);
+		asParts[1].Init(psMember->szOutsideFile.Text(), psMember->sOutsideName.iEndLine, psMember->sOutsideName.iEndColumn, psRange->iEndLine, psRange->iEndColumn);
+	}
+	else
+	{
+		asParts[0].Init(psMove->sClass.szFileName.Text(), psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn);
+	}
+	pcNames->Init(mpcContent->GetCodeModel());
+	for (i = 0; i < uiParts; i++)
+	{
+		pcNames->Find(&asParts[i]);
+		pcNames->FindMacros(&asParts[i], &mpcContent->GetDocuments());
+		asParts[i].Kill();
+	}
+	for (i = pcNames->NumNames(); i > 0; i--)
+	{
+		bSkip = IsChosen(psMove, pcNames->Get(i - 1)->szKey.Text(), true);
+		szScope.Init();
+		GetIDESymbolScope(pcNames->Get(i - 1)->szKey.Text(), &szScope);
+		for (j = 0; (j < paszLeft->NumElements()) && !bSkip; j++)
+		{
+			bSkip = szScope.Equals(paszLeft->GetText(j)) || (szScope.StartsWith(paszLeft->GetText(j)) && (strncmp(&szScope.Text()[paszLeft->Get(j)->Length()], "::", 2) == 0));
+		}
+		szScope.Kill();
+		if (bSkip)
+		{
+			pcNames->Remove(i - 1);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the members name that the files they go to haven't: the headers
+// that have it #included there (pcEdits, if not NULL), and what no
+// #include can give a file said, a line each (paszConflicts, if not NULL).
+// The classes' own files first, as the source files #include them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveMembers::FindMemberIncludes(SIDEMembersMove* psMove, CIDEFileEdits* pcEdits, CArrayChars* paszConflicts)
+{
+	CArrayIDEMoveIncludes	asIncludes;
+	SIDEMoveIncludes*		psIncludes;
+	SIDEMovedMember*		psMember;
+	CIncludeGraph			cGraph;
+	CIDEUsedNames			cNames;
+	CArrayChars				aszLeft;
+	CArrayChars				aszNames;
+	CArrayChars				aszFiles;
+	CChars					szTarget;
+	CChars					szLine;
+	const char*				szFrom;
+	size					uiHeaders;
+	size					i;
+	size					j;
+	size					k;
+	int						iPass;
+
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
+	aszLeft.Init();
+	FindLeftClasses(psMove, &aszLeft);
+	cGraph.Init(mpcContent->GetCodeModel(), &mpcContent->GetDocuments());
+	cGraph.FollowSystem();
+	asIncludes.Init();
+	szTarget.Init();
+	for (iPass = 0; iPass < 2; iPass++)
+	{
+		for (j = 0; j < psMove->asTargets.NumElements(); j++)
+		{
+			if (psMove->bUp ? (j != psMove->uiTarget) : !psMove->asTargets.Get(j)->bChosen)
+			{
+				continue;
+			}
+			for (i = 0; i < psMove->apsMembers.NumElements(); i++)
+			{
+				psMember = psMove->apsMembers.GetPtr(i);
+				if (!psMember->bChosen || !psMember->szWhyNot.Empty())
+				{
+					continue;
+				}
+				FindMemberTarget(psMove, psMember, psMove->asTargets.Get(j), iPass == 1, &szTarget);
+				if (szTarget.Empty())
+				{
+					continue;
+				}
+				szFrom = (iPass == 1) ? psMember->szOutsideFile.Text() : psMove->sClass.szFileName.Text();
+				psIncludes = GetIDEMoveIncludes(&asIncludes, szTarget.Text());
+				uiHeaders = psIncludes->aszHeaders.NumElements();
+				aszNames.Init();
+				aszFiles.Init();
+				FindMemberNames(psMove, psMember, iPass == 1, &aszLeft, &cNames);
+				cNames.FindMissing(szTarget.Text(), &cGraph, &psIncludes->aszHeaders, &aszNames, &aszFiles);
+				for (k = uiHeaders; k < psIncludes->aszHeaders.NumElements(); k++)
+				{
+					cGraph.AddInclude(cGraph.Get(szTarget.Text()), cGraph.Get(psIncludes->aszHeaders.GetText(k)));
+				}
+				cNames.FindMissingSystem(szTarget.Text(), &cGraph, &psIncludes->aszSystem);
+				for (k = 0; paszConflicts && (k < aszNames.NumElements()); k++)
+				{
+					szLine.Init(psMember->szName);
+					szLine.Append(" names ")->Append(aszNames.GetText(k));
+					if ((StringInsensitiveCompare(aszFiles.GetText(k), szFrom) == 0) && !IsSourceHeaderFile(szFrom))
+					{
+						szLine.Append(", which is ")->Append(FindPathFileName(szFrom))->Append("'s own: ")->Append(FindPathFileName(szTarget.Text()))->Append(" hasn't it.");
+					}
+					else
+					{
+						szLine.Append(", whose header, ")->Append(FindPathFileName(aszFiles.GetText(k)))->Append(", #includes ")->Append(FindPathFileName(szTarget.Text()))->Append(", so that can't #include it.");
+					}
+					paszConflicts->AddIfUnique(szLine.Text());
+					szLine.Kill();
+				}
+				cNames.Kill();
+				aszFiles.Kill();
+				aszNames.Kill();
+			}
+		}
+	}
+
+	for (i = 0; i < asIncludes.NumElements(); i++)
+	{
+		psIncludes = asIncludes.Get(i);
+		if (pcEdits && pcEdits->GetText(psIncludes->szFileName.Text()))
+		{
+			mpcContent->GetIncludes()->AddSystemIncludes(psIncludes->szFileName.Text(), pcEdits->GetText(psIncludes->szFileName.Text()), &psIncludes->aszSystem, pcEdits->GetEdits(psIncludes->szFileName.Text()));
+			mpcContent->GetIncludes()->AddIncludes(psIncludes->szFileName.Text(), pcEdits->GetText(psIncludes->szFileName.Text()), &psIncludes->aszHeaders, pcEdits->GetEdits(psIncludes->szFileName.Text()));
+		}
+		psIncludes->aszSystem.Kill();
+		psIncludes->aszHeaders.Kill();
+		psIncludes->szFileName.Kill();
+	}
+	asIncludes.Kill();
+	szTarget.Kill();
+	cGraph.Kill();
+	aszLeft.Kill();
 }
 
 
@@ -2615,6 +2865,7 @@ bool CIDEMoveMembers::ApplyMembersMove(SIDEMembersMoving* psMoving)
 		psInsert = psMoving->asInserts.Get(i);
 		psMoving->cEdits.GetEdits(psInsert->szFileName.Text())->Insert(psInsert->uiAt, psInsert->szText.Text());
 	}
+	FindMemberIncludes(psMoving->psMove, &psMoving->cEdits, NULL);
 	if (psMoving->cEdits.HasOverlap())
 	{
 		return false;

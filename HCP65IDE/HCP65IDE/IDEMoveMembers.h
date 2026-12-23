@@ -36,6 +36,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 class CIDEContent;
 struct SIDECaretContext;
 struct SIDEMembersMoving;
+class CIDEUsedNames;
 
 
 #define IDE_ACCESS_PUBLIC		0
@@ -122,9 +123,11 @@ struct SIDEMembersMove
 //Where the class or the one a member goes to is a class template, a function defined outside goes with its body in
 //the class, which is right whatever the template's parameters are called.
 //
-//What stands in the way is found first and shown (Problems Detected): a member that uses one of the class's that
-//isn't going with it; one the class to has already; a private one the class's others still use; pushed down, one
-//that is used from outside the classes it goes to (a use through an object of one of those classes, x.Seal() where
+//Each file a member goes to is given the #includes for what the member names that it hasn't (CIDEUsedNames).
+//
+//What stands in the way is found first and shown (Problems Detected): a thing a member names that no #include can give
+//the file it goes to; a member that uses one of the class's that isn't going with it; one the class to has already; a
+//private one the class's others still use; pushed down, one that is used from outside the classes it goes to (a use through an object of one of those classes, x.Seal() where
 //x is a CDrum, is no use of the class's: the object's type is asked of a kept check of the file).
 class CIDEMoveMembers : public CIDEFeature
 {
@@ -177,6 +180,10 @@ protected:
 	bool				FindLastFieldPlace(SIDEMoveClass* psClass, const char* szText, int32 iAccess, size* puiAt);
 	bool				FindInsertPlace(SIDEMoveClass* psClass, const char* szText, int32 iAccess, size* puiAt, CChars* pszBefore, bool bLastPart = false, CChars* pszAfter = NULL);
 	void				FindSourceFile(SIDEMoveClass* psClass, CChars* pszDest);
+	void				FindLeftClasses(SIDEMembersMove* psMove, CArrayChars* paszDest);
+	void				FindMemberTarget(SIDEMembersMove* psMove, SIDEMovedMember* psMember, SIDEMoveClass* psTo, bool bDefinition, CChars* pszDest);
+	void				FindMemberNames(SIDEMembersMove* psMove, SIDEMovedMember* psMember, bool bDefinition, CArrayChars* paszLeft, CIDEUsedNames* pcNames);
+	void				FindMemberIncludes(SIDEMembersMove* psMove, CIDEFileEdits* pcEdits, CArrayChars* paszConflicts);
 	bool				IsChosen(SIDEMembersMove* psMove, const char* szKey, bool bAbstractToo);
 	void				AppendMemberKeyIn(SIDEMovedMember* psMember, const char* szClassKey, CChars* pszDest);
 	void				AppendDeclarationText(SIDEMembersMove* psMove, SIDEMovedMember* psMember, SIDEMoveClass* psTo, CIDEFileEdits* pcEdits, CChars* pszDest);

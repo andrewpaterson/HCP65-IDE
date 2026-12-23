@@ -390,7 +390,8 @@ arguments, object, target or branch also use would hide theirs, and is a conflic
 Move to File gives the files a function moves to an `#include` for each they lack
 ([`CIDEMoveClass::AddUsedIncludes`]), and lists first what no `#include` can give them
 ([`CIDEMoveClass::FindFunctionConflicts`]).  Inline Function gives them to each file a body goes into other than its own
-([`CIDEInlineFunction::AddNeededIncludes`]), in the same edits, so that one undo takes back both.
+([`CIDEInlineFunction::AddNeededIncludes`]), in the same edits, so that one undo takes back both.  Pull Members Up and
+Push Members Down do as Move to File does ([`CIDEMoveMembers::FindMemberIncludes`]).
 
 [`CIDEUsedNames::FindMissing`] says what a file lacks of the names:
 
@@ -600,8 +601,7 @@ Most of what each refactoring writes is on its own page.  These parts are not:
   initialiser.
 - **Safe Delete**: not from Solution Explorer on a file; a member of a template nothing instantiates doesn't say
   its uses may be incomplete; a parameter is refused (it is Change Signature's).
-- **Move**: Pull Members Up and Push Members Down don't add the `#include`s the target class then needs, don't offer
-  nested types and enums, and don't check a member's use of the source template's parameters; members going down to
+- **Move**: Pull Members Up and Push Members Down don't offer nested types and enums, and don't check a member's use of the source template's parameters; members going down to
   more than one class keep their assembly labels.  Move Class refuses a class defined across several source files
   ([`CppCompilerLib/CPPPreprocessor_Linux.cpp`] and [`CppCompilerLib/CPPPreprocessor_Windows.cpp`]) and one that each
   needs the other with its header, and leaves a source file it emptied with only its `#include`s.  Move to File

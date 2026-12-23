@@ -559,6 +559,35 @@ CHECKS = [
 		[r"^Move Class: CVessel can't be moved: it is the only thing Vessel\.h declares: Rename File renames its files$", r'^Move Class: no class$',
 		 r"^Move Class: CRight can't be moved: it and what stays in Pair\.h each name the other: their headers would each have to #include the other$"],
 		[r'^Move Class: moved', r'^Status: Moved']),
+	('pull-up-includes', dict(MakeInputCopy('MoveIncludes'), **{
+		#CAmphora's Carry names CKiln, whose header Urn.cpp has, and strlen, whose it hasn't: Urn.cpp gets <string.h>.
+		#One undo takes it back with the function.
+		'WAIT_INDEX': '1', 'OPEN': 'Amphora.h', 'CARET': '12:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:pullup:CUrn|Carry(char const*),printdisklines:Urn.cpp,printdisklines:Urn.h,edit:undoall,edit:undoall,edit:saveall,printdisklines:Urn.cpp'}),
+		[r'^Status: Pulled Carry\(char const\*\) up from CAmphora to CUrn\.$', r'^1\|#include <stdlib\.h>$', r'^2\|#include <string\.h>$', r'^3\|#include "Kiln\.h"$', r'^4\|#include "Urn\.h"$', r'^43\|int CUrn::Carry\(const char\* szLabel\)$',
+		 r'^Disk lines Urn\.h:$', r'^1\|#ifndef __URN_H__$', r'^3\|$', r'^13\|\tint\t\tCarry\(const char\* szLabel\);$',
+		 r'^Disk lines Urn\.cpp:$', r'^1\|#include <stdlib\.h>$', r'^2\|#include "Kiln\.h"$', r'^35 lines$'],
+		[]),
+	('pull-up-includes-header', dict(MakeInputCopy('MoveIncludes'), **{
+		#A field whose type, and a function whose macro, only Cork.h has: Urn.h #includes it, once.
+		'WAIT_INDEX': '1', 'OPEN': 'Amphora.h', 'CARET': '10:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:pullup:CUrn|mcCork;Wide(),printdisklines:Urn.h,printdisklines:Urn.cpp'}),
+		[r'^Status: Pulled 2 members up from CAmphora to CUrn\.$', r'^2\|#define __URN_H__$', r'^3\|#include "Cork\.h"$', r'^4\|$', r'^10\|\tCCork\tmcCork;$', r'^15\|\tint\t\tWide\(void\) \{ return CORK_WIDE; \}$',
+		 r'^Disk lines Urn\.cpp:$', r'^1\|#include <stdlib\.h>$', r'^2\|#include "Kiln\.h"$', r'^3\|#include "Urn\.h"$'],
+		[r'Conflict']),
+	('pull-up-includes-conflicts', dict(MakeInputCopy('MoveIncludes'), **{
+		#What no #include can give: Waxed, static in Amphora.cpp, and CAmphora itself, whose header #includes Urn.h.
+		'WAIT_INDEX': '1', 'OPEN': 'Amphora.h', 'CARET': '13:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:pullup:CUrn|Sealed(),edit:pullup:CUrn|Twin()'}),
+		[r"^Conflict: Sealed\(\) names Waxed, which is Amphora\.cpp's own: Urn\.cpp hasn't it\.$", r'^Move members: not moved$',
+		 r"^Conflict: Twin\(\) names CAmphora, whose header, Amphora\.h, #includes Urn\.h, so that can't #include it\.$", r'^Move members: not moved$'],
+		[r'^Move members: moved']),
+	('push-down-includes', dict(MakeInputCopy('MoveIncludes'), **{
+		#Pushed down, the file the member goes to gets what it lacks: <stdlib.h>, for abs.
+		'WAIT_INDEX': '1', 'OPEN': 'Urn.h', 'CARET': '12:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:pushdown:*|Cool(int),printdisklines:Amphora.cpp,printdisklines:Amphora.h'}),
+		[r'^Status: Pushed Cool\(int\) down from CUrn to CAmphora\.$', r'^1\|#include <string\.h>$', r'^2\|#include <stdlib\.h>$', r'^3\|#include "Kiln\.h"$', r'^63\|int CAmphora::Cool\(int iBy\)$', r'^16\|\tint\t\tCool\(int iBy\);$'],
+		[r'Conflict']),
 	('move-class-undo', dict(MakeMoveMembersCopy(), **{
 		#One undo puts the class back and takes the new files away, off the disk and out of the project: what builds
 		#is what built before.  Redo makes them again, with what they had, and moves the class again.
