@@ -585,6 +585,9 @@ Most of what each refactoring writes is on its own page.  These parts are not:
   check is the IDE's, not a build: a net, not a proof.  Rather than run a build after a refactoring, which the user
   can do, the checker is made stricter: a type used before it is declared is an error in every kind
   of declaration ([`CCPPCheck::ReportUndeclaredTypes`]).
+- **A function template**, by Inline Function.  What its parameters are at a call is worked out by the compiler and
+  isn't kept, and most are shared helpers ([`KillRecords`]) that aren't worth inlining.  A class template's member is
+  inlined.
 - **Code an `#if` leaves out**, and files only another configuration builds, aren't in the index: Rename's text
   search finds them, as unsure.
 
@@ -605,7 +608,6 @@ Most of what each refactoring writes is on its own page.  These parts are not:
   refuses a static function and makes no new file.  What is in an unnamed or inline namespace can't be moved.
 - **Extract Method**: a variable declared in the selection and used after it is handled only when it is the one
   returned; no name is suggested.
-- **Inline Function** refuses a function template.
 - **#includes**: the compiler's own headers aren't followed, so `<>` `#include`s are never touched; a class
   template is never forward declared; the files given an `#include` aren't checked themselves; a header is checked in
   only as many of its units as Settings says.  A macro body's references are kept once per place, so one that was
