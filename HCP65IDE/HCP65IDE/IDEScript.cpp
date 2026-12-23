@@ -315,6 +315,7 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 	Ptr<CIDEDiffTab>		pDiff;
 	CArrayChars				aszOpen;
 	CChars					szPath;
+	CFileUtil				cFileUtil;
 	size					i;
 
 	if (getenv("HCP65_IDE_RECENT_OPEN") != NULL)
@@ -376,7 +377,7 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 		}
 		if (getenv("HCP65_IDE_OPEN") != NULL)
 		{
-			//Each of a comma separated list, in its own tab; the last stays selected.
+			//Each of a comma separated list, in its own tab; the last stays selected.  One no project has is given in full.
 			aszOpen.Init();
 			aszOpen.Split(getenv("HCP65_IDE_OPEN"), ',');
 			for (i = 0; i < aszOpen.NumElements(); i++)
@@ -386,6 +387,10 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 				{
 					mpcContent->GetExplorer()->GetTree()->SelectNode(iNode);
 					mpcContent->GetSolutions()->ExplorerActivated();
+				}
+				else if (cFileUtil.IsAbsolutePath(aszOpen.GetText(i)))
+				{
+					mpcContent->GetDocuments()->OpenFile(aszOpen.GetText(i));
 				}
 			}
 			aszOpen.Kill();

@@ -992,6 +992,53 @@ bool CIDEIncludes::FindPlanOrSay(SIDEIncludePlan* psDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a project's header that gave the unit it was indexed in no code
+// can be planned for all the same: it is still #included there, so it has
+// only macros or #includes, or it has no #include for the plan to take
+// away.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIncludes::IsReadWithoutCode(const char* szFileName)
+{
+	CIDECodeModel*			pcModel;
+	CIncludeGraph			cGraph;
+	CArrayWorkspaceIncludes	asIncludes;
+	CTextFile				cFile;
+	CChars					szUnit;
+	const char*				szText;
+	size					uiLength;
+	size					uiProject;
+	bool					bPlanned;
+
+	pcModel = mpcContent->GetCodeModel();
+	if ((FindSourceFileKind(szFileName) != SFK_Header) || (pcModel->FindProjectOfFile(szFileName) == WORKSPACE_NO_PROJECT))
+	{
+		return false;
+	}
+	szUnit.Init();
+	bPlanned = false;
+	if (pcModel->GetIncluder(szFileName, &uiProject, &szUnit))
+	{
+		cGraph.Init(pcModel, &mpcContent->GetDocuments());
+		bPlanned = cGraph.Reaches(cGraph.Get(szUnit.Text()), cGraph.Get(szFileName), -1, NULL);
+		cGraph.Kill();
+	}
+	szUnit.Kill();
+	cFile.Init();
+	if (!bPlanned && mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
+	{
+		asIncludes.Init();
+		pcModel->FindIncludesIn(szFileName, szText, &asIncludes);
+		bPlanned = asIncludes.NumElements() == 0;
+		asIncludes.Kill();
+	}
+	cFile.Kill();
+	return bPlanned;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What Optimise #includes would do to a C or C++ file, open or not.
 // False if it can't be read as its project compiles it: it isn't in
 // one, its text can't be had, or the unit it was indexed in no longer
@@ -1057,7 +1104,7 @@ bool CIDEIncludes::FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest)
 	}
 
 	cUnit.Init();
-	if (!cUnit.Parse(pcModel, pcTexts, psDest->szFileName.Text(), true))
+	if (!cUnit.Parse(pcModel, pcTexts, psDest->szFileName.Text(), true) && !IsReadWithoutCode(psDest->szFileName.Text()))
 	{
 		//What it names isn't known: every #include would look like one nothing comes from.
 		cUnit.Kill();

@@ -186,9 +186,10 @@ def MakeIncludesCopy():
 
 
 def MakeIncludesLooseCopy():
-	#MakeIncludesCopy, with a file the project doesn't have.
+	#MakeIncludesCopy, with a file the project doesn't have, open.
 	aFields = MakeIncludesCopy()
-	with open(os.path.join(os.path.dirname(aFields['SOLUTION']), 'Loose.cpp'), 'w', newline='\n') as File:
+	aFields['OPEN'] = os.path.join(os.path.dirname(aFields['SOLUTION']), 'Loose.cpp')
+	with open(aFields['OPEN'], 'w', newline='\n') as File:
 		File.write('#include "Units.h"\n#include "Spare.h"\n\nint Loose(void) { return 1; }\n')
 	return aFields
 
@@ -1330,7 +1331,7 @@ CHECKS = [
 		[]),
 	('includes-no-project', dict(MakeIncludesLooseCopy(), **{
 		#A file no project has can't be read as one compiles it: it is left as it is, and the status says so.
-		'WAIT_INDEX': '1', 'OPEN': 'Loose.cpp',
+		'WAIT_INDEX': '1',
 		'DEBUG': 'edit:renamesearch:---s,edit:optimiseincludes,command:Refactor.OptimiseIncludes,printstatus,printdisklines:Loose.cpp'}),
 		[r'^Optimise #includes: no file$', r"^Status: Optimise #includes: the file can't be read as a project compiles it, so it is left as it is\.$",
 		 r'^1\|#include "Units\.h"$', r'^2\|#include "Spare\.h"$'],
