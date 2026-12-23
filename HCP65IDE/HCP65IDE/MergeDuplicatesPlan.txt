@@ -74,6 +74,17 @@ Most whole bodies are one function written once for each type (float and double,
 not a merge's.  Different literals made parameters would add about 12 whole bodies and 61 runs.
 
 
+On real code
+------------
+
+Tried 2026-12-23 on a copy of BaseLib, opened on its own: 240 fixes of whole bodies and 311 of runs.  Fix All merged one
+pair (CompareByteReverse, which nothing calls, into CompareShortReverse) and left 549, each with its reason; almost all
+are one function written for each type, as the count above found.  Of nine runs tried one at a time three became
+functions (of 8, 13 and 38 statements) and six were refused: a return or a break part of the way through, statements
+that start inside a macro, a variable of another type or used otherwise around it.  With the three made BaseLib compiled,
+and TestBaseLib passed all its 754,441 checks.
+
+
 Questions
 ---------
 
