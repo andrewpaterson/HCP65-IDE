@@ -222,6 +222,7 @@ public:
 
 	void			SetConfiguration(const char* szConfiguration);
 	void			SetThreads(int iThreads);
+	int				GetThreads(void) const;
 	static int		ThreadsForMemory(uint64 uiAvailable);
 	void			SetForgetFinishedProjects(bool bForget);
 	void			SetUnitChecks(CCPPIndexUnitChecks* pcChecks);

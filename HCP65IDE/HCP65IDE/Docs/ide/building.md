@@ -231,7 +231,7 @@ to Source (what F4 does) and Clear All, which empties the tab.  The Indexing tab
 
 The Indexing tab beside it follows the code model's index as it is built: a bar (blue while it runs,
 then green, or red if some files had problems), the files it couldn't find for an `#include`, each once,
-and how long it took.
+and how long it took.  [Settings' Indexing page](settings.md#indexing) says how many threads it is built on.
 
 ![The Indexing tab: 12 files indexed for Debug|HCP65C816, and the bar green](images/build-indexing.png)
 

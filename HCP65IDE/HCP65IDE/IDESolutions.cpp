@@ -1382,7 +1382,8 @@ bool CIDESolutions::ShowFileInExplorer(Ptr<CIDEEditorTab> pTab)
 //
 // The workspace was let go of and is another now: the code model is made
 // again for it, with this machine's compiler's headers and, for what an
-// HCP65 configuration builds, Libc65's; Solution Explorer shows it.
+// HCP65 configuration builds, Libc65's, and the threads the settings say
+// to index on; Solution Explorer shows it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDESolutions::ShowNewWorkspace(void)
@@ -1390,6 +1391,7 @@ void CIDESolutions::ShowNewWorkspace(void)
 	mpcContent->GetCodeModel()->Init(mpcContent->GetWorkspace());
 	mpcContent->GetCodeModel()->AddDefaultSystemDirectories();
 	mpcContent->GetCodeModel()->SetLibc65Directory(mpcContent->GetBuilding()->GetLibc65Directory());
+	mpcContent->GetCodeModel()->SetIndexingThreads(mpcContent->GetIndexing()->GetThreads());
 	mpExplorer->ShowWorkspace(mpcContent->GetWorkspace());
 	mpcContent->GetCodeModel()->ForgetProjectFiles();
 	mpcContent->GetExternalChanges()->HeldFilesChanged(true);

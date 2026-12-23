@@ -257,6 +257,25 @@ CHECKS = [
 		'DEBUG': 'clickmenu:File/Settings...,answered:1,edit:printincludesettings'}),
 		[r'^Dialog \[Settings\] answered OK$', r'^Optimise #includes settings: 20 units checked$'],
 		[]),
+	('indexing-settings', dict(MakeFindDuplicatesCopy(), **{
+		#Settings' Indexing page: the threads to index on, kept by OK and written with the settings, for the next indexing;
+		#to begin with, as many as the memory holds.
+		'WAIT_INDEX': '1', 'SETTINGS': MakeSettingsFile(), 'INDEXING_EDITS': 'threads:3', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'printindexingthreads,clickmenu:File/Settings...,answered:1,printindexingthreads'}),
+		[r'^Indexing threads: 0 set, ([1-9]|1[0-2]) used$', r'^Dialog \[Settings\] answered OK$', r'^Indexing threads: 3 set, ([1-9]|1[0-2]) used$'],
+		[]),
+	('indexing-settings-too-many', dict(MakeFindDuplicatesCopy(), **{
+		#More threads than the page takes keeps what there was.
+		'SETTINGS': MakeSettingsFile(), 'INDEXING_EDITS': 'threads:65', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'clickmenu:File/Settings...,answered:1,printindexingthreads'}),
+		[r'^Dialog \[Settings\] answered OK$', r'^Indexing threads: 0 set, '],
+		[]),
+	('indexing-settings-read', dict(MakeFindDuplicatesCopy(), **{
+		#The settings are read before the solution is indexed, so its first indexing runs the threads they say.
+		'WAIT_INDEX': '1', 'SETTINGS': MakeSettingsFile('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <Indexing Threads="2"/>\n</Settings>\n'),
+		'DEBUG': 'printindexingthreads'}),
+		[r'^Indexing threads: 2 set, 2 used$'],
+		[]),
 	('find-duplicates-dialog', dict(MakeFindDuplicatesCopy(), **{
 		#Control+Alt+Shift+D on the Edit menu: the dialog says what it looks for, and Find lists what it found in the
 		#Duplicates tool window; its first place opens with a click.  searched waits for the search to end (CleanupPlan2 K3).

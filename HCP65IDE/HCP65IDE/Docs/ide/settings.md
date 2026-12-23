@@ -1,8 +1,9 @@
 # Settings and Keys
 
-File, Settings... (Ctrl+Alt+S) has nine pages: **Keymap**, [File and Code
+File, Settings... (Ctrl+Alt+S) has ten pages: **Keymap**, [File and Code
 Templates](templates.md#templates), **Find Duplicates**, **Refactoring**, **Solution**,
-[Claude](claude-tab.md), **Editor**, **TODO** and **Inspections**.  What OK changes applies straight away.
+[Claude](claude-tab.md), **Editor**, **TODO**, **Inspections** and **Indexing**.  What OK changes applies straight
+away, but for Indexing's.
 
 ## Keymap
 
@@ -93,6 +94,13 @@ The findings already listed stay as they are until the next run.
 
 The page shows the root's file only.  The folders that have one of their own, which can say otherwise for the files
 under them, are named over the list.  With no solution open nothing can be changed.
+
+## Indexing
+
+**Threads** is how many threads the [code model's index](solutions.md#how-the-ide-understands-the-code) is built
+on, up to 64.  0, to begin with, is as many as fit in the memory free when the indexing starts, up to twelve.  More
+index faster, and each needs about half a gigabyte.  It applies the next time the solutions are indexed: when one is
+opened, or the IDE is started again.
 
 ## Where settings are kept
 

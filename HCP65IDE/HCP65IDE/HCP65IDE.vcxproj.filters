@@ -162,6 +162,9 @@
     <ClCompile Include="IDERefactoringPage.cpp">
       <Filter>Source\Settings</Filter>
     </ClCompile>
+    <ClCompile Include="IDEIndexingPage.cpp">
+      <Filter>Source\Settings</Filter>
+    </ClCompile>
     <ClCompile Include="IDELocationPreview.cpp">
       <Filter>Source\Window</Filter>
     </ClCompile>
@@ -663,6 +666,9 @@
       <Filter>Source\Settings</Filter>
     </ClInclude>
     <ClInclude Include="IDERefactoringPage.h">
+      <Filter>Source\Settings</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEIndexingPage.h">
       <Filter>Source\Settings</Filter>
     </ClInclude>
     <ClInclude Include="IDELocationPreview.h">

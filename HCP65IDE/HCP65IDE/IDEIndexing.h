@@ -30,12 +30,18 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CIDEContent;
+class CMarkupTag;
+class CXMLWriter;
+
+
+#define IDE_INDEXING_MAX_THREADS	64	//The most Settings' Indexing page takes.
 
 
 //The Indexing tab beside Build: how far the code model's index has got, on a bar as the build's (blue while it is
 //built, then green, or red if some units had problems), over what they couldn't include, each once, and how long
 //it took.  It follows each indexing the code model starts.  Its problems name files by their full paths, and are gone
-//to as the Build tab's messages are (CIDEMessageOutput).
+//to as the Build tab's messages are (CIDEMessageOutput).  It also reads and writes the settings' part for indexing, the
+//threads the code model indexes on (Settings' Indexing page, CIDEIndexingPage).
 class CIDEIndexing : public CIDEFeature, public CIDESteppable
 {
 CONSTRUCTABLE(CIDEIndexing);
@@ -46,6 +52,7 @@ protected:
 	Ptr<CDockPane>		mpTool;
 	size				muiShown;		//The code model's indexing shown (CWorkspaceIndex::NumIndexings), 0 for none.
 	bool				mbFinished;		//Its end has been written.
+	uint32				muiThreads;		//The threads to index on, 0 for as many as the memory holds.
 
 public:
 	void				Init(CIDEContent* pcContent);
@@ -55,6 +62,11 @@ public:
 	void				CreatePane(SDockPlace* psPlace);
 	bool				Update(void);
 	bool				IsShown(void);
+
+	uint32				GetThreads(void) const;
+	void				SetThreads(uint32 uiThreads);
+	void				ReadSettings(CMarkupTag* pcSettings);
+	void				WriteSettings(CXMLWriter* pcWriter);
 
 	Ptr<CIDEBuildPane>	GetPane(void) const;
 	Ptr<CDockPane>		GetTool(void) const;

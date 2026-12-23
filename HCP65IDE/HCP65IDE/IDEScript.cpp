@@ -128,6 +128,7 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 	{ "HCP65_IDE_CLEANUP", false },				//Clean Up's boxes printed, and all ticked: a script step's
 	{ "HCP65_IDE_DUPLICATES_EDITS", false },	//the Duplicates page's edits: a script step's
 	{ "HCP65_IDE_REFACTORING_EDITS", false },	//the Refactoring page's edits: a script step's
+	{ "HCP65_IDE_INDEXING_EDITS", false },		//the Indexing page's edits: a script step's
 	{ "HCP65_IDE_SOLUTION_EDITS", false },		//the Solution page's edits: a script step's
 	{ "HCP65_IDE_TEMPLATE_EDITS", false },		//the File Templates page's edits: a script step's
 	{ "HCP65_IDE_SETTINGS_PAGE", false },		//the page Settings opens on, by its title, the first unset
@@ -240,6 +241,7 @@ void CIDEScript::ReadVariables(void)
 	msVariables.szSettingsPage = getenv("HCP65_IDE_SETTINGS_PAGE");
 	msVariables.szDuplicatesEdits = getenv("HCP65_IDE_DUPLICATES_EDITS");
 	msVariables.szRefactoringEdits = getenv("HCP65_IDE_REFACTORING_EDITS");
+	msVariables.szIndexingEdits = getenv("HCP65_IDE_INDEXING_EDITS");
 	msVariables.szSolutionEdits = getenv("HCP65_IDE_SOLUTION_EDITS");
 	msVariables.szClaudeEdits = getenv("HCP65_IDE_CLAUDE_EDITS");
 	msVariables.szEditorEdits = getenv("HCP65_IDE_EDITOR_EDITS");
@@ -1037,6 +1039,7 @@ const SIDEScriptStep* CIDEScript::FindCommandStep(const char* szCommand)
 		{ "printkeymap", false, false, &CIDEScript::CommandPrintkeymap },
 		{ "printproblems", false, false, &CIDEScript::CommandPrintproblems },
 		{ "printindexing", false, false, &CIDEScript::CommandPrintindexing },
+		{ "printindexingthreads", false, false, &CIDEScript::CommandPrintindexingthreads },
 		{ "printfontsize", false, false, &CIDEScript::CommandPrintfontsize },
 		{ "printkeyrepeat", false, false, &CIDEScript::CommandPrintkeyrepeat },
 		{ "printsettings", false, false, &CIDEScript::CommandPrintsettings },

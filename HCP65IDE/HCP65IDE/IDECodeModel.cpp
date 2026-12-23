@@ -30,6 +30,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/NameMatcher.h"
 #include "BaseLib/ArrayRecords.h"
+#include "BaseLib/SystemMemory.h"
 #include "CppCompilerLib/CppParser.h"
 #include "WindowLib/NameRow.h"
 #include "InspectionLib/Analysis.h"
@@ -172,6 +173,7 @@ void CIDECodeModel::Init(CBuildWorkspace* pcWorkspace)
 	CWorkspaceIndex::Init(pcWorkspace);
 	SetUnitChecks(GetUnitInspections());	//For the Analyse command, which reads the index.
 
+	muiIndexingThreads = 0;
 	mbEdits = false;
 	mapsEdited.Init();
 	mcEditsMutex.Init();
@@ -720,14 +722,26 @@ void CIDECodeModel::Reset(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The workspace indexed again: an analysis running holds the index, so
-// it is cancelled first (the jobs write into it).
+// it is cancelled first (the jobs write into it).  On the threads the
+// settings say, or as many as the memory available now holds.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDECodeModel::StartIndexing(void)
 {
 	CancelAnalysis();
+	SetThreads((muiIndexingThreads != 0) ? (int)muiIndexingThreads : ThreadsForMemory(SystemMemoryAvailable()));
 	CWorkspaceIndex::StartIndexing();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The threads the next StartIndexing runs, 0 for as many as the memory
+// holds.  One running keeps those it started with.  CIDEIndexing has the
+// setting, and gives it to the code model made for each workspace.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDECodeModel::SetIndexingThreads(uint32 uiThreads) { muiIndexingThreads = uiThreads; }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -2179,6 +2179,9 @@ void CWorkspaceIndex::SetThreads(int iThreads)
 }
 
 
+int CWorkspaceIndex::GetThreads(void) const { return miThreads; }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // How many threads to index with in uiAvailable bytes of memory

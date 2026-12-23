@@ -366,6 +366,11 @@ without `-threads` it runs as many threads as the memory available holds ([`CWor
 from [`SystemMemoryAvailable`], which a cgroup's limit lowers): 2 GB and 0.5 GB a thread, up to twelve.
 `-progress` prints how many.
 
+The IDE runs the threads Settings' Indexing page says.  [`CIDEIndexing`] keeps the number and gives it to the code
+model made for each workspace ([`CIDECodeModel::SetIndexingThreads`]).  With none set it runs as many as the memory
+holds, by the same sum ([`CIDECodeModel::StartIndexing`]).  It keeps every project's cached headers, which the sum
+doesn't count, so over many solutions at once a smaller number may have to be set.
+
 ## Edits thread
 
 The index is built from the files on disk; an open file with edits is indexed again from its editor.  That is

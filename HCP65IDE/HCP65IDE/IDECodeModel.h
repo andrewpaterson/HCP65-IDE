@@ -274,6 +274,7 @@ class CIDECodeModel : public CWorkspaceIndex
 {
 friend class CIDERefactorUnit;
 protected:
+	uint32				muiIndexingThreads;		//The threads StartIndexing is to run, 0 for as many as the memory holds.
 
 	THREAD_ROLE(Edits);
 	CWorkerThreadJobs	mcEdits;				//The edits thread: one, working out the edited files away from the UI thread.
@@ -317,6 +318,7 @@ public:
 	void	Kill(void);
 	void	Reset(void) override;
 	void	StartIndexing(void) override;
+	void	SetIndexingThreads(uint32 uiThreads);
 	bool	FindDocsSite(CChars* pszMkdocsFile) override;
 
 

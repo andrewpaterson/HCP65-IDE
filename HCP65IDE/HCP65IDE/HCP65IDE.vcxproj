@@ -251,6 +251,7 @@
     <ClCompile Include="IDELayout.cpp" />
     <ClCompile Include="IDEText.cpp" />
     <ClCompile Include="IDERefactoringPage.cpp" />
+    <ClCompile Include="IDEIndexingPage.cpp" />
     <ClCompile Include="IDERefactorUnit.cpp" />
     <ClCompile Include="IDEFileRename.cpp" />
     <ClCompile Include="IDERenameAssembly.cpp" />
@@ -420,6 +421,7 @@
     <ClInclude Include="IDELayout.h" />
     <ClInclude Include="IDEText.h" />
     <ClInclude Include="IDERefactoringPage.h" />
+    <ClInclude Include="IDEIndexingPage.h" />
     <ClInclude Include="IDERefactorUnit.h" />
     <ClInclude Include="IDEFileRename.h" />
     <ClInclude Include="IDERenameAssembly.h" />

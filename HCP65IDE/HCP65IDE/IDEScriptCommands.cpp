@@ -1555,6 +1555,19 @@ void CIDEScript::CommandPrintindexing(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// printindexingthreads:
+// The threads Settings' Indexing page has, and those the last indexing ran: "Indexing threads: 0 set, 3 used".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandPrintindexingthreads(const char*, Ptr<CIDEEditorTab>)
+{
+	printf("Indexing threads: %u set, %d used\n", (unsigned)mpcContent->GetIndexing()->GetThreads(), mpcContent->GetCodeModel()->GetThreads());
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // printfontsize:
 // The code's font, once the window has laid it out: "Font size: 14, editor lines 17 pixels, wheel zoom on".
 //

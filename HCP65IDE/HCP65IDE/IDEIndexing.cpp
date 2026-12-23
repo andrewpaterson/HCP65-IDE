@@ -24,6 +24,11 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEIndexing.h"
 
 
+//Indexing's settings (ReadSettings): <Indexing Threads="0"/>.
+#define IDE_INDEXING_SETTINGS_TAG		"Indexing"
+#define IDE_INDEXING_THREADS_ATTRIBUTE	"Threads"
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -34,6 +39,7 @@ void CIDEIndexing::Init(CIDEContent* pcContent)
 	mpcContent = pcContent;
 	muiShown = 0;
 	mbFinished = false;
+	muiThreads = 0;
 	PostInit();
 }
 
@@ -50,6 +56,7 @@ void CIDEIndexing::Class(void)
 	M_Pointer(mpTool);
 	U_Size(muiShown);
 	U_Bool(mbFinished);
+	U_UInt32(muiThreads);
 }
 
 
@@ -165,6 +172,52 @@ bool CIDEIndexing::Update(void)
 bool CIDEIndexing::IsShown(void)
 {
 	return mbFinished && (muiShown != 0) && (muiShown == mpcContent->GetCodeModel()->NumIndexings());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The threads the code model indexes on from its next indexing, 0 for as
+// many as the memory holds: Settings' Indexing page's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexing::SetThreads(uint32 uiThreads)
+{
+	muiThreads = uiThreads;
+	mpcContent->GetCodeModel()->SetIndexingThreads(uiThreads);
+}
+uint32 CIDEIndexing::GetThreads(void) const { return muiThreads; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Indexing's part of the settings' file (see CIDESettings):
+// <Indexing Threads="0"/>, the threads to index on, 0 for as many as the
+// memory holds.  Without it, or with a number out of range, it stays as
+// it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexing::ReadSettings(CMarkupTag* pcSettings)
+{
+	CMarkupTag*	pcTag;
+	char*		szValue;
+	int			iValue;
+
+	pcTag = pcSettings->GetTag(IDE_INDEXING_SETTINGS_TAG);
+	szValue = pcTag ? pcTag->GetStringAttribute(IDE_INDEXING_THREADS_ATTRIBUTE) : NULL;
+	iValue = (szValue != NULL) ? atoi(szValue) : -1;
+	if ((iValue >= 0) && (iValue <= IDE_INDEXING_MAX_THREADS))
+	{
+		SetThreads((uint32)iValue);
+	}
+}
+
+
+void CIDEIndexing::WriteSettings(CXMLWriter* pcWriter)
+{
+	pcWriter->Begin(IDE_INDEXING_SETTINGS_TAG);
+	pcWriter->Attribute(IDE_INDEXING_THREADS_ATTRIBUTE, (int32)muiThreads);
+	pcWriter->End();
 }
 
 

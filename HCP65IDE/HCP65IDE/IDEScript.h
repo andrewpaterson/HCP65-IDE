@@ -52,6 +52,7 @@ struct SIDEScriptVariables
 	const char*	szSettingsPage;		//HCP65_IDE_SETTINGS_PAGE
 	const char*	szDuplicatesEdits;	//HCP65_IDE_DUPLICATES_EDITS
 	const char*	szRefactoringEdits;	//HCP65_IDE_REFACTORING_EDITS
+	const char*	szIndexingEdits;	//HCP65_IDE_INDEXING_EDITS
 	const char*	szSolutionEdits;	//HCP65_IDE_SOLUTION_EDITS
 	const char*	szClaudeEdits;		//HCP65_IDE_CLAUDE_EDITS
 	const char*	szEditorEdits;		//HCP65_IDE_EDITOR_EDITS
@@ -279,6 +280,7 @@ protected:
 	void	CommandPrintkeymap(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintproblems(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintindexing(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintindexingthreads(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintfontsize(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintkeyrepeat(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintsettings(const char* szArgument, Ptr<CIDEEditorTab> pTab);
