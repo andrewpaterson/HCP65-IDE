@@ -303,7 +303,11 @@ bool CIDEConvertPointer::ConvertUse(const char* szFileName, int32 iLine, int32 i
 		pcUnary = (CCPPSyntaxUnaryExpression*)pcParent;
 		if (!pcUnary->mbPostfix && pcUnit->IsToken(pcParent->miFirstToken, bToReference ? "*" : "&"))
 		{
-			RemoveToken(pcUnit, szText, pcParent->miFirstToken, pcEdits);
+			if (!RemoveToken(pcUnit, szText, pcParent->miFirstToken, pcEdits))
+			{
+				//A macro's body has the * or &: it can't be taken away here.
+				return Refuse("a macro names it", szFileName, iLine);
+			}
 			RemoveBrackets(pcUnit, szText, pcParent->mpcParent, pcEdits);
 			return true;
 		}

@@ -284,6 +284,17 @@ def MakePointersMoreCopy():
 	return asCopy
 
 
+def MakePointersMacroCopy():
+	#A copy of Input/Pointers where Vat.cpp has Peek, which reads its SLevel* through a macro whose body has the *
+	#(DEREF, Vat.cpp:135; its use :144).
+	asCopy = MakePointersCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szBanner = '\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n'
+	with open(os.path.join(szFolder, 'Vat.cpp'), 'a', newline='') as cFile:
+		cFile.write(szBanner + '#define DEREF(p)\t(*p)\n' + szBanner + 'int Peek(SLevel* psLevel)\n{\n\treturn DEREF(psLevel).miDepth;\n}\n')
+	return asCopy
+
+
 def MakePointersTwoUnitsCopy(szBroken='Probe.cpp', szFine='Vat.cpp'):
 	#A copy of Input/Pointers with Peek, declared in Vat.h: szBroken defines it, reading its SLevel* through a macro
 	#whose body has the * (DEREF), and szFine calls it from PeekFine.
@@ -1656,6 +1667,13 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:caret:137:8,edit:referencetopointer,printdisklines:Vat.cpp'}),
 		[r'^Status: Converted the variable iRef to a pointer', r'^\d+\|\treturn 100/\(\*iRef\);$'],
 		[r'100/\*']),
+	('pointer-macro-star', dict(MakePointersMacroCopy(), **{
+		#Pointer to Reference of psLevel, read as DEREF(psLevel): the * is in the macro's body, not the file, so it
+		#can't be taken away and the conversion is refused, saying so (the trial check refused it, with no reason).
+		'WAIT_INDEX': '1', 'OPEN': 'Vat.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:142:20,edit:pointertoreference,printdisklines:Vat.cpp'}),
+		[r"^Status: Can't convert the parameter psLevel of Peek to a reference: a macro names it \(Vat\.cpp line 144\)\.$", r'^142\|int Peek\(SLevel\* psLevel\)$'],
+		[r'^Status: Converted', r'^142\|int Peek\(SLevel& ']),
 	('pointer-trial-first-unit', dict(MakePointersTwoUnitsCopy('Probe.cpp', 'Vat.cpp'), **{
 		#Pointer to Reference of Peek's parameter, where Peek reads it through a macro (so can't be converted) and the
 		#other unit only calls Peek, which can: refused, whichever of the two units is checked last (each file's trial
