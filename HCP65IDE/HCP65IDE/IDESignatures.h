@@ -187,7 +187,8 @@ protected:
 	bool	AddCall(SIDESignature* psSignature, SIDELocation* psLocation);
 	void	AddConstructions(SIDESignature* psSignature);
 	void	AddConstruction(SIDESignature* psSignature, SIDELocation* psLocation);
-	bool	AddInitializer(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, CCPPSyntax* pcInitializer, const char* szFileName);
+	bool	AddInitializer(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, CCPPSyntax* pcInitializer, const char* szFileName, SIDELocation* psWhere);
+	void	AddUnreadConstruction(SIDESignature* psSignature, SIDELocation* psWhere);
 	bool	AddBareObject(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, int32 iLastToken, const char* szFileName);
 	bool	TakesArguments(SIDESignature* psSignature, size uiArguments);
 	bool	FindParenthesesName(int* piLine, int* piColumn, int32* piParameter);

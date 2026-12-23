@@ -897,10 +897,12 @@ bool CIDESignatures::AddBareObject(SIDESignature* psSignature, CIDERefactorUnit*
 // constructor: its arguments are the call's.  Only if they are as many as
 // the constructor can take, and no other constructor of the class takes
 // that many (which one is meant is told by the count alone).  False if it
-// isn't taken as one.
+// isn't taken as one.  One that is the constructor's but can't be read, a
+// macro making its brackets or an argument, is another use of it at
+// psWhere (AddUnreadConstruction), as a call like that is.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDESignatures::AddInitializer(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, CCPPSyntax* pcInitializer, const char* szFileName)
+bool CIDESignatures::AddInitializer(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, CCPPSyntax* pcInitializer, const char* szFileName, SIDELocation* psWhere)
 {
 	CArraySyntax*		papcElements;
 	SIDESignatureCall*	psCall;
@@ -926,14 +928,13 @@ bool CIDESignatures::AddInitializer(SIDESignature* psSignature, CIDERefactorUnit
 	{
 		return false;
 	}
-	if (!(pcUnit->IsToken(pcInitializer->miFirstToken, "(") || pcUnit->IsToken(pcInitializer->miFirstToken, "{")) ||
-		!pcUnit->GetTokensRange(pcInitializer->miFirstToken, pcInitializer->miFirstToken, &sOpen) || !pcUnit->GetTokensRange(pcInitializer->miLastToken, pcInitializer->miLastToken, &sClose))
+	if (!(pcUnit->IsToken(pcInitializer->miFirstToken, "(") || pcUnit->IsToken(pcInitializer->miFirstToken, "{")) || !TakesArguments(psSignature, papcElements->NumElements()))
 	{
 		return false;
 	}
-
-	if (!TakesArguments(psSignature, papcElements->NumElements()))
+	if (!pcUnit->GetTokensRange(pcInitializer->miFirstToken, pcInitializer->miFirstToken, &sOpen) || !pcUnit->GetTokensRange(pcInitializer->miLastToken, pcInitializer->miLastToken, &sClose))
 	{
+		AddUnreadConstruction(psSignature, psWhere);
 		return false;
 	}
 	for (i = 0; i < psSignature->apsCalls.NumElements(); i++)
@@ -960,6 +961,7 @@ bool CIDESignatures::AddInitializer(SIDESignature* psSignature, CIDERefactorUnit
 		{
 			psCall->Kill();
 			free(psCall);
+			AddUnreadConstruction(psSignature, psWhere);
 			return false;
 		}
 		psCall->asArguments.Add(&sRange);
@@ -970,6 +972,30 @@ bool CIDESignatures::AddInitializer(SIDESignature* psSignature, CIDERefactorUnit
 	psCall->bValueUsed = true;
 	psSignature->apsCalls.Add(psCall);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object made with the constructor whose arguments can't be read (a
+// macro makes them): psWhere is one of the constructor's other uses, which
+// are shown and not changed, unless it is one already.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESignatures::AddUnreadConstruction(SIDESignature* psSignature, SIDELocation* psWhere)
+{
+	SIDELocation*	psUse;
+	size			i;
+
+	for (i = 0; i < psSignature->asOtherUses.NumElements(); i++)
+	{
+		psUse = psSignature->asOtherUses.Get(i);
+		if ((psUse->iLine == psWhere->iLine) && (psUse->iColumn == psWhere->iColumn) && psUse->szFileName.Equals(psWhere->szFileName))
+		{
+			return;
+		}
+	}
+	psSignature->asOtherUses.Add()->Init(psWhere);
 }
 
 
@@ -1021,7 +1047,7 @@ void CIDESignatures::AddConstruction(SIDESignature* psSignature, SIDELocation* p
 			pcType = ((CCPPSyntaxConstructExpression*)pcUp)->mpcType;
 			if (pcType && (pcType->miFirstToken <= iToken) && (pcType->miLastToken >= iToken))
 			{
-				AddInitializer(psSignature, pcUnit, ((CCPPSyntaxConstructExpression*)pcUp)->mpcInitializer, psLocation->szFileName.Text());
+				AddInitializer(psSignature, pcUnit, ((CCPPSyntaxConstructExpression*)pcUp)->mpcInitializer, psLocation->szFileName.Text(), psLocation);
 			}
 			return;
 		case CPPS_NewExpression:
@@ -1030,7 +1056,7 @@ void CIDESignatures::AddConstruction(SIDESignature* psSignature, SIDELocation* p
 			{
 				if (((CCPPSyntaxNewExpression*)pcUp)->mpcInitializer)
 				{
-					AddInitializer(psSignature, pcUnit, ((CCPPSyntaxNewExpression*)pcUp)->mpcInitializer, psLocation->szFileName.Text());
+					AddInitializer(psSignature, pcUnit, ((CCPPSyntaxNewExpression*)pcUp)->mpcInitializer, psLocation->szFileName.Text(), psLocation);
 				}
 				else if (pcUp->miLastToken == pcType->miLastToken)
 				{
@@ -1042,7 +1068,7 @@ void CIDESignatures::AddConstruction(SIDESignature* psSignature, SIDELocation* p
 			pcType = ((CCPPSyntaxMemberInitializer*)pcUp)->mpcName;
 			if (pcType && (pcType->miFirstToken <= iToken) && (pcType->miLastToken >= iToken))
 			{
-				AddInitializer(psSignature, pcUnit, ((CCPPSyntaxMemberInitializer*)pcUp)->mpcInitializer, psLocation->szFileName.Text());
+				AddInitializer(psSignature, pcUnit, ((CCPPSyntaxMemberInitializer*)pcUp)->mpcInitializer, psLocation->szFileName.Text(), psLocation);
 			}
 			return;
 		case CPPS_CallExpression:
@@ -1070,7 +1096,7 @@ void CIDESignatures::AddConstruction(SIDESignature* psSignature, SIDELocation* p
 				}
 				if (pcInit && pcInit->mpcInitializer)
 				{
-					AddInitializer(psSignature, pcUnit, pcInit->mpcInitializer, psLocation->szFileName.Text());
+					AddInitializer(psSignature, pcUnit, pcInit->mpcInitializer, psLocation->szFileName.Text(), psLocation);
 				}
 
 				//A data member: its initialiser in each constructor that names it.  A variable with no brackets is made
@@ -1095,7 +1121,7 @@ void CIDESignatures::AddConstruction(SIDESignature* psSignature, SIDELocation* p
 					pcMember = (iUse >= 0) ? pcOtherUnit->FindAncestor(pcOtherUnit->FindNodeOfTokens(iUse, iUse), CPPS_MemberInitializer) : NULL;
 					if (pcMember && ((CCPPSyntaxMemberInitializer*)pcMember)->mpcName && (((CCPPSyntaxMemberInitializer*)pcMember)->mpcName->miLastToken == iUse))
 					{
-						AddInitializer(psSignature, pcOtherUnit, ((CCPPSyntaxMemberInitializer*)pcMember)->mpcInitializer, psUse->szFileName.Text());
+						AddInitializer(psSignature, pcOtherUnit, ((CCPPSyntaxMemberInitializer*)pcMember)->mpcInitializer, psUse->szFileName.Text(), psUse);
 					}
 				}
 				KillIDELocations(&asLocations);

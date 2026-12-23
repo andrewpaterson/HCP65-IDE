@@ -295,6 +295,16 @@ def MakePointersMacroCopy():
 	return asCopy
 
 
+def MakeConstructorsMacroCopy():
+	#A copy of Input/Constructors where Box.cpp has MacroBox, which makes a CBox with both arguments from one macro
+	#(BOX_SIZE, "3, 4").
+	asCopy = MakeConstructorsCopy()
+	szBanner = '\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n'
+	with open(os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Box.cpp'), 'a', newline='') as cFile:
+		cFile.write(szBanner + '#define BOX_SIZE\t3, 4\n' + szBanner + 'int MacroBox(void)\n{\n\tCBox\tcBox(BOX_SIZE);\n\n\treturn cBox.miWidth;\n}\n')
+	return asCopy
+
+
 def MakePointersTwoUnitsCopy(szBroken='Probe.cpp', szFine='Vat.cpp'):
 	#A copy of Input/Pointers with Peek, declared in Vat.h: szBroken defines it, reading its SLevel* through a macro
 	#whose body has the * (DEREF), and szFine calls it from PeekFine.
@@ -446,6 +456,13 @@ CHECKS = [
 		 r'^8\|CBox::CBox\(int iHeight, int iWidth, int iDepth\)$', r'^19\|CCrate::CCrate\(int iSize\) : CBox\(iSize, iSize, 9\), mcInner\(2, 1, 9\)$',
 		 r'^30\|\tCBox\tcBox\(4, 3, 9\);$', r'^31\|\tCBox\tcOther\{6, 5, 9\};$', r'^33\|\tCBox\tcThird = CBox\(8, 7, 9\);$', r'^35\|\tpcBox = new CBox\(10, 9, 9\);$',
 		 r'CBox\(12, 11, 9\)\.miHeight;$'],
+		[]),
+	('change-signature-constructor-macro', dict(MakeConstructorsMacroCopy(), **{
+		#An object made with arguments a macro makes ("CBox cBox(BOX_SIZE);") can't be changed as a call: it is one
+		#of the constructor's other uses, as a call with such arguments is (it was counted as neither).
+		'WAIT_INDEX': '1', 'OPEN': 'Box.h', 'CARET': '11:3',
+		'DEBUG': 'edit:renamesearch:---s,edit:changeable'}),
+		[r'^Change Signature: CBox::CBox \[CBox::CBox\(int, int\)\]  \(int iWidth, int iHeight\): 2 declarations and definitions, 0 overrides, 0 family, 7 calls, 1 other uses$'],
 		[]),
 	('unify-parameter-names', dict(MakeChangeSignatureCopy(), **{
 		#Unify Parameter Names: the definition calls its parameters iR, iG and iB where the class declares iRed, iGreen
