@@ -260,7 +260,7 @@ public:
 	{
 		CChars	szTokens;
 
-		if ((pcNode->GetKind() == CPPS_IdExpression) || (pcNode->GetKind() == CPPS_MemberExpression) || (pcNode->GetKind() == CPPS_SubscriptExpression))
+		if (pcNode->NamesObject())
 		{
 			szTokens.Init();
 			mpcUnit->AppendTokens(pcNode->miFirstToken, pcNode->miLastToken, &szTokens);
