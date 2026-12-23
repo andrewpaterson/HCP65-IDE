@@ -22,7 +22,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "CppCompilerLib/CPPIndex.h"
 #include "IDEContent.h"
-#include "IDERename.h"
 #include "IDESymbolInfo.h"
 #include "IDELightTyper.h"
 

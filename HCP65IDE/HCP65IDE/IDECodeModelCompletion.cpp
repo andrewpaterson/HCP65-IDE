@@ -21,7 +21,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <ctype.h>
 #include <string.h>
 #include "BaseLib/FileUtil.h"
-#include "BaseLib/StringHelper.h"
 #include "IDEIcons.h"
 #include "IDECodeModel.h"
 

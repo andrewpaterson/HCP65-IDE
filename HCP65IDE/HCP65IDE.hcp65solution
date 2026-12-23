@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<HCP65Solution TestData="" Exported="../../CommonLibraries/Libraries/TestLib/Assert.h"/>
+<HCP65Solution Exported="../../CommonLibraries/Libraries/TestLib/Assert.h" Needed="../../CommonLibraries/Libraries/BaseLib/FunctionCaller.h&gt;PrimitiveTypes.h;../../CommonLibraries/Libraries/BaseLib/FunctionCaller.h&gt;Define.h;../../CommonLibraries/Libraries/BaseLib/IndexedCacheResult.cpp&gt;Define.h;../../CommonLibraries/Libraries/CppCompilerLib/CPPProofDump.cpp&gt;CPPSyntaxTranslationUnit.h;../../CommonLibraries/Libraries/BaseLib/ListTemplateMinimal.h&gt;Define.h;../../CommonLibraries/Libraries/BaseLib/PackFile.h&gt;FileNode.h;../../CommonLibraries/Libraries/BaseLib/TreeTemplate.h&gt;GlobalMemory.h"/>

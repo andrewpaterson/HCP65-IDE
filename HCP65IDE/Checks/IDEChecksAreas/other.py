@@ -97,29 +97,29 @@ CHECKS = [
 		'SOLUTION': WINDOWS_HEADERS, 'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CONFIGURATION': 'Debug|x64', 'DEBUG': 'indexshown,printindexing'},
 		[r'^Indexing: \d+ ms, 0 units with problems$', r'^Indexing 1 files? \(Debug\|x64\)$'], [r'#error', r'Could not include']),
 	('close-cancel-and-navigate', {
-		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'X', 'DIALOG_ANSWER': 'Cancel',
-		'DEBUG': 'closetab,answered:1,printtabs,edit:caret:26:12,gotosource,printtabs,switchfile,printtabs'},
+		'OPEN': 'CalculatorParser.cpp', 'CARET': '35:2', 'TYPE': 'X', 'DIALOG_ANSWER': 'Cancel',
+		'DEBUG': 'closetab,answered:1,printtabs,edit:caret:25:12,gotosource,printtabs,switchfile,printtabs'},
 		[r'^Tabs: .*>CalculatorParser\.cpp\*$', r'^Tabs: .*CalculatorParser\.cpp\* >CalculatorParser\.h$',
 		 r'^Tabs: .*>CalculatorParser\.cpp\* CalculatorParser\.h$'], []),
 	('exit-dont-save', {
-		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'EDIT': 'type:X,open:CalculatorSymbols.cpp,type:Y',
+		'OPEN': 'CalculatorParser.cpp', 'CARET': '35:2', 'EDIT': 'type:X,open:CalculatorSymbols.cpp,type:Y',
 		'DIALOG_ANSWER': "Don't Save", 'DEBUG': 'exit', 'SNAPSHOT': None},
 		[], []),
 	('git-and-diffs', {
-		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'X', 'CHANGE': '36', 'DIALOG_ANSWER': "Don't Save",
+		'OPEN': 'CalculatorParser.cpp', 'CARET': '35:2', 'TYPE': 'X', 'CHANGE': '35', 'DIALOG_ANSWER': "Don't Save",
 		'DEBUG': 'gitread,printgit,clickmenu:Git/Compare with HEAD,printdiffs,closeall,printdiffs'},
 		[r'^Git: branch \[Git: \w+\] change popup open$',
 		 r'^Diffs: \[>CalculatorParser\.cpp \(HEAD vs\. Your version\)\]$', r'^Diffs:$'], []),
 	('git-change-popup-closes', {
 		#The change popup shows the change as it was when it opened, so a press in the code, an edit, Escape and a
 		#scroll each close it (Rollback would otherwise put the old lines over lines an edit had moved there), and it
-		#is told however it closed.  It opens at the left of the code in view, though X typed in line 36 scrolls the
+		#is told however it closed.  It opens at the left of the code in view, though X typed in line 35 scrolls the
 		#code sideways.  Its change bar is clicked for real each time.
-		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'X', 'DIALOG_ANSWER': "Don't Save",
-		'DEBUG': 'gitread,edit:changebarclick:36,printgit,edit:presseditor,printgit,'
-		         'edit:changebarclick:36,printgit,edit:type:Y,printgit,'
-		         'edit:changebarclick:36,printgit,edit:keys:Escape,printgit,'
-		         'edit:changebarclick:36,printgit,edit:keys:Control+End,wait:300,printgit'},
+		'OPEN': 'CalculatorParser.cpp', 'CARET': '35:2', 'TYPE': 'X', 'DIALOG_ANSWER': "Don't Save",
+		'DEBUG': 'gitread,edit:changebarclick:35,printgit,edit:presseditor,printgit,'
+		         'edit:changebarclick:35,printgit,edit:type:Y,printgit,'
+		         'edit:changebarclick:35,printgit,edit:keys:Escape,printgit,'
+		         'edit:changebarclick:35,printgit,edit:keys:Control+End,wait:300,printgit'},
 		[r'^Git: branch \[Git: \w+\] change popup open$', r"^Git: change popup 0 right of the code's left$", r'^Pressed: the editor$', r'^Git: branch \[Git: \w+\] change popup closed$',
 		 r'^Git: branch \[Git: \w+\] change popup open$', r'^Git: branch \[Git: \w+\] change popup closed$', r'^Git: branch \[Git: \w+\] change popup open$', r'^Git: branch \[Git: \w+\] change popup closed$', r'^Git: branch \[Git: \w+\] change popup open$', r'^Git: branch \[Git: \w+\] change popup closed$'], []),
 	('git-dialogs', {
@@ -192,7 +192,7 @@ CHECKS = [
 		 r'^Script step nosuchdebugstep: no step has that name$', r"^Script step selectto:x:1: its argument isn't <line>:<column>$",
 		 r'^Status line: '], []),
 	('menus', {
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '38:4', 'DEBUG': 'printmenus,clickmenu:View/Nope'},
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '37:4', 'DEBUG': 'printmenus,clickmenu:View/Nope'},
 		[r'^Menu File: New>, Save File as Template\.\.\., Open Project/Solution\.\.\., Add Solution\.\.\., Close Solution, Recent Solutions>, Clear Recent Solutions, Save \[Ctrl\+S\], Save All \[Ctrl\+Shift\+S\], Reload All from Disk \[Ctrl\+Alt\+Y\], Compare with File\.\.\., Settings\.\.\. \[Ctrl\+Alt\+S\], Exit$',
 		 r'^Menu File/New: Project\.\.\., C\+\+ Class\.\.\., C\+\+ Header\.\.\., C\+\+ Source\.\.\.$',
 		 r'^Menu File/Recent Solutions: 1 ',
@@ -209,7 +209,7 @@ CHECKS = [
 		 r'^Menu New: C\+\+ Class\.\.\., C\+\+ Header\.\.\., C\+\+ Source\.\.\., Copy Class\.\.\.$',
 		 r'^Menu item \[View/Nope\] not found$'], []),
 	('menu-clicks', {
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '38:4', 'DIALOG_ANSWER': 'Cancel',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '37:4', 'DIALOG_ANSWER': 'Cancel',
 		'DEBUG': 'clickmenu:Editor/Rename...,answered:1,clickmenu:Navigate/File...,answered:2,clickmenu:Editor/Find Usages,'
 			'clickmenu:Editor/Go to Source,printtabs,clickmenu:Edit/Select All,clickmenu:View/Build,'
 			'clickmenu:Window/Reset Window Layout,clickmenu:Explorer/Always Select Opened File,clickmenu:File/Save All,printtabs'},

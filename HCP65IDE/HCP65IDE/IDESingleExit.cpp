@@ -22,7 +22,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/ConstructorCall.h"
 #include "CppCompilerLib/CPP65Type.h"
-#include "CppCompilerLib/CPPSyntaxEnums.h"
 #include "IDEText.h"
 #include "IDERefactorUnit.h"
 #include "IDESingleExit.h"

@@ -19,6 +19,7 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+//noinspection IncludeHygiene: the Windows code's FindFirstFile comes from it, and Linux's build has none.
 #include "BaseLib/WindowsHeaders.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/ArrayChars.h"

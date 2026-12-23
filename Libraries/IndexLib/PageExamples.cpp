@@ -22,7 +22,6 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdlib.h>
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/ArrayChars.h"
-#include "CppCompilerLib/CPPSemanticPass.h"
 #include "WorkspaceIndex.h"
 #include "MarkdownSpans.h"
 #include "PageExamples.h"

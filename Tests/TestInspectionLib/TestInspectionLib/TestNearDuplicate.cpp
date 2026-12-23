@@ -1,6 +1,5 @@
 #include "BaseLib/Chars.h"
 #include "TestLib/Assert.h"
-#include "InspectionLib/NearDuplicate.h"
 #include "InspectionLib/NearDuplicates.h"
 #include "IndexText.h"
 

@@ -21,6 +21,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+//noinspection IncludeHygiene: the registry calls of the Windows code come from it, and Linux's build has none.
 #include "BaseLib/WindowsHeaders.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"

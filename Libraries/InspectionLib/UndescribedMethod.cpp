@@ -21,7 +21,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
-#include "CppCompilerLib/CPPSymbol.h"
 #include "IndexLib/ClassQuery.h"
 #include "IndexLib/MethodCallers.h"
 #include "ChangedLines.h"

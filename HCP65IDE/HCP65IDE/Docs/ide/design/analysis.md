@@ -1343,6 +1343,10 @@ the umbrella headers took 93 away. Of 20 read, all real: 16 go as they are (one 
 header), 3 in headers whose #includers need them through it (Optimise #includes gives them their own) and 1 an
 umbrella header's, since left out. Review.
 
+Measured again 2026-12-23 (Release, on Linux) over CommonLibraries, HCP65, HCP65-IDE, HCP65-Sculpt and LogiCim: 193.
+Optimise #includes removed 174 and found 15 needed when it compiled the files without them.  The other 4 are used by
+Windows' code only, and are kept with a `noinspection` comment.
+
 ## ThreadRole, SharedPool and LockConsistency
 
 The thread checks find the two thread faults a review of the IDE found by hand: a job waiting for its own thread, and
@@ -2517,7 +2521,10 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
 ## What isn't done
 
 - IncludeHygiene's other half (a thing reached through another header's #include, IWYU's "include what you use") isn't
-  reported, as Optimise #includes doesn't add those #includes.  The 743 unused #includes it finds aren't removed.
+  reported, as Optimise #includes doesn't add those #includes.
+- IncludeHygiene reads the code as one configuration compiles it, so on Linux it reports an #include that only
+  Windows' code uses.  Optimise #includes removes such an #include, and doesn't read the `noinspection` comment that
+  keeps it out of the check's findings.
 - UninitialisedLocal follows a few conditions over locals, not a field's, a call's or a value worked out (a
   loop that must run once, a sentinel's first pass: `fBestArea < 0`), nor more than [`LOCAL_FLOW_CONDITIONS`] of them
   in a function.  A callee isn't summarised: what a call does to a local passed to it is read from its parameter's

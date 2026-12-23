@@ -146,7 +146,7 @@ CHECKS = [
 		 r"^Rename: LIST_CHECKED \[#LIST_CHECKED\] can't be renamed: it is defined by the configuration or the compiler, not by a #define$",
 		 r"^Rename: MAX_ITEMS \[#MAX_ITEMS\] can't be HALF_ITEMS: Another macro has that name\.$"], [r'^Status: Renamed']),
 	('rename-after-edits', {
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '38:2',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '37:2',
 		'EDIT': 'type:int i; ,rename:mpcCalc2,rename:mpcCalc3,renamable'},
 		[r'^Status: Renamed mpcCalculator to mpcCalc2: 20 places in 2 files\.$',
 		 r'^Status: Renamed mpcCalc2 to mpcCalc3: 20 places in 2 files\.$',
@@ -154,7 +154,7 @@ CHECKS = [
 	('rename-class-twice', {
 		#A class renamed (its header, its constructor and destructor, files opened as hidden tabs) and renamed again: the
 		#second rename finds every place by the new name, as the renamed files are indexed again before it looks.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '35:8',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '34:8',
 		'EDIT': 'rename:CCalcParser2,rename:CCalcParser3,renamable'},
 		[r'^Status: Renamed CCalculatorParser to CCalcParser2: 12 places in 2 files\.$',
 		 r'^Status: Renamed CCalcParser2 to CCalcParser3: 12 places in 2 files\.$',
@@ -791,9 +791,9 @@ CHECKS = [
 		'SOLUTION': RENAME_FILE, 'WAIT_INDEX': '1', 'OPEN': 'Other/Engine.h', 'EDIT': 'printincludes'},
 		[r'^Includes of Engine\.h: 1$', r'^  OtherUser\.cpp 1:11 8$'], [r'Sub/', r'Tool/']),
 	('rename-while-reindexing', {
-		'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'int iTypedName; ', 'EDITS_DELAY': '1500',
-		'DEBUG': 'wait:700,printedits,edit:caret:36:7,edit:renamable,printedits'},
+		'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '35:2', 'TYPE': 'int iTypedName; ', 'EDITS_DELAY': '1500',
+		'DEBUG': 'wait:700,printedits,edit:caret:35:7,edit:renamable,printedits'},
 		[r'^Edits thread: busy$',
-		 r'^Rename: iTypedName \[.*CalculatorParser\.cpp:36:6:iTypedName\] at 1 places, 0 overrides$',
+		 r'^Rename: iTypedName \[.*CalculatorParser\.cpp:35:6:iTypedName\] at 1 places, 0 overrides$',
 		 r'^Edits thread: idle$'], []),
 ]

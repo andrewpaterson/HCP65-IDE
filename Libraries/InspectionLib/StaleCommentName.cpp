@@ -23,7 +23,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "CppCompilerLib/CPPSymbol.h"
 #include "Analysis.h"
-#include "SourceLines.h"
 #include "NamingConvention.h"
 #include "StaleCommentName.h"
 

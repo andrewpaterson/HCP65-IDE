@@ -21,7 +21,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/ConstructorCall.h"
-#include "BaseLib/PointerFunctions.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/Timer.h"
 #include "BaseLib/StringHelper.h"
@@ -31,6 +30,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "StandardLib/ObjectReader.h"
 #include "StandardLib/ObjectWriter.h"
+#include "StandardLib/ClassDefines.h"
 #include "SupportLib/ImageColour.h"
 #include "SupportLib/ImageColourConverter.h"
 #include "SupportLib/TrueTypeFont.h"
@@ -42,7 +42,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/JewelTheme.h"
 #include "WindowLib/JewelImageGenerator.h"
 #include "IDEGit.h"
-#include "StandardLib/ClassDefines.h"
 #include "IDEContent.h"
 #include "IDEDocuments.h"
 

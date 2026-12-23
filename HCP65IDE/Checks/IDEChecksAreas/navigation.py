@@ -49,24 +49,24 @@ CHECKS = [
 	('nav-back-forward', {
 		#A jump (enter in Find Usages) puts where it left on Back; Back goes there and puts where it was on Forward; Forward
 		#goes back again.  (The tabs the user's layout opens can be on Back before them.)
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '40:14', 'EDIT': 'usagegroups:,usages',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '42:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:usages,edit:key:enter,edit:printhistory,command:Navigate.Back,edit:printhistory,edit:print,'
 		         'command:Navigate.Forward,edit:printhistory,edit:print'},
-		[r'^History: back \[(.*, )?CalcParentheses\.h:40\] forward \[\]$', r'^History: back \[.*\] forward \[Calculator\.cpp:371\]$',
-		 r'CalcParentheses\.h \(focus\) line 40: ', r'^History: back \[(.*, )?CalcParentheses\.h:40\] forward \[\]$',
+		[r'^History: back \[(.*, )?CalcParentheses\.h:42\] forward \[\]$', r'^History: back \[.*\] forward \[Calculator\.cpp:371\]$',
+		 r'CalcParentheses\.h \(focus\) line 42: ', r'^History: back \[(.*, )?CalcParentheses\.h:42\] forward \[\]$',
 		 r'Calculator\.cpp \(focus\) line 371: '], [r'not enabled']),
 	('nav-steps', {
 		#Each Next Occurrence step is a place: Back goes back through them one at a time.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '40:14', 'EDIT': 'usagegroups:,usages',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '42:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:editor,command:Navigate.NextOccurrence,command:Navigate.NextOccurrence,edit:printhistory,'
 		         'command:Navigate.Back,edit:print,command:Navigate.Back,edit:print'},
-		[r'^History: back \[(.*, )?CalcParentheses\.h:40, Calculator\.cpp:395\] forward \[\]$', r'Calculator\.cpp \(focus\) line 395: ',
-		 r'CalcParentheses\.h \(focus\) line 40: '], [r'not enabled']),
+		[r'^History: back \[(.*, )?CalcParentheses\.h:42, Calculator\.cpp:395\] forward \[\]$', r'Calculator\.cpp \(focus\) line 395: ',
+		 r'CalcParentheses\.h \(focus\) line 42: '], [r'not enabled']),
 	('nav-closed-file', {
 		#Back to a place whose file has been closed opens it again, its caret there.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '40:14', 'EDIT': 'usagegroups:,usages',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '42:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:usages,edit:key:enter,closeall,command:Navigate.Back,edit:print'},
-		[r'CalcParentheses\.h \(focus\) line 40: '], [r'not enabled', r'Calculator\.cpp.* line \d+: \[']),
+		[r'CalcParentheses\.h \(focus\) line 42: '], [r'not enabled', r'Calculator\.cpp.* line \d+: \[']),
 	('nav-deleted-file', dict(MakeNavigationCopy(), **{
 		#Back passes places whose file was deleted since, and the one between them where the caret is already, to the one
 		#before; where the caret was goes on Forward once, and Forward goes back there.  (Back used to stop at each, doing
@@ -87,18 +87,18 @@ CHECKS = [
 		 r'^History: back \[\] forward \[\]$', r'Main\.cpp \(focus\) line 1: '], [r'not enabled']),
 	('nav-jump-clears-forward', {
 		#A new jump after Back clears Forward, as a browser's does.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '40:14', 'EDIT': 'usagegroups:,usages',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '42:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:usages,edit:key:enter,command:Navigate.Back,edit:printhistory,edit:focus:usages,edit:select:3,edit:key:enter,'
 		         'edit:printhistory,command:Navigate.Forward'},
-		[r'^History: back \[.*\] forward \[Calculator\.cpp:371\]$', r'^History: back \[(.*, )?CalcParentheses\.h:40\] forward \[\]$',
+		[r'^History: back \[.*\] forward \[Calculator\.cpp:371\]$', r'^History: back \[(.*, )?CalcParentheses\.h:42\] forward \[\]$',
 		 r'^Command \[Navigate\.Forward\] not found, not enabled or did nothing\.$'], []),
 	('nav-edit-follows', {
 		#A place in an open file moves with its line: two lines put in above it move it down two.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '40:14', 'EDIT': 'usagegroups:,usages',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '42:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:usages,edit:key:enter,edit:focus:usages,edit:select:4,edit:key:enter,edit:printhistory,'
 		         'edit:focus:editor,edit:caret:1:1,edit:key:enter,edit:key:enter,edit:printhistory,command:Navigate.Back,edit:print'},
-		[r'^History: back \[(.*, )?CalcParentheses\.h:40, Calculator\.cpp:371\] forward \[\]$',
-		 r'^History: back \[(.*, )?CalcParentheses\.h:40, Calculator\.cpp:373\] forward \[\]$',
+		[r'^History: back \[(.*, )?CalcParentheses\.h:42, Calculator\.cpp:371\] forward \[\]$',
+		 r'^History: back \[(.*, )?CalcParentheses\.h:42, Calculator\.cpp:373\] forward \[\]$',
 		 r'Calculator\.cpp \* \(focus\) line 373: \[\s*if \(\(\*ppcExpression\)->IsParentheses\(\)\)\]'], [r'not enabled']),
 	('nav-far-move', {
 		#The caret moved far from where it stayed (Control+End) is a place to come back to.
@@ -108,7 +108,7 @@ CHECKS = [
 	('gotosource-usages-popup', {
 		#Control+B on a symbol's own declaration shows a chooser of its usages, as IntelliJ's, the first selected; Enter
 		#goes to it and the chooser closes.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '40:14',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '42:14',
 		'DEBUG': 'gotosource,edit:printpopup,edit:key:enter,edit:printpopup,edit:print'},
 		[r'^Popup: Usages of IsParentheses and 1 override  3 usages \| Calculator\.cpp:371  if \(\(\*ppcExpression\)->IsParentheses\(\)\) \| '
 		 r'Calculator\.cpp:395  if \(pcExpression->IsParentheses\(\)\) \| Calculator\.cpp:425  if \(pcExpression->IsParentheses\(\)\)$',
@@ -167,8 +167,8 @@ CHECKS = [
 		[r'^          12: return 3 \* miRadius \* miRadius;$', r'^          14: return 3 \* miRadius \* miRadius;$', r'^  Shapes\.cpp:25$',
 		 r"^Dialog \[Save Changes\] answered Don't Save$", r'^Tabs:$', r'^          12: return 3 \* miRadius \* miRadius;$', r'^  Shapes\.cpp:23$'], [r'ERROR']),
 	('hierarchy-after-edits', {
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '40:14',
-		'EDIT': 'renamable,replace:31| : public CCalcExpression|,renamable'},
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '42:14',
+		'EDIT': 'renamable,replace:33| : public CCalcExpression|,renamable'},
 		[r'^Rename: IsParentheses \[CCalcParentheses::IsParentheses\(\) const\] at 7 places, 1 overrides$',
 		 r'^Rename: IsParentheses \[CCalcParentheses::IsParentheses\(\) const\] at 2 places, 0 overrides$'], []),
 	('nav-implementations-chooser', {
@@ -538,11 +538,11 @@ CHECKS = [
 		#Next Change and Previous Change (Control+Alt+Shift+Down and Up): the caret goes to the next line changed since
 		#the last commit, or the one before; with none that way the status line says so.  The changed lines are marked
 		#on the scroll bar.
-		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'X', 'DIALOG_ANSWER': "Don't Save",
-		'DEBUG': 'edit:caret:60:1,edit:type:Y,edit:caret:1:1,command:Navigate.NextChange,edit:print,command:Navigate.NextChange,edit:print,command:Navigate.NextChange,printstatus,'
+		'OPEN': 'CalculatorParser.cpp', 'CARET': '35:2', 'TYPE': 'X', 'DIALOG_ANSWER': "Don't Save",
+		'DEBUG': 'edit:caret:59:1,edit:type:Y,edit:caret:1:1,command:Navigate.NextChange,edit:print,command:Navigate.NextChange,edit:print,command:Navigate.NextChange,printstatus,'
 		         'command:Navigate.PreviousChange,edit:print,command:Navigate.PreviousChange,printstatus,edit:printmarks,exit'},
-		[r'CalculatorParser\.cpp \* \(focus\) line 36: ', r'CalculatorParser\.cpp \* \(focus\) line 60: ', r'^Status line: There is no change after the caret\.$',
-		 r'CalculatorParser\.cpp \* \(focus\) line 36: ', r'^Status line: There is no change before the caret\.$', r'^Marks: 0 usages kept, overrides, 2 scroll marks$'], []),
+		[r'CalculatorParser\.cpp \* \(focus\) line 35: ', r'CalculatorParser\.cpp \* \(focus\) line 59: ', r'^Status line: There is no change after the caret\.$',
+		 r'CalculatorParser\.cpp \* \(focus\) line 35: ', r'^Status line: There is no change before the caret\.$', r'^Marks: 0 usages kept, overrides, 2 scroll marks$'], []),
 	('recent-files', dict(MakeNavigationCopy(), **{
 		#Recent Files (Control+E): the files shown in editors but the active one, the one shown before it first, so
 		#Enter goes back to it; a closed one is listed after the open ones and opens where its caret was; typing
