@@ -38,7 +38,7 @@ int Total(int iNumber, int* aiData)
 becomes `Sum(aiValues, 3)`: the parameters may be in another order, and each call's arguments are put in the kept
 one's.  An argument a call left to its default is written where the kept function has no such default.
 
-## The dialog
+## Dialog
 
 ![The Merge Duplicates dialog: Keep: Sum (Tally.cpp:5), and a table of Sum, kept, AddUp, made a call since it is named without being called, Total, deleted with 2 calls changed, and SumShorts, left since asValues is short* and int* in Sum](../images/refactor-merge-duplicates-dialog.png)
 
