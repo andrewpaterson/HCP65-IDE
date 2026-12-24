@@ -56,7 +56,7 @@ typedef CArrayTemplate<SGitFileStatus>	CArrayGitFileStatus;
 
 
 //A repository's status: its branch and the files that differ from the last commit, read from the output of
-//"git status --porcelain=v2 -z --branch --ignored".  git lists a folder of only untracked or only ignored files as the
+//"git status --porcelain=v2 -z --branch --ignored=matching --untracked-files=all".  git lists an ignored folder as the
 //folder (a path ending in '/'), so a file's state is found from it or the folders it is in.
 class CGitStatus
 {

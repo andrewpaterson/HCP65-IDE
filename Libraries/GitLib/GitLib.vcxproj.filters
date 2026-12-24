@@ -18,10 +18,19 @@
     <ClCompile Include="GitStatus.cpp">
       <Filter>Source\Changes</Filter>
     </ClCompile>
+    <ClCompile Include="GitChanges.cpp">
+      <Filter>Source\Changes</Filter>
+    </ClCompile>
     <ClCompile Include="GitRepository.cpp">
       <Filter>Source\Repository</Filter>
     </ClCompile>
     <ClCompile Include="GitRepositories.cpp">
+      <Filter>Source\Repository</Filter>
+    </ClCompile>
+    <ClCompile Include="GitCommit.cpp">
+      <Filter>Source\Repository</Filter>
+    </ClCompile>
+    <ClCompile Include="GitTask.cpp">
       <Filter>Source\Repository</Filter>
     </ClCompile>
     <ClCompile Include="GitLineChanges.cpp">
@@ -38,10 +47,19 @@
     <ClInclude Include="GitStatus.h">
       <Filter>Source\Changes</Filter>
     </ClInclude>
+    <ClInclude Include="GitChanges.h">
+      <Filter>Source\Changes</Filter>
+    </ClInclude>
     <ClInclude Include="GitRepository.h">
       <Filter>Source\Repository</Filter>
     </ClInclude>
     <ClInclude Include="GitRepositories.h">
+      <Filter>Source\Repository</Filter>
+    </ClInclude>
+    <ClInclude Include="GitCommit.h">
+      <Filter>Source\Repository</Filter>
+    </ClInclude>
+    <ClInclude Include="GitTask.h">
       <Filter>Source\Repository</Filter>
     </ClInclude>
     <ClInclude Include="GitLineChanges.h">

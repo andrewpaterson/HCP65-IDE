@@ -21,16 +21,22 @@
   <ItemGroup>
     <ClCompile Include="GitCommand.cpp" />
     <ClCompile Include="GitStatus.cpp" />
+    <ClCompile Include="GitChanges.cpp" />
     <ClCompile Include="GitRepository.cpp" />
     <ClCompile Include="GitRepositories.cpp" />
+    <ClCompile Include="GitCommit.cpp" />
+    <ClCompile Include="GitTask.cpp" />
     <ClCompile Include="GitLineChanges.cpp" />
     <ClCompile Include="GitBlame.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GitCommand.h" />
     <ClInclude Include="GitStatus.h" />
+    <ClInclude Include="GitChanges.h" />
     <ClInclude Include="GitRepository.h" />
     <ClInclude Include="GitRepositories.h" />
+    <ClInclude Include="GitCommit.h" />
+    <ClInclude Include="GitTask.h" />
     <ClInclude Include="GitLineChanges.h" />
     <ClInclude Include="GitBlame.h" />
   </ItemGroup>

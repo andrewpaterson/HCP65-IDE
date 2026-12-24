@@ -235,8 +235,8 @@ bool CGitRepository::SetStatus(const char* szOutput, size uiLength)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Untracked folders are listed whole, as are ignored ones (--ignored
-// lists them the traditional way).
+// Every untracked file is listed, as the Commit tool window does; what is
+// ignored as its pattern names it (a folder whole).
 //
 //////////////////////////////////////////////////////////////////////////
 void CGitRepository::AddStatusArguments(CArrayChars* paszArguments)
@@ -245,8 +245,8 @@ void CGitRepository::AddStatusArguments(CArrayChars* paszArguments)
 	paszArguments->Add("--porcelain=v2");
 	paszArguments->Add("-z");
 	paszArguments->Add("--branch");
-	paszArguments->Add("--ignored");
-	paszArguments->Add("--untracked-files=normal");
+	paszArguments->Add("--ignored=matching");
+	paszArguments->Add("--untracked-files=all");
 }
 
 
@@ -521,6 +521,29 @@ bool CGitRepository::Move(const char* szOldFullPath, const char* szNewFullPath)
 	}
 	szNew.Kill();
 	szOld.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Replaces pszDest with the last commit's whole message, for amending it.
+// False if there are no commits.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGitRepository::ReadLastMessage(CChars* pszDest)
+{
+	CArrayChars	aszArguments;
+	bool		bResult;
+
+	aszArguments.Init();
+	aszArguments.Add("log");
+	aszArguments.Add("-1");
+	aszArguments.Add("--format=%B");
+	pszDest->Clear();
+	bResult = RunGit(&aszArguments, pszDest);
+	pszDest->StripWhitespace(true);
+	aszArguments.Kill();
 	return bResult;
 }
 
