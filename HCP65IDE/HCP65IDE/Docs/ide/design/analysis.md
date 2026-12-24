@@ -480,11 +480,11 @@ conditional code has places, so what is left is nearly all left-out code.
 
 [`CAnalysis::IsNamedUnseen`] asks it second, and counts what it leaves out apart
 ([`CAnalysis::NumLeftOutConditional`]).  It costs a read of every project file, once a run, and only when a check
-has something to report.  A parameter is left out only when the unit has its function's name too.  `hcp65index
--analyse` prints each solution's configuration after the summary ([`CWorkspaceIndex::GetSolutionConfiguration`]),
-as the answer depends on it.  A run over solutions for the PC and for the 65s takes the PC's configuration with
-`-hostconfig` ([`CWorkspaceIndex::SetHostConfiguration`]): `-config` would take the 65s' solutions out of theirs, as
-most have an MSVC configuration too.
+has something to report.  A parameter is left out only when the unit has its function's name too.
+`hcp65index -analyse` prints each solution's configuration after the summary
+([`CWorkspaceIndex::GetSolutionConfiguration`]), as the answer depends on it.  A run over solutions for the PC and for
+the 65s takes the PC's configuration with `-hostconfig` ([`CWorkspaceIndex::SetHostConfiguration`]): `-config` would
+take the 65s' solutions out of theirs, as most have an MSVC configuration too.
 
 Before 2026-12-12 only the field and enumerator checks did this, without a count.  [`CCPPTokeniser::Floating`],
 defined and called in `CppTokeniser.cpp`, was reported unused while that unit didn't parse, and Safe Delete took
@@ -1620,8 +1620,8 @@ other than its own.  [`GatherOverridden`] finds the functions it overrides (virt
 - there are some, and all are on changed lines;
 - the function is a public method ([`FindMemberAccess`]) of a class with a description
   ([`CUndescribedMethod::FindDescription`]: `Name.md` beside the `Name.h` that defines it, a reference to the class
-  on a `## [`` line);
-- the description has no `### [`` line naming it ([`CUndescribedMethod::HasHeading`]).
+  on a `` ## [` `` line);
+- the description has no `` ### [` `` line naming it ([`CUndescribedMethod::HasHeading`]).
 
 Each of those calls in an analysed file is a finding.  The house's methods ([`IsHouseMethod`]) are left out.  Like
 NotForNewCode, a run without changed lines counts 0.  Review.  The site's `class_pages.py -left` lists what the

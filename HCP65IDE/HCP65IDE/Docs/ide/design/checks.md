@@ -118,8 +118,9 @@ letters.  The debugger's commands are [`CIDEDebugging::SetDebugScript`]'s: a tab
 its windows' among them ([`CIDEDebugging::FindDebugStep`]), given their argument the same way.  So each part's
 script lives beside the part.
 
-With `HCP65_IDE_STEP_TIMES` each step of `HCP65_IDE_EDIT` and each command prints how long it took (`Step time:
-<microseconds> <step>`, [`CIDEScript::PrintStepTime`]), to measure a feature before and after a change to it.
+With `HCP65_IDE_STEP_TIMES` each step of `HCP65_IDE_EDIT` and each command prints how long it took
+(`Step time: <microseconds> <step>`, [`CIDEScript::PrintStepTime`]), to measure a feature before and after a change
+to it.
 
 A step that no table has, or whose argument isn't what it takes (a place that isn't `<line>:<column>`), prints
 `Script step <step>: <what is wrong>` ([`CIDEScript::SayScriptStepProblem`]).  A check fails on that line unless it
