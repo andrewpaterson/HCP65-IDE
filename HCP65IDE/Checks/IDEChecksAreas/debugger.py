@@ -318,10 +318,11 @@ def PrepareTestBaseLib():
 	atexit.register(shutil.rmtree, TESTBASELIB_COPY, True)
 	shutil.copytree(TESTBASELIB, TESTBASELIB_COPY, ignore=shutil.ignore_patterns('Output', 'Listing', '*.hcp65user', '*.layout.user', '*.hcp65workspace'))
 	szText = open(TESTBASELIB_MAIN, newline='').read()
-	iStart = szText.index('\tTestPrimitiveTypes();')
-	iEnd = szText.index('\tNumberKill();')
+	szBegin = '\tTEST_PART_BEGIN("TestBaseLib");\n'
+	iStart = szText.index(szBegin) + len(szBegin)
+	iEnd = szText.index('\n}\n', iStart) + 1
 	szProject = os.path.join(TESTBASELIB_COPY, 'TestBaseLibHCP65')
-	open(os.path.join(szProject, 'TestBaseLib.cpp'), 'w', newline='').write(szText[:iStart] + '\tTestDate();\n\tNumberInit();\n\n' + szText[iEnd:])
+	open(os.path.join(szProject, 'TestBaseLib.cpp'), 'w', newline='').write(szText[:iStart] + '\tTEST_PART(TestDate());\n\tNumberInit();\n' + szText[iEnd:])
 	szVcxproj = os.path.join(szProject, 'TestBaseLibHCP65.vcxproj')
 	szText = open(szVcxproj, newline='', encoding='utf-8-sig').read()
 	szItem = '<ClCompile Include="..\\..\\..\\..\\CommonLibraries\\Tests\\TestBaseLib\\TestBaseLib\\TestBaseLib.cpp" />'
@@ -610,7 +611,7 @@ CHECKS = [
 		[r'^Run: not running \[Run\]$', r'TestDate\.cpp -+$', r'^Total Failed: 0$', r'^Exited with code 0\.$'], [r'ERROR', r'Total Failed: [1-9]']),
 	('testbaselib-breakpoint', MakeTestBaseLib('line:165,start,stopped,settled,printstopped,printcallstack,stop'),
 		#A breakpoint in a test stops TESTBASE.EXE there, though INIT started it, not the debugger: the call stack is the
-		#test's and main's.
+		#test's and its callers', to TestBaseLibMain.  main has no row: its call of that, the last thing it does, is a jump.
 		[r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*TestDate\.cpp:165$', r'^Call Stack:$', r'(?i)^=> testbase\.exe!TestDate\(\) Line 165$',
-		 r'(?i)^   testbase\.exe!main\(\) Line \d+$'], [r'\?\?\?']),
+		 r'(?i)^   testbase\.exe!TestBaseLibCalls\(\) Line \d+$', r'(?i)^   testbase\.exe!TestBaseLibMain\(.*\) Line \d+$'], [r'\?\?\?']),
 ]
