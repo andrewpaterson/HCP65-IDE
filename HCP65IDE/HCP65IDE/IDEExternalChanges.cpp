@@ -1062,6 +1062,7 @@ void CIDEExternalChanges::ReloadSolutions(CArrayChars* paszProjectFiles)
 	CChars						szStatus;
 	bool						bReopen;
 	bool						bRead;
+	bool						bShown;
 	bool						bFull;
 	size						i;
 	size						j;
@@ -1107,6 +1108,7 @@ void CIDEExternalChanges::ReloadSolutions(CArrayChars* paszProjectFiles)
 	DescribeProjects(&aszProjectsBefore, &aszSettingsBefore, &cItemsBefore);
 
 	mpcContent->GetCodeModel()->Reset();
+	bShown = !mbGits;
 	szStatus.Init("Read again from disk: ");
 	for (i = 0; i < aiReopen.NumElements(); i++)
 	{
@@ -1120,6 +1122,7 @@ void CIDEExternalChanges::ReloadSolutions(CArrayChars* paszProjectFiles)
 		{
 			//Shown "(load failed)" in Solution Explorer, as at opening; it is read again when it changes again.
 			szStatus.Append(" (couldn't be read)");
+			bShown = true;
 		}
 	}
 	aiReopen.Kill();
@@ -1171,7 +1174,10 @@ void CIDEExternalChanges::ReloadSolutions(CArrayChars* paszProjectFiles)
 		mpcContent->GetCodeModel()->ReindexPages();
 		szStatus.Append(" (")->Append((uint32)aszAdded.NumElements())->Append(" added, ")->Append((uint32)aszRemoved.NumElements())->Append(" taken out).");
 	}
-	mpcContent->ShowStatus(szStatus.Text());
+	if (bShown)
+	{
+		mpcContent->ShowStatus(szStatus.Text());
+	}
 
 	szStatus.Kill();
 	aszAdded.Kill();
@@ -1264,10 +1270,13 @@ void CIDEExternalChanges::ReindexFiles(CArrayChars* paszFiles)
 	}
 	if ((paszFiles->NumElements() > IDE_EXTERNAL_MAX_FILES) || ((paszFiles->NumElements() > 1) && (paszFiles->NumElements() * 4 > muiUnits)))
 	{
-		szStatus.Init();
-		szStatus.Append((uint32)paszFiles->NumElements())->Append(" files changed outside the IDE: the workspace is indexed again.");
-		mpcContent->ShowStatus(szStatus.Text());
-		szStatus.Kill();
+		if (!mbGits)
+		{
+			szStatus.Init();
+			szStatus.Append((uint32)paszFiles->NumElements())->Append(" files changed outside the IDE: the workspace is indexed again.");
+			mpcContent->ShowStatus(szStatus.Text());
+			szStatus.Kill();
+		}
 		mpcContent->GetCodeModel()->StartIndexing();
 		return;
 	}

@@ -46,7 +46,7 @@ emptied, then written) is one change.
 
 A git command the IDE runs writes the files itself.  Nothing is followed until it ends
 ([`CIDEExternalChanges::SetHeld`]), then every file held is compared once.  What changed is followed as any change is,
-but isn't named on the status line, which says how the command went.
+but isn't named on the status line, which says how the command went.  A solution that can't be read any more still is.
 
 The tick ([`CIDEExternalChanges::PollExternalChanges`], every 250 ms while watching) takes the paths: WindowLib
 has no way for another thread to wake a window.  Activating the window asks the watcher to compare everything
