@@ -41,10 +41,12 @@ void CIDEProfileFile::Init(CIDEContent* pcContent)
 	mbChanged = false;
 	if (pcContent->GetSolutions()->IsSolutionOpen())
 	{
+		//With the system's separators, as the projects' files and an open tab's have: a repository's folder has '/'s.
 		pcContent->GetBuilding()->FindAnalysisRoot(&mszRoot);
-		if (!mszRoot.EndsWith('/') && !mszRoot.EndsWith('\\'))
+		cFileUtil.FixSeparators(&mszRoot);
+		if (!mszRoot.EndsWith(FILE_SEPARATOR[0]))
 		{
-			mszRoot.Append('/');
+			mszRoot.Append(FILE_SEPARATOR[0]);
 		}
 		mszFile.Set(mszRoot);
 		mszFile.Append(INSPECTION_PROFILE_FILE);

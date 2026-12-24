@@ -375,7 +375,7 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp',
 		'DEBUG': 'command:Build.Analyse,analysed,resultstool:inspections:Expand All,resultsselect:inspections:17,resultsmenu:inspections,resultsmenuclick:inspections:Disable Inspection,printstatus,printdisklines:.inspections,printshownresults:inspections,'
 		         'resultsselect:inspections:1,edit:printinspectiondetail,command:Build.Analyse,analysed,printshownresults:inspections,printbuild'}),
-		[r', Suppress, Disable Inspection, Set Severity>, Edit Settings$', r'^Status: UnusedStaticFunction is turned off in \S*/Analysis/\.inspections\.$', r'^Status line: UnusedStaticFunction is turned off',
+		[r', Suppress, Disable Inspection, Set Severity>, Edit Settings$', r'^Status: UnusedStaticFunction is turned off in \S*[/\\]Analysis[/\\]\.inspections\.$', r'^Status line: UnusedStaticFunction is turned off',
 		 r'^1\|# Ours\.$', r'^2\|UnusedStaticFunction off$', r'^2 lines$', r'^Analysis\.vcxproj in Debug\|Win32  3 warnings 6 for review$',
 		 r'^  UnusedStaticFunction  1 warning$', r'^    Nested\.cpp  1 warning$', r'^Buttons: \[Fix All of This Check\] \[Disable Inspection\]$', r'^Heading 0-0 level 1 "DuplicatedCode"$',
 		 r'^  UnusedStaticFunction  1 warning, last run 3$', r'^Analysed 3 files: 3 warnings, 6 for review, 0 suppressed\.$',
@@ -392,12 +392,12 @@ CHECKS = [
 		         'resultsselect:inspections:7,resultsmenu:inspections,resultsmenuclick:inspections:Set Severity/Default,printstatus,printdisklines:.inspections,printresults:inspections,'
 		         'resultsselect:inspections:5,resultsmenu:inspections,resultsmenuclick:inspections:Set Severity/Warning,printstatus,printshownresults:inspections,edit:printinspectiondetail,'
 		         'resultsmenu:inspections,resultsmenuclick:inspections:Set Severity/For Review,printstatus,printdisklines:.inspections'}),
-		[r'^Menu Results/Set Severity: Warning, For Review, Default$', r'^Status: UnusedStaticFunction is set for review in \S*/Analysis/\.inspections\.$', r'^1\|# Ours\.$', r'^2\|UnusedStaticFunction review$', r'^2 lines$',
+		[r'^Menu Results/Set Severity: Warning, For Review, Default$', r'^Status: UnusedStaticFunction is set for review in \S*[/\\]Analysis[/\\]\.inspections\.$', r'^1\|# Ours\.$', r'^2\|UnusedStaticFunction review$', r'^2 lines$',
 		 r'^  Warnings  3 warnings$', r'^    UnusedStaticFunction  1 warning$', r'^      Nested\.cpp  1 warning$', r'^  For review  8 for review$', r'^    UnusedStaticFunction  2 for review$', r'^      Analysed\.cpp  2 for review$',
 		 r'^Heading 0-0 level 1 "UnusedStaticFunction"$', r'^Paragraph 2-2 "For review \(built in: Warning\)"i$',
 		 r'^    UnusedStaticFunction  1 warning$', r'^    UnusedStaticFunction  2 for review$', r'^  UnusedStaticFunction: 1 warning, 2 for review, last run 3, 1 suppressed$', r'^Severities set by \S*\.inspections: UnusedStaticFunction review$',
 		 r'^Status: UnusedStaticFunction has its own severity again, a warning\.$', r'^1\|# Ours\.$', r'^1 lines$', r'^    UnusedStaticFunction  3 warnings, last run 3$', r'^  For review  6 for review$',
-		 r'^Status: StubBody is made a warning in \S*/Analysis/\.inspections\.$', r'^  Warnings  9 warnings$', r'^    StubBody  4 warnings, last run 4$', r'^Results selected: StubBody  4 warnings, last run 4$', r'^Paragraph 2-2 "Warning \(built in: For review\)"i$',
+		 r'^Status: StubBody is made a warning in \S*[/\\]Analysis[/\\]\.inspections\.$', r'^  Warnings  9 warnings$', r'^    StubBody  4 warnings, last run 4$', r'^Results selected: StubBody  4 warnings, last run 4$', r'^Paragraph 2-2 "Warning \(built in: For review\)"i$',
 		 r'^Status: StubBody has its own severity again, for review\.$', r'^1 lines$'],
 		[r'ERROR', r'Script step', r'Changed outside the IDE', r'StubBody (warning|review)$']),
 	('inspections-settings', dict(MakeAnalysisCopy(szProfile='# Ours.\nStubBody off  # placeholders are wanted\n'), **{
