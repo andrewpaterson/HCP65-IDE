@@ -65,7 +65,6 @@ public:
 	void	SetDefaultLocation(const char* szLocation);
 	void	ReadSettings(CMarkupTag* pcSettings);
 	void	WriteSettings(CXMLWriter* pcWriter);
-	void	RequestDialog(void);
 	bool	Create(const char* szTemplateDirectory, const char* szName, const char* szLocation, bool bGit, CChars* pszOpen, CChars* pszWhyNot);
 	void	FindTemplates(CArrayChars* paszHCP65, CArrayChars* paszYours);
 

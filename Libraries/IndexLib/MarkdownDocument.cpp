@@ -245,18 +245,6 @@ void CMarkdownBlock::GetText(CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether its children are blocks of the page (a list item, a quote, an
-// admonition, a collapsible, the document).
-//
-//////////////////////////////////////////////////////////////////////////
-bool CMarkdownBlock::IsContainer(void) const
-{
-	return (meKind == MBK_Document) || (meKind == MBK_ListItem) || (meKind == MBK_Quote) || (meKind == MBK_Admonition) || (meKind == MBK_Collapsible);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //////////////////////////////////////////////////////////////////////////
 const char* CMarkdownBlock::GetKindName(EMarkdownBlockKind eKind)

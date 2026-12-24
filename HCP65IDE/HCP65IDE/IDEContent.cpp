@@ -1578,14 +1578,12 @@ Ptr<CIDEFindWindow> CIDEContent::GetFindWindow(void) const { return mpFindWindow
 Ptr<CIDEFind> CIDEContent::GetFind(void) const { return mpFind; }
 Ptr<CIDEUserFile> CIDEContent::GetUserFile(void) const { return mpUserFile; }
 Ptr<CIDEBookmarks> CIDEContent::GetBookmarks(void) const { return mpBookmarks; }
-Ptr<CIDEBreakpointsWindow> CIDEContent::GetBreakpointsWindow(void) const { return mpBreakpointsWindow; }
 Ptr<CIDEMarks> CIDEContent::GetMarks(void) const { return mpMarks; }
 Ptr<CIDEToolWindows> CIDEContent::GetToolWindows(void) const { return mpToolWindows; }
 Ptr<CIDERecent> CIDEContent::GetRecent(void) const { return mpRecent; }
 Ptr<CIDESwitcher> CIDEContent::GetSwitcher(void) const { return mpSwitcher; }
 Ptr<CIDELinkInfo> CIDEContent::GetLinkInfo(void) const { return mpLinkInfo; }
 Ptr<CIDEParameterInfo> CIDEContent::GetParameterInfo(void) const { return mpParameterInfo; }
-Ptr<CIDEQuickDefinition> CIDEContent::GetQuickDefinition(void) const { return mpQuickDefinition; }
 Ptr<CIDEQuickDocumentation> CIDEContent::GetQuickDocumentation(void) const { return mpQuickDocumentation; }
 Ptr<CIDEEditorSettings> CIDEContent::GetEditorSettings(void) const { return mpEditorSettings; }
 Ptr<CIDEPaths> CIDEContent::GetPaths(void) const { return mpPaths; }

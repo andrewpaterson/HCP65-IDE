@@ -586,5 +586,4 @@ const char* CIDENewProjectDialog::GetTemplateDirectory(void) { return (miTemplat
 const char* CIDENewProjectDialog::GetName(void) { return mpName->GetText(); }
 const char* CIDENewProjectDialog::GetLocation(void) { return mpLocation->GetText(); }
 bool CIDENewProjectDialog::IsGit(void) { return mpGit->IsTicked(); }
-bool CIDENewProjectDialog::IsInRepository(void) const { return mbInRepository; }
 

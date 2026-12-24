@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/ConstructorCall.h"
 #include "CppCompilerLib/CPP65Type.h"
 #include "IDEText.h"
@@ -148,7 +149,7 @@ bool IsIDEConstantText(const char* szText)
 	size	uiEnd;
 	size	i;
 
-	if (IsIDENumberText(szText) || (strcmp(szText, "true") == 0) || (strcmp(szText, "false") == 0) || (strcmp(szText, "nullptr") == 0))
+	if (IsIDENumberText(szText) || (StringCompare(szText, "true") == 0) || (StringCompare(szText, "false") == 0) || (StringCompare(szText, "nullptr") == 0))
 	{
 		return true;
 	}
@@ -759,7 +760,7 @@ void CIDESingleExit::Plan(bool bResult, const char* szType, SIDEExitPlan* psDest
 		}
 		uiLength = strlen(szType);
 		psDest->iTest = IDE_EXIT_TEST_FLAG;
-		if (bResult && (bTrue || bFalse) && (strcmp(szType, "bool") == 0))
+		if (bResult && (bTrue || bFalse) && (StringCompare(szType, "bool") == 0))
 		{
 			psDest->iTest = bTrue ? IDE_EXIT_TEST_TRUE : IDE_EXIT_TEST_FALSE;
 			psDest->szStart.Set(bTrue ? "false" : "true");

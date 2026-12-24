@@ -107,7 +107,6 @@ protected:
 	int				ParseTag(CMarkdownBlock* pcBlock, int iStart, int iEnd, int iStyle, int iLink);
 	int				AddLink(int iLine, const char* szTarget, int iLength, bool bImage);
 	int				AddReference(int iLine, const char* szText, int iLength);
-	void			ResolveFile(const char* szPath, CChars* pszFile, bool* pbFound);
 	void			AssignIds(void);
 	void			CollectIds(CMarkdownBlock* pcBlock, CArrayChars* paszIds, bool bExplicit);
 };

@@ -795,9 +795,6 @@ void CIDEDebugging::StartBuiltProfile(void)
 }
 
 
-bool CIDEDebugging::IsProfilePending(void) const { return mbProfileAfterBuild; }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // The configuration's program made ready to profile: its map and line

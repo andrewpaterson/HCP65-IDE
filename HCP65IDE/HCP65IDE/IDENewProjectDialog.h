@@ -94,7 +94,6 @@ public:
 	const char*			GetName(void);
 	const char*			GetLocation(void);
 	bool				IsGit(void);
-	bool				IsInRepository(void) const;
 
 protected:
 	Ptr<CComponent>		CreateBody(void);

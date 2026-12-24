@@ -174,7 +174,6 @@ public:
 	SMarkdownRun*		AddLineBreak(int iLink);
 	void				TrimRuns(void);
 	void				GetText(CChars* pszDest);
-	bool				IsContainer(void) const;
 
 	static const char*	GetKindName(EMarkdownBlockKind eKind);
 };

@@ -144,7 +144,6 @@ public:
 	Ptr<CButton>		GetProfileButton(void) const;
 	bool				StartProfiling(void);
 	void				BuildFinished(bool bSucceeded);
-	bool				IsProfilePending(void) const;
 	bool				ClearProfile(void);
 	bool				ShowProfile(void);
 	bool				GetProfileFile(CChars* pszDest);

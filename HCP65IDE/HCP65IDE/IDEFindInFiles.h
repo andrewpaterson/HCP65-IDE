@@ -111,7 +111,6 @@ public:
 	bool					OpenFindChoice(void);
 	Ptr<CFindInFilesDialog>	GetFind(void) const;
 	size					OpenInFindWindow(bool bReplace);
-	SIDEFindQuery*			GetQuery(void);
 	void					ReadQuerySettings(CMarkupTag* pcTag);
 	void					WriteQuerySettings(CXMLWriter* pcWriter);
 

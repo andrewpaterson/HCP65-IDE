@@ -877,8 +877,6 @@ bool CIDEMarkdownPreview::IsEditorShown(void) const { return meLayout != IPL_Pre
 EIDEPreviewLayout CIDEMarkdownPreview::GetLayout(void) const { return meLayout; }
 Ptr<CComponent> CIDEMarkdownPreview::GetHolder(void) const { return mpHolder; }
 Ptr<CRichView> CIDEMarkdownPreview::GetView(void) const { return mpView; }
-Ptr<CSplitContainer> CIDEMarkdownPreview::GetSplit(void) const { return mpSplit; }
 Ptr<CToolbar> CIDEMarkdownPreview::GetToolbar(void) const { return mpToolbar; }
 CMarkdownDocument* CIDEMarkdownPreview::GetMarkdown(void) { return mpcMarkdown; }
-size CIDEMarkdownPreview::GetMarkdownChanges(void) const { return muiChanges; }
 CComponentEvent<CIDEMarkdownPreview>* CIDEMarkdownPreview::GetLayoutEvent(void) { return &mcLayoutChanged; }

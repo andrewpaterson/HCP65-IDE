@@ -425,14 +425,12 @@ public:
 	Ptr<CIDEFind>			GetFind(void) const;
 	Ptr<CIDEUserFile>		GetUserFile(void) const;
 	Ptr<CIDEBookmarks>		GetBookmarks(void) const;
-	Ptr<CIDEBreakpointsWindow>	GetBreakpointsWindow(void) const;
 	Ptr<CIDEMarks>			GetMarks(void) const;
 	Ptr<CIDEToolWindows>	GetToolWindows(void) const;
 	Ptr<CIDERecent>			GetRecent(void) const;
 	Ptr<CIDESwitcher>		GetSwitcher(void) const;
 	Ptr<CIDELinkInfo>		GetLinkInfo(void) const;
 	Ptr<CIDEParameterInfo>	GetParameterInfo(void) const;
-	Ptr<CIDEQuickDefinition>	GetQuickDefinition(void) const;
 	Ptr<CIDEQuickDocumentation>	GetQuickDocumentation(void) const;
 	Ptr<CIDEEditorSettings>	GetEditorSettings(void) const;
 	Ptr<CIDEPaths>			GetPaths(void) const;

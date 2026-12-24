@@ -202,17 +202,6 @@ void CIDENewProject::FindTemplates(CArrayChars* paszHCP65, CArrayChars* paszYour
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The command, at the next tick.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDENewProject::RequestDialog(void)
-{
-	mpcContent->GetWindow()->Post(this, &CIDENewProject::ShowDialog);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // For checking, the dialog's edits (CIDENewProjectDialog::ApplyEdits) up
 // to a size:<width>x<height>, which waits until the dialog is drawn and
 // then resizes it, the edits after it waiting until it is drawn again

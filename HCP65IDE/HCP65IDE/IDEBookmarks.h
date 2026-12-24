@@ -128,7 +128,6 @@ public:
 	bool	CanRemoveSelectedBookmark(void);
 	void	RemoveSelectedBookmark(void);
 	bool	ToggleMnemonicBookmark(void);
-	bool	SetMnemonicBookmark(char cMnemonic);
 	bool	NextBookmark(void);
 	bool	PreviousBookmark(void);
 	bool	GoToMnemonic(char cMnemonic);

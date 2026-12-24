@@ -622,5 +622,3 @@ size CIDEFindInFiles::OpenInFindWindow(bool bReplace)
 	return mpcContent->GetFindWindow()->Open(&msQuery, meScope, mszDirectory.Text(), bReplace, mszReplace.Text());
 }
 
-
-SIDEFindQuery* CIDEFindInFiles::GetQuery(void) { return &msQuery; }

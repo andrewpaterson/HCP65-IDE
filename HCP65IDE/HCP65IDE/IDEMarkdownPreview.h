@@ -96,10 +96,8 @@ public:
 
 	Ptr<CComponent>			GetHolder(void) const;
 	Ptr<CRichView>			GetView(void) const;
-	Ptr<CSplitContainer>	GetSplit(void) const;
 	Ptr<CToolbar>			GetToolbar(void) const;
 	CMarkdownDocument*		GetMarkdown(void);
-	size					GetMarkdownChanges(void) const;
 
 	void					SetLayout(EIDEPreviewLayout eLayout);
 	EIDEPreviewLayout		GetLayout(void) const;

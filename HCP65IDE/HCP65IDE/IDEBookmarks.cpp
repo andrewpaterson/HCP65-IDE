@@ -476,26 +476,6 @@ void CIDEBookmarks::MnemonicAccepted(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The caret's line gets the mnemonic (SetLineMnemonic).
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEBookmarks::SetMnemonicBookmark(char cMnemonic)
-{
-	Ptr<CIDEEditorTab>	pTab;
-	int					iLine;
-	int					iColumn;
-
-	pTab = mpcContent->GetDocuments()->GetActiveTab();
-	if (pTab.IsNull() || !pTab->GetCaretPlace(&iLine, &iColumn))
-	{
-		return false;
-	}
-	return SetLineMnemonic(pTab->GetFileName(), iLine, cMnemonic);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The file szFile's line iLine (from 0) gets the mnemonic: its bookmark
 // is given it, or one is made; the line that had the mnemonic loses its
 // bookmark.  A line that has that mnemonic already loses its bookmark
