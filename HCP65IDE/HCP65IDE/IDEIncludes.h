@@ -44,7 +44,7 @@ struct SIDECaretContext;
 
 //What becomes of one of the file's #includes.
 #define IDE_INCLUDE_KEPT		0	//Something the file names comes from it.
-#define IDE_INCLUDE_LEFT		1	//Not looked at: a <> one, one inside an #if, code included as text, one whose file isn't found, the project's test data.
+#define IDE_INCLUDE_LEFT		1	//Not looked at: a <> one, one inside an #if, code included as text, one whose file isn't found, one a comment keeps, the project's test data.
 #define IDE_INCLUDE_REMOVED		2	//Nothing the file names comes from it.
 #define IDE_INCLUDE_FORWARD		3	//Only classes named as pointers or references come from it: it becomes their forward declarations.
 #define IDE_INCLUDE_NEEDED		4	//It was to go, but the file doesn't compile without it.
@@ -152,17 +152,18 @@ struct SIDEIncludePlan
 //Then the file is checked as it would be (CIDERefactorUnit, its text and its unit's as they will be): if it has an
 //error it hadn't (errors compared, not counted), the #includes that went are tried one at a time and those it needs are
 //kept (a header that needs another before it).  <> #includes, those inside an #if, code included as text (an #include
-//inside braces, or of a file that isn't a header of declarations: .inl, .inc), and a file's #include of its own header
-//are left as they are.
+//inside braces, or of a file that isn't a header of declarations: .inl, .inc), a file's #include of its own header, and
+//one with a "//noinspection IncludeHygiene" comment above it (CIncludeHygiene::IsKept: the check reports none that this
+//leaves, and this removes none the comment keeps out of it) are left as they are.
 //
 //
 //And they are put in order (there is no command to sort them alone): the <> ones first, as they are; then each
 //library's ("BaseLib/Chars.h": the directory a name is written with is its library), the libraries from the lowest
 //up, one that another's headers reach before it (COrderer has them so), a library's own in the order they are
 //with one added after its last; then the headers of the file's own directory, as they are, one added last.  The
-//file's own header stays where it is.  The lines that are sorted are those of the run the file's last #include is
-//in, with nothing between them.  If the file has an error it hadn't with them in order (a header needs another
-//before it) they are left in the order they are, and one added goes after the last.
+//file's own header, and one a comment keeps, stay where they are.  The lines that are sorted are those of the run the
+//file's last #include is in, with nothing between them.  If the file has an error it hadn't with them in order (a
+//header needs another before it) they are left in the order they are, and one added goes after the last.
 //
 //The files that got a name through an #include that goes are other files than the one asked about: what each is
 //given is shown first (as IntelliJ's Problems Detected), and Cancel changes nothing.  Each is given its #include

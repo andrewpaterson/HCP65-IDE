@@ -27,6 +27,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Orderer.h"
 #include "StandardLib/String.h"
 #include "StandardLib/Array.h"
+#include "InspectionLib/IncludeHygiene.h"
 #include "BaseLib/XMLWriter.h"
 #include "BaseLib/MarkupTag.h"
 #include "IDEContent.h"
@@ -1244,6 +1245,11 @@ bool CIDEIncludes::FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest)
 		{
 			psUse->szWhy.Set("the file's own header");
 		}
+		else if (CIncludeHygiene::IsKept(szText, psInclude->uiLineStart))
+		{
+			psUse->iWhat = IDE_INCLUDE_LEFT;
+			psUse->szWhy.Set("the noinspection comment above it keeps it");
+		}
 		else if ((aiCredits.GetValue(i) == 0) && !aszWritten.Get(i)->Empty())
 		{
 			psUse->szWhy.Set(aszWritten.GetText(i));
@@ -1563,7 +1569,7 @@ struct SIDEOrderedInclude
 	CChars	szLibrary;	//The directory its name is written with, in lower case ("baselib/"); empty if none.
 	CChars	szFileName;	//The file it finds; empty if none.
 	int		iRank;		//Where its kind goes: 0 a <> one, then a library's by its library's place, then one of the file's own directory.
-	bool	bOwn;		//The file's own header: it stays where it is.
+	bool	bStays;		//It stays where it is: the file's own header, or one the comment above it keeps.
 };
 
 
@@ -1674,7 +1680,8 @@ void CIDEIncludes::OrderLibraries(CArrayChars* paszLibraries, CArrayChars* paszL
 // elsewhere).  bSort: all of them are put in order, the <> ones, then
 // each library's from the lowest up (OrderLibraries), then the file's own
 // directory's, each kind in the order it is with those added after; the
-// file's own header stays where it is.  Without bSort those it has stay
+// file's own header, and one a comment keeps (its comment is above it),
+// stay where they are.  Without bSort those it has stay
 // as they are and each added goes after the last that it would come
 // after.  *pbReordered: those it had change their order.  False, with no
 // edit, if the file has no #include outside an #if.
@@ -1745,7 +1752,7 @@ bool CIDEIncludes::MakeOrderedEdits(const char* szFileName, const char* szText, 
 		psEntry->szLibrary.Init();
 		psEntry->szFileName.Init();
 		psEntry->iRank = 0;
-		psEntry->bOwn = false;
+		psEntry->bStays = false;
 		szName.Init();
 		if (psInclude)
 		{
@@ -1757,7 +1764,7 @@ bool CIDEIncludes::MakeOrderedEdits(const char* szFileName, const char* szText, 
 			}
 			szName.AppendSubString(szText, psInclude->uiNameStart, psInclude->uiNameEnd);
 			psEntry->szFileName.Set(psInclude->szFileName);
-			psEntry->bOwn = !bHeader && !psInclude->szFileName.Empty() && IsSourceOwnHeader(szFileName, psInclude->szFileName.Text());
+			psEntry->bStays = CIncludeHygiene::IsKept(szText, psInclude->uiLineStart) || (!bHeader && !psInclude->szFileName.Empty() && IsSourceOwnHeader(szFileName, psInclude->szFileName.Text()));
 			bSystem = psInclude->bSystem;
 		}
 		else
@@ -1828,13 +1835,13 @@ bool CIDEIncludes::MakeOrderedEdits(const char* szFileName, const char* szText, 
 	aiOrder.Init();
 	if (bSort)
 	{
-		//By rank, each rank's as they are; the file's own header keeps its place among them.
+		//By rank, each rank's as they are; the file's own header, and one a comment keeps, keep their places among them.
 		aiSorted.Init();
 		for (iRank = 0; iRank < iRanks; iRank++)
 		{
 			for (i = 0; i < asEntries.NumElements(); i++)
 			{
-				if ((asEntries.Get(i)->iRank == iRank) && !asEntries.Get(i)->bOwn)
+				if ((asEntries.Get(i)->iRank == iRank) && !asEntries.Get(i)->bStays)
 				{
 					aiSorted.Add((int)i);
 				}
@@ -1843,7 +1850,7 @@ bool CIDEIncludes::MakeOrderedEdits(const char* szFileName, const char* szText, 
 		uiNext = 0;
 		for (i = 0; i < asEntries.NumElements(); i++)
 		{
-			if (asEntries.Get(i)->bOwn)
+			if (asEntries.Get(i)->bStays)
 			{
 				aiOrder.Add((int)i);
 			}
@@ -1857,7 +1864,7 @@ bool CIDEIncludes::MakeOrderedEdits(const char* szFileName, const char* szText, 
 	}
 	else
 	{
-		//As they are; each added after the last it would come after (and after the file's own header at the top).
+		//As they are; each added after the last it would come after (and after the file's own header, or one a comment keeps, at the top).
 		for (i = 0; i < uiExisting; i++)
 		{
 			aiOrder.Add((int)i);
@@ -1868,7 +1875,7 @@ bool CIDEIncludes::MakeOrderedEdits(const char* szFileName, const char* szText, 
 			for (j = 0; j < aiOrder.NumElements(); j++)
 			{
 				psEntry = asEntries.Get((size)aiOrder.GetValue(j));
-				if ((psEntry->iRank <= asEntries.Get(i)->iRank) || (psEntry->bOwn && (j == 0)))
+				if ((psEntry->iRank <= asEntries.Get(i)->iRank) || (psEntry->bStays && (j == 0)))
 				{
 					uiPlace = j + 1;
 				}
@@ -2091,6 +2098,11 @@ bool CIDEIncludes::AddSystemIncludes(const char* szFileName, const char* szText,
 		if (!psInclude->bConditional && !psInclude->bText && (psInclude->bSystem || !bPlaced))
 		{
 			uiPlace = psInclude->bSystem ? psInclude->uiLineEnd : psInclude->uiLineStart;
+			if (!psInclude->bSystem)
+			{
+				//Above the comment that keeps it, if there is one.
+				CIncludeHygiene::IsKept(szText, psInclude->uiLineStart, &uiPlace);
+			}
 			bPlaced = true;
 		}
 	}

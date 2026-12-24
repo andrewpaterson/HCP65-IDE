@@ -208,6 +208,12 @@ the index: a comment just typed and not saved counts once it is indexed.  What t
 their test, are on [Code Model](code-model.md#what-the-checks-read).  [`CAnalysis::IsSuppressed`] matches a
 finding's file, check name and place against them.
 
+An #include is no declaration or statement, so the index has no span for a comment above one.  IncludeHygiene reads
+that comment from the file's text ([`CIncludeHygiene::IsKept`]): one on the `//` lines directly above the #include, with
+no blank line between, and for that #include only.  It still adds the finding, marked as suppressed
+([`SInspectionFinding::bSuppressed`]), so that the summary counts it.  [`CIDEIncludes`] asks the same function, so
+Optimise #includes leaves an #include whose finding the comment keeps out.
+
 ## Checks turned off
 
 [`CInspectionProfile`] reads the `.inspections` files over the files a run analyses, as far up as the run's root, so a
@@ -1322,6 +1328,8 @@ Optimise #includes, so the command and the check agree.  It doesn't report:
 - any in the solution's test data ([`CWorkspaceIndex::IsTestData`]: the folders and files the solution's settings
   list, which Optimise #includes leaves as they are too).
 
+One with a `noinspection` comment above it is counted as suppressed ([Suppression](#suppression)).
+
 A name a macro's body gives its expansions is a need of the macro's file.  A name the file only writes (a macro
 never expanded, code an #if leaves out) keeps the #include that brings it, as in Optimise #includes.  An #include in
 a header that its #includers needed is still reported: Optimise #includes removes it and gives them their own.
@@ -1351,7 +1359,7 @@ umbrella header's, since left out. Review.
 
 Measured again 2026-12-23 (Release, on Linux) over CommonLibraries, HCP65, HCP65-IDE, HCP65-Sculpt and LogiCim: 193.
 Optimise #includes removed 174 and found 15 needed when it compiled the files without them.  The other 4 are used by
-Windows' code only, and are kept with a `noinspection` comment.
+Windows' code only, and each has a `noinspection` comment that keeps it.
 
 ## ThreadRole, SharedPool and LockConsistency
 
@@ -2547,8 +2555,9 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
 - IncludeHygiene's other half (a thing reached through another header's #include, IWYU's "include what you use") isn't
   reported, as Optimise #includes doesn't add those #includes.
 - IncludeHygiene reads the code as one configuration compiles it, so on Linux it reports an #include that only
-  Windows' code uses.  Optimise #includes removes such an #include, and doesn't read the `noinspection` comment that
-  keeps it out of the check's findings.
+  Windows' code uses, and Optimise #includes removes it.  Such an #include needs a `noinspection` comment above it.
+- Suppress in the Inspection Results tab doesn't write the comment above an #include: it is dim there, and the comment
+  is typed.
 - UninitialisedLocal follows a few conditions over locals, not a field's, a call's or a value worked out (a
   loop that must run once, a sentinel's first pass: `fBestArea < 0`), nor more than [`LOCAL_FLOW_CONDITIONS`] of them
   in a function.  A callee isn't summarised: what a call does to a local passed to it is read from its parameter's

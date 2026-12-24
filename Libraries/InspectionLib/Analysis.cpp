@@ -1028,6 +1028,7 @@ SInspectionFinding* CAnalysis::AddFinding(CInspection* pcInspection, const char*
 	psFinding->iPairFile = -1;
 	psFinding->iPairLine = 0;
 	psFinding->iPairColumn = 0;
+	psFinding->bSuppressed = false;
 	return psFinding;
 }
 
@@ -1036,7 +1037,8 @@ SInspectionFinding* CAnalysis::AddFinding(CInspection* pcInspection, const char*
 //
 // Takes out the findings a //noinspection comment naming their check
 // applies to: the index keeps each comment with the declaration or
-// statement it applies to (CCPPIndex::GetSuppression).
+// statement it applies to (CCPPIndex::GetSuppression), and a check that
+// reads one itself says so in its finding (bSuppressed).
 //
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::Suppress(void)
@@ -1046,10 +1048,6 @@ void CAnalysis::Suppress(void)
 	CMapStringInt		cFiles;
 	size				uiInspection;
 
-	if (mpcIndex->NumSuppressions() == 0)
-	{
-		return;
-	}
 	cFiles.Init();
 	for (i = 0; i < mpcIndex->NumFiles(); i++)
 	{
@@ -1105,7 +1103,7 @@ void CAnalysis::RemoveFinding(size uiIndex)
 //////////////////////////////////////////////////////////////////////////
 bool CAnalysis::IsSuppressed(SInspectionFinding* psFinding, int32 iFile)
 {
-	if (IsPlaceSuppressed(psFinding->szName, iFile, psFinding->iLine, psFinding->iColumn))
+	if (psFinding->bSuppressed || IsPlaceSuppressed(psFinding->szName, iFile, psFinding->iLine, psFinding->iColumn))
 	{
 		return true;
 	}

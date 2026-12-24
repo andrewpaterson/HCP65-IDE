@@ -197,6 +197,22 @@ def MakeIncludesCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'Includes.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeIncludesKeptCopy():
+	#MakeIncludesCopy's, with a noinspection comment above three #includes: Tank.h's that would become a forward
+	#declaration and the one that would go, and one put in at the top of Build.cpp, which names a class whose header,
+	#in a library, it hasn't.
+	asCopy = MakeIncludesCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	for szName, aszKept in (('Tank.h', ['Gauge.h', 'Spare.h']), ('Build.cpp', ['Rig.h'])):
+		with open(os.path.join(szFolder, szName), newline='') as cFile:
+			szText = cFile.read()
+		for szKept in aszKept:
+			szText = szText.replace('#include "%s"' % szKept, '//noinspection IncludeHygiene: %s is for another build.\n#include "%s"' % (szKept, szKept))
+		with open(os.path.join(szFolder, szName), 'w', newline='') as cFile:
+			cFile.write(szText)
+	return asCopy
+
+
 def MakeIncludesLooseCopy():
 	#MakeIncludesCopy, with a file the project doesn't have, open.
 	aFields = MakeIncludesCopy()
@@ -1309,6 +1325,20 @@ CHECKS = [
 		 r'^Solution Includes\.vcxproj: settings, test data \[\], exported \[\]$', r'^  needed \[Sink\.cpp>Units\.h\]$',
 		 r'^  IncludeHygiene \(review\): 3, last run 5$'],
 		[]),
+	('includes-kept-by-comment', dict(MakeIncludesKeptCopy(), **{
+		#An #include with a "//noinspection IncludeHygiene" comment above it is left as it is, whether it would go or
+		#become a forward declaration, and stays under its comment: the #includes are put in order, and one is added,
+		#after it.
+		'WAIT_INDEX': '1', 'OPEN': 'Tank.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:includes,edit:optimiseincludes,edit:open:Build.cpp,edit:optimiseincludes,printdisklines:Tank.h,printdisklines:Build.cpp'}),
+		[r'^Optimise #includes: Tank\.h$', r'^  "Gauge\.h" \(line 4\): left, the noinspection comment above it keeps it$', r'^  "Valve\.h" \(line 5\): kept, CValve comes from it$',
+		 r'^  "Spare\.h" \(line 7\): left, the noinspection comment above it keeps it$', r'^Status: The #includes of Tank\.h are as they should be\.$',
+		 r'^Status: Optimised the #includes of Build\.cpp: 1 added, put in order\.$', r'^  "Rig\.h" \(line 2\): left, the noinspection comment above it keeps it$',
+		 r'^3\|//noinspection IncludeHygiene: Gauge\.h is for another build\.$', r'^4\|#include "Gauge\.h"$', r'^5\|#include "Valve\.h"$',
+		 r'^6\|//noinspection IncludeHygiene: Spare\.h is for another build\.$', r'^7\|#include "Spare\.h"$', r'^8\|#include "Units\.h"$',
+		 r'^1\|//noinspection IncludeHygiene: Rig\.h is for another build\.$', r'^2\|#include "Rig\.h"$', r'^3\|#include <string\.h>$', r'^4\|#include "Low/Nut\.h"$',
+		 r'^5\|#include "Low/Washer\.h"$', r'^6\|#include "High/Frame\.h"$'],
+		[r'a forward declaration', r'removed']),
 	('includes-dependant-header', dict(MakeIncludeChainCopy(), **{
 		#A header's #include that goes is given to a header that got a name through it, and the plan is tried in a unit
 		#that reaches both: the trial compiles the unit with both headers as the plan leaves them, so the #include

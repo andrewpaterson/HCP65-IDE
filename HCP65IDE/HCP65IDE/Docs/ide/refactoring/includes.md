@@ -55,7 +55,7 @@ The `#include`s are put in order too (there is no command to sort them alone):
    its last;
 3. then the headers of the file's own directory, as they are, a new one last.
 
-The file's own header stays where it is.  The lines sorted are the run the file's last `#include` is in, with nothing
+The file's own header stays where it is, and so does an `#include` that a comment keeps ([Left alone](#left-alone)).  The lines sorted are the run the file's last `#include` is in, with nothing
 between them.  If the file has an error with them in order that it hasn't now (a header needs another before it), they
 are left in the order they are, and a new one goes after the last.
 
@@ -63,6 +63,11 @@ are left in the order they are, and a new one goes after the last.
 
 `<>` `#include`s, `#include`s inside an `#if`, code included as text (an `#include` inside braces, or of a file that
 isn't a header of declarations: `.inl`, `.inc`), and a file's `#include` of its own header.
+
+An `#include` with a `//noinspection IncludeHygiene` comment on the line above it is left as it is, and stays under its
+comment.  Use it for one that only another build needs: the command reads the file as the configuration chosen compiles
+it, so on Linux an `#include` that only Windows' code uses looks unused.  Give the reason after a colon.  Analyse's
+IncludeHygiene doesn't report it either ([Keeping a finding out](../analysis.md#keeping-a-finding-out)).
 
 A file no project of the workspace has, or a header the file it was indexed in no longer includes, is left as it is
 too: how it compiles isn't known, so neither is what it needs.  The status line says so.  A header with only macros is

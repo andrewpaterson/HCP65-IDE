@@ -298,9 +298,17 @@ The comment goes above the declaration or statement the finding is in, as one ed
 check's name is added to a `noinspection` comment already there.  Add your reason after a colon.  The finding is
 resolved at once, and the next run counts it as suppressed.
 
-A comment can't keep out a finding that is in no declaration or statement: one on an `#include` or a `#define`, or in a
-comment above a function.  Suppress is dim on a line that starts with `#`, and says why it can't on the others.  Exclude
-such a finding instead.
+A comment on the line above an `#include` keeps out IncludeHygiene's finding on it, and
+[Optimise #includes](refactoring/includes.md#left-alone) then leaves that `#include` as it is.  It applies to that one
+`#include`, with no blank line between, and you type it yourself, as Suppress is dim on a line that starts with `#`:
+
+```{.cpp .no-check}
+//noinspection IncludeHygiene: the Windows code's FindFirstFile comes from it.
+#include "BaseLib/WindowsHeaders.h"
+```
+
+A comment can't keep out any other finding that is in no declaration or statement: one on a `#define`, or in a comment
+above a function.  Suppress says why it can't.  Exclude such a finding instead.
 
 ## Turning a check off
 

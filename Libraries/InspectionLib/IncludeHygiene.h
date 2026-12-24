@@ -30,7 +30,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 //clang-tidy's misc-include-cleaner and misc-definitions-in-headers (Tran: 98.95% of Google's coupling findings): an
 //#include nothing the file names comes from, decided as Optimise #includes decides it (CIDEIncludes::FindPlan, through
 //the same IndexLib parts), and a function defined in a header without inline, static or a template, nor in its class,
-//which every unit that #includes the header defines again.  Review.
+//which every unit that #includes the header defines again.  Review.  A //noinspection comment on the lines above an
+//#include keeps it out (IsKept), and Optimise #includes leaves that #include as it is.
 class CIncludeHygiene : public CInspection
 {
 protected:
@@ -47,6 +48,7 @@ public:
 	const char*		GetDo(void) override;
 	EInspectionTier	GetTier(void) override;
 	void			Inspect(CAnalysis* pcAnalysis) override;
+	static bool		IsKept(const char* szText, size uiLineStart, size* puiComment = NULL);
 
 protected:
 	void			InspectIncludes(const char* szFileName, CArrayWorkspaceNeeds* pasNeeds);

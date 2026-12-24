@@ -334,6 +334,10 @@ file that can't be parsed as its project compiles it (it has none), and [`CIDEIn
   [`CIDEIncludes::Optimise`]): each `#include` the trial put back, and each kept for the `<>` header it brings,
   written `File>Include`; a file's entries are replaced on each run.  It is there for IncludeHygiene
   ([`CWorkspaceIndex::IsNeededInclude`]), and the Solution page keeps it when it writes the file.
+- **One a comment keeps.**  An `#include` with a `//noinspection IncludeHygiene` comment above it is left as it is
+  ([`CIncludeHygiene::IsKept`], the check's own function, so the two agree).  It is neither removed nor made a forward
+  declaration.  In [`CIDEIncludes::MakeOrderedEdits`] it stays where it is, as the file's own header does: sorting it, or
+  adding an `#include` before it, would part it from its comment.
 - **Order.**  Optimise #includes sorts too (there is no Sort #includes): `<>` first, then each library's, the lowest
   library first ([`COrderer`] orders them), then the file's own directory's.  Forward declarations go after the
   `#include`s, in `.cpp` files too.  It shows the other files it would give an `#include` before changing them.

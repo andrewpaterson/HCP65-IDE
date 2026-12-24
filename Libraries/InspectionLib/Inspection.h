@@ -69,6 +69,7 @@ struct SInspectionFinding
 	int32			iPairFile;	//A pair's other place (the index's file, -1 for none; CAnalysis::SetFindingPair), the only other copy named:
 	int32			iPairLine;	//a //noinspection comment keeping that place's finding out keeps this one out too.
 	int32			iPairColumn;
+	bool			bSuppressed;	//Kept out by a comment its check read itself, where the index has none: above an #include (CIncludeHygiene::IsKept).
 };
 
 

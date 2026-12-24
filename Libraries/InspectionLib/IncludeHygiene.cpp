@@ -18,14 +18,19 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <string.h>
 #include "BaseLib/Chars.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
+#include "CppCompilerLib/CPPIndex.h"
 #include "CppCompilerLib/CPPSymbol.h"
 #include "IndexLib/SourceText.h"
 #include "IndexLib/WorkspaceIndex.h"
 #include "Analysis.h"
 #include "IncludeHygiene.h"
+
+
+#define INCLUDE_HYGIENE_NAME	"IncludeHygiene"	//The check's, which a //noinspection comment gives.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -58,7 +63,7 @@ static size FindIncludeHygieneOffset(const char* szText, size uiLength, int32 iL
 //////////////////////////////////////////////////////////////////////////
 const char* CIncludeHygiene::GetName(void)
 {
-	return "IncludeHygiene";
+	return INCLUDE_HYGIENE_NAME;
 }
 
 
@@ -171,7 +176,8 @@ void CIncludeHygiene::Inspect(CAnalysis* pcAnalysis)
 // inside an #if, code included as text (inside braces, or an .inl), one that
 // finds nothing, a source's of its own header, one whose macro the file uses
 // (or a macro the file uses uses in its body), nor one bringing a name the
-// file writes (the word net).
+// file writes (the word net).  One a comment keeps (IsKept) is found, and
+// counted as suppressed.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIncludeHygiene::InspectIncludes(const char* szFileName, CArrayWorkspaceNeeds* pasNeeds)
@@ -181,6 +187,7 @@ void CIncludeHygiene::InspectIncludes(const char* szFileName, CArrayWorkspaceNee
 	CArrayWorkspaceNeeds	asWritten;
 	SWorkspaceInclude*		psInclude;
 	SWorkspaceNeed*			psNeed;
+	SInspectionFinding*		psFinding;
 	CArrayInt				aiNodes;
 	CArrayInt				aiCredits;
 	CChars					szMacro;
@@ -282,7 +289,11 @@ void CIncludeHygiene::InspectIncludes(const char* szFileName, CArrayWorkspaceNee
 				szMessage.Append(", and gives the files that needed it through this one their own");
 			}
 			szMessage.Append(").");
-			mpcAnalysis->AddFinding(this, szFileName, psInclude->iLine, (int32)(psInclude->uiNameStart - psInclude->uiLineStart), szMessage.Text(), IF_OptimiseIncludes);
+			psFinding = mpcAnalysis->AddFinding(this, szFileName, psInclude->iLine, (int32)(psInclude->uiNameStart - psInclude->uiLineStart), szMessage.Text(), IF_OptimiseIncludes);
+			if (psFinding)
+			{
+				psFinding->bSuppressed = IsKept(szText, psInclude->uiLineStart);
+			}
 			szMessage.Kill();
 			szName.Kill();
 		}
@@ -293,6 +304,43 @@ void CIncludeHygiene::InspectIncludes(const char* szFileName, CArrayWorkspaceNee
 	aiNodes.Kill();
 	KillWorkspaceIncludes(&asIncludes);
 	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a "//noinspection IncludeHygiene" comment keeps the #include
+// whose line starts at uiLineStart: one on the comment lines directly
+// above it.  The index keeps a comment with the declaration or statement
+// after it, which an #include isn't, so it is read from the text, for
+// this check and for Optimise #includes.  *puiComment, if given, is where
+// the comment's line starts.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIncludeHygiene::IsKept(const char* szText, size uiLineStart, size* puiComment)
+{
+	CChars	szNames;
+	size	uiFirst;
+	size	uiStart;
+	size	uiComment;
+	bool	bKept;
+
+	bKept = false;
+	uiStart = uiLineStart;
+	uiFirst = FindSourceCommentStart(szText, uiLineStart);
+	while (!bKept && (uiStart > uiFirst))
+	{
+		uiStart = FindSourceLineStart(szText, uiStart - 1);
+		uiComment = SkipSourceBlanks(szText, uiStart);
+		szNames.Init();
+		bKept = CCPPIndex::ReadSuppressedNames(&szText[uiComment], (int32)strcspn(&szText[uiComment], "\n"), &szNames) && CAnalysis::NamesInclude(szNames.Text(), INCLUDE_HYGIENE_NAME);
+		szNames.Kill();
+	}
+	if (bKept && puiComment)
+	{
+		*puiComment = uiStart;
+	}
+	return bKept;
 }
 
 

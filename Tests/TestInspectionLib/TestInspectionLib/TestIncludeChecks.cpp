@@ -192,6 +192,24 @@ Analysed 32 files: 0 warnings, 1 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file of the copy of a solution, written over if it is there.
+//
+//////////////////////////////////////////////////////////////////////////
+static void WriteIncludeFaultsFile(const char* szFolder, const char* szName, const char* szText)
+{
+	CTextFile	cFile;
+	CChars		szPath;
+
+	szPath.Init(szFolder)->Append(_FS_)->Append(szName);
+	cFile.Init(szText);
+	AssertTrue(cFile.Write(szPath.Text()));
+	cFile.Kill();
+	szPath.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A file written into the copy of a solution, and the copy's project
 // given it.
 //
@@ -203,11 +221,7 @@ static void AddIncludeFaultsFile(const char* szFolder, const char* szName, const
 	CChars		szProject;
 	CChars		szItem;
 
-	szPath.Init(szFolder)->Append(_FS_)->Append(szName);
-	cFile.Init(szText);
-	AssertTrue(cFile.Write(szPath.Text()));
-	cFile.Kill();
-	szPath.Kill();
+	WriteIncludeFaultsFile(szFolder, szName, szText);
 
 	szPath.Init(szFolder)->Append(_FS_ "IncludeFaults.vcxproj");
 	cFile.Init();
@@ -255,6 +269,41 @@ Analysed 35 files: 0 warnings, 2 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// IncludeFaults with a comment above the #includes nothing comes from:
+// one naming the check keeps the finding out and counts it, in a file with
+// nothing after its #include (Text.cpp, which isn't counted as analysed:
+// the index has nothing of it) and with the check named beside
+// another and the reason on two lines (Rack.h).  One naming another check
+// doesn't, nor one with a blank line under it, nor one above the #include
+// before it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIncludeHygieneKept(void)
+{
+	CFileUtil	cFileUtil;
+	CChars		sz;
+
+	cFileUtil.RemoveDir("Output" _FS_ "IncludeFaultsKept");
+	AssertTrue(cFileUtil.CopyDir(TEST_INCLUDE_FAULTS_FOLDER, "Output" _FS_ "IncludeFaultsKept"));
+	WriteIncludeFaultsFile("Output" _FS_ "IncludeFaultsKept", "Text.cpp", "//noinspection IncludeHygiene: another build's code needs it.\n#include \"Spare.h\"\n");
+	WriteIncludeFaultsFile("Output" _FS_ "IncludeFaultsKept", "Rack.h",
+		"#ifndef __RACK_H__\n#define __RACK_H__\n//noinspection NearDuplicate, IncludeHygiene: another build's code\n//needs it.\n#include \"Slots.h\"\n\nclass CRack\n{\npublic:\n	int	miHeight;\n};\n\n\n#endif // __RACK_H__\n");
+	AddIncludeFaultsFile("Output" _FS_ "IncludeFaultsKept", "Other.cpp", "//noinspection NearDuplicate: not this check.\n#include \"Spare.h\"\n\nint giOther;\n", true);
+	AddIncludeFaultsFile("Output" _FS_ "IncludeFaultsKept", "Apart.cpp", "//noinspection IncludeHygiene: nothing is on the next line.\n\n#include \"Spare.h\"\n\nint giApart;\n", true);
+	AddIncludeFaultsFile("Output" _FS_ "IncludeFaultsKept", "Second.cpp", "//noinspection IncludeHygiene: the first only.\n#include \"Spare.h\"\n#include \"Slots.h\"\n\nint giSecond;\n", true);
+
+	AssertString("\
+Apart.cpp:3:11: note: [IncludeHygiene] Nothing this file names comes from \"Spare.h\", nor any macro of it: remove the #include (Optimise #includes, Ctrl+Alt+O, does).\n\
+Other.cpp:2:11: note: [IncludeHygiene] Nothing this file names comes from \"Spare.h\", nor any macro of it: remove the #include (Optimise #includes, Ctrl+Alt+O, does).\n\
+Second.cpp:3:11: note: [IncludeHygiene] Nothing this file names comes from \"Slots.h\", nor any macro of it: remove the #include (Optimise #includes, Ctrl+Alt+O, does).\n\
+Analysed 34 files: 0 warnings, 3 for review, 3 suppressed.\n\
+  IncludeHygiene (review): 3, 3 suppressed\n", AnalyseIncludesSolution("IncludeHygiene", &sz, "Output" _FS_ "IncludeFaultsKept" _FS_ "IncludeFaults.sln", "Output" _FS_ "IncludeFaultsKept"));
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIncludeChecks(void)
@@ -268,6 +317,7 @@ void TestIncludeChecks(void)
 	TestIncludeHygieneFaults();
 	TestIncludeHygieneExported();
 	TestIncludeHygieneMacroBody();
+	TestIncludeHygieneKept();
 
 	TestStatistics();
 }
