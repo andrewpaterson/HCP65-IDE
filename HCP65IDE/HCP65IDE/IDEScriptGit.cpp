@@ -114,7 +114,18 @@ void CIDEScript::CommandCommitamend(const char*, Ptr<CIDEEditorTab>)
 
 void CIDEScript::CommandCommitrun(const char*, Ptr<CIDEEditorTab>)
 {
-	if (!mpcContent->GetCommit()->Commit())
+	if (!mpcContent->GetCommit()->Commit(false))
+	{
+		printf("Commit: can't\n");
+		fflush(stdout);
+	}
+}
+
+
+//commitpush: Commit and Push... clicked, as commitrun does Commit.
+void CIDEScript::CommandCommitpush(const char*, Ptr<CIDEEditorTab>)
+{
+	if (!mpcContent->GetCommit()->Commit(true))
 	{
 		printf("Commit: can't\n");
 		fflush(stdout);
@@ -533,6 +544,22 @@ void CIDEScript::PrintConflicts(void)
 	szText.Init();
 	mpcContent->GetGitConflicts()->Print(&szText);
 	PrintPrefixedLines("Conflicts| ", szText.Text());
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Push dialog as it is answered, each line after "Push| ".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::PrintPush(void)
+{
+	CChars	szText;
+
+	szText.Init();
+	mpcContent->GetGitPush()->Print(&szText);
+	PrintPrefixedLines("Push| ", szText.Text());
 	szText.Kill();
 }
 

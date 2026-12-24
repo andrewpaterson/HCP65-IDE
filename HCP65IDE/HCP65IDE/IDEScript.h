@@ -278,6 +278,7 @@ protected:
 	void	CommandCommitmessage(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandCommitamend(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandCommitrun(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandCommitpush(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandCommitcommand(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintcommit(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintgitconsole(const char* szArgument, Ptr<CIDEEditorTab> pTab);
@@ -300,6 +301,7 @@ protected:
 	bool	SelectStartingNode(const char* szWindow, const char* szText, Ptr<CTreeContainer> pTree);
 	void	PrintConflicts(void);
 	Ptr<CMenuContainer>	FindBranchMenu(void);
+	void				PrintPush(void);
 	void	PrintPrefixedLines(const char* szPrefix, const char* szText);
 	void	CommandPrintedits(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintspans(const char* szArgument, Ptr<CIDEEditorTab> pTab);

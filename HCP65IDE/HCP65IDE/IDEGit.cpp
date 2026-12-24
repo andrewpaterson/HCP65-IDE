@@ -269,3 +269,20 @@ void PrintIDECommitRows(Ptr<CTreeTable> pTable, CChars* pszDest)
 	}
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "Fetched A, B and C." after what the status line says so far: nothing
+// if there are no names.
+//
+//////////////////////////////////////////////////////////////////////////
+void AppendIDEGitNames(CChars* pszDest, const char* szSays, CArrayChars* paszNames)
+{
+	if (paszNames->NumElements() > 0)
+	{
+		pszDest->Append(pszDest->Empty() ? "" : "  ")->Append(szSays);
+		paszNames->Join(pszDest, ", ", " and ");
+		pszDest->Append('.');
+	}
+}
+

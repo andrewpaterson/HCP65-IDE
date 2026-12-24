@@ -42,6 +42,7 @@ void       SetUpIDECommitTable(Ptr<CTreeTable> pTable);
 void       AddIDECommitRow(CIDEContent* pcContent, Ptr<CTreeTable> pTable, SGitLogCommit* psCommit, int64 iData);
 bool       OpenIDECommitDiff(CIDEContent* pcContent, CGitRepository* pcRepository, const char* szHash, const char* szParents, const char* szPreviousPath, const char* szPath, bool bDeleted);
 void       PrintIDECommitRows(Ptr<CTreeTable> pTable, CChars* pszDest);
+void       AppendIDEGitNames(CChars* pszDest, const char* szSays, CArrayChars* paszNames);
 void       GetIDEChangePath(CGitRepository* pcRepository, const char* szPath, CChars* pszDest);
 
 

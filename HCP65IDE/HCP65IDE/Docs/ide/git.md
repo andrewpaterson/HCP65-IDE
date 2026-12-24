@@ -95,6 +95,7 @@ Choosing a branch opens its menu:
 | Checkout | Checks the branch out.  A remote's is checked out as a local branch of its name that follows it. |
 | New Branch from This... | Makes a branch there, and checks it out unless you clear its box. |
 | Merge into Current | Merges it into the branch checked out. |
+| Push... | Opens [Push](#pushing) for it. |
 | Rename... | Renames a local branch. |
 | Delete | Deletes a local branch, asking first if it has commits that would be lost. |
 
@@ -131,6 +132,22 @@ fast-forward.
 
 A merge or a rebase that stops opens the [Conflicts](#conflicts) dialog.  The changes put aside come back once it is
 continued or aborted.
+
+## Pushing
+
+**Git, Push...** (Ctrl+Shift+K) shows every repository's branch, where it goes and the commits that aren't there yet.
+Those with something to push are ticked.  **Commit and Push...** in the Commit window commits first, then opens it, and a
+[branch](#branches)'s menu has **Push...** for a branch that isn't checked out.
+
+A branch that follows none on a remote goes to one of its own name.  Select it to choose another remote or type another
+name; once pushed it follows that one.  Such a branch is ticked only in the repository you opened the dialog from.
+
+**Force Push** makes the remote's branch what yours is, for one you have amended or rebased.  Commits there that yours
+hasn't are lost, so it asks first, and git refuses it if there are some you haven't fetched.  It isn't offered for `main`
+and `master`.
+
+If the remote has commits your branch hasn't, the push is rejected, and you can **Merge** them or **Rebase** onto them.
+It is then pushed again.
 
 The IDE never asks for a password.  A remote that needs one works through your SSH agent, or the credential helper or
 askpass program git is set up with; otherwise git's message is in the Console.

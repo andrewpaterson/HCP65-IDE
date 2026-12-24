@@ -1034,6 +1034,7 @@ const SIDEScriptStep* CIDEScript::FindCommandStep(const char* szCommand)
 		{ "commitmessage:", true, false, &CIDEScript::CommandCommitmessage },
 		{ "commitamend", false, false, &CIDEScript::CommandCommitamend },
 		{ "commitrun", false, false, &CIDEScript::CommandCommitrun },
+		{ "commitpush", false, false, &CIDEScript::CommandCommitpush },
 		{ "commitcommand:", true, false, &CIDEScript::CommandCommitcommand },
 		{ "printcommit", false, false, &CIDEScript::CommandPrintcommit },
 		{ "printgitconsole", false, false, &CIDEScript::CommandPrintgitconsole },
@@ -2868,6 +2869,10 @@ void CIDEScript::DialogTick(void)
 			return;
 		}
 		PrintConflicts();
+	}
+	if (mpcContent->GetGitPush()->GetDialog() == mpDialog)
+	{
+		PrintPush();
 	}
 	if ((pWindow->NumPosted() > 0) && (miDialogTicks < 20000))
 	{

@@ -137,6 +137,7 @@ void CIDEGitBranches::CreateMenus(void)
 	Ptr<CCommand>	pCheckout;
 	Ptr<CCommand>	pNewFrom;
 	Ptr<CCommand>	pMerge;
+	Ptr<CCommand>	pPush;
 	Ptr<CCommand>	pRename;
 	Ptr<CCommand>	pDelete;
 
@@ -145,16 +146,19 @@ void CIDEGitBranches::CreateMenus(void)
 	pCheckout = mpCommands->AddPosted("Branch.Checkout", "Checkout", "", Ptr<CImageCel>(), this, &CIDEGitBranches::Checkout);
 	pNewFrom = mpCommands->AddPosted("Branch.NewFrom", "New Branch from This...", "", Ptr<CImageCel>(), this, &CIDEGitBranches::NewBranchFrom);
 	pMerge = mpCommands->AddPosted("Branch.Merge", "Merge into Current", "", Ptr<CImageCel>(), this, &CIDEGitBranches::Merge);
+	pPush = mpCommands->AddPosted("Branch.Push", "Push...", "", Ptr<CImageCel>(), this, &CIDEGitBranches::Push);
 	pRename = mpCommands->AddPosted("Branch.Rename", "Rename...", "", Ptr<CImageCel>(), this, &CIDEGitBranches::Rename);
 	pDelete = mpCommands->AddPosted("Branch.Delete", "Delete", "", Ptr<CImageCel>(), this, &CIDEGitBranches::Delete);
 
 	CreateMenu(mpCurrentMenu);
 	mpCurrentMenu->AddItem(pNewFrom);
+	mpCurrentMenu->AddItem(pPush);
 	mpCurrentMenu->AddItem(pRename);
 	CreateMenu(mpLocalMenu);
 	mpLocalMenu->AddItem(pCheckout);
 	mpLocalMenu->AddItem(pNewFrom);
 	mpLocalMenu->AddItem(pMerge);
+	mpLocalMenu->AddItem(pPush);
 	mpLocalMenu->AddItem(pRename);
 	mpLocalMenu->AddItem(pDelete);
 	CreateMenu(mpRemoteMenu);
@@ -449,21 +453,16 @@ bool CIDEGitBranches::AskName(const char* szTitle, const char* szFrom, const cha
 //////////////////////////////////////////////////////////////////////////
 bool CIDEGitBranches::ApproveName(void)
 {
-	CArrayChars		aszArguments;
 	CGitBranches	cBranches;
 	SGitBranch*		psBranch;
 	const char*		szProblem;
 
-	aszArguments.Init();
-	aszArguments.Add("check-ref-format");
-	aszArguments.Add("--branch");
-	aszArguments.Add(mpName->GetText());
 	szProblem = "";
 	if (mpName->GetText()[0] == '\0')
 	{
 		szProblem = "Type a name.";
 	}
-	else if (!RunGit(mpcRepository->GetRoot(), &aszArguments, NULL, NULL))
+	else if (!IsGitBranchName(mpcRepository, mpName->GetText()))
 	{
 		szProblem = "git doesn't allow this name for a branch.";
 	}
@@ -478,7 +477,6 @@ bool CIDEGitBranches::ApproveName(void)
 		}
 		cBranches.Kill();
 	}
-	aszArguments.Kill();
 	mpProblem->SetText(szProblem);
 	return *szProblem == '\0';
 }
@@ -555,6 +553,18 @@ void CIDEGitBranches::Merge(void)
 		maszArguments.Add("merge");
 		maszArguments.Add(mszName.Text());
 		RunWorkTree(IGBT_Merge, false, false);
+	}
+}
+
+
+void CIDEGitBranches::Push(void)
+{
+	SGitBranch*	psBranch;
+
+	psBranch = GetChosen();
+	if (psBranch)
+	{
+		mpcContent->GetGitPush()->ShowPush(mpcRepository, psBranch->szName.Text());
 	}
 }
 

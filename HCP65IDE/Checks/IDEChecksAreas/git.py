@@ -361,8 +361,8 @@ CHECKS = [
 		         'printgitconsole,rungit:log -1 --format=%s'}),
 		[r'^Git: branch \[Git: main\]', r'^Branches: Branches of Definitions$', r'^Branches\|   New Branch\.\.\. \| $', r'^Branches\| \[Local\]$',
 		 r'^Branches\|   main \| current, origin/main, 1 to push, 1 to pull$', r'^Branches\|   other \| $', r'^Branches\| \[Remote\]$', r'^Branches\|   origin/main \| $',
-		 r'^Branches\|   origin/topic \| $', r'^Branches menu: Checkout, New Branch from This\.\.\., Merge into Current, Rename\.\.\., Delete$',
-		 r'^Branches menu: New Branch from This\.\.\., Rename\.\.\.$', r'^Branches menu: Checkout, New Branch from This\.\.\., Merge into Current$', r'^Git: branch \[Git: topic\]',
+		 r'^Branches\|   origin/topic \| $', r'^Branches menu: Checkout, New Branch from This\.\.\., Merge into Current, Push\.\.\., Rename\.\.\., Delete$',
+		 r'^Branches menu: New Branch from This\.\.\., Push\.\.\., Rename\.\.\.$', r'^Branches menu: Checkout, New Branch from This\.\.\., Merge into Current$', r'^Git: branch \[Git: topic\]',
 		 r'^Status line: Checked out topic\.$', r'^Branches: closed$', r'^git\| origin/topic$', r'^Branches\| \[Recent\]$', r'^Branches\|   main \| origin/main, 1 to push, 1 to pull$',
 		 r'^Branches\|   topic \| current, origin/topic$', r'^Git: branch \[Git: main\]', r'^Status line: Merged other into main\.$', r"^git\| Merge branch 'other'$"],
 		[r'^Branches\| \[Other']),
@@ -441,6 +441,37 @@ CHECKS = [
 		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'OK|OK', 'DIALOG_KEYS': 'tab,tab,tab,space|tab,tab,space,tab,space,tab,tab,tab,tab,tab,space',
 		'DEBUG': 'gitread,command:Git.Pull,answered:1,wait:200,gitdone,rungit:log -2 --format=%s,command:Git.Pull,answered:2,wait:200,gitdone,printstatus,rungit:log -2 --format=%s'}),
 		[r'^Dialog \[Pull\] answered OK$', r'^Status line: Pulled into Definitions \(1 commit, 1 file\)\.$', r'^git\| Main$', r'^git\| Remote$'], []),
+	('git-push', dict(AddSecondRepository(MakeBranchesCopy()), **{
+		#The commits origin's main hasn't, ticked; a repository with no remote can't be.  Pushed, there are none.  By
+		#force isn't offered for main.
+		'DIALOG_ANSWER': 'OK|Cancel',
+		'DEBUG': 'gitread,rungit:rebase -q origin/main,command:Git.Push,answered:1,wait:200,gitdone,printstatus,rungit:log -2 --format=%s origin/main,rungit:-C ../Remote.git log -1 --format=%s,'
+		         'command:Git.Push,answered:2,printstatus'}),
+		[r'^Push\| > \[x\] Definitions: main -> origin/main, 1 commit$', r'^Push\|     [0-9a-f]{8}  Main$', r'^Push\|   Second: it has no remote$', r'^Push\| main follows origin/main\.$',
+		 r'^Push\| Push enabled, Force Push disabled$', r'^Dialog \[Push Commits\] answered OK$', r'^Status line: Pushed Definitions \(1 commit to origin/main\)\.$', r'^git\| Main$', r'^git\| Remote$',
+		 r'^git\| Main$', r'^Push\| > \[ \] Definitions: main -> origin/main, nothing to push$', r'^Push\| Push disabled, Force Push disabled$', r'^Dialog \[Push Commits\] answered Cancel$'], []),
+	('git-push-rejected', dict(MakeBranchesCopy({'Tank.cpp': '//Mine\n'}), **{
+		#The remote has a commit main hasn't: not pushed, then merged and pushed, the uncommitted change kept.
+		'OPEN': 'Main.cpp', 'DIALOG_ANSWER': 'OK|Cancel|OK|OK',
+		'DEBUG': 'gitread,command:Git.Push,answered:1,wait:200,gitdone,answered:2,printstatus,command:Git.Push,answered:3,wait:200,gitdone,answered:4,wait:300,gitdone,wait:100,gitdone,printstatus,'
+		         'rungit:-C ../Remote.git log -1 --format=%s,rungit:status --short'}),
+		[r'^Dialog \[Push Commits\] answered OK$', r'^Dialog \[Push Rejected\] answered Cancel$', r'^Status line: Not pushed: Definitions\.$', r'^Dialog \[Push Rejected\] answered OK$',
+		 r'^Status line: Pushed Definitions \(1 commit to origin/main\)\.$', r"^git\| Merge remote-tracking branch 'origin/main'$", r'^git\|  M Tank\.cpp$'], []),
+	('git-push-new', dict(MakeBranchesCopy(), **{
+		#A branch that follows none, from its menu in the branches: under a name typed, one git allows, which it then
+		#follows.  Amended, it takes a forced push, asked about first.
+		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'OK|Force Push|OK', 'DIALOG_KEYS': 'tab,tab,type:x y,enter,backspace,backspace,type:/z||',
+		'DEBUG': 'gitread,command:Git.Branches,branchselect:other,branchmenu:Push...,answered:1,wait:200,gitdone,printstatus,rungit:rev-parse --abbrev-ref other@{upstream},'
+		         'rungit:switch -q other,rungit:commit -q --amend -m Again,gitread,command:Git.Push,answered:2,answered:3,wait:200,gitdone,printstatus,rungit:-C ../Remote.git log -1 --format=%s otherx/z'}),
+		[r'^Push\| > \[x\] Definitions: other -> origin/otherx/z \(new\), 1 commit$', r'^Push\| Push other to: \[origin\] \[otherx/z\]$', r'^Dialog \[Push Commits\] answered OK$',
+		 r'^Status line: Pushed Definitions \(1 commit to origin/otherx/z\)\.$', r'^git\| origin/otherx/z$', r'^Push\| > \[x\] Definitions: other -> origin/otherx/z, 1 commit$',
+		 r'^Push\| Push enabled, Force Push enabled$', r'^Dialog \[Force Push\] answered OK$', r'^Status line: Pushed Definitions', r'^git\| Again$'], []),
+	('git-commit-push', dict(MakeBranchesCopy({'Tank.cpp': '//Mine\n'}), **{
+		#The Commit window's Commit and Push... commits, then shows the Push dialog with what it made in it.
+		'OPEN': 'Main.cpp', 'DIALOG_ANSWER': 'Cancel',
+		'DEBUG': 'gitread,command:Git.Commit,commitmessage:Third,commitpush,gitdone,answered:1,printcommit'}),
+		[r'^Status: Committed 1 file: Third$', r'^Push\| > \[x\] Definitions: main -> origin/main, 2 commits$', r'^Push\|     [0-9a-f]{8}  Third$', r'^Push\|     [0-9a-f]{8}  Main$',
+		 r'^Dialog \[Push Commits\] answered Cancel$', r'^Commit\| Message \[\], commit disabled$'], []),
 	('git-remote-missing', dict(MakeBranchesCopy(), **{
 		#A remote that isn't there: the console shows what git said.
 		'OPEN': 'Tank.cpp',

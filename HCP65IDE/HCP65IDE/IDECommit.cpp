@@ -37,6 +37,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_COMMIT_MESSAGE_TAG	"CommitMessage"
 #define IDE_COMMIT_TREE_SHARE	(SPLIT_CONTAINER_WHOLE * 2 / 3)
 #define IDE_COMMIT_ITEM_LENGTH	80		//Characters of a message's first line in the history's menu.
+#define IDE_COMMIT_BUTTON_GAP	8
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -219,6 +220,9 @@ void CIDECommit::Init(CIDEContent* pcContent)
 	maszCommitted.Init();
 	muiCommittedFiles = 0;
 	mbCommitting = false;
+	mbPush = false;
+	mpcPushed = NULL;
+	mbPush = false;
 	PostInit();
 }
 
@@ -251,6 +255,9 @@ void CIDECommit::Class(void)
 	M_Pointer(mpMessage);
 	M_Pointer(mpMessagePane);
 	M_Pointer(mpCommit);
+	M_Pointer(mpCommitPush);
+	U_Bool(mbPush);
+	U_Pointer(mpcPushed);
 }
 
 
@@ -397,7 +404,12 @@ void CIDECommit::CreatePane(SDockPlace* psPlace)
 	mpCommit->GetClickEvent()->Add(this, &CIDECommit::CommitClicked);
 	pButtons = OTMalloc<CGridContainer>(pWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Center);
-	pButtons->AddComponent(mpCommit, 0, 0, 1, 1, 1, 0);
+	OTMallocHeld<CButton>(mpCommitPush, pWindow, pTheme, "Commit and Push...");
+	mpCommitPush->SetAlignment(CSH_Left, CSV_Center);
+	mpCommitPush->GetClickEvent()->Add(this, &CIDECommit::CommitPushClicked);
+	pButtons->AddComponent(mpCommit, 0, 0, 1, 1, 0, 0);
+	pButtons->AddGap(1, 0, IDE_COMMIT_BUTTON_GAP, 1);
+	pButtons->AddComponent(mpCommitPush, 2, 0, 1, 1, 1, 0);
 
 	//The message is the colour of what is round it: a line over it and one under show where it is.
 	pLower = OTMalloc<CGridContainer>(pWindow);
@@ -456,6 +468,7 @@ void CIDECommit::Clear(void)
 {
 	ForgetWaiting();
 	mbCommitting = false;
+	mpcPushed = NULL;
 	ForgetChanges();
 	muiShownVersion = MAX_SIZE;
 	if (mpTree.IsNotNull())
@@ -818,6 +831,7 @@ void CIDECommit::UpdateState(void)
 	bCan &= !szMessage.Empty() && ((uiTicked > 0) || mpAmend->IsTicked());
 	szMessage.Kill();
 	mpCommit->SetEnabled(bCan);
+	mpCommitPush->SetEnabled(bCan);
 	mpHistory->SetEnabled(maszMessages.NumElements() > 0);
 	mpToolbar->Refresh();
 }
@@ -904,7 +918,7 @@ bool CIDECommit::ShowCommit(void)
 // one after another.  False if nothing was started.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDECommit::Commit(void)
+bool CIDECommit::Commit(bool bPush)
 {
 	CIDECommitChanges*	pcChanges;
 	CGitCommitTask*		pcTask;
@@ -945,6 +959,7 @@ bool CIDECommit::Commit(void)
 	}
 	szMessage.Kill();
 
+	mbPush = bPush;
 	mbCommitting = true;
 	pcTask = (CGitCommitTask*)*mapcWaiting.Get(0);
 	mapcWaiting.RemoveAt(0);
@@ -1014,6 +1029,11 @@ void CIDECommit::GitTaskEnded(CGitTask* pcTask)
 			mbCommitting = false;
 			ShowCommitted();
 			mpcContent->GetGitConflicts()->OperationEnded(pcTask->GetRepository());  //If it concluded a merge.
+			if (mbPush)
+			{
+				mpcPushed = pcTask->GetRepository();
+				mpcContent->GetWindow()->Post(this, &CIDECommit::Push);
+			}
 		}
 	}
 	szName.Kill();
@@ -1106,7 +1126,26 @@ void CIDECommit::SetMessage(const char* szMessage)
 
 void CIDECommit::MessageChanged(void) { UpdateState(); }
 void CIDECommit::SelectionChanged(void) { mpToolbar->Refresh(); }
-void CIDECommit::CommitClicked(void) { Commit(); }
+void CIDECommit::CommitClicked(void)
+{
+	Commit(false);
+}
+
+
+void CIDECommit::CommitPushClicked(void)
+{
+	Commit(true);
+}
+
+
+void CIDECommit::Push(void)
+{
+	if (mpcPushed)
+	{
+		mpcContent->GetGitPush()->ShowPush(mpcPushed, NULL);
+	}
+	mpcPushed = NULL;
+}
 
 
 //////////////////////////////////////////////////////////////////////////

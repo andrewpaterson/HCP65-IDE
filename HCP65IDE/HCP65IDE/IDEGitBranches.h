@@ -102,6 +102,7 @@ protected:
 	void				NewBranchFrom(void);
 	void				Checkout(void);
 	void				Merge(void);
+	void				Push(void);
 	void				Rename(void);
 	void				Delete(void);
 

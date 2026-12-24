@@ -238,6 +238,7 @@ Workspaces](solutions.md#files-kept-beside-the-solution).
 | Keys | Command |
 |---|---|
 | Ctrl+Alt+Shift+K | Commit |
+| Ctrl+Shift+K | Push |
 | Ctrl+T | Update Project |
 | Ctrl+Alt+Z | Rollback (the active file, or the Commit window's selected files) |
 | Ctrl+D | Show Diff (in the Commit window's list) |

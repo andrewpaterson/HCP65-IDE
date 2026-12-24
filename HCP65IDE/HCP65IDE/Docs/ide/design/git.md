@@ -239,6 +239,19 @@ gathered for one status line at the end, and the first that stopped has its conf
 
 Every repository's status is read again before it is decided which to pass by, as git may have been used outside the IDE.
 
+## Pushing
+
+[`CIDEGitPush`] is the Push dialog and what follows it.  A repository's commits are a [`CGitLog`] of its branch without
+those of the branch it goes to ([`SGitLogFilter::szNotIn`]), or, when that is new, without those of any of the remote's.
+They are read once, as the dialog opens: changing the name a branch goes to doesn't change what is pushed.
+
+The repositories ticked are pushed one after another, each a [`CGitPushTask`].  git is asked for a line a branch
+(`#!text --porcelain`), which says why one was rejected.  A rejection for want of the remote's commits
+([`GRJ_Behind`]) is asked about, and Merge or Rebase runs an update's task, then the push again.  It is offered only for
+the branch checked out, as no other can be updated.
+
+A forced push is `#!text --force-with-lease`, so commits on the remote that haven't been fetched aren't lost unseen.
+
 ## Conflicts
 
 GitLib's [`CGitConflicts`] reads the files in conflict from the versions git's index keeps of each: the one both sides
@@ -300,13 +313,14 @@ whose names start with it drive the Commit window on repositories of their own, 
 a rebase; `conflicts` and those whose names start with it drive the Conflicts dialog, Abort and Continue on a merge, a
 rebase and an unstash that stopped; `branches` and those whose names start with it drive the branches popup, with a
 bare repository beside the copy as its remote; `git-fetch`, `git-update` and `git-pull`, and those whose names start
-with them, have another clone push what they fetch; and `git-log` and those whose names start with it drive the log, and
+with them, have another clone push what they fetch; `git-push` and those whose
+names start with it drive the Push dialog; and `git-log` and those whose names start with it drive the log, and
 `git-history` a file's history, on one with a merge, a tag, a rename and a second author.
 
 ## Not done
 
 - A three-pane merge tool (`MergeToolPlan.txt`): Merge... opens the file with git's conflict markers in it.
-- Push (`GitPlan.txt`).
+- The log's commands that change history (`GitPlan.txt`).
 - Branches: favourites, comparing two, folders by the `/` in their names, and rebasing onto one.
 - Committing part of a file, changelists, a staging area, and IntelliJ's checks before a commit.
 - Annotations: IntelliJ's options (which fields show, the colours, ignoring whitespace), annotating a previous

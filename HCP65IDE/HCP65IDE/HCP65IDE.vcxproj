@@ -168,6 +168,7 @@
     <ClCompile Include="IDEDebugging.cpp" />
     <ClCompile Include="IDEGitStatus.cpp" />
     <ClCompile Include="IDEGitPage.cpp" />
+    <ClCompile Include="IDEGitPush.cpp" />
     <ClCompile Include="IDEGitUpdate.cpp" />
     <ClCompile Include="IDEExternalChanges.cpp" />
     <ClCompile Include="IDEDiffs.cpp" />
@@ -355,6 +356,7 @@
     <ClInclude Include="IDEDebugging.h" />
     <ClInclude Include="IDEGitStatus.h" />
     <ClInclude Include="IDEGitPage.h" />
+    <ClInclude Include="IDEGitPush.h" />
     <ClInclude Include="IDEGitUpdate.h" />
     <ClInclude Include="IDEExternalChanges.h" />
     <ClInclude Include="IDEDiffs.h" />

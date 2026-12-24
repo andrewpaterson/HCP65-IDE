@@ -251,12 +251,35 @@ void TestGitBranchesCheckout(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestGitBranchesNames(void)
+{
+	CGitRepository	cRepository;
+	CChars			szRoot;
+
+	szRoot.Init();
+	MakeTestGitRepository(&szRoot, "GitBranchNames");
+	cRepository.Init(szRoot.Text());
+	AssertTrue(IsGitBranchName(&cRepository, "feature/x"));
+	AssertFalse(IsGitBranchName(&cRepository, ""));
+	AssertFalse(IsGitBranchName(&cRepository, "a b"));
+	AssertFalse(IsGitBranchName(&cRepository, "-x"));
+	AssertFalse(IsGitBranchName(&cRepository, "a..b"));
+	cRepository.Kill();
+	RemoveTestGitFolder(&szRoot);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestGitBranches(void)
 {
 	BeginTests();
 
 	TestGitBranchesRead();
 	TestGitBranchesCheckout();
+	TestGitBranchesNames();
 
 	TestStatistics();
 }

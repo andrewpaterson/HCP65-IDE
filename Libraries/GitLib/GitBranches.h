@@ -130,6 +130,8 @@ protected:
 
 EGitRefusal ReadGitRefusal(const char* szErrors, CArrayChars* paszDest);
 
+bool IsGitBranchName(CGitRepository* pcRepository, const char* szName);
+
 
 #endif // __GIT_BRANCHES_H__
 

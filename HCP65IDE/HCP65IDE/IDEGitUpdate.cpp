@@ -685,17 +685,6 @@ void CIDEGitUpdate::UpdateEnded(CGitUpdateTask* pcTask)
 }
 
 
-static void AppendIDEGitNames(CChars* pszDest, const char* szSays, CArrayChars* paszNames)
-{
-	if (paszNames->NumElements() > 0)
-	{
-		pszDest->Append(pszDest->Empty() ? "" : "  ")->Append(szSays);
-		paszNames->Join(pszDest, ", ", " and ");
-		pszDest->Append('.');
-	}
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // What came to every repository, on the status line.  One that failed

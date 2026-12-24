@@ -132,6 +132,9 @@ protected:
 	Ptr<CTextArea>			mpMessage;
 	Ptr<CScrollPane>		mpMessagePane;
 	Ptr<CButton>			mpCommit;
+	Ptr<CButton>			mpCommitPush;		//Commit and Push...: the same, then the Push dialog.
+	bool					mbPush;				//That is what was clicked.
+	CGitRepository*			mpcPushed;			//The last committed to, until that dialog is shown.
 
 public:
 	void				Init(CIDEContent* pcContent);
@@ -146,7 +149,7 @@ public:
 
 	bool				ShowCommit(void);
 	void				SetMessage(const char* szMessage);
-	bool				Commit(void);
+	bool				Commit(bool bPush);
 	bool				Rollback(void);
 	bool				CanRollback(void);
 	void				GitTaskEnded(CGitTask* pcTask) override;
@@ -185,6 +188,8 @@ protected:
 	void				MessageChanged(void);
 	void				AmendChanged(void);
 	void				CommitClicked(void);
+	void				CommitPushClicked(void);
+	void				Push(void);
 	void				HistoryClicked(void);
 	void				HistoryChosen(CMenuItem* pcItem);
 	void				ReturnToEditor(void);
