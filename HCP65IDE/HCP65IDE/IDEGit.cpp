@@ -135,13 +135,17 @@ int32 AddIDEChangeNode(CIDEContent* pcContent, Ptr<CTreeContainer> pTree, int32 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Replaces pszDest with the full path of the repository's file szPath.
+// Replaces pszDest with the full path of the repository's file szPath,
+// with the system's separators as an editor's file has: git's are '/'s.
 //
 //////////////////////////////////////////////////////////////////////////
 void GetIDEChangePath(CGitRepository* pcRepository, const char* szPath, CChars* pszDest)
 {
+	CFileUtil	cFileUtil;
+
 	pszDest->Set(pcRepository->GetRoot());
 	pszDest->Append('/')->Append(szPath);
+	cFileUtil.FixSeparators(pszDest);
 }
 
 
