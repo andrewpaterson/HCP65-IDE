@@ -51,6 +51,9 @@
     <ClCompile Include="GitBlame.cpp">
       <Filter>Source\Changes</Filter>
     </ClCompile>
+    <ClCompile Include="GitBranches.cpp">
+      <Filter>Source\Changes</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GitCommand.h">
@@ -90,6 +93,9 @@
       <Filter>Source\Changes</Filter>
     </ClInclude>
     <ClInclude Include="GitBlame.h">
+      <Filter>Source\Changes</Filter>
+    </ClInclude>
+    <ClInclude Include="GitBranches.h">
       <Filter>Source\Changes</Filter>
     </ClInclude>
   </ItemGroup>

@@ -607,58 +607,6 @@ bool CGitRepository::ReadLastMessage(CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Adds the repository's branches to paszDest: the local ones, then the
-// remote ones ("origin/master"), each sorted as git sorts them.  A
-// remote's HEAD (which only names another of its branches) is left out.
-// False if git failed.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CGitRepository::ReadBranches(CArrayChars* paszDest)
-{
-	CChars		szOutput;
-	CArrayChars	aszArguments;
-	CArrayChars	aszRefs;
-	CChars*		pszRef;
-	size		i;
-	bool		bResult;
-
-	aszArguments.Init();
-	aszArguments.Add("for-each-ref");
-	aszArguments.Add("--format=%(refname)");
-	aszArguments.Add("refs/heads");
-	aszArguments.Add("refs/remotes");
-	szOutput.Init();
-	bResult = RunGit(&aszArguments, &szOutput);
-	if (bResult)
-	{
-		aszRefs.Init();
-		aszRefs.Split(szOutput.Text(), '\n');
-		for (i = 0; i < aszRefs.NumElements(); i++)
-		{
-			pszRef = aszRefs.Get(i);
-			if (pszRef->EndsWith("/HEAD"))
-			{
-				continue;
-			}
-			if (pszRef->StartsWith("refs/heads/"))
-			{
-				paszDest->Add(pszRef->Text(strlen("refs/heads/")));
-			}
-			else if (pszRef->StartsWith("refs/remotes/"))
-			{
-				paszDest->Add(pszRef->Text(strlen("refs/remotes/")));
-			}
-		}
-		aszRefs.Kill();
-	}
-	szOutput.Kill();
-	aszArguments.Kill();
-	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A new repository in szFolder, which must be there (git init: its
 // default branch is the user's git's).  False, with what git said in
 // pszErrors, if it couldn't be made.

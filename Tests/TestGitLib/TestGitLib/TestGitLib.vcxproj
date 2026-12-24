@@ -79,6 +79,7 @@
     <ClCompile Include="TestGitLog.cpp" />
     <ClCompile Include="TestGitGraph.cpp" />
     <ClCompile Include="TestGitConflicts.cpp" />
+    <ClCompile Include="TestGitBranches.cpp" />
     <ClCompile Include="TestGitFixture.cpp" />
   </ItemGroup>
   <ItemGroup>

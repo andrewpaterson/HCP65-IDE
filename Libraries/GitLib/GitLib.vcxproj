@@ -32,6 +32,7 @@
     <ClCompile Include="GitTask.cpp" />
     <ClCompile Include="GitLineChanges.cpp" />
     <ClCompile Include="GitBlame.cpp" />
+    <ClCompile Include="GitBranches.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GitCommand.h" />
@@ -47,6 +48,7 @@
     <ClInclude Include="GitTask.h" />
     <ClInclude Include="GitLineChanges.h" />
     <ClInclude Include="GitBlame.h" />
+    <ClInclude Include="GitBranches.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{7EED24EC-0C65-4849-9E57-CA05799F0791}</ProjectGuid>

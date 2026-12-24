@@ -29,6 +29,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEIcons.h"
 #include "StandardLib/ClassDefines.h"
 #include "IDEContent.h"
+#include "GitLib/GitBranches.h"
 #include "IDEDiffs.h"
 
 
@@ -145,6 +146,7 @@ bool CIDEDiffs::ShowCompareWithBranchDialog(void)
 {
 	Ptr<CIDEEditorTab>	pTab;
 	CGitRepository*		pcRepository;
+	CGitBranches		cBranches;
 	CArrayChars			aszBranches;
 	const char**		aszItems;
 	CComboBox*			pcBox;
@@ -164,7 +166,11 @@ bool CIDEDiffs::ShowCompareWithBranchDialog(void)
 		return gcLogger.Error2(__METHOD__, " [", pTab->GetFileName(), "] isn't in a git repository.", NULL);
 	}
 	aszBranches.Init();
-	if (!pcRepository->ReadBranches(&aszBranches) || (aszBranches.NumElements() == 0))
+	cBranches.Init();
+	cBranches.Read(pcRepository);
+	cBranches.GetNames(&aszBranches);
+	cBranches.Kill();
+	if (aszBranches.NumElements() == 0)
 	{
 		aszBranches.Kill();
 		return gcLogger.Error2(__METHOD__, " [", pcRepository->GetRoot(), "] has no branches.", NULL);
