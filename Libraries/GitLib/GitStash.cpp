@@ -168,19 +168,14 @@ bool CGitSavedStash::IsAppliedHere(void)
 //////////////////////////////////////////////////////////////////////////
 bool CGitSavedStash::FindName(CChars* pszDest)
 {
-	CArrayChars	aszArguments;
 	CArrayChars	aszHashes;
 	CChars		szOutput;
 	size		i;
 	bool		bFound;
 
-	aszArguments.Init();
-	aszArguments.Add("stash");
-	aszArguments.Add("list");
-	aszArguments.Add("--format=%H");
 	szOutput.Init();
 	bFound = false;
-	if (RunGit(mpcRepository->GetRoot(), &aszArguments, &szOutput, NULL))
+	if (AskGit(mpcRepository->GetRoot(), "stash list --format=%H", NULL, &szOutput))
 	{
 		aszHashes.Init();
 		aszHashes.Split(szOutput.Text(), '\n');
@@ -196,7 +191,6 @@ bool CGitSavedStash::FindName(CChars* pszDest)
 		aszHashes.Kill();
 	}
 	szOutput.Kill();
-	aszArguments.Kill();
 	return bFound;
 }
 
@@ -397,17 +391,12 @@ bool CGitUnstashTask::Next(CArrayChars* paszArguments)
 //////////////////////////////////////////////////////////////////////////
 bool HasGitConflicts(const char* szRepository)
 {
-	CArrayChars	aszArguments;
-	CChars		szOutput;
-	bool		bResult;
+	CChars	szOutput;
+	bool	bResult;
 
-	aszArguments.Init();
-	aszArguments.Add("ls-files");
-	aszArguments.Add("--unmerged");
 	szOutput.Init();
-	bResult = RunGit(szRepository, &aszArguments, &szOutput, NULL) && !szOutput.Empty();
+	bResult = AskGit(szRepository, "ls-files --unmerged", NULL, &szOutput) && !szOutput.Empty();
 	szOutput.Kill();
-	aszArguments.Kill();
 	return bResult;
 }
 

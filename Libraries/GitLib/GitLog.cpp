@@ -256,6 +256,25 @@ void CGitLog::Stop(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The option with its value, unless the filter is empty.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddGitFilter(CArrayChars* paszArguments, const char* szOption, CChars* pszFilter)
+{
+	CChars	szArgument;
+
+	if (!pszFilter->Empty())
+	{
+		szArgument.Init(szOption);
+		szArgument.Append(*pszFilter);
+		paszArguments->Add(szArgument.Text());
+		szArgument.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Every branch's commits, and HEAD's if it is on none, but not the
 // stashes', which git keeps as commits too.  A text that is the start of
 // a commit's hash is that commit alone.
@@ -294,34 +313,10 @@ void CGitLog::AddArguments(CArrayChars* paszArguments, const char* szRepository,
 			paszArguments->Add("--regexp-ignore-case");
 		}
 	}
-	if (!psFilter->szText.Empty())
-	{
-		szOption.Init("--grep=");
-		szOption.Append(psFilter->szText);
-		paszArguments->Add(szOption.Text());
-		szOption.Kill();
-	}
-	if (!psFilter->szAuthor.Empty())
-	{
-		szOption.Init("--author=");
-		szOption.Append(psFilter->szAuthor);
-		paszArguments->Add(szOption.Text());
-		szOption.Kill();
-	}
-	if (!psFilter->szSince.Empty())
-	{
-		szOption.Init("--since=");
-		szOption.Append(psFilter->szSince);
-		paszArguments->Add(szOption.Text());
-		szOption.Kill();
-	}
-	if (!psFilter->szUntil.Empty())
-	{
-		szOption.Init("--until=");
-		szOption.Append(psFilter->szUntil);
-		paszArguments->Add(szOption.Text());
-		szOption.Kill();
-	}
+	AddGitFilter(paszArguments, "--grep=", &psFilter->szText);
+	AddGitFilter(paszArguments, "--author=", &psFilter->szAuthor);
+	AddGitFilter(paszArguments, "--since=", &psFilter->szSince);
+	AddGitFilter(paszArguments, "--until=", &psFilter->szUntil);
 	if (psFilter->bFollow)
 	{
 		paszArguments->Add("--follow");

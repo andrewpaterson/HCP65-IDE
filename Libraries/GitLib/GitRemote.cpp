@@ -138,7 +138,6 @@ void CGitUpdateTask::Init(CGitRepository* pcRepository, const char* szTitle, con
 	CGitWorkTreeTask::Init(pcRepository, szTitle);
 	mszRemote.Init(szRemote);
 	mszFrom.Init(szFrom);
-	meUpdate = eUpdate;
 	mbFetched = false;
 	muiCommits = 0;
 	muiFiles = 0;
@@ -258,16 +257,13 @@ void CGitUpdateTask::CountIncoming(void)
 //////////////////////////////////////////////////////////////////////////
 bool ReadGitRemotes(CGitRepository* pcRepository, CArrayChars* paszDest)
 {
-	CArrayChars	aszArguments;
 	CArrayChars	aszNames;
 	CChars		szOutput;
 	size		i;
 	bool		bResult;
 
-	aszArguments.Init();
-	aszArguments.Add("remote");
 	szOutput.Init();
-	bResult = RunGit(pcRepository->GetRoot(), &aszArguments, &szOutput, NULL);
+	bResult = AskGit(pcRepository->GetRoot(), "remote", NULL, &szOutput);
 	aszNames.Init();
 	aszNames.Split(szOutput.Text(), '\n');
 	if (aszNames.Contains("origin"))
@@ -283,7 +279,6 @@ bool ReadGitRemotes(CGitRepository* pcRepository, CArrayChars* paszDest)
 	}
 	aszNames.Kill();
 	szOutput.Kill();
-	aszArguments.Kill();
 	return bResult;
 }
 

@@ -21,7 +21,6 @@ along with Codaphela GitLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __GIT_LOG_H__
 #define __GIT_LOG_H__
 #include "BaseLib/ArrayChars.h"
-#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/Chars.h"
 #include "GitChanges.h"
 #include "GitCommand.h"

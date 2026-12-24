@@ -651,7 +651,7 @@ void CSolutionExplorer::ColourFiles(CGitRepositories* pcGit, Ptr<CFontColours> p
 		{
 			eState = pcGit->GetFileState(szPath.Text());
 			mpTree->SetNodeFont(iNode, GetGitStateFont(pColours, eState));
-			if ((eState != GFS_Unmodified) && (eState != GFS_Untracked) && (eState != GFS_Ignored))
+			if (IsGitFileChanged(eState))
 			{
 				for (iParent = mpTree->GetNodeParent(iNode); (iParent != TREE_NO_NODE) && !abChanged.Get(iParent); iParent = mpTree->GetNodeParent(iParent))
 				{

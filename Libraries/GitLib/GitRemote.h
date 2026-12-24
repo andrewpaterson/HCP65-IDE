@@ -87,7 +87,6 @@ class CGitUpdateTask : public CGitWorkTreeTask
 protected:
 	CChars		mszRemote;
 	CChars		mszFrom;		//"origin/main".
-	EGitUpdate	meUpdate;
 	bool		mbFetched;
 	size		muiCommits;		//That came, 0 until it has fetched.
 	size		muiFiles;		//Changed by them.

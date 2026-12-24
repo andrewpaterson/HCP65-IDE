@@ -28,15 +28,12 @@ along with Codaphela GitLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CGitCommitTask::Init(CGitRepository* pcRepository, const char* szMessage, bool bAmend)
 {
-	EGitOperation	eOperation;
-
 	CGitTask::Init(pcRepository, bAmend ? "Amend Commit" : "Commit");
-	eOperation = pcRepository->GetOperation();
 	mszMessage.Init(szMessage);
 	maszPaths.Init();
 	maszNew.Init();
 	mbAmend = bAmend;
-	mbConcludes = (eOperation == GOP_Merge) || (eOperation == GOP_CherryPick) || (eOperation == GOP_Revert);
+	mbConcludes = IsGitOperationConcluded(pcRepository->GetOperation());
 	mbCommitted = false;
 }
 

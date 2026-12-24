@@ -270,19 +270,11 @@ bool CGitRewordTask::HasParent(void)
 //////////////////////////////////////////////////////////////////////////
 bool ReadGitMessage(CGitRepository* pcRepository, const char* szHash, CChars* pszDest)
 {
-	CArrayChars	aszArguments;
-	bool		bResult;
+	bool	bResult;
 
-	aszArguments.Init();
-	aszArguments.Add("log");
-	aszArguments.Add("-1");
-	aszArguments.Add("--format=%B");
-	aszArguments.Add(szHash);
-	aszArguments.Add("--");
 	pszDest->Clear();
-	bResult = RunGit(pcRepository->GetRoot(), &aszArguments, pszDest, NULL);
+	bResult = AskGit(pcRepository->GetRoot(), "log -1 --format=%B", szHash, pszDest);
 	pszDest->StripWhitespace(true);
-	aszArguments.Kill();
 	return bResult;
 }
 
@@ -317,25 +309,16 @@ bool IsGitAncestor(CGitRepository* pcRepository, const char* szHash, const char*
 //////////////////////////////////////////////////////////////////////////
 bool HasGitMergesAfter(CGitRepository* pcRepository, const char* szHash)
 {
-	CArrayChars	aszArguments;
-	CChars		szNot;
-	CChars		szOutput;
-	bool		bResult;
+	CChars	szNot;
+	CChars	szOutput;
+	bool	bResult;
 
-	aszArguments.Init();
-	aszArguments.Add("rev-list");
-	aszArguments.Add("--merges");
-	aszArguments.Add("--max-count=1");
-	aszArguments.Add("HEAD");
 	szNot.Init("^");
 	szNot.Append(szHash)->Append("^@");  //Not its parents, nor what is before them.
-	aszArguments.Add(szNot.Text());
-	aszArguments.Add("--");
 	szOutput.Init();
-	bResult = !RunGit(pcRepository->GetRoot(), &aszArguments, &szOutput, NULL) || !szOutput.Empty();
+	bResult = !AskGit(pcRepository->GetRoot(), "rev-list --merges --max-count=1 HEAD", szNot.Text(), &szOutput) || !szOutput.Empty();
 	szOutput.Kill();
 	szNot.Kill();
-	aszArguments.Kill();
 	return bResult;
 }
 

@@ -590,17 +590,11 @@ bool CGitRepository::Move(const char* szOldFullPath, const char* szNewFullPath)
 //////////////////////////////////////////////////////////////////////////
 bool CGitRepository::ReadLastMessage(CChars* pszDest)
 {
-	CArrayChars	aszArguments;
-	bool		bResult;
+	bool	bResult;
 
-	aszArguments.Init();
-	aszArguments.Add("log");
-	aszArguments.Add("-1");
-	aszArguments.Add("--format=%B");
 	pszDest->Clear();
-	bResult = RunGit(&aszArguments, pszDest);
+	bResult = AskGit(GetRoot(), "log -1 --format=%B", NULL, pszDest);
 	pszDest->StripWhitespace(true);
-	aszArguments.Kill();
 	return bResult;
 }
 
@@ -854,4 +848,5 @@ EGitOperation CGitRepository::GetOperation(void) const { return meOperation; }
 const char* CGitRepository::GetOperationBranch(void) const { return mszOperationBranch.Text(); }
 const char* GetGitOperationName(EGitOperation eOperation) { return gaszGitOperationNames[eOperation]; }  //"Merging", "" for none.
 const char* GetGitOperationNoun(EGitOperation eOperation) { return gaszGitOperationNouns[eOperation]; }  //"merge", as its git command is named, "" for none.
+bool IsGitOperationConcluded(EGitOperation eOperation) { return (eOperation == GOP_Merge) || (eOperation == GOP_CherryPick) || (eOperation == GOP_Revert); }  //By a commit, which is then of every change or none.
 

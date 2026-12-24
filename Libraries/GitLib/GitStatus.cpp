@@ -400,6 +400,8 @@ const char* GetGitFileStateName(EGitFileState eState)
 	return gaszGitFileStateNames[eState];
 }
 
+bool IsGitFileChanged(EGitFileState eState) { return (eState != GFS_Unmodified) && (eState != GFS_Untracked) && (eState != GFS_Ignored); }  //Since the last commit.
+
 
 size CGitStatus::NumFiles(void) const { return masFiles.NumElements(); }
 SGitFileStatus* CGitStatus::GetFile(size uiIndex) { return masFiles.SafeGet(uiIndex); }

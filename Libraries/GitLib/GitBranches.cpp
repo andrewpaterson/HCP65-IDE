@@ -410,15 +410,6 @@ EGitRefusal ReadGitRefusal(const char* szErrors, CArrayChars* paszDest)
 //////////////////////////////////////////////////////////////////////////
 bool IsGitBranchName(CGitRepository* pcRepository, const char* szName)
 {
-	CArrayChars	aszArguments;
-	bool		bResult;
-
-	aszArguments.Init();
-	aszArguments.Add("check-ref-format");
-	aszArguments.Add("--branch");
-	aszArguments.Add(szName);
-	bResult = (szName[0] != '\0') && RunGit(pcRepository->GetRoot(), &aszArguments, NULL, NULL);
-	aszArguments.Kill();
-	return bResult;
+	return (szName[0] != '\0') && AskGit(pcRepository->GetRoot(), "check-ref-format --branch", szName, NULL);
 }
 

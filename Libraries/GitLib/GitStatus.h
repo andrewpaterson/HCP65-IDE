@@ -103,6 +103,7 @@ protected:
 
 EGitFileState GetGitChangedState(char cKind, char cIndex, char cWorkTree);
 const char* GetGitFileStateName(EGitFileState eState);
+bool IsGitFileChanged(EGitFileState eState);
 
 
 #endif // __GIT_STATUS_H__

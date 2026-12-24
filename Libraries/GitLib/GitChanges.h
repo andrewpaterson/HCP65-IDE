@@ -33,7 +33,7 @@ struct SGitChange
 	CChars			szPath;
 	CChars			szOriginalPath;		//Where a renamed file was, "" for any other: a commit of the rename takes both.
 
-	void	Init(EGitFileState eState, const char* szPath, const char* szOriginalPath);
+	void	Init(EGitFileState eFileState, const char* szFilePath, const char* szFileOriginalPath);
 	void	Kill(void);
 	bool	IsUnversioned(void) const;
 };

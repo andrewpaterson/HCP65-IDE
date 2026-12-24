@@ -236,27 +236,43 @@ bool RunGit(const char* szDirectory, CArrayChars* paszArguments, CChars* pszOutp
 
 //////////////////////////////////////////////////////////////////////////
 //
+// RunGit for a question whose words are known: szCommand's, and szLast
+// after them if it isn't NULL, which may have spaces in it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool AskGit(const char* szDirectory, const char* szCommand, const char* szLast, CChars* pszOutput)
+{
+	CArrayChars	aszArguments;
+	bool		bResult;
+
+	aszArguments.Init();
+	aszArguments.Split(szCommand, ' ');
+	if (szLast)
+	{
+		aszArguments.Add(szLast);
+	}
+	bResult = RunGit(szDirectory, &aszArguments, pszOutput, NULL);
+	aszArguments.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Replaces pszDest with the hash of the commit szRevision names.  False,
 // with none, if it names none.
 //
 //////////////////////////////////////////////////////////////////////////
 bool ReadGitRevision(const char* szRepository, const char* szRevision, CChars* pszDest)
 {
-	CArrayChars	aszArguments;
-	CChars		szCommit;
-	bool		bResult;
+	CChars	szCommit;
+	bool	bResult;
 
 	pszDest->Clear();
 	szCommit.Init(szRevision);
 	szCommit.Append("^{commit}");
-	aszArguments.Init();
-	aszArguments.Add("rev-parse");
-	aszArguments.Add("--verify");
-	aszArguments.Add("--quiet");
-	aszArguments.Add(szCommit.Text());
-	bResult = RunGit(szRepository, &aszArguments, pszDest, NULL);
+	bResult = AskGit(szRepository, "rev-parse --verify --quiet", szCommit.Text(), pszDest);
 	pszDest->StripWhitespace(true);
-	aszArguments.Kill();
 	szCommit.Kill();
 	return bResult;
 }
@@ -270,16 +286,12 @@ bool ReadGitRevision(const char* szRepository, const char* szRevision, CChars* p
 //////////////////////////////////////////////////////////////////////////
 bool ReadGitVersion(int* piMajor, int* piMinor)
 {
-	CArrayChars	aszArguments;
-	CChars		szOutput;
-	bool		bResult;
+	CChars	szOutput;
+	bool	bResult;
 
-	aszArguments.Init();
-	aszArguments.Add("--version");
 	szOutput.Init();
-	bResult = RunGit(".", &aszArguments, &szOutput, NULL) && (sscanf(szOutput.Text(), "git version %d.%d", piMajor, piMinor) == 2);
+	bResult = AskGit(".", "--version", NULL, &szOutput) && (sscanf(szOutput.Text(), "git version %d.%d", piMajor, piMinor) == 2);
 	szOutput.Kill();
-	aszArguments.Kill();
 	return bResult;
 }
 

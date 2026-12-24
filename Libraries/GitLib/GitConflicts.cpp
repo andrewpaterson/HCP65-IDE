@@ -316,15 +316,6 @@ bool CGitOperationTask::Next(CArrayChars* paszArguments)
 
 bool CGitOperationTask::HasStaged(void)
 {
-	CArrayChars	aszArguments;
-	bool		bNone;
-
-	aszArguments.Init();
-	aszArguments.Add("diff");
-	aszArguments.Add("--cached");
-	aszArguments.Add("--quiet");
-	bNone = RunGit(mpcRepository->GetRoot(), &aszArguments, NULL, NULL);
-	aszArguments.Kill();
-	return !bNone;
+	return !AskGit(mpcRepository->GetRoot(), "diff --cached --quiet", NULL, NULL);
 }
 
