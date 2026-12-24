@@ -1,0 +1,218 @@
+Status: not started 2026-12-24 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 8 steps; nothing built
+Next: step 0, the protocol tried against Claude Code with a stand-in server
+Waiting on the user: questions 1 to 4
+
+The index for Claude: the running IDE serves its index as MCP tools (plan, 2026-12-24)
+======================================================================================
+
+Claude finds code by searching the files' text.  The IDE has an index that knows what each name is: which
+`Init` a call calls, what overrides what, which pages name a class.  This plan lets Claude Code ask it, through the
+Model Context Protocol (MCP), which is how Claude Code is given tools.
+
+It is HCP65/Website/DocsPlan.txt's H4 and its decision 18: "MCP tools for Claude (find definition, find usages
+including Documentation, the pages that cover a symbol) are served by the running IDE only, for now: its index is
+live and has unsaved edits.  A headless server is not planned; add it only if sessions without the IDE need it."
+Docs/ide/design/code-model.md lists it under "Not done".  Checked against the code on 2026-12-24: nothing of it is
+built.
+
+What has changed since that decision: `hcp65index -usages` and `-classes` were added (2026-12), and the CLAUDE.md
+files tell Claude to use them before describing a member or declaring a class.  Each run indexes its solution from
+nothing, a minute or more, so they are used where a rule says to and not for everyday looking.  That is the gap this
+plan fills; they stay for sessions with no IDE running.
+
+
+What Claude Code needs (its documentation, read 2026-12-24)
+------------------------------------------------------------
+
+- A server is a program Claude Code starts and talks to on its standard input and output (stdio), or an HTTP
+  address.  On stdio each message is one line of JSON-RPC 2.0, UTF-8, and nothing else may be written to the
+  output.
+- The least a server answers: `initialize` (its name, that it has tools, and optionally `instructions`, which are
+  given to the model, up to 4,096 characters), the `notifications/initialized` notice, `tools/list` and
+  `tools/call`.  A tool is a name, a description and a JSON Schema of its input; a result is text, with `isError`
+  for a failure.
+- A result over 25,000 tokens is put in a file and Claude is given its path; over 10,000 there is a warning.
+- A server is registered for a user (`claude mcp add --scope user`), or for a project in a `.mcp.json` at its
+  root.  `"alwaysLoad": true` gives the model the tools from the start, not through a search for them.
+- A headless run (`claude -p`, as the Claude tab runs it) takes servers with `--mcp-config`, and may call their
+  tools without asking only if `--allowedTools mcp__<server>` says so: `acceptEdits` doesn't cover them.  It reads a
+  project's `.mcp.json` too.
+- If a stdio server can't be started, an interactive session marks it failed and a headless run goes on without
+  its tools.  A server that starts is waited on for 30 seconds.
+- Not said in what was read: the protocol versions Claude Code accepts by name (it asks for the newest and falls
+  back), so step 0 tries it.
+
+
+What there is (2026-12-24)
+--------------------------
+
+The queries are there, in CIDECodeModel, each holding the index's lock shared and copying its answer out:
+- by a place (file, line, column): FindDefinition, FindReferences, GetSymbolAt;
+- by a symbol's key: FindDefinition, GetSymbolLocations, FindOverriders, FindOverrideLocations, FindClassBases,
+  FindClassDerived, FindCallers, FindCallees, FindImplementations, FindSuperMethods;
+- by a pattern: FindGoToSymbols, which fills a dialog's items.
+
+From a name as it is written ("CChars::Append", "CShape::Init(int)", a macro's name), IndexLib has
+CReferenceResolver::ResolveSymbol and FindMemberSymbols (every overload, and what overrides it or it overrides), the
+code `hcp65index -usages` and the website's references to code use.  They need a symbol table gathered from the
+index, and none is kept between uses.
+
+The pages that name a symbol are its places of usage CPPUT_Documentation; Quick Documentation filters them out of
+GetSymbolLocations.  A class's own description is found by CDocsSite::FindClassPage, and its header's
+`//Design page:` line by CClassQuery::ReadComment.
+
+What isn't there:
+- Anything listening.  BaseLib has CListenSocket (a loopback port the system chooses, an Accept that doesn't wait)
+  and CSocket, on Windows and Linux; the IDE only ever connects out, to the emulators.  There is no HTTP code.
+- A JSON writer.  ClaudeLib's CJSONDocument reads JSON; nothing writes or escapes it.
+- Any way for another thread to wake the window: an idle window sleeps until an event or a tick it asked for.
+- Any file that says an IDE is running, or which workspace it has open.  The per-user files are in
+  ~/.config/HCP65IDE (%APPDATA%\HCP65IDE on Windows).
+- `--mcp-config` in the Claude tab's command line.  CClaudeCommand::SetAllowedTools exists and nothing but its test
+  calls it.
+
+Three things the queries need care with:
+- CIDEEditedFiles::UpdateEditedTabsNow, which brings the index up to the editors' unsaved text, runs on the UI
+  thread and can take seconds; while Analyse Solution runs it waits in a dialog.
+- While a workspace is being indexed the queries answer from what is merged so far, and say nothing of it.
+- FindGoToSymbols and GetUsageGroup fill a map with no lock, so they are the UI thread's.
+
+
+The design
+----------
+
+1. A small program, `hcp65mcp`, is the server Claude Code starts, and it only passes lines on.  It finds the
+   running IDE from a file the IDE writes, connects to it on the loopback, and copies each line of Claude Code's to
+   it and each answer back.  With no IDE running, or none that has the folder's code open, it answers itself: the
+   same tools, each call failing with a sentence that says so and to use `hcp65index` or a search.  So Claude is
+   told why rather than finding the tools gone.  Question 1 is this against the IDE being an HTTP server.
+
+2. The IDE listens on a loopback port the system chooses (CListenSocket), and writes ~/.config/HCP65IDE/Index/<its
+   process id>.txt: the port, a random token, and its solutions' folders.  The file is readable only by the user
+   and deleted when the IDE ends; `hcp65mcp` passes over one whose process is gone.  With several IDEs running it
+   takes the one whose solutions' folders hold the most of the folder Claude Code was started in.  The IDE drops a
+   connection whose first line isn't the token.  Nothing but the loopback can connect, and the tools only read.
+
+3. The IDE answers on its UI thread, from its tick: CIDEIndexServer polls its sockets as the debugger's is polled,
+   every 250 ms with nothing connected and every 20 ms while a call is under way.  The queries are then called as
+   every feature calls them, and no new lock is needed.  A call is a few milliseconds; the largest answer is cut by
+   design 6.
+
+4. The answers are of the code as it is in the editors.  Before a call the server asks the index to take in the
+   unsaved edits (UpdateEditedTabsNow), unless Analyse Solution is running, when it answers from the index as it is.
+   Its answer then ends with a line saying which open files have edits it hasn't got.  While the workspace is being
+   indexed an answer ends with "Indexing: 412 of 1,830 files; this may not be everything."
+
+5. The protocol is in ClaudeLib, apart from the index: CJSONWriter, and CMCPServer, which is given a line and
+   gives back the line to answer with, asking a tools interface for the list and the calls.  TestClaudeLib drives it
+   with no socket.  The tools are the IDE's (CIDEIndexServer), and `hcp65mcp` uses the same CMCPServer for its own
+   answers.
+
+6. The tools.  A symbol is named as a page's reference names it ("CChars::Append", "CShape::Init(int)",
+   "MAX_ITEMS"), with `at` ("File.cpp:120") for a local or to pick one of several; a name that is several things
+   answers with the list to choose from.  Files are full paths and lines count from 1, as Claude Code's own tools
+   take them.
+   - `find_symbol`: the symbols whose names match a pattern, as Go to Symbol matches, each with its kind and where
+     it is defined.  For when the exact name isn't known.
+   - `find_definition`: where a symbol is defined and declared, each place with its line of text; for a virtual
+     function, what it overrides.
+   - `find_usages`: a symbol's uses by file, each as `hcp65index -usages` prints one (the line, the function it is
+     in, whether it calls, reads or writes) with the line's text.  It can be narrowed to a folder and to a kind of
+     use.  Over 200 uses it gives each file's count and the first 200, and says how to narrow it.
+   - `find_pages`: the pages that name a symbol, with the line of each; its class's description (the `.md` beside
+     its header) and the design page its header names.
+   - `find_hierarchy`: a class's bases and what derives from it; a virtual function's overriders.
+   - `find_callers`: the functions that call a function, and with `callees` those it calls.
+   Decision 18 named the middle three; `find_symbol` is how a name is found to ask them with, and the last two are
+   queries the index already answers that a search of the text answers worst.
+
+7. Who is told of it.
+   - The Claude tab passes `--mcp-config` naming `hcp65mcp` beside the IDE's own program, with the IDE's port in its
+     environment so it is this IDE that answers, and `--allowedTools mcp__hcp65`.
+   - A session in a terminal has the server registered once, for the user (question 2).
+   - The server's `instructions`, and a line in each repository's CLAUDE.md, say to ask the index for a symbol's
+     definition and uses before searching the text, and that a search is still right for text that isn't a name.
+
+8. Settings' Claude page has a tick box, "Serve the index to Claude Code", on by default, and the Register button
+   of question 2.  Off, the IDE doesn't listen and writes no file.
+
+
+The steps
+---------
+
+Each step ends with its tests, and from step 3 an IDE check.
+
+ 0. The protocol tried.  A stand-in server in Python with one tool, registered by `--mcp-config` for a headless
+    run and by `claude mcp add` for a session: which protocol version Claude Code asks for and accepts, that
+    `--allowedTools mcp__hcp65` lets a headless run call it, that `alwaysLoad` and the instructions arrive, and what
+    Claude Code does when the server answers a call with `isError`.  What is learnt is written here; the stand-in
+    isn't kept.
+
+ 1. ClaudeLib: CJSONWriter (objects, arrays, strings escaped as JSON, numbers), and CMCPServer with its tools
+    interface (design 5).  TestClaudeLib: each message answered, a request it doesn't know refused as JSON-RPC
+    refuses it, a line that isn't JSON, what it writes read back by CJSONDocument.
+
+ 2. `hcp65mcp`: the program (a project of HCP65IDE.sln and a CMake target), answering by itself (design 1's
+    "no IDE" answers), reading the IDE's file and passing lines on.  Tested against a stand-in for the IDE: found,
+    not found, gone while connected, two to choose between.
+
+ 3. The IDE listens: CIDEIndexServer (design 2 and 3), the file written and deleted, the token, several
+    connections at once, the tick's poll, the Settings tick box.  One tool to begin with, `find_definition`, by
+    name and by `at`.  The first IDE check: the check itself runs `hcp65mcp` as Claude Code would against
+    HCP65IDERef with a fixture solution open, lists the tools and calls the one.
+
+ 4. `find_symbol` and `find_usages`, with the name resolved as a page's reference is (a symbol table kept for the
+    index as it is, made again when the index changes), the narrowing and the cut at 200.  Checks: an overloaded
+    function, a virtual one with its overriders, a macro, a local by `at`, more than 200 uses.
+
+ 5. `find_pages`, `find_hierarchy` and `find_callers`.
+
+ 6. Live answers (design 4): the check edits a file in the editor without saving, and the next call sees the
+    edit; a call during Analyse Solution and one during indexing end with their lines.
+
+ 7. The Claude tab's command line (design 7): `--mcp-config` and `--allowedTools`.  TestClaudeLib's argument list;
+    the checks' stand-in for Claude Code prints what it was given, and the claude-request check expects it.
+
+ 8. Telling Claude: the Register button, the server's instructions, the CLAUDE.md line in the five repositories,
+    Docs/ide/claude-tab.md, the design in Docs/ide/design/code-model.md (its "Not done" entry gone) and
+    architecture.md, and DocsPlan.txt's H4 marked built.  Then a real session asked to find the uses of a member
+    with the IDE open: that it calls the tool, and what it does with the IDE closed.
+
+
+Not in this plan
+----------------
+
+- A server without the IDE (decision 18): `hcp65index` is that, a run at a time.
+- Tools that change anything: Rename and the other refactorings stay the IDE's own commands.
+- The Analyse command's findings as a tool, and a file's outline: both can be added as step 5's tools were, once
+  the first six are used.
+
+
+Questions
+---------
+
+Each has what I'd choose first.
+
+1. How Claude Code reaches the IDE.
+   (a) Through `hcp65mcp`, a small program that passes lines on (design 1).  The protocol on stdio is a line of
+       JSON each way, and the same program answers when no IDE is running and chooses between several.  It costs
+       one more program to build and ship beside the IDE.
+   (b) The IDE as an HTTP server on a fixed port, with no program between.  The IDE needs an HTTP server of its
+       own (there is none in the libraries), the port must be the same every time so that it can be registered, a
+       second IDE can't have it, and with no IDE running Claude Code only reports that the server failed.
+
+2. Where a terminal session's server is registered.
+   (a) For the user, once: Settings' Claude page gets a Register with Claude Code button, which runs `claude mcp add
+       --scope user` with `hcp65mcp`'s path.  Sessions here start in the folder above the repositories, which is in
+       no repository, so a file in each repository wouldn't be read.
+   (b) A `.mcp.json` committed in each repository.  It works for anyone who clones them, but only for a session
+       started inside one, and it names a program's path that differs on every machine.
+
+3. Asking before each call.  A terminal session asks before it first uses a server's tool unless a rule allows
+   it.  I'd have the Register button add the rule (`mcp__hcp65` to the user's allowed tools), since the tools only
+   read code the session can already read.  Say if it should ask.
+
+4. The three tools beyond decision 18 (`find_symbol`, `find_hierarchy`, `find_callers`).  I'd build them: the
+   queries exist, and callers and overriders are what a search of the text gets wrong most.  Each tool's
+   description is given to the model in every session, so they cost a little of its context; say if only the three
+   decided should be built.

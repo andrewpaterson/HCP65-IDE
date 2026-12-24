@@ -1506,6 +1506,15 @@
     <None Include="InspectionResultsPlan.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="GitPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
+    <None Include="ClaudeIndexPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
+    <None Include="IndexingSpeedPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="MarkdownPreviewPlan.txt">
       <Filter>Plans</Filter>
     </None>

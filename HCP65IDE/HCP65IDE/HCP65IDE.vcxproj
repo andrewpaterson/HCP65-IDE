@@ -684,6 +684,9 @@
     <None Include="InlineReturnsPlan.txt" />
     <None Include="MergeDuplicatesPlan.txt" />
     <None Include="InspectionResultsPlan.txt" />
+    <None Include="GitPlan.txt" />
+    <None Include="ClaudeIndexPlan.txt" />
+    <None Include="IndexingSpeedPlan.txt" />
     <None Include="CodeTemplates.txt" />
     <None Include="CleanupPlan.txt" />
     <None Include="CleanupPlan2.txt" />
