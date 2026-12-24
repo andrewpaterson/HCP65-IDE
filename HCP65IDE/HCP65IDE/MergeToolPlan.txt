@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — a three-pane merge tool, as IntelliJ IDEA's, in 10 steps (0 to 9): the merge itself in StandardLib, its view in WindowLib, and the IDE's window that GitPlan.txt's Merge... opens; questions 1 to 5 decided 2026-12-24; built: step 0 (CDiffPanes, the diff view's panes for any number), step 1 (CTextMerge) and step 6 (CGitConflictFile)
-Next: step 2, the result edited by hand, the states kept for undo, and the mapper of rows between the three panes
+Status: in progress 2026-12-24 — a three-pane merge tool, as IntelliJ IDEA's, in 10 steps (0 to 9): the merge itself in StandardLib, its view in WindowLib, and the IDE's window that GitPlan.txt's Merge... opens; questions 1 to 5 decided 2026-12-24; built: step 0 (CDiffPanes, the diff view's panes for any number), steps 1 to 3 (CTextMerge: the changes, the result edited by hand with undo, simple conflicts) and step 6 (CGitConflictFile)
+Next: step 4 (an undo state for a change that isn't the text's) and step 5 (CMergeView), then step 7, the IDE's merge window
 
 The merge tool: three panes, the result in the middle (plan, 2026-12-24)
 ========================================================================
