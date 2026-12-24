@@ -39,6 +39,7 @@ what it started, so git takes its locks away.
 | [`CGitGraph`] | The lines from each commit of a log to its parents, a lane for each branch. |
 | [`CGitCommitDetails`] | One commit in full (`#!text git show -m --first-parent --name-status`): its message, its files as a [`CGitChanges`], and the branches it is in. |
 | [`CGitBranches`] | The local and remote branches, what each follows and how far apart they are, and the recent ones. |
+| [`CGitFetchTask`], [`CGitPushTask`], [`CGitUpdateTask`] | What a remote has, a branch's commits given to one, and a branch given a remote's. |
 | [`CGitConflicts`] | The files in conflict, and what each side did to each ([Conflicts](#conflicts)). |
 | [`CGitSavedStash`] | The stash of the changes put aside for a task, until they are put back ([Changes put aside](#changes-put-aside)). |
 
@@ -225,6 +226,19 @@ feature keeps the command it last ran, to run it again smart or by force once th
 
 `#!text git switch` checks out rather than `#!text git checkout`, which would take a file's name for a branch's.
 
+## Fetching and updating
+
+[`CIDEGitUpdate`] has Fetch, Update Project and Pull.  Each makes a task a repository and runs them one after another:
+[`CGitFetchTask`], or [`CGitUpdateTask`], which fetches the remote, counts what came, and then is a checkout's kind of
+task, smart from the start, whose command is `#!text git merge` or `#!text git rebase`.  It isn't `#!text git pull`, so the
+commits can be counted first, and nothing is stashed when there are none.
+
+One repository that fails or stops with conflicts doesn't keep the others from being updated; one cancelled does.  A task
+can be cancelled only while it fetches, as stopping git later would leave the files half changed.  What came of each is
+gathered for one status line at the end, and the first that stopped has its conflicts shown.
+
+Every repository's status is read again before it is decided which to pass by, as git may have been used outside the IDE.
+
 ## Conflicts
 
 GitLib's [`CGitConflicts`] reads the files in conflict from the versions git's index keeps of each: the one both sides
@@ -285,13 +299,14 @@ project in a repository of its own, with two commits at fixed times ([IDE Checks
 whose names start with it drive the Commit window on repositories of their own, some left in the middle of a merge or
 a rebase; `conflicts` and those whose names start with it drive the Conflicts dialog, Abort and Continue on a merge, a
 rebase and an unstash that stopped; `branches` and those whose names start with it drive the branches popup, with a
-bare repository beside the copy as its remote; and `git-log` and those whose names start with it drive the log, and
+bare repository beside the copy as its remote; `git-fetch`, `git-update` and `git-pull`, and those whose names start
+with them, have another clone push what they fetch; and `git-log` and those whose names start with it drive the log, and
 `git-history` a file's history, on one with a merge, a tag, a rename and a second author.
 
 ## Not done
 
 - A three-pane merge tool (`MergeToolPlan.txt`): Merge... opens the file with git's conflict markers in it.
-- Fetch, pull and push (`GitPlan.txt`).
+- Push (`GitPlan.txt`).
 - Branches: favourites, comparing two, folders by the `/` in their names, and rebasing onto one.
 - Committing part of a file, changelists, a staging area, and IntelliJ's checks before a commit.
 - Annotations: IntelliJ's options (which fields show, the colours, ignoring whitespace), annotating a previous

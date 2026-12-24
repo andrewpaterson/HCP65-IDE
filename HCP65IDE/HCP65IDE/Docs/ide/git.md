@@ -111,6 +111,30 @@ A merge offers **Smart Merge** in the same way.  If your changes conflict with w
 the merge itself stops, the [Conflicts](#conflicts) dialog opens.  A file git doesn't track that is in the way isn't
 stashed: the status line names it, to be moved or deleted first.
 
+## Fetching and updating
+
+**Git, Fetch** asks the remotes of every repository what they have, and changes none of your files.  The branches and the
+[log](#history) then show what came.  A fetch can be cancelled with **Git, Cancel Git Command**.
+
+**Git, Update Project...** (Ctrl+T) gives the branch checked out in every repository the commits of the branch it
+follows.  The first time it asks how:
+
+- **Merge them into the current branch** makes a merge commit if both have commits the other hasn't;
+- **Rebase the current branch onto them** makes your own commits again on top of the remote's.
+
+What you choose is kept, and [Settings' Git page](settings.md#git) changes it.  Changes you haven't committed are put
+aside meanwhile and put back after.  The status line says how many commits and files came to each repository, and which
+were passed by and why: no branch is checked out, its branch follows no remote's, or a merge or a rebase is under way.
+
+**Git, Pull...** does the same to one repository, from a remote and a branch you choose, by a merge, a rebase or only by a
+fast-forward.
+
+A merge or a rebase that stops opens the [Conflicts](#conflicts) dialog.  The changes put aside come back once it is
+continued or aborted.
+
+The IDE never asks for a password.  A remote that needs one works through your SSH agent, or the credential helper or
+askpass program git is set up with; otherwise git's message is in the Console.
+
 ## Conflicts
 
 A merge, a rebase, a cherry-pick, a revert or an unstash stops when both sides changed the same lines of a file.  The

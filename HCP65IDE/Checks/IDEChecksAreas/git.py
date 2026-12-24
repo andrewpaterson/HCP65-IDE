@@ -133,6 +133,37 @@ def MakeBranchesCopy(asChanges=None):
 	return asCopy
 
 
+def PushOthers(asCopy, asFiles, szBranch='main'):
+	#Another clone of a MakeBranchesCopy's remote pushes a commit of the files to the branch, made if it isn't there: what
+	#the copy hasn't fetched.
+	szParent = os.path.dirname(FolderOf(asCopy))
+	szOther = os.path.join(szParent, 'Others')
+	if not os.path.exists(szOther):
+		subprocess.run(['git', 'clone', '-q', os.path.join(szParent, 'Remote.git'), szOther], check=True)
+		RunGit(szOther, ['config', 'user.name', 'Bob Example'])
+		RunGit(szOther, ['config', 'user.email', 'bob@example.com'])
+	RunGit(szOther, ['checkout', '-q', '-B', szBranch])
+	for szName, szText in asFiles.items():
+		WriteText(os.path.join(szOther, *szName.split('/')), szText)
+	RunGit(szOther, ['add', '-A'])
+	RunGit(szOther, ['commit', '-q', '-m', 'News'], 'Bob Example', '2026-01-07T10:00:00+0200')
+	RunGit(szOther, ['push', '-q', 'origin', szBranch])
+	return asCopy
+
+
+def AddSecondRepository(asCopy):
+	#A repository beside the copy's, Second, with no remote: known to the IDE once its Note.txt is opened.
+	szFolder = os.path.join(os.path.dirname(FolderOf(asCopy)), 'Second')
+	os.mkdir(szFolder)
+	RunGit(szFolder, ['init', '-q', '--initial-branch=main'])
+	RunGit(szFolder, ['config', 'user.name', 'Ann Example'])
+	RunGit(szFolder, ['config', 'user.email', 'ann@example.com'])
+	WriteText(os.path.join(szFolder, 'Note.txt'), 'note\n')
+	RunGit(szFolder, ['add', '-A'])
+	RunGit(szFolder, ['commit', '-q', '-m', 'Note'], 'Ann Example', '2026-01-02T10:00:00+0200')
+	return dict(asCopy, OPEN=os.path.join(szFolder, 'Note.txt') + ',Tank.cpp')
+
+
 def MakeUnstashCopy():
 	#A copy (MakeGitCopy) with a stash of Notes/Plan.txt put back over a commit of the same line, in conflict.
 	asCopy = MakeGitCopy({'Notes/Plan.txt': 'one\nstashed\nthree\n'})
@@ -370,6 +401,51 @@ CHECKS = [
 		'DEBUG': 'gitread,command:Git.ShowLog,gitdone,logselect:Second,logcommand:Log.NewBranch,answered:1,wait:200,gitdone,rungit:log -1 --format=%s old,printgit,'
 		         'logselect:Topic,logcommand:Log.Checkout,wait:200,gitdone,printgit,rungit:log -1 --format=%s'}),
 		[r'^git\| Second \[part\]$', r'^Git: branch \[Git: main\]', r'^Git: branch \[Git: [0-9a-f]{7}\]', r'^git\| Topic$'], []),
+	('git-fetch', dict(AddSecondRepository(PushOthers(PushOthers(MakeBranchesCopy(), {'News.txt': 'news\n'}), {'Late.txt': 'late\n'}, 'late')), **{
+		#Fetch goes over every repository, passing by one with no remote, and the log and the branches have what came.
+		'DEBUG': 'gitread,command:Git.ShowLog,gitdone,printlog,command:Git.Fetch,wait:200,gitdone,printstatus,wait:200,gitdone,printlog,'
+		         'command:Git.Branches,printbranches'}),
+		[r'^Status line: Fetched Definitions \(2 commits to pull\)\.  Passed by: Second \(it has no remote\)\.$', r'^Log.* News', r'^Branches\|   main \| current, origin/main, 1 to push, 2 to pull$',
+		 r'^Branches\|   origin/late \| $', r'^Branches\| \[Other repositories\]$', r'^Branches\|   Second \| main$'], []),
+	('git-update', dict(PushOthers(MakeBranchesCopy({'Notes/Plan.txt': 'one\ntwo\nthree\nfour\n'}), {'News.txt': 'news\n'}), **{
+		#Update Project asks merge or rebase, and keeps it; the open file's uncommitted line is brought along, and nothing
+		#is left stashed.  Again, there is nothing to take, and it doesn't ask.
+		'OPEN': 'Notes/Plan.txt', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'gitread,command:Git.Update,answered:1,wait:200,gitdone,printstatus,printsettings,rungit:log -1 --format=%s,rungit:stash list,rungit:status --short,'
+		         'command:Git.Update,wait:200,gitdone,printstatus'}),
+		[r'^Dialog \[Update Project\] answered OK$', r'^Status line: Updated Definitions \(2 commits, 2 files\)\.$', r'<Git Update="Merge"/>', r"^git\| Merge remote-tracking branch 'origin/main'$",
+		 r'^git\|  M Notes/Plan\.txt$', r'^Status line: Already up to date: Definitions\.$'], [r'^git\| stash@']),
+	('git-update-rebase', dict(MakeBranchesCopy(), **{
+		#Chosen on Settings' Git page, it rebases without asking: the branch's own commit is on top.
+		'OPEN': 'Tank.cpp', 'SETTINGS': MakeSettingsFile(), 'GIT_EDITS': 'update:Rebase', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'gitread,clickmenu:File/Settings...,answered:1,printsettings,command:Git.Update,wait:200,gitdone,printstatus,rungit:log -3 --format=%s'}),
+		[r'^Dialog \[Settings\] answered OK$', r'<Git Update="Rebase"/>', r'^Status line: Updated Definitions \(1 commit, 1 file\)\.$', r'^git\| Main$', r'^git\| Remote$', r'^git\| First$'],
+		[r'^Dialog \[Update Project\]']),
+	('git-update-conflict', dict(PushOthers(MakeBranchesCopy({'Tank.cpp': '//Mine\n'}), {'Mine.txt': 'theirs\n'}), **{
+		#One that stops with a conflict opens the Conflicts dialog; the changes put aside come back once it is aborted.
+		#While it is under way the repository is passed by.
+		'OPEN': 'Main.cpp', 'SETTINGS': MakeSettingsFile('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <Git Update="Merge"/>\n</Settings>\n'), 'DIALOG_ANSWER': 'Close|OK',
+		'DEBUG': 'gitread,command:Git.Update,wait:200,gitdone,answered:1,printstatus,printgit,rungit:stash list,command:Git.Update,printstatus,command:Git.Abort,answered:2,wait:200,'
+		         'gitdone,printgit,rungit:stash list,rungit:status --short'}),
+		[r'^Conflicts\| > Mine\.txt \| Added \| Added$', r'^Dialog \[Conflicts\] answered Close$', r'^Status line: Stopped with conflicts: Definitions\.$', r'^Git: branch \[Git: main \(Merging\)\]',
+		 r'^git\| stash@\{0\}: On main: HCP65 IDE: changes before updating$', r'^Status line: Passed by: Definitions \(a merge is under way\)\.$', r'^Git: branch \[Git: main\]', r'^git\|  M Tank\.cpp$'],
+		[]),
+	('git-update-none', dict(AddSecondRepository(MakeBranchesCopy()), **{
+		#A branch without an upstream, and none checked out: each is said.
+		'SETTINGS': MakeSettingsFile('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <Git Update="Merge"/>\n</Settings>\n'),
+		'DEBUG': 'gitread,rungit:checkout -q --detach,gitread,command:Git.Update,wait:200,gitdone,printstatus'}),
+		[r'^Status line: Passed by: Definitions \(no branch is checked out\) and Second \(its branch has no upstream\)\.$'], []),
+	('git-pull', dict(MakeBranchesCopy(), **{
+		#Pull offers the repositories with a remote, and the branch the current one follows.  Only if it has no commits
+		#of its own fails here, and git says why; by a rebase it does.
+		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'OK|OK', 'DIALOG_KEYS': 'tab,tab,tab,space|tab,tab,space,tab,space,tab,tab,tab,tab,tab,space',
+		'DEBUG': 'gitread,command:Git.Pull,answered:1,wait:200,gitdone,rungit:log -2 --format=%s,command:Git.Pull,answered:2,wait:200,gitdone,printstatus,rungit:log -2 --format=%s'}),
+		[r'^Dialog \[Pull\] answered OK$', r'^Status line: Pulled into Definitions \(1 commit, 1 file\)\.$', r'^git\| Main$', r'^git\| Remote$'], []),
+	('git-remote-missing', dict(MakeBranchesCopy(), **{
+		#A remote that isn't there: the console shows what git said.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,rungit:remote set-url origin ../Nowhere.git,command:Git.Fetch,wait:200,gitdone,printstatus,printgitconsole'}),
+		[r'^Status line: Fetch failed: ', r'^Console shown$', r'git fetch --all --prune'], [r'^Status line: Fetched']),
 	('commit-follows', dict(MakeGitCopy(GIT_CHANGES), **{
 		#The window follows the statuses while it is open: a file changed since is ticked if everything beside it is, and
 		#an unversioned one isn't, as none beside it are.

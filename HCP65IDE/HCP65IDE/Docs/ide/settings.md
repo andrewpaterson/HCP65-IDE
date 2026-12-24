@@ -2,7 +2,7 @@
 
 File, Settings... (Ctrl+Alt+S) has ten pages: **Keymap**, [File and Code
 Templates](templates.md#templates), **Find Duplicates**, **Refactoring**, **Solution**,
-[Claude](claude-tab.md), **Editor**, **TODO**, **Inspections** and **Indexing**.  What OK changes applies straight
+[Claude](claude-tab.md), **Editor**, **TODO**, **Inspections**, **Indexing** and **Git**.  What OK changes applies straight
 away, but for Indexing's.
 
 ## Keymap
@@ -102,12 +102,17 @@ on, up to 64.  0, to begin with, is as many as fit in the memory free when the i
 index faster, and each needs about half a gigabyte.  It applies the next time the solutions are indexed: when one is
 opened, or the IDE is started again.
 
+## Git
+
+How **Git, Update Project** gives a branch [the remote's commits](git.md#fetching-and-updating): by merging them into it,
+or by rebasing it onto them.  Until one is chosen it asks the next time, and keeps the answer here.
+
 ## Where settings are kept
 
 | File | What is in it |
 |---|---|
 | `Keymap.xml` | The keys you have changed. |
-| `Settings.xml` | How you left the IDE: Find Usages' groupings, filters, scope and preview; Find in Files' options and scope; Find Duplicates' scope, tick and minimums; the Call Hierarchy's scope; Rename's and Rename File's ticks; the template Author; the units Optimise #includes checks; where Claude is started; the Editor page's ticks, key repeat and code font size; the TODO patterns; the Structure tree's sorting and whether it shows fields and macros; Find's Match Case, Words and Regex; Solution Explorer's Always Select Opened File and Open Files with Single Click; the commands Go to Action ran last; and New Project's template and location. |
+| `Settings.xml` | How you left the IDE: Find Usages' groupings, filters, scope and preview; Find in Files' options and scope; Find Duplicates' scope, tick and minimums; the Call Hierarchy's scope; Rename's and Rename File's ticks; the template Author; the units Optimise #includes checks; where Claude is started; the Editor page's ticks, key repeat and code font size; the TODO patterns; how Update Project updates; the Structure tree's sorting and whether it shows fields and macros; Find's Match Case, Words and Regex; Solution Explorer's Always Select Opened File and Open Files with Single Click; the commands Go to Action ran last; and New Project's template and location. |
 | `RecentSolutions.xml` | File, Recent Solutions, and what was open last. |
 | `fileTemplates\` | Your Default scheme's [templates](templates.md#schemes). |
 
@@ -233,6 +238,7 @@ Workspaces](solutions.md#files-kept-beside-the-solution).
 | Keys | Command |
 |---|---|
 | Ctrl+Alt+Shift+K | Commit |
+| Ctrl+T | Update Project |
 | Ctrl+Alt+Z | Rollback (the active file, or the Commit window's selected files) |
 | Ctrl+D | Show Diff (in the Commit window's list) |
 

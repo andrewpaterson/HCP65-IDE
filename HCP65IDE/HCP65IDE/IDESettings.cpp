@@ -96,6 +96,7 @@ void CIDESettings::Class(void)
 	M_Pointer(mpTodoPage);
 	M_Pointer(mpInspectionsPage);
 	M_Pointer(mpIndexingPage);
+	M_Pointer(mpGitPage);
 }
 
 
@@ -203,6 +204,7 @@ void CIDESettings::ReadSettings(const char* szFile)
 		mpcContent->GetIncludes()->ReadSettings(pcRoot);
 		mpcContent->GetReformat()->ReadSettings(pcRoot);
 		mpcContent->GetIndexing()->ReadSettings(pcRoot);
+		mpcContent->GetGitUpdate()->ReadSettings(pcRoot);
 		ReadKeyRepeat(pcRoot);
 		ReadCodeFont(pcRoot);
 	}
@@ -254,6 +256,7 @@ bool CIDESettings::WriteSettings(void)
 	mpcContent->GetIncludes()->WriteSettings(&cWriter);
 	mpcContent->GetReformat()->WriteSettings(&cWriter);
 	mpcContent->GetIndexing()->WriteSettings(&cWriter);
+	mpcContent->GetGitUpdate()->WriteSettings(&cWriter);
 	cWriter.Begin("KeyRepeat");
 	cWriter.Attribute("On", mbKeyRepeat);
 	cWriter.Attribute("Delay", (int32)muiKeyRepeatDelay);
@@ -540,6 +543,8 @@ void CIDESettings::ShowDialog(void)
 	mpDialog->AddPage(mpInspectionsPage);
 	OTMallocHeld<CIDEIndexingPage>(mpIndexingPage, mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpIndexingPage);
+	OTMallocHeld<CIDEGitPage>(mpGitPage, mpcContent, mpDialog->GetDialog());
+	mpDialog->AddPage(mpGitPage);
 	if (mpcContent->GetScript()->GetVariables()->szKeymapEdits != NULL)
 	{
 		mpKeymapPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szKeymapEdits);
@@ -587,6 +592,10 @@ void CIDESettings::ShowDialog(void)
 	{
 		mpIndexingPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szIndexingEdits);
 	}
+	if (mpcContent->GetScript()->GetVariables()->szGitEdits != NULL)
+	{
+		mpGitPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szGitEdits);
+	}
 	bOK = mpDialog->Show(uiPage);
 	szProblem.Init(mpTemplatesPage->GetKeepProblem());
 	szProblem.Append((szProblem.Empty() || (mpInspectionsPage->GetKeepProblem()[0] == '\0')) ? "" : "  ")->Append(mpInspectionsPage->GetKeepProblem());
@@ -600,6 +609,7 @@ void CIDESettings::ShowDialog(void)
 	mpTodoPage = NULL;
 	mpInspectionsPage = NULL;
 	mpIndexingPage = NULL;
+	mpGitPage = NULL;
 	mpDialog = NULL;
 
 	if (bOK)
@@ -648,7 +658,7 @@ void CIDESettings::ShowInspections(const char* szCheck)
 //////////////////////////////////////////////////////////////////////////
 size CIDESettings::FindPage(const char* szTitle)
 {
-	CSettingsPage*	apcPages[10];
+	CSettingsPage*	apcPages[11];
 	size			i;
 
 	if (szTitle == NULL)
@@ -665,7 +675,8 @@ size CIDESettings::FindPage(const char* szTitle)
 	apcPages[7] = &mpTodoPage;
 	apcPages[8] = &mpInspectionsPage;
 	apcPages[9] = &mpIndexingPage;
-	for (i = 0; i < 10; i++)
+	apcPages[10] = &mpGitPage;
+	for (i = 0; i < 11; i++)
 	{
 		if (StringCompare(apcPages[i]->GetTitle(), szTitle) == 0)
 		{

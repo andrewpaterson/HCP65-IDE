@@ -31,6 +31,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEInspectionsPage.h"
 #include "IDEDuplicatesPage.h"
 #include "IDERefactoringPage.h"
+#include "IDEGitPage.h"
 #include "IDEIndexingPage.h"
 #include "IDESolutionPage.h"
 #include "IDEClaudePage.h"
@@ -76,6 +77,7 @@ protected:
 	Ptr<CIDETodoPage>			mpTodoPage;
 	Ptr<CIDEInspectionsPage>	mpInspectionsPage;
 	Ptr<CIDEIndexingPage>		mpIndexingPage;
+	Ptr<CIDEGitPage>			mpGitPage;
 	bool						mbInspections;  //The dialog is to be shown on its Inspections page,
 	CChars						mszCheck;  //with this check selected, if it names one.
 	bool						mbKeyRepeat;  //Held keys repeat (CComponentInput::SetRepeat), Settings' Editor page's.

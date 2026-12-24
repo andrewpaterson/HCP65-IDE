@@ -42,6 +42,12 @@
     <ClCompile Include="IDEGitStatus.cpp">
       <Filter>Source\Git</Filter>
     </ClCompile>
+    <ClCompile Include="IDEGitPage.cpp">
+      <Filter>Source\Git</Filter>
+    </ClCompile>
+    <ClCompile Include="IDEGitUpdate.cpp">
+      <Filter>Source\Git</Filter>
+    </ClCompile>
     <ClCompile Include="IDEExternalChanges.cpp">
       <Filter>Source\Solutions</Filter>
     </ClCompile>
@@ -591,6 +597,12 @@
       <Filter>Source\Debugger</Filter>
     </ClInclude>
     <ClInclude Include="IDEGitStatus.h">
+      <Filter>Source\Git</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEGitPage.h">
+      <Filter>Source\Git</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEGitUpdate.h">
       <Filter>Source\Git</Filter>
     </ClInclude>
     <ClInclude Include="IDEExternalChanges.h">
