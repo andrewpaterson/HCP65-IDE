@@ -71,8 +71,9 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
   "the user's choice", "(decided 2026-12-04)"); something chosen but not yet confirmed is listed in Not done.
 - Plans beside the code in `HCP65IDE/HCP65IDE`, still being built from: `Navigation.txt` (the IntelliJ navigation
   gap list), `GettersNotConst.txt` (questions for the user), `GitPlan.txt` (committing, history, branches, fetch, pull
-  and push), `ClaudeIndexPlan.txt` (the running IDE's index as MCP tools for Claude) and `IndexingSpeedPlan.txt` (the
-  index parsing headers lazily, as the compiler's builds do); none of the three is started.  Finished and kept only as the record the code cites (a note at the end names the
+  and push), `MergeToolPlan.txt` (the three-pane merge tool its conflicts open), `ClaudeIndexPlan.txt` (the running
+  IDE's index as MCP tools for Claude) and `IndexingSpeedPlan.txt` (the index parsing headers lazily, as the
+  compiler's builds do); none of the four is started.  Finished and kept only as the record the code cites (a note at the end names the
   page; don't add to them): `IncludesPlan.txt`, `NextIDEWork.txt`, `IDEDocsPlan.txt`, `Refactorings.txt`, `ExternalChangesPlan.txt`,
   `IndexLockPlan.txt`, `NavigationPlan.txt`, `CodeTemplates.txt`, `RenameFile.txt`, `RefactoringQuestions.txt`,
   `EndOfPlanTasks.txt`, `DebuggerPlan.txt`, `Debugger65C64Plan.txt`, `DebuggerFPlan.txt`, `DebuggerFixesPlan.txt`,

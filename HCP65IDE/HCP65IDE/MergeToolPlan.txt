@@ -1,0 +1,362 @@
+Status: not started 2026-12-24 — planned: a three-pane merge tool, as IntelliJ IDEA's, in 10 steps (0 to 9): the merge itself in StandardLib, its view in WindowLib, and the IDE's window that GitPlan.txt's Merge... opens; reviewed against the code and against git 2.43 on 2026-12-24; questions 1 to 5 decided 2026-12-24; nothing built
+Next: nothing until GitPlan.txt is finished (decision 5); then step 0, the diff view's panes, bands, dividers and scrolling written for any number of panes
+
+The merge tool: three panes, the result in the middle (plan, 2026-12-24)
+========================================================================
+
+GitPlan.txt's decision 3: a file in conflict that neither side whole will do for is resolved in IntelliJ IDEA's
+three-pane merge tool, as a plan of its own.  This is that plan.  The file's two versions are shown either side of
+an editor holding the result; each change is taken or left with a click, and the result can be edited by hand.
+
+It is three pieces, in three places:
+- the merge itself, with no window: StandardLib, beside the text diff (CommonLibraries);
+- CMergeView, the three panes: WindowLib, beside CDiffView (CommonLibraries);
+- the window that shows it for a file in conflict, reads the three versions from git and writes the result: the
+  IDE.
+
+
+What IntelliJ IDEA does (its 2026.3 documentation, read 2026-12-24)
+--------------------------------------------------------------------
+
+From resolving-conflicts.html, differences-viewer.html and settings-tools-diff-and-merge.html:
+- Three panes.  The left is "the read-only local copy", the right "the read-only version checked in to the
+  repository", and the centre "a fully-functional editor where the results of resolving conflicts are displayed".
+  When it opens, the centre is "the same as the base revision": nothing has been applied.
+- Each change has an accept icon (a chevron) and an ignore icon (a cross), for the left version and for the right.
+  A conflict's menu has "Resolve using Left" and "Resolve using Right" (take one side and ignore the other).
+- The toolbar: "Apply All Non-Conflicting Changes", "Apply Non-Conflicting Changes from the Left Side" and "from the
+  Right Side", "Resolve Simple Conflicts" (a magic wand), Previous and Next Difference (Shift+F7 and F7), and the
+  diff viewer's own (how whitespace is compared, how changes are highlighted, Collapse Unchanged Fragments,
+  Synchronize Scrolling).
+- A simple conflict is one that can be resolved without choosing: "for example, if the beginning and the end of the
+  same line have been modified in different file revisions".  Apply All Non-Conflicting Changes doesn't resolve
+  them.
+- Undo and redo work in the result, and the changes' states stay in step with them.
+- Colours, from the diff viewer's table: green added, blue modified, grey deleted; conflicts have a colour of their
+  own, which the pages show only in a picture.
+- A setting, Tools, Diff & Merge: "Automatically apply non-conflicting changes".  Its default isn't given.
+- The tool's own buttons named on those pages are "Apply Changes" (which goes on to the next file in conflict) and
+  "Save and Close" (which goes back to the list).
+- It opens over the IDE, in a window of its own.
+
+What those pages don't say, from IntelliJ's own source (intellij-community's master, read 2026-12-24:
+platform/diff-impl's merge folder, and plugins/git4idea/backend/src/merge):
+- A click on a chevron takes that side.  On a conflict it leaves the other side waiting, and a click on the other
+  side's chevron then puts that side's text in after the first (MergeConflictModel's replaceChange: "val append =
+  change.isOnesideAppliedConflict").  Ctrl with the click takes the side and resolves the whole conflict, as Resolve
+  Using Left and Right do.  A click on a side already taken does nothing.
+- The cross resolves a change that isn't a conflict; on a conflict it resolves only its own side.
+- "Automatically apply non-conflicting changes" is off unless switched on (TextDiffSettingsHolder:
+  MERGE_AUTO_APPLY_NON_CONFLICTED_CHANGES is false), and the result is then loaded with the base's text.
+- The buttons are Accept Left, Accept Right, the one that applies, and Cancel.  Accept Left and Accept Right ask
+  first only if the result was modified, then put that side in for every change.  Applying asks first only if
+  changes are left unresolved.  Cancel asks first only if the result was modified.
+- Git's entries: 2 is "Yours" and 3 "Theirs" (GitMergeUtil), and the two are swapped when the merge provider is
+  "reverse", which its comment says "is the case of rebase or stash"; a repository that is rebasing is reversed
+  (GitMergeUtil.isReverseRoot).
+- Titles: the middle is the merged result's.  For a rebase the left is "Rebasing {0} from {1}"; for a conflict
+  when the IDE's own stash is put back, "Local changes" on the left and "Changes from stash" on the right
+  (GitBundle.properties).
+- A file one side deleted is still merged in the tool (GitMergeProvider's canMerge), the missing side empty.  A
+  binary file goes to a viewer of its own for binary files (BinaryMergeTool).
+
+Not settled by that reading, and to be read again or looked at in IntelliJ itself before the step that needs it:
+- how a resolved change is drawn (its inner shading goes and its chevrons go; whether its band stays wasn't
+  found);
+- the buttons' and questions' exact words (the diff's message file wasn't found), and whether "Save and Close"
+  marks the file resolved: the source gives it as Cancel's caption when files are done one after another, the
+  help page as a button that goes back to the list;
+- the titles for a merge and a cherry-pick word for word, and the sides in a revert.
+
+
+What there is (2026-12-24)
+--------------------------
+
+StandardLib's text diff (Docs/libraries/standardlib/text-diff.md) is two sided:
+- CTextContent, a text split into lines, each with its own separator (LF, CRLF, CR or none).  "a" and "a" with a
+  line feed after it are both one line, and an empty text has none.
+- CTextComparison, which finds the changed blocks of lines between two contents with CMyersDiff, and the changed
+  words or characters inside a block.  Separators compare equal whatever their kind, so a file whose line endings
+  alone changed is the same to it.  A last line that lost its line feed is a modified line.  One comparison's
+  blocks never touch (touching changes are made one).
+- CSimpleTextDiff, the two contents and their blocks, filled by CTextDiffProducer; CTextDiffLineMapper, a line of
+  one side to the line it lines up with on the other.
+- CTextComparison::CompareFragments gives a block's changed words, but refined by character and squashed
+  together for showing; it refuses a block with an empty side or more than 20,000 characters.
+Nothing compares three texts, and nothing merges.
+
+WindowLib's CDiffView (Docs/libraries/windowlib/diff-view.md) is two read-only sides:
+- each side a CCodeEditor in a CScrollPane under a title, a divider between them (a canvas CDiffDividerDraw paints
+  the changes' shapes on), under a toolbar;
+- a side is given its content's lines joined with line feeds, with none after the last (CDiffView::ShowSide), by
+  CTextArea::SetText, which empties the undo history;
+- only the making of a pane is written so that another view could use it.  The scrolling bookkeeping is for two
+  sides, the mapper reads a CSimpleTextDiff, and the colours are by a two-sided block's kind, with none for a
+  conflict;
+- the divider takes no clicks.  A canvas can: CColourRampBar takes them with where they were;
+- the divider's shapes are made again only when the view is laid out;
+- its page's "Not done" has an editable right side and "Apply and revert arrows on the divider's shapes".
+
+A text area, for an editable result:
+- holds bytes and checks nothing of them, so a byte that isn't UTF-8 comes back as it went in;
+- always has at least one line; a text that ends with a line feed has an empty last line;
+- tells its document's listeners each edit (CTextDocumentListener::DocumentChanged) with the lines put in or taken
+  out.  Replacing a selection is two edits, a removal then an insertion, in one undo step;
+- line backgrounds mostly stay with their lines, but one whose lines are all deleted is removed, one of no lines
+  goes wrong when lines are put in at it, and the gutter's change bands are by line number and don't move;
+- undo is its own.  Its undo event gives the kind of change and the history's state before and after
+  (STextUndoChange).  An edit that changes nothing is dropped with no state; typing merged into the edit before
+  gives that state a new number; the history keeps 100 states and tells nobody when the oldest goes; and an undo
+  changes the text through the same listeners before the event arrives.
+
+The IDE:
+- CIDEDiffTab is a document tab holding a CDiffView.  CIDEDiffs::HighlightDiffSide colours a side of a CDiffView as
+  the editors are.  CIDEEditedFiles::HighlightPreview colours a text that is no tab's (Find in Files' preview uses
+  it, from its dialog's own ticker); its answer names only the file, so an asker must drop a stale one itself.
+- An editor tab holds its file's bytes as they are, carriage returns and a byte order mark included.  Saving puts
+  a carriage return before a bare line feed only if the first line, as loaded, ended with one
+  (CIDEEditorTab::SaveFile); that code is the tab's own.  The IDE's own save tells CIDEExternalChanges
+  (FileWritten), so the write isn't taken for another program's.
+- A code editor in a diff has none of an editor tab's features (completion, navigation, the Find bar): those are
+  CIDEEditorTab's.  Edit's Undo is the IDE's own, across files; Ctrl+Z in a text area is that text area's.
+- A dialog (CDialog) can hold any component as its body, be resized, and has a ticker of its own; the window under
+  it isn't ticked or used while it is shown.  It must be shown from a posted call.
+
+Git, tried on 2.43 in scratch repositories on 2026-12-24:
+- A file in conflict is three entries in the index, read as the revisions `:1` (the base), `:2` and `:3`, which
+  CGitRepository::ReadRevisionText reads as checked out (`git cat-file --filters`: CRLF where the settings say so).
+- Which is whose: in a merge `:2` is the current branch and `:3` the branch merged.  In a rebase `:2` is the
+  branch rebased onto and `:3` the user's commit being moved; in an unstash `:2` is the branch and `:3` the stashed
+  changes; in a cherry-pick `:3` is the commit picked; in a revert `:3` is the reverted commit's parent.
+- A file both sides added has no `:1`.  One a side deleted has no `:2` or no `:3`.  One a side renamed and both
+  changed has all three, at the new name.  A link is in conflict as a file is, with a link's mode.
+- The file in the work tree holds git's markers (for a binary file, one side whole).  Writing it and `git add`
+  resolves it, and a CRLF result is stored as the settings say.
+- `git merge-file` conflicts where two sides' changes overlap or touch in the base, as design 1 does; it takes a
+  change both sides made once; it treats a line feed missing from the last line as a change of that line; a file
+  whose line endings one side changed is all in conflict; and it narrows a conflict by the lines its two sides
+  begin and end with alike.
+
+
+The design
+----------
+
+1. The merge is StandardLib's, with no window (CTextMerge, made by CTextMergeProducer), so TestStandardLib tests it
+   whole.
+   - A text is its rows, as a text area has them: split at line feeds, a carriage return part of its row, so a
+     text ending with a line feed has an empty last row and an empty text has one empty row.  A missing last line
+     feed, and a changed line ending, are then changes of rows like any other, as git treats them.
+   - Three texts: left, base and right.  The base's rows are compared with the left's and with the right's
+     (CMyersDiff, the rows compared byte for byte).
+   - Each list of blocks is first slid as far down as equal rows allow, so that one insertion among rows alike is
+     found at the same place in both lists.
+   - The two lists are joined into the merge's changes, in the base's order.  Blocks of the two sides that overlap
+     or touch in the base are one change.
+   - A joined change whose left rows and right rows are the same is one both sides made, and isn't a conflict.
+     One both sides changed differently is a conflict, narrowed by the rows its two sides begin and end with
+     alike, which are a change both made.
+   - A change has its rows on the left, in the base and on the right, its kind on each side (unchanged, inserted,
+     deleted, modified), and for each side that changed a state: waiting, taken or ignored.  It is resolved when no
+     side is waiting.  One both sides made is taken once, and both sides are then taken.
+   - The result is a text of its own, the base to begin with.  Each change knows its rows in the result.
+
+2. What is done to a change, each giving the one edit to make in the result:
+   - take a side: the change's rows in the result become that side's rows.  If the other side was taken already
+     (a conflict), this side's rows go in at the end of the change's rows, whatever has been typed there.  Taking
+     a side already taken does nothing;
+   - ignore a side: nothing in the result changes.  For a change that isn't a conflict it resolves the change; for
+     a conflict, only that side;
+   - resolve using a side: take it and ignore the other;
+   - take every change that isn't a conflict, from the left, from the right or from both;
+   - resolve a simple conflict (design 5).
+   The merge doesn't edit a text area itself: the view makes the edit, so it is one undo step like any other, and
+   the merge isn't told of it as the user's typing.
+
+3. The result is edited by hand as well.  The merge is told each edit as a text area's listeners are, and moves
+   its changes' rows in the result: an edit above a change moves it, one inside it grows or shrinks it, and a
+   change whose rows are all deleted is a point.  Rows typed at a point go above it, and it stays a point.  Typing
+   inside a change doesn't resolve it.
+
+4. Undo.  The merge keeps, for each state of the result's undo history, the changes' states and their rows in the
+   result (CTextMerge keeps and puts back; the view says when).
+   - An undo or a redo puts back those kept for the state it lands on, over whatever the undo's own edits moved.
+     So a taken change undone is waiting again, as IntelliJ's is.
+   - Ignoring a side, and taking a side with no rows at a point, change no text, and an edit that changes nothing
+     has no undo state today.  BaseLib's undo gains a state kept for a change that isn't the text's, so that each
+     can be undone by itself.
+   - Typing merged into the edit before renumbers that state: what was kept is renumbered with it.  No more is
+     kept than the history keeps.
+
+5. A simple conflict is one whose two sides change different words of its rows.  The base's rows are compared with
+   each side's by words (the comparison's word tokens as they are, not its fragments made for showing); if no word
+   of the base is changed by both and no two changes touch, the two sides' words are both put in and the conflict
+   is resolved with no choice made.  Resolve Simple Conflicts does that to every conflict it can whose rows in the
+   result are still the base's and neither of whose sides is taken.
+
+6. CMergeView is WindowLib's: left pane, divider, result, divider, right pane, under titles and a toolbar.
+   - Each pane holds its text as it is, every row, as an editor tab holds a file; the diff view's joining of lines
+     isn't used.  The left and right are read only.  The result is an ordinary editable CCodeEditor, given its
+     text once, when the view opens.
+   - What a view of panes needs is written for any number of panes first, and CDiffView moved onto it (step 0):
+     a pane (title, scroll pane and code editor), the bands of a run of rows, a divider's shapes from two panes'
+     rows, and the bookkeeping that stops a pane the view scrolled from scrolling the others back.
+   - In the left and the right pane a change has a band over the rows that side changed.  In the result every
+     change not yet resolved has a band over its rows there, or a thin line if it is a point.  Green is added, blue
+     modified, grey deleted, by the side that changed; a conflict is red in all three.  The words a side changed
+     in a modified change are a stronger shade.  A resolved change loses that shade and its chevrons, as
+     IntelliJ's does; what is left of its band is one of the things not settled above.
+   - The result's bands and both dividers are made again from the merge after every edit and every change taken
+     or ignored: a text area's own backgrounds don't follow every edit.
+   - Each divider joins a side's rows to the change's rows in the result.  On it, beside each side still waiting,
+     are the chevron (take) and the cross (ignore); the divider takes clicks for them as CColourRampBar takes its
+     own.  Ctrl with a click on a conflict's chevron resolves using that side, as the conflict's right-click menu's
+     Resolve Using Left and Resolve Using Right do.
+   - The toolbar: Previous and Next Difference (Shift+F7, F7, over the changes not yet resolved), Apply
+     Non-Conflicting Changes from the Left Side, Apply All Non-Conflicting Changes, Apply Non-Conflicting Changes
+     from the Right Side, Resolve Simple Conflicts, and a count ("3 changes, 1 conflict").
+   - Scrolling any pane scrolls the other two, through a mapper of a row in one pane to its row in the result and
+     on to the third.
+   - It opens at the first change, a quarter of the way down, as the diff view does.
+
+7. In the IDE the tool is a window over the IDE (a resizable dialog), as IntelliJ's is (decision 1).  Nothing
+   behind it can change while it is open: the file can't be saved from its editor tab, nor the merge aborted, nor
+   the tool opened twice.
+   - GitPlan.txt's Conflicts dialog opens it for the selected file, from a posted call, and is there again when it
+     closes.  Every file is saved before the Conflicts dialog opens (GitPlan.txt's design 4).
+   - The left pane is the user's own work and the right what it is being joined with, as IntelliJ has them and as
+     the Conflicts dialog's Yours and Theirs are:
+
+       under way                   left                              right
+       a merge                     `:2`, the current branch          `:3`, the branch merged
+       a rebase                    `:3`, the commit being moved      `:2`, the branch rebased onto
+       the IDE's stash put back    `:3`, the stashed changes         `:2`, the current branch
+       a cherry-pick               `:2`, the current branch          `:3`, the commit picked
+       a revert                    `:2`, the current branch          `:3`, the commit before the one reverted
+       nothing the IDE knows of    `:2`                              `:3`
+
+     The last is a conflict left by something done outside the IDE, such as a stash put back in a terminal, which
+     leaves nothing to say what it was.  The titles are IntelliJ's: "Rebasing" with the commit and its branch on
+     the left in a rebase, "Local changes" and "Changes from stash" for the IDE's stash, the branch's or the
+     commit's name otherwise, and the result's in the middle.  The revert's sides are mine, not yet read from
+     IntelliJ.
+   - A file both sides added has no base: its base is empty, and the two sides are one conflict.  A file one side
+     deleted has that side empty, and is one conflict too.
+   - Its buttons, as IntelliJ's: Accept Left, Accept Right, Apply Changes and Cancel.
+   - Accept Left and Accept Right write that pane's whole text, asking first only if anything was taken or typed.
+     Apply Changes writes the result, asking first, with how many, only if changes are still waiting.  Each then
+     marks the file resolved (`git add`): a side that is the deleted file deletes it.  Apply Changes goes on to
+     the next file in conflict, or back to the list after the last; the others go back to the list.
+   - Cancel, or closing the window, leaves the file as it was: in conflict, with git's markers.  If anything was
+     taken or typed it asks first.  Whether there is also a Save and Close, and what it does, is not settled
+     above.
+   - What is written is the pane's or the result's bytes, with a carriage return put before a bare line feed if
+     its first row ends with one: the editor tab's rule, whose code is taken out of the tab to be used by both.
+     The write is told to CIDEExternalChanges as the IDE's own, and a tab of the file open in an editor is read
+     again by the tool.
+   - The three panes are coloured as the editors are, and the result again a moment after each edit, from the
+     dialog's ticker as Find in Files' preview is; an answer for a text since edited is dropped.
+   - Ctrl+Z and Ctrl+Shift+Z in the result are its own undo and redo.
+
+8. What the tool isn't opened for, where the Conflicts dialog's Accept Yours and Accept Theirs are all there is:
+   a file that isn't text (a zero byte in any of its versions), a link, and a file the two sides renamed apart
+   (git then has three names in conflict and no one file).  IntelliJ has a viewer of its own for binary files;
+   that isn't built.
+
+9. The result is a code editor, not an editor tab (decision 4): typing, selection, undo, copy and paste and the
+   colours, but no completion, navigation or Find bar.
+
+
+The steps
+---------
+
+The whole plan is built after GitPlan.txt is finished (decision 5); until then its Merge... opens the editor with
+git's markers.  Steps 0 to 5 need nothing of git.  Steps 6 to 8 need GitPlan.txt's step 0 (a repository's state)
+and its step 8 (the files in conflict, the Conflicts dialog, mark resolved).
+
+ 0. WindowLib: design 6's pieces for any number of panes, and CDiffView moved onto them.  Most of what CDiffView
+    has is written for two sides, so this is a rewrite of its inside, not a tidying.  Nothing it shows changes:
+    TestDiffView's pictures are the proof, with the IDE's diff checks.
+
+ 1. StandardLib: CTextMerge and CTextMergeProducer (design 1), and taking and ignoring (design 2).
+    TestStandardLib:
+    - a change on one side; the same change on both; a conflict; blocks that touch; an insertion at the same row
+      by both; a deletion against a modification; no base; a side that is empty (the file deleted);
+    - a conflict's sides taken one after the other, both kept; a side taken twice; a side ignored, for a conflict
+      and for a change that isn't one;
+    - a last line feed lost by one side; an empty text; line endings changed by one side;
+    - the same insertion by both among rows alike, taken once;
+    - a conflict narrowed by the rows its sides share;
+    - every change taken from one side giving that side's text;
+    - for texts `git merge-file` merges with no conflict, everything taken giving its output, byte for byte.
+
+ 2. StandardLib: the result edited by hand (design 3), the states kept and put back (design 4), and the mapper of
+    rows between the three panes.  Tests: rows put in and taken out above, inside, below and across changes, at a
+    point, and a selection replaced; states kept, renumbered and put back.
+
+ 3. StandardLib: simple conflicts (design 5).  Tests: the two ends of one row changed; the same word changed by
+    both (not simple); two changes that touch (not simple); a row added by one side beside a row changed by the
+    other; a conflict already typed into (left alone).
+
+ 4. BaseLib: an undo state kept for a change that isn't the text's (design 4), with TestBaseLib's test, on the
+    65C64 and the W65C816 too as the rest of the text editing is.
+
+ 5. WindowLib: CMergeView (design 6), with undo and redo.  TestWindowLib: a merge drawn (against a picture); a
+    click on a chevron and on a cross; the non-conflicting changes applied; a side ignored and that undone;
+    take, type, undo twice, redo, with the bands and dividers following; scrolling kept in step; next and
+    previous.  The page, Docs/libraries/windowlib/merge-view.md, and text-diff.md's section on the merge.
+
+ 6. GitLib: a file in conflict's three texts and which is the left and the right (design 7's table), and what
+    kind of conflict it is (design 8).  TestGitLib: a conflict from a merge, a rebase, an unstash, a cherry-pick
+    and a revert; one with nothing under way; both added; one deleted, resolved each way; one renamed and
+    changed; two renamed apart; a file with CRLF lines; a binary file; a file with a byte that isn't UTF-8.
+
+ 7. The IDE: the merge window (design 7), opened by the Conflicts dialog's Merge...: its buttons and their
+    questions, the writing, the colouring, and the next file after Apply Changes.  Merge... then opens this and
+    not GitPlan.txt's stand-in; Mark Resolved stays, as the command for a file whose markers were edited by hand.
+
+ 8. The IDE's checks, on repositories a check leaves in the middle of a merge and of a rebase: the window opened,
+    a change taken, a conflict resolved from each side, the non-conflicting changes applied, the result typed
+    into, Apply Changes with a change waiting, Cancel after an edit, a file with CRLF lines written back with
+    them, an open editor tab of the file read again, and a rebase's sides the right way round.  The script gains
+    steps to click a change's chevron or cross and to print the window's changes.  The pictures for the pages.
+
+ 9. The pages: Docs/ide/git.md (resolving a conflict), Docs/ide/design/git.md, settings.md's keys, and
+    diff-view.md's "Not done" (its arrows on the divider are this plan's chevrons, for a diff still to do).
+
+
+Not in this plan
+----------------
+
+- The Conflicts dialog's "Resolve All Simple Conflicts" over every file at once.
+- "Automatically apply non-conflicting changes" as a setting: IntelliJ has it switched off, and the tool opens as
+  that leaves it (decision 2).
+- IntelliJ's viewer for a binary file in conflict.
+- An editor tab's features in the result: completion, Go to Definition, the Find bar (decision 4).
+- Choosing how changes are highlighted, comparing whitespace loosely in a merge, Collapse Unchanged Fragments, and
+  the Compare Contents menu (the base beside a side).
+- Showing that a row differs only in its line ending: it is a modified row with nothing shaded in it.
+- An editable right side for the diff view, and chevrons on its divider: this plan builds what they need, and the
+  diff view's page keeps them on its list.
+- Merging three files that aren't a git conflict.
+
+
+Decided (2026-12-24)
+--------------------
+
+The questions this plan asked, and what was chosen.
+
+1. Where the tool opens.  In a window over the IDE, as IntelliJ's does.  Not chosen: a document tab.
+
+2. What the result holds when the tool opens.  Whatever IntelliJ's does: the base, with nothing applied, its
+   setting to apply the non-conflicting changes being off unless switched on.
+
+3. What IntelliJ's pages don't say.  Whatever IntelliJ does.  Its source was read for each (above), and the design
+   follows what was found.  That changed two things I had written from memory: a file one side deleted is merged in
+   the tool, with that side empty, and Accept Left and Accept Right ask only when work would be lost.  Three things
+   weren't settled by the reading and are listed above; and IntelliJ's viewer for binary files isn't built, which is
+   the one place this plan doesn't follow it.
+
+4. The result's editor.  Plain editing: typing, selection, the clipboard, undo and the colours.  Not chosen: an
+   editor tab's features in it.
+
+5. When it is built.  After the whole Git plan.

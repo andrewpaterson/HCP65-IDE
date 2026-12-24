@@ -1,5 +1,5 @@
 Status: not started 2026-12-24 — planned: committing, history, conflicts, branches, and fetch, pull and push, in 14 steps (0 to 13); reviewed against the code and against git 2.43 on 2026-12-24; questions 1 to 8 decided 2026-12-24; nothing built
-Next: step 0, GitLib's groundwork (a command's own environment, nothing that can prompt, a repository's state, a fixture with a remote); the three-pane merge tool needs a plan of its own before step 8 is finished
+Next: step 0, GitLib's groundwork (a command's own environment, nothing that can prompt, a repository's state, a fixture with a remote); the three-pane merge tool is MergeToolPlan.txt, built after this plan
 
 Git: committing, history, branches, and fetch, pull and push (plan, 2026-12-24)
 ===============================================================================
@@ -296,8 +296,8 @@ keys) and the `menus` check's text for what it adds to Git's menu.
       git's "theirs" is the user's own work.  A file one side deleted is kept or deleted by the same two buttons.
     - Merge... is IntelliJ's three-pane merge tool (decision 3): the local copy on the left, the other side on the
       right, the result in the middle to be edited.  WindowLib's diff view is two sides and read only, so the tool
-      is a plan of its own, not yet written, about the size of the diff view.  Until it is built Merge... opens the
-      file in the editor with git's conflict markers, and a Mark Resolved command stages it.
+      is a plan of its own, MergeToolPlan.txt.  Until it is built Merge... opens the file in the editor with git's
+      conflict markers, and a Mark Resolved command stages it.
     - The branch button shows a merge, a rebase, a cherry-pick or a revert under way, and Git's menu has Abort and
       Continue.  Continue is greyed while a file is in conflict.
     - A conflicting unstash has nothing to abort or continue, and git keeps the stash.  Once its last file is
@@ -384,8 +384,8 @@ The questions this plan asked, and what was chosen.
    the user's all work; without one, a remote that needs a password fails with what git said.  Not chosen: a dialog
    of the IDE's own.
 
-3. A file in conflict, when neither side whole will do.  IntelliJ's three-pane merge tool, as a plan of its own,
-   with the editor and git's conflict markers standing in until it is built (step 8).
+3. A file in conflict, when neither side whole will do.  IntelliJ's three-pane merge tool, as a plan of its own
+   (MergeToolPlan.txt), with the editor and git's conflict markers standing in until it is built (step 8).
 
 4. The order.  As numbered: committing, history, conflicts, branches, then the remote commands.
 

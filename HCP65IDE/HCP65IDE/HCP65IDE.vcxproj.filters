@@ -1509,6 +1509,9 @@
     <None Include="GitPlan.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="MergeToolPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="ClaudeIndexPlan.txt">
       <Filter>Plans</Filter>
     </None>
