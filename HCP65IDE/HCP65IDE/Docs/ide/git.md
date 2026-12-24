@@ -236,9 +236,10 @@ Right-click a commit for **Copy Revision Number**.  A file of the commit's has a
 ### A file's history
 
 **Git, Show History** opens a tab of the Git tool window with the commits that changed the active file, by the names it
-had before too.  Each file has a tab of its own, until you close it.  Enter, a double click or Ctrl+D on a commit opens
-the diff of what it did to the file, and the right-click menu has that, **Compare with Local** (the file as it was after
-the commit, against as it is now) and **Copy Revision Number**.  A merge isn't listed.
+had before too.  In [Solution Explorer](solutions.md#solution-explorer), **Git, Show History** in the right-click menu
+does the same for the selected file.  Each file has a tab of its own, until you close it.  Enter, a double click or
+Ctrl+D on a commit opens the diff of what it did to the file, and the right-click menu has that, **Compare with Local**
+(the file as it was after the commit, against as it is now) and **Copy Revision Number**.  A merge isn't listed.
 
 ## Annotate
 

@@ -138,7 +138,7 @@ CHECKS = [
 		 r'^Menu Window: Reset Window Layout, Close All Documents, Switcher \[Ctrl\+Tab\], Select Next Tab \[Alt\+Right\], Select Previous Tab \[Alt\+Left\], Reopen Closed Tab(\(disabled\))?$',
 		 r'^Menu Editor: Go to Source \[Ctrl\+B\], Find Usages \[Alt\+F7\], Find Usages Settings\.\.\. \[Ctrl\+Alt\+Shift\+F7\], Show Class Uses Diagram \[Ctrl\+Alt\+Shift\+U\], Show Class Users Diagram \[Ctrl\+Alt\+Shift\+I\], Show Context Actions \[Alt\+Enter\], Rename\.\.\. \[Shift\+F6\], Refactor>, Toggle Bookmark \[Ctrl\+F11\], Toggle Breakpoint \[F9\], Add Watch, QuickWatch\.\.\. \[Shift\+F9\](\(disabled\))?, Cut \[Ctrl\+X\], Copy \[Ctrl\+C\], Paste \[Ctrl\+V\], Paste from History\.\.\. \[Ctrl\+Shift\+V\], Compare with Clipboard, Ask Claude\.\.\.$',
 		 r"^Menu Editor/Refactor: Rename File\.\.\., Safe Delete\.\.\. \[Alt\+Delete\], Introduce Variable\.\.\. \[Ctrl\+Alt\+V\], Introduce Field\.\.\. \[Ctrl\+Alt\+F\], Introduce Constant\.\.\. \[Ctrl\+Alt\+C\], Introduce Parameter\.\.\. \[Ctrl\+Alt\+P\], Introduce Typedef\.\.\. \[Ctrl\+Alt\+K\](\(disabled\))?, Inline\.\.\. \[Ctrl\+Alt\+N\], Change Signature\.\.\. \[Ctrl\+F6\], Unify Parameter Names, Generate Definition \[Ctrl\+Shift\+D\], Generate Declaration, Move Definition out of Class, Move Definition into Class, Pull Members Up\.\.\., Push Members Down\.\.\., Move\.\.\. \[F6\], Copy Class\.\.\., Move to Namespace\.\.\., Extract Method\.\.\. \[Ctrl\+Alt\+M\](\(disabled\))?, Merge Duplicates\.\.\., Extract Superclass\.\.\., Extract Interface\.\.\., Extract Class\.\.\., Encapsulate Field\.\.\., Optimise \#includes \[Ctrl\+Alt\+O\], Convert Macro\.\.\., Convert Pointer to Reference, Convert Reference to Pointer, Convert Enum to Enum Class\.\.\., Write Template's Interface\.\.\., Make Member Function const, Make Member Function static, Convert Function to Member Function, Convert Member Function to Function, Extract Template Parameter\.\.\., Remove Template Parameter$",
-		 r'^Menu Explorer: Rename\.\.\., Open with System Program, Reformat Code, Optimise #includes, Copy Name, Copy Full Path, Copy Relative Path, Always Select Opened File, Open Files with Single Click$',
+		 r'^Menu Explorer: Rename\.\.\., Open with System Program, Reformat Code, Optimise #includes, Copy Name, Copy Full Path, Copy Relative Path, Git>, Always Select Opened File, Open Files with Single Click$',
 		 r'^Menu New: C\+\+ Class\.\.\., C\+\+ Header\.\.\., C\+\+ Source\.\.\., Copy Class\.\.\.$',
 		 r'^Menu item \[View/Nope\] not found$'], []),
 	('menu-clicks', {
@@ -157,8 +157,9 @@ CHECKS = [
 		[r'^User file:$', r'<RecentFile File="\S*Shapes\.h" Line="6" Column="2"/>', r'<Bookmark File="\S*Shapes\.cpp" Line="12"/>'], [r'Shapes\.h" Line="5"']),
 	('explorer-menus', {
 		#Solution Explorer's menu, opened by the right button, has the items for what was pressed on: the startup solution
-		#can't be made it, a folder, a project and a C++ file can be reformatted, and below the rows it is for no node,
-		#though one is still selected.  Made the startup solution, the other one hasn't the item and the first has.
+		#can't be made it, a folder, a project and a C++ file can be reformatted, a file git has commits of has Git, Show
+		#History, and below the rows it is for no node, though one is still selected.  Made the startup solution, the
+		#other one hasn't the item and the first has.
 		'SOLUTION': os.path.join(HERE, 'Input', 'Pictures', 'Pictures.hcp65workspace'), 'OPEN': 'Shapes.cpp',
 		'DEBUG': "edit:explorerselect:Solution 'Shapes',edit:explorermenu,edit:explorerselect:Solution 'Drawing',edit:explorermenu,"
 		         'edit:explorerselect:Namespaces,edit:explorermenu,edit:explorerselect:Shapes.cpp,edit:explorermenu,edit:explorerspacemenu,edit:explorermenu,'
@@ -166,7 +167,8 @@ CHECKS = [
 		[r'^Menu Explorer: Remove Solution, Reformat Code, Optimise #includes, Copy Name, Copy Full Path, Copy Relative Path, Always Select Opened File, Open Files with Single Click$',
 		 r'^Menu Explorer: Set as Startup Solution, Remove Solution, Reformat Code, Optimise #includes, Copy Name, Copy Full Path, Copy Relative Path, Always Select Opened File, Open Files with Single Click$',
 		 r'^Menu Explorer: Reformat Code, Optimise #includes, Copy Name, Copy Full Path, Copy Relative Path, Properties\.\.\., Always Select Opened File, Open Files with Single Click$',
-		 r'^Menu Explorer: Rename\.\.\., Open with System Program, Reformat Code, Optimise #includes, Copy Name, Copy Full Path, Copy Relative Path, Always Select Opened File, Open Files with Single Click$',
+		 r'^Menu Explorer: Rename\.\.\., Open with System Program, Reformat Code, Optimise #includes, Copy Name, Copy Full Path, Copy Relative Path, Git>, Always Select Opened File, Open Files with Single Click$',
+		 r'^Menu Explorer/Git: Show History$',
 		 r'^Menu Explorer space: Always Select Opened File, Open Files with Single Click$',
 		 r'^Menu Explorer: Rename\.\.\., Open with System Program, Reformat Code, ',
 		 r'^Menu Explorer: Remove Solution, ', r'^Menu Explorer: Set as Startup Solution, Remove Solution, '], [r'^Menu Explorer.*disabled', r'not found']),
@@ -174,7 +176,7 @@ CHECKS = [
 		#An assembly file, which Reformat Code and Optimise #includes do nothing to, hasn't them; its filter has, but no path.
 		'SOLUTION': os.path.join(ROOT, 'HCP65', 'Libraries', 'Raster65Lib', 'Programs', 'Raster65Geometry', 'Raster65Geometry.sln'), 'OPEN': 'Raster65Bin.asm', 'EDIT': 'explorer',
 		'DEBUG': 'edit:explorermenu,edit:explorerselect:Raster65Lib,edit:explorermenu'},
-		[r'^Menu Explorer: Rename\.\.\., Open with System Program, Copy Name, Copy Full Path, Copy Relative Path, Always Select Opened File, Open Files with Single Click$',
+		[r'^Menu Explorer: Rename\.\.\., Open with System Program, Copy Name, Copy Full Path, Copy Relative Path, Git>, Always Select Opened File, Open Files with Single Click$',
 		 r'^Menu Explorer: Reformat Code, Optimise #includes, Copy Name, Always Select Opened File, Open Files with Single Click$'], [r'^Menu Explorer.*disabled']),
 	('explorer-copy', {
 		#Copy Name, Copy Full Path and Copy Relative Path, of a file, a project and a solution: its name without what the

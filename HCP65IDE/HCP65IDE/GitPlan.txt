@@ -408,4 +408,5 @@ on Docs/ide/git.md.  What was built otherwise than written above:
 - With one repository the log's repository box is greyed, not hidden.
 - Branches..., Show Log and Show History have no keys.
 - Force Push is a button beside Push, and is offered for main and master too: an amended commit there needs it.
+- Show History is in Solution Explorer's menu too, for the selected file.
 This file is kept only as the record the code and other plans cite.  Don't add to it: change the page.

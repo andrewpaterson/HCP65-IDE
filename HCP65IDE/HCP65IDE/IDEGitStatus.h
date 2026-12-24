@@ -81,6 +81,7 @@ public:
 	bool				IsStatusShown(void);
 	void				ReadGitStatus(void);
 	CGitRepository*		FindCurrentRepository(void);
+	bool				IsCommitted(const char* szFile);
 
 protected:
 	void				ShowQueuedChange(void);

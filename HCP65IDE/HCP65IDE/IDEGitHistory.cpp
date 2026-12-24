@@ -311,6 +311,26 @@ void CIDEGitHistory::Free(void)
 void CIDEGitHistory::AddCommands(Ptr<CCommandSet> pCommands)
 {
 	pCommands->Add("Git.ShowHistory", "Show History", "", Ptr<CImageCel>(), this, &CIDEGitHistory::ShowHistory)->SetEnabledCheck(this, &CIDEGitHistory::CanShowHistory);
+	pCommands->Add("Explorer.ShowHistory", "Show History", "", Ptr<CImageCel>(), this, &CIDEGitHistory::ShowExplorerHistory)->SetEnabledCheck(this, &CIDEGitHistory::CanShowExplorerHistory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Solution Explorer's menu: Git, Show History, as IntelliJ IDEA's Project
+// menu has it, for a selected file that git has commits of.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEGitHistory::AddExplorerItems(Ptr<CMenuContainer> pMenu)
+{
+	Ptr<CCommand>	pCommand;
+
+	pCommand = mpcContent->GetCommands()->Find("Explorer.ShowHistory");
+	if (pCommand->IsEnabled())
+	{
+		pMenu->AddSeparator();
+		pMenu->AddSubMenu("Git")->AddItem(pCommand);
+	}
 }
 
 
@@ -337,6 +357,51 @@ bool CIDEGitHistory::CanShowHistory(void) { return mpcContent->GetAnnotate()->Ca
 bool CIDEGitHistory::ShowHistory(void)
 {
 	return CanShowHistory() && ShowFileHistory(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file selected in Solution Explorer, if git has commits of it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEGitHistory::GetExplorerFile(CChars* pszDest)
+{
+	pszDest->Init();
+	if (!mpcContent->GetExplorer()->GetSelectedFilePath(pszDest) || !mpcContent->GetGitStatus()->IsCommitted(pszDest->Text()))
+	{
+		pszDest->Kill();
+		return false;
+	}
+	return true;
+}
+
+
+bool CIDEGitHistory::CanShowExplorerHistory(void)
+{
+	CChars	szFile;
+
+	if (!GetExplorerFile(&szFile))
+	{
+		return false;
+	}
+	szFile.Kill();
+	return true;
+}
+
+
+bool CIDEGitHistory::ShowExplorerHistory(void)
+{
+	CChars	szFile;
+	bool	bShown;
+
+	if (!GetExplorerFile(&szFile))
+	{
+		return false;
+	}
+	bShown = ShowFileHistory(szFile.Text());
+	szFile.Kill();
+	return bShown;
 }
 
 

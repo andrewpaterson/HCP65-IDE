@@ -598,12 +598,14 @@ CHECKS = [
 		[r'^Log\|   \[main\] Inside \|', r'^Log\| > Merged \|', r'^Log\| 6 commits$', r'^Log\|   \[main\] Outside \|', r'^Log\| 7 commits$', r'^Shown\| Merged$'], [r'^Log: ']),
 	('git-history', dict(MakeHistoryCopy(), **{
 		#Show History: the active file's commits, by its name before a rename too, with the diff of what each did and the
-		#file then against now.  One tab for each file; closing the solution closes them.
+		#file then against now.  One tab for each file; closing the solution closes them.  Solution Explorer's menu shows
+		#the selected file's.
 		'OPEN': 'Tank.cpp',
 		'DEBUG': 'gitread,command:Git.ShowLog,gitdone,logselect:Topic,logfile:Older.txt,logcommand:Files.JumpToSource,command:Git.ShowHistory,gitdone,printhistory,historycommand:History.ShowDiff,printdiffs,historyselect:First,historycommand:History.ShowDiff,printdiffs,'
 		         'historycommand:History.CompareWithLocal,printdiffs,command:Git.ShowLog,gitdone,logselect:Second,logfile:Plan.txt,logcommand:Files.JumpToSource,'
-		         'command:Git.ShowHistory,gitdone,printhistory,command:File.CloseSolution,wait:200,printhistory'}),
+		         'command:Git.ShowHistory,gitdone,printhistory,edit:explorerselect:Tank.cpp,clickmenu:Explorer/Git/Show History,gitdone,printhistory,'
+		         'command:File.CloseSolution,wait:200,printhistory'}),
 		[r'^History\| Older\.txt$', r'^History\| > \[topic\] Topic \| Ann', r'^History\|   First \|', r'^Diffs: \[>Old\.txt \([0-9a-f]{8}\) vs\. Older\.txt \([0-9a-f]{8}\)\]$',
 		 r'^Diffs: .*\[>Old\.txt \(none\) vs\. Old\.txt \([0-9a-f]{8}\)\]$', r'^Diffs: .*\[>Old\.txt \([0-9a-f]{8}\) vs\. Older\.txt\]$',
-		 r'^History\| Plan\.txt$', r'^History\| > \[v1\] Second \[part\] \|', r'^History\|   First \|', r'^History\| none shown$'], [r'^History: ']),
+		 r'^History\| Plan\.txt$', r'^History\| > \[v1\] Second \[part\] \|', r'^History\|   First \|', r'^History\| Tank\.cpp$', r'^History\| > First \|', r'^History\| none shown$'], [r'^History: ']),
 ]

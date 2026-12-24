@@ -1135,6 +1135,7 @@ void CIDESolutions::ExplorerMenuOpening(CMenuContainer*)
 		AddExplorerItem("Explorer.CopyName");
 		AddExplorerItem("Explorer.CopyFullPath");
 		AddExplorerItem("Explorer.CopyRelativePath");
+		mpcContent->GetGitHistory()->AddExplorerItems(mpExplorerMenu);
 		if (psNode->eType == SENT_Project)
 		{
 			mpExplorerMenu->AddSeparator();

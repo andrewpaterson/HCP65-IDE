@@ -209,7 +209,8 @@ are, with a side empty where the commit added or deleted the file.  Its rows are
 [`CIDEGitHistory`] opens a [`CIDEGitHistoryTab`] for each file whose history is shown: a log that follows the one file
 (`#!text --follow`), where git says the file's path in each commit and in the one before.  Its rows and its diffs are
 the log's ([`AddIDECommitRow`], [`OpenIDECommitDiff`]).  The tabs are closed with the solutions, as their repositories
-go.
+go.  Solution Explorer's menu has it for the selected file ([`CIDEGitHistory::AddExplorerItems`]); it and Annotate are
+offered for a file in its repository's last commit ([`CIDEGitStatus::IsCommitted`]).
 
 ## Branches
 

@@ -80,7 +80,8 @@ protected:
 };
 
 
-//Git, Show History for the active file: its tab, one for each file, until it is closed or the solutions are.
+//Git, Show History for the active file, and Git, Show History in Solution Explorer's menu for the file selected there:
+//its tab, one for each file, until it is closed or the solutions are.
 class CIDEGitHistory : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEGitHistory);
@@ -94,6 +95,7 @@ public:
 	void					Free(void) override;
 
 	void					AddCommands(Ptr<CCommandSet> pCommands);
+	void					AddExplorerItems(Ptr<CMenuContainer> pMenu);
 	void					ListenToTabs(void);
 	bool					ShowHistory(void);
 	bool					ShowFileHistory(const char* szFile);
@@ -104,6 +106,9 @@ public:
 
 protected:
 	bool					CanShowHistory(void);
+	bool					ShowExplorerHistory(void);
+	bool					CanShowExplorerHistory(void);
+	bool					GetExplorerFile(CChars* pszDest);
 	void					TabRemoved(CTabComponent* pcTab, CComponent* pcPage);
 };
 

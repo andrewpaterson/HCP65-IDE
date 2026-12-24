@@ -239,6 +239,27 @@ void CIDEGitStatus::ShowGitStatus(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether szFile is in a repository and in its last commit, so git has a
+// history of it and can blame it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEGitStatus::IsCommitted(const char* szFile)
+{
+	CGitRepository*	pcRepository;
+	EGitFileState	eState;
+
+	pcRepository = mcGit.FindRepository(szFile);
+	if (pcRepository == NULL)
+	{
+		return false;
+	}
+	eState = pcRepository->GetFileState(szFile);
+	return (eState != GFS_Untracked) && (eState != GFS_Ignored) && (eState != GFS_Added);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The repository a Git command with no file of its own is for: the
 // selected file's, or the solution's if no file in one is open.  NULL if
 // there is none.

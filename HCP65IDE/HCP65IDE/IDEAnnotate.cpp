@@ -224,22 +224,7 @@ bool CIDEAnnotate::ToggleAnnotate(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEAnnotate::CanAnnotate(void)
 {
-	Ptr<CIDEEditorTab>	pTab;
-	CGitRepository*		pcRepository;
-	EGitFileState		eState;
-
-	if (!HasActiveTab())
-	{
-		return false;
-	}
-	pTab = mpcContent->GetDocuments()->GetActiveTab();
-	pcRepository = mpcContent->GetGitStatus()->GetGit()->FindRepository(pTab->GetFileName());
-	if (pcRepository == NULL)
-	{
-		return false;
-	}
-	eState = pcRepository->GetFileState(pTab->GetFileName());
-	return (eState != GFS_Untracked) && (eState != GFS_Ignored) && (eState != GFS_Added);
+	return HasActiveTab() && mpcContent->GetGitStatus()->IsCommitted(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
 }
 
 

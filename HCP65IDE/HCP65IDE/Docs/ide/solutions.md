@@ -88,6 +88,7 @@ the last two.
 | Copy Name | Everything | Copies its name: a file's with its extension, a project's or a solution's without. |
 | Copy Full Path | A solution, project or file | Copies the full path of the file, or of the project's `.vcxproj` or the solution's `.sln`.  Folders are the project's filters, which aren't on the disk. |
 | Copy Relative Path | A solution, project or file | Copies the same path from the folder above its git repository, [as the IDE shows it](navigation.md#how-paths-are-shown): `CommonLibraries/Libraries/BaseLib/Chars.h`.  Not there if the file is in no repository and not in its solution's folder. |
+| Git, Show History | A file git has commits of | Opens the selected file's [history](git.md#a-files-history) in the Git tool window. |
 | Properties... | A project | The licence the project's new files are written with (LGPL 3, AGPL 3 or None), kept in `<project>.hcp65project` beside the `.vcxproj`.  See [New Files and Templates](templates.md#a-projects-licence). |
 | Always Select Opened File | Everything | Ticked, the tree selects the file of whichever editor is shown as you go from tab to tab, without Alt+1. |
 | Open Files with Single Click | Everything | Ticked, one click on a file opens it. |
