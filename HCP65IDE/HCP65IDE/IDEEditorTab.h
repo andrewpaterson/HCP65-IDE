@@ -211,6 +211,7 @@ public:
 
 
 bool UsesIDECarriageReturns(const char* szText);
+void AppendIDESavedText(CChars* pszDest, const char* szText, bool bCarriageReturns);
 void ApplyIDEHighlights(Ptr<CTextArea> pTextArea, CArrayHighlights* pacHighlights, CIDETodo* pcTodo = NULL);
 
 

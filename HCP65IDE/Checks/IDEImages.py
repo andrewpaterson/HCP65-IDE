@@ -60,7 +60,8 @@ BOOT_CARD = os.path.join(ROOT, 'HCP65', 'HCP65-Emulator', 'TestHCP65Lib', 'TestH
 #'copy' names a folder of Input that is copied first (to COPIES), and 'solution' is then in the copy.  The copy is a git
 #repository of its own with everything committed, so Solution Explorer shows its files as unchanged and the toolbar
 #'Git: main'; 'history' then adds to it: git's arguments, as a list, or a commit, as its message, author, date and the
-#files it writes.  'changes' are then written over its files, by name, so git sees them changed.  'card' copies the boot
+#files it writes.  Arguments in a dict, {'stops': [...]}, are of a command that may end with an error: a merge that
+#stops with conflicts.  'changes' are then written over its files, by name, so git sees them changed.  'card' copies the boot
 #card to the copy's Output folder under that name, for a picture that debugs in the emulator.  'neutral' makes the
 #copy in a folder of its own under /tmp, laid out as the checkout is (HCP65 and CommonLibraries linked beside it, and
 #the emulator linked in as build/...), for a picture whose tab prints full paths (the Run tab): it then names /tmp,
@@ -90,6 +91,18 @@ PICTURES_HISTORY = [
 	['branch', '-q', '--set-upstream-to=origin/main'],
 	['merge', '-q', '--no-ff', '-m', 'Merge branch \'rounded\'', 'rounded'],
 	('Say what CPoint::Sum returns', 'Ann Example', '2026-12-04T11:10:00+0200', {'Shapes.cpp': SHAPES_CHANGED})]
+#A merge of the branch rounded into main that stops with Shapes.cpp in conflict: both changed CPoint::Init's second
+#line, rounded added a line to CPoint::Sum, and main changed what Area returns.
+SHAPES_ROUNDED = SHAPES_CHANGED
+SHAPES_MAIN = open(os.path.join(HERE, 'Input', 'Pictures', 'Shapes.cpp'), newline='').read().replace(
+	'\t\tmiY = Detail::Twice(iY);', '\t\tmiY = iY + iY;').replace(
+	'\treturn pcPoint->Sum() * giCount;', '\treturn giCount * pcPoint->Sum();')
+PICTURES_CONFLICT = [
+	['checkout', '-q', '-b', 'rounded'],
+	('CPoint::Init doubles Y itself', 'Bo Other', '2026-12-02T14:20:00+0200', {'Shapes.cpp': SHAPES_ROUNDED}),
+	['checkout', '-q', 'main'],
+	('Area multiplies the count', 'Ann Example', '2026-12-03T09:45:00+0200', {'Shapes.cpp': SHAPES_MAIN}),
+	{'stops': ['merge', '-q', 'rounded']}]
 #A copy of it, for the refactorings' pictures of the code after.
 PICTURES_COPY = {'copy': 'Pictures', 'solution': 'Namespaces.vcxproj'}
 NAVIGATION_COPY = {'copy': 'Pictures', 'solution': 'Navigation/Navigation.vcxproj'}
@@ -259,6 +272,11 @@ IMAGES = [
 	dict(PICTURES_COPY, **{'image': 'ide/images/git-push.png', 'dialog': True, 'history': PICTURES_HISTORY, 'variables': {
 		#The Push dialog: the branch, where it goes, and the commits that aren't there yet.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'DEBUG': 'gitread,command:Git.Push,answered:1'}}),
+	dict(PICTURES_COPY, **{'image': 'ide/images/git-merge-tool.png', 'dialog': True, 'history': PICTURES_CONFLICT, 'variables': {
+		#The merge tool, opened by the Conflicts dialog's Merge... for a file in conflict: the two versions either side of
+		#the result, a conflict and a change from each side.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'DIALOG_KEYS': 'tab,tab,tab,tab,tab,space|', 'DIALOG_SNAPSHOT_TITLE': 'Merge Revisions',
+		'DEBUG': 'gitread,command:Git.ResolveConflicts,answered:2'}}),
 	dict(PICTURES_COPY, **{'image': 'ide/images/git-branches.png', 'part': 'popup', 'history': PICTURES_HISTORY, 'variables': {
 		#The branches' popup.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'DEBUG': 'gitread,command:Git.Branches,wait:200'}}),
@@ -381,9 +399,12 @@ def MakeCopy(sImage, szCopies=COPIES):
 				open(os.path.join(szCopy, szName), 'w', newline='').write(szText)
 			subprocess.run(asGit + ['add', '-A'], cwd=szCopy, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 			aszCommand = ['commit', '-q', '-m', szMessage, '--author=%s <%s@example.com>' % (szAuthor, szAuthor.split()[0].lower())]
+		bStops = isinstance(aszCommand, dict)
+		if bStops:
+			aszCommand = aszCommand['stops']
 		cResult = subprocess.run(asGit + aszCommand, cwd=szCopy, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
 								 env=dict(os.environ, GIT_AUTHOR_DATE=szDate, GIT_COMMITTER_DATE=szDate) if szDate else None)
-		if cResult.returncode != 0:
+		if (cResult.returncode != 0) and not bStops:
 			return None, 'git %s in its copy failed: %s' % (aszCommand[0], cResult.stderr.decode('latin-1').strip())
 	for szName, szText in sImage.get('changes', {}).items():
 		open(os.path.join(szCopy, szName), 'w', newline='').write(szText)

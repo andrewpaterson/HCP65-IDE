@@ -82,6 +82,7 @@ public:
 	void				RefreshMovedDiffs(void);
 	int64				PollDiffs(int64 iNow);
 	Ptr<CIDEDiffTab>	FindDiffTab(CDockPane* pcPane);
+	void				HighlightText(Ptr<CTextArea> pTextArea, size uiProject, const char* szFileName, const char* szText);
 
 protected:
 	void				HighlightDiffSide(Ptr<CDiffView> pView, ETextDiffSide eSide, size uiProject, const char* szFileName, const char* szText);

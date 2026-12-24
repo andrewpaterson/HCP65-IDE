@@ -67,6 +67,11 @@ def FolderOf(asCopy):
 	return os.path.dirname(asCopy['SOLUTION'])
 
 
+def OpenIn(asCopy, szName):
+	#asCopy opening a file of its folder that no project has, which is named in full ('OPEN').
+	return dict(asCopy, OPEN=os.path.join(FolderOf(asCopy), *szName.split('/')))
+
+
 def MakeHook(asCopy, szName, szText):
 	#A hook of the copy's repository.
 	szHook = os.path.join(FolderOf(asCopy), '.git', 'hooks', szName)
@@ -97,6 +102,30 @@ def MakeConflictCopy(szCommand, bMore=False):
 		WriteText(os.path.join(szFolder, 'Old.txt'), 'ours\n')
 		RunGit(szFolder, ['add', '-A'])
 	RunGit(szFolder, ['commit', '-q', '-a', '-m', 'Ours'], 'Ann Example', '2026-02-03T10:00:00+0200')
+	RunGit(szFolder, [szCommand, 'other'], bCheck=False)
+	return asCopy
+
+
+MERGE_LINES = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
+
+
+def MakeMergeCopy(szCommand, szEnd='\n'):
+	#A copy (MakeGitCopy) in the middle of szCommand ("merge", "rebase") with the branch other, stopped by a conflict in
+	#Notes/Merge.txt: nine lines, one to nine, each ended by szEnd, of which main changed the second and the fifth
+	#("two ours", "five ours") and other the fifth and the eighth ("five theirs", "eight theirs").
+	asCopy = MakeGitCopy()
+	szFolder = FolderOf(asCopy)
+
+	def Commit(asChanged, szMessage, szAuthor, szDate):
+		WriteText(os.path.join(szFolder, 'Notes', 'Merge.txt'), ''.join(asChanged.get(szLine, szLine) + szEnd for szLine in MERGE_LINES))
+		RunGit(szFolder, ['add', '-A'])
+		RunGit(szFolder, ['commit', '-q', '-m', szMessage], szAuthor, szDate)
+
+	Commit({}, 'Base', 'Ann Example', '2026-02-01T10:00:00+0200')
+	RunGit(szFolder, ['checkout', '-q', '-b', 'other'])
+	Commit({'five': 'five theirs', 'eight': 'eight theirs'}, 'Theirs', 'Bo Example', '2026-02-02T10:00:00+0200')
+	RunGit(szFolder, ['checkout', '-q', 'main'])
+	Commit({'two': 'two ours', 'five': 'five ours'}, 'Ours', 'Ann Example', '2026-02-03T10:00:00+0200')
 	RunGit(szFolder, [szCommand, 'other'], bCheck=False)
 	return asCopy
 
@@ -320,22 +349,79 @@ CHECKS = [
 		'OPEN': 'Tank.cpp',
 		'DEBUG': 'diskwrite:Notes/Plan.txt|one\\nboth\\nthree\\n,rungit:add Notes/Plan.txt,command:Git.Commit,commitmessage:Mine,printcommit,commitrun'}),
 		[r'^Commit\| Message \[Mine\], amend disabled, commit disabled, note: Rebasing: Git, Continue commits what is resolved\.$', r"^Commit: can't$"], []),
-	('conflicts', dict(MakeConflictCopy('merge', True), **{
+	('conflicts', dict(OpenIn(MakeConflictCopy('merge', True), 'Notes/Plan.txt'), **{
 		#A merge that stopped: the branch label says so and Continue waits.  In the dialog one file is taken from here, and
-		#one is opened at its markers, which Mark Resolved asks about until they are gone; the last is deleted as the other
-		#branch deleted it, which closes the dialog.  Then the merge goes on.
-		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'Close|Close|Cancel', 'DIALOG_KEYS': '|tab,tab,tab,space|tab,tab,tab,tab,tab,space||tab,tab,tab,tab,space',
-		'DEBUG': 'gitread,printgit,printmenus,command:Git.ResolveConflicts,answered:1,command:Git.ResolveConflicts,answered:2,command:Git.ResolveConflicts,wait:200,printtabs,'
-		         'edit:printview,command:Git.MarkResolved,answered:3,rungit:diff --name-only --diff-filter=U,diskwrite:Notes/Plan.txt|one\\nboth\\nthree\\n,waitexternal,'
+		#one is opened in the merge tool, which is cancelled, so it stays in conflict; its markers edited out by hand, Mark
+		#Resolved asks about them until they are gone; the last is deleted as the other branch deleted it, which closes
+		#the dialog.  Then the merge goes on.
+		'DIALOG_ANSWER': 'Close|Close|Cancel|Close|Cancel', 'DIALOG_KEYS': '|tab,tab,tab,space|tab,tab,tab,tab,tab,space|||tab,tab,tab,tab,space',
+		'DEBUG': 'gitread,printgit,printmenus,command:Git.ResolveConflicts,answered:1,command:Git.ResolveConflicts,answered:2,command:Git.ResolveConflicts,answered:4,'
+		         'printtabs,'
+		         'command:Git.MarkResolved,answered:5,rungit:diff --name-only --diff-filter=U,diskwrite:Notes/Plan.txt|one\\nboth\\nthree\\n,waitexternal,'
 		         'command:Git.MarkResolved,wait:200,gitdone,printstatus,command:Git.ResolveConflicts,wait:200,gitdone,printstatus,rungit:status --porcelain,command:Git.Continue,'
 		         'gitdone,printstatus,printgit,rungit:log -1 --format=%s,printdisklines:New.txt'}),
-		[r'^Git: branch \[Git: main \(Merging\)\]', r'^Menu Git: .*Resolve Conflicts\.\.\., Mark Resolved\(disabled\), Continue\(disabled\), Abort\.\.\., ',
+		[r'^Git: branch \[Git: main \(Merging\)\]', r'^Menu Git: .*Resolve Conflicts\.\.\., Mark Resolved, Continue\(disabled\), Abort\.\.\., ',
 		 r'^Conflicts\| Merging into main\.  Yours is main, theirs is what is being merged into it\.$', r'^Conflicts\| > New\.txt \| Added \| Added$',
 		 r'^Conflicts\|   Plan\.txt  Notes \| Modified \| Modified$', r'^Conflicts\|   Old\.txt \| Modified \| Deleted$', r'^Conflicts\| Accept enabled, Merge enabled$',
-		 r'^Dialog \[Conflicts\] answered Close$', r'^Conflicts\| > Plan\.txt  Notes \| Modified \| Modified$', r'^Tabs: .*>Plan\.txt', r'caret line 2$', r'^Dialog \[Mark Resolved\] answered Cancel$',
+		 r'^Dialog \[Conflicts\] answered Close$', r'^Conflicts\| > Plan\.txt  Notes \| Modified \| Modified$', r'^Merge\| Merge Revisions for Notes/Plan\.txt$',
+		 r'^Merge\| \[main\] \[Result\] \[other\]$', r'^Merge\| 1 conflict, untouched$', r'^Dialog \[Merge Revisions for Notes/Plan\.txt\] answered Cancel$',
+		 r'^Tabs: .*>Plan\.txt', r'^Dialog \[Mark Resolved\] answered Cancel$',
 		 r'^git\| Notes/Plan\.txt$', r'^Status line: Resolved\.  1 file is still in conflict\.$', r'^Status line: Every conflict is resolved\.  Git, Continue goes on with the merge\.$',
 		 r'^git\| M  Notes/Plan\.txt$', r'^git\| D  Old\.txt$', r'^Status line: Continue merge: done\.$', r'^Git: branch \[Git: main\]', r"^git\| Merge branch 'other'$", r'^1\|ours$'],
 		[r'^git\| .*New\.txt']),
+	('merge-tool', dict(OpenIn(MakeMergeCopy('merge'), 'Notes/Merge.txt'), **{
+		#The merge tool, opened by the Conflicts dialog's Merge... on a file with a change from each side and a conflict
+		#between them: a change taken, the conflict's two sides taken one after the other, both kept, and the rest
+		#applied.  Apply Changes writes the result and marks the file resolved; it was the last, so the dialog closes.  The
+		#file's tab in the editor is read again.
+		'DIALOG_ANSWER': 'OK', 'DIALOG_KEYS': 'tab,tab,tab,tab,tab,space|merge:take:0:left,merge:take:1:left,merge:take:1:right,merge:applyall',
+		'DEBUG': 'gitread,command:Git.ResolveConflicts,wait:200,gitdone,printstatus,rungit:status --porcelain,printdisklines:Notes/Merge.txt,edit:printline:6'}),
+		[r'^Conflicts\| > Merge\.txt  Notes \| Modified \| Modified$', r'^Merge step take:0:left: done$', r'^Merge step take:1:right: done$', r'^Merge step applyall: done$',
+		 r'^Merge\| Merge Revisions for Notes/Merge\.txt$', r'^Merge\| \[main\] \[Result\] \[other\]$',
+		 r'^Merge\|   change base 1-2; left 1-2 modified taken; right 1-2 unchanged; result 1-2$',
+		 r'^Merge\|   conflict base 4-5; left 4-5 modified taken; right 4-5 modified taken; result 4-6$',
+		 r'^Merge\|   change base 7-8; left 7-8 unchanged; right 7-8 modified taken; result 8-9$', r'^Merge\| No changes left, touched$',
+		 r'^Dialog \[Merge Revisions for Notes/Merge\.txt\] answered OK$', r'^Status line: Every conflict is resolved\.  Git, Continue goes on with the merge\.$',
+		 r'^git\| M  Notes/Merge\.txt$', r'^2\|two ours$', r'^5\|five ours$', r'^6\|five theirs$', r'^9\|eight theirs$', r'^10 lines$', r'^Line 6: \[five theirs\]$'],
+		[r'^Dialog \[Apply Changes\]', r'^Dialog \[Conflicts\] answered']),
+	('merge-tool-asks', dict(MakeMergeCopy('merge'), **{
+		#What the tool asks before it closes, each only when something would be lost.  Apply Changes with changes still
+		#waiting, not gone on with: the tool is there again as it was.  Cancel after the result was typed into, not gone on
+		#with either.  Then Accept Right, which loses the work in the result: the file is the other branch's, whole.
+		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'OK|Cancel|Cancel|Cancel|Accept Right|OK', 'DIALOG_KEYS': 'tab,tab,tab,tab,tab,space|merge:take:0:left,merge:type:0:typed ',
+		'DEBUG': 'gitread,command:Git.ResolveConflicts,wait:200,gitdone,printstatus,rungit:status --porcelain,printdisklines:Notes/Merge.txt'}),
+		[r'^Merge step type:0:typed : done$', r'^Merge\|   change base 1-2; left 1-2 modified taken; right 1-2 unchanged; result 1-2$', r'^Merge\| 1 change, 1 conflict, touched$',
+		 r'^Dialog \[Merge Revisions for Notes/Merge\.txt\] answered OK$', r'^Dialog \[Apply Changes\] answered Cancel$', r'^Merge\| 1 change, 1 conflict, touched$',
+		 r'^Dialog \[Merge Revisions for Notes/Merge\.txt\] answered Cancel$', r'^Dialog \[Cancel Merge\] answered Cancel$', r'^Merge\| 1 change, 1 conflict, touched$',
+		 r'^Dialog \[Merge Revisions for Notes/Merge\.txt\] answered Accept Right$', r'^Dialog \[Accept Right\] answered OK$',
+		 r'^Status line: Every conflict is resolved\.  Git, Continue goes on with the merge\.$', r'^git\| M  Notes/Merge\.txt$', r'^1\|one$', r'^2\|two$', r'^5\|five theirs$', r'^8\|eight theirs$', r'^9 lines$'],
+		[r'^[0-9]+\|.*typed', r'^Dialog \[Conflicts\] answered']),
+	('merge-tool-undo', dict(MakeMergeCopy('merge'), **{
+		#A change taken and a side ignored, each undone: nothing has been done then, and Cancel closes the tool without
+		#asking.  The file stays in conflict.
+		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'Cancel|Close', 'DIALOG_KEYS': 'tab,tab,tab,tab,tab,space|merge:take:0:left,merge:ignore:1:right,merge:undo,merge:undo',
+		'DEBUG': 'gitread,command:Git.ResolveConflicts,wait:200,gitdone,rungit:status --porcelain'}),
+		[r'^Merge step ignore:1:right: done$', r'^Merge step undo: done$', r'^Merge step undo: done$',
+		 r'^Merge\|   change base 1-2; left 1-2 modified waiting; right 1-2 unchanged; result 1-2$',
+		 r'^Merge\|   conflict base 4-5; left 4-5 modified waiting; right 4-5 modified waiting; result 4-5$', r'^Merge\| 2 changes, 1 conflict, untouched$',
+		 r'^Dialog \[Merge Revisions for Notes/Merge\.txt\] answered Cancel$', r'^Dialog \[Conflicts\] answered Close$', r'^git\| UU Notes/Merge\.txt$'],
+		[r'^Dialog \[Cancel Merge\]']),
+	('merge-tool-rebase', dict(MakeMergeCopy('rebase', '\r\n'), **{
+		#In a rebase the left is the commit being moved, the user's own, and the right what it is moved onto.  The file's
+		#lines end with carriage returns and line feeds: the result is written with them.
+		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'OK', 'DIALOG_KEYS': 'tab,tab,tab,tab,tab,space|merge:using:1:left,merge:applyall,merge:type:0:typed ',
+		'DEBUG': 'gitread,command:Git.ResolveConflicts,wait:200,gitdone,printstatus,rungit:status --porcelain,printdiskfile:Notes/Merge.txt,rungit:ls-files --eol Notes/Merge.txt'}),
+		[r'^Merge\| \[Rebasing [0-9a-f]{8} Ours from main\] \[Result\] \[Already rebased commits and commits from other\]$',
+		 r'^Merge\|   change base 1-2; left 1-2 modified taken; right 1-2 unchanged; result ',
+		 r'^Merge\|   conflict base 4-5; left 4-5 modified taken; right 4-5 modified ignored; result ', r'^Merge\| No changes left, touched$',
+		 r'^Status line: Every conflict is resolved\.  Git, Continue goes on with the rebase\.$', r'^git\| M  Notes/Merge\.txt$',
+		 r'^typed one', r'two ours', r'five ours', r'eight theirs', r'^git\| i/crlf +w/crlf '], [r'five theirs', r'w/mixed', r'w/lf']),
+	('merge-tool-unstash', dict(MakeUnstashCopy(), **{
+		#A stash put back in conflict: the left is what was stashed, the right the branch.
+		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'Cancel|Close', 'DIALOG_KEYS': 'tab,tab,tab,tab,tab,space|',
+		'DEBUG': 'gitread,command:Git.ResolveConflicts,wait:200,gitdone'}),
+		[r'^Merge\| Merge Revisions for Notes/Plan\.txt$', r'^Merge\| \[Stashed changes\] \[Result\] \[main\]$',
+		 r'^Merge\|   conflict base 1-2; left 1-2 modified waiting; right 1-2 modified waiting; result 1-2$', r'^Merge\| 1 conflict, untouched$'], []),
 	('conflicts-rebase', dict(MakeConflictCopy('rebase'), **{
 		#In a rebase what git calls theirs is the user's own, so Yours is it.  Then the next is abandoned, once asked.
 		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'Cancel|OK', 'DIALOG_KEYS': 'tab,tab,tab,space||',

@@ -346,6 +346,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpGitPush);
 	M_Pointer(mpGitUpdate);
 	M_Pointer(mpGitConflicts);
+	M_Pointer(mpMergeTool);
 	M_Pointer(mpGitHistory);
 	M_Pointer(mpCommit);
 	M_Pointer(mpAskClaude);
@@ -654,6 +655,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	OTMallocHeld<CIDEGitPush>(mpGitPush, this);
 	OTMallocHeld<CIDEGitUpdate>(mpGitUpdate, this);
 	OTMallocHeld<CIDEGitConflicts>(mpGitConflicts, this);
+	OTMallocHeld<CIDEMergeTool>(mpMergeTool, this);
 	OTMallocHeld<CIDEGitHistory>(mpGitHistory, this);
 	OTMallocHeld<CIDECommit>(mpCommit, this);
 	mpUserFile->AddPart(&mpCommit);
@@ -1560,6 +1562,7 @@ Ptr<CIDEGitLogCommands> CIDEContent::GetGitLogCommands(void) const { return mpGi
 Ptr<CIDEGitPush> CIDEContent::GetGitPush(void) const { return mpGitPush; }
 Ptr<CIDEGitUpdate> CIDEContent::GetGitUpdate(void) const { return mpGitUpdate; }
 Ptr<CIDEGitConflicts> CIDEContent::GetGitConflicts(void) const { return mpGitConflicts; }
+Ptr<CIDEMergeTool> CIDEContent::GetMergeTool(void) const { return mpMergeTool; }
 Ptr<CIDEGitHistory> CIDEContent::GetGitHistory(void) const { return mpGitHistory; }
 Ptr<CIDECommit> CIDEContent::GetCommit(void) const { return mpCommit; }
 

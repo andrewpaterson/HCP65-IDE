@@ -75,6 +75,9 @@
     <ClCompile Include="IDEGitConflicts.cpp">
       <Filter>Source\Git</Filter>
     </ClCompile>
+    <ClCompile Include="IDEMergeTool.cpp">
+      <Filter>Source\Git</Filter>
+    </ClCompile>
     <ClCompile Include="IDEGitLog.cpp">
       <Filter>Source\Git</Filter>
     </ClCompile>
@@ -636,6 +639,9 @@
       <Filter>Source\Git</Filter>
     </ClInclude>
     <ClInclude Include="IDEGitConflicts.h">
+      <Filter>Source\Git</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEMergeTool.h">
       <Filter>Source\Git</Filter>
     </ClInclude>
     <ClInclude Include="IDEGitLog.h">
@@ -1320,6 +1326,9 @@
       <Filter>Docs\ide\images</Filter>
     </Image>
     <Image Include="Docs\ide\images\git-log.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\git-merge-tool.png">
       <Filter>Docs\ide\images</Filter>
     </Image>
     <Image Include="Docs\ide\images\git-push.png">

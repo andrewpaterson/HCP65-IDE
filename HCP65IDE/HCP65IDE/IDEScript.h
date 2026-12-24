@@ -107,8 +107,9 @@ struct SIDEScriptStep
 //
 //A dialog the IDE shows (Go to, Rename, Save Changes) is watched (WatchDialog), the script being the watcher of the
 //content's dialog look (SDialogLook, which CDialog::Show tells as a dialog is shown and once it has closed): with
-//HCP65_IDE_DIALOG_SNAPSHOT set it is saved to that PNG once drawn, and with HCP65_IDE_DIALOG_ANSWER (or the snapshot)
-//it is answered with that button's caption, Cancel if none is given.
+//HCP65_IDE_DIALOG_SNAPSHOT set it is saved to that PNG once drawn (with HCP65_IDE_DIALOG_SNAPSHOT_TITLE too, only a
+//dialog whose title starts with that: one opened from another, say), and with HCP65_IDE_DIALOG_ANSWER (or the
+//snapshot) it is answered with that button's caption, Cancel if none is given.
 //Design page: Docs/ide/design/checks.md
 class CIDEScript : public CIDEFeature, public CDialogWatcher
 {
@@ -300,6 +301,7 @@ protected:
 	bool	ChooseItem(Ptr<CComboBox> pBox, const char* szText);
 	void	SelectStartingNode(const char* szWindow, const char* szText, Ptr<CTreeContainer> pTree);
 	void	PrintConflicts(void);
+	void	PrintMerge(void);
 	Ptr<CMenuContainer>	FindBranchMenu(void);
 	void				PrintPush(void);
 	void	PrintPrefixedLines(const char* szPrefix, const char* szText);

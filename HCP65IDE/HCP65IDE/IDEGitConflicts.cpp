@@ -52,6 +52,7 @@ void CIDEGitConflicts::Init(CIDEContent* pcContent)
 	mpcRepository = NULL;
 	mcConflicts.Init(NULL);
 	meTask = IGCT_None;
+	mbMergeNext = false;
 	PostInit();
 }
 
@@ -67,6 +68,7 @@ void CIDEGitConflicts::Class(void)
 	M_Pointer(mpYours);
 	M_Pointer(mpTheirs);
 	M_Pointer(mpMerge);
+	U_Bool(mbMergeNext);
 }
 
 
@@ -167,7 +169,13 @@ void CIDEGitConflicts::GitTaskEnded(CGitTask* pcTask)
 		if (mpDialog.IsNotNull())
 		{
 			ShowFiles();
+			if (mbMergeNext && pcTask->Succeeded() && (GetMerged() != NULL))
+			{
+				//Apply Changes goes on to the next file in conflict, which has taken the place of the one resolved.
+				mpDialog->GetWindow()->Post(this, &CIDEGitConflicts::ShowMergeTool);
+			}
 		}
+		mbMergeNext = false;
 		if (pcTask->Succeeded())
 		{
 			mpcRepository = pcTask->GetRepository();
@@ -503,8 +511,8 @@ void CIDEGitConflicts::Accept(bool bYours)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The one selected, if there are two versions of it to merge: if a side
-// deleted it, it is one or the other.
+// The one selected, for the merge tool, which says so if it is a file it
+// doesn't merge.
 //
 //////////////////////////////////////////////////////////////////////////
 SGitConflict* CIDEGitConflicts::GetMerged(void)
@@ -516,7 +524,7 @@ SGitConflict* CIDEGitConflicts::GetMerged(void)
 		return NULL;
 	}
 	psConflict = mcConflicts.GetConflict((size)mpTable->GetTree()->GetNodeData(mpTable->GetTree()->GetSelectedNode()));
-	return (psConflict && (psConflict->eOurs != GSC_Deleted) && (psConflict->eTheirs != GSC_Deleted)) ? psConflict : NULL;
+	return psConflict;
 }
 
 
@@ -525,33 +533,89 @@ void CIDEGitConflicts::Merge(CButton*) { MergeSelected(); }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file is opened at its first conflict's markers, to be edited and
-// marked resolved.
+// Merge..., or a double click: the selected file is opened in the merge
+// tool, from a posted call, as a window over a window is.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEGitConflicts::MergeSelected(void)
 {
-	SGitConflict*	psConflict;
-	CChars			szPath;
-	size			uiLine;
+	if (GetMerged() != NULL)
+	{
+		mpDialog->GetWindow()->Post(this, &CIDEGitConflicts::ShowMergeTool);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The merge tool, shown over the dialog for the selected file until it
+// is closed.  A side accepted there is taken as Accept Yours and Accept
+// Theirs take one; the result applied is in the file already, which is
+// marked resolved as it is, and the tool then opens for the next file.
+// Cancelled, the file stays in conflict.  A file the tool doesn't merge
+// is said to be one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEGitConflicts::ShowMergeTool(void)
+{
+	SGitConflict*		psConflict;
+	CGitConflictFile*	pcFile;
+	CChars				szPath;
+	CChars				szRefusal;
+	EIDEMergeOutcome	eOutcome;
 
 	psConflict = GetMerged();
-	if (psConflict == NULL)
+	if ((mpDialog.IsNull()) || (psConflict == NULL))
 	{
 		return;
 	}
 	szPath.Init();
 	GetIDEChangePath(mpcRepository, psConflict->szPath.Text(), &szPath);
-	if (mpcContent->GetDocuments()->OpenFile(szPath.Text()))
+	szRefusal.Init();
+	eOutcome = mpcContent->GetMergeTool()->Merge(mpcRepository, szPath.Text(), mpDialog->GetWindow(), &szRefusal);
+	pcFile = mpcContent->GetMergeTool()->GetFile();
+	if (eOutcome == IMO_Refused)
 	{
-		if (FindMarkers(&uiLine))
-		{
-			mpcContent->GetDocuments()->GetActiveTab()->SetCaretPlace((int)uiLine, 0);
-		}
-		mpcContent->ShowStatus("Edit the lines between git's conflict markers into what they should be, then Git, Mark Resolved.");
-		mpDialog->Close("Merge");
+		mpcContent->GetGitCommands()->Ask("Merge", szRefusal.Text(), NULL, "OK");
 	}
+	else if (eOutcome == IMO_AcceptedLeft)
+	{
+		Resolve(psConflict, pcFile->GetLeft()->eSide);
+	}
+	else if (eOutcome == IMO_AcceptedRight)
+	{
+		Resolve(psConflict, pcFile->GetRight()->eSide);
+	}
+	else if (eOutcome == IMO_Applied)
+	{
+		mbMergeNext = true;
+		Resolve(psConflict, GCS_File);
+	}
+	szRefusal.Kill();
 	szPath.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file in conflict is resolved: as a side has it, or as it is in the
+// work tree.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEGitConflicts::Resolve(SGitConflict* psConflict, EGitConflictSide eSide)
+{
+	CGitResolveTask*	pcTask;
+
+	if (meTask != IGCT_None)
+	{
+		return;
+	}
+	pcTask = NewMalloc<CGitResolveTask>();
+	pcTask->Init(mpcRepository, eSide);
+	pcTask->AddConflict(psConflict);
+	Run(pcTask, IGCT_Resolve);
+	SelectionChanged();
+	mpDialog->GetWindow()->RequestTick(0);
 }
 
 

@@ -45,9 +45,11 @@ enum EIDEGitConflictsTask
 
 //What a merge, a rebase, a cherry-pick, a revert or an unstash that stopped leaves to be done.  Git, Resolve
 //Conflicts... shows the files in conflict and what each side did to them, as IntelliJ IDEA's Conflicts dialog does, with
-//Accept Yours, Accept Theirs and Merge..., which opens the file with git's conflict markers in it; Mark Resolved is for
-//that one, once they are edited out.  Git's Continue then goes on with what stopped, and its Abort puts everything back
-//as it was before it.  Changes the IDE put aside for it are put back when it has ended (OperationEnded).
+//Accept Yours, Accept Theirs and Merge..., which opens the file in the three-pane merge tool (CIDEMergeTool) and marks
+//it resolved by what the tool was closed with; after Apply Changes the tool opens for the next file in conflict.  Mark
+//Resolved is for a file whose conflict markers were edited out by hand.  Git's Continue then goes on with what
+//stopped, and its Abort puts everything back as it was before it.  Changes the IDE put aside for it are put back when
+//it has ended (OperationEnded).
 //
 //Yours and Theirs are as the user sees them, not as git names them: see CGitConflicts::IsTheirsYours.
 //Design page: Docs/ide/design/git.md
@@ -64,6 +66,7 @@ protected:
 	Ptr<CButton>			mpYours;
 	Ptr<CButton>			mpTheirs;
 	Ptr<CButton>			mpMerge;
+	bool					mbMergeNext;	//The file being resolved was merged: the tool opens for the one after it.
 
 public:
 	void				Init(CIDEContent* pcContent);
@@ -97,6 +100,8 @@ protected:
 	void				Accept(bool bYours);
 	void				Merge(CButton* pcButton);
 	void				MergeSelected(void);
+	void				ShowMergeTool(void);
+	void				Resolve(SGitConflict* psConflict, EGitConflictSide eSide);
 	SGitConflict*		GetMerged(void);
 
 	bool				CanMarkResolved(void);

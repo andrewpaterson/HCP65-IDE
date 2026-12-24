@@ -146,6 +146,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEGitLog.h"
 #include "IDEGitBranches.h"
 #include "IDEGitConflicts.h"
+#include "IDEMergeTool.h"
 #include "IDEGitLogCommands.h"
 #include "IDEGitPush.h"
 #include "IDEGitUpdate.h"
@@ -338,6 +339,7 @@ protected:
 	Ptr<CIDEGitPush>			mpGitPush;
 	Ptr<CIDEGitUpdate>			mpGitUpdate;		//Fetch, Update Project and Pull.
 	Ptr<CIDEGitConflicts>		mpGitConflicts;		//Its files in conflict, and what stopped for them.
+	Ptr<CIDEMergeTool>			mpMergeTool;		//The three-pane merge tool a file in conflict is resolved in.
 	Ptr<CIDEGitHistory>			mpGitHistory;		//Its tabs of files' histories.
 	Ptr<CIDECommit>				mpCommit;			//The Commit tool window, Rollback.
 	Ptr<CIDEAskClaude>			mpAskClaude;		//The Claude tab's requests.
@@ -443,6 +445,7 @@ public:
 	Ptr<CIDEGitPush>		GetGitPush(void) const;
 	Ptr<CIDEGitUpdate>		GetGitUpdate(void) const;
 	Ptr<CIDEGitConflicts>	GetGitConflicts(void) const;
+	Ptr<CIDEMergeTool>		GetMergeTool(void) const;
 	Ptr<CIDEGitHistory>		GetGitHistory(void) const;
 	Ptr<CIDECommit>			GetCommit(void) const;
 	Ptr<CIDEAskClaude>		GetAskClaude(void) const;

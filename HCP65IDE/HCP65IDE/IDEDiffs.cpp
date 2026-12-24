@@ -766,6 +766,19 @@ void CIDEDiffs::RefreshMovedDiffs(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDiffs::HighlightDiffSide(Ptr<CDiffView> pView, ETextDiffSide eSide, size uiProject, const char* szFileName, const char* szText)
 {
+	HighlightText(pView->GetEditor(eSide)->GetTextArea(), uiProject, szFileName, szText);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A text area that shows szText, a version of the file szFileName, is
+// coloured as an editor of the file is, if it is C++ of a project.  The
+// text is parsed here and now.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDiffs::HighlightText(Ptr<CTextArea> pTextArea, size uiProject, const char* szFileName, const char* szText)
+{
 	CArrayHighlights	acHighlights;
 	CChars				szErrors;
 
@@ -777,7 +790,7 @@ void CIDEDiffs::HighlightDiffSide(Ptr<CDiffView> pView, ETextDiffSide eSide, siz
 	szErrors.Init();
 	if (mpcContent->GetCodeModel()->Highlight(uiProject, szFileName, szText, &acHighlights, &szErrors))
 	{
-		ApplyIDEHighlights(pView->GetEditor(eSide)->GetTextArea(), &acHighlights, &mpcContent->GetTodo());
+		ApplyIDEHighlights(pTextArea, &acHighlights, &mpcContent->GetTodo());
 	}
 	szErrors.Kill();
 	acHighlights.Kill();

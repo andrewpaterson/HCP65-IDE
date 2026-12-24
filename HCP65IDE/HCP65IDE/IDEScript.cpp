@@ -81,6 +81,7 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 	{ "HCP65_IDE_DIALOG_ANSWER", true },
 	{ "HCP65_IDE_DIALOG_KEYS", true },
 	{ "HCP65_IDE_DIALOG_SNAPSHOT", true },
+	{ "HCP65_IDE_DIALOG_SNAPSHOT_TITLE", true },
 	{ "HCP65_IDE_DOCK", true },
 	{ "HCP65_IDE_EDIT", true },
 	{ "HCP65_IDE_EDITOR_EDITS", true },
@@ -2874,6 +2875,17 @@ void CIDEScript::DialogTick(void)
 	{
 		PrintPush();
 	}
+	if (mpcContent->GetMergeTool()->GetDialog() == mpDialog)
+	{
+		//The result is coloured again, a moment after its steps edited it, before it is answered.
+		mpcContent->GetMergeTool()->DialogTick();
+		if (mpcContent->GetMergeTool()->IsColouring() && (miDialogTicks < 20000))
+		{
+			pWindow->RequestTick(5);
+			return;
+		}
+		PrintMerge();
+	}
 	if ((pWindow->NumPosted() > 0) && (miDialogTicks < 20000))
 	{
 		//What its keys did is done at the window's next tick (a button that opens a chooser posts it): answered after.
@@ -2888,7 +2900,7 @@ void CIDEScript::DialogTick(void)
 		fflush(stdout);
 		mbDialogWaited = false;
 	}
-	if (getenv("HCP65_IDE_DIALOG_SNAPSHOT") != NULL)
+	if ((getenv("HCP65_IDE_DIALOG_SNAPSHOT") != NULL) && ((getenv("HCP65_IDE_DIALOG_SNAPSHOT_TITLE") == NULL) || StringStartsWith(pWindow->GetWindowTitle(), getenv("HCP65_IDE_DIALOG_SNAPSHOT_TITLE"))))
 	{
 		//Saved as its keys left it (a name typed), drawn again first.
 		if (pWindow->IsLayoutDirty())
@@ -2949,7 +2961,8 @@ void CIDEScript::DialogTick(void)
 // For checking, HCP65_IDE_DIALOG_KEYS, separated by commas, are pressed
 // before the dialog is answered, and what has the keys after each is
 // printed: tab, backtab, down, up, selectdown, delete, backspace, space,
-// enter and type:<characters>.  Keys separated by | are the first
+// enter, type:<characters> and, in the merge tool, merge:<step>
+// (CIDEMergeTool::ScriptStep).  Keys separated by | are the first
 // dialog's to open, the second's and so on (a later one has none); with
 // no | they are every dialog's.  A completing field's list, or a tree's
 // selected node, is printed after each.  With Choose Content to Paste open its rows are
@@ -3006,6 +3019,12 @@ void CIDEScript::PressDialogKeys(Ptr<CWindow> pWindow)
 					printf("  %s  [%s]\n", pGoTo->GetResult(j)->szName.Text(), pGoTo->GetResult(j)->szLocation.Text());
 				}
 			}
+		}
+		else if (aszKeys.Get(i)->StartsWith("merge:"))
+		{
+			//A step in the merge tool (CIDEMergeTool::ScriptStep).
+			printf("Merge step %s: %s\n", aszKeys.Get(i)->Text(6), mpcContent->GetMergeTool()->ScriptStep(aszKeys.Get(i)->Text(6)) ? "done" : "not done");
+			continue;
 		}
 		else if (aszKeys.Get(i)->StartsWith("type:"))
 		{

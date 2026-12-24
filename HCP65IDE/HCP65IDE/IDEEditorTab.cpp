@@ -999,27 +999,10 @@ bool CIDEEditorTab::SaveFile(void)
 {
 	CTextFile	cFile;
 	CChars		szText;
-	const char*	szSource;
-	size		i;
 	bool		bResult;
 
-	szSource = mpEditor->GetText();
 	szText.Init();
-	if (mbCarriageReturns)
-	{
-		for (i = 0; szSource[i] != '\0'; i++)
-		{
-			if ((szSource[i] == '\n') && ((i == 0) || (szSource[i - 1] != '\r')))
-			{
-				szText.Append('\r');
-			}
-			szText.Append(szSource[i]);
-		}
-	}
-	else
-	{
-		szText.Append(szSource);
-	}
+	AppendIDESavedText(&szText, mpEditor->GetText(), mbCarriageReturns);
 
 	cFile.Init(szText.Text());
 	bResult = cFile.Write(mszFileName.Text());
@@ -1202,6 +1185,33 @@ bool UsesIDECarriageReturns(const char* szText)
 
 	szLineFeed = strchr(szText, '\n');
 	return (szLineFeed != NULL) && (szLineFeed > szText) && (szLineFeed[-1] == '\r');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A text as it is written to its file: with bCarriageReturns (a file
+// whose lines ended with carriage returns and line feeds) a line feed on
+// its own, a line typed or put in, gets a carriage return before it.
+//
+//////////////////////////////////////////////////////////////////////////
+void AppendIDESavedText(CChars* pszDest, const char* szText, bool bCarriageReturns)
+{
+	size	i;
+
+	if (!bCarriageReturns)
+	{
+		pszDest->Append(szText);
+		return;
+	}
+	for (i = 0; szText[i] != '\0'; i++)
+	{
+		if ((szText[i] == '\n') && ((i == 0) || (szText[i - 1] != '\r')))
+		{
+			pszDest->Append('\r');
+		}
+		pszDest->Append(szText[i]);
+	}
 }
 
 
