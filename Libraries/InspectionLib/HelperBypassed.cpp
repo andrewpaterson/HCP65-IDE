@@ -74,6 +74,10 @@ static int32 FindLastHelperScope(const char* szText, int32 iEnd)
 //////////////////////////////////////////////////////////////////////////
 void CHelperBypassed::Init(void)
 {
+	mpcAnalysis = NULL;
+	mpcIndex = NULL;
+	mpcBodies = NULL;
+	mpcLayers = NULL;
 	masHelpers.Init();
 	mcMembers.Init();
 	mcClasses.Init();
