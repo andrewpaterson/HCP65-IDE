@@ -270,15 +270,10 @@ void CConstantResult::FindReturnedCalls(CCPPIndexBodies* pcBodies, CMapStringInt
 //////////////////////////////////////////////////////////////////////////
 bool CConstantResult::IsReturned(CCPPIndexSymbol* pcFunction, CMapStringInt* pcReturned)
 {
-	const char*	szKey;
-	size		uiName;
-	size		uiOpen;
 	CChars		szName;
 	bool		bReturned;
 
-	szKey = pcFunction->mszKey.Text();
-	uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
-	szName.Init(szKey, uiName, uiOpen);
+	CAnalysis::InitFunctionName(&szName, pcFunction->mszKey.Text());
 	bReturned = pcReturned->Get(szName.Text(), 0) == 1;
 	szName.Kill();
 	return bReturned;

@@ -347,16 +347,13 @@ void CLockConsistency::FindWrappers(CCPPIndex* pcIndex, CThreadModel* pcModel)
 //////////////////////////////////////////////////////////////////////////
 void CLockConsistency::FindGuards(CCPPIndex* pcIndex, CThreadModel* pcModel)
 {
-	CArrayInt			aiReleases;
-	CMapStringInt		cReleasers;
-	SThreadModelCall*	psCall;
-	const char*			szKey;
-	CChars				szName;
-	size				uiName;
-	size				uiOpen;
-	size				i;
-	int32				iObject;
-	int					iDepth;
+	CArrayInt				aiReleases;
+	CHashMapString<int32>	cReleasers;
+	SThreadModelCall*		psCall;
+	CChars					szName;
+	size					i;
+	int32					iObject;
+	int						iDepth;
 
 	maiGuards.Resize(pcIndex->NumSymbols());
 	maiGuards.SetArrayValues(-1);
@@ -390,10 +387,9 @@ void CLockConsistency::FindGuards(CCPPIndex* pcIndex, CThreadModel* pcModel)
 	{
 		if ((aiReleases.GetValue(i) >= 0) && IsReleaser(pcIndex, (int32)i))
 		{
-			szKey = pcIndex->GetSymbol(i)->mszKey.Text();
-			uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
-			szName.Init(szKey, uiName, uiOpen);
-			cReleasers.Put(szName.Text(), (int)aiReleases.GetValue(i));
+			CAnalysis::InitFunctionName(&szName, pcIndex->GetSymbol(i)->mszKey.Text());
+			iObject = aiReleases.GetValue(i);
+			cReleasers.Put(szName.Text(), &iObject);
 			szName.Kill();
 		}
 	}
@@ -412,7 +408,7 @@ void CLockConsistency::FindGuards(CCPPIndex* pcIndex, CThreadModel* pcModel)
 // name, and the lock it lets go), its class is a guard of that lock.
 //
 //////////////////////////////////////////////////////////////////////////
-void CLockConsistency::FindGuardBody(CCPPIndex* pcIndex, SCPPIndexBody* psBody, CMapStringInt* pcReleasers)
+void CLockConsistency::FindGuardBody(CCPPIndex* pcIndex, SCPPIndexBody* psBody, CHashMapString<int32>* pcReleasers)
 {
 	const char*	szName;
 	const char*	szBefore;
@@ -420,7 +416,7 @@ void CLockConsistency::FindGuardBody(CCPPIndex* pcIndex, SCPPIndexBody* psBody, 
 	size		uiOpen;
 	int32		i;
 	int32		iClass;
-	int			iObject;
+	int32		iObject;
 	CChars		szClass;
 
 	szName = psBody->szName.Text();
@@ -438,7 +434,7 @@ void CLockConsistency::FindGuardBody(CCPPIndex* pcIndex, SCPPIndexBody* psBody, 
 	}
 	for (i = 1; i + 1 < (int32)psBody->maiTokens.NumElements(); i++)
 	{
-		iObject = pcReleasers->Get(pcIndex->GetBodies()->GetTokenText(psBody, i), -1);
+		iObject = CAnalysis::GetInt(pcReleasers, pcIndex->GetBodies()->GetTokenText(psBody, i), -1);
 		szBefore = pcIndex->GetBodies()->GetTokenText(psBody, i - 1);
 		if ((iObject >= 0) && (StringCompare(pcIndex->GetBodies()->GetTokenText(psBody, i + 1), "(") == 0) && (StringCompare(szBefore, ".") != 0) && (StringCompare(szBefore, "->") != 0))
 		{
@@ -479,15 +475,10 @@ int32 CLockConsistency::FindGuard(CCPPIndex* pcIndex, CThreadModel* pcModel, STh
 //////////////////////////////////////////////////////////////////////////
 bool CLockConsistency::IsReleaser(CCPPIndex* pcIndex, int32 iFunction)
 {
-	const char*	szKey;
 	CChars		szName;
-	size		uiName;
-	size		uiOpen;
 	bool		bReleaser;
 
-	szKey = pcIndex->GetSymbol(iFunction)->mszKey.Text();
-	uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
-	szName.Init(szKey, uiName, uiOpen);
+	CAnalysis::InitFunctionName(&szName, pcIndex->GetSymbol(iFunction)->mszKey.Text());
 	bReleaser = szName.Contains("Unlock") || szName.Contains("Leave");
 	szName.Kill();
 	return bReleaser;

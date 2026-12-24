@@ -169,9 +169,9 @@ Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
-// CLink's mcClient is inited by Connect and killed only if it was, so
-// Init needn't; its mcServer is killed whether Connect ran or not, and
-// nothing inits mcNever.
+// The link class's mcClient is inited by Connect and killed only if it
+// was, so Init needn't; its mcServer is killed whether Connect ran or
+// not, and nothing inits mcNever.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemberNotInitialisedLater(void)

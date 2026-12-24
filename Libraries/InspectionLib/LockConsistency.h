@@ -23,7 +23,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/MapStringInt.h"
+#include "BaseLib/HashMapString.h"
 #include "Inspection.h"
 #include "ThreadModel.h"
 
@@ -121,7 +121,7 @@ protected:
 	void			GatherAccesses(CCPPIndex* pcIndex, CThreadModel* pcModel);
 	void			FindWrappers(CCPPIndex* pcIndex, CThreadModel* pcModel);
 	void			FindGuards(CCPPIndex* pcIndex, CThreadModel* pcModel);
-	void			FindGuardBody(CCPPIndex* pcIndex, SCPPIndexBody* psBody, CMapStringInt* pcReleasers);
+	void			FindGuardBody(CCPPIndex* pcIndex, SCPPIndexBody* psBody, CHashMapString<int32>* pcReleasers);
 	int32			FindGuard(CCPPIndex* pcIndex, CThreadModel* pcModel, SThreadModelReference* psReference);
 	bool			IsReleaser(CCPPIndex* pcIndex, int32 iFunction);
 	void			FindEntries(CCPPIndex* pcIndex, CThreadModel* pcModel);

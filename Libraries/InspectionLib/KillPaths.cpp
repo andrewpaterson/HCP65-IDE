@@ -344,7 +344,7 @@ bool CKillPathsFlow::IsKillName(const char* szName)
 	size	uiLength;
 
 	uiLength = strlen(szName);
-	if ((uiLength < 4) || (strcmp(&szName[uiLength - 4], "Kill") != 0))
+	if ((uiLength < 4) || (StringCompare(&szName[uiLength - 4], "Kill") != 0))
 	{
 		return false;
 	}
@@ -710,6 +710,7 @@ void CKillPathsFlow::Walk(CCPPSyntax* pcNode, uint32* puiState, bool bReport)
 		}
 		if (IsAssert((CCPPSyntaxCallExpression*)pcNode))
 		{
+			//noinspection HiddenArgumentMember: passed, it would be a parameter of every function the walk goes through.
 			bAsserting = mbAsserting;
 			mbAsserting = true;
 			WalkChildren(pcNode, puiState, bReport);

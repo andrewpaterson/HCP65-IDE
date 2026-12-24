@@ -82,9 +82,6 @@ void CUnusedResult::Inspect(CAnalysis* pcAnalysis)
 	const char*			szFileName;
 	size				i;
 	size				uiCalls;
-	const char*			szKey;
-	size				uiName;
-	size				uiOpen;
 	CChars				szName;
 	bool				bDiscarded;
 	bool				bPointer;
@@ -106,9 +103,7 @@ void CUnusedResult::Inspect(CAnalysis* pcAnalysis)
 		{
 			continue;
 		}
-		szKey = pcFunction->mszKey.Text();
-		uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
-		szName.Init(szKey, uiName, uiOpen);
+		CAnalysis::InitFunctionName(&szName, pcFunction->mszKey.Text());
 		bDiscarded = mcNames.Get(szName.Text(), 0) == 1;
 		szName.Kill();
 		if (!bDiscarded || IsAddressTaken(pcFunction))

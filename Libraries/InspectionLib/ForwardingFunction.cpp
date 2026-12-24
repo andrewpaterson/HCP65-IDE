@@ -279,15 +279,10 @@ int32 CForwardingFunction::FindOnlyCaller(CCPPIndexSymbol* pcFunction, int32 iFu
 //////////////////////////////////////////////////////////////////////////
 bool CForwardingFunction::IsNamedInSeveral(CMapStringInt* pcNamed, CCPPIndexSymbol* pcFunction)
 {
-	const char*	szKey;
-	size		uiName;
-	size		uiOpen;
 	CChars		szName;
 	int			iBody;
 
-	szKey = pcFunction->mszKey.Text();
-	uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
-	szName.Init(szKey, uiName, uiOpen);
+	CAnalysis::InitFunctionName(&szName, pcFunction->mszKey.Text());
 	iBody = pcNamed->Get(szName.Text(), -2);
 	szName.Kill();
 	return iBody == -1;

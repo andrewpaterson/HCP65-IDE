@@ -1263,6 +1263,22 @@ size CAnalysis::FindFunctionName(const char* szKey, size* puiOpen)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Inits pszName with the name a function's key has, without its class or
+// its parameters ("Add").  The caller kills it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::InitFunctionName(CChars* pszName, const char* szKey)
+{
+	size	uiName;
+	size	uiOpen;
+
+	uiName = FindFunctionName(szKey, &uiOpen);
+	pszName->Init(szKey, uiName, uiOpen);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the member function szKey is a constructor, a destructor or an
 // operator: one made private to forbid it (copying, assigning, deleting),
 // or that is called without its name.
