@@ -272,6 +272,17 @@ protected:
 	void	CommandWaitcompare(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintexternal(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintgit(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandCommittick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandCommitselect(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandCommitmessage(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandCommitamend(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandCommitrun(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandCommitcommand(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintcommit(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintgitconsole(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandRungit(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	int32	SelectCommitRow(const char* szName);
+	void	PrintPrefixedLines(const char* szPrefix, const char* szText);
 	void	CommandPrintedits(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintspans(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandConfiguration(const char* szArgument, Ptr<CIDEEditorTab> pTab);

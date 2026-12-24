@@ -51,6 +51,15 @@
     <ClCompile Include="IDEAnnotate.cpp">
       <Filter>Source\Git</Filter>
     </ClCompile>
+    <ClCompile Include="IDECommit.cpp">
+      <Filter>Source\Git</Filter>
+    </ClCompile>
+    <ClCompile Include="IDEGitWindow.cpp">
+      <Filter>Source\Git</Filter>
+    </ClCompile>
+    <ClCompile Include="IDEGitCommands.cpp">
+      <Filter>Source\Git</Filter>
+    </ClCompile>
     <ClCompile Include="IDEDiffTab.cpp">
       <Filter>Source\Git</Filter>
     </ClCompile>
@@ -420,6 +429,9 @@
     <ClCompile Include="IDEScriptView.cpp">
       <Filter>Source\Script</Filter>
     </ClCompile>
+    <ClCompile Include="IDEScriptGit.cpp">
+      <Filter>Source\Script</Filter>
+    </ClCompile>
     <ClCompile Include="IDEClaudePane.cpp">
       <Filter>Source\Claude</Filter>
     </ClCompile>
@@ -570,6 +582,15 @@
       <Filter>Source\Git</Filter>
     </ClInclude>
     <ClInclude Include="IDEAnnotate.h">
+      <Filter>Source\Git</Filter>
+    </ClInclude>
+    <ClInclude Include="IDECommit.h">
+      <Filter>Source\Git</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEGitWindow.h">
+      <Filter>Source\Git</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEGitCommands.h">
       <Filter>Source\Git</Filter>
     </ClInclude>
     <ClInclude Include="IDEAskClaude.h">

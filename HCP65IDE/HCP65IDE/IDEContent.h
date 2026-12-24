@@ -141,6 +141,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEExternalChanges.h"
 #include "IDEDiffs.h"
 #include "IDEAnnotate.h"
+#include "IDEGitCommands.h"
+#include "IDEGitWindow.h"
+#include "IDECommit.h"
 #include "IDEAskClaude.h"
 #include "SolutionExplorer.h"
 #include "IDERenameAssembly.h"
@@ -320,6 +323,9 @@ protected:
 	Ptr<CIDEExternalChanges>	mpExternalChanges;	//Files changed outside the IDE, noticed.
 	Ptr<CIDEDiffs>				mpDiffs;			//Compare with HEAD, a branch, a revision or a file.
 	Ptr<CIDEAnnotate>			mpAnnotate;			//Annotate with Git Blame.
+	Ptr<CIDEGitCommands>		mpGitCommands;		//What is done to the repositories, one after another, and its console.
+	Ptr<CIDEGitWindow>			mpGitWindow;		//The Git tool window: the console, the log, files' histories.
+	Ptr<CIDECommit>				mpCommit;			//The Commit tool window, Rollback.
 	Ptr<CIDEAskClaude>			mpAskClaude;		//The Claude tab's requests.
 	CBuildWorkspace				mcWorkspace;		//The solutions open, one the startup solution.
 	CIDECodeModel				mcCodeModel;		//Uses mcWorkspace; initialised when a solution is opened.
@@ -415,6 +421,9 @@ public:
 	Ptr<CIDEExternalChanges>	GetExternalChanges(void) const;
 	Ptr<CIDEDiffs>			GetDiffs(void) const;
 	Ptr<CIDEAnnotate>		GetAnnotate(void) const;
+	Ptr<CIDEGitCommands>	GetGitCommands(void) const;
+	Ptr<CIDEGitWindow>		GetGitWindow(void) const;
+	Ptr<CIDECommit>			GetCommit(void) const;
 	Ptr<CIDEAskClaude>		GetAskClaude(void) const;
 	Ptr<CIDENavigator>		GetNavigator(void) const;
 	Ptr<CIDEStructure>		GetStructure(void) const;

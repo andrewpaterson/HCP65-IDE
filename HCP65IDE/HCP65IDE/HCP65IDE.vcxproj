@@ -170,6 +170,9 @@
     <ClCompile Include="IDEExternalChanges.cpp" />
     <ClCompile Include="IDEDiffs.cpp" />
     <ClCompile Include="IDEAnnotate.cpp" />
+    <ClCompile Include="IDECommit.cpp" />
+    <ClCompile Include="IDEGitWindow.cpp" />
+    <ClCompile Include="IDEGitCommands.cpp" />
     <ClCompile Include="IDEDiffTab.cpp" />
     <ClCompile Include="IDEAskClaude.cpp" />
     <ClCompile Include="IDEEdit.cpp" />
@@ -293,6 +296,7 @@
     <ClCompile Include="IDEScriptUsages.cpp" />
     <ClCompile Include="IDEScriptOutput.cpp" />
     <ClCompile Include="IDEScriptView.cpp" />
+    <ClCompile Include="IDEScriptGit.cpp" />
     <ClCompile Include="IDEGit.cpp" />
     <ClCompile Include="IDEDebugger.cpp" />
     <ClCompile Include="IDEDebugView.cpp" />
@@ -345,6 +349,9 @@
     <ClInclude Include="IDEExternalChanges.h" />
     <ClInclude Include="IDEDiffs.h" />
     <ClInclude Include="IDEAnnotate.h" />
+    <ClInclude Include="IDECommit.h" />
+    <ClInclude Include="IDEGitWindow.h" />
+    <ClInclude Include="IDEGitCommands.h" />
     <ClInclude Include="IDEAskClaude.h" />
     <ClInclude Include="IDEEdit.h" />
     <ClInclude Include="IDENavigator.h" />

@@ -37,6 +37,51 @@ The bars follow your edits as you type.
 
 ![Change bars beside line 16, changed, and line 26, added; line 16's popup open: 1 line changed, Show Diff, Rollback, and the line as it was](images/git-change-bars.png)
 
+## Committing
+
+**Git, Commit...** (Ctrl+Alt+Shift+K) opens the **Commit** tool window, as IntelliJ IDEA's, with the files changed
+since the last commit under **Changes** and those git doesn't track under **Unversioned Files**.  Each has a tick
+box; a group's ticks all of it.  When the solutions' files are in several repositories, each repository has its own
+part of the list.
+
+A commit is of the ticked files, as they are on the disk, whether or not they are staged:
+
+1. Tick the files.  Commit... ticks every changed file; the unversioned ones are yours to tick, and are added to git
+   as they are committed.  (View, Commit shows the window with its ticks as you left them.)
+2. Type the message.  **Messages** has the last twenty committed, to choose one again.
+3. Click **Commit**.
+
+Open files are saved first.  Files ticked in several repositories become a commit in each, with the one message; if
+one fails the ones after it aren't made, and the status line says which were.  A hook that refuses the commit has what
+it said shown in the [console](#console).
+
+**Amend** changes the last commit instead of making one: its message is put in the box to edit, and the ticked files
+are added to it.  With nothing ticked only the message changes.  A line under Amend says if the commit is on its
+upstream already, as the next push then has to be forced.  Amend can't be used while files of several repositories are
+ticked.
+
+While a merge, a cherry-pick or a revert is under way git commits every change or none, so the boxes of its
+repository's changed files stay ticked, and git's own message is there to use.  A file in conflict can't be committed
+until it is resolved.
+
+The list's right-click menu, and its keys:
+
+| Command | Does |
+|---|---|
+| Show Diff (Enter, a double click or Ctrl+D) | Opens the file's [diff](#diffs) against the last commit. |
+| Jump to Source (F4) | Opens the file. |
+| Rollback... (Ctrl+Alt+Z) | Puts the selected files, or the whole group, back as they were in the last commit, once you have agreed to it.  A file that was only added is taken out of git and left on the disk. |
+| Add to Git | Tracks the unversioned file. |
+| Delete... | Deletes the unversioned file, once you have agreed to it. |
+
+With the keys in an editor, Git, Rollback... is for its file.
+
+### Console
+
+The **Git** tool window's **Console** tab has every command the IDE ran to change a repository, and what git said.
+A failure opens it.  How far a command is shows at the right of the status line while it runs, and nothing else waits
+for it.
+
 ## Annotate
 
 **Git, Annotate with Git Blame**, or the same item first in the gutter's right-click menu, shows who last changed each
@@ -81,8 +126,11 @@ in a diff gives Next and Previous Difference, Copy and Select All.
 
 ## What the IDE does to git
 
-The IDE doesn't commit, push or pull.  It only keeps git's index in step with what the refactorings do to
-files:
+The IDE runs your own git, with your settings, keys and hooks, version 2.26 or later.  It never asks for a password:
+SSH keys in an agent, git's credential helpers and an askpass program of yours all work, and without one a command that
+needs a password fails and says so.
+
+Besides what you ask for, it keeps git's index in step with what the refactorings do to files:
 
 - a file a refactoring or New makes is staged (`git add`), and taken out of the index again if that is
   undone;

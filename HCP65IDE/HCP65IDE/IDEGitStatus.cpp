@@ -239,6 +239,30 @@ void CIDEGitStatus::ShowGitStatus(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The repository a Git command with no file of its own is for: the
+// selected file's, or the solution's if no file in one is open.  NULL if
+// there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+CGitRepository* CIDEGitStatus::FindCurrentRepository(void)
+{
+	CGitRepository*	pcRepository;
+
+	pcRepository = NULL;
+	if (HasActiveTab())
+	{
+		pcRepository = mcGit.FindRepository(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
+	}
+	if ((pcRepository == NULL) && mpcContent->GetSolutions()->IsSolutionOpen())
+	{
+		pcRepository = mcGit.FindRepository(mpcContent->GetSolutions()->GetStartupFile());
+	}
+	return pcRepository;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The branch of the selected file's repository, or of the solution's if
 // no file is open: its name, or its commit if the head is detached.
 // Nothing if neither is in a repository or its status hasn't been read.
@@ -255,16 +279,7 @@ void CIDEGitStatus::ShowBranch(void)
 		return;
 	}
 
-	pcRepository = NULL;
-	if (HasActiveTab())
-	{
-		pcRepository = mcGit.FindRepository(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
-	}
-	if ((pcRepository == NULL) && mpcContent->GetSolutions()->IsSolutionOpen())
-	{
-		pcRepository = mcGit.FindRepository(mpcContent->GetSolutions()->GetStartupFile());
-	}
-
+	pcRepository = FindCurrentRepository();
 	szText.Init();
 	if (pcRepository && (pcRepository->GetStatusVersion() > 0))
 	{
@@ -850,6 +865,8 @@ void CIDEGitStatus::FindRepositories(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEGitStatus::ForgetRepositories(void)
 {
+	mpcContent->GetGitCommands()->StopAll();
+	mpcContent->GetCommit()->Clear();
 	mcGit.RemoveAll();
 	miGitStatusTime = 0;
 }

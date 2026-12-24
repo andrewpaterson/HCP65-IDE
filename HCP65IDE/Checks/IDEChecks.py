@@ -22,8 +22,8 @@
 #end in.  A WATCHED file a check changed is still found, but it may be blamed on a check beside it as well.
 #
 #The checks are in IDEChecksAreas, a module for each area of the IDE (moving.py, renaming.py, introducing.py,
-#refactoring.py, navigation.py, usages.py, editor.py, building.py, inspections.py, debugger.py, other.py), and run area by area: a new
-#check goes in its area's CHECKS.  This file is the runner, its options, the constants and the fixtures several areas
+#refactoring.py, navigation.py, usages.py, editor.py, building.py, inspections.py, debugger.py, git.py, other.py), and run area by
+#area: a new check goes in its area's CHECKS.  This file is the runner, its options, the constants and the fixtures several areas
 #use.
 #
 #With HCP65_IDE_VERIFY_REDRAW set, every partial paint is checked too, and one that differed fails its check.
@@ -495,35 +495,6 @@ def MakeDefinitionsCopy(asTemplates=[]):
 	shutil.copytree(os.path.join(HERE, 'Input', 'Definitions'), szFolder)
 	WriteSchemeTemplates(szFolder, asTemplates)
 	return {'SOLUTION': os.path.join(szFolder, 'Definitions.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
-
-
-def MakeAnnotateCopy():
-	#A copy of Input/Definitions in a git repository of its own, for Annotate with Git Blame: every file committed by Ann
-	#Example on 2026-01-02, Tank.cpp's line 19 changed in a second commit by Bo Example on 2026-03-04, and its line 20
-	#changed in the work tree since, so not committed.  The times are fixed, so the dates shown are, and the user's own
-	#git settings are left out.
-	asCopy = MakeDefinitionsCopy()
-	szFolder = os.path.dirname(asCopy['SOLUTION'])
-	szTank = os.path.join(szFolder, 'Tank.cpp')
-
-	def RunGit(asArguments, szAuthor='', szDate=''):
-		asEnvironment = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1', GIT_AUTHOR_DATE=szDate, GIT_COMMITTER_DATE=szDate)
-		asOptions = ['-c', 'core.autocrlf=false', '-c', 'commit.gpgsign=false']
-		if szAuthor:
-			asOptions += ['-c', 'user.name=' + szAuthor, '-c', 'user.email=' + szAuthor.split()[0].lower() + '@example.com']
-		subprocess.run(['git', '-C', szFolder] + asOptions + asArguments, check=True, env=asEnvironment, stdout=subprocess.DEVNULL)
-
-	def ReplaceInTank(szOld, szNew):
-		szText = open(szTank, newline='').read()
-		open(szTank, 'w', newline='').write(szText.replace(szOld, szNew, 1))
-
-	RunGit(['init', '-q'])
-	RunGit(['add', '-A'])
-	RunGit(['commit', '-q', '-m', 'First'], 'Ann Example', '2026-01-02T10:00:00+0200')
-	ReplaceInTank('\tmiLevel = 0;\n\tmiSize = iSize;', '\tmiLevel = 1;\n\tmiSize = iSize;')
-	RunGit(['commit', '-q', '-a', '-m', 'Second'], 'Bo Example', '2026-03-04T05:06:07+0000')
-	ReplaceInTank('\tmiLevel = 1;\n\tmiSize = iSize;', '\tmiLevel = 1;\n\tmiSize = iSize + 0;')
-	return asCopy
 
 
 def MakeMoveMembersOneLineCopy():

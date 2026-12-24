@@ -65,6 +65,7 @@ A check waits for what it needs, not for a time.  Each of these steps holds the 
 - `indexshown`: the Indexing tab shows the end of the last indexing.
 - `checked`: the active file's problems have been found for its text as it is now.
 - `gitread`: git's statuses have been read and shown.
+- `gitdone`: nothing the IDE is doing to a repository is still running, and git's statuses have been read and shown.
 - `annotated`: every Annotate with Git Blame's blame has ended and is shown as its editor's text is now.
 - `editsdone`: the edits thread has worked out the open files' edits and they have been taken back.
 - `placesshown`: the usages, the Project tab's problems, the Inspection Results tab's findings and the bookmarks that

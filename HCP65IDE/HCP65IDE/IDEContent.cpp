@@ -338,6 +338,9 @@ void CIDEContent::Class(void)
 	M_Pointer(mpExternalChanges);
 	M_Pointer(mpDiffs);
 	M_Pointer(mpAnnotate);
+	M_Pointer(mpGitCommands);
+	M_Pointer(mpGitWindow);
+	M_Pointer(mpCommit);
 	M_Pointer(mpAskClaude);
 	M_Pointer(mpEditorMenu);
 	U_Unknown(CBuildWorkspace, mcWorkspace);
@@ -418,6 +421,11 @@ void CIDEContent::Free(void)
 	{
 		mpBuilding->StopBuild();
 		mpBuilding->KillAnalysis();
+	}
+	//What git is doing is let finish, before its repositories go.
+	if (mpGitCommands.IsNotNull())
+	{
+		mpGitCommands->StopAll();
 	}
 	//The edits thread finishes what completion asked of it before the code model that has the thread goes.
 	if (mpCompletion.IsNotNull())
@@ -631,6 +639,10 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	OTMallocHeld<CIDEExternalChanges>(mpExternalChanges, this);
 	OTMallocHeld<CIDEDiffs>(mpDiffs, this);
 	OTMallocHeld<CIDEAnnotate>(mpAnnotate, this);
+	OTMallocHeld<CIDEGitCommands>(mpGitCommands, this);
+	OTMallocHeld<CIDEGitWindow>(mpGitWindow, this);
+	OTMallocHeld<CIDECommit>(mpCommit, this);
+	mpUserFile->AddPart(&mpCommit);
 	OTMallocHeld<CIDEAskClaude>(mpAskClaude, this);
 
 	//What the keys, menus and toolbar run (see CCommandSet), before the menus and toolbar are made from them.
@@ -646,6 +658,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	//With it, as IntelliJ IDEA has Structure with Project: the active file's outline.
 	sPlace.WithPane(IDE_EXPLORER_ID);
 	mpStructure->CreatePane(&sPlace);
+	mpCommit->CreatePane(&sPlace);
 	mpDock->Show(mpSolutions->GetExplorerTool());
 
 	//Under the well, tabbed together: what Find Usages (and Find All References) found, what the build wrote, how the
@@ -669,6 +682,8 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpDebugging->CreatePane(&sPlace);
 	mpProfiler->CreatePane(&sPlace);
 	mpAskClaude->CreatePane(&sPlace);
+	mpGitWindow->CreatePane(&sPlace);
+	mpGitCommands->CreateConsole();
 	mpDock->Show(mpUsages->GetTool());
 
 	//The toolbar: the configuration and the platform, as Visual Studio has them, then Run, Debug and Profile, as
@@ -743,8 +758,13 @@ Ptr<CMenuBar> CIDEContent::CreateMenuBar(void)
 	mpMenuBar->AddMenu("Edit", mpEdit->CreateEditMenu());
 	mpMenuBar->AddMenu("Navigate", mpNavigator->CreateNavigateMenu());
 	mpMenuBar->AddMenu("View", mpViewMenu);
-	pGitMenu = mpDiffs->CreateGitMenu();
+	OTMallocHeld<CMenuContainer>(pGitMenu, mpWindow, mpTheme);
+	mpCommit->AddGitItems(pGitMenu);
+	pGitMenu->AddSeparator();
+	mpDiffs->AddGitItems(pGitMenu);
 	mpAnnotate->AddGitItems(pGitMenu);
+	pGitMenu->AddSeparator();
+	pGitMenu->AddItem(mpCommands->Find("Git.Cancel"));
 	mpMenuBar->AddMenu("Git", pGitMenu);
 	mpBuilding->AddBuildItems(mpMenuBar->CreateMenu("Build"));
 	mpMenuBar->AddMenu("Debug", mpDebugging->CreateDebugMenu());
@@ -849,6 +869,8 @@ void CIDEContent::AddCommands(void)
 	mpExternalChanges->AddCommands(mpCommands);
 	mpDiffs->AddCommands(mpCommands);
 	mpAnnotate->AddCommands(mpCommands);
+	mpCommit->AddCommands(mpCommands);
+	mpGitCommands->AddCommands(mpCommands);
 	mpSettings->AddCommands(mpCommands);
 	mpCommands->Add("File.Exit", "Exit", "", Ptr<CImageCel>(), this, &CIDEContent::Exit);
 	mpCommands->Add("Window.ResetLayout", "Reset Window Layout", "", Ptr<CImageCel>(), this, &CIDEContent::ResetLayout);
@@ -1044,8 +1066,9 @@ const char* CIDEContent::GetStatus(void) { return mpStatusBar->GetMessage(); }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The status message is cleared once it has been shown a while, and the
-// indexing's progress is shown on the right while it lasts.  How many
+// The status message is cleared once it has been shown a while, and what
+// git is doing and the indexing's progress are shown on the right while
+// they last.  How many
 // milliseconds until it changes next, -1 if it won't by itself.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1060,8 +1083,10 @@ int64 CIDEContent::UpdateStatusLine(int64 iNow)
 
 	mcCodeModel.GetIndexingProgress(&uiIndexed, &uiToIndex);
 	szProgress.Init();
+	mpGitCommands->AppendProgress(&szProgress);
 	if (uiIndexed < uiToIndex)
 	{
+		szProgress.Append(szProgress.Empty() ? "" : "  ");
 		szProgress.Append("Indexing ");
 		szProgress.Append((uint32)uiIndexed);
 		szProgress.Append(" of ");
@@ -1125,7 +1150,9 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 
 	//The platform's clock: the window's total time only counts the time it spent updating.
 	iNow = GetDebugTickCount();
-	iSoonest = mpGitStatus->PollGit(iNow);
+	iSoonest = mpGitCommands->PollGitCommands();
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpGitStatus->PollGit(iNow));
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpCommit->PollCommit());
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpDiffs->PollDiffs(iNow));
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpAnnotate->PollAnnotations());
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpExternalChanges->PollExternalChanges());
@@ -1492,6 +1519,9 @@ void CIDEContent::SetKeepSettings(bool bKeep) { mbKeepSettings = bKeep; }
 Ptr<CIDEAskClaude> CIDEContent::GetAskClaude(void) const { return mpAskClaude; }
 Ptr<CIDEDiffs> CIDEContent::GetDiffs(void) const { return mpDiffs; }
 Ptr<CIDEAnnotate> CIDEContent::GetAnnotate(void) const { return mpAnnotate; }
+Ptr<CIDEGitCommands> CIDEContent::GetGitCommands(void) const { return mpGitCommands; }
+Ptr<CIDEGitWindow> CIDEContent::GetGitWindow(void) const { return mpGitWindow; }
+Ptr<CIDECommit> CIDEContent::GetCommit(void) const { return mpCommit; }
 
 
 Ptr<CIDEGitStatus> CIDEContent::GetGitStatus(void) const { return mpGitStatus; }

@@ -80,6 +80,8 @@ public:
 	void				UpdateChangeBars(Ptr<CIDEEditorTab> pTab);
 	int64				PollGit(int64 iNow);
 	bool				IsStatusShown(void);
+	void				ReadGitStatus(void);
+	CGitRepository*		FindCurrentRepository(void);
 
 protected:
 	void				ShowQueuedChange(void);
@@ -95,7 +97,6 @@ protected:
 	bool				ShowChangeDiff(void);
 	void				RollbackClicked(void);
 	void				ShowDiffClicked(void);
-	void				ReadGitStatus(void);
 };
 
 

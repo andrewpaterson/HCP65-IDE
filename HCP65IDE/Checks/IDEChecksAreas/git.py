@@ -1,0 +1,262 @@
+#The IDE checks of git: its statuses, change bars and diffs, annotations, and the Commit and Git tool windows, on
+#repositories of their own but for the first few, which look at CommonLibraries'.  IDEChecks.py runs them, and its
+#constants and the fixtures several areas use are theirs.
+import atexit, os, re, shutil, subprocess, tempfile
+from IDEChecks import *
+
+
+def RunGit(szFolder, asArguments, szAuthor='', szDate='', bCheck=True):
+	#git run in szFolder, leaving the user's own git settings out; a commit's author and time are given, so they are the
+	#same each run.
+	asEnvironment = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1', GIT_AUTHOR_DATE=szDate, GIT_COMMITTER_DATE=szDate)
+	asOptions = ['-c', 'core.autocrlf=false', '-c', 'commit.gpgsign=false']
+	if szAuthor:
+		asOptions += ['-c', 'user.name=' + szAuthor, '-c', 'user.email=' + szAuthor.split()[0].lower() + '@example.com']
+	subprocess.run(['git', '-C', szFolder] + asOptions + asArguments, check=bCheck, env=asEnvironment, stdout=subprocess.DEVNULL, stderr=None if bCheck else subprocess.DEVNULL)
+
+
+def WriteText(szFile, szText):
+	open(szFile, 'w', newline='').write(szText)
+
+
+def MakeAnnotateCopy():
+	#A copy of Input/Definitions in a git repository of its own, for Annotate with Git Blame: every file committed by Ann
+	#Example on 2026-01-02, Tank.cpp's line 19 changed in a second commit by Bo Example on 2026-03-04, and its line 20
+	#changed in the work tree since, so not committed.  The times are fixed, so the dates shown are, and the user's own
+	#git settings are left out.
+	asCopy = MakeDefinitionsCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szTank = os.path.join(szFolder, 'Tank.cpp')
+
+	def ReplaceInTank(szOld, szNew):
+		szText = open(szTank, newline='').read()
+		open(szTank, 'w', newline='').write(szText.replace(szOld, szNew, 1))
+
+	RunGit(szFolder, ['init', '-q'])
+	RunGit(szFolder, ['add', '-A'])
+	RunGit(szFolder, ['commit', '-q', '-m', 'First'], 'Ann Example', '2026-01-02T10:00:00+0200')
+	ReplaceInTank('\tmiLevel = 0;\n\tmiSize = iSize;', '\tmiLevel = 1;\n\tmiSize = iSize;')
+	RunGit(szFolder, ['commit', '-q', '-a', '-m', 'Second'], 'Bo Example', '2026-03-04T05:06:07+0000')
+	ReplaceInTank('\tmiLevel = 1;\n\tmiSize = iSize;', '\tmiLevel = 1;\n\tmiSize = iSize + 0;')
+	return asCopy
+
+
+def MakeGitCopy(asChanges=None, szBranch='main'):
+	#A copy of Input/Definitions in a git repository of its own, all of it committed by Ann Example on 2026-01-02, who
+	#is its own user too, so what the IDE commits is hers; then the files of asChanges written (None deletes one).
+	asCopy = MakeDefinitionsCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	RunGit(szFolder, ['init', '-q', '--initial-branch=' + szBranch])
+	for szName, szValue in (('user.name', 'Ann Example'), ('user.email', 'ann@example.com'), ('core.autocrlf', 'false'), ('commit.gpgsign', 'false')):
+		RunGit(szFolder, ['config', szName, szValue])
+	os.mkdir(os.path.join(szFolder, 'Notes'))
+	WriteText(os.path.join(szFolder, 'Notes', 'Plan.txt'), 'one\ntwo\nthree\n')
+	WriteText(os.path.join(szFolder, 'Old.txt'), 'old\n')
+	RunGit(szFolder, ['add', '-A'])
+	RunGit(szFolder, ['commit', '-q', '-m', 'First'], 'Ann Example', '2026-01-02T10:00:00+0200')
+	for szName, szText in (asChanges or {}).items():
+		szFile = os.path.join(szFolder, *szName.split('/'))
+		if szText is None:
+			os.remove(szFile)
+		else:
+			WriteText(szFile, szText)
+	return asCopy
+
+
+def FolderOf(asCopy):
+	return os.path.dirname(asCopy['SOLUTION'])
+
+
+def MakeHook(asCopy, szName, szText):
+	#A hook of the copy's repository.
+	szHook = os.path.join(FolderOf(asCopy), '.git', 'hooks', szName)
+	os.makedirs(os.path.dirname(szHook), exist_ok=True)
+	WriteText(szHook, szText)
+	os.chmod(szHook, 0o755)
+	return asCopy
+
+
+def MakeConflictCopy(szCommand):
+	#A copy (MakeGitCopy) in the middle of szCommand ("merge", "rebase", "cherry-pick") with the branch other, stopped
+	#by a conflict in Notes/Plan.txt's second line: "ours" on main, "theirs" on other.
+	asCopy = MakeGitCopy()
+	szFolder = FolderOf(asCopy)
+	szPlan = os.path.join(szFolder, 'Notes', 'Plan.txt')
+	RunGit(szFolder, ['checkout', '-q', '-b', 'other'])
+	WriteText(szPlan, 'one\ntheirs\nthree\n')
+	RunGit(szFolder, ['commit', '-q', '-a', '-m', 'Theirs'], 'Bo Example', '2026-02-02T10:00:00+0200')
+	RunGit(szFolder, ['checkout', '-q', 'main'])
+	WriteText(szPlan, 'one\nours\nthree\n')
+	RunGit(szFolder, ['commit', '-q', '-a', '-m', 'Ours'], 'Ann Example', '2026-02-03T10:00:00+0200')
+	RunGit(szFolder, [szCommand, 'other'], bCheck=False)
+	return asCopy
+
+
+#What the Commit window's checks begin with: Notes/Plan.txt changed, Old.txt deleted, and New.txt unversioned.
+GIT_CHANGES = {'Notes/Plan.txt': 'one\nTWO\nthree\n', 'Old.txt': None, 'New.txt': 'new\n'}
+
+
+CHECKS = [
+	('git-and-diffs', {
+		'OPEN': 'CalculatorParser.cpp', 'CARET': '35:2', 'TYPE': 'X', 'CHANGE': '35', 'DIALOG_ANSWER': "Don't Save",
+		'DEBUG': 'gitread,printgit,clickmenu:Git/Compare with HEAD,printdiffs,closeall,printdiffs'},
+		[r'^Git: branch \[Git: \w+\] change popup open$',
+		 r'^Diffs: \[>CalculatorParser\.cpp \(HEAD vs\. Your version\)\]$', r'^Diffs:$'], []),
+	('git-change-popup-closes', {
+		#The change popup shows the change as it was when it opened, so a press in the code, an edit, Escape and a
+		#scroll each close it (Rollback would otherwise put the old lines over lines an edit had moved there), and it
+		#is told however it closed.  It opens at the left of the code in view, though X typed in line 35 scrolls the
+		#code sideways.  Its change bar is clicked for real each time.
+		'OPEN': 'CalculatorParser.cpp', 'CARET': '35:2', 'TYPE': 'X', 'DIALOG_ANSWER': "Don't Save",
+		'DEBUG': 'gitread,edit:changebarclick:35,printgit,edit:presseditor,printgit,'
+		         'edit:changebarclick:35,printgit,edit:type:Y,printgit,'
+		         'edit:changebarclick:35,printgit,edit:keys:Escape,printgit,'
+		         'edit:changebarclick:35,printgit,edit:keys:Control+End,wait:300,printgit'},
+		[r'^Git: branch \[Git: \w+\] change popup open$', r"^Git: change popup 0 right of the code's left$", r'^Pressed: the editor$', r'^Git: branch \[Git: \w+\] change popup closed$',
+		 r'^Git: branch \[Git: \w+\] change popup open$', r'^Git: branch \[Git: \w+\] change popup closed$', r'^Git: branch \[Git: \w+\] change popup open$', r'^Git: branch \[Git: \w+\] change popup closed$', r'^Git: branch \[Git: \w+\] change popup open$', r'^Git: branch \[Git: \w+\] change popup closed$'], []),
+	('git-dialogs', {
+		'OPEN': 'CalculatorParser.cpp', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'clickmenu:Git/Compare with Revision...,answered:1,printdiffs,clickmenu:Git/Compare with Branch...,answered:2,printdiffs'},
+		[r'^Diffs: \[>CalculatorParser\.cpp \(HEAD~1 vs\. Your version\)\]$',
+		 r'^Diffs: \[CalculatorParser\.cpp \(HEAD~1 vs\. Your version\)\] \[>CalculatorParser\.cpp \(\w+ vs\. Your version\)\]$'], []),
+	('annotate', dict(MakeAnnotateCopy(), **{
+		#Annotate with Git Blame shows each line's date and author: the first commit's, the second's on line 19, and
+		#nothing on line 20, changed since.  Resting on a line shows its commit, a line each for its hash, author and
+		#time, then its summary (printed with " / " for the line feeds); on line 20 there is none.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.Annotate,annotated,edit:printannotations,edit:annotationtip:19,edit:annotationtip:20,edit:annotationtip:1'}),
+		[r'^Annotations: \|(2026-01-02 Ann Example\|){18}2026-03-04 Bo Example\|\|(2026-01-02 Ann Example\|){45}\|?$',
+		 r'^Annotation tip: Commit: [0-9a-f]{8} / Author: Bo Example <bo@example\.com> / Date: 2026-03-04 05:06 /  / Second$', r'^Annotation tip: none$',
+		 r'^Annotation tip: Commit: [0-9a-f]{8} / Author: Ann Example <ann@example\.com> / Date: 2026-01-02 10:00 /  / First$'], []),
+	('annotate-edit', dict(MakeAnnotateCopy(), **{
+		#A line edited goes blank, and the lines keep their commits as the code moves.
+		'OPEN': 'Tank.cpp', 'CARET': '31:2', 'TYPE': 'X', 'DIALOG_ANSWER': "Don't Save",
+		'DEBUG': 'gitread,command:Git.Annotate,annotated,edit:printannotations'}),
+		[r'^Annotations: \|(2026-01-02 Ann Example\|){18}2026-03-04 Bo Example\|\|(2026-01-02 Ann Example\|){10}\|(2026-01-02 Ann Example\|){34}\|?$'], []),
+	('annotate-close', dict(MakeAnnotateCopy(), **{
+		#Annotate with Git Blame again closes them; so does Close Annotations, first in the gutter's menu on the column.
+		#Elsewhere in the gutter the menu starts with Annotate with Git Blame.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.Annotate,annotated,edit:printannotations,command:Git.Annotate,edit:printannotations,'
+		         'command:Git.Annotate,annotated,edit:annotationmenu:19,edit:guttermenuclick:Close Annotations,edit:printannotations,'
+		         'edit:guttermenu:19,edit:guttermenuclick:Annotate with Git Blame,annotated,edit:printannotations'}),
+		[r'^Annotations: \|2026', r'^Annotations: none$', r'^Menu Gutter: Close Annotations, Copy Revision Number, Show Diff$', r'^Annotations: none$',
+		 r'^Menu Gutter: Annotate with Git Blame, Add Bookmark', r'^Annotations: \|2026'], []),
+	('annotate-click', dict(MakeAnnotateCopy(), **{
+		#A click on a line's annotation opens what its commit did to the file: the second commit against the first, and
+		#the first, which has no parent, against nothing.  Tank.cpp is brought back between them, as the diff's tab covers it.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.Annotate,annotated,edit:annotationclick:19,printdiffs,edit:open:Tank.cpp,edit:annotationclick:1,printdiffs'}),
+		[r'^Diffs: \[>Tank\.cpp \([0-9a-f]{8} vs\. [0-9a-f]{8}\)\]$',
+		 r'^Diffs: \[Tank\.cpp \([0-9a-f]{8} vs\. [0-9a-f]{8}\)\] \[>Tank\.cpp \(none\) vs\. Tank\.cpp \([0-9a-f]{8}\)\]$'], []),
+	('annotate-menu', dict(MakeAnnotateCopy(), **{
+		#The gutter's menu on the annotations' column, as IntelliJ's: Copy Revision Number puts the line's commit's full
+		#hash on the clipboard, and Show Diff opens its diff as a click would.  On line 20, blank, both are greyed.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.Annotate,annotated,edit:annotationmenu:20,edit:keys:Escape,'
+		         'edit:annotationmenu:19,edit:guttermenuclick:Copy Revision Number,edit:printclipboard,'
+		         'edit:annotationmenu:19,edit:guttermenuclick:Show Diff,printdiffs'}),
+		[r'^Menu Gutter: Close Annotations, Copy Revision Number\(disabled\), Show Diff\(disabled\)$',
+		 r'^Menu Gutter: Close Annotations, Copy Revision Number, Show Diff$', r'^Clipboard:$', r'^[0-9a-f]{40}$',
+		 r'^Menu Gutter: Close Annotations, Copy Revision Number, Show Diff$', r'^Diffs: \[>Tank\.cpp \([0-9a-f]{8} vs\. [0-9a-f]{8}\)\]$'], []),
+	('annotate-not-in-git', dict(MakeDefinitionsCopy(), **{
+		#A file not in git can't be annotated: the gutter's menu has the item greyed, and the command does nothing.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'edit:guttermenu:19,command:Git.Annotate,edit:printannotations'}),
+		[r'^Menu Gutter: Annotate with Git Blame\(disabled\), Add Bookmark', r'^Annotations: none$'], []),
+	('commit', dict(MakeGitCopy(GIT_CHANGES), **{
+		#Git, Commit... lists what is changed, ticked, and what is unversioned, not; Commit can't be used without a
+		#message.  A commit is of the ticked files: the deleted one is unticked here, so it is left.  Then the window is
+		#ready for the next, with nothing ticked that wasn't.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.Commit,printcommit,committick:Old.txt,committick:New.txt,commitmessage:Second\\n\\nMore of it.,printcommit,'
+		         'commitrun,gitdone,printstatus,printcommit,printgitconsole,rungit:log -1 --format=%an|%B --name-status,rungit:status --porcelain'}),
+		[r'^Commit\| \[x\] Changes  2 files$', r'^Commit\|   \[x\] Old\.txt$', r'^Commit\|   \[x\] Plan\.txt  Notes$',
+		 r'^Commit\| \[ \] Unversioned Files  1 file$', r'^Commit\|   \[ \] New\.txt$', r'^Commit\| Message \[\], commit disabled$',
+		 r'^Commit\| \[-\] Changes  2 files$', r'^Commit\|   \[ \] Old\.txt$', r'^Commit\|   \[x\] Plan\.txt  Notes$',
+		 r'^Commit\| \[x\] Unversioned Files  1 file$', r'^Commit\|   \[x\] New\.txt$', r'^Commit\| Message \[Second /  / More of it\.\], commit enabled$',
+		 r'^Status line: Committed 2 files: Second$',
+		 r'^Commit\| \[ \] Changes  1 file$', r'^Commit\|   \[ \] Old\.txt$', r'^Commit\| Message \[\], commit disabled$',
+		 r'^Console hidden$', r'^Console\| > git add --pathspec-from-file=', r'^Console\| > git commit --file=.* --only --pathspec-from-file=',
+		 r'^git\| Ann Example\|Second$', r'^git\| More of it\.$', r'^git\| A\tNew\.txt$', r'^git\| M\tNotes/Plan\.txt$', r'^git\|  D Old\.txt$'], []),
+	('commit-hook-refuses', dict(MakeHook(MakeGitCopy(GIT_CHANGES), 'pre-commit', '#!/bin/sh\necho "Tabs, please." >&2\nexit 1\n'), **{
+		#A hook that refuses the commit: what it said is on the status line and in the console, which is shown; the
+		#message and the ticks are as they were, and the new file isn't tracked.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.Commit,committick:New.txt,commitmessage:Second,commitrun,gitdone,printstatus,printcommit,printgitconsole,rungit:status --porcelain'}),
+		[r'^Status line: Commit failed: Tabs, please\.$', r'^Commit\|   \[x\] New\.txt$', r'^Commit\| Message \[Second\], commit enabled$',
+		 r'^Console shown$', r'^Console\| Tabs, please\.$', r'^Console\| > git rm --cached', r'^git\|  M Notes/Plan\.txt$', r'^git\| \?\? New\.txt$'], []),
+	('commit-saves', dict(MakeGitCopy(), **{
+		#An edit not saved is saved by Git, Commit..., so it is listed and committed; the editor's change bar goes, as
+		#it is the last commit's text now.
+		'OPEN': 'Tank.cpp', 'CARET': '19:1', 'TYPE': 'X',
+		'DEBUG': 'command:Git.Commit,printtabs,printcommit,commitmessage:Typed,commitrun,gitdone,printstatus,printcommit,rungit:log --format=%s --name-status -1'}),
+		[r'^Tabs: >Tank\.cpp$', r'^Commit\| \[x\] Changes  1 file$', r'^Commit\|   \[x\] Tank\.cpp$', r'^Status line: Committed 1 file: Typed$',
+		 r'^Commit\| Message \[\], commit disabled$', r'^git\| Typed$', r'^git\| M\tTank\.cpp$'], []),
+	('commit-amend', dict(MakeGitCopy(GIT_CHANGES), **{
+		#Amend puts the last commit's message in the box and, cleared, takes it out again.  With nothing ticked it changes
+		#the message alone.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.Commit,committick:Changes,commitamend,printcommit,commitamend,printcommit,commitamend,commitmessage:First of all,commitrun,'
+		         'gitdone,printstatus,printcommit,rungit:log --format=%s,rungit:status --porcelain'}),
+		[r'^Commit\| \[ \] Changes  2 files$', r'^Commit\| Message \[First\], amend, commit enabled$', r'^Commit\| Message \[\], commit disabled$',
+		 r'^Status line: Amended with 0 files: First of all$', r'^Commit\| Message \[\], commit disabled$', r'^git\| First of all$', r'^git\|  M Notes/Plan\.txt$'], [r'^git\| First$']),
+	('commit-merge', dict(MakeConflictCopy('merge'), **{
+		#A merge under way: a file in conflict can't be committed.  Resolved, its box stays ticked, as git commits every
+		#change of a merge, and git's message is there to use.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.Commit,printcommit,diskwrite:Notes/Plan.txt|one\\nboth\\nthree\\n,rungit:add Notes/Plan.txt,commitcommand:Commit.Refresh,'
+		         'committick:Plan.txt,printcommit,commitrun,gitdone,printstatus,rungit:log -1 --format=%s|%p,commitcommand:Commit.Refresh,printcommit'}),
+		[r"^Commit\| Message \[Merge branch 'other'\], amend disabled, commit disabled, note: Resolve the files in conflict to commit\.$",
+		 r'^Commit\|   \[x\] Plan\.txt  Notes$', r"^Commit\| Message \[Merge branch 'other'\], amend disabled, commit enabled, note: Merging: git commits every change\.$",
+		 r"^Status line: Committed 1 file: Merge branch 'other'$", r"^git\| Merge branch 'other'\|[0-9a-f]+ [0-9a-f]+$", r'^Commit\| Message \[\], commit disabled$'], []),
+	('commit-rebase', dict(MakeConflictCopy('rebase'), **{
+		#While a rebase is under way Commit can't be used: its Continue commits.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'diskwrite:Notes/Plan.txt|one\\nboth\\nthree\\n,rungit:add Notes/Plan.txt,command:Git.Commit,commitmessage:Mine,printcommit,commitrun'}),
+		[r'^Commit\| Message \[Mine\], amend disabled, commit disabled, note: Rebasing: Git, Continue commits what is resolved\.$', r"^Commit: can't$"], []),
+	('commit-follows', dict(MakeGitCopy(GIT_CHANGES), **{
+		#The window follows the statuses while it is open: a file changed since is ticked if everything beside it is, and
+		#an unversioned one isn't, as none beside it are.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.Commit,diskwrite:Notes/Later.txt|x\\n,diskwrite:Valve.h|y\\n,commitcommand:Commit.Refresh,printcommit,'
+		         'committick:Old.txt,diskwrite:Valve.cpp|z\\n,commitcommand:Commit.Refresh,printcommit'}),
+		[r'^Commit\| \[x\] Changes  3 files$', r'^Commit\|   \[x\] Valve\.h$', r'^Commit\|   \[ \] Later\.txt  Notes$',
+		 r'^Commit\| \[-\] Changes  4 files$', r'^Commit\|   \[ \] Valve\.cpp$'], []),
+	('commit-diff', dict(MakeGitCopy(GIT_CHANGES), **{
+		#A file's diff with the last commit from its row: changed, deleted (its right side is empty) and unversioned (its
+		#left is); F4 opens it, but not one that is deleted.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.Commit,commitselect:Plan.txt,commitcommand:Commit.ShowDiff,printdiffs,commitselect:Old.txt,commitcommand:Commit.ShowDiff,printdiffs,'
+		         'commitcommand:Commit.JumpToSource,commitselect:New.txt,commitcommand:Commit.ShowDiff,printdiffs,commitcommand:Commit.JumpToSource,printtabs,'
+		         'commitselect:Changes,commitcommand:Commit.ShowDiff'}),
+		[r'^Diffs: \[>Plan\.txt \(HEAD vs\. Your version\)\]$', r'^Diffs: .*\[>Old\.txt \(HEAD\) vs\. Old\.txt \(deleted\)\]$', r'^Commit: \[Commit\.JumpToSource\] disabled$',
+		 r'^Diffs: .*\[>New\.txt \(HEAD vs\. Your version\)\]$', r'^Tabs: .*>New\.txt$', r'^Commit: \[Commit\.ShowDiff\] disabled$'], []),
+	('commit-rollback', dict(MakeGitCopy(dict(GIT_CHANGES, **{'Tank.h': 'int giLost;\n'})), **{
+		#Rollback... on the group puts every changed file back once it has been asked about, not the unversioned one, and
+		#an open file is read again.  Cancelled the first time, it does nothing.
+		'OPEN': 'Tank.h', 'DIALOG_ANSWER': 'Cancel|OK',
+		'DEBUG': 'gitread,command:Git.Commit,commitselect:Changes,command:Git.Rollback,answered:1,printcommit,command:Git.Rollback,answered:2,gitdone,waitexternal,'
+		         'printcommit,printtabs,rungit:status --porcelain,printdisklines:Notes/Plan.txt'}),
+		[r'^Dialog \[Rollback Changes\] answered Cancel$', r'^Commit\| \[x\] Changes  3 files$', r'^Dialog \[Rollback Changes\] answered OK$',
+		 r'^Commit\| \[ \] Unversioned Files  1 file$', r'^Tabs: >Tank\.h$', r'^git\| \?\? New\.txt$', r'^2\|two$'], [r'^git\| .*Tank']),
+	('commit-rollback-editor', dict(MakeGitCopy(GIT_CHANGES), **{
+		#With the keys in an editor Rollback... is for its file: what was typed is saved, asked about and put back.  A file
+		#with no changes has nothing to roll back.
+		'OPEN': 'Tank.cpp', 'CARET': '19:1', 'TYPE': 'X', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'edit:keys:Control+S,gitread,command:Git.Rollback,answered:1,gitdone,waitexternal,rungit:status --porcelain,command:Git.Rollback,wait:100,printmenus'}),
+		[r'^Dialog \[Rollback Changes\] answered OK$', r'^git\|  M Notes/Plan\.txt$', r'^Menu Git: .*Rollback\.\.\. \[Ctrl\+Alt\+Z\]\(disabled\)'], [r'^git\| .*Tank']),
+	('commit-unversioned', dict(MakeGitCopy({'New.txt': 'new\n', 'Junk.txt': 'junk\n'}), **{
+		#An unversioned file's own commands: Add to Git, which moves it among the changes, ticked by no one; and Delete...,
+		#which asks.  Neither is for a changed file.
+		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'gitread,command:Git.Commit,commitselect:Junk.txt,commitcommand:Commit.Delete,answered:1,printcommit,commitselect:New.txt,commitcommand:Commit.AddToGit,'
+		         'printcommit,commitselect:New.txt,commitcommand:Commit.AddToGit,commitcommand:Commit.Delete,rungit:status --porcelain'}),
+		[r'^Dialog \[Delete\] answered OK$', r'^Commit\| \[ \] Unversioned Files  1 file$', r'^Commit\| \[ \] Changes  1 file$', r'^Commit\|   \[ \] New\.txt$',
+		 r'^Commit: \[Commit\.AddToGit\] disabled$', r'^Commit: \[Commit\.Delete\] disabled$', r'^git\| A  New\.txt$'], [r'Junk\.txt$']),
+	('commit-messages-kept', dict(MakeGitCopy(GIT_CHANGES), **{
+		#The messages committed are kept in the workspace's user's file, a line end in one too.
+		'OPEN': 'Tank.cpp', 'SAVE_LAYOUT': '1',
+		'DEBUG': 'gitread,command:Git.Commit,commitmessage:One "quoted" \\\\ line\\nand more,commitrun,gitdone,waitdelay:userfile,printuserfile'}),
+		[r'^User file:$', r'<CommitMessage Text="One &quot;quoted&quot; .* line\\nand more"/>'], []),
+]

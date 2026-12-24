@@ -43,7 +43,6 @@ friend class CIDEScript;
 CONSTRUCTABLE(CIDEDiffs);
 DESTRUCTABLE(CIDEDiffs);
 protected:
-	Ptr<CMenuContainer>	mpGitMenu;
 	Ptr<CMenuContainer>	mpDiffMenu;  //The diff tabs' context menu, NULL until one is opened.
 	Ptr<CDialog>	mpDialog;  //The branch or revision asked for, while it's shown.
 	Ptr<CFileChooser>	mpFileChooser;  //The file to compare with, while it's shown.
@@ -55,7 +54,7 @@ public:
 	void	Class(void) override;
 	void	Free(void) override;
 
-	Ptr<CMenuContainer>	CreateGitMenu(void);
+	void				AddGitItems(Ptr<CMenuContainer> pMenu);
 	void				AddFileItems(Ptr<CMenuContainer> pFile);
 	void				AddEditorItems(Ptr<CMenuContainer> pMenu);
 	Ptr<CMenuContainer>	GetDiffMenu(void);
@@ -68,6 +67,7 @@ public:
 	bool				ShowCompareWithFileDialog(void);
 	bool				OpenDiff(const char* szLeftFile, const char* szLeftRevision, const char* szRightFile, const char* szRightRevision);
 	bool				OpenCommitDiff(const char* szPreviousFile, const char* szPrevious, const char* szFile, const char* szRevision);
+	bool				OpenChangeDiff(const char* szPreviousFile, const char* szFile, bool bDeleted);
 	bool				CompareWithClipboard(void);
 	bool				CompareWithDisk(Ptr<CIDEEditorTab> pTab, const char* szDiskText);
 	bool				CanCompareWithClipboard(void);

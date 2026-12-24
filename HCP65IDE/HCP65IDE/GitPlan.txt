@@ -1,5 +1,5 @@
-Status: not started 2026-12-24 — planned: committing, history, conflicts, branches, and fetch, pull and push, in 14 steps (0 to 13); reviewed against the code and against git 2.43 on 2026-12-24; questions 1 to 8 decided 2026-12-24; nothing built
-Next: step 0, GitLib's groundwork (a command's own environment, nothing that can prompt, a repository's state, a fixture with a remote); the three-pane merge tool is MergeToolPlan.txt, built after this plan
+Status: in progress 2026-12-24 — steps 0 to 3 built; planned: committing, history, conflicts, branches, and fetch, pull and push, in 14 steps (0 to 13); reviewed against the code and against git 2.43 on 2026-12-24; questions 1 to 8 decided 2026-12-24
+Next: step 4, GitLib's log; the three-pane merge tool is MergeToolPlan.txt, built after this plan
 
 Git: committing, history, branches, and fetch, pull and push (plan, 2026-12-24)
 ===============================================================================
@@ -126,7 +126,7 @@ What git does, tried on 2.43 in scratch repositories on 2026-12-24, where the de
   repository with no commit it fails.
 - With no terminal and no editor set, the commands that want an editor fail (`merge --continue`, the commit that
   concludes a merge, `rebase --continue`, `commit --amend` with no message); a graphical editor would open.  With
-  GIT_EDITOR=true they go on with the message they have.  `merge`, `pull`, `revert`, `cherry-pick` and its
+  GIT_EDITOR=: they go on with the message they have.  `merge`, `pull`, `revert`, `cherry-pick` and its
   `--continue` open none.
 - GIT_TERMINAL_PROMPT=0 stops only git's own prompt on a terminal.  The user's askpass programs (GIT_ASKPASS,
   `core.askPass`, SSH_ASKPASS) still answer, and with no terminal nothing waited in any case tried.
@@ -146,15 +146,15 @@ What git does, tried on 2.43 in scratch repositories on 2026-12-24, where the de
 The design
 ----------
 
-1. Still the user's git, run by GitLib, 2.23 or later (the first with `git restore`); an older one is said to be
-   too old.  Every new command is a function of CGitRepository or a class beside it, tested in TestGitLib on real
+1. Still the user's git, run by GitLib, 2.26 or later (the first whose commands all read their paths from a file);
+   an older one is said to be too old.  Every new command is a function of CGitRepository or a class beside it, tested in TestGitLib on real
    repositories under its Output folder.
 
 2. Nothing may wait for an answer nobody can give.  Every git run gets:
    - a session of its own with no terminal (Linux; Windows has no console already), so neither git nor ssh can ask
      on the terminal the IDE was started from;
    - GIT_TERMINAL_PROMPT=0;
-   - GIT_EDITOR=true, so a merge's or a rebase's message is taken as it is and no editor is opened.
+   - GIT_EDITOR=:, git's own name for an editor that does nothing, so a merge's or a rebase's message is taken as it is and no editor is opened.
    The user's own askpass program is left alone: a graphical one is something that can be answered, and it is their
    git's setting.  What git said when it fails is shown.  The IDE never asks for a password itself (decision 2).
 

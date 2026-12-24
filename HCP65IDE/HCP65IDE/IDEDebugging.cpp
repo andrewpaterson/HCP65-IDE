@@ -1544,7 +1544,8 @@ bool CIDEDebugging::IsDebugScriptRunning(void) const
 // Duplicates search under way), settled (stopped, with everything the
 // windows read of the stop come), indexshown (the
 // Indexing tab shows the last indexing's end), checked (the active
-// file's problems found), gitread (git's statuses shown), annotated
+// file's problems found), gitread (git's statuses shown), gitdone (nothing
+// being done to a repository, and the statuses shown), annotated
 // (every Annotate with Git Blame's blame ended and shown), and
 // editsdone, placesshown, completed, claudedone, ended and diskfile:
 // (Docs/ide/checks.md); profiling (the profiled program counted: a
@@ -1584,6 +1585,7 @@ const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 		{ "checked", false, IDSW_Any, &CIDEDebugging::ScriptChecked },
 		{ "gitread", false, IDSW_Any, &CIDEDebugging::ScriptGitread },
 		{ "annotated", false, IDSW_Any, &CIDEDebugging::ScriptAnnotated },
+		{ "gitdone", false, IDSW_Any, &CIDEDebugging::ScriptGitdone },
 		{ "editsdone", false, IDSW_Any, &CIDEDebugging::ScriptEditsdone },
 		{ "placesshown", false, IDSW_Any, &CIDEDebugging::ScriptPlacesshown },
 		{ "completed", false, IDSW_Any, &CIDEDebugging::ScriptCompleted },
@@ -1878,6 +1880,7 @@ bool CIDEDebugging::ScriptRan(const char*) { return !mpcContent->GetRunning()->I
 bool CIDEDebugging::ScriptSearched(const char*) { return !mpcContent->GetDuplicates()->IsSearching(); }
 bool CIDEDebugging::ScriptIndexshown(const char*) { return mpcContent->GetIndexing()->IsShown(); }
 bool CIDEDebugging::ScriptGitread(const char*) { return mpcContent->GetGitStatus()->IsStatusShown(); }
+bool CIDEDebugging::ScriptGitdone(const char*) { return !mpcContent->GetGitCommands()->IsRunning() && mpcContent->GetGitStatus()->IsStatusShown(); }
 bool CIDEDebugging::ScriptAnnotated(const char*) { return mpcContent->GetAnnotate()->IsShown(); }
 bool CIDEDebugging::ScriptEditsdone(const char*) { return mpcContent->GetEditedFiles()->IsCaughtUp(); }
 bool CIDEDebugging::ScriptPlacesshown(const char*) { return mpcContent->GetUsages()->IsMovedShown() && mpcContent->GetProblems()->IsMovedShown() && mpcContent->GetInspectionResults()->IsShownNow() && mpcContent->GetBookmarks()->IsMovedShown(); }

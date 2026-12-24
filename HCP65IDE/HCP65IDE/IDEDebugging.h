@@ -206,6 +206,7 @@ protected:
 	bool				ScriptChecked(const char* szArgument);
 	bool				ScriptGitread(const char* szArgument);
 	bool				ScriptAnnotated(const char* szArgument);
+	bool				ScriptGitdone(const char* szArgument);
 	bool				ScriptEditsdone(const char* szArgument);
 	bool				ScriptPlacesshown(const char* szArgument);
 	bool				ScriptCompleted(const char* szArgument);

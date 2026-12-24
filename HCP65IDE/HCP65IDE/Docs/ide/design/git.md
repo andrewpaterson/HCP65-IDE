@@ -1,9 +1,9 @@
 # Git
 
 The IDE shows what git knows of the solutions' files as IntelliJ IDEA does: the branch on the toolbar, file names
-coloured by their state, change bars in the editors' gutters, and diffs.  What the user sees is on
-[Git](../git.md).  This page is how it is built: GitLib, which runs git, and the IDE's [`CIDEGitStatus`],
-[`CIDEDiffs`] and [`CIDEAnnotate`], which show what it read.
+coloured by their state, change bars in the editors' gutters, and diffs; and it commits.  What the user sees is on
+[Git](../git.md).  This page is how it is built: GitLib, which runs git; the IDE's [`CIDEGitStatus`], [`CIDEDiffs`] and
+[`CIDEAnnotate`], which show what it read; and [`CIDEGitCommands`] and [`CIDECommit`], which change repositories.
 
 ## GitLib: the git command line
 
@@ -16,19 +16,57 @@ answers.  [`CGitCommand`] is one run of it in a repository:
   that would get in the way of the user's own commands;
 - its output kept byte for byte and its errors apart ([`CProcess::StartCapture`], [`CProcess::PollCapture`]), since
   much of it is data: a file's text, or names split by `'\0'`;
-- run without waiting (Start, then Poll from a window's tick) or waited for (Run);
-- with empty input: nothing that might ask for a password (fetch, push) is run.
+- run without waiting (Start, then Poll from a window's tick) or waited for (Run).
+
+Nothing it runs waits for an answer nobody can give.  Its input is empty; on Linux it has a session of its own
+([`CProcess::SetOwnSession`]), so neither git nor ssh finds the terminal the IDE was started from (on Windows it has no
+console to ask on); and its environment ([`CProcess::SetEnvironment`]) has `#!text GIT_TERMINAL_PROMPT=0` and
+`#!text GIT_EDITOR=:`, git's own name for an editor that does nothing, so a merge's message is taken as it is.  The user's
+own askpass program is left alone: a window that asks is something that can be answered.  `#!text LANGUAGE=en` keeps
+git's messages in English, as some are read.  A command stopped ([`CGitCommand::Terminate`]) is asked to stop with
+what it started, so git takes its locks away.
 
 | Class | Is |
 |---|---|
 | [`CGitRepositories`] | The repositories the solutions' files are in, which can be several (IntelliJ's version control roots): a solution's projects can come from other repositories.  A repository is added the first time a file in it is asked about ([`FindGitRoot`]: the closest folder up with a `.git`, no git run), and each folder's repository is cached. |
-| [`CGitRepository`] | One repository: its status, read again whenever asked, and its files' text at a revision ([`CGitRepository::ReadHeadText`], [`CGitRepository::ReadRevisionText`]: `#!text cat-file --filters`, so the text is as checked out, line endings and all).  Also its branches, whether a file is tracked, and the three writes the IDE makes: `mv`, `add` and `rm --cached`. |
-| [`CGitStatus`] | `#!text git status --porcelain=v2 -z --branch --ignored` parsed: the branch, head, upstream, ahead and behind, and each file listed with its [`EGitFileState`].  git lists a folder of only untracked or only ignored files as the folder, so a file's state is found from it or the folders it is in. |
+| [`CGitRepository`] | One repository: its status, read again whenever asked, and its files' text at a revision ([`CGitRepository::ReadHeadText`], [`CGitRepository::ReadRevisionText`]: `#!text cat-file --filters`, so the text is as checked out, line endings and all).  Also its branches, whether a file is tracked, what it is in the middle of ([`CGitRepository::GetOperation`]), and the writes the refactorings make: `mv`, `add` and `rm --cached`. |
+| [`CGitStatus`] | `#!text git status --porcelain=v2 -z --branch --ignored=matching --untracked-files=all` parsed: the branch, head, upstream, ahead and behind, and each file listed with its [`EGitFileState`].  git lists an ignored folder as the folder, so a file's state is found from it or the folders it is in. |
+| [`CGitChanges`] | What of a status could be committed, as the Commit window lists it: the changed files, then the untracked ones, by name. |
+| [`CGitTask`] | Something done to a repository that is one thing to the user and one or more commands ([below](#tasks)); [`CGitCommitTask`] and [`CGitRollbackTask`] are two. |
 | [`CGitLineChanges`] | A file's text, edited or not, compared line by line with its text in the last commit ([`CTextDiffProducer`], whitespace counted): the change bars. |
 | [`CGitBlame`] | `#!text git blame --porcelain -- <file>` parsed: each line's commit, each commit kept once with its author, time, time zone, summary, path and the parent its lines were blamed past.  It keeps the blamed text, so an editor's text, edited since, is matched to it line by line ([`CGitBlame::MapLines`], with [`CGitLineChanges`]).  [`FormatGitDate`] writes a time in its author's time zone. |
 
+A status doesn't say that a merge, a rebase, a cherry-pick or a revert is under way.  [`CGitRepository::ReadOperation`]
+looks for the files git keeps in its folder meanwhile (`MERGE_HEAD` and the others), as git's own prompt script does,
+each time a status is read.  The folder is `.git`, or the one a work tree's `.git` file names ([`FindGitFolder`]).
+
 Solution and project paths are relative and contain `..`, so every GitLib entry point makes its paths full first
 ([`MakeFullGitPath`]); git is given paths relative to the repository's top.
+
+### Tasks
+
+A [`CGitTask`] is written as its [`CGitTask::Next`]: called to start with and after each command, it gives the next
+command's arguments, looking at how the last one went, or says there are no more.  It is started and polled as a
+command is, so the tests run the same code by waiting for it ([`CGitTask::Run`]).
+
+A command that fails fails the task, with what git said of why, unless Next said it might ([`CGitTask::Allow`]).  Next
+is still called after a failure, so a task can undo what it did: a commit takes the new files it added out of the
+index again.  What was run and what git said is kept as text for a console, a line that progress was written over as
+it was last.
+
+- **A commit** ([`CGitCommitTask`]) is of the paths given and nothing else that is staged: the untracked ones are
+  added, then `#!text git commit --only` with the message and the paths in files ([`CGitTask::AddPathsFile`]), as there
+  can be more than a command line holds.  A renamed file is both its paths.  While a merge, a cherry-pick or a revert is
+  under way git refuses that, so every path is staged and the commit is of the index.
+- **A rollback** ([`CGitRollbackTask`]) restores changed, deleted and renamed files from the last commit.
+  `#!text git restore` would delete an added file, so one is only taken out of the index.
+
+Each path in a file is written `:(literal)<path>`, so a `*` in a name is a `*`.  git's option that says it of every path
+would be passed on to the user's hooks.
+
+git lets one program write a repository's index at a time.  A repository knows the task running on it
+([`CGitRepository::SetTask`]), and its own writes for the refactorings run that task to its end first, unless it only
+talks to a remote.
 
 ## Statuses
 
@@ -100,26 +138,66 @@ file in the commit's parent, by the path it had there, against the file in the c
 and the whole file shows as inserted.  The column itself is WindowLib's ([`CCodeEditor::SetLineAnnotation`]; [Text
 Area](../../libraries/windowlib/text-area.md)).
 
-## What the IDE writes to git
+## Running tasks
 
-Only what keeps git's index in step with what the refactorings do to files: [Rename
+[`CIDEGitCommands`] owns the tasks, runs them one after another and polls them at the tick, so nothing holds the window
+up.  How far the one running is shows at the right of the status line ([`CIDEGitCommands::AppendProgress`]).  When one
+ends its console text goes in the Git tool window's Console tab, its repository's status is read as it is now, and
+whoever asked is told ([`CIDEGitListener`]).
+
+Before a task that reads or changes the files of a work tree, every open file is saved.  Until it has ended, files
+changed on the disk aren't followed ([`CIDEExternalChanges::SetHeld`]): the watcher would otherwise start reading
+files, and a solution, from a checkout git was half way through.  Then every file is compared with the disk once.
+
+Only a task that talks to a remote can be cancelled ([`CGitTask::CanCancel`]).  A checkout stopped half way would leave
+some of its files changed.  When the solutions close, what is running is let finish ([`CIDEGitCommands::StopAll`]).
+
+The features need a git that reads paths from a file everywhere, 2.26; an older one is refused with its version
+([`CIDEGitCommands::CanRun`]).
+
+## Commit window
+
+[`CIDECommit`] is the Commit tool window.  It keeps, for each repository, the changes it lists and which are ticked
+([`CIDECommitChanges`]), and at each tick while it can be seen takes the statuses that have been read since
+([`CIDECommit::PollCommit`]).  A file's tick is kept by its path; one that appears is ticked if everything in its
+group is ([`CIDECommitChanges::Update`]).  The tree's boxes stand for those under them, partly ticked while some are
+([`CTreeContainer::SetChecksNested`]).
+
+What can be done, and the line that says why something can't, is worked out in one place whenever a box, the message
+or a status changes ([`CIDECommit::UpdateState`]):
+
+- Amend is for one repository: the ticked files', or with none ticked the active file's.  With files of several ticked
+  one press would rewrite the last commit of each, so it isn't offered.
+- While a merge, a cherry-pick or a revert is under way the repository's boxes are put back when they are cleared, as
+  git would commit the files anyway.
+- While a rebase is under way Commit can't be used: git would let it, and make a commit the rebase doesn't expect.
+
+A commit over several repositories is a task for each.  The next is asked for only when the one before has succeeded.
+The messages committed are a part of the workspace's per-user file ([`CIDEUserFile`]).
+
+## What the refactorings write to git
+
+Only what keeps git's index in step with what they do to files: [Rename
 File](../refactoring/rename.md#rename-file) renames a tracked file with `git mv` ([`CGitRepository::Move`]), and a
 file a refactoring or New makes is staged ([`CGitRepository::Add`]) and taken out of the index again when that is
-undone ([`CGitRepository::Unstage`], [`CIDEMoveClass::RemoveCreatedFile`]).  Nothing commits, pushes or pulls.
+undone ([`CGitRepository::Unstage`], [`CIDEMoveClass::RemoveCreatedFile`]).
 
 ## Tests
 
 TestGitLib parses statuses and blames as git writes them, compares lines, and makes a real repository under its
-`Output` folder to run git on: paths, statuses, the repositories a solution's files are in, commands, `git mv`, and
-blames (two authors, a line changed in the work tree, a rename).  The IDE's checks `git-and-diffs`,
+`Output` folder to run git on (`TestGitFixture.h`): paths, statuses, the repositories a solution's files are in,
+commands, `git mv`, blames (two authors, a line changed in the work tree, a rename), what is under way, commits,
+amending, a hook that refuses, and rollbacks.  The user's own git settings are left out of them.  The IDE's checks `git-and-diffs`,
 `git-change-popup-closes` and `git-dialogs` drive the statuses, bars, popup and diffs; `annotate`, `annotate-edit`,
 `annotate-close`, `annotate-click`, `annotate-menu` and `annotate-not-in-git` drive the annotations on a copy of a
-project in a repository of its own, with two commits at fixed times ([IDE Checks](checks.md)).
+project in a repository of its own, with two commits at fixed times ([IDE Checks](checks.md)); `commit` and the checks
+whose names start with it drive the Commit window on repositories of their own, some left in the middle of a merge or
+a rebase.
 
 ## Not done
 
-- A commit window; history; branches (checking out, making); fetch, pull and push: none started.  Commands that might
-  ask for a password aren't run at all yet.
+- History; conflicts; branches (checking out, making); fetch, pull and push (`GitPlan.txt`).
+- Committing part of a file, changelists, a staging area, and IntelliJ's checks before a commit.
 - Annotations: IntelliJ's options (which fields show, the colours, ignoring whitespace), annotating a previous
   revision, and closing them with a middle click on the column.
 - After a save or a commit the column is blamed again, but no check drives that.

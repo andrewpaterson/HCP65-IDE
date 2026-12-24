@@ -80,6 +80,9 @@ enum EIDEToolIcon
 	ITI_Filter,			//A funnel.
 	ITI_GroupBySeverity,	//A bracket and an exclamation mark.
 	ITI_GroupByDirectory,	//A bracket and a folder.
+	ITI_Rollback,		//An arrow turned back to the left.
+	ITI_ShowDiff,		//Two arrows, right over left.
+	ITI_Stop,			//A square.
 	ITI_Count
 };
 

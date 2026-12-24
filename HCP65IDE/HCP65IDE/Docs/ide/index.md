@@ -26,8 +26,9 @@ build W65C816 programs with it.
   [right-click menu](#right-click-menus) of their own.
 - **The documents.**  Each open file is a tab in the editor, a [diff](git.md#diffs) is a tab of its
   own, and a tab's name ends with `*` while it has changes that aren't saved.
-- **The tool windows.**  Solution Explorer and Structure on the left; Find Usages, Find, Duplicates,
-  Bookmarks, Breakpoints, Hierarchy, Build, Indexing, Problems, TODO, Run, Debug, Profiler and Claude underneath.
+- **The tool windows.**  Solution Explorer, Structure and [Commit](git.md#committing) on the left; Find Usages,
+  Find, Duplicates, Bookmarks, Breakpoints, Hierarchy, Build, Indexing, Problems, TODO, Run, Debug, Profiler, Claude
+  and Git underneath.
   Each can be dragged to another edge, tabbed with others, floated in a window of its own, auto hidden on an edge,
   or closed.  View opens a closed one again, and Window, Reset
   Window Layout puts them all back where they start.  Shift+Escape hides the tool window that has
@@ -72,7 +73,7 @@ menu of what has the keys.  An item that can't be used where the menu was opened
 | [Analysing a Solution](analysis.md) | Analyse Solution's checks, applying their fixes, keeping a finding out, and `hcp65index -analyse`. |
 | [Debugging](debugging.md) | Debugging in the HCP65 emulator: breakpoints, stepping, the Debug tab, loading a kernal, attaching. |
 | [Profiling](profiling.md) | Counting where a program spends its time in the emulator, and the Profiler tool window that shows it. |
-| [Git](git.md) | File colours, change bars, Rollback, Annotate with Git Blame, and diffs against HEAD, a branch, a revision or another file. |
+| [Git](git.md) | Committing, file colours, change bars, Rollback, Annotate with Git Blame, and diffs against HEAD, a branch, a revision or another file. |
 | [Documentation Pages](documentation.md) | Markdown pages in the projects: references to code, examples that compile, the preview. |
 | [New Files and Templates](templates.md) | New C++ Class, Header and Source, the File and Code Templates, their language and variables, project licences, Save File as Template. |
 | [Refactoring](refactoring/index.md) | What every refactoring does, and how they all behave. |

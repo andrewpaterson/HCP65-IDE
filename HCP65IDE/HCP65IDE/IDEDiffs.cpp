@@ -43,7 +43,6 @@ void CIDEDiffs::Init(CIDEContent* pcContent)
 {
 	PreInit();
 	mpcContent = pcContent;
-	mpGitMenu = NULL;
 	mpDialog = NULL;
 	mpFileChooser = NULL;
 	maDiffTabs.Init();
@@ -60,7 +59,6 @@ void CIDEDiffs::Init(CIDEContent* pcContent)
 void CIDEDiffs::Class(void)
 {
 	CIDEFeature::Class();
-	M_Pointer(mpGitMenu);
 	M_Pointer(mpDiffMenu);
 	M_Pointer(mpDialog);
 	M_Pointer(mpFileChooser);
@@ -312,6 +310,31 @@ bool CIDEDiffs::OpenCommitDiff(const char* szPreviousFile, const char* szPreviou
 	szName.Init(FindPathFileName(szFile));
 	szName.Append(" (none)");
 	pDiff->GetSide(TDS_Left)->SetFixed(szName.Text(), "");
+	szName.Kill();
+	return ShowDiffTab(pDiff);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What has been done to szFile since the last commit, where it was
+// szPreviousFile if it has been renamed: a file bDeleted from the work
+// tree has an empty right side, named "Main.cpp (deleted)".
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDiffs::OpenChangeDiff(const char* szPreviousFile, const char* szFile, bool bDeleted)
+{
+	Ptr<CIDEDiffTab>	pDiff;
+	CChars				szName;
+
+	if (!bDeleted)
+	{
+		return OpenDiff(szPreviousFile, "HEAD", szFile, "");
+	}
+	pDiff = CreateDiffTab(szPreviousFile, "HEAD", szFile, "");
+	szName.Init(FindPathFileName(szFile));
+	szName.Append(" (deleted)");
+	pDiff->GetSide(TDS_Right)->SetFixed(szName.Text(), "");
 	szName.Kill();
 	return ShowDiffTab(pDiff);
 }
@@ -861,16 +884,11 @@ void CIDEDiffs::FindProjects(void)
 // Git: Compare with HEAD, a branch or a revision.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMenuContainer> CIDEDiffs::CreateGitMenu(void)
+void CIDEDiffs::AddGitItems(Ptr<CMenuContainer> pMenu)
 {
-	Ptr<CCommandSet>	pCommands;
-
-	pCommands = mpcContent->GetCommands();
-	OTMallocHeld<CMenuContainer>(mpGitMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
-	mpGitMenu->AddItem(pCommands->Find("Git.CompareWithHead"));
-	mpGitMenu->AddItem(pCommands->Find("Git.CompareWithBranch"));
-	mpGitMenu->AddItem(pCommands->Find("Git.CompareWithRevision"));
-	return mpGitMenu;
+	pMenu->AddItem(mpcContent->GetCommands()->Find("Git.CompareWithHead"));
+	pMenu->AddItem(mpcContent->GetCommands()->Find("Git.CompareWithBranch"));
+	pMenu->AddItem(mpcContent->GetCommands()->Find("Git.CompareWithRevision"));
 }
 
 

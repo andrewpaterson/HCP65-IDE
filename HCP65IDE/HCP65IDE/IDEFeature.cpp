@@ -19,6 +19,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/FileUtil.h"
+#include "WindowLib/Canvas.h"
+#include "WindowLib/ClearCanvasDraw.h"
 #include "IDEContent.h"
 #include "IDERename.h"
 #include "IDEText.h"
@@ -240,3 +242,21 @@ void CIDEFeature::CreateMenu(Ptr<CMenuContainer>& pMenu)
 {
 	OTMallocHeld<CMenuContainer>(pMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A line across, one pixel high in the theme's separator colour, for
+// where two parts of a pane are the same colour.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CComponent> CIDEFeature::CreateLine(void)
+{
+	Ptr<CCanvas>	pLine;
+
+	pLine = OTMalloc<CCanvas>(mpcContent->GetWindow(), OTMalloc<CClearCanvasDraw>(mpcContent->GetTheme()->GetColour(TC_Separator)));
+	pLine->SetDesiredSize(-1, 1);
+	pLine->SetAlignment(CSH_Stretch, CSV_Stretch);
+	return pLine;
+}
+

@@ -82,6 +82,7 @@ protected:
 	size					muiExpected;	//muiNoticed when the script last changed a file (ExpectChange).
 	CArrayChars				maszConflicts;	//Open files changed on disk whose tabs have edits of their own, to ask about.
 	bool					mbAskPosted;	//AskAboutConflicts is posted.
+	bool					mbHeld;			//Nothing is followed: a git command of the IDE's is changing the files (SetHeld).
 	Ptr<CMessageDialog>		mpConflictDialog;	//While it's shown.
 
 public:
@@ -93,6 +94,7 @@ public:
 	void					FileWritten(const char* szFileName);
 	void					WindowActivated(void);
 	void					CompareAll(void);
+	void					SetHeld(bool bHeld);
 	void					ReloadAllFromDisk(void);
 	void					AddCommands(Ptr<CCommandSet> pCommands);
 	void					AddFileItems(Ptr<CMenuContainer> pFile);

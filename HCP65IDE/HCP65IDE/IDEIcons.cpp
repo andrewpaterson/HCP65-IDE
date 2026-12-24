@@ -528,6 +528,33 @@ static const float64 gafExport[] =
 };
 
 
+static const float64 gafRollback[] =
+{
+	3.0, 6.0, 10.0, 6.0,
+	10.0, 6.0, 12.5, 7.5,
+	12.5, 7.5, 13.0, 9.5,
+	13.0, 9.5, 12.0, 11.5,
+	12.0, 11.5, 10.0, 12.5,
+	10.0, 12.5, 6.0, 12.5,
+	3.0, 6.0, 6.0, 3.0,
+	3.0, 6.0, 6.0, 9.0,
+};
+static const float64 gafShowDiff[] =
+{
+	2.5, 5.0, 13.0, 5.0,
+	10.5, 2.5, 13.0, 5.0,
+	10.5, 7.5, 13.0, 5.0,
+	3.0, 11.0, 13.5, 11.0,
+	5.5, 8.5, 3.0, 11.0,
+	5.5, 13.5, 3.0, 11.0,
+};
+static const float64 gafStop[] =
+{
+	4.5, 4.5, 11.5, 4.5,
+	11.5, 4.5, 11.5, 11.5,
+	11.5, 11.5, 4.5, 11.5,
+	4.5, 11.5, 4.5, 4.5,
+};
 static const SIDEIconLines	gasIDEToolIcons[] =
 {
 	IDE_ICON_LINES(Rerun),
@@ -562,6 +589,9 @@ static const SIDEIconLines	gasIDEToolIcons[] =
 	IDE_ICON_LINES(Filter),
 	IDE_ICON_LINES(GroupBySeverity),
 	IDE_ICON_LINES(GroupByDirectory),
+	IDE_ICON_LINES(Rollback),
+	IDE_ICON_LINES(ShowDiff),
+	IDE_ICON_LINES(Stop),
 };
 static_assert(sizeof(gasIDEToolIcons) / sizeof(SIDEIconLines) == ITI_Count, "Each EIDEToolIcon needs its lines in gasIDEToolIcons.");
 

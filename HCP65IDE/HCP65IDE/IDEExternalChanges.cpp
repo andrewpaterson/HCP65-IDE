@@ -58,6 +58,7 @@ void CIDEExternalChanges::Init(CIDEContent* pcContent)
 	muiExpected = 0;
 	maszConflicts.Init();
 	mbAskPosted = false;
+	mbHeld = false;
 	muiUnits = 0;
 	mbWaitShown = false;
 	mbReloadAsked = false;
@@ -86,6 +87,7 @@ void CIDEExternalChanges::Class(void)
 	U_Size(muiExpected);
 	U_Unknown(CArrayChars, maszConflicts);
 	U_Bool(mbAskPosted);
+	U_Bool(mbHeld);
 	M_Pointer(mpConflictDialog);
 	U_Size(muiUnits);
 	U_Bool(mbWaitShown);
@@ -198,6 +200,27 @@ void CIDEExternalChanges::CompareAll(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// While held nothing that changes on the disk is followed: a git command
+// of the IDE's is writing the work tree, and is followed once, whole,
+// when it has (CIDEGitCommands).  Let go, every file held is compared.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExternalChanges::SetHeld(bool bHeld)
+{
+	if (mbHeld == bHeld)
+	{
+		return;
+	}
+	mbHeld = bHeld;
+	if (!mbHeld)
+	{
+		CompareAll();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The tick's: the files held gathered again if they changed, and what the
 // watcher was told taken.  Returns the milliseconds until it next needs
 // a tick, -1 for none (nothing is watched).
@@ -208,6 +231,10 @@ int64 CIDEExternalChanges::PollExternalChanges(void)
 	if (!mcWatcher.IsRunning())
 	{
 		return -1;
+	}
+	if (mbHeld)
+	{
+		return IDE_EXTERNAL_POLL;
 	}
 	if (mbGather)
 	{

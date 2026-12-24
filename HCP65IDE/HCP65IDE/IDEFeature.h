@@ -67,6 +67,7 @@ public:
 protected:
 	void	CreateTabs(Ptr<CTabbedContainer>& pTabs);
 	void	CreateMenu(Ptr<CMenuContainer>& pMenu);
+	Ptr<CComponent>	CreateLine(void);
 };
 
 

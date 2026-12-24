@@ -228,6 +228,14 @@ Workspaces](solutions.md#files-kept-beside-the-solution).
 | Ctrl+Alt+Down, Ctrl+Alt+Up | Next and Previous Occurrence |
 | Ctrl+Alt+Left, Ctrl+Alt+Right | Back and Forward |
 
+### Git
+
+| Keys | Command |
+|---|---|
+| Ctrl+Alt+Shift+K | Commit |
+| Ctrl+Alt+Z | Rollback (the active file, or the Commit window's selected files) |
+| Ctrl+D | Show Diff (in the Commit window's list) |
+
 ### Refactor
 
 | Keys | Command |
