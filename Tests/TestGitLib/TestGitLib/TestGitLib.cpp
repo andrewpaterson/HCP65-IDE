@@ -12,6 +12,7 @@ void TestGitLineChanges(void);
 void TestGitRepository(void);
 void TestGitBlame(void);
 void TestGitCommit(void);
+void TestGitLog(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -42,6 +43,7 @@ int __cdecl main(void)
 	TestGitRepository();
 	TestGitBlame();
 	TestGitCommit();
+	TestGitLog();
 
 	MemoryKill();
 	TypeConverterKill();

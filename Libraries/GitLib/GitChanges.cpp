@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela GitLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "GitChanges.h"
@@ -107,6 +108,50 @@ void CGitChanges::Read(CGitStatus* pcStatus)
 			}
 		}
 	}
+	masChanges.TimSort(&CompareGitChanges);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Replaces the changes with those in uiLength bytes of git's
+// --name-status -z output: each a letter, then its path, or a renamed or
+// copied file's two, each ended by a '\0'.
+//
+//////////////////////////////////////////////////////////////////////////
+void CGitChanges::ReadNameStatus(const char* szOutput, size uiLength)
+{
+	const char*		szEnd;
+	const char*		szPath;
+	const char*		szOriginal;
+	EGitFileState	eState;
+	char			cKind;
+
+	ClearRecords(&masChanges);
+	szEnd = szOutput + uiLength;
+	while (szOutput < szEnd)
+	{
+		cKind = szOutput[0];
+		szPath = szOutput + strlen(szOutput) + 1;
+		if (szPath >= szEnd)
+		{
+			break;
+		}
+		szOriginal = NULL;
+		if ((cKind == 'R') || (cKind == 'C'))
+		{
+			szOriginal = szPath;
+			szPath += strlen(szPath) + 1;
+			if (szPath >= szEnd)
+			{
+				break;
+			}
+		}
+		eState = (cKind == 'D') ? GFS_Deleted : GetGitChangedState('1', cKind, '.');
+		masChanges.Add()->Init(eState, szPath, (cKind == 'R') ? szOriginal : NULL);
+		szOutput = szPath + strlen(szPath) + 1;
+	}
+	muiVersioned = masChanges.NumElements();
 	masChanges.TimSort(&CompareGitChanges);
 }
 

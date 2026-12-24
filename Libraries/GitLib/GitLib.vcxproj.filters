@@ -30,6 +30,9 @@
     <ClCompile Include="GitCommit.cpp">
       <Filter>Source\Repository</Filter>
     </ClCompile>
+    <ClCompile Include="GitLog.cpp">
+      <Filter>Source\Repository</Filter>
+    </ClCompile>
     <ClCompile Include="GitTask.cpp">
       <Filter>Source\Repository</Filter>
     </ClCompile>
@@ -57,6 +60,9 @@
       <Filter>Source\Repository</Filter>
     </ClInclude>
     <ClInclude Include="GitCommit.h">
+      <Filter>Source\Repository</Filter>
+    </ClInclude>
+    <ClInclude Include="GitLog.h">
       <Filter>Source\Repository</Filter>
     </ClInclude>
     <ClInclude Include="GitTask.h">

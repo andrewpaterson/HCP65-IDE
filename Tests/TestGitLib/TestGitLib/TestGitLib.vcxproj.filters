@@ -30,6 +30,9 @@
     <ClCompile Include="TestGitCommit.cpp">
       <Filter>Source\Repository</Filter>
     </ClCompile>
+    <ClCompile Include="TestGitLog.cpp">
+      <Filter>Source\Repository</Filter>
+    </ClCompile>
     <ClCompile Include="TestGitFixture.cpp">
       <Filter>Source\Repository</Filter>
     </ClCompile>

@@ -44,7 +44,7 @@ typedef CArrayTemplate<SGitChange>	CArrayGitChanges;
 
 //What a repository's status says could be committed, as IntelliJ IDEA's Commit tool window lists it: the files changed,
 //added, deleted, renamed or in conflict, then the unversioned ones (git's untracked), each part by the files' names.
-//What git ignores isn't in it.
+//What git ignores isn't in it.  It is also what a commit did, as the log lists its files (ReadNameStatus).
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/git.md
 class CGitChanges
 {
@@ -57,6 +57,7 @@ public:
 	void		Kill(void);
 
 	void		Read(CGitStatus* pcStatus);
+	void		ReadNameStatus(const char* szOutput, size uiLength);
 	bool		Equals(CGitChanges* pcOther);
 	void		Copy(CGitChanges* pcOther);
 

@@ -25,6 +25,7 @@
     <ClCompile Include="GitRepository.cpp" />
     <ClCompile Include="GitRepositories.cpp" />
     <ClCompile Include="GitCommit.cpp" />
+    <ClCompile Include="GitLog.cpp" />
     <ClCompile Include="GitTask.cpp" />
     <ClCompile Include="GitLineChanges.cpp" />
     <ClCompile Include="GitBlame.cpp" />
@@ -36,6 +37,7 @@
     <ClInclude Include="GitRepository.h" />
     <ClInclude Include="GitRepositories.h" />
     <ClInclude Include="GitCommit.h" />
+    <ClInclude Include="GitLog.h" />
     <ClInclude Include="GitTask.h" />
     <ClInclude Include="GitLineChanges.h" />
     <ClInclude Include="GitBlame.h" />
