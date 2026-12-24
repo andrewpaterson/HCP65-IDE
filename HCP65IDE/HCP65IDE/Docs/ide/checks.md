@@ -41,8 +41,8 @@ caret, the script of steps, the answers to dialogs), the lines it must print in 
 
 A check goes in its area's list, `CHECKS`, in `Checks/IDEChecksAreas`: `moving.py`, `renaming.py`, `introducing.py`
 (Introduce, Extract, Inline), `refactoring.py` (the other refactorings), `navigation.py`, `usages.py`, `editor.py`,
-`building.py`, `debugger.py` or `other.py`.  A `Make...Copy` fixture only that area uses goes beside its checks; the
-constants and the fixtures several areas use are `IDEChecks.py`'s.  The checks run area by area.
+`building.py`, `debugger.py`, `git.py` or `other.py`.  A `Make...Copy` fixture only that area uses goes beside its checks;
+the constants and the fixtures several areas use are `IDEChecks.py`'s.  The checks run area by area.
 
 The script's steps (`HCP65_IDE_DEBUG`, [`CIDEScript`] in `IDEScript.cpp`) move the caret, select text, run commands and
 refactorings, press keys, and print the IDE's state: menus, keys, tabs, files on disk, the status line.  A dialog the IDE
