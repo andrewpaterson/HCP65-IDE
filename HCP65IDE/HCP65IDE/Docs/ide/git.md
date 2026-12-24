@@ -51,6 +51,8 @@ A commit is of the ticked files, as they are on the disk, whether or not they ar
 2. Type the message.  **Messages** has the last twenty committed, to choose one again.
 3. Click **Commit**.
 
+![The Commit window: Shapes.cpp ticked under Changes, Rounded.txt under Unversioned Files, a message, and the Commit and Commit and Push buttons](images/git-commit.png)
+
 Open files are saved first.  Files ticked in several repositories become a commit in each, with the one message; if
 one fails the ones after it aren't made, and the status line says which were.  A hook that refuses the commit has what
 it said shown in the [console](#console).
@@ -107,6 +109,8 @@ The branch on the toolbar, or **Git, Branches...**, opens the branches of the ac
 lately, the local ones, with what each follows and how many commits there are to push and to pull, and the remotes'.  Type
 to filter them.  When the solutions' files are in several repositories the others are at the end, to change to.
 
+![The branches' popup: New Branch, the branch checked out lately, the local ones, main with 3 commits to push, and origin/main](images/git-branches.png)
+
 Choosing a branch opens its menu:
 
 | Command | Does |
@@ -158,6 +162,8 @@ continued or aborted.
 Those with something to push are ticked.  **Commit and Push...** in the Commit window commits first, then opens it, and a
 [branch](#branches)'s menu has **Push...** for a branch that isn't checked out.
 
+![The Push dialog: main going to origin/main, with its three commits](images/git-push.png)
+
 A branch that follows none on a remote goes to one of its own name.  Select it to choose another remote or type another
 name; once pushed it follows that one.  Such a branch is ticked only in the repository you opened the dialog from.
 
@@ -202,6 +208,8 @@ branches it is in.  A merge's files are what it brought in.
 
 Lines join each commit to those it was made from, each branch's in a colour of its own.  They are drawn while the list
 has every commit of a branch, or of all of them; under the other filters a commit's parents may not be listed.
+
+![The log: the branch rounded merged into main, the names main, rounded and origin/main at their commits, and the latest commit's file and message beside them](images/git-log.png)
 
 The filters over the list are used together:
 

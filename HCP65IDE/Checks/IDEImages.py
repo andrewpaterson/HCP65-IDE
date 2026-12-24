@@ -59,7 +59,8 @@ BOOT_CARD = os.path.join(ROOT, 'HCP65', 'HCP65-Emulator', 'TestHCP65Lib', 'TestH
 #
 #'copy' names a folder of Input that is copied first (to COPIES), and 'solution' is then in the copy.  The copy is a git
 #repository of its own with everything committed, so Solution Explorer shows its files as unchanged and the toolbar
-#'Git: main'; 'changes' are then written over its files, by name, so git sees them changed.  'card' copies the boot
+#'Git: main'; 'history' then adds to it: git's arguments, as a list, or a commit, as its message, author, date and the
+#files it writes.  'changes' are then written over its files, by name, so git sees them changed.  'card' copies the boot
 #card to the copy's Output folder under that name, for a picture that debugs in the emulator.  'neutral' makes the
 #copy in a folder of its own under /tmp, laid out as the checkout is (HCP65 and CommonLibraries linked beside it, and
 #the emulator linked in as build/...), for a picture whose tab prints full paths (the Run tab): it then names /tmp,
@@ -76,6 +77,19 @@ DEBUGGING_COPY = {'copy': 'Debugging', 'solution': 'Debugging.sln'}
 SHAPES_CHANGED = open(os.path.join(HERE, 'Input', 'Pictures', 'Shapes.cpp'), newline='').read().replace(
 	'\t\tmiY = Detail::Twice(iY);', '\t\tmiY = iY * 2;').replace(
 	'\t\treturn miX + miY;', '\t\t//The point\'s coordinates added together.\n\t\treturn miX + miY;')
+#Its log: Rounded, made on the branch rounded and merged, between two commits of main, the last of which and the merge
+#aren't on origin yet.
+SHAPES_TWICE = SHAPES_CHANGED.replace('\t\t//The point\'s coordinates added together.\n', '')
+PICTURES_HISTORY = [
+	['checkout', '-q', '-b', 'rounded'],
+	('Rounded shapes, planned', 'Bo Other', '2026-12-02T14:20:00+0200', {'Rounded.txt': 'A square whose corners are a circle\'s.\n'}),
+	['checkout', '-q', 'main'],
+	('CPoint::Init doubles Y itself', 'Ann Example', '2026-12-03T09:45:00+0200', {'Shapes.cpp': SHAPES_TWICE}),
+	['remote', 'add', 'origin', '../origin'],
+	['update-ref', 'refs/remotes/origin/main', 'HEAD'],
+	['branch', '-q', '--set-upstream-to=origin/main'],
+	['merge', '-q', '--no-ff', '-m', 'Merge branch \'rounded\'', 'rounded'],
+	('Say what CPoint::Sum returns', 'Ann Example', '2026-12-04T11:10:00+0200', {'Shapes.cpp': SHAPES_CHANGED})]
 #A copy of it, for the refactorings' pictures of the code after.
 PICTURES_COPY = {'copy': 'Pictures', 'solution': 'Namespaces.vcxproj'}
 NAVIGATION_COPY = {'copy': 'Pictures', 'solution': 'Navigation/Navigation.vcxproj'}
@@ -236,6 +250,18 @@ IMAGES = [
 		#Git, Compare with HEAD: the last commit on the left, the file as it is on the right, each change's band joined
 		#across the divider.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'DEBUG': 'gitread,command:Git.CompareWithHead'}}),
+	dict(PICTURES_CHANGED, **{'image': 'ide/images/git-commit.png', 'part': 'Commit', 'changes': {'Shapes.cpp': SHAPES_CHANGED, 'Rounded.txt': 'A square.\n'}, 'variables': {
+		#The Commit window: the changed file ticked, one git doesn't track, and a message.
+		'WINDOW_SIZE': '1280x600', 'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'DEBUG': 'gitread,command:Git.Commit,commitmessage:Say what CPoint::Sum returns'}}),
+	dict(PICTURES_COPY, **{'image': 'ide/images/git-log.png', 'part': 'Git', 'history': PICTURES_HISTORY, 'variables': {
+		#The log: two branches and their merge, the names at the commits, and the selected commit's file and message.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'DOCK': 'size:FindUsages:300', 'DEBUG': 'gitread,command:Git.ShowLog,gitdone,logselect:Say what,gitdone'}}),
+	dict(PICTURES_COPY, **{'image': 'ide/images/git-push.png', 'dialog': True, 'history': PICTURES_HISTORY, 'variables': {
+		#The Push dialog: the branch, where it goes, and the commits that aren't there yet.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'DEBUG': 'gitread,command:Git.Push,answered:1'}}),
+	dict(PICTURES_COPY, **{'image': 'ide/images/git-branches.png', 'part': 'popup', 'history': PICTURES_HISTORY, 'variables': {
+		#The branches' popup.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'DEBUG': 'gitread,command:Git.Branches,wait:200'}}),
 	{'image': 'ide/images/claude-tab.png', 'part': 'Claude', 'variables': {
 		#A request answered in the Claude tab, by a stand-in for Claude Code (Input/Pictures/Claude/claude) that reads
 		#Shapes.cpp and Shapes.h and answers it: nothing is asked of Claude.
@@ -345,9 +371,18 @@ def MakeCopy(sImage, szCopies=COPIES):
 	szCopy = os.path.join(szCopies, sImage['copy'])
 	shutil.copytree(os.path.join(HERE, 'Input', sImage['copy']), szCopy,
 					ignore=shutil.ignore_patterns('Output', 'Listing', '*.hcp65user', '*.layout.user'))
-	asGit = ['git', '-c', 'user.name=IDEImages', '-c', 'user.email=ideimages@invalid', '-c', 'commit.gpgsign=false']
-	for aszCommand in [['init', '-q', '-b', 'main'], ['add', '-A'], ['commit', '-q', '-m', 'The picture\'s solution']]:
-		cResult = subprocess.run(asGit + aszCommand, cwd=szCopy, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+	asGit = ['git', '-c', 'user.name=Ann Example', '-c', 'user.email=ann@example.com', '-c', 'commit.gpgsign=false']
+	aszCommands = [['init', '-q', '-b', 'main'], ('The picture\'s solution', 'Ann Example', '2026-12-01T10:00:00+0200', {})]
+	szDate = ''
+	for aszCommand in aszCommands + sImage.get('history', []):
+		if isinstance(aszCommand, tuple):
+			szMessage, szAuthor, szDate, asFiles = aszCommand
+			for szName, szText in asFiles.items():
+				open(os.path.join(szCopy, szName), 'w', newline='').write(szText)
+			subprocess.run(asGit + ['add', '-A'], cwd=szCopy, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+			aszCommand = ['commit', '-q', '-m', szMessage, '--author=%s <%s@example.com>' % (szAuthor, szAuthor.split()[0].lower())]
+		cResult = subprocess.run(asGit + aszCommand, cwd=szCopy, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+								 env=dict(os.environ, GIT_AUTHOR_DATE=szDate, GIT_COMMITTER_DATE=szDate) if szDate else None)
 		if cResult.returncode != 0:
 			return None, 'git %s in its copy failed: %s' % (aszCommand[0], cResult.stderr.decode('latin-1').strip())
 	for szName, szText in sImage.get('changes', {}).items():

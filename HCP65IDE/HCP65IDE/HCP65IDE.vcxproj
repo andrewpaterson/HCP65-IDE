@@ -630,9 +630,13 @@
     <Image Include="Docs\ide\images\editor-completion.png" />
     <Image Include="Docs\ide\images\editor-menu.png" />
     <Image Include="Docs\ide\images\editor-usages.png" />
+    <Image Include="Docs\ide\images\git-branches.png" />
     <Image Include="Docs\ide\images\git-change-bars.png" />
+    <Image Include="Docs\ide\images\git-commit.png" />
     <Image Include="Docs\ide\images\git-colours.png" />
     <Image Include="Docs\ide\images\git-diff.png" />
+    <Image Include="Docs\ide\images\git-log.png" />
+    <Image Include="Docs\ide\images\git-push.png" />
     <Image Include="Docs\ide\images\go-to-file.png" />
     <Image Include="Docs\ide\images\nav-bookmarks.png" />
     <Image Include="Docs\ide\images\nav-call-hierarchy.png" />
