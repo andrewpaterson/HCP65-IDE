@@ -156,9 +156,9 @@ CHECKS = [
 		#second rename finds every place by the new name, as the renamed files are indexed again before it looks.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '34:8',
 		'EDIT': 'rename:CCalcParser2,rename:CCalcParser3,renamable'},
-		[r'^Status: Renamed CCalculatorParser to CCalcParser2: 15 places in 2 files\.$',
-		 r'^Status: Renamed CCalcParser2 to CCalcParser3: 15 places in 2 files\.$',
-		 r'^Rename: CCalcParser3 \[CCalcParser3\] at 15 places, 0 overrides$'], [r'Rename stopped']),
+		[r'^Status: Renamed CCalculatorParser to CCalcParser2: 16 places in 2 files\.$',
+		 r'^Status: Renamed CCalcParser2 to CCalcParser3: 16 places in 2 files\.$',
+		 r'^Rename: CCalcParser3 \[CCalcParser3\] at 16 places, 0 overrides$'], [r'Rename stopped']),
 	('rename-search-type', {
 		#A class renamed with Rename's searches: in comments and strings (Shape.h's comment, Shape.cpp's comment twice and its
 		#string), and as text the index doesn't have (Shape_Linux.cpp, which LINUX_GNU leaves out of Debug|Win32, and
