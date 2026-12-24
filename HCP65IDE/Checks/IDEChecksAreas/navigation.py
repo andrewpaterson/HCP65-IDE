@@ -52,15 +52,15 @@ CHECKS = [
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '42:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:usages,edit:key:enter,edit:printhistory,command:Navigate.Back,edit:printhistory,edit:print,'
 		         'command:Navigate.Forward,edit:printhistory,edit:print'},
-		[r'^History: back \[(.*, )?CalcParentheses\.h:42\] forward \[\]$', r'^History: back \[.*\] forward \[Calculator\.cpp:371\]$',
+		[r'^History: back \[(.*, )?CalcParentheses\.h:42\] forward \[\]$', r'^History: back \[.*\] forward \[Calculator\.cpp:375\]$',
 		 r'CalcParentheses\.h \(focus\) line 42: ', r'^History: back \[(.*, )?CalcParentheses\.h:42\] forward \[\]$',
-		 r'Calculator\.cpp \(focus\) line 371: '], [r'not enabled']),
+		 r'Calculator\.cpp \(focus\) line 375: '], [r'not enabled']),
 	('nav-steps', {
 		#Each Next Occurrence step is a place: Back goes back through them one at a time.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '42:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:editor,command:Navigate.NextOccurrence,command:Navigate.NextOccurrence,edit:printhistory,'
 		         'command:Navigate.Back,edit:print,command:Navigate.Back,edit:print'},
-		[r'^History: back \[(.*, )?CalcParentheses\.h:42, Calculator\.cpp:395\] forward \[\]$', r'Calculator\.cpp \(focus\) line 395: ',
+		[r'^History: back \[(.*, )?CalcParentheses\.h:42, Calculator\.cpp:399\] forward \[\]$', r'Calculator\.cpp \(focus\) line 399: ',
 		 r'CalcParentheses\.h \(focus\) line 42: '], [r'not enabled']),
 	('nav-closed-file', {
 		#Back to a place whose file has been closed opens it again, its caret there.
@@ -90,16 +90,16 @@ CHECKS = [
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '42:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:usages,edit:key:enter,command:Navigate.Back,edit:printhistory,edit:focus:usages,edit:select:3,edit:key:enter,'
 		         'edit:printhistory,command:Navigate.Forward'},
-		[r'^History: back \[.*\] forward \[Calculator\.cpp:371\]$', r'^History: back \[(.*, )?CalcParentheses\.h:42\] forward \[\]$',
+		[r'^History: back \[.*\] forward \[Calculator\.cpp:375\]$', r'^History: back \[(.*, )?CalcParentheses\.h:42\] forward \[\]$',
 		 r'^Command \[Navigate\.Forward\] not found, not enabled or did nothing\.$'], []),
 	('nav-edit-follows', {
 		#A place in an open file moves with its line: two lines put in above it move it down two.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '42:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:usages,edit:key:enter,edit:focus:usages,edit:select:4,edit:key:enter,edit:printhistory,'
 		         'edit:focus:editor,edit:caret:1:1,edit:key:enter,edit:key:enter,edit:printhistory,command:Navigate.Back,edit:print'},
-		[r'^History: back \[(.*, )?CalcParentheses\.h:42, Calculator\.cpp:371\] forward \[\]$',
-		 r'^History: back \[(.*, )?CalcParentheses\.h:42, Calculator\.cpp:373\] forward \[\]$',
-		 r'Calculator\.cpp \* \(focus\) line 373: \[\s*if \(\(\*ppcExpression\)->IsParentheses\(\)\)\]'], [r'not enabled']),
+		[r'^History: back \[(.*, )?CalcParentheses\.h:42, Calculator\.cpp:375\] forward \[\]$',
+		 r'^History: back \[(.*, )?CalcParentheses\.h:42, Calculator\.cpp:377\] forward \[\]$',
+		 r'Calculator\.cpp \* \(focus\) line 377: \[\s*if \(\(\*ppcExpression\)->IsParentheses\(\)\)\]'], [r'not enabled']),
 	('nav-far-move', {
 		#The caret moved far from where it stayed (Control+End) is a place to come back to.
 		'OPEN': 'Calculator.cpp', 'CARET': '10:1',
@@ -110,9 +110,9 @@ CHECKS = [
 		#goes to it and the chooser closes.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '42:14',
 		'DEBUG': 'gotosource,edit:printpopup,edit:key:enter,edit:printpopup,edit:print'},
-		[r'^Popup: Usages of IsParentheses and 1 override  3 usages \| Calculator\.cpp:371  if \(\(\*ppcExpression\)->IsParentheses\(\)\) \| '
-		 r'Calculator\.cpp:395  if \(pcExpression->IsParentheses\(\)\) \| Calculator\.cpp:425  if \(pcExpression->IsParentheses\(\)\)$',
-		 r'^Popup: none$', r'Calculator\.cpp \(focus\) line 371: '], []),
+		[r'^Popup: Usages of IsParentheses and 1 override  3 usages \| Calculator\.cpp:375  if \(\(\*ppcExpression\)->IsParentheses\(\)\) \| '
+		 r'Calculator\.cpp:399  if \(pcExpression->IsParentheses\(\)\) \| Calculator\.cpp:429  if \(pcExpression->IsParentheses\(\)\)$',
+		 r'^Popup: none$', r'Calculator\.cpp \(focus\) line 375: '], []),
 	('gotosource-popup-scrolls', {
 		#CCodabase's many usages: the chooser's rows are no taller than the theme's most rows, and scroll.
 		'WAIT_INDEX': '1', 'OPEN': 'Codabase.h', 'CARET': '25:8',
@@ -120,7 +120,7 @@ CHECKS = [
 		[r'^Popup: Usages of CCodabase  \d\d+ usages \| ', r'^Popup height: \d+ scrolling, the rows \d+$'], [r'all shown']),
 	('gotosource-on-usage', {
 		#Control+B on a usage still goes to the definition (CCalcExpression's, as pcExpression is one), with no popup.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'Calculator.cpp', 'CARET': '395:22',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'Calculator.cpp', 'CARET': '399:22',
 		'DEBUG': 'gotosource,edit:printpopup,edit:print'},
 		[r'^Popup: none$', r'CalcExpression\.cpp \(focus\) line 60: '], []),
 	('gotosource-after-name', dict(MakeUsagesKernel(), **{
