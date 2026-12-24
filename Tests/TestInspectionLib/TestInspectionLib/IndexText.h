@@ -30,6 +30,7 @@ public:
 	void	AddProgramFile(const char* szFileName);
 	void	AddPageReference(const char* szPage, const char* szKey, ECPPSymbolKind eKind, int iColumn = 0, int iLength = 1, int iLine = 0);
 	void	SetChanged(CChangedLines* pcChanged);
+	void	SetWorkspace(CWorkspaceIndex* pcWorkspace, CWorkspaceFileTexts* pcTexts);
 	char*	Run(CChars* pszDest);
 };
 

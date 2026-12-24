@@ -20,6 +20,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "CppCompilerLib/CppTokeniser.h"
 #include "CppCompilerLib/CTIdentifier.h"
+#include "BaseLib/StringHelper.h"
 #include "CppCompilerLib/CPPSyntaxes.h"
 #include "CppCompilerLib/CPPScope.h"
 #include "UnitInspections.h"
@@ -29,6 +30,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #define KILL_PATHS_LIVE(iLocal)		((size)(iLocal) * 3)
 #define KILL_PATHS_KILLED(iLocal)	((size)(iLocal) * 3 + 1)
 #define KILL_PATHS_READ(iLocal)		((size)(iLocal) * 3 + 2)
+
+#define KILL_PATHS_MAX_BASES		16		//How deep HasDestructor looks: a class's bases don't go round, but broken code's may.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -49,7 +52,8 @@ const char* CKillPaths::GetFinds(void)
 {
 	return "A local object with an Init and a Kill that a path leaves Init at a return or the end of the function, "
 		"Killed twice on a path, or used after its Kill.  One passed on or returned whole isn't followed; one "
-		"whose Kill is empty isn't either.  One Init under a condition on a local and Killed under the same "
+		"whose Kill is empty isn't either.  A class with a destructor cleans itself up, so one left Init isn't "
+		"reported, nor is a test's assert of what a Kill leaves.  One Init under a condition on a local and Killed under the same "
 		"condition again isn't reported, as UninitialisedLocal's aren't.";
 }
 
@@ -95,6 +99,7 @@ void CKillPathsFlow::SetKillName(int64 lliKill, CArrayKillBodies* pasBodies)
 {
 	mlliKill = lliKill;
 	mpasBodies = pasBodies;
+	mbAsserting = false;
 }
 
 
@@ -268,6 +273,112 @@ bool CKillPathsFlow::EmptyBraces(CCPPTokeniser* pcTokeniser, int iToken, int iLa
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The class, or one it derives from, has a destructor, so leaving its
+// scope lets go of what it holds (a CObject on the stack Kills itself).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKillPathsFlow::HasDestructor(CCPPSymbol* pcClass, int iDepth)
+{
+	CCPPSyntax*	pcDefinition;
+	CCPPToken*	pcToken;
+	int			i;
+	size		uiBase;
+
+	if ((pcClass == NULL) || (pcClass->mpcMembers == NULL) || (iDepth > KILL_PATHS_MAX_BASES))
+	{
+		return false;
+	}
+	pcDefinition = pcClass->mpcDeclaration;
+	if (pcDefinition && (pcDefinition->GetKind() == CPPS_ClassSpecifier))
+	{
+		for (i = pcDefinition->miFirstToken; i < pcDefinition->miLastToken; i++)
+		{
+			pcToken = mpcTokeniser->Get((size)i + 1);
+			if (mpcTokeniser->Get((size)i)->Is(CT_BitwiseNot) && pcToken->IsIdentifier() && (((CCTIdentifier*)pcToken)->miIdentifier == pcClass->mlliName))
+			{
+				return true;
+			}
+		}
+	}
+	for (uiBase = 0; uiBase < pcClass->mpcMembers->mapcBases.NumElements(); uiBase++)
+	{
+		if (HasDestructor(pcClass->mpcMembers->mapcBases.GetPtr(uiBase)->mpcOwner, iDepth + 1))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The kept local's class has a destructor (HasDestructor).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKillPathsFlow::CleansItself(size uiLocal)
+{
+	CCPPSyntaxInitDeclarator*	pcDeclarator;
+	CCPPSymbol*					pcClass;
+
+	pcDeclarator = (CCPPSyntaxInitDeclarator*)mapcLocals.GetPtr(uiLocal)->mpcDeclaration;
+	if ((pcDeclarator == NULL) || (pcDeclarator->GetKind() != CPPS_InitDeclarator) || (pcDeclarator->GetDeclaration() == NULL))
+	{
+		return false;
+	}
+	pcClass = NULL;
+	DeclaredKind(pcDeclarator->GetDeclaration()->mpcSpecifiers, pcDeclarator->mpcDeclarator, &pcClass, 0);
+	return HasDestructor(pcClass, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a member function of the name Kills its object: Kill, or a name
+// ending in it (CreateAndKill, DumpKill), but not a question about one
+// (CanKill, MustKill).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKillPathsFlow::IsKillName(const char* szName)
+{
+	size	uiLength;
+
+	uiLength = strlen(szName);
+	if ((uiLength < 4) || (strcmp(&szName[uiLength - 4], "Kill") != 0))
+	{
+		return false;
+	}
+	return !StringStartsWith(szName, "Can") && !StringStartsWith(szName, "Must") && !StringStartsWith(szName, "Is");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A test's assert (AssertTrue, or the PrivateAssertBool its macro makes):
+// what it asks of a local after its Kill is what the Kill leaves.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKillPathsFlow::IsAssert(CCPPSyntaxCallExpression* pcCall)
+{
+	CCPPSyntax*	pcCallee;
+	CChars		szName;
+	bool		bAssert;
+
+	pcCallee = CPPSkipParentheses(pcCall->mpcCallee);
+	if ((pcCallee == NULL) || (pcCallee->GetKind() != CPPS_IdExpression))
+	{
+		return false;
+	}
+	szName.Init();
+	TokenText(pcCallee->miLastToken, &szName);
+	bAssert = szName.StartsWith("Assert") || szName.StartsWith("PrivateAssert");
+	szName.Kill();
+	return bAssert;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The local is handed on: whatever happens to it next isn't this
 // function's to follow.
 //
@@ -285,7 +396,7 @@ void CKillPathsFlow::HandedOn(int iLocal, uint32* puiState)
 //////////////////////////////////////////////////////////////////////////
 void CKillPathsFlow::Used(int iLocal, CCPPSyntax* pcNode, uint32* puiState, bool bReport)
 {
-	if (bReport && Get(puiState, KILL_PATHS_KILLED(iLocal)))
+	if (bReport && !mbAsserting && Get(puiState, KILL_PATHS_KILLED(iLocal)))
 	{
 		FoundLocal((size)iLocal, pcNode->miFirstToken, "", " is used after its Kill on a path to here.  Use it before the Kill, or Init it again first.");
 	}
@@ -404,7 +515,7 @@ bool CKillPathsFlow::MemberCall(CCPPSyntax* pcNode, uint32* puiState, bool bRepo
 	{
 		SetBits(puiState, iLocal, true, false, true);
 	}
-	else if (szName.Contains("Kill"))
+	else if (IsKillName(szName.Text()))
 	{
 		Killed(iLocal, pcNode, puiState, bReport);
 	}
@@ -538,7 +649,7 @@ void CKillPathsFlow::Leaves(int iToken, const char* szWhere, uint32* puiState)
 
 	for (i = 0; i < mapcLocals.NumElements(); i++)
 	{
-		if (Get(puiState, KILL_PATHS_LIVE(i)))
+		if (Get(puiState, KILL_PATHS_LIVE(i)) && !CleansItself(i))
 		{
 			szMessage.Init(" is Init on a path to ");
 			szMessage.Append(szWhere)->Append(" and isn't Killed: what it holds is lost.  Kill it first.");
@@ -571,7 +682,10 @@ void CKillPathsFlow::Walk(CCPPSyntax* pcNode, uint32* puiState, bool bReport)
 	CCPPSyntaxInitDeclarator*	pcDeclarator;
 	CCPPSyntaxMemberExpression*	pcMember;
 	CCPPSyntaxReturnStatement*	pcReturn;
+	CCPPSyntaxBinaryExpression*	pcBinary;
+	CCPPSyntax*					pcLeft;
 	int							iLocal;
+	bool						bAsserting;
 
 	if (pcNode == NULL)
 	{
@@ -594,7 +708,32 @@ void CKillPathsFlow::Walk(CCPPSyntax* pcNode, uint32* puiState, bool bReport)
 		{
 			return;
 		}
+		if (IsAssert((CCPPSyntaxCallExpression*)pcNode))
+		{
+			bAsserting = mbAsserting;
+			mbAsserting = true;
+			WalkChildren(pcNode, puiState, bReport);
+			mbAsserting = bAsserting;
+			return;
+		}
 		break;
+
+	case CPPS_BinaryExpression:
+		//A member set after the Kill: the local is filled by hand again, not used.
+		pcBinary = (CCPPSyntaxBinaryExpression*)pcNode;
+		pcLeft = CPPSkipParentheses(pcBinary->mpcLeft);
+		if ((pcBinary->meOperator != CT_Assignment) || (pcLeft == NULL) || (pcLeft->GetKind() != CPPS_MemberExpression))
+		{
+			break;
+		}
+		iLocal = MemberLocal((CCPPSyntaxMemberExpression*)pcLeft);
+		if ((iLocal < 0) || !Get(puiState, KILL_PATHS_KILLED(iLocal)))
+		{
+			break;
+		}
+		Walk(pcBinary->mpcRight, puiState, bReport);
+		HandedOn(iLocal, puiState);
+		return;
 
 	case CPPS_MemberExpression:
 		pcMember = (CCPPSyntaxMemberExpression*)pcNode;

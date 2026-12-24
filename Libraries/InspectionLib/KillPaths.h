@@ -44,12 +44,14 @@ typedef CArrayTemplate<SKillBody>	CArrayKillBodies;
 //A local object the house's way (a class with a member function Kill, its own or a base's that isn't a template's
 //parameter, its Init called) that a path leaves Init and not Killed at a
 //return or the end of the function; one Killed twice on a path; one used after its Kill (one of the checks within a
-//function).  A class whose Kill does nothing ({}: a rectangle's) isn't followed: leaving one Init loses nothing.  A member
-//function whose name has Kill in it (CreateAndKill) Kills it; Read and Load (ReadString) Init one that
+//function).  A class whose Kill does nothing ({}: a rectangle's) isn't followed: leaving one Init loses nothing.  A class with
+//a destructor, its own or a base's (a CObject), cleans itself up, so one left Init isn't reported.  A member
+//function whose name ends in Kill (CreateAndKill; not CanKill) Kills it; Read and Load (ReadString) Init one that
 //isn't Init, as they do in the house's classes.  An Init whose result is tested (if (!o.Init()) return false;) leaves
 //nothing to Kill on the way it failed, nor does such a Read.  A call through what o.Init() returns (sz.Init()->
 //Append(x)->DumpKill()) is o's.  A local whose address is taken, or that is passed, assigned, bound or returned as a whole, is handed on: what
-//is done with it after isn't followed.  Review until measured.
+//is done with it after isn't followed; nor is one whose member is set after its Kill, filled by hand again.  A test's
+//assert of what a Kill leaves (AssertSize(0, cList.NumElements())) isn't a use.  Review until measured.
 class CKillPaths : public CInspection
 {
 public:
@@ -68,6 +70,7 @@ class CKillPathsFlow : public CLocalFlow
 protected:
 	int64				mlliKill;
 	CArrayKillBodies*	mpasBodies;
+	bool				mbAsserting;	//Walking a test's assert (IsAssert).
 
 public:
 	void	Walk(CCPPSyntax* pcNode, uint32* puiState, bool bReport) override;
@@ -88,6 +91,11 @@ protected:
 
 	static	CCPPSyntaxMemberExpression*	CalledMember(CCPPSyntaxCallExpression* pcCall);
 	bool	KillDoesNothing(CCPPSymbol* pcKill);
+	bool	HasDestructor(CCPPSymbol* pcClass, int iDepth);
+	bool	CleansItself(size uiLocal);
+	bool	IsAssert(CCPPSyntaxCallExpression* pcCall);
+
+	static	bool	IsKillName(const char* szName);
 
 	static	bool	EmptyBraces(CCPPTokeniser* pcTokeniser, int iToken, int iLast);
 	void	Used(int iLocal, CCPPSyntax* pcNode, uint32* puiState, bool bReport);

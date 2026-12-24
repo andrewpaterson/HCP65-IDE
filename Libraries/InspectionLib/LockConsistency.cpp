@@ -58,6 +58,11 @@ static const char* gaszLockConsistencyReads[] =
 #define LOCK_CONSISTENCY_FIELD	1	//maiLocks: a lock field or variable.
 #define LOCK_CONSISTENCY_CLASS	2	//maiLocks: a lock class.
 
+#define LOCK_CONSISTENCY_CALLED			1	//FindEntries: a call that isn't a test's.
+#define LOCK_CONSISTENCY_GUARD_DEPTH	3	//How many calls a guard's destructor may be from the Unlock.
+#define LOCK_CONSISTENCY_MAX_LOCKS		62	//The locks a set has a bit for.
+#define LOCK_CONSISTENCY_QUIET			(-1)	//Every bit: made only from an Init or a Kill.
+
 
 //////////////////////////////////////////////////////////////////////////
 //
@@ -118,11 +123,13 @@ const char* CLockConsistency::GetFinds(void)
 {
 	return "A field used on two threads, written on at least one, with no lock (a [`CMutex`], [`CSharedMutex`], "
 		"[`CSpinLock`] or [`CRecursiveLock`] field, between its Lock and Unlock) held at both, naming both "
-		"places; only a field of a class that has a lock field, or that is used under a lock somewhere.  Not "
+		"places; only a field of a class that has a lock field, or that is used under a lock somewhere.  A lock "
+		"is held too by a class's own Lock that takes its lock field, by a guard whose destructor lets a lock "
+		"go, and in a function every caller of which holds it.  Not "
 		"when one of the two is made where the other thread is quiet: before it is started, or after it is "
 		"waited for and before it is given work again, as in a pause.  A field used on one thread, under a lock "
 		"in three places or more and without it in a third as many or fewer, is reported too.  Not in Init, "
-		"Kill, constructors or destructors.  Also a wait for a thread made while holding a lock a job on that "
+		"Kill, Class, constructors or destructors.  Also a wait for a thread made while holding a lock a job on that "
 		"thread takes, with the path to the wait: if the job is waiting for the lock, neither ever ends.";
 }
 
@@ -171,8 +178,15 @@ void CLockConsistency::Inspect(CAnalysis* pcAnalysis)
 	masHeldCalls.Init();
 	masLockSites.Init();
 	maiReachWaits.Init();
+	maiWrapped.Init();
+	maiGuards.Init();
+	maiHeldLocks.Init();
+	maiEntry.Init();
 	FindLocks(pcIndex);
+	FindWrappers(pcIndex, &cModel);
+	FindGuards(pcIndex, &cModel);
 	GatherAccesses(pcIndex, &cModel);
+	FindEntries(pcIndex, &cModel);
 	masAccesses.QuickSort(CompareLockConsistencyAccesses);
 	for (uiFirst = 0; uiFirst < masAccesses.NumElements(); uiFirst = uiEnd)
 	{
@@ -183,6 +197,10 @@ void CLockConsistency::Inspect(CAnalysis* pcAnalysis)
 	}
 	FindReachWaits(pcIndex, &cModel);
 	InspectHeldCalls(pcAnalysis, &cModel);
+	maiEntry.Kill();
+	maiHeldLocks.Kill();
+	maiGuards.Kill();
+	maiWrapped.Kill();
 	maiReachWaits.Kill();
 	masLockSites.Kill();
 	masHeldCalls.Kill();
@@ -293,6 +311,322 @@ void CLockConsistency::AddLockClass(CCPPIndex* pcIndex, int32 iClass)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A class's own Lock, LockShared, Unlock or UnlockShared that calls its
+// lock field's (CPPHeaderCache::Lock): a call of it is the field's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLockConsistency::FindWrappers(CCPPIndex* pcIndex, CThreadModel* pcModel)
+{
+	SThreadModelReference*	psReference;
+	size					i;
+	int32					iObject;
+
+	maiWrapped.Resize(pcIndex->NumSymbols());
+	maiWrapped.SetArrayValues(-1);
+	for (i = 0; i < pcModel->NumReferences(); i++)
+	{
+		psReference = pcModel->GetReference(i);
+		if ((psReference->iContainer < 0) || (psReference->uiUsage != CPPUT_Call) || (FindLockName(pcIndex, psReference->iContainer) == 0))
+		{
+			continue;
+		}
+		if (FindLockCall(pcIndex, pcModel, i, &iObject) != 0)
+		{
+			maiWrapped.SetValue(psReference->iContainer, iObject);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each class whose destructor lets a lock go, itself or in what it calls
+// (CObjectsGuard's calls ObjectsLeave, which calls ObjectsUnlock): the
+// lock, which one of it declared in a function holds from there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLockConsistency::FindGuards(CCPPIndex* pcIndex, CThreadModel* pcModel)
+{
+	CArrayInt			aiReleases;
+	CMapStringInt		cReleasers;
+	SThreadModelCall*	psCall;
+	const char*			szKey;
+	CChars				szName;
+	size				uiName;
+	size				uiOpen;
+	size				i;
+	int32				iObject;
+	int					iDepth;
+
+	maiGuards.Resize(pcIndex->NumSymbols());
+	maiGuards.SetArrayValues(-1);
+
+	//The lock each function lets go of: its own Unlock's, then what it calls'.
+	aiReleases.Init();
+	aiReleases.Resize(pcIndex->NumSymbols());
+	aiReleases.SetArrayValues(-1);
+	for (i = 0; i < pcModel->NumReferences(); i++)
+	{
+		if ((pcModel->GetReference(i)->iContainer >= 0) && (FindLockCall(pcIndex, pcModel, i, &iObject) < 0))
+		{
+			aiReleases.SetValue(pcModel->GetReference(i)->iContainer, iObject);
+		}
+	}
+	for (iDepth = 0; iDepth < LOCK_CONSISTENCY_GUARD_DEPTH; iDepth++)
+	{
+		for (i = 0; i < pcModel->NumCalls(); i++)
+		{
+			psCall = pcModel->GetCall(i);
+			if ((aiReleases.GetValue(psCall->iCaller) < 0) && (aiReleases.GetValue(psCall->iCalled) >= 0) && IsReleaser(pcIndex, psCall->iCaller))
+			{
+				aiReleases.SetValue(psCall->iCaller, aiReleases.GetValue(psCall->iCalled));
+			}
+		}
+	}
+
+	//By their names: a destructor isn't a symbol of the index, so what it calls is read from its body.
+	cReleasers.Init();
+	for (i = 0; i < pcIndex->NumSymbols(); i++)
+	{
+		if ((aiReleases.GetValue(i) >= 0) && IsReleaser(pcIndex, (int32)i))
+		{
+			szKey = pcIndex->GetSymbol(i)->mszKey.Text();
+			uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
+			szName.Init(szKey, uiName, uiOpen);
+			cReleasers.Put(szName.Text(), (int)aiReleases.GetValue(i));
+			szName.Kill();
+		}
+	}
+	for (i = 0; i < pcIndex->GetBodies()->NumBodies(); i++)
+	{
+		FindGuardBody(pcIndex, pcIndex->GetBodies()->GetBody(i), &cReleasers);
+	}
+	cReleasers.Kill();
+	aiReleases.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// If psBody is a destructor's that calls one of pcReleasers (a function's
+// name, and the lock it lets go), its class is a guard of that lock.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLockConsistency::FindGuardBody(CCPPIndex* pcIndex, SCPPIndexBody* psBody, CMapStringInt* pcReleasers)
+{
+	const char*	szName;
+	const char*	szBefore;
+	size		uiName;
+	size		uiOpen;
+	int32		i;
+	int32		iClass;
+	int			iObject;
+	CChars		szClass;
+
+	szName = psBody->szName.Text();
+	uiName = CAnalysis::FindFunctionName(szName, &uiOpen);
+	if ((uiName < 2) || (szName[uiName] != '~'))
+	{
+		return;
+	}
+	szClass.Init(szName, 0, uiName - 2);
+	iClass = pcIndex->FindSymbolIndex(szClass.Text());
+	szClass.Kill();
+	if (iClass < 0)
+	{
+		return;
+	}
+	for (i = 1; i + 1 < (int32)psBody->maiTokens.NumElements(); i++)
+	{
+		iObject = pcReleasers->Get(pcIndex->GetBodies()->GetTokenText(psBody, i), -1);
+		szBefore = pcIndex->GetBodies()->GetTokenText(psBody, i - 1);
+		if ((iObject >= 0) && (StringCompare(pcIndex->GetBodies()->GetTokenText(psBody, i + 1), "(") == 0) && (StringCompare(szBefore, ".") != 0) && (StringCompare(szBefore, "->") != 0))
+		{
+			maiGuards.SetValue(iClass, iObject);
+			return;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The lock a guard declared in a function holds, the reference being the
+// guard's class or its constructor; -1 for any other reference.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CLockConsistency::FindGuard(CCPPIndex* pcIndex, CThreadModel* pcModel, SThreadModelReference* psReference)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	int32				iClass;
+
+	if (psReference->uiUsage != CPPUT_Local)
+	{
+		return -1;
+	}
+	pcSymbol = pcIndex->GetSymbol(psReference->iSymbol);
+	iClass = IsCPPFunctionKind(pcSymbol->meKind) ? pcModel->FindClassOf(pcSymbol) : psReference->iSymbol;
+	return (iClass >= 0) ? maiGuards.GetValue(iClass) : -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function that may let its caller's lock go, being named for it
+// (ObjectsUnlock, ObjectsLeave).  Another that takes a lock and lets it go
+// again leaves the caller nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLockConsistency::IsReleaser(CCPPIndex* pcIndex, int32 iFunction)
+{
+	const char*	szKey;
+	CChars		szName;
+	size		uiName;
+	size		uiOpen;
+	bool		bReleaser;
+
+	szKey = pcIndex->GetSymbol(iFunction)->mszKey.Text();
+	uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
+	szName.Init(szKey, uiName, uiOpen);
+	bReleaser = szName.Contains("Unlock") || szName.Contains("Leave");
+	szName.Kill();
+	return bReleaser;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The locks held on entry to each function, a bit each (HeldBit): those
+// every call of it is made under, the caller's own entry's with them,
+// until nothing changes.  Calls from Init and Kill (no thread runs) and
+// from the tests' files don't count; a function only the first call is
+// QUIET, as they are.  One a thread starts at, or nothing calls, holds
+// none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLockConsistency::FindEntries(CCPPIndex* pcIndex, CThreadModel* pcModel)
+{
+	SThreadModelCall*	psCall;
+	CArrayInt64			aiCallHeld;
+	CArrayInt			aiCounts;
+	size				i;
+	size				j;
+	int64				iHeld;
+	bool				bChanged;
+
+	maiEntry.Resize(pcIndex->NumSymbols());
+	maiEntry.SetArrayValues(0);
+	aiCounts.Init();
+	aiCounts.Resize(pcIndex->NumSymbols());
+	aiCounts.SetArrayValues(0);
+	aiCallHeld.Init();
+	aiCallHeld.Resize(pcModel->NumCalls());
+
+	//The held calls and the model's are both in order of function and place.
+	j = 0;
+	for (i = 0; i < pcModel->NumCalls(); i++)
+	{
+		psCall = pcModel->GetCall(i);
+		while ((j < masHeldCalls.NumElements()) && (CompareCallPlaces(masHeldCalls.Get(j), psCall) < 0))
+		{
+			j++;
+		}
+		iHeld = 0;
+		if ((j < masHeldCalls.NumElements()) && (CompareCallPlaces(masHeldCalls.Get(j), psCall) == 0))
+		{
+			iHeld = HeldSet(masHeldCalls.Get(j)->aiHeld, masHeldCalls.Get(j)->iHeld);
+		}
+		if (IsBeforeThreads(pcIndex, psCall->iCaller))
+		{
+			iHeld = LOCK_CONSISTENCY_QUIET;
+			aiCounts.SetValue(psCall->iCalled, aiCounts.GetValue(psCall->iCalled) | LOCK_CONSISTENCY_CALLED);
+		}
+		else if (CAnalysis::IsTestFile(pcIndex->GetFileName(psCall->uiFile)))
+		{
+			iHeld = LOCK_CONSISTENCY_QUIET;
+		}
+		else
+		{
+			aiCounts.SetValue(psCall->iCalled, aiCounts.GetValue(psCall->iCalled) | LOCK_CONSISTENCY_CALLED);
+		}
+		aiCallHeld.SetValue(i, iHeld);
+	}
+
+	for (i = 0; i < pcIndex->NumSymbols(); i++)
+	{
+		if ((aiCounts.GetValue(i) != 0) && (pcModel->GetStartThreads((int32)i) == 0))
+		{
+			maiEntry.SetValue(i, LOCK_CONSISTENCY_QUIET);
+		}
+	}
+	do
+	{
+		bChanged = false;
+		for (i = 0; i < pcModel->NumCalls(); i++)
+		{
+			psCall = pcModel->GetCall(i);
+			iHeld = maiEntry.GetValue(psCall->iCalled) & (maiEntry.GetValue(psCall->iCaller) | aiCallHeld.GetValue(i));
+			if (iHeld != maiEntry.GetValue(psCall->iCalled))
+			{
+				maiEntry.SetValue(psCall->iCalled, iHeld);
+				bChanged = true;
+			}
+		}
+	}
+	while (bChanged);
+	aiCallHeld.Kill();
+	aiCounts.Kill();
+
+	for (i = 0; i < masAccesses.NumElements(); i++)
+	{
+		masAccesses.Get(i)->iHeldSet = HeldSet(masAccesses.Get(i)->aiHeld, masAccesses.Get(i)->iHeld) | maiEntry.GetValue(masAccesses.Get(i)->iFunction);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A held call's place against a model's call's, in the order both are in.
+//
+//////////////////////////////////////////////////////////////////////////
+int CLockConsistency::CompareCallPlaces(SLockConsistencyHeldCall* psHeld, SThreadModelCall* psCall)
+{
+	if (psHeld->iFunction != psCall->iCaller)
+	{
+		return (psHeld->iFunction < psCall->iCaller) ? -1 : 1;
+	}
+	return CAnalysis::CompareFilePlaces(psHeld->uiFile, psHeld->iLine, psHeld->iColumn, psCall->uiFile, psCall->iLine, psCall->iColumn);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Locks as a set of bits, one for each lock taken anywhere in the order
+// first seen; one past the 62nd isn't in it.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CLockConsistency::HeldSet(int32* paiHeld, int32 iHeld)
+{
+	size	uiLock;
+	int32	i;
+	int64	iSet;
+
+	iSet = 0;
+	for (i = 0; i < iHeld; i++)
+	{
+		maiHeldLocks.AddIfUnique(paiHeld[i]);
+		uiLock = maiHeldLocks.Find(paiHeld[i]);
+		if (uiLock < LOCK_CONSISTENCY_MAX_LOCKS)
+		{
+			iSet |= ((int64)1) << uiLock;
+		}
+	}
+	return iSet;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each function's references in order: a lock's Lock adds it to those
 // held (and is kept as a place the lock is taken), its Unlock takes it
 // away, and each field read or written, and each other call, is kept with
@@ -324,13 +658,19 @@ void CLockConsistency::GatherAccesses(CCPPIndex* pcIndex, CThreadModel* pcModel)
 			aiHeld.ReInit();
 		}
 		pcSymbol = pcIndex->GetSymbol(psReference->iSymbol);
+		iObject = FindGuard(pcIndex, pcModel, psReference);
+		if (iObject >= 0)
+		{
+			//A guard declared: held to the end of its block, taken as the function's.
+			aiHeld.AddIfUnique(iObject);
+			continue;
+		}
 		if ((psReference->uiUsage == CPPUT_Call) && IsCPPFunctionKind(pcSymbol->meKind))
 		{
-			iLock = FindLockCall(pcIndex, pcModel, psReference->iSymbol);
+			iLock = FindLockCall(pcIndex, pcModel, i, &iObject);
 			if (iLock != 0)
 			{
-				iObject = pcModel->FindObjectBefore(i);
-				if ((iObject >= 0) && (maiLocks.GetValue(iObject) == LOCK_CONSISTENCY_FIELD))
+				if (iObject >= 0)
 				{
 					if (iLock > 0)
 					{
@@ -374,6 +714,7 @@ void CLockConsistency::GatherAccesses(CCPPIndex* pcIndex, CThreadModel* pcModel)
 		psAccess->iLine = psReference->iLine;
 		psAccess->iColumn = psReference->iColumn;
 		psAccess->bWrite = IsWrite(pcIndex, pcModel, i);
+		psAccess->iHeldSet = 0;
 		psAccess->iHeld = 0;
 		for (j = 0; (j < aiHeld.NumElements()) && (j < LOCK_CONSISTENCY_MAX_HELD); j++)
 		{
@@ -398,6 +739,7 @@ bool CLockConsistency::IsEarlyUnlock(CCPPIndex* pcIndex, CThreadModel* pcModel, 
 	SThreadModelReference*	psReference;
 	size					i;
 	int						iLock;
+	int32					iTaken;
 
 	psUnlock = pcModel->GetReference(uiReference);
 	for (i = uiReference + 1; i < pcModel->NumReferences(); i++)
@@ -411,8 +753,8 @@ bool CLockConsistency::IsEarlyUnlock(CCPPIndex* pcIndex, CThreadModel* pcModel, 
 		{
 			continue;
 		}
-		iLock = FindLockCall(pcIndex, pcModel, psReference->iSymbol);
-		if ((iLock != 0) && (pcModel->FindObjectBefore(i) == iObject))
+		iLock = FindLockCall(pcIndex, pcModel, i, &iTaken);
+		if ((iLock != 0) && (iTaken == iObject))
 		{
 			return iLock < 0;
 		}
@@ -423,62 +765,114 @@ bool CLockConsistency::IsEarlyUnlock(CCPPIndex* pcIndex, CThreadModel* pcModel, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// 1 for a lock class's Lock or LockShared, -1 for its Unlock or
-// UnlockShared, 0 for anything else.
+// 1 for a call of a lock field's Lock or LockShared, -1 for its Unlock or
+// UnlockShared, 0 for anything else; *piObject is the field, a class's
+// own Lock's the one it takes (FindWrappers).
 //
 //////////////////////////////////////////////////////////////////////////
-int CLockConsistency::FindLockCall(CCPPIndex* pcIndex, CThreadModel* pcModel, int32 iCalled)
+int CLockConsistency::FindLockCall(CCPPIndex* pcIndex, CThreadModel* pcModel, size uiReference, int32* piObject)
 {
-	CCPPIndexSymbol*	pcCalled;
-	const char*			szKey;
-	size				uiName;
-	size				uiOpen;
-	int32				iClass;
-	int					iLock;
+	SThreadModelReference*	psReference;
+	int32					iClass;
+	int						iLock;
 
-	pcCalled = pcIndex->GetSymbol(iCalled);
-	szKey = pcCalled->mszKey.Text();
-	uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
-	if (((uiOpen - uiName == 4) && (strncmp(&szKey[uiName], "Lock", 4) == 0)) || ((uiOpen - uiName == 10) && (strncmp(&szKey[uiName], "LockShared", 10) == 0)))
-	{
-		iLock = 1;
-	}
-	else if (((uiOpen - uiName == 6) && (strncmp(&szKey[uiName], "Unlock", 6) == 0)) || ((uiOpen - uiName == 12) && (strncmp(&szKey[uiName], "UnlockShared", 12) == 0)))
-	{
-		iLock = -1;
-	}
-	else
+	*piObject = -1;
+	psReference = pcModel->GetReference(uiReference);
+	if ((psReference->uiUsage != CPPUT_Call) || !IsCPPFunctionKind(pcIndex->GetSymbol(psReference->iSymbol)->meKind))
 	{
 		return 0;
 	}
-	iClass = pcModel->FindClassOf(pcCalled);
-	return ((iClass >= 0) && (maiLocks.GetValue(iClass) == LOCK_CONSISTENCY_CLASS)) ? iLock : 0;
+	iLock = FindLockName(pcIndex, psReference->iSymbol);
+	if (iLock == 0)
+	{
+		return 0;
+	}
+	if (maiWrapped.GetValue(psReference->iSymbol) >= 0)
+	{
+		*piObject = maiWrapped.GetValue(psReference->iSymbol);
+		return iLock;
+	}
+	iClass = pcModel->FindClassOf(pcIndex->GetSymbol(psReference->iSymbol));
+	if ((iClass < 0) || (maiLocks.GetValue(iClass) != LOCK_CONSISTENCY_CLASS))
+	{
+		return 0;
+	}
+	*piObject = pcModel->FindObjectBefore(uiReference);
+	if ((*piObject < 0) || (maiLocks.GetValue(*piObject) != LOCK_CONSISTENCY_FIELD))
+	{
+		*piObject = -1;
+		return 0;
+	}
+	return iLock;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// 1 for a function named Lock or LockShared, -1 for one named Unlock or
+// UnlockShared, 0 for another.
+//
+//////////////////////////////////////////////////////////////////////////
+int CLockConsistency::FindLockName(CCPPIndex* pcIndex, int32 iFunction)
+{
+	const char*	szKey;
+	size		uiName;
+	size		uiOpen;
+
+	szKey = pcIndex->GetSymbol(iFunction)->mszKey.Text();
+	uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
+	if (((uiOpen - uiName == 4) && (strncmp(&szKey[uiName], "Lock", 4) == 0)) || ((uiOpen - uiName == 10) && (strncmp(&szKey[uiName], "LockShared", 10) == 0)))
+	{
+		return 1;
+	}
+	if (((uiOpen - uiName == 6) && (strncmp(&szKey[uiName], "Unlock", 6) == 0)) || ((uiOpen - uiName == 12) && (strncmp(&szKey[uiName], "UnlockShared", 12) == 0)))
+	{
+		return -1;
+	}
+	return 0;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // A field's use counts unless the field is a lock or a thread object or
-// pool pointer (their own functions are safe), or the function is an Init,
-// a Kill, a constructor or a destructor (no thread runs yet).
+// pool pointer (their own functions are safe), or the function is one run
+// before any thread uses its object (IsBeforeThreads).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CLockConsistency::IsAccessed(CCPPIndex* pcIndex, CThreadModel* pcModel, CCPPIndexSymbol* pcField, int32 iField, int32 iFunction)
+{
+	if ((pcField->meKind != CPPSK_Field) || (maiLocks.GetValue(iField) != 0) || pcModel->IsSlot(iField))
+	{
+		return false;
+	}
+	return !IsBeforeThreads(pcIndex, iFunction);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An Init, a Kill, a constructor, a destructor or an object's Class
+// (which names its fields as it is made): no thread uses the object yet,
+// or any more.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLockConsistency::IsBeforeThreads(CCPPIndex* pcIndex, int32 iFunction)
 {
 	const char*	szKey;
 	size		uiName;
 	size		uiOpen;
 	size		uiClass;
 
-	if ((pcField->meKind != CPPSK_Field) || (maiLocks.GetValue(iField) != 0) || pcModel->IsSlot(iField))
-	{
-		return false;
-	}
 	szKey = pcIndex->GetSymbol(iFunction)->mszKey.Text();
 	uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
 	if (((uiOpen - uiName >= 4) && ((strncmp(&szKey[uiName], "Init", 4) == 0) || (strncmp(&szKey[uiName], "Kill", 4) == 0))) || (szKey[uiName] == '~'))
 	{
-		return false;
+		return true;
+	}
+	if ((uiOpen - uiName == 5) && (strncmp(&szKey[uiName], "Class", 5) == 0))
+	{
+		return true;
 	}
 	if (uiName >= 2)
 	{
@@ -488,10 +882,10 @@ bool CLockConsistency::IsAccessed(CCPPIndex* pcIndex, CThreadModel* pcModel, CCP
 		}
 		if ((uiName - 2 - uiClass == uiOpen - uiName) && (strncmp(&szKey[uiClass], &szKey[uiName], uiOpen - uiName) == 0))
 		{
-			return false;
+			return true;
 		}
 	}
-	return true;
+	return false;
 }
 
 
@@ -725,24 +1119,12 @@ int32 CLockConsistency::FindFieldClass(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFi
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A lock held at both, or one of them made only from an Init or a Kill.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CLockConsistency::ShareLock(SLockConsistencyAccess* psLeft, SLockConsistencyAccess* psRight)
 {
-	int32	i;
-	int32	j;
-
-	for (i = 0; i < psLeft->iHeld; i++)
-	{
-		for (j = 0; j < psRight->iHeld; j++)
-		{
-			if (psLeft->aiHeld[i] == psRight->aiHeld[j])
-			{
-				return true;
-			}
-		}
-	}
-	return false;
+	return (psLeft->iHeldSet == LOCK_CONSISTENCY_QUIET) || (psRight->iHeldSet == LOCK_CONSISTENCY_QUIET) || ((psLeft->iHeldSet & psRight->iHeldSet) != 0);
 }
 
 
@@ -809,7 +1191,7 @@ void CLockConsistency::ReportUnlocked(CAnalysis* pcAnalysis, CThreadModel* pcMod
 		{
 			iLocked++;
 		}
-		else
+		else if (psAccess->iHeldSet == 0)
 		{
 			iUnlocked++;
 			if (psUnlocked == NULL)

@@ -23,6 +23,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/MapStringInt.h"
 #include "Inspection.h"
 #include "ThreadModel.h"
 
@@ -39,6 +40,7 @@ struct SLockConsistencyAccess
 	int32	iLine;
 	int32	iColumn;
 	bool	bWrite;
+	int64	iHeldSet;		//A bit for each lock held there, those held on entry to the function too (HeldSet).
 	int32	iHeld;
 	int32	aiHeld[LOCK_CONSISTENCY_MAX_HELD];
 };
@@ -78,13 +80,16 @@ typedef CArrayTemplate<SLockConsistencyLockSite>	CArrayLockConsistencyLockSites;
 //made where the other's thread is quiet (CThreadModel's order): before it is started, or after it is waited for and
 //before it is given work again.  The threads are CThreadModel's; the locks a CMutex's, CSpinLock's or CRecursiveLock's
 //field between its Lock (or LockShared) and its Unlock in the same function (an Unlock leaving early, another after
-//it, doesn't end it).
+//it, doesn't end it).  A class's own Lock that takes its lock field is the field's (FindWrappers); an object whose
+//destructor lets a lock go holds it from where it is declared (FindGuards, CObjectsGuard); and a function is under the
+//locks every call of it is made under (FindEntries), as RacerD's are, the tests' calls aside.
 //A field whose uses are all on one thread is reported, Engler's N of M, if it is used under a lock in 3 places or more
 //and without one in a third as many or fewer.  A field is written where it is assigned, or is the object of a call
 //through . (not ->, which changes what it points to) whose name doesn't start as a getter's (Get, Num, Is...): the
-//index can't tell a member function that changes its object.  Init, Kill, constructors and destructors are left out (no
-//thread runs yet), as are the locks and the thread objects themselves.  Reported at the field's declaration, so a field
-//kept safe in a way the check doesn't see (an object handed over, a loop) is suppressed there, saying why.
+//index can't tell a member function that changes its object.  Init, Kill, Class, constructors and destructors are left
+//out (no thread runs yet), and what only they call, as are the locks and the thread objects themselves.  Reported at
+//the field's declaration, so a field kept safe in a way the check doesn't see (an object handed over, a loop) is
+//suppressed there, saying why.
 //Also a wait for a thread made while holding a lock a function on that thread takes (step 28): the job blocks on the
 //lock and the wait never ends.  The wait is a call made under the lock that waits, or calls a function that does
 //(Wait, Join, a THREAD_WAITS function); reported at the call, with the path to the wait and where the thread takes the
@@ -98,6 +103,10 @@ protected:
 	CArrayLockConsistencyHeldCalls	masHeldCalls;	//The calls made under a lock, in order of function and place.
 	CArrayLockConsistencyLockSites	masLockSites;	//Each Lock of a lock field.
 	CArrayInt64						maiReachWaits;	//The threads each function waits for, itself or in a function it calls.
+	CArrayInt						maiWrapped;		//Each function: the lock field its class's own Lock or Unlock is of, else -1.
+	CArrayInt						maiGuards;		//Each class: the lock its destructor lets go, else -1.
+	CArrayInt						maiHeldLocks;	//The locks held anywhere, each one's place its bit in a set.
+	CArrayInt64						maiEntry;		//Each function: the set of locks every call of it is made under.
 
 public:
 	const char*		GetName(void) override;
@@ -110,7 +119,17 @@ protected:
 	void			FindLocks(CCPPIndex* pcIndex);
 	void			AddLockClass(CCPPIndex* pcIndex, int32 iClass);
 	void			GatherAccesses(CCPPIndex* pcIndex, CThreadModel* pcModel);
-	int				FindLockCall(CCPPIndex* pcIndex, CThreadModel* pcModel, int32 iCalled);
+	void			FindWrappers(CCPPIndex* pcIndex, CThreadModel* pcModel);
+	void			FindGuards(CCPPIndex* pcIndex, CThreadModel* pcModel);
+	void			FindGuardBody(CCPPIndex* pcIndex, SCPPIndexBody* psBody, CMapStringInt* pcReleasers);
+	int32			FindGuard(CCPPIndex* pcIndex, CThreadModel* pcModel, SThreadModelReference* psReference);
+	bool			IsReleaser(CCPPIndex* pcIndex, int32 iFunction);
+	void			FindEntries(CCPPIndex* pcIndex, CThreadModel* pcModel);
+	int				CompareCallPlaces(SLockConsistencyHeldCall* psHeld, SThreadModelCall* psCall);
+	int64			HeldSet(int32* paiHeld, int32 iHeld);
+	int				FindLockCall(CCPPIndex* pcIndex, CThreadModel* pcModel, size uiReference, int32* piObject);
+	int				FindLockName(CCPPIndex* pcIndex, int32 iFunction);
+	bool			IsBeforeThreads(CCPPIndex* pcIndex, int32 iFunction);
 	bool			IsEarlyUnlock(CCPPIndex* pcIndex, CThreadModel* pcModel, size uiReference, int32 iObject);
 	bool			IsAccessed(CCPPIndex* pcIndex, CThreadModel* pcModel, CCPPIndexSymbol* pcField, int32 iField, int32 iFunction);
 	bool			IsWrite(CCPPIndex* pcIndex, CThreadModel* pcModel, size uiReference);

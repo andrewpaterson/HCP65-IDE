@@ -19,6 +19,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/StringHelper.h"
+#include "IndexLib/WorkspaceIncludes.h"
 #include "Analysis.h"
 #include "HouseCalls.h"
 
@@ -59,7 +60,8 @@ const char* CHouseCalls::GetFinds(void)
 	return "A call the house writes another way: `#!text strcmp` (and `#!text stricmp`, `#!text strcasecmp`), where "
 		"it calls [`StringCompare`] (or [`StringInsensitiveCompare`]); `#!text new` and `#!text delete`, where "
 		"it calls [`NewMalloc`] and [`SafeKill`].  Once a function and call, at the first, counted.  Not a "
-		"member of the same name, nor `#!text new` given a place.";
+		"member of the same name, nor `#!text new` given a place, nor in a file that reaches none of BaseLib's "
+		"headers.";
 }
 
 
@@ -80,6 +82,28 @@ const char* CHouseCalls::GetDo(void)
 EInspectionTier CHouseCalls::GetTier(void)
 {
 	return IT_Warning;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseCalls::Start(void)
+{
+	maiReaches.Init();
+	maiReaches.Resize(mpcIndex->NumFiles());
+	maiReaches.SetArrayValues(HOUSE_CALLS_UNKNOWN);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseCalls::Stop(void)
+{
+	maiReaches.Kill();
 }
 
 
@@ -119,7 +143,7 @@ void CHouseCalls::InspectBody(void)
 	}
 	for (j = 0; j < NUM_HOUSE_CALLS; j++)
 	{
-		if (aiCounts[j] > 0)
+		if ((aiCounts[j] > 0) && ReachesHouse(mpsBody->uiFile))
 		{
 			Report((int)j, aiFirsts[j], aiCounts[j]);
 		}
@@ -225,5 +249,50 @@ bool CHouseCalls::IsHouseFunction(void)
 	{
 	}
 	return IsStringInList(szStart, (size)(szOpen - szStart), gaszHouseCallsFunctions);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the file is BaseLib's or reaches a header of it, asked of the
+// #include graph once a file.  Without a graph (no workspace) it is taken
+// to.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CHouseCalls::ReachesHouse(uint32 uiFile)
+{
+	CIncludeGraph*	pcGraph;
+	CArrayInt		aiReached;
+	size			i;
+	bool			bReaches;
+
+	pcGraph = mpcAnalysis->GetIncludeGraph();
+	if (!pcGraph)
+	{
+		return true;
+	}
+	if (maiReaches.GetValue(uiFile) == HOUSE_CALLS_UNKNOWN)
+	{
+		aiReached.Init();
+		pcGraph->FindReached(pcGraph->Get(mpcIndex->GetFileName(uiFile)), -1, NULL, &aiReached);
+		bReaches = IsHouseFile(mpcIndex->GetFileName(uiFile));
+		for (i = 0; (i < aiReached.NumElements()) && !bReaches; i++)
+		{
+			bReaches = IsHouseFile(pcGraph->GetFileName(aiReached.GetValue(i)));
+		}
+		aiReached.Kill();
+		maiReaches.SetValue(uiFile, bReaches ? 1 : 0);
+	}
+	return maiReaches.GetValue(uiFile) == 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CHouseCalls::IsHouseFile(const char* szFileName)
+{
+	return CAnalysis::HasPathPart(szFileName, HOUSE_CALLS_FOLDER, true);
 }
 

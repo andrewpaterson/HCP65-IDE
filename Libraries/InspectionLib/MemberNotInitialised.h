@@ -34,7 +34,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 //NewMalloc zeroes a heap object, but an object on the stack, embedded in one that isn't, or inited again after Kill
 //keeps what its memory held.  Not a static field, a reference, a const or one with its own initialiser, nor an array
 //(a buffer its counts guard) or a Ptr (its constructor sets it); not an Init that clears the object with
-//memset(this, ...).  One finding an Init, naming its fields.  Review.
+//memset(this, ...); nor an object another function of the class inits later, unless Kill kills it whether that ran or
+//not.  One finding an Init, naming its fields.  Review.
 class CMemberNotInitialised : public CLifecycleInspection
 {
 protected:
@@ -53,6 +54,8 @@ protected:
 	void			InspectInit(int iInit, int iFirstField);
 	bool			IsClearedWhole(CArrayInt* paiBodies);
 	bool			IsSettable(CCPPIndexSymbol* pcField);
+	bool			IsInitedLater(CCPPIndexSymbol* pcField);
+	bool			IsKillBody(size uiBody);
 	void			Report(SCPPIndexBody* psBody, CArrayInt* paiFields);
 };
 

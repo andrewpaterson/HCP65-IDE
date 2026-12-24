@@ -50,7 +50,9 @@ const char* CMemberNotInitialised::GetFinds(void)
 	return "A field an `#!text Init` never names, nor any member function it calls.  [`NewMalloc`] zeroes a heap "
 		"object, but one on the stack, embedded in one that isn't, or inited again after `#!text Kill` keeps "
 		"what its memory held.  Not a static, a constant, a reference, a field with its own initialiser, an "
-		"array or a `#!text Ptr`, nor an `#!text Init` that clears the object with `#!text memset(this, ...)`.";
+		"array or a `#!text Ptr`, nor an `#!text Init` that clears the object with `#!text memset(this, ...)`; nor an "
+		"object another function of the class inits later (`#!text mcClient.Init()` in Connect), unless `#!text Kill` "
+		"kills it whether that ran or not.";
 }
 
 
@@ -143,7 +145,7 @@ void CMemberNotInitialised::InspectInit(int iInit, int iFirstField)
 		for (iField = iFirstField; iField >= 0; iField = mcFields.GetNext(iField))
 		{
 			pcField = mpcIndex->GetSymbol((size)iField);
-			if ((cNamed.Get(CAnalysis::GetLocalName(pcField), 0) == 0) && IsSettable(pcField))
+			if ((cNamed.Get(CAnalysis::GetLocalName(pcField), 0) == 0) && IsSettable(pcField) && !IsInitedLater(pcField))
 			{
 				aiMissing.Add(iField);
 			}
@@ -226,6 +228,57 @@ bool CMemberNotInitialised::IsSettable(CCPPIndexSymbol* pcField)
 	}
 	szBefore.Kill();
 	return bSettable;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcField is an object another of the class's functions inits (a
+// client, as it connects).  Not one a Kill of the class kills in its own
+// block: that runs whether the other function did or not.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMemberNotInitialised::IsInitedLater(CCPPIndexSymbol* pcField)
+{
+	SCPPIndexBody*	psBody;
+	size			j;
+	int32			i;
+	bool			bInited;
+	bool			bKill;
+
+	bInited = false;
+	for (j = 0; j < mpsClass->NumBodies(); j++)
+	{
+		psBody = mpsClass->GetBody(j);
+		bKill = IsKillBody(j);
+		for (i = 0; i + 3 < (int32)psBody->maiTokens.NumElements(); i++)
+		{
+			if (FindFieldCall(psBody, i, "Init") == pcField)
+			{
+				bInited = true;
+			}
+			else if (bKill && (FindFieldCall(psBody, i, "Kill") == pcField) && IsTopStatement(psBody, i))
+			{
+				return false;
+			}
+		}
+	}
+	return bInited;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class's body uiBody ends the object: Kill, or an object's
+// Free.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMemberNotInitialised::IsKillBody(size uiBody)
+{
+	const char*	szName;
+
+	szName = CClassBodies::GetLocalName(mpsClass->GetBody(uiBody));
+	return (StringCompare(szName, "Kill") == 0) || (StringCompare(szName, "Free") == 0);
 }
 
 

@@ -19,6 +19,9 @@ along with Codaphela TestInspectionLib.  If not, see <http://www.gnu.org/license
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Chars.h"
+#include "BaseLib/TextFile.h"
+#include "BuildLib/BuildWorkspace.h"
+#include "IndexLib/WorkspaceIndex.h"
 #include "TestLib/Assert.h"
 #include "IndexText.h"
 
@@ -84,6 +87,55 @@ Analysed 1 files: 4 warnings, 0 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// With a workspace, whose files' #includes can be followed: Bare.cpp
+// reaches nothing of BaseLib and so has no StringCompare to call, and
+// Housed.cpp #includes one of its headers.  Only Housed.cpp's strcmp is
+// reported.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestHouseCallsReaches(void)
+{
+	CBuildWorkspace		cWorkspace;
+	CWorkspaceIndex		cIndex;
+	CDiskFileTexts		cTexts;
+	CIndexedText		cText;
+	CTextFile			cFile;
+	CChars				sz;
+
+	cWorkspace.Init();
+	cIndex.Init(&cWorkspace);
+	cText.Init(NULL, "HouseCalls");
+	cText.SetWorkspace(&cIndex, &cTexts);
+	cText.AddWritten("Output/HouseCallsReaches/BaseLib/Text.h", "int strcmp(const char* sz1, const char* sz2);\n");
+	cText.AddWritten("Output/HouseCallsReaches/Bare.cpp", "\
+int strcmp(const char* sz1, const char* sz2);\n\
+bool IsBare(const char* sz)\n\
+{\n\
+	return strcmp(sz, \"a\") == 0;\n\
+}\n");
+	cText.AddWritten("Output/HouseCallsReaches/Housed.cpp", "\
+int strcmp(const char* sz1, const char* sz2);\n\
+bool IsHoused(const char* sz)\n\
+{\n\
+	return strcmp(sz, \"a\") == 0;\n\
+}\n");
+	cFile.Init("#include \"BaseLib/Text.h\"\n");  //What the graph reads: the text indexed finds no #include.
+	AssertTrue(cFile.Write("Output" _FS_ "HouseCallsReaches" _FS_ "Housed.cpp"));
+	cFile.Kill();
+
+	AssertString("\
+Output/HouseCallsReaches/Housed.cpp:4:2: warning: [HouseCalls] IsHoused uses strcmp where the house calls StringCompare (BaseLib/StringHelper.h), which also takes NULL.  Call it.\n\
+Analysed 3 files: 1 warnings, 0 for review, 0 suppressed.\n\
+  HouseCalls (warning): 1\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+	cIndex.Kill();
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestHouseCalls(void)
@@ -91,6 +143,7 @@ void TestHouseCalls(void)
 	BeginTests();
 
 	TestHouseCallsFound();
+	TestHouseCallsReaches();
 
 	TestStatistics();
 }

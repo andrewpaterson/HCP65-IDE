@@ -169,6 +169,66 @@ Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// CLink's mcClient is inited by Connect and killed only if it was, so
+// Init needn't; its mcServer is killed whether Connect ran or not, and
+// nothing inits mcNever.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemberNotInitialisedLater(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "MemberNotInitialised");
+	cText.AddWritten("Output/MemberNotInitialised/Later.cpp", "\
+class CList\n\
+{\n\
+public:\n\
+	void Init(void);\n\
+	void Kill(void);\n\
+};\n\
+class CLink\n\
+{\n\
+public:\n\
+	CList	mcClient;\n\
+	CList	mcServer;\n\
+	CList	mcNever;\n\
+	bool	mbConnected;\n\
+\n\
+	void Init(void);\n\
+	void Kill(void);\n\
+	void Connect(void);\n\
+};\n\
+void CLink::Init(void)\n\
+{\n\
+	mbConnected = false;\n\
+}\n\
+void CLink::Kill(void)\n\
+{\n\
+	if (mbConnected)\n\
+	{\n\
+		mcClient.Kill();\n\
+	}\n\
+	mcServer.Kill();\n\
+}\n\
+void CLink::Connect(void)\n\
+{\n\
+	mcClient.Init();\n\
+	mcServer.Init();\n\
+	mbConnected = true;\n\
+}\n");
+
+	AssertString("\
+Output/MemberNotInitialised/Later.cpp:19:1: note: [MemberNotInitialised] CLink::Init doesn't set mcServer or mcNever, nor does anything it calls: NewMalloc zeroes a heap object, but one on the stack, embedded in one that isn't, or inited again after Kill keeps what its memory held.  Set them in Init.\n\
+Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
+  MemberNotInitialised (review): 1\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestInitKillMembers(void)
@@ -177,6 +237,7 @@ void TestInitKillMembers(void)
 
 	TestInitKillMembersFound();
 	TestMemberNotInitialisedFound();
+	TestMemberNotInitialisedLater();
 
 	TestStatistics();
 }

@@ -408,6 +408,115 @@ Analysed 1 files: 0 warnings, 2 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A question about a Kill (CanKill) and a setting (KillElements) aren't
+// Kills; what a test asserts after one is what the Kill leaves; a member
+// set after it fills the local again; a class with a destructor, its own
+// or its base's, cleans itself up.  A use outside the assert is still one,
+// and a ~ that isn't a destructor's name isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKillPathsLeft(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "KillPaths");
+	cText.AddWritten("Output/KillPaths/A.cpp", "\
+class CList\n\
+{\n\
+public:\n\
+	int		miCount;\n\
+\n\
+	void	Init(void);\n\
+	void	Kill(void);\n\
+	int		Count(void);\n\
+	bool	CanKill(void);\n\
+	void	KillElements(bool bKill);\n\
+};\n\
+\n\
+void PrivateAssertInt(int iExpected, int iActual);\n\
+\n\
+void Asked(void)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	cList.Init();\n\
+	cList.KillElements(false);\n\
+	cList.Count();\n\
+	cList.CanKill();\n\
+	cList.Kill();\n\
+	PrivateAssertInt(0, cList.Count());\n\
+	PrivateAssertInt(0, cList.miCount);\n\
+}\n\
+\n\
+void Filled(int n)\n\
+{\n\
+	CList	cList;\n\
+	int		i;\n\
+\n\
+	for (i = 0; i < n; i++)\n\
+	{\n\
+		cList.miCount = i;\n\
+		cList.Count();\n\
+		cList.Kill();\n\
+	}\n\
+}\n\
+\n\
+class CBase;\n\
+class CBase\n\
+{\n\
+public:\n\
+	int		miHeld;\n\
+\n\
+	~CBase();\n\
+	void	Init(void);\n\
+	void	Kill(void);\n\
+};\n\
+\n\
+class CDerived : public CBase\n\
+{\n\
+public:\n\
+	int		miMore;\n\
+};\n\
+\n\
+void Leaves(void)\n\
+{\n\
+	CBase		cBase;\n\
+	CDerived	cDerived;\n\
+\n\
+	cBase.Init();\n\
+	cDerived.Init();\n\
+}\n\
+\n\
+int Used(void)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	cList.Init();\n\
+	cList.Kill();\n\
+	PrivateAssertInt(0, cList.Count());\n\
+	return cList.miCount;\n\
+}\n\
+\n\
+int Masked(int i)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	cList.Init();\n\
+	return ~i;\n\
+}\n");
+	AssertString("\
+Output/KillPaths/A.cpp:74:9: note: [KillPaths] cList is used after its Kill on a path to here.  Use it before the Kill, or Init it again first.\n\
+Output/KillPaths/A.cpp:82:2: note: [KillPaths] cList is Init on a path to this return and isn't Killed: what it holds is lost.  Kill it first.\n\
+Analysed 1 files: 0 warnings, 2 for review, 0 suppressed.\n\
+  KillPaths (review): 2\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKillPaths(void)
@@ -417,6 +526,7 @@ void TestKillPaths(void)
 	TestKillPathsFound();
 	TestKillPathsNotFound();
 	TestKillPathsConditions();
+	TestKillPathsLeft();
 
 	TestStatistics();
 }

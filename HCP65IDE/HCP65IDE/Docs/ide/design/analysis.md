@@ -1382,8 +1382,18 @@ the window's: a test is its own program ([`CThreadModel::FindTestOnly`]).
 reported at the pool's [`THREAD_ROLE`] declaration, with a path to a wait from each.
 
 [`CLockConsistency`] follows each function's references in order.  A lock field's Lock or LockShared holds it, and
-its Unlock lets it go, unless another Unlock of it comes before the next Lock (one leaving early in a branch).  It
-reports:
+its Unlock lets it go, unless another Unlock of it comes before the next Lock (one leaving early in a branch).  Three
+more things hold one:
+
+- a class's own Lock or Unlock that calls its lock field's ([`CLockConsistency::FindWrappers`]: CSoundMixer's), which
+  is the field's;
+- a guard, an object whose destructor lets a lock go, itself or through a function named for it
+  ([`CLockConsistency::FindGuards`]: CObjectsGuard), from where it is declared to the function's end;
+- every caller: a function is entered with the locks held at every call of it, worked out over the calls
+  ([`CLockConsistency::FindEntries`]).  The tests' calls don't count, nor do an Init's or a Kill's, and what only an
+  Init or a Kill calls is taken as part of it.
+
+It reports:
 
 - a field used on two threads, written on at least one, with no lock held at both (RacerD's rule).  Written is
   assigned, or the object of a `.` call not named as a getter's.  It is reported at the field's declaration, naming
@@ -1392,7 +1402,7 @@ reports:
 - a field used on one thread, if it is under a lock in three places or more and without it in a third as many or
   fewer (Engler's N of M).
 
-A use in Init, Kill, a constructor or a destructor doesn't count, nor a use of a lock, a thread object or a pointer
+A use in Init, Kill, Class, a constructor or a destructor doesn't count, nor a use of a lock, a thread object or a pointer
 to a pool.
 
 Order: [`CThreadModel::Order`] works out, at each place in a function and for each thread it runs on, the threads that
@@ -1866,7 +1876,9 @@ The calls the house rules name (CommonLibraries' CLAUDE.md), and those the code 
 - `#!text delete`.
 
 Neither `#!text new` nor `#!text delete` counts after `#!text operator`.  The house's own functions for them
-([`StringCompare`], [`NewMalloc`], [`SafeKill`]) are left out.  There is one finding a body and call, at its first
+([`StringCompare`], [`NewMalloc`], [`SafeKill`]) are left out, and so is a file that reaches none of BaseLib's
+headers ([`CHouseCalls::ReachesHouse`]): the kernal, the shell and their programs don't link BaseLib, so they have
+nothing else to call.  There is one finding a body and call, at its first
 statement, with the count.
 
 Measured 2026-12-17 over the IDE's and the emulator's solutions: 174 functions, every one calling `#!text strcmp`;
@@ -1989,11 +2001,13 @@ stack, embedded in one that isn't, or inited again after `#!text Kill`.  Left ou
 - an array (a buffer its counts guard, as the UART's FIFOs are);
 - a `#!text Ptr` or `#!text Weak` (their constructors set them);
 - every field of an `#!text Init` that clears the object with `#!text memset`, `#!text memset_fast` or
-  `#!text memcpy` given `#!text this`.
+  `#!text memcpy` given `#!text this`;
+- an object another function of the class inits later ([`CMemberNotInitialised::IsInitedLater`]), unless the class's
+  `#!text Kill` kills it in its own block, which runs whether that function did or not.
 
 Measured then: 216 at first, 101 with arrays and `#!text Ptr`s left out.  Among them is [`CBaseParser`]'s
-`#!text Init`, which is given a logger and doesn't keep it, while `#!text mpcLogger` is used later.  Many are fields
-another function inits later (`#!text CDockState`'s `#!text mcTree`).  Review.
+`#!text Init`, which is given a logger and doesn't keep it, while `#!text mpcLogger` is used later.  Many were objects
+another function inits later (`#!text CDockState`'s `#!text mcTree`), which are left out now.  Review.
 
 ## ByValueParameter
 
@@ -2310,10 +2324,14 @@ reports a local:
 - used after its Kill.
 
 A local passed, bound, assigned, returned or whose address is taken is handed on, and isn't followed further.  A
-member function with Kill in its name (`CreateAndKill`, `DumpKill`) Kills it.  A call through what its Init returns
+member function whose name ends in Kill (`CreateAndKill`, `DumpKill`) Kills it, but not a question (`CanKill`).  A call through what its Init returns
 (`sz.Init()->...`) is its call.  A Read or Load of one that isn't Init Inits it (`ReadString`).  An Init whose result
 is tested (`if (!o.Init()) return false;`) leaves nothing to Kill on the way it failed, nor does a Read that was to
 Init it.
+
+A class with a destructor, its own or a base's (a CObject on the stack), cleans itself up, so one left Init isn't
+reported ([`CKillPathsFlow::CleansItself`]).  What a test asserts of a local after its Kill is what the Kill leaves,
+not a use, and a member set after it fills the local again by hand.
 
 A class whose Kill is `{}` (a rectangle's) isn't followed.  Its Kill is found in the class, or outside it in the
 unit's tokens (a header's template's body isn't parsed), once a unit.

@@ -1080,6 +1080,91 @@ Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A lock held by the class's own Lock (miOwnLock), by every caller
+// (miCallers) and by a guard whose destructor lets it go (miGuarded), and
+// a field written only by what Init calls (miMade): none is reported, nor
+// a use in Class.  One a caller of which doesn't hold it (miOneCaller) is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLockConsistencyCallers(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "LockConsistency");
+	cText.Add("Mixer.cpp", THREAD_ROLE_PRELUDE "\
+class CMutex { public: void Lock(void); void Unlock(void); };\n\
+THREAD_NAME(Mixing);\n\
+CMutex gcGate;\n\
+void GateLeave(void) { gcGate.Unlock(); }\n\
+class CGate { public: CGate(); ~CGate(); };\n\
+CGate::CGate() { gcGate.Lock(); }\n\
+CGate::~CGate() { GateLeave(); }\n\
+class CMixer\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Mixing);\n\
+	CWorkerThreadJobs	mcMixing;\n\
+	CMutex				mcMutex;\n\
+	int					miOwnLock;\n\
+	int					miCallers;\n\
+	int					miGuarded;\n\
+	int					miMade;\n\
+	int					miOneCaller;\n\
+\n\
+	void	Init(void);\n\
+	void	Class(void);\n\
+	void	Lock(void);\n\
+	void	Unlock(void);\n\
+	void	Set(void);\n\
+	void	Mix(void);\n\
+	void	Step(void);\n\
+	void	Make(void);\n\
+	void	Loose(void);\n\
+	void	StartMixing(void);\n\
+};\n\
+void MixJob(void* pvData) { ((CMixer*)pvData)->Mix(); ((CMixer*)pvData)->Loose(); }\n\
+void CMixer::Init(void) { Make(); }\n\
+void CMixer::Class(void) { miOwnLock++; miCallers++; }\n\
+void CMixer::Lock(void) { mcMutex.Lock(); }\n\
+void CMixer::Unlock(void) { mcMutex.Unlock(); }\n\
+void CMixer::Make(void) { miMade = 1; }\n\
+void CMixer::Step(void) { miCallers++; }\n\
+void CMixer::Loose(void) { miOneCaller++; }\n\
+void CMixer::Set(void)\n\
+{\n\
+	CGate	cGate;\n\
+\n\
+	miGuarded = 1;\n\
+	Lock();\n\
+	miOwnLock = 1;\n\
+	Step();\n\
+	Loose();\n\
+	Unlock();\n\
+}\n\
+void CMixer::Mix(void)\n\
+{\n\
+	CGate	cGate;\n\
+\n\
+	miGuarded++;\n\
+	Lock();\n\
+	miOwnLock += miMade;\n\
+	Step();\n\
+	Unlock();\n\
+}\n\
+void CMixer::StartMixing(void) { mcMixing.Run(&MixJob, this); }\n");
+
+	AssertString("\
+Mixer.cpp:29:10: note: [LockConsistency] CMixer::miOneCaller is written on Window, in CMixer::Loose() (Mixer.cpp:49), and written on Mixing, in CMixer::Loose() (Mixer.cpp:49), with no lock held at both.  Hold one lock over both, or, if an order the check doesn't see keeps them apart, suppress this saying why.\n\
+Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
+  LockConsistency (review): 1\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A field whose uses are all on one thread, under a lock in 3 places and
 // without it in 1, is reported (N of M); one under it in 2 isn't.
 //
@@ -1244,6 +1329,7 @@ void TestThreadRole(void)
 	TestSharedPool();
 	TestLockConsistencyThreads();
 	TestLockConsistencySharedMutex();
+	TestLockConsistencyCallers();
 	TestLockConsistencyNofM();
 	TestLockConsistencyEarlyUnlock();
 	TestLockConsistencyOrder();
