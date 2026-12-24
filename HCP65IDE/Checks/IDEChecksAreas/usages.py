@@ -198,7 +198,7 @@ CHECKS = [
 	('find-jump-to-source', {
 		#The Find tool window's results are of nothing declared: F4 opens the selected one, as enter does.
 		'WAIT_INDEX': '1', 'DIALOG_ANSWER': 'Open in Find Window', 'DEBUG': 'find:0:calculatorparser,answered:1,edit:key:f4,edit:print'},
-		[r'CalculatorParser\.h \(focus\) line 33: '], [r'ERROR']),
+		[r'CalculatorParser\.h \(focus\) line 41: '], [r'ERROR']),
 	('usages-escape', {
 		#Escape in the Find Usages tree gives the keys back to the editor, where they were.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '42:14', 'EDIT': 'usagegroups:,usages,focus:usages,select:3,key:escape'},
@@ -309,7 +309,7 @@ CHECKS = [
 	('find-preview', {
 		#The Find tool window has the same preview.
 		'WAIT_INDEX': '1', 'DIALOG_ANSWER': 'Open in Find Window', 'DEBUG': 'find:0:calculatorparser,answered:1,printfindpreview'},
-		[r'^Preview: CalculatorParser\.h line 33 of \d+ \[class CCalculatorParser\] coloured$'], [r'ERROR']),
+		[r'^Preview: CalculatorParser\.h line 41 of \d+ \[class CCalculatorParser\] coloured$'], [r'ERROR']),
 	('usages-toolbar', {
 		#The tool window's toolbar: Previous Occurrence is dim on the first usage; Next Occurrence steps and the tree keeps
 		#the keys; a grouping's button turns the group on, and is on while it is; Preview and Navigate with Single Click
@@ -386,33 +386,33 @@ CHECKS = [
 	('usages-access-filters', {
 		#Show Read Access and Show Write Access, both on to start with: off, a field's usages that read it, or write it, are
 		#left out of the tree, whose first row says how many are hidden.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.h', 'CARET': '36:17',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.h', 'CARET': '44:17',
 		'EDIT': 'usagegroups:t,usages,usagetoolbar,usagetool:Show Read Access,printusages,usagetoolbar,usagetool:Show Read Access,usagetool:Show Write Access,printusages'},
-		[r'^Usages of mpcCalculator  19 usages$', r'^  Value read  17 usages$', r'^  Value write  2 usages$', r'Show Read Access\(on\), Show Write Access\(on\), Preview',
-		 r'^Usages of mpcCalculator  19 usages  \(17 hidden\)$', r'^  Value write  2 usages$', r'^      37: mpcCalculator = pcCalculator;$',
-		 r'Show Read Access, Show Write Access\(on\), Preview', r'^Usages of mpcCalculator  19 usages  \(2 hidden\)$', r'^  Value read  17 usages$'],
+		[r'^Usages of mpcCalculator  20 usages$', r'^  Value read  18 usages$', r'^  Value write  2 usages$', r'Show Read Access\(on\), Show Write Access\(on\), Preview',
+		 r'^Usages of mpcCalculator  20 usages  \(18 hidden\)$', r'^  Value write  2 usages$', r'^      37: mpcCalculator = pcCalculator;$',
+		 r'Show Read Access, Show Write Access\(on\), Preview', r'^Usages of mpcCalculator  20 usages  \(2 hidden\)$', r'^  Value read  18 usages$'],
 		[r'No tool button', r'ERROR']),
 	('find-toolbar', {
 		#The Find tool window's toolbar has no groupings, and its Replace buttons are for Replace in Files' results; Rerun
 		#finds the text again.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'DIALOG_ANSWER': 'Open in Find Window', 'DEBUG': 'find:0:calculatorparser,answered:1,printfindtoolbar,findtool:Rerun,printfind'},
 		[r'^Toolbar: Rerun, Previous Occurrence\(disabled\), Next Occurrence, Expand All, Collapse All, Replace All\(disabled\), Replace Selected\(disabled\), Preview\(on\), Navigate with Single Click, Autoscroll from Source, Export\.\.\., Pin Tab$',
-		 r"^Occurrences of 'calculatorparser' in the solution  13 matches in 2 files$"], [r'No tool button', r'ERROR']),
+		 r"^Occurrences of 'calculatorparser' in the solution  16 matches in 2 files$"], [r'No tool button', r'ERROR']),
 	('find-row-parts', {
 		#The Find tool window's rows: the text found is in the match font whatever its case, and the rest of the line
 		#is coloured as code where its own text says how: a directive, a string, keywords, a number.
 		'WAIT_INDEX': '1', 'DIALOG_ANSWER': 'Open in Find Window', 'DEBUG': 'find:0:calculatorparser,answered:1,printfindparts'},
-		[r'^  CalculatorParser\.h\{d:  1 match\} \(icon\)$', r'^    \{d:33: \}\{k:class\} C\{m:CalculatorParser\}$',
+		[r'^  CalculatorParser\.h\{d:  1 match\} \(icon\)$', r'^    \{d:41: \}\{k:class\} C\{m:CalculatorParser\}$',
 		 r'^    \{d:25: \}\{p:#include\} \{s:"\}\{m:CalculatorParser\}\{s:\.h"\}$',
 		 r'^    \{d:36: \}memset\(\{k:this\}, \{n:0\}, \{k:sizeof\}\(C\{m:CalculatorParser\}\)\);$'], [r'\{\?:', r'ERROR']),
 	('find-in-solution', {
 		#Find in Files, whatever the case: the first results with where the text is in each, the first previewed and
 		#opened with the text selected, and all of them in the Find tool window.  The pages have it too, however many.
 		'WAIT_INDEX': '1', 'FIND': '0:-:calculatorparser'},
-		[r'^Find \[calculatorparser\]: \d+ matches in \d+ files', r'^  class CCalculatorParser  \[CalculatorParser\.h 33\]  match 7\+16$',
-		 r'^  #include "CalculatorParser\.h"  \[CalculatorParser\.cpp 25\]  match 10\+16$', r'^Preview: CalculatorParser\.h line 33 of ',
-		 r'^Opened CalculatorParser\.h 33:24$', r'^Find window: \d+ results', r"^Occurrences of 'calculatorparser' in the solution  \d+ matches in \d+ files$",
-		 r'^  CalculatorParser\.h  1 match$', r'^    33: class CCalculatorParser$', r'^  CalculatorParser\.cpp  12 matches$'], [r'ERROR']),
+		[r'^Find \[calculatorparser\]: \d+ matches in \d+ files', r'^  class CCalculatorParser  \[CalculatorParser\.h 41\]  match 7\+16$',
+		 r'^  #include "CalculatorParser\.h"  \[CalculatorParser\.cpp 25\]  match 10\+16$', r'^Preview: CalculatorParser\.h line 41 of ',
+		 r'^Opened CalculatorParser\.h 41:24$', r'^Find window: \d+ results', r"^Occurrences of 'calculatorparser' in the solution  \d+ matches in \d+ files$",
+		 r'^  CalculatorParser\.h  1 match$', r'^    41: class CCalculatorParser$', r'^  CalculatorParser\.cpp  15 matches$'], [r'ERROR']),
 	('find-match-case', {
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'FIND': '0:c:calculatorparser'},
 		[r'^Find \[calculatorparser\]: Nothing found', r'^Find window: 0 results'], [r'^Opened ', r'ERROR']),
@@ -425,7 +425,7 @@ CHECKS = [
 		#In a directory and under it, whatever is in a project; the preview's header shows its path from the folder above its
 		#repository (NextIDEWork.txt item 18).
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'FIND': '2:-:class CCalculatorParser', 'FIND_DIRECTORY': os.path.join(ROOT, 'CommonLibraries', 'Libraries')},
-		[r'^Find \[class CCalculatorParser\]: 1 match in 1 file', r'^  class CCalculatorParser  \[CalculatorParser\.h 33\]  match 0\+23$',
+		[r'^Find \[class CCalculatorParser\]: 1 match in 1 file', r'^  class CCalculatorParser  \[CalculatorParser\.h 41\]  match 0\+23$',
 		 r'^Preview header: CommonLibraries[/\\]Libraries[/\\]BaseLib[/\\]CalculatorParser\.h$',
 		 r"^Occurrences of 'class CCalculatorParser' in .*Libraries  1 match in 1 file$", r'^  CalculatorParser\.h  1 match$'], [r'ERROR']),
 	('find-in-current-file', {
@@ -483,8 +483,8 @@ CHECKS = [
 	('find-dialog-open-in-find-window', {
 		#The dialog shown, and Open in Find Window clicked.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'DIALOG_ANSWER': 'Open in Find Window', 'DEBUG': 'find:0:calculatorparser,answered:1,printfind'},
-		[r'^Dialog \[Find in Files\] answered Open in Find Window$', r"^Occurrences of 'calculatorparser' in the solution  13 matches in 2 files$",
-		 r'^    33: class CCalculatorParser$'], [r'ERROR']),
+		[r'^Dialog \[Find in Files\] answered Open in Find Window$', r"^Occurrences of 'calculatorparser' in the solution  16 matches in 2 files$",
+		 r'^    41: class CCalculatorParser$'], [r'ERROR']),
 	('find-bar', {
 		#Find (Control+F): a bar over the code, its field the word at the caret.  Every match is counted and marked on
 		#the scroll bar (a mark for each line with one), the first from the caret selected.  Enter goes to the next and

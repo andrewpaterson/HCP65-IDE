@@ -148,17 +148,17 @@ CHECKS = [
 	('rename-after-edits', {
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '37:2',
 		'EDIT': 'type:int i; ,rename:mpcCalc2,rename:mpcCalc3,renamable'},
-		[r'^Status: Renamed mpcCalculator to mpcCalc2: 20 places in 2 files\.$',
-		 r'^Status: Renamed mpcCalc2 to mpcCalc3: 20 places in 2 files\.$',
-		 r'^Rename: mpcCalc3 \[CCalculatorParser::mpcCalc3\] at 20 places, 0 overrides$'], [r'Rename stopped']),
+		[r'^Status: Renamed mpcCalculator to mpcCalc2: 21 places in 2 files\.$',
+		 r'^Status: Renamed mpcCalc2 to mpcCalc3: 21 places in 2 files\.$',
+		 r'^Rename: mpcCalc3 \[CCalculatorParser::mpcCalc3\] at 21 places, 0 overrides$'], [r'Rename stopped']),
 	('rename-class-twice', {
 		#A class renamed (its header, its constructor and destructor, files opened as hidden tabs) and renamed again: the
 		#second rename finds every place by the new name, as the renamed files are indexed again before it looks.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '34:8',
 		'EDIT': 'rename:CCalcParser2,rename:CCalcParser3,renamable'},
-		[r'^Status: Renamed CCalculatorParser to CCalcParser2: 12 places in 2 files\.$',
-		 r'^Status: Renamed CCalcParser2 to CCalcParser3: 12 places in 2 files\.$',
-		 r'^Rename: CCalcParser3 \[CCalcParser3\] at 12 places, 0 overrides$'], [r'Rename stopped']),
+		[r'^Status: Renamed CCalculatorParser to CCalcParser2: 15 places in 2 files\.$',
+		 r'^Status: Renamed CCalcParser2 to CCalcParser3: 15 places in 2 files\.$',
+		 r'^Rename: CCalcParser3 \[CCalcParser3\] at 15 places, 0 overrides$'], [r'Rename stopped']),
 	('rename-search-type', {
 		#A class renamed with Rename's searches: in comments and strings (Shape.h's comment, Shape.cpp's comment twice and its
 		#string), and as text the index doesn't have (Shape_Linux.cpp, which LINUX_GNU leaves out of Debug|Win32, and
