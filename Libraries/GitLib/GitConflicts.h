@@ -50,8 +50,11 @@ struct SGitConflict
 	EGitSideChange	eOurs;
 	EGitSideChange	eTheirs;
 	bool			bBase;		//It was there before either.
+	bool			bLink;		//A version of it is a symbolic link.
+	bool			bSubmodule;	//A version of it is a submodule's commit, not a file's contents.
 
 	void	Kill(void);
+	size	NumVersions(void) const;
 };
 
 
@@ -69,13 +72,13 @@ public:
 	void			Init(CGitRepository* pcRepository);
 	void			Kill(void);
 
-	bool			Read(void);
+	bool			Read(const char* szPath = NULL);
 	size			NumConflicts(void) const;
 	SGitConflict*	GetConflict(size uiIndex);
 	bool			IsTheirsYours(void);
 
 protected:
-	void			AddStage(const char* szPath, int iStage);
+	void			AddStage(const char* szPath, int iStage, const char* szMode);
 };
 
 

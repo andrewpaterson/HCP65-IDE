@@ -20,6 +20,7 @@ along with Codaphela GitLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "BaseLib/ArrayRecords.h"
+#include "BaseLib/StringHelper.h"
 #include "GitConflicts.h"
 
 
@@ -28,8 +29,25 @@ along with Codaphela GitLib.  If not, see <http://www.gnu.org/licenses/>.
 #define GIT_STAGE_OURS		2
 #define GIT_STAGE_THEIRS	3
 
+//The modes git's index gives what isn't a file's contents: a symbolic link, and a submodule's commit.
+#define GIT_MODE_LINK		"120000"
+#define GIT_MODE_SUBMODULE	"160000"
+
 
 void SGitConflict::Kill(void) { szPath.Kill(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many versions of it the index keeps: the one before, ours and
+// theirs.  Only one where the two sides renamed a file differently, which
+// leaves its old name and each new one in conflict.
+//
+//////////////////////////////////////////////////////////////////////////
+size SGitConflict::NumVersions(void) const
+{
+	return (bBase ? 1 : 0) + ((eOurs != GSC_Deleted) ? 1 : 0) + ((eTheirs != GSC_Deleted) ? 1 : 0);
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -50,13 +68,15 @@ void CGitConflicts::Kill(void) { KillRecords(&masConflicts); }
 //
 // Reads the files in conflict as the index has them now, in its order (by
 // path): for each a line for each version it keeps, "100644 <hash>
-// <stage>\t<path>".
+// <stage>\t<path>".  With szPath, a path from the repository's top, only
+// that file, if it is in conflict.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CGitConflicts::Read(void)
+bool CGitConflicts::Read(const char* szPath)
 {
 	CArrayChars	aszArguments;
 	CChars		szOutput;
+	CChars		szLiteral;
 	const char*	szLine;
 	const char*	szTab;
 	size		uiRead;
@@ -67,6 +87,15 @@ bool CGitConflicts::Read(void)
 	aszArguments.Add("ls-files");
 	aszArguments.Add("--unmerged");
 	aszArguments.Add("-z");
+	if (szPath)
+	{
+		//As it is written: a '[' or a '*' in a file's name isn't a pattern.
+		szLiteral.Init(":(literal)");
+		szLiteral.Append(szPath);
+		aszArguments.Add("--");
+		aszArguments.Add(szLiteral.Text());
+		szLiteral.Kill();
+	}
 	szOutput.Init();
 	bResult = RunGit(mpcRepository->GetRoot(), &aszArguments, &szOutput, NULL);
 	uiRead = 0;
@@ -78,7 +107,7 @@ bool CGitConflicts::Read(void)
 		{
 			break;
 		}
-		AddStage(szTab + 1, szTab[-1] - '0');
+		AddStage(szTab + 1, szTab[-1] - '0', szLine);
 		uiRead += strlen(szLine) + 1;
 	}
 	szOutput.Kill();
@@ -91,10 +120,10 @@ bool CGitConflicts::Read(void)
 //
 // A side with a version changed the file, or added it if there was none
 // before; one without deleted it.  A file's stages come in order, the one
-// before first.
+// before first.  szMode starts with the version's mode.
 //
 //////////////////////////////////////////////////////////////////////////
-void CGitConflicts::AddStage(const char* szPath, int iStage)
+void CGitConflicts::AddStage(const char* szPath, int iStage, const char* szMode)
 {
 	SGitConflict*	psConflict;
 	bool			bNew;
@@ -108,7 +137,11 @@ void CGitConflicts::AddStage(const char* szPath, int iStage)
 		psConflict->eOurs = GSC_Deleted;
 		psConflict->eTheirs = GSC_Deleted;
 		psConflict->bBase = iStage == GIT_STAGE_BASE;
+		psConflict->bLink = false;
+		psConflict->bSubmodule = false;
 	}
+	psConflict->bLink |= StringStartsWith(szMode, GIT_MODE_LINK);
+	psConflict->bSubmodule |= StringStartsWith(szMode, GIT_MODE_SUBMODULE);
 	if (iStage == GIT_STAGE_OURS)
 	{
 		psConflict->eOurs = psConflict->bBase ? GSC_Modified : GSC_Added;

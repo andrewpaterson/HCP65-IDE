@@ -45,6 +45,9 @@
     <ClCompile Include="GitConflicts.cpp">
       <Filter>Source\Repository</Filter>
     </ClCompile>
+    <ClCompile Include="GitConflictFile.cpp">
+      <Filter>Source\Repository</Filter>
+    </ClCompile>
     <ClCompile Include="GitStash.cpp">
       <Filter>Source\Repository</Filter>
     </ClCompile>
@@ -93,6 +96,9 @@
       <Filter>Source\Repository</Filter>
     </ClInclude>
     <ClInclude Include="GitConflicts.h">
+      <Filter>Source\Repository</Filter>
+    </ClInclude>
+    <ClInclude Include="GitConflictFile.h">
       <Filter>Source\Repository</Filter>
     </ClInclude>
     <ClInclude Include="GitStash.h">

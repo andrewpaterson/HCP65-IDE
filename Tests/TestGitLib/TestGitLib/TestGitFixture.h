@@ -18,6 +18,13 @@ void RemoveTestGitFolder(CChars* pszRoot);
 void CommitTestGitFile(const char* szRepository, const char* szName, const char* szText, const char* szMessage);
 void MakeTestGitConflict(const char* szRepository);
 
+//In TestGitConflicts.cpp: two branches that did different things to the same files, and the uncommitted changes put
+//aside as a task puts them, and put back.
+class CGitRepository;
+void MakeTestGitSides(CChars* pszRoot, const char* szName);
+bool StashTestGit(CGitRepository* pcRepository);
+bool UnstashTestGit(CGitRepository* pcRepository, bool bConflicts);
+
 
 #endif // __TEST_GIT_FIXTURE_H__
 

@@ -95,7 +95,7 @@ static bool RunTestGitOperation(CGitRepository* pcRepository, bool bAbort, bool 
 // one, one changed what the other deleted, both added one.
 //
 //////////////////////////////////////////////////////////////////////////
-static void MakeTestGitSides(CChars* pszRoot, const char* szName)
+void MakeTestGitSides(CChars* pszRoot, const char* szName)
 {
 	CChars		sz;
 	CFileUtil	cFileUtil;
@@ -326,7 +326,7 @@ public:
 };
 
 
-static bool StashTestGit(CGitRepository* pcRepository)
+bool StashTestGit(CGitRepository* pcRepository)
 {
 	CTestGitStashTask	cTask;
 	bool				bResult;
@@ -340,7 +340,7 @@ static bool StashTestGit(CGitRepository* pcRepository)
 }
 
 
-static bool UnstashTestGit(CGitRepository* pcRepository, bool bConflicts)
+bool UnstashTestGit(CGitRepository* pcRepository, bool bConflicts)
 {
 	CGitUnstashTask	cTask;
 	bool			bResult;

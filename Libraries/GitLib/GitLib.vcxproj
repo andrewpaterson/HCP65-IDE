@@ -30,6 +30,7 @@
     <ClCompile Include="GitRewrite.cpp" />
     <ClCompile Include="GitGraph.cpp" />
     <ClCompile Include="GitConflicts.cpp" />
+    <ClCompile Include="GitConflictFile.cpp" />
     <ClCompile Include="GitStash.cpp" />
     <ClCompile Include="GitTask.cpp" />
     <ClCompile Include="GitLineChanges.cpp" />
@@ -48,6 +49,7 @@
     <ClInclude Include="GitRewrite.h" />
     <ClInclude Include="GitGraph.h" />
     <ClInclude Include="GitConflicts.h" />
+    <ClInclude Include="GitConflictFile.h" />
     <ClInclude Include="GitStash.h" />
     <ClInclude Include="GitTask.h" />
     <ClInclude Include="GitLineChanges.h" />

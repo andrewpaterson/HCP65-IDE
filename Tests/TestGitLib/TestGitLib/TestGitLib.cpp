@@ -15,6 +15,7 @@ void TestGitCommit(void);
 void TestGitLog(void);
 void TestGitGraph(void);
 void TestGitConflicts(void);
+void TestGitConflictFile(void);
 void TestGitBranches(void);
 void TestGitRemote(void);
 void TestGitRewrite(void);
@@ -51,6 +52,7 @@ int __cdecl main(void)
 	TestGitLog();
 	TestGitGraph();
 	TestGitConflicts();
+	TestGitConflictFile();
 	TestGitBranches();
 	TestGitRemote();
 	TestGitRewrite();
