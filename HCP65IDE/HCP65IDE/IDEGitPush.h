@@ -112,7 +112,7 @@ protected:
 	void				AddPush(CGitRepository* pcRepository, const char* szBranch, bool bAsked);
 	void				FindTarget(SIDEGitPush* psPush);
 	void				ReadCommits(SIDEGitPush* psPush);
-	void				CreateDialog(void);
+	void				MakeDialog(void);
 	void				ShowTree(void);
 	void				AppendPush(SIDEGitPush* psPush, CChars* pszDest);
 	void				SelectPush(size uiPush);

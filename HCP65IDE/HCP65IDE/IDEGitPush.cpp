@@ -180,7 +180,7 @@ void CIDEGitPush::ShowPush(CGitRepository* pcRepository, const char* szBranch)
 		AddPush(pcGit->GetRepository(i), (pcGit->GetRepository(i) == pcRepository) ? szBranch : NULL, pcGit->GetRepository(i) == pcRepository);
 	}
 
-	CreateDialog();
+	MakeDialog();
 	ShowTree();
 	for (i = 0; masPushes.Get(i)->pcRepository != pcRepository; i++)
 	{
@@ -292,7 +292,7 @@ void CIDEGitPush::FindTarget(SIDEGitPush* psPush)
 // selected one's branch goes.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEGitPush::CreateDialog(void)
+void CIDEGitPush::MakeDialog(void)
 {
 	Ptr<CWindow>		pWindow;
 	Ptr<CWindowTheme>	pTheme;

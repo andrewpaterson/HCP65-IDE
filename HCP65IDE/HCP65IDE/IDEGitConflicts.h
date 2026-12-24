@@ -88,7 +88,7 @@ protected:
 	bool				HasConflicts(void);
 	void				ResolveConflicts(void);
 	void				ShowDialog(void);
-	void				CreateDialog(void);
+	void				MakeDialog(void);
 	void				ShowFiles(void);
 	void				AppendMeaning(CChars* pszDest);
 	void				SelectionChanged(void);

@@ -268,7 +268,7 @@ void CIDEGitConflicts::ShowDialog(void)
 	{
 		return;
 	}
-	CreateDialog();
+	MakeDialog();
 	ShowFiles();
 	if (mcConflicts.NumConflicts() > 0)
 	{
@@ -284,7 +284,7 @@ void CIDEGitConflicts::ShowDialog(void)
 }
 
 
-void CIDEGitConflicts::CreateDialog(void)
+void CIDEGitConflicts::MakeDialog(void)
 {
 	Ptr<CWindow>		pWindow;
 	Ptr<CGridContainer>	pBody;
