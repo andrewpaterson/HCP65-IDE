@@ -1891,15 +1891,21 @@ The calls the house rules name (CommonLibraries' CLAUDE.md), and those the code 
 
 Neither `#!text new` nor `#!text delete` counts after `#!text operator`.  The house's own functions for them
 ([`StringCompare`], [`NewMalloc`], [`SafeKill`]) are left out, and so is a file that reaches none of BaseLib's
-headers ([`CHouseCalls::ReachesHouse`]): the kernal, the shell and their programs don't link BaseLib, so they have
-nothing else to call.  There is one finding a body and call, at its first
-statement, with the count.
+headers ([`CHouseCalls::ReachesHouse`]): it has nothing else to call.  There is one finding a body and call, at its
+first statement, with the count.
 
 Measured 2026-12-17 over the IDE's and the emulator's solutions: 174 functions, every one calling `#!text strcmp`;
 there is no `#!text new`, `#!text delete`, `#!text stricmp` or `#!text strcasecmp`.  A sample of eleven read, all
 real.  The calls were changed first, then the check made a Warning.  The 351 calls in 84 files call [`StringCompare`]
 now, but for one that orders text, kept with a `//noinspection`.  StringCompare compares signed chars, so a byte over
 127 sorts before `#!text a`, where `#!text strcmp`'s unsigned order is UTF-8's.  A Warning.
+
+Measured 2026-12-24 over every solution: 22 more functions, 19 of them the HCP65 kernal's, shell's and board test
+programs', which the first run didn't read.  Those build BaseLib and reach its headers, so they are checked as any
+other code is, and call [`StringCompare`] now: on the W65C816 each program is 370 to 550 bytes bigger for it (the
+shell 433), and the kernal's image is the same size.  HCP65's `User/UserDevices.cpp` keeps `#!text strcmp` under a
+`//noinspection`: programs that build only Libc65 link it too (the coprocessor template's host, TestHCP65Lib's
+programs).
 
 [`CSupersededCall`] looks for the marks a function's own declaration carries ([`CSupersededCall::FindMark`]):
 
