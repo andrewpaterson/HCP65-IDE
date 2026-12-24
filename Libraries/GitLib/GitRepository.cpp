@@ -22,6 +22,7 @@ along with Codaphela GitLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/TextFile.h"
+#include "GitTask.h"
 #include "GitRepository.h"
 
 
@@ -51,6 +52,7 @@ void CGitRepository::Init(const char* szRoot)
 	mcStatus.Init();
 	muiStatusVersion = 0;
 	meOperation = GOP_None;
+	mpcTask = NULL;
 	mszOperationBranch.Init();
 }
 
@@ -168,7 +170,9 @@ void CGitRepository::RefreshStatus(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Reads the status and waits for it.  True if it was read.
+// Reads the status and waits for it: as the repository is now, so one
+// being read already is waited for and it is read again.  True if it was
+// read.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CGitRepository::ReadStatus(void)
@@ -176,7 +180,8 @@ bool CGitRepository::ReadStatus(void)
 	size	uiVersion;
 
 	uiVersion = muiStatusVersion;
-	if (!mbReadingStatus && !StartStatus())
+	RefreshStatus();
+	if (!mbReadingStatus)
 	{
 		return false;
 	}
@@ -446,8 +451,48 @@ bool CGitRepository::RunOnPath(const char* szFullPath, const char* szCommand, co
 // never been added.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CGitRepository::Add(const char* szFullPath) { return RunOnPath(szFullPath, "add", NULL, NULL); }
-bool CGitRepository::Unstage(const char* szFullPath) { return RunOnPath(szFullPath, "rm", "--cached", "--quiet"); }
+bool CGitRepository::Add(const char* szFullPath)
+{
+	WaitForTask();
+	return RunOnPath(szFullPath, "add", NULL, NULL);
+}
+
+
+bool CGitRepository::Unstage(const char* szFullPath)
+{
+	WaitForTask();
+	return RunOnPath(szFullPath, "rm", "--cached", "--quiet");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcTask is running on the repository, or NULL: none is.  Only the task
+// says so (CGitTask::Start).
+//
+//////////////////////////////////////////////////////////////////////////
+void CGitRepository::SetTask(CGitTask* pcTask)
+{
+	mpcTask = pcTask;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The task running is run to its end first, if it may write to the index
+// (one that only talks to a remote, which can be cancelled, doesn't).
+//
+//////////////////////////////////////////////////////////////////////////
+void CGitRepository::WaitForTask(void)
+{
+	while ((mpcTask != NULL) && !mpcTask->CanCancel())
+	{
+		if (mpcTask->Poll())
+		{
+			ThreadSleep(2);
+		}
+	}
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -463,6 +508,7 @@ bool CGitRepository::AddAll(void)
 	CChars		szOutput;
 	bool		bResult;
 
+	WaitForTask();
 	aszArguments.Init();
 	aszArguments.Add("add");
 	aszArguments.Add("-A");
@@ -502,6 +548,7 @@ bool CGitRepository::Move(const char* szOldFullPath, const char* szNewFullPath)
 	CChars		szNew;
 	bool		bResult;
 
+	WaitForTask();
 	szOld.Init();
 	szNew.Init();
 	bResult = GetRelativePath(szOldFullPath, &szOld) && GetRelativePath(szNewFullPath, &szNew);

@@ -289,6 +289,8 @@ void TestGitCommand(void)
 	CGitCommand	cCommand;
 	CArrayChars	aszArguments;
 	CChars		szProgress;
+	int			iMajor;
+	int			iMinor;
 
 	aszArguments.Init();
 	aszArguments.Add("--version");
@@ -323,6 +325,9 @@ void TestGitCommand(void)
 	AssertString("Receiving objects: 100% (20/20), done.", szProgress.Text());
 	cCommand.Kill();
 	szProgress.Kill();
+
+	AssertTrue(ReadGitVersion(&iMajor, &iMinor));
+	AssertTrue(iMajor >= 2);
 
 	AssertString("git", GetGitExecutable());
 	SetGitExecutable("no-such-git-for-test");

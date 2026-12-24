@@ -253,6 +253,20 @@ void TestGitCommitRefused(void)
 	cTask.Kill();
 	sChange.Kill();
 	AssertTestGitLast("First\n\nA\tA.cpp\n", "?? New.cpp\n", szRoot.Text());
+
+	//A refactoring's own git add, while a commit runs, waits for it: its hook takes a while.
+	WriteTestGitFile(szRoot.Text(), ".git/hooks/pre-commit", "#!/bin/sh\nsleep 0.3\n");
+	sChange.Init(GFS_Untracked, "New.cpp", NULL);
+	cTask.Init(&cRepository, "Second", false);
+	cTask.AddChange(&sChange);
+	AssertTrue(cTask.Start());
+	WriteTestGitFile(szRoot.Text(), "Made.cpp", "m\n");
+	AssertTrue(cRepository.Add(TestGitPath(&sz, szRoot.Text(), "Made.cpp")));
+	AssertFalse(cTask.IsRunning());
+	AssertTrue(cTask.Succeeded());
+	cTask.Kill();
+	sChange.Kill();
+	AssertTestGitLast("Second\n\nA\tNew.cpp\n", "A  Made.cpp\n", szRoot.Text());
 	cRepository.Kill();
 	sz.Kill();
 	RemoveTestGitFolder(&szRoot);

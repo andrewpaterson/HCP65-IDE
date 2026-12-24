@@ -59,6 +59,10 @@ void CGitTask::Kill(void)
 	size		i;
 
 	mcCommand.Kill();
+	if (mbRunning)
+	{
+		mpcRepository->SetTask(NULL);
+	}
 	for (i = 0; i < maszFiles.NumElements(); i++)
 	{
 		cFileUtil.Delete(maszFiles.GetText(i));
@@ -174,6 +178,7 @@ bool CGitTask::StartNext(void)
 	}
 	aszArguments.Kill();
 	mbRunning = bStarted;
+	mpcRepository->SetTask(bStarted ? this : NULL);
 	return bStarted;
 }
 

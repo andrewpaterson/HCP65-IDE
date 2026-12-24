@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela GitLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <stdio.h>
 #include <string.h>
 #include "GitCommand.h"
 
@@ -229,6 +230,28 @@ bool RunGit(const char* szDirectory, CArrayChars* paszArguments, CChars* pszOutp
 		pszErrors->StripWhitespace(true);
 	}
 	cCommand.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The version of the git run ("git version 2.43.0"): 2 and 43.  False if
+// it can't be run.
+//
+//////////////////////////////////////////////////////////////////////////
+bool ReadGitVersion(int* piMajor, int* piMinor)
+{
+	CArrayChars	aszArguments;
+	CChars		szOutput;
+	bool		bResult;
+
+	aszArguments.Init();
+	aszArguments.Add("--version");
+	szOutput.Init();
+	bResult = RunGit(".", &aszArguments, &szOutput, NULL) && (sscanf(szOutput.Text(), "git version %d.%d", piMajor, piMinor) == 2);
+	szOutput.Kill();
+	aszArguments.Kill();
 	return bResult;
 }
 

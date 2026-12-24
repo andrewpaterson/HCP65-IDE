@@ -25,6 +25,9 @@ along with Codaphela GitLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "GitStatus.h"
 
 
+class CGitTask;
+
+
 //What a repository is in the middle of, which stopped for its conflicts to be resolved or its commit to be made.
 enum EGitOperation
 {
@@ -40,7 +43,8 @@ enum EGitOperation
 
 //A git repository on disk, found from its top folder (where its .git is), and what is known of it: its status, read
 //again whenever asked (StartStatus then PollStatus, or ReadStatus to wait), what it is in the middle of (a merge, a
-//rebase), read with the status as git's doesn't say, and the last commit's text of its files.
+//rebase), read with the status as git's doesn't say, and the last commit's text of its files.  A write to its index
+//(Add, Move, Unstage) waits for the task running on it that may write there too, as git lets only one.
 //Files are named by their paths, made full (MakeFullGitPath); GetRelativePath gives the path git knows a file by.
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/git.md
 class CGitRepository
@@ -54,6 +58,7 @@ protected:
 	CGitStatus		mcStatus;
 	size			muiStatusVersion;	//Counts the statuses read, 0 before the first.
 	EGitOperation	meOperation;		//As it was when the status was read.
+	CGitTask*		mpcTask;			//The task running on it, NULL for none (SetTask).
 	CChars			mszOperationBranch;	//The branch being rebased, empty otherwise or if it was a detached head.
 
 public:
@@ -74,6 +79,7 @@ public:
 	size			GetStatusVersion(void) const;
 	EGitFileState	GetFileState(const char* szFullPath);
 
+	void			SetTask(CGitTask* pcTask);
 	void			ReadOperation(void);
 	EGitOperation	GetOperation(void) const;
 	const char*		GetOperationBranch(void) const;
@@ -94,6 +100,7 @@ protected:
 	bool			FinishStatus(void);
 	bool			RunGit(CArrayChars* paszArguments, CChars* pszOutput);
 	bool			NotInRepository(const char* szFullPath);
+	void			WaitForTask(void);
 };
 
 
