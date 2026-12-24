@@ -345,3 +345,4 @@ names start with it drive the Push dialog; and `git-log` and those whose names s
   revision, and closing them with a middle click on the column.
 - After a save or a commit the column is blamed again, but no check drives that.
 - An editable right side in a diff ([Diff View](../../libraries/windowlib/diff-view.md#not-done)).
+- Trying it on Windows: it compiles there, with MinGW, and hasn't been run.

@@ -1,5 +1,5 @@
 Status: not started 2026-12-24 — planned: a three-pane merge tool, as IntelliJ IDEA's, in 10 steps (0 to 9): the merge itself in StandardLib, its view in WindowLib, and the IDE's window that GitPlan.txt's Merge... opens; reviewed against the code and against git 2.43 on 2026-12-24; questions 1 to 5 decided 2026-12-24; nothing built
-Next: nothing until GitPlan.txt is finished (decision 5); then step 0, the diff view's panes, bands, dividers and scrolling written for any number of panes
+Next: step 0 (GitPlan.txt, which it waited for, is finished), the diff view's panes, bands, dividers and scrolling written for any number of panes
 
 The merge tool: three panes, the result in the middle (plan, 2026-12-24)
 ========================================================================

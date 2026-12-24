@@ -1,5 +1,4 @@
-Status: in progress 2026-12-24 — steps 0 to 13 built; planned: committing, history, conflicts, branches, and fetch, pull and push, in 14 steps (0 to 13); reviewed against the code and against git 2.43 on 2026-12-24; questions 1 to 8 decided 2026-12-24
-Next: the whole check suite, the site's page checks and the pages' pictures; the three-pane merge tool is MergeToolPlan.txt, built after this plan
+Status: finished 2026-12-24 — steps 0 to 13 built: committing, history, conflicts, branches, fetch, update and pull, push, and the log's commands that change history; design page Docs/ide/design/git.md; the three-pane merge tool is MergeToolPlan.txt
 
 Git: committing, history, branches, and fetch, pull and push (plan, 2026-12-24)
 ===============================================================================
@@ -400,3 +399,12 @@ The questions this plan asked, and what was chosen.
 8. What is ticked when the Commit window opens.  IntelliJ's: Git, Commit... ticks every changed file, not the
    unversioned ones.  Another session's uncommitted work in the same checkout is then ticked too, and is unticked by
    hand.
+
+
+Finished (2026-12-24).  Its design and what isn't done are on the design page Docs/ide/design/git.md, and how to use it
+on Docs/ide/git.md.  What was built otherwise than written above:
+- git 2.26 is needed, not 2.23: paths are given to every command in a file.
+- Cancel is Git, Cancel Git Command and the Console's menu, not a button beside the status line's progress.
+- With one repository the log's repository box is greyed, not hidden.
+- Branches..., Show Log and Show History have no keys.
+This file is kept only as the record the code and other plans cite.  Don't add to it: change the page.
