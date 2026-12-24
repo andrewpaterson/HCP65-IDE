@@ -93,6 +93,7 @@ void SIDEFindQuery::InitSearch(CTextSearch* pcSearch)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: mbSearch says whether mcSearch is made.
 void CIDEFindEngine::Init(CIDEContent* pcContent)
 {
 	mpcContent = pcContent;

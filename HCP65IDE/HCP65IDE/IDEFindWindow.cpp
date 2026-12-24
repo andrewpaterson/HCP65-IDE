@@ -47,6 +47,7 @@ static Ptr<CIDEFindSearch> AsIDEFindSearch(Ptr<CIDEResultsSearch> pSearch)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: mbFoundSearch says whether mcFoundSearch is made.
 void CIDEFindSearch::Init(Ptr<CIDEResultsPane> pPane)
 {
 	PreInit();

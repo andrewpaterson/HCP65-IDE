@@ -267,6 +267,7 @@ static void AppendIDEUsageCount(CChars* pszDest, size uiCount, const char* szWha
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: bDeclared says whether sDeclaration is made.
 void SIDEFoundUsages::Init(void)
 {
 	szName.Init();

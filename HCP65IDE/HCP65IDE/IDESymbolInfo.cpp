@@ -422,6 +422,7 @@ bool ReadIDEDeclaration(const char* szText, size uiLength, size uiName, size uiN
 			}
 			break;
 		case '>':
+			//noinspection UnboundedIndex: psParen is a '(' before this, so i isn't 0.
 			if (psParen && (psParen->iAngle > 0) && (szText[i - 1] != '-'))
 			{
 				psParen->iAngle--;
