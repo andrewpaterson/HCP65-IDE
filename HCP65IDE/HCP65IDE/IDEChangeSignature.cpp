@@ -693,6 +693,7 @@ void CIDEChangeSignature::FindConflicts(SIDESignature* psSignature, SIDESignatur
 			asLocations.Init();
 			pcModel->GetSymbolLocations(psWritten->szKey.Text(), &asLocations, &uiKind);
 			uiUses = 0;
+			szLine.Init();
 			for (k = 0; k < asLocations.NumElements(); k++)
 			{
 				//A use the extra edits replace (Introduce Parameter's expression) isn't one any more.
@@ -700,7 +701,6 @@ void CIDEChangeSignature::FindConflicts(SIDESignature* psSignature, SIDESignatur
 				{
 					if (uiUses == 0)
 					{
-						szLine.Init();
 						GetIDEScopedName(psSite->szKey.Text(), &szLine);
 						szLine.Append(" still uses the parameter taken out, ");
 						szOther.Init();
@@ -721,8 +721,8 @@ void CIDEChangeSignature::FindConflicts(SIDESignature* psSignature, SIDESignatur
 				}
 				szLine.Append(".");
 				paszDest->Add(szLine.Text());
-				szLine.Kill();
 			}
+			szLine.Kill();
 			KillIDELocations(&asLocations);
 		}
 		bMoved = false;
@@ -2354,6 +2354,7 @@ void CIDEChangeSignature::EditSiteReturns(SIDESignatureSite* psSite, SIDESignatu
 
 		//What goes before what it gave, and after it.
 		szOpen.Init();
+		szMiddle.Init();
 		szClose.Init(";");
 		uiFrom = uiStart;
 		if (bWrap && bLines)
@@ -2371,12 +2372,12 @@ void CIDEChangeSignature::EditSiteReturns(SIDESignatureSite* psSite, SIDESignatu
 			if (psReturn->bLeftBracketed)
 			{
 				szOpen.Append((psReturn->uiShape == IDE_RETURN_AND) ? "if " : "if (!");
-				szMiddle.Init((psReturn->uiShape == IDE_RETURN_AND) ? "" : ")");
+				szMiddle.Append((psReturn->uiShape == IDE_RETURN_AND) ? "" : ")");
 			}
 			else
 			{
 				szOpen.Append((psReturn->uiShape == IDE_RETURN_AND) ? "if (" : "if (!(");
-				szMiddle.Init((psReturn->uiShape == IDE_RETURN_AND) ? ")" : "))");
+				szMiddle.Append((psReturn->uiShape == IDE_RETURN_AND) ? ")" : "))");
 			}
 			if (bLines)
 			{
@@ -2454,9 +2455,9 @@ void CIDEChangeSignature::EditSiteReturns(SIDESignatureSite* psSite, SIDESignatu
 			psFile->pcEdits->Replace(uiFrom, uiLeft, szOpen.Text());
 			psFile->pcEdits->Replace(uiLeftEnd, uiRight, szMiddle.Text());
 			psFile->pcEdits->Replace(uiRightEnd, uiEnd, szClose.Text());
-			szMiddle.Kill();
 		}
 		szClose.Kill();
+		szMiddle.Kill();
 		szOpen.Kill();
 		szOuter.Kill();
 		szIndent.Kill();

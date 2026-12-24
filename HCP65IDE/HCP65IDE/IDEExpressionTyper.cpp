@@ -27,23 +27,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEExpressionTyper.h"
 
 
-//A file's text from the disk, for the edits thread, which mustn't ask the editors.
-class CIDEDiskTexts : public CWorkspaceFileTexts
-{
-public:
-	bool GetFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength) override
-	{
-		if (!pcFile->Read(szFileName))
-		{
-			return false;
-		}
-		*pszText = pcFile->Text();
-		*puiLength = (size)pcFile->Length();
-		return true;
-	}
-};
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -235,7 +218,7 @@ const char* CIDEExpressionTyper::GetKey(void) const { return mpsAnswered ? mpsAn
 bool CIDEExpressionTyper::TypeGroup(SIDETypeQuestion* psQuestion, const char* szGroup, CChars* pszKey, int32* piLevels)
 {
 	CIDERefactorUnit	cUnit;
-	CIDEDiskTexts		cDisk;
+	CDiskFileTexts		cDisk;  //Not the editors' texts: this is on the edits thread, which mustn't ask them.
 	CIDETrialTexts		cTexts;
 	CCPPSyntax*			pcNode;
 	CCPPSyntax*			pcGroup;

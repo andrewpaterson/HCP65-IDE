@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/PointerFunctions.h"
@@ -137,25 +138,6 @@ void SIDEIncludeUnit::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The records of pasRecords (SIDEIncludeHeader, SIDEIncludeDependant,
-// SIDEIncludeUnit) killed, and the array left empty.
-//
-//////////////////////////////////////////////////////////////////////////
-template<class M>
-static void ClearIDEIncludeRecords(CArrayTemplate<M>* pasRecords)
-{
-	size	i;
-
-	for (i = 0; i < pasRecords->NumElements(); i++)
-	{
-		pasRecords->Get(i)->Kill();
-	}
-	pasRecords->ReInit();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A header added to pasDest, with why.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -176,7 +158,7 @@ static void CopyIDEIncludeHeaders(CArrayIDEIncludeHeaders* pasDest, CArrayIDEInc
 	size				i;
 	SIDEIncludeHeader*	psHeader;
 
-	ClearIDEIncludeRecords(pasDest);
+	ClearRecords(pasDest);
 	for (i = 0; i < pasSource->NumElements(); i++)
 	{
 		if (!paiTaken || !paiTaken->GetValue(i))
@@ -243,14 +225,14 @@ void SIDEIncludePlan::Kill(void)
 
 	aszErrors.Kill();
 	szBroken.Kill();
-	ClearIDEIncludeRecords(&asUnits);
+	ClearRecords(&asUnits);
 	asUnits.Kill();
-	ClearIDEIncludeRecords(&asDependants);
+	ClearRecords(&asDependants);
 	asDependants.Kill();
 	aszDeclared.Kill();
-	ClearIDEIncludeRecords(&asNotAdded);
+	ClearRecords(&asNotAdded);
 	asNotAdded.Kill();
-	ClearIDEIncludeRecords(&asAdded);
+	ClearRecords(&asAdded);
 	asAdded.Kill();
 	for (i = 0; i < asUses.NumElements(); i++)
 	{
@@ -1402,7 +1384,7 @@ void CIDEIncludes::FindDependants(SIDEIncludePlan* psPlan)
 	bool					bAgain;
 	CChars					szName;
 
-	ClearIDEIncludeRecords(&psPlan->asDependants);
+	ClearRecords(&psPlan->asDependants);
 	if (FindSourceFileKind(psPlan->szFileName.Text()) != SFK_Header)
 	{
 		return;
@@ -2349,7 +2331,7 @@ void CIDEIncludes::FindUnitsChecked(SIDEIncludePlan* psPlan)
 	int				iFrom;
 	bool			bFull;
 
-	ClearIDEIncludeRecords(&psPlan->asUnits);
+	ClearRecords(&psPlan->asUnits);
 	psPlan->szBroken.Clear();
 	psPlan->uiUnitsReaching = 0;
 	psPlan->uiUnitsWalked = 0;
@@ -2637,7 +2619,7 @@ bool CIDEIncludes::TakeBackAdditions(SIDEIncludePlan* psPlan, const char* szText
 	CopyIDEIncludeHeaders(&psPlan->asAdded, &asAll, &aiTaken);
 	aszWith.Kill();
 	aiTaken.Kill();
-	ClearIDEIncludeRecords(&asAll);
+	ClearRecords(&asAll);
 	asAll.Kill();
 	return true;
 }

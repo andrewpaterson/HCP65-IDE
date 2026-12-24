@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/ConstructorCall.h"
 #include "CppCompilerLib/CPP65Type.h"
@@ -1806,22 +1807,6 @@ void CIDEMoveMembers::FindQualifiers(SIDEMembersMove* psMove, CArrayIDEMemberQua
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-static void KillIDEQualifiers(CArrayIDEMemberQualifiers* pasQualifiers)
-{
-	size	i;
-
-	for (i = 0; i < pasQualifiers->NumElements(); i++)
-	{
-		pasQualifiers->Get(i)->Kill();
-	}
-	pasQualifiers->Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether a place is in the text of a member that moves: what is written
 // there goes with it.
 //
@@ -1929,7 +1914,7 @@ void CIDEMoveMembers::AppendRequalified(SIDEMembersMove* psMove, SIDEMoveClass* 
 		GetIDESymbolName(psTo->szKey.Text(), pszDest);
 		uiStart = uiNext + uiName;
 	}
-	KillIDEQualifiers(&asQualifiers);
+	KillRecords(&asQualifiers);
 }
 
 
@@ -2271,7 +2256,7 @@ void CIDEMoveMembers::FindConflicts(SIDEMembersMove* psMove, CArrayChars* paszDe
 		paszDest->Add("No member is chosen.");
 	}
 	FindMemberIncludes(psMove, NULL, paszDest);
-	KillIDEQualifiers(&asQualifiers);
+	KillRecords(&asQualifiers);
 	aszInTargets.Kill();
 	aszBetween.Kill();
 	szToName.Kill();
@@ -2476,7 +2461,7 @@ bool CIDEMoveMembers::IsOnlyQualifier(SIDEMembersMove* psMove, SIDEFileRange* pa
 		}
 	}
 	KillIDELocations(&asLocations);
-	KillIDEQualifiers(&asQualifiers);
+	KillRecords(&asQualifiers);
 	return uiNamed == 0;
 }
 
@@ -2628,7 +2613,7 @@ void CIDEMoveMembers::FindMemberIncludes(SIDEMembersMove* psMove, CIDEFileEdits*
 			szLine.Kill();
 		}
 	}
-	KillIDEQualifiers(&asQualifiers);
+	KillRecords(&asQualifiers);
 
 	for (i = 0; i < asIncludes.NumElements(); i++)
 	{
@@ -3495,7 +3480,7 @@ bool CIDEMoveMembers::ApplyMembersMove(SIDEMembersMoving* psMoving)
 			szClassName.Kill();
 		}
 	}
-	KillIDEQualifiers(&asQualifiers);
+	KillRecords(&asQualifiers);
 	FindMemberIncludes(psMoving->psMove, &psMoving->cEdits, NULL);
 	if (psMoving->cEdits.HasOverlap())
 	{

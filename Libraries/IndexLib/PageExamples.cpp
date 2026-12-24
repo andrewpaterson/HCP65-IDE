@@ -20,6 +20,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include <stdlib.h>
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/ArrayChars.h"
 #include "WorkspaceIndex.h"
@@ -473,7 +474,7 @@ bool CPageExamples::Check(CWorkspaceIndex* pcIndex, size uiProject, const char* 
 				psProblem = asProblems.Get(j);
 				AddProblem(pasDest, GetPageLine(i, psProblem->iLine), psProblem->iColumn, psProblem->szMessage.Text());
 			}
-			KillUnitProblems(&asProblems);
+			KillRecords(&asProblems);
 		}
 		cUnit.Kill();
 		szErrors.Kill();
@@ -497,23 +498,6 @@ void CPageExamples::AddProblem(CArrayPageExampleProblems* pasDest, int iLine, in
 	psProblem->iLine = iLine;
 	psProblem->iColumn = iColumn;
 	psProblem->szMessage.Init(szMessage);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CPageExamples::KillProblems(CArrayPageExampleProblems* pasProblems)
-{
-	size	i;
-
-	for (i = 0; i < pasProblems->NumElements(); i++)
-	{
-		pasProblems->Get(i)->szMessage.Kill();
-	}
-	pasProblems->Kill();
 }
 
 

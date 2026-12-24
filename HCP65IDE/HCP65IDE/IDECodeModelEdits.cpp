@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/TextFile.h"
 #include "IndexLib/MarkdownHighlighter.h"
@@ -496,7 +497,7 @@ void CIDECodeModel::CheckEditedFile(CParsedUnit* pcUnit, const char* szErrors, S
 	asProblems.Init();
 	pcUnit->FindProblems(szErrors, psFile->szFileName.Text(), true, &asProblems);
 	psFile->cProblems.AddUnitProblems(&asProblems);
-	KillUnitProblems(&asProblems);
+	KillRecords(&asProblems);
 	psFile->cProblems.Sort();
 	psFile->bChecked = true;
 }

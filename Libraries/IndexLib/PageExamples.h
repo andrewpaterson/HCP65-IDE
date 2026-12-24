@@ -43,6 +43,8 @@ struct SPageExampleProblem
 	int		iLine;		//0 based, in the page.
 	int		iColumn;	//0 based.
 	CChars	szMessage;
+
+	void	Kill(void) { szMessage.Kill(); }
 };
 
 
@@ -83,7 +85,6 @@ public:
 	static bool				IsDeclaring(const char* szCode);
 	static bool				IsIncluded(const char* szCode);
 	static bool				IsCheckedFence(const char* szInfo, int iLength);
-	static void				KillProblems(CArrayPageExampleProblems* pasProblems);
 	static void				PrintProblems(const char* szPageFile, CArrayPageExampleProblems* pasProblems, CChars* pszDest);
 
 protected:

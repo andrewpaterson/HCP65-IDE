@@ -230,18 +230,6 @@ void CParsedUnit::AddErrorProblems(CCPPErrors* pcErrors, const char* szFileName,
 }
 
 
-void KillUnitProblems(CArrayUnitProblems* pasProblems)
-{
-	size	i;
-
-	for (i = 0; i < pasProblems->NumElements(); i++)
-	{
-		pasProblems->Get(i)->szMessage.Kill();
-	}
-	pasProblems->Kill();
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // The unit's preprocessed tokens and its contents are freed too (a unit

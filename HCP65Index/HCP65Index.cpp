@@ -1204,7 +1204,7 @@ static int CheckExamples(SIndexingOptions* psOptions, CArrayChars* paszPages)
 				szPrinted.Clear();
 				CPageExamples::PrintProblems(paszPages->GetText(i), &asProblems, &szPrinted);
 				fputs(szPrinted.Text(), stdout);
-				CPageExamples::KillProblems(&asProblems);
+				KillRecords(&asProblems);
 				cExamples.Kill();
 			}
 			cPage.Kill();

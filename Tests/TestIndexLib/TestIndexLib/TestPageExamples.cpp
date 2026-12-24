@@ -1,3 +1,4 @@
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "BuildLib/BuildWorkspace.h"
@@ -142,7 +143,7 @@ void TestPageExamplesCheck(void)
 	AssertString("Examples.md:46:1: error: The class has no member function of that name [cShape]\n", szPrinted.Text());
 	szPrinted.Kill();
 
-	CPageExamples::KillProblems(&asProblems);
+	KillRecords(&asProblems);
 	cExamples.Kill();
 	cPage.Kill();
 	cIndex.Kill();

@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/StringHelper.h"
@@ -1559,7 +1560,7 @@ void TestWorkspaceIndexUnparsedUnit(void)
 	asProblems.Init();
 	cUnit.FindProblems("C:\\Unit.cpp (3, 1): No such file\n", "C:\\Unit.cpp", true, &asProblems);
 	AssertSize(1, asProblems.NumElements());
-	KillUnitProblems(&asProblems);
+	KillRecords(&asProblems);
 	cUnit.Kill();
 }
 

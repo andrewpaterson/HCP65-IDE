@@ -56,11 +56,12 @@ struct SUnitProblem
 	int32	iColumn;
 	bool	bWarning;
 	CChars	szMessage;
+
+	void	Kill(void) { szMessage.Kill(); }
 };
 
 
 typedef CArrayTemplate<SUnitProblem>	CArrayUnitProblems;
-void KillUnitProblems(CArrayUnitProblems* pasProblems);
 
 
 class CCPPSemanticPass;
