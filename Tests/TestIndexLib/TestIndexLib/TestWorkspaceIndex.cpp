@@ -71,9 +71,11 @@ static void TestWorkspaceIndexRestoreSystemRoot(CChars* pszKept)
 //////////////////////////////////////////////////////////////////////////
 //
 // A Linux root folder called szName in Output, its full path set in
-// pszDest: with bGCC GCC 15's header folders as Linux has them, and in
-// usr/include OnlyLinux.h (SOnlyLinux), which TestWorkspaceIndexTarget's
-// Target.cpp includes in a GCC configuration; without, empty.
+// pszDest: with bGCC GCC 15's header folders as Linux has them, with a
+// limits.h that takes its values from g++'s own macros as GCC's does, and
+// in usr/include OnlyLinux.h (SOnlyLinux), both of which
+// TestWorkspaceIndexTarget's Target.cpp includes in a GCC configuration;
+// without, empty.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestWorkspaceIndexMakeLinuxRoot(const char* szName, bool bGCC, CChars* pszDest)
@@ -102,6 +104,18 @@ static void TestWorkspaceIndexMakeLinuxRoot(const char* szName, bool bGCC, CChar
 		szFolder.Init(pszDest);
 		szFolder.Append("/usr/include/OnlyLinux.h");
 		cHeader.Init("struct SOnlyLinux { int i; };\n");
+		AssertTrue(cHeader.Write(szFolder.Text()));
+		cHeader.Kill();
+		szFolder.Kill();
+
+		szFolder.Init(pszDest);
+		szFolder.Append("/usr/lib/gcc/x86_64-linux-gnu/15/include/limits.h");
+		cHeader.Init("#define CHAR_BIT __CHAR_BIT__\n"
+			"#define SCHAR_MAX __SCHAR_MAX__\n"
+			"#define SHRT_MAX __SHRT_MAX__\n"
+			"#define INT_MAX __INT_MAX__\n"
+			"#define LONG_MAX __LONG_MAX__\n"
+			"#define LLONG_MAX __LONG_LONG_MAX__\n");
 		AssertTrue(cHeader.Write(szFolder.Text()));
 		cHeader.Kill();
 		szFolder.Kill();
@@ -340,6 +354,8 @@ void TestWorkspaceIndexTarget(void)
 	TestWorkspaceIndexTargetIndex(&cIndex, "Debug|GCC-x64");
 	AssertNull(pcIndex->FindSymbol("OnHost()"));
 	AssertNotNull(pcIndex->FindSymbol("OnLinux()"));
+	AssertNotNull(pcIndex->FindSymbol("WithLinuxLimits()"));
+	AssertNotNull(pcIndex->FindSymbol("WithLinuxLongLimits()"));
 	AssertNotNull(pcIndex->FindSymbol("WithLinuxDefine()"));
 	AssertNotNull(pcIndex->FindSymbol("SOnlyLinux"));
 	AssertFalse(cIndex.IsMissingGCCDirectories());

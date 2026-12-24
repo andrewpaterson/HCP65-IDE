@@ -19,6 +19,18 @@ int OnLinux(void) { return 5; }
 #endif
 
 
+//GCC's <limits.h> is made of macros g++ defines itself (TestWorkspaceIndexTarget makes one like it).
+#ifdef __linux__
+#include <limits.h>
+#if (CHAR_BIT == 8) && (SCHAR_MAX == 0x7f) && (SHRT_MAX == 0x7fff) && (INT_MAX == 0x7fffffff)
+int WithLinuxLimits(void) { return 9; }
+#endif
+#if (LONG_MAX == 0x7fffffffffffffffL) && (LLONG_MAX == 0x7fffffffffffffffLL)
+int WithLinuxLongLimits(void) { return 10; }
+#endif
+#endif
+
+
 //The project's own, in its GCC-x64 configuration alone.
 #ifdef LINUX_GNU
 int WithLinuxDefine(void) { return 6; }

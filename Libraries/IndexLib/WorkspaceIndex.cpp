@@ -46,8 +46,10 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #define WORKSPACE_INDEX_THREAD_MEMORY	((uint64)512 * 1024 * 1024)
 
 
-//What g++ defines itself for 64-bit Linux, those code and the system's headers ask about (AddGCCDefines).
-static const char* gaszGCCDefines[] = { "__GNUC__=13", "__GNUC_MINOR__=3", "__GNUG__=13", "__linux__=1", "__linux=1", "__gnu_linux__=1", "__unix__=1", "__unix=1", "__ELF__=1", "__x86_64__=1", "__x86_64=1", "__amd64__=1", "__amd64=1", "__LP64__=1", "_LP64=1", "_GNU_SOURCE=1", NULL };
+//What g++ defines itself for 64-bit Linux, those code and the system's headers ask about (AddGCCDefines).  The last six
+//are what GCC's <limits.h> takes its values from: without them an #if finds INT_MAX to be 0.
+static const char* gaszGCCDefines[] = { "__GNUC__=13", "__GNUC_MINOR__=3", "__GNUG__=13", "__linux__=1", "__linux=1", "__gnu_linux__=1", "__unix__=1", "__unix=1", "__ELF__=1", "__x86_64__=1", "__x86_64=1", "__amd64__=1", "__amd64=1", "__LP64__=1", "_LP64=1", "_GNU_SOURCE=1",
+	"__CHAR_BIT__=8", "__SCHAR_MAX__=0x7f", "__SHRT_MAX__=0x7fff", "__INT_MAX__=0x7fffffff", "__LONG_MAX__=0x7fffffffffffffffL", "__LONG_LONG_MAX__=0x7fffffffffffffffLL", NULL };
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -2158,8 +2160,8 @@ void CWorkspaceIndex::AddCompilerDefines(CVcxConfiguration* pcConfiguration, CCo
 //////////////////////////////////////////////////////////////////////////
 //
 // What g++ defines itself for 64-bit Linux, those code asks about: the
-// compiler, the system and the processor.  The configuration's own
-// (LINUX_GNU, NDEBUG) are the project's.
+// compiler, the system, the processor and the types' limits.  The
+// configuration's own (LINUX_GNU, NDEBUG) are the project's.
 //
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::AddGCCDefines(CConfig* pcConfig)
