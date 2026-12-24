@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "SupportLib/ColourARGB32.h"
+#include "GitLib/GitBlame.h"
 #include "IDEContent.h"
 #include "IDEGit.h"
 
@@ -33,6 +34,17 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_GIT_UNTRACKED	Set32BitColour((uint8)0xD1, (uint8)0x67, (uint8)0x5A)
 #define IDE_GIT_IGNORED		Set32BitColour((uint8)0x84, (uint8)0x85, (uint8)0x04)
 #define IDE_GIT_CONFLICTED	Set32BitColour((uint8)0xD5, (uint8)0x75, (uint8)0x6C)
+
+
+#define IDE_GIT_SUBJECT_WIDTH	400		//A list of commits' columns, but the subjects take what is left.
+#define IDE_GIT_AUTHOR_WIDTH	150
+#define IDE_GIT_DATE_WIDTH		130
+
+//The names at a commit: the branch checked out, the other branches, the remotes' and the tags.
+#define IDE_GIT_REF_CURRENT			Set32BitColour((uint8)0xF2, (uint8)0xC5, (uint8)0x5C)
+#define IDE_GIT_REF_BRANCH			Set32BitColour((uint8)0x6A, (uint8)0xAB, (uint8)0x73)
+#define IDE_GIT_REF_REMOTE			Set32BitColour((uint8)0xB3, (uint8)0x89, (uint8)0xC5)
+#define IDE_GIT_REF_TAG				Set32BitColour((uint8)0x8A, (uint8)0x8E, (uint8)0x95)
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -130,5 +142,130 @@ void GetIDEChangePath(CGitRepository* pcRepository, const char* szPath, CChars* 
 {
 	pszDest->Set(pcRepository->GetRoot());
 	pszDest->Append('/')->Append(szPath);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A list of commits, the log's or a file's history: Subject, Author and
+// Date.
+//
+//////////////////////////////////////////////////////////////////////////
+void SetUpIDECommitTable(Ptr<CTreeTable> pTable)
+{
+	pTable->SetAlignment(CSH_Stretch, CSV_Stretch);
+	pTable->AddColumn("Subject", IDE_GIT_SUBJECT_WIDTH);
+	pTable->AddColumn("Author", IDE_GIT_AUTHOR_WIDTH);
+	pTable->AddColumn("Date", IDE_GIT_DATE_WIDTH);
+	pTable->SetNamesStretch(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "[main] [origin/main] Subject", each name in its kind's colour, the
+// author and the date.
+//
+//////////////////////////////////////////////////////////////////////////
+void AddIDECommitRow(CIDEContent* pcContent, Ptr<CTreeTable> pTable, SGitLogCommit* psCommit, int64 iData)
+{
+	Ptr<CTreeContainer>	pTree;
+	SGitRef*			psRef;
+	CArrayGitRefs		asRefs;
+	CArraySize			auiEnds;
+	CChars				szText;
+	ARGB32				sColour;
+	size				uiStart;
+	size				i;
+	int32				iNode;
+
+	pTree = pTable->GetTree();
+	asRefs.Init();
+	ReadGitRefs(psCommit->szRefs.Text(), &asRefs);
+	auiEnds.Init();
+	szText.Init();
+	for (i = 0; i < asRefs.NumElements(); i++)
+	{
+		szText.Append('[')->Append(asRefs.Get(i)->szName)->Append(']');
+		auiEnds.Add(szText.Length());
+		szText.Append(' ');
+	}
+	szText.Append(psCommit->szSubject);
+	iNode = pTree->AddNode(TREE_NO_NODE, szText.Text(), NULL, iData);
+	uiStart = 0;
+	for (i = 0; i < asRefs.NumElements(); i++)
+	{
+		psRef = asRefs.Get(i);
+		sColour = psRef->bCurrent ? IDE_GIT_REF_CURRENT : ((psRef->eKind == GRK_Remote) ? IDE_GIT_REF_REMOTE : ((psRef->eKind == GRK_Tag) ? IDE_GIT_REF_TAG : IDE_GIT_REF_BRANCH));
+		pTree->AddNodeRange(iNode, uiStart, auiEnds.GetValue(i) - uiStart, pcContent->GetFontColours()->GetFont(sColour));
+		uiStart = auiEnds.GetValue(i) + 1;
+	}
+	szText.Kill();
+	auiEnds.Kill();
+	KillRecords(&asRefs);
+
+	pTable->SetCellText(iNode, 1, psCommit->szAuthor.Text());
+	szText.Init();
+	FormatGitDate(psCommit->iTime, psCommit->iZone, true, &szText);
+	pTable->SetCellText(iNode, 2, szText.Text());
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The diff of what a commit did to a file against the first of its
+// parents, "" for none, where the file was szPreviousPath, "" for no
+// file.  Each hash is shown by its first digits.
+//
+//////////////////////////////////////////////////////////////////////////
+bool OpenIDECommitDiff(CIDEContent* pcContent, CGitRepository* pcRepository, const char* szHash, const char* szParents, const char* szPreviousPath, const char* szPath, bool bDeleted)
+{
+	CChars	szFile;
+	CChars	szPreviousFile;
+	CChars	szShortHash;
+	CChars	szParent;
+	bool	bResult;
+
+	szFile.Init();
+	GetIDEChangePath(pcRepository, szPath, &szFile);
+	szPreviousFile.Init();
+	if (szPreviousPath[0] != '\0')
+	{
+		GetIDEChangePath(pcRepository, szPreviousPath, &szPreviousFile);
+	}
+	szShortHash.Init();
+	szShortHash.Append(szHash, IDE_GIT_SHORT_HASH);
+	szParent.Init();
+	if (szParents[0] != '\0')
+	{
+		szParent.Append(szParents, IDE_GIT_SHORT_HASH);
+	}
+	bResult = pcContent->GetDiffs()->OpenCommitDiff(szPreviousFile.Text(), szParent.Text(), szFile.Text(), szShortHash.Text(), bDeleted);
+	szParent.Kill();
+	szShortHash.Kill();
+	szPreviousFile.Kill();
+	szFile.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rows, "> " before the selected one, for scripted runs.
+//
+//////////////////////////////////////////////////////////////////////////
+void PrintIDECommitRows(Ptr<CTreeTable> pTable, CChars* pszDest)
+{
+	Ptr<CTreeContainer>	pTree;
+	int32				iNode;
+
+	pTree = pTable->GetTree();
+	for (iNode = 0; iNode < pTree->NumNodes(); iNode++)
+	{
+		pszDest->Append((iNode == pTree->GetSelectedNode()) ? "> " : "  ");
+		pTree->GetNodeText(iNode, pszDest);
+		pszDest->Append(" | ")->Append(pTable->GetCellText(iNode, 1))->Append(" | ")->Append(pTable->GetCellText(iNode, 2))->Append('\n');
+	}
 }
 

@@ -31,9 +31,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "GitLib/GitLog.h"
 
 
-#define IDE_GIT_SHORT_HASH	8		//Characters of a commit's hash shown.
-
-
 class CIDEContent;
 
 

@@ -237,36 +237,15 @@ bool CIDEGitCommitPane::HasLocalFile(void)
 void CIDEGitCommitPane::ShowDiff(void)
 {
 	SGitChange*	psChange;
-	CChars		szPath;
-	CChars		szPrevious;
-	CChars		szParent;
-	CChars		szHash;
+	const char*	szPrevious;
 
 	psChange = GetSelectedChange();
-	if (psChange == NULL)
+	if (psChange)
 	{
-		return;
+		szPrevious = psChange->szOriginalPath.Empty() ? psChange->szPath.Text() : psChange->szOriginalPath.Text();
+		szPrevious = (psChange->eState == GFS_Added) ? "" : szPrevious;
+		OpenIDECommitDiff(mpcContent, mpcRepository, mcDetails.mszHash.Text(), mcDetails.mszParents.Text(), szPrevious, psChange->szPath.Text(), psChange->eState == GFS_Deleted);
 	}
-	szPath.Init();
-	szPrevious.Init();
-	GetIDEChangePath(mpcRepository, psChange->szPath.Text(), &szPath);
-	if (psChange->eState != GFS_Added)
-	{
-		GetIDEChangePath(mpcRepository, psChange->szOriginalPath.Empty() ? psChange->szPath.Text() : psChange->szOriginalPath.Text(), &szPrevious);
-	}
-	szParent.Init();
-	mcDetails.GetFirstParent(&szParent);
-	if (szParent.Length() > IDE_GIT_SHORT_HASH)
-	{
-		szParent.SetLength(IDE_GIT_SHORT_HASH);
-	}
-	szHash.Init();
-	szHash.Append(mcDetails.mszHash.Text(), IDE_GIT_SHORT_HASH);
-	mpcContent->GetDiffs()->OpenCommitDiff(szPrevious.Text(), szParent.Text(), szPath.Text(), szHash.Text(), psChange->eState == GFS_Deleted);
-	szHash.Kill();
-	szParent.Kill();
-	szPrevious.Kill();
-	szPath.Kill();
 }
 
 

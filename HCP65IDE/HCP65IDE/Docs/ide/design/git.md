@@ -196,6 +196,11 @@ digits that begin a commit's hash is a search for that commit ([`CGitLog::FindHa
 are, with a side empty where the commit added or deleted the file.  Its rows are made by the Commit window's own code
 ([`AddIDEChangeNode`]).
 
+[`CIDEGitHistory`] opens a [`CIDEGitHistoryTab`] for each file whose history is shown: a log that follows the one file
+(`#!text --follow`), where git says the file's path in each commit and in the one before.  Its rows and its diffs are
+the log's ([`AddIDECommitRow`], [`OpenIDECommitDiff`]).  The tabs are closed with the solutions, as their repositories
+go.
+
 ## What the refactorings write to git
 
 Only what keeps git's index in step with what they do to files: [Rename
@@ -214,12 +219,12 @@ through a rename).  The user's own git settings are left out of them.  The IDE's
 `annotate-close`, `annotate-click`, `annotate-menu` and `annotate-not-in-git` drive the annotations on a copy of a
 project in a repository of its own, with two commits at fixed times ([IDE Checks](checks.md)); `commit` and the checks
 whose names start with it drive the Commit window on repositories of their own, some left in the middle of a merge or
-a rebase; and `git-log` and those whose names start with it drive the log on one with a merge, a tag and a second
-author.
+a rebase; and `git-log` and those whose names start with it drive the log, and
+`git-history` a file's history, on one with a merge, a tag, a rename and a second author.
 
 ## Not done
 
-- A file's history; the log's graph; conflicts; branches (checking out, making); fetch, pull and push (`GitPlan.txt`).
+- The log's graph; conflicts; branches (checking out, making); fetch, pull and push (`GitPlan.txt`).
 - Committing part of a file, changelists, a staging area, and IntelliJ's checks before a commit.
 - Annotations: IntelliJ's options (which fields show, the colours, ignoring whitespace), annotating a previous
   revision, and closing them with a middle click on the column.

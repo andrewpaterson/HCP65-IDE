@@ -284,6 +284,9 @@ protected:
 	void	CommandLogselect(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandLogfile(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandLogcommand(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandHistoryselect(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandHistorycommand(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrinthistory(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintlog(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintlogcommit(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandRungit(const char* szArgument, Ptr<CIDEEditorTab> pTab);

@@ -23,28 +23,18 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
-#include "SupportLib/ColourARGB32.h"
-#include "GitLib/GitBlame.h"
 #include "IDEContent.h"
+#include "IDEGit.h"
 #include "IDEGitLog.h"
 
 
 #define IDE_GIT_LOG_POLL			20		//Milliseconds between looks at git while it writes the log.
 #define IDE_GIT_LOG_TYPING			400		//After the last character typed in a filter before it is applied.
-#define IDE_GIT_LOG_AUTHOR_WIDTH	150
-#define IDE_GIT_LOG_DATE_WIDTH		130
-#define IDE_GIT_LOG_SUBJECT_WIDTH	400
 #define IDE_GIT_LOG_SHARE			(SPLIT_CONTAINER_WHOLE * 2 / 3)
 #define IDE_GIT_LOG_TEXT_COLUMNS	16
 #define IDE_GIT_LOG_FIELD_COLUMNS	10
 #define IDE_GIT_LOG_GAP				8		//Pixels between the filters.
 #define IDE_GIT_LOG_ALL				"All branches"
-
-//The names at a commit: the branch checked out, the other branches, the remotes' and the tags.
-#define IDE_GIT_LOG_CURRENT			Set32BitColour((uint8)0xF2, (uint8)0xC5, (uint8)0x5C)
-#define IDE_GIT_LOG_BRANCH			Set32BitColour((uint8)0x6A, (uint8)0xAB, (uint8)0x73)
-#define IDE_GIT_LOG_REMOTE			Set32BitColour((uint8)0xB3, (uint8)0x89, (uint8)0xC5)
-#define IDE_GIT_LOG_TAG				Set32BitColour((uint8)0x8A, (uint8)0x8E, (uint8)0x95)
 
 
 //The Date box's choices, and how git is asked for them.  The last asks for dates.
@@ -234,11 +224,7 @@ void CIDEGitLog::CreateTab(void)
 	mpToolbar->Append(mpCount);
 
 	OTMallocHeld<CTreeTable>(mpTable, pWindow, pTheme);
-	mpTable->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpTable->AddColumn("Subject", IDE_GIT_LOG_SUBJECT_WIDTH);
-	mpTable->AddColumn("Author", IDE_GIT_LOG_AUTHOR_WIDTH);
-	mpTable->AddColumn("Date", IDE_GIT_LOG_DATE_WIDTH);
-	mpTable->SetNamesStretch(true);
+	SetUpIDECommitTable(mpTable);
 	mpTable->GetTree()->GetSelectionEvent()->Add(this, &CIDEGitLog::CommitSelected);
 	CreateMenu(mpMenu);
 	mpMenu->AddItem(mpCommands->Add("Log.CopyHash", "Copy Revision Number", "", Ptr<CImageCel>(), this, &CIDEGitLog::CopyHash));
@@ -493,61 +479,8 @@ void CIDEGitLog::AddRows(void)
 	}
 	for (; muiShown < mcLog.NumCommits(); muiShown++)
 	{
-		AddRow(muiShown);
+		AddIDECommitRow(mpcContent, mpTable, mcLog.GetCommit(muiShown), (int64)muiShown + 1);
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// "[main] [origin/main] Subject", each name in its kind's colour, the
-// author and the date.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEGitLog::AddRow(size uiCommit)
-{
-	Ptr<CTreeContainer>	pTree;
-	SGitLogCommit*		psCommit;
-	SGitRef*			psRef;
-	CArrayGitRefs		asRefs;
-	CArraySize			auiEnds;
-	CChars				szText;
-	ARGB32				sColour;
-	size				uiStart;
-	size				i;
-	int32				iNode;
-
-	pTree = mpTable->GetTree();
-	psCommit = mcLog.GetCommit(uiCommit);
-	asRefs.Init();
-	ReadGitRefs(psCommit->szRefs.Text(), &asRefs);
-	auiEnds.Init();
-	szText.Init();
-	for (i = 0; i < asRefs.NumElements(); i++)
-	{
-		szText.Append('[')->Append(asRefs.Get(i)->szName)->Append(']');
-		auiEnds.Add(szText.Length());
-		szText.Append(' ');
-	}
-	szText.Append(psCommit->szSubject);
-	iNode = pTree->AddNode(TREE_NO_NODE, szText.Text(), NULL, (int64)uiCommit + 1);
-	uiStart = 0;
-	for (i = 0; i < asRefs.NumElements(); i++)
-	{
-		psRef = asRefs.Get(i);
-		sColour = psRef->bCurrent ? IDE_GIT_LOG_CURRENT : ((psRef->eKind == GRK_Remote) ? IDE_GIT_LOG_REMOTE : ((psRef->eKind == GRK_Tag) ? IDE_GIT_LOG_TAG : IDE_GIT_LOG_BRANCH));
-		pTree->AddNodeRange(iNode, uiStart, auiEnds.GetValue(i) - uiStart, mpcContent->GetFontColours()->GetFont(sColour));
-		uiStart = auiEnds.GetValue(i) + 1;
-	}
-	szText.Kill();
-	auiEnds.Kill();
-	KillRecords(&asRefs);
-
-	mpTable->SetCellText(iNode, 1, psCommit->szAuthor.Text());
-	szText.Init();
-	FormatGitDate(psCommit->iTime, psCommit->iZone, true, &szText);
-	mpTable->SetCellText(iNode, 2, szText.Text());
-	szText.Kill();
 }
 
 
@@ -793,17 +726,8 @@ bool CIDEGitLog::IsShown(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEGitLog::Print(CChars* pszDest)
 {
-	Ptr<CTreeContainer>	pTree;
-	int32				iNode;
-
 	pszDest->Append("Of ")->Append(mpRepositories->GetSelectedText())->Append(mpRepositories->IsEnabled() ? "" : ", the only one")->Append('\n');
-	pTree = mpTable->GetTree();
-	for (iNode = 0; iNode < pTree->NumNodes(); iNode++)
-	{
-		pszDest->Append((iNode == pTree->GetSelectedNode()) ? "> " : "  ");
-		pTree->GetNodeText(iNode, pszDest);
-		pszDest->Append(" | ")->Append(mpTable->GetCellText(iNode, 1))->Append(" | ")->Append(mpTable->GetCellText(iNode, 2))->Append('\n');
-	}
+	PrintIDECommitRows(mpTable, pszDest);
 	pszDest->Append(mpCount->GetText())->Append('\n');
 }
 

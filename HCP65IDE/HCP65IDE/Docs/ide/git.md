@@ -112,6 +112,13 @@ Right-click a commit for **Copy Revision Number**.  A file of the commit's has a
 | Compare with Local | Opens the diff of the file in the commit and as it is now. |
 | Jump to Source (F4) | Opens the file as it is now. |
 
+### A file's history
+
+**Git, Show History** opens a tab of the Git tool window with the commits that changed the active file, by the names it
+had before too.  Each file has a tab of its own, until you close it.  Enter, a double click or Ctrl+D on a commit opens
+the diff of what it did to the file, and the right-click menu has that, **Compare with Local** (the file as it was after
+the commit, against as it is now) and **Copy Revision Number**.  A merge isn't listed.
+
 ## Annotate
 
 **Git, Annotate with Git Blame**, or the same item first in the gutter's right-click menu, shows who last changed each

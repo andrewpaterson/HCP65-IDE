@@ -22,9 +22,14 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_GIT_H__
 #include "SupportLib/FontColours.h"
 #include "WindowLib/TreeContainer.h"
+#include "WindowLib/TreeTable.h"
 #include "GitLib/GitChanges.h"
+#include "GitLib/GitLog.h"
 #include "GitLib/GitRepository.h"
 #include "GitLib/GitStatus.h"
+
+
+#define IDE_GIT_SHORT_HASH	8		//Characters of a commit's hash shown.
 
 
 class CIDEContent;
@@ -33,6 +38,10 @@ class CIDEContent;
 Ptr<CFont> GetGitStateFont(Ptr<CFontColours> pColours, EGitFileState eState);
 ARGB32     GetGitStateColour(EGitFileState eState);
 int32      AddIDEChangeNode(CIDEContent* pcContent, Ptr<CTreeContainer> pTree, int32 iParent, SGitChange* psChange, int64 iData);
+void       SetUpIDECommitTable(Ptr<CTreeTable> pTable);
+void       AddIDECommitRow(CIDEContent* pcContent, Ptr<CTreeTable> pTable, SGitLogCommit* psCommit, int64 iData);
+bool       OpenIDECommitDiff(CIDEContent* pcContent, CGitRepository* pcRepository, const char* szHash, const char* szParents, const char* szPreviousPath, const char* szPath, bool bDeleted);
+void       PrintIDECommitRows(Ptr<CTreeTable> pTable, CChars* pszDest);
 void       GetIDEChangePath(CGitRepository* pcRepository, const char* szPath, CChars* pszDest);
 
 

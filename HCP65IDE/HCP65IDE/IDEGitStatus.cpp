@@ -868,6 +868,7 @@ void CIDEGitStatus::ForgetRepositories(void)
 	mpcContent->GetGitCommands()->StopAll();
 	mpcContent->GetCommit()->Clear();
 	mpcContent->GetGitLog()->Clear();
+	mpcContent->GetGitHistory()->Clear();
 	mcGit.RemoveAll();
 	miGitStatusTime = 0;
 }

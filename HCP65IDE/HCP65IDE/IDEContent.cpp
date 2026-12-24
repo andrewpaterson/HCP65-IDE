@@ -341,6 +341,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpGitCommands);
 	M_Pointer(mpGitWindow);
 	M_Pointer(mpGitLog);
+	M_Pointer(mpGitHistory);
 	M_Pointer(mpCommit);
 	M_Pointer(mpAskClaude);
 	M_Pointer(mpEditorMenu);
@@ -643,6 +644,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	OTMallocHeld<CIDEGitCommands>(mpGitCommands, this);
 	OTMallocHeld<CIDEGitWindow>(mpGitWindow, this);
 	OTMallocHeld<CIDEGitLog>(mpGitLog, this);
+	OTMallocHeld<CIDEGitHistory>(mpGitHistory, this);
 	OTMallocHeld<CIDECommit>(mpCommit, this);
 	mpUserFile->AddPart(&mpCommit);
 	OTMallocHeld<CIDEAskClaude>(mpAskClaude, this);
@@ -687,6 +689,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpGitWindow->CreatePane(&sPlace);
 	mpGitLog->CreateTab();
 	mpGitCommands->CreateConsole();
+	mpGitHistory->ListenToTabs();
 	mpDock->Show(mpUsages->GetTool());
 
 	//The toolbar: the configuration and the platform, as Visual Studio has them, then Run, Debug and Profile, as
@@ -767,6 +770,7 @@ Ptr<CMenuBar> CIDEContent::CreateMenuBar(void)
 	mpDiffs->AddGitItems(pGitMenu);
 	mpAnnotate->AddGitItems(pGitMenu);
 	pGitMenu->AddSeparator();
+	pGitMenu->AddItem(mpCommands->Find("Git.ShowHistory"));
 	pGitMenu->AddItem(mpCommands->Find("Git.ShowLog"));
 	pGitMenu->AddItem(mpCommands->Find("Git.Cancel"));
 	mpMenuBar->AddMenu("Git", pGitMenu);
@@ -875,6 +879,7 @@ void CIDEContent::AddCommands(void)
 	mpAnnotate->AddCommands(mpCommands);
 	mpCommit->AddCommands(mpCommands);
 	mpGitLog->AddCommands(mpCommands);
+	mpGitHistory->AddCommands(mpCommands);
 	mpGitCommands->AddCommands(mpCommands);
 	mpSettings->AddCommands(mpCommands);
 	mpCommands->Add("File.Exit", "Exit", "", Ptr<CImageCel>(), this, &CIDEContent::Exit);
@@ -1159,6 +1164,7 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpGitStatus->PollGit(iNow));
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpCommit->PollCommit());
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpGitLog->PollLog(iNow));
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpGitHistory->PollHistories());
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpDiffs->PollDiffs(iNow));
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpAnnotate->PollAnnotations());
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpExternalChanges->PollExternalChanges());
@@ -1528,6 +1534,7 @@ Ptr<CIDEAnnotate> CIDEContent::GetAnnotate(void) const { return mpAnnotate; }
 Ptr<CIDEGitCommands> CIDEContent::GetGitCommands(void) const { return mpGitCommands; }
 Ptr<CIDEGitWindow> CIDEContent::GetGitWindow(void) const { return mpGitWindow; }
 Ptr<CIDEGitLog> CIDEContent::GetGitLog(void) const { return mpGitLog; }
+Ptr<CIDEGitHistory> CIDEContent::GetGitHistory(void) const { return mpGitHistory; }
 Ptr<CIDECommit> CIDEContent::GetCommit(void) const { return mpCommit; }
 
 

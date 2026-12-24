@@ -118,7 +118,6 @@ protected:
 	void				StartLog(void);
 	void				GetFilter(SGitLogFilter* psDest);
 	void				AddRows(void);
-	void				AddRow(size uiCommit);
 	void				LogEnded(void);
 	void				ShowCount(void);
 	Ptr<CLabel>			CreateCaption(const char* szText);

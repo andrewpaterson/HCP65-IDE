@@ -1545,7 +1545,8 @@ bool CIDEDebugging::IsDebugScriptRunning(void) const
 // windows read of the stop come), indexshown (the
 // Indexing tab shows the last indexing's end), checked (the active
 // file's problems found), gitread (git's statuses shown), gitdone (nothing
-// being done to a repository, and the statuses and the log shown),
+// being done to a repository, and the statuses, the log and the histories
+// shown),
 // annotated
 // (every Annotate with Git Blame's blame ended and shown), and
 // editsdone, placesshown, completed, claudedone, ended and diskfile:
@@ -1881,7 +1882,7 @@ bool CIDEDebugging::ScriptRan(const char*) { return !mpcContent->GetRunning()->I
 bool CIDEDebugging::ScriptSearched(const char*) { return !mpcContent->GetDuplicates()->IsSearching(); }
 bool CIDEDebugging::ScriptIndexshown(const char*) { return mpcContent->GetIndexing()->IsShown(); }
 bool CIDEDebugging::ScriptGitread(const char*) { return mpcContent->GetGitStatus()->IsStatusShown(); }
-bool CIDEDebugging::ScriptGitdone(const char*) { return !mpcContent->GetGitCommands()->IsRunning() && mpcContent->GetGitStatus()->IsStatusShown() && mpcContent->GetGitLog()->IsShown(); }
+bool CIDEDebugging::ScriptGitdone(const char*) { return !mpcContent->GetGitCommands()->IsRunning() && mpcContent->GetGitStatus()->IsStatusShown() && mpcContent->GetGitLog()->IsShown() && mpcContent->GetGitHistory()->AreShown(); }
 bool CIDEDebugging::ScriptAnnotated(const char*) { return mpcContent->GetAnnotate()->IsShown(); }
 bool CIDEDebugging::ScriptEditsdone(const char*) { return mpcContent->GetEditedFiles()->IsCaughtUp(); }
 bool CIDEDebugging::ScriptPlacesshown(const char*) { return mpcContent->GetUsages()->IsMovedShown() && mpcContent->GetProblems()->IsMovedShown() && mpcContent->GetInspectionResults()->IsShownNow() && mpcContent->GetBookmarks()->IsMovedShown(); }

@@ -365,6 +365,57 @@ void CIDEScript::CommandPrintlogcommit(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The steps of the file's history that can be seen, as the log's are:
+// historyselect:<text>, historycommand:<name>, and printhistory, each line
+// after "History| ".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandHistoryselect(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEGitHistoryTab>	pHistory;
+
+	pHistory = mpcContent->GetGitHistory()->GetShown();
+	if (pHistory.IsNotNull())
+	{
+		SelectStartingNode("History", szArgument, pHistory->GetTable()->GetTree());
+	}
+}
+
+
+void CIDEScript::CommandHistorycommand(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEGitHistoryTab>	pHistory;
+
+	pHistory = mpcContent->GetGitHistory()->GetShown();
+	if (pHistory.IsNotNull())
+	{
+		RunNamedCommand("History", szArgument, pHistory->GetCommands());
+	}
+}
+
+
+void CIDEScript::CommandPrinthistory(const char*, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEGitHistoryTab>	pHistory;
+	CChars					szText;
+
+	szText.Init();
+	pHistory = mpcContent->GetGitHistory()->GetShown();
+	if (pHistory.IsNotNull())
+	{
+		pHistory->Print(&szText);
+	}
+	else
+	{
+		szText.Append("none shown\n");
+	}
+	PrintPrefixedLines("History| ", szText.Text());
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // rungit:<arguments>: git run in the first solution's folder, its
 // arguments apart at spaces, and what it wrote printed after "git| ": what
 // the IDE did to the repository, or something done to it from outside.
