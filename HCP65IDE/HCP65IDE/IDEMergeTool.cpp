@@ -38,6 +38,7 @@ void CIDEMergeTool::Init(CIDEContent* pcContent)
 	PreInit();
 	mpcContent = pcContent;
 	mcFile.Init(NULL);
+	mszFileName.Init();
 	muiProject = WORKSPACE_NO_PROJECT;
 	miColourAt = 0;
 	muiColouring = 0;
@@ -54,6 +55,7 @@ void CIDEMergeTool::Class(void)
 {
 	CIDEFeature::Class();
 	U_Unknown(CGitConflictFile, mcFile);
+	U_String(mszFileName);
 	M_Pointer(mpOwner);
 	M_Pointer(mpDialog);
 	M_Pointer(mpView);
@@ -73,6 +75,7 @@ void CIDEMergeTool::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMergeTool::Free(void)
 {
+	mszFileName.Kill();
 	mcFile.Kill();
 }
 
@@ -97,6 +100,7 @@ EIDEMergeOutcome CIDEMergeTool::Merge(CGitRepository* pcRepository, const char* 
 	}
 	mcFile.Kill();
 	mcFile.Init(pcRepository);
+	mszFileName.Set(szFullPath);
 	if (!mcFile.Read(szFullPath) || (mcFile.GetKind() != GCK_Text))
 	{
 		AppendRefusal(pszRefusal);
@@ -234,9 +238,9 @@ void CIDEMergeTool::ShowTexts(void)
 	szRight.Kill();
 	szLeft.Kill();
 
-	mpcContent->GetDiffs()->HighlightText(mpView->GetEditor(TMP_Left)->GetTextArea(), muiProject, mcFile.GetFullPath(), pszLeft->Text());
-	mpcContent->GetDiffs()->HighlightText(mpView->GetEditor(TMP_Right)->GetTextArea(), muiProject, mcFile.GetFullPath(), pszRight->Text());
-	mpcContent->GetDiffs()->HighlightText(mpView->GetResultArea(), muiProject, mcFile.GetFullPath(), pszBase->Text());
+	mpcContent->GetDiffs()->HighlightText(mpView->GetEditor(TMP_Left)->GetTextArea(), muiProject, mszFileName.Text(), pszLeft->Text());
+	mpcContent->GetDiffs()->HighlightText(mpView->GetEditor(TMP_Right)->GetTextArea(), muiProject, mszFileName.Text(), pszRight->Text());
+	mpcContent->GetDiffs()->HighlightText(mpView->GetResultArea(), muiProject, mszFileName.Text(), pszBase->Text());
 	miColourAt = 0;
 }
 
@@ -396,13 +400,13 @@ bool CIDEMergeTool::WriteResult(void)
 	szText.Init();
 	AppendIDESavedText(&szText, szResult, UsesIDECarriageReturns(szResult));
 	cFile.Init(szText.Text());
-	bWritten = cFile.Write(mcFile.GetFullPath());
+	bWritten = cFile.Write(mszFileName.Text());
 	cFile.Kill();
 	szText.Kill();
 	if (bWritten)
 	{
-		mpcContent->GetExternalChanges()->FileWritten(mcFile.GetFullPath());
-		pTab = mpcContent->GetDocuments()->FindTab(mcFile.GetFullPath());
+		mpcContent->GetExternalChanges()->FileWritten(mszFileName.Text());
+		pTab = mpcContent->GetDocuments()->FindTab(mszFileName.Text());
 		if (pTab.IsNotNull())
 		{
 			mpcContent->GetDocuments()->ReloadFromDisk(pTab, true);
@@ -448,11 +452,11 @@ void CIDEMergeTool::DialogTick(void)
 	if ((miColourAt != 0) && (iNow >= miColourAt))
 	{
 		miColourAt = 0;
-		if ((muiProject != WORKSPACE_NO_PROJECT) && (FindSourceFileKind(mcFile.GetFullPath()) != SFK_Other))
+		if ((muiProject != WORKSPACE_NO_PROJECT) && (FindSourceFileKind(mszFileName.Text()) != SFK_Other))
 		{
 			muiColouring = mpView->GetResultArea()->GetUndoId();
 			mbColouring = true;
-			mpcContent->GetEditedFiles()->HighlightPreview(this, mcFile.GetFullPath(), mpView->GetResultArea()->GetText());
+			mpcContent->GetEditedFiles()->HighlightPreview(this, mszFileName.Text(), mpView->GetResultArea()->GetText());
 		}
 	}
 	if (mbColouring)
@@ -479,7 +483,7 @@ void CIDEMergeTool::DialogTick(void)
 void CIDEMergeTool::PreviewHighlighted(const char* szFileName, CArrayHighlights* pacHighlights)
 {
 	mbColouring = false;
-	if (mpDialog.IsNotNull() && (StringCompare(szFileName, mcFile.GetFullPath()) == 0) && (mpView->GetResultArea()->GetUndoId() == muiColouring))
+	if (mpDialog.IsNotNull() && (StringCompare(szFileName, mszFileName.Text()) == 0) && (mpView->GetResultArea()->GetUndoId() == muiColouring))
 	{
 		ApplyIDEHighlights(mpView->GetResultArea(), pacHighlights, &mpcContent->GetTodo());
 	}

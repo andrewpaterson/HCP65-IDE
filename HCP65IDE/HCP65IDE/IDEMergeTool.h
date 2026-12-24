@@ -68,6 +68,7 @@ CONSTRUCTABLE(CIDEMergeTool);
 DESTRUCTABLE(CIDEMergeTool);
 protected:
 	CGitConflictFile	mcFile;			//The file being merged, or merged last.
+	CChars				mszFileName;	//Its full path as an editor tab has it: mcFile's has '/'s on Windows too.
 	Ptr<CWindow>		mpOwner;		//The window it is over, while it is shown.
 	Ptr<CDialog>		mpDialog;
 	Ptr<CMergeView>		mpView;
