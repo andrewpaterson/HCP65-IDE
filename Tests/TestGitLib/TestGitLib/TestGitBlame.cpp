@@ -3,13 +3,10 @@
 #include "GitLib/GitBlame.h"
 #include "GitLib/GitRepository.h"
 #include "TestLib/Assert.h"
+#include "TestGitFixture.h"
 
 
 #define TEST_GIT_BLAME_REPOSITORY	"Output" _FS_ "GitBlame"
-
-
-bool RunTestGit(const char* szRepository, ...);
-void WriteTestGitFile(const char* szFolder, const char* szName, const char* szText);
 
 
 //////////////////////////////////////////////////////////////////////////

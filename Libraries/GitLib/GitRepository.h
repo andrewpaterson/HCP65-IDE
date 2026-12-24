@@ -25,20 +25,36 @@ along with Codaphela GitLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "GitStatus.h"
 
 
+//What a repository is in the middle of, which stopped for its conflicts to be resolved or its commit to be made.
+enum EGitOperation
+{
+	GOP_None,
+	GOP_Merge,
+	GOP_Rebase,
+	GOP_CherryPick,
+	GOP_Revert,
+
+	NUM_GIT_OPERATIONS
+};
+
+
 //A git repository on disk, found from its top folder (where its .git is), and what is known of it: its status, read
-//again whenever asked (StartStatus then PollStatus, or ReadStatus to wait), and the last commit's text of its files.
+//again whenever asked (StartStatus then PollStatus, or ReadStatus to wait), what it is in the middle of (a merge, a
+//rebase), read with the status as git's doesn't say, and the last commit's text of its files.
 //Files are named by their paths, made full (MakeFullGitPath); GetRelativePath gives the path git knows a file by.
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/git.md
 class CGitRepository
 {
 protected:
-	CChars		mszRoot;			//The top folder, full, without a separator at the end.
-	CChars		mszErrors;			//What git said of why the last command that waited failed (GetErrors).
-	CGitCommand	mcStatusCommand;	//Reading the status, while IsReadingStatus.
-	bool		mbReadingStatus;
-	bool		mbStatusAgain;		//Read it again when it has been: the files changed while it was read.
-	CGitStatus	mcStatus;
-	size		muiStatusVersion;	//Counts the statuses read, 0 before the first.
+	CChars			mszRoot;			//The top folder, full, without a separator at the end.
+	CChars			mszErrors;			//What git said of why the last command that waited failed (GetErrors).
+	CGitCommand		mcStatusCommand;	//Reading the status, while IsReadingStatus.
+	bool			mbReadingStatus;
+	bool			mbStatusAgain;		//Read it again when it has been: the files changed while it was read.
+	CGitStatus		mcStatus;
+	size			muiStatusVersion;	//Counts the statuses read, 0 before the first.
+	EGitOperation	meOperation;		//As it was when the status was read.
+	CChars			mszOperationBranch;	//The branch being rebased, empty otherwise or if it was a detached head.
 
 public:
 	void			Init(const char* szRoot);
@@ -57,6 +73,10 @@ public:
 	CGitStatus*		GetStatus(void);
 	size			GetStatusVersion(void) const;
 	EGitFileState	GetFileState(const char* szFullPath);
+
+	void			ReadOperation(void);
+	EGitOperation	GetOperation(void) const;
+	const char*		GetOperationBranch(void) const;
 
 	bool			ReadHeadText(const char* szFullPath, CChars* pszDest);
 	bool			ReadRevisionText(const char* szFullPath, const char* szRevision, CChars* pszDest);
@@ -77,6 +97,9 @@ protected:
 
 
 bool FindGitRoot(const char* szPath, CChars* pszRoot);
+bool FindGitFolder(const char* szRoot, CChars* pszDest);
+bool ReadGitFolderLine(const char* szGitFolder, const char* szName, CChars* pszDest);
+const char* GetGitOperationName(EGitOperation eOperation);
 bool InitGitRepository(const char* szFolder, CChars* pszErrors);
 void NormaliseGitPath(CChars* pszPath);
 void MakeFullGitPath(CChars* pszPath);

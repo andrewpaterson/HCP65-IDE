@@ -1,93 +1,12 @@
-#include <stdarg.h>
-#include <stdio.h>
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/NativeThread.h"
 #include "GitLib/GitRepositories.h"
 #include "TestLib/Assert.h"
+#include "TestGitFixture.h"
 
 
 #define TEST_GIT_REPOSITORY		"Output" _FS_ "GitRepository"
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Runs git in szRepository with the arguments that follow, up to a NULL.
-// The commit's author is given, and it isn't signed, whatever the user's
-// settings are.
-//
-//////////////////////////////////////////////////////////////////////////
-bool RunTestGit(const char* szRepository, ...)
-{
-	va_list		vaArguments;
-	const char*	szArgument;
-	CArrayChars	aszArguments;
-	CGitCommand	cCommand;
-	bool		bResult;
-
-	aszArguments.Init();
-	aszArguments.Add("-c");
-	aszArguments.Add("user.name=Test");
-	aszArguments.Add("-c");
-	aszArguments.Add("user.email=test@example.com");
-	aszArguments.Add("-c");
-	aszArguments.Add("commit.gpgsign=false");
-	va_start(vaArguments, szRepository);
-	for (szArgument = va_arg(vaArguments, const char*); szArgument != NULL; szArgument = va_arg(vaArguments, const char*))
-	{
-		aszArguments.Add(szArgument);
-	}
-	va_end(vaArguments);
-
-	cCommand.Init();
-	bResult = cCommand.Run(szRepository, &aszArguments);
-	if (!bResult)
-	{
-		printf("git failed: %s\n", cCommand.GetErrors()->Text());
-	}
-	cCommand.Kill();
-	aszArguments.Kill();
-	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Writes szText, as it is, to szName in szFolder.
-//
-//////////////////////////////////////////////////////////////////////////
-void WriteTestGitFile(const char* szFolder, const char* szName, const char* szText)
-{
-	CChars	szFileName;
-	FILE*	pFile;
-
-	szFileName.Init(szFolder);
-	szFileName.Append('/');
-	szFileName.Append(szName);
-	pFile = fopen(szFileName.Text(), "wb");
-	AssertNotNull(pFile);
-	if (pFile)
-	{
-		fwrite(szText, 1, strlen(szText), pFile);
-		fclose(pFile);
-	}
-	szFileName.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pszDest is szName's full path in szFolder.
-//
-//////////////////////////////////////////////////////////////////////////
-char* TestGitPath(CChars* pszDest, const char* szFolder, const char* szName)
-{
-	pszDest->Clear();
-	pszDest->Append(szFolder);
-	pszDest->Append('/');
-	pszDest->Append(szName);
-	return pszDest->Text();
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -369,6 +288,7 @@ void TestGitCommand(void)
 {
 	CGitCommand	cCommand;
 	CArrayChars	aszArguments;
+	CChars		szProgress;
 
 	aszArguments.Init();
 	aszArguments.Add("--version");
@@ -389,6 +309,20 @@ void TestGitCommand(void)
 	AssertTrue(cCommand.GetErrors()->Length() > 0);
 	cCommand.Kill();
 	aszArguments.Kill();
+
+	//What git says of how far it is: the last thing written, over the ones before.
+	szProgress.Init();
+	cCommand.Init();
+	cCommand.GetProgress(&szProgress);
+	AssertString("", szProgress.Text());
+	cCommand.GetErrors()->Set("Receiving objects:  45% (9/20)\rReceiving objects: 100% (20/20)\r");
+	cCommand.GetProgress(&szProgress);
+	AssertString("Receiving objects: 100% (20/20)", szProgress.Text());
+	cCommand.GetErrors()->Set("one\nReceiving objects: 100% (20/20), done.\n");
+	cCommand.GetProgress(&szProgress);
+	AssertString("Receiving objects: 100% (20/20), done.", szProgress.Text());
+	cCommand.Kill();
+	szProgress.Kill();
 
 	AssertString("git", GetGitExecutable());
 	SetGitExecutable("no-such-git-for-test");
@@ -545,6 +479,151 @@ void TestGitRepositoryInit(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a repository is in the middle of is read with its status: a merge,
+// a rebase (of a branch, named, though its head is detached), a
+// cherry-pick and a revert, each stopped by its conflict, and nothing once
+// it is aborted.  Continuing opens no editor and asks nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGitRepositoryOperation(void)
+{
+	CChars			szRoot;
+	CChars			szText;
+	CGitRepository	cRepository;
+
+	szRoot.Init();
+	MakeTestGitRepository(&szRoot, "GitOperation");
+	MakeTestGitConflict(szRoot.Text());
+	cRepository.Init(szRoot.Text());
+	AssertTrue(cRepository.ReadStatus());
+	AssertInt(GOP_None, cRepository.GetOperation());
+
+	AssertFalse(RunTestGit(szRoot.Text(), "merge", "-q", "other", NULL));
+	AssertTrue(cRepository.ReadStatus());
+	AssertInt(GOP_Merge, cRepository.GetOperation());
+	AssertString("", cRepository.GetOperationBranch());
+	AssertInt(GFS_Conflicted, cRepository.GetStatus()->GetFileState("Main.cpp"));
+	AssertTrue(RunTestGit(szRoot.Text(), "merge", "--abort", NULL));
+	AssertTrue(cRepository.ReadStatus());
+	AssertInt(GOP_None, cRepository.GetOperation());
+
+	AssertFalse(RunTestGit(szRoot.Text(), "cherry-pick", "other", NULL));
+	AssertTrue(cRepository.ReadStatus());
+	AssertInt(GOP_CherryPick, cRepository.GetOperation());
+	AssertTrue(RunTestGit(szRoot.Text(), "cherry-pick", "--abort", NULL));
+
+	AssertFalse(RunTestGit(szRoot.Text(), "revert", "HEAD~1", NULL));
+	AssertTrue(cRepository.ReadStatus());
+	AssertInt(GOP_Revert, cRepository.GetOperation());
+	AssertTrue(RunTestGit(szRoot.Text(), "revert", "--abort", NULL));
+
+	AssertFalse(RunTestGit(szRoot.Text(), "rebase", "-q", "other", NULL));
+	AssertTrue(cRepository.ReadStatus());
+	AssertInt(GOP_Rebase, cRepository.GetOperation());
+	AssertString("master", cRepository.GetOperationBranch());
+	AssertTrue(cRepository.GetStatus()->IsDetached());
+	WriteTestGitFile(szRoot.Text(), "Main.cpp", "a\nboth\nc\n");
+	AssertTrue(RunTestGit(szRoot.Text(), "add", "Main.cpp", NULL));
+	AssertTrue(RunTestGit(szRoot.Text(), "rebase", "--continue", NULL));
+	AssertTrue(cRepository.ReadStatus());
+	AssertInt(GOP_None, cRepository.GetOperation());
+	AssertString("", cRepository.GetOperationBranch());
+	AssertString("master", cRepository.GetStatus()->GetBranch());
+	szText.Init();
+	AssertTrue(ReadTestGit(&szText, szRoot.Text(), "log", "-1", "--format=%s", NULL));
+	AssertString("Ours\n", szText.Text());
+
+	AssertString("Rebasing", GetGitOperationName(GOP_Rebase));
+	AssertString("", GetGitOperationName(GOP_None));
+	szText.Kill();
+	cRepository.Kill();
+	RemoveTestGitFolder(&szRoot);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A work tree's .git is a file that names the folder git keeps what it
+// knows of it in, where its merge is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGitRepositoryWorkTree(void)
+{
+	CChars			szRoot;
+	CChars			szTree;
+	CChars			szFolder;
+	CChars			szExpected;
+	CGitRepository	cRepository;
+
+	szRoot.Init();
+	MakeTestGitRepository(&szRoot, "GitWorkTree");
+	MakeTestGitConflict(szRoot.Text());
+	szFolder.Init();
+	AssertTrue(FindGitFolder(szRoot.Text(), &szFolder));
+	szExpected.Init(szRoot);
+	szExpected.Append("/.git");
+	AssertString(szExpected.Text(), szFolder.Text());
+
+	szTree.Init(szRoot);
+	szTree.Append("Other");
+	AssertTrue(RunTestGit(szRoot.Text(), "worktree", "add", "-q", szTree.Text(), "other", NULL));
+	AssertTrue(FindGitFolder(szTree.Text(), &szFolder));
+	szExpected.Append("/worktrees/GitWorkTreeOther");
+	AssertString(szExpected.Text(), szFolder.Text());
+	AssertFalse(RunTestGit(szTree.Text(), "merge", "-q", "master", NULL));
+	cRepository.Init(szTree.Text());
+	AssertTrue(cRepository.ReadStatus());
+	AssertInt(GOP_Merge, cRepository.GetOperation());
+	cRepository.Kill();
+	cRepository.Init(szRoot.Text());
+	AssertTrue(cRepository.ReadStatus());
+	AssertInt(GOP_None, cRepository.GetOperation());
+	cRepository.Kill();
+
+	AssertFalse(FindGitFolder("/no-such-folder-for-git", &szFolder));
+	szTree.Kill();
+	szExpected.Kill();
+	szFolder.Kill();
+	RemoveTestGitFolder(&szRoot);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A repository and another clone share a remote: what the other pushes is
+// behind once it is fetched, and what is committed here ahead.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGitRepositoryRemote(void)
+{
+	CChars			szRoot;
+	CChars			szOther;
+	CGitRepository	cRepository;
+
+	szRoot.Init();
+	szOther.Init();
+	MakeTestGitRemote(&szRoot, &szOther, "GitRemote");
+	CommitTestGitFile(szOther.Text(), "Other.cpp", "x\n", "Second");
+	AssertTrue(RunTestGit(szOther.Text(), "push", "-q", "origin", "master", NULL));
+	CommitTestGitFile(szRoot.Text(), "Mine.cpp", "y\n", "Mine");
+
+	cRepository.Init(szRoot.Text());
+	AssertTrue(cRepository.ReadStatus());
+	AssertString("origin/master", cRepository.GetStatus()->GetUpstream());
+	AssertInt(1, cRepository.GetStatus()->GetAhead());
+	AssertInt(0, cRepository.GetStatus()->GetBehind());
+	AssertTrue(RunTestGit(szRoot.Text(), "fetch", "-q", NULL));
+	AssertTrue(cRepository.ReadStatus());
+	AssertInt(1, cRepository.GetStatus()->GetAhead());
+	AssertInt(1, cRepository.GetStatus()->GetBehind());
+	cRepository.Kill();
+	szOther.Kill();
+	RemoveTestGitFolder(&szRoot);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGitRepository(void)
@@ -557,6 +636,9 @@ void TestGitRepository(void)
 	TestGitRepositories();
 	TestGitRepositoryMove();
 	TestGitRepositoryInit();
+	TestGitRepositoryOperation();
+	TestGitRepositoryWorkTree();
+	TestGitRepositoryRemote();
 
 	TestStatistics();
 }

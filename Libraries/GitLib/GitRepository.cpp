@@ -21,7 +21,18 @@ along with Codaphela GitLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/NativeThread.h"
+#include "BaseLib/TextFile.h"
 #include "GitRepository.h"
+
+
+const char* gaszGitOperationNames[NUM_GIT_OPERATIONS] =
+{
+	"",
+	"Merging",
+	"Rebasing",
+	"Cherry-picking",
+	"Reverting",
+};
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -39,6 +50,8 @@ void CGitRepository::Init(const char* szRoot)
 	mbStatusAgain = false;
 	mcStatus.Init();
 	muiStatusVersion = 0;
+	meOperation = GOP_None;
+	mszOperationBranch.Init();
 }
 
 
@@ -49,6 +62,7 @@ void CGitRepository::Init(const char* szRoot)
 //////////////////////////////////////////////////////////////////////////
 void CGitRepository::Kill(void)
 {
+	mszOperationBranch.Kill();
 	mcStatus.Kill();
 	mcStatusCommand.Kill();
 	mszErrors.Kill();
@@ -187,6 +201,7 @@ bool CGitRepository::FinishStatus(void)
 	{
 		return false;
 	}
+	ReadOperation();
 	pszOutput = mcStatusCommand.GetOutput();
 	return SetStatus(pszOutput->Text(), pszOutput->Length());
 }
@@ -254,6 +269,54 @@ EGitFileState CGitRepository::GetFileState(const char* szFullPath)
 	}
 	szRelative.Kill();
 	return eState;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Finds what the repository is in the middle of, from the files git keeps
+// in its folder meanwhile, as git's own prompt script does: a status
+// doesn't say.  A rebase picks its commits one by one, so it is looked
+// for first.  A mailbox being applied (git am) isn't one of these.
+//
+//////////////////////////////////////////////////////////////////////////
+void CGitRepository::ReadOperation(void)
+{
+	CChars	szFolder;
+	CChars	szLine;
+
+	meOperation = GOP_None;
+	mszOperationBranch.Clear();
+	szFolder.Init();
+	if (!FindGitFolder(mszRoot.Text(), &szFolder))
+	{
+		szFolder.Kill();
+		return;
+	}
+
+	szLine.Init();
+	if (ReadGitFolderLine(szFolder.Text(), "rebase-merge/head-name", &szLine) || ReadGitFolderLine(szFolder.Text(), "rebase-apply/head-name", &szLine))
+	{
+		meOperation = GOP_Rebase;
+		if (szLine.StartsWith("refs/heads/"))
+		{
+			mszOperationBranch.Set(szLine.Text(strlen("refs/heads/")));
+		}
+	}
+	else if (ReadGitFolderLine(szFolder.Text(), "MERGE_HEAD", &szLine))
+	{
+		meOperation = GOP_Merge;
+	}
+	else if (ReadGitFolderLine(szFolder.Text(), "CHERRY_PICK_HEAD", &szLine))
+	{
+		meOperation = GOP_CherryPick;
+	}
+	else if (ReadGitFolderLine(szFolder.Text(), "REVERT_HEAD", &szLine))
+	{
+		meOperation = GOP_Revert;
+	}
+	szLine.Kill();
+	szFolder.Kill();
 }
 
 
@@ -617,6 +680,84 @@ bool FindGitRoot(const char* szPath, CChars* pszRoot)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The folder git keeps what it knows of the repository at szRoot in: its
+// .git, or the folder a .git file names (a work tree's or a submodule's:
+// "gitdir: <folder>", from szRoot if it is relative).  False if there is
+// none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool FindGitFolder(const char* szRoot, CChars* pszDest)
+{
+	CFileUtil	cFileUtil;
+	CChars		szGit;
+	CChars		szLine;
+	bool		bResult;
+
+	szGit.Init(szRoot);
+	szGit.Append("/.git");
+	if (cFileUtil.IsDirectory(szGit.Text()))
+	{
+		pszDest->Set(szGit.Text());
+		szGit.Kill();
+		return true;
+	}
+	szGit.Kill();
+
+	szLine.Init();
+	bResult = ReadGitFolderLine(szRoot, ".git", &szLine) && szLine.StartsWith("gitdir: ");
+	if (bResult)
+	{
+		szGit.Init(szLine.Text(strlen("gitdir: ")));
+		NormaliseGitPath(&szGit);
+		pszDest->Clear();
+		if (!szGit.StartsWith("/") && !szGit.Contains(":/"))
+		{
+			pszDest->Append(szRoot)->Append('/');
+		}
+		pszDest->Append(szGit);
+		szGit.Kill();
+	}
+	szLine.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Replaces pszDest with the first line of the file szName in the folder
+// szGitFolder.  False if there is no such file.
+//
+//////////////////////////////////////////////////////////////////////////
+bool ReadGitFolderLine(const char* szGitFolder, const char* szName, CChars* pszDest)
+{
+	CTextFile	cFile;
+	CChars		szFileName;
+	CFileUtil	cFileUtil;
+	size		uiEnd;
+	bool		bResult;
+
+	szFileName.Init(szGitFolder);
+	szFileName.Append('/')->Append(szName);
+	pszDest->Clear();
+	bResult = cFileUtil.Exists(szFileName.Text());
+	if (bResult)
+	{
+		cFile.Init();
+		bResult = cFile.Read(szFileName.Text());
+		if (bResult)
+		{
+			uiEnd = strcspn(cFile.Text(), "\r\n");
+			pszDest->Append(cFile.Text(), uiEnd);
+		}
+		cFile.Kill();
+	}
+	szFileName.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Separators are '/'s, as git writes them (Windows takes them too), and
 // a folder doesn't end with one unless it is the top of a drive.
 //
@@ -681,4 +822,7 @@ const char* CGitRepository::GetErrors(void) const { return mszErrors.Text(); }
 bool CGitRepository::IsReadingStatus(void) const { return mbReadingStatus; }
 CGitStatus* CGitRepository::GetStatus(void) { return &mcStatus; }
 size CGitRepository::GetStatusVersion(void) const { return muiStatusVersion; }
+EGitOperation CGitRepository::GetOperation(void) const { return meOperation; }
+const char* CGitRepository::GetOperationBranch(void) const { return mszOperationBranch.Text(); }
+const char* GetGitOperationName(EGitOperation eOperation) { return gaszGitOperationNames[eOperation]; }  //"Merging", "" for none.
 

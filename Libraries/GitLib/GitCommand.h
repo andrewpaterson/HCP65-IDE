@@ -32,7 +32,12 @@ along with Codaphela GitLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //git is run with options that keep its output the same whoever runs it: it never pages or colours, writes file names
 //as they are, and takes no optional locks, so looking at a repository doesn't get in the way of the user's own git
-//commands.  Its input is empty; commands that might ask for a password (fetch, push) aren't run yet.
+//commands.  Its messages are English, as some are read (a checkout refused for local changes).
+//
+//Nothing it runs waits for an answer nobody can give.  Its input is empty, it has no terminal for git or ssh to ask on,
+//and git is told not to prompt and to take a message as it is, opening no editor.  The user's own askpass program is
+//left to them: a window that asks can be answered.  Stopped (Terminate), it is asked first with what it started, so
+//git takes away its locks.
 class CGitCommand
 {
 protected:
@@ -49,12 +54,14 @@ public:
 	bool	Poll(void);
 	bool	Run(const char* szRepository, CArrayChars* paszArguments);
 	void	Terminate(void);
+	void	SetEnvironment(const char* szName, const char* szValue);
 
 	bool	IsRunning(void);
 	bool	Succeeded(void);
 	int		GetExitCode(void) const;
 	CChars*	GetOutput(void);
 	CChars*	GetErrors(void);
+	void	GetProgress(CChars* pszDest);
 };
 
 

@@ -27,5 +27,13 @@
     <ClCompile Include="TestGitRepository.cpp">
       <Filter>Source\Repository</Filter>
     </ClCompile>
+    <ClCompile Include="TestGitFixture.cpp">
+      <Filter>Source\Repository</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="TestGitFixture.h">
+      <Filter>Source\Repository</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

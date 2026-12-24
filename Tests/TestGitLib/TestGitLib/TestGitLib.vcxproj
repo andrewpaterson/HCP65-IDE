@@ -75,6 +75,10 @@
     <ClCompile Include="TestGitLineChanges.cpp" />
     <ClCompile Include="TestGitBlame.cpp" />
     <ClCompile Include="TestGitRepository.cpp" />
+    <ClCompile Include="TestGitFixture.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="TestGitFixture.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\CommonLibraries\Libraries\BaseLib\BaseLib.vcxproj">

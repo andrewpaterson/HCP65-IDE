@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "BaseLib/LeakDetector.h"
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/TypeConverter.h"
@@ -25,6 +26,15 @@ int __cdecl main(void)
 	TypesInit();
 	TypeConverterInit();
 	MemoryInit();
+
+	//git as it comes, whatever the user's own settings are.
+#ifdef _WIN32
+	_putenv("GIT_CONFIG_GLOBAL=NUL");
+	_putenv("GIT_CONFIG_NOSYSTEM=1");
+#else
+	setenv("GIT_CONFIG_GLOBAL", "/dev/null", 1);
+	setenv("GIT_CONFIG_NOSYSTEM", "1", 1);
+#endif // _WIN32
 
 	TestGitStatus();
 	TestGitLineChanges();

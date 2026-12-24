@@ -49,6 +49,13 @@ void CGitCommand::Init(void)
 	mszOutput.Init();
 	mszErrors.Init();
 	mbStarted = false;
+
+	//(":" is git's own name for an editor that does nothing.)
+	mcProcess.SetOwnGroup(true);
+	mcProcess.SetOwnSession(true);
+	mcProcess.SetEnvironment("GIT_TERMINAL_PROMPT", "0");
+	mcProcess.SetEnvironment("GIT_EDITOR", ":");
+	mcProcess.SetEnvironment("LANGUAGE", "en");
 }
 
 
@@ -134,12 +141,54 @@ bool CGitCommand::Run(const char* szRepository, CArrayChars* paszArguments)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Stops git; Poll finds it has failed.
+// Asks git to stop; Poll finds it has failed, and stops it outright if it
+// hasn't in a few seconds.
 //
 //////////////////////////////////////////////////////////////////////////
 void CGitCommand::Terminate(void)
 {
 	mcProcess.Terminate();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The commands started from now on have the environment variable szName
+// as szValue: an editor of a rebase's list of commits.
+//
+//////////////////////////////////////////////////////////////////////////
+void CGitCommand::SetEnvironment(const char* szName, const char* szValue)
+{
+	mcProcess.SetEnvironment(szName, szValue);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Replaces pszDest with the last thing git has said of how far it is, in
+// its errors as read so far: "Receiving objects:  45% (9/20)".  git
+// writes each over the last with a carriage return, given --progress.
+//
+//////////////////////////////////////////////////////////////////////////
+void CGitCommand::GetProgress(CChars* pszDest)
+{
+	const char*	szErrors;
+	size		uiStart;
+	size		uiEnd;
+
+	pszDest->Clear();
+	szErrors = mszErrors.Text();
+	uiEnd = mszErrors.Length();
+	while ((uiEnd > 0) && ((szErrors[uiEnd - 1] == '\r') || (szErrors[uiEnd - 1] == '\n') || (szErrors[uiEnd - 1] == ' ')))
+	{
+		uiEnd--;
+	}
+	uiStart = uiEnd;
+	while ((uiStart > 0) && (szErrors[uiStart - 1] != '\r') && (szErrors[uiStart - 1] != '\n'))
+	{
+		uiStart--;
+	}
+	pszDest->Append(&szErrors[uiStart], uiEnd - uiStart);
 }
 
 
