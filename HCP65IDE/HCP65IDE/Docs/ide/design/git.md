@@ -269,6 +269,7 @@ The repositories ticked are pushed one after another, each a [`CGitPushTask`].  
 the branch checked out, as no other can be updated.
 
 A forced push is `#!text --force-with-lease`, so commits on the remote that haven't been fetched aren't lost unseen.
+It is offered for every branch, `main` and `master` too, as an amended commit there needs it; it asks first.
 
 ## Conflicts
 

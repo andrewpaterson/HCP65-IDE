@@ -594,29 +594,21 @@ void CIDEGitPush::RemoteBranchChanged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Something ticked can be pushed, but not by force to main or master.
+// Something ticked can be pushed, by force too.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEGitPush::UpdateButtons(void)
 {
-	SIDEGitPush*	psPush;
-	size			i;
-	bool			bPush;
-	bool			bForce;
+	size	i;
+	bool	bPush;
 
 	bPush = false;
-	bForce = true;
 	for (i = 0; i < masPushes.NumElements(); i++)
 	{
-		psPush = masPushes.Get(i);
-		if (psPush->bTicked)
-		{
-			bPush = true;
-			bForce &= !psPush->szRemoteBranch.Equals("main") && !psPush->szRemoteBranch.Equals("master");
-		}
+		bPush |= masPushes.Get(i)->bTicked;
 	}
 	mpDialog->SetOKEnabled(bPush);
-	mpDialog->SetExtraEnabled(bPush && bForce);
+	mpDialog->SetExtraEnabled(bPush);
 }
 
 

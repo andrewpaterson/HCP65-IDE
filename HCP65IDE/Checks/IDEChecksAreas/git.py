@@ -443,12 +443,12 @@ CHECKS = [
 		[r'^Dialog \[Pull\] answered OK$', r'^Status line: Pulled into Definitions \(1 commit, 1 file\)\.$', r'^git\| Main$', r'^git\| Remote$'], []),
 	('git-push', dict(AddSecondRepository(MakeBranchesCopy()), **{
 		#The commits origin's main hasn't, ticked; a repository with no remote can't be.  Pushed, there are none.  By
-		#force isn't offered for main.
+		#force is offered for main as for any branch, while something is ticked.
 		'DIALOG_ANSWER': 'OK|Cancel',
 		'DEBUG': 'gitread,rungit:rebase -q origin/main,command:Git.Push,answered:1,wait:200,gitdone,printstatus,rungit:log -2 --format=%s origin/main,rungit:-C ../Remote.git log -1 --format=%s,'
 		         'command:Git.Push,answered:2,printstatus'}),
 		[r'^Push\| > \[x\] Definitions: main -> origin/main, 1 commit$', r'^Push\|     [0-9a-f]{8}  Main$', r'^Push\|   Second: it has no remote$', r'^Push\| main follows origin/main\.$',
-		 r'^Push\| Push enabled, Force Push disabled$', r'^Dialog \[Push Commits\] answered OK$', r'^Status line: Pushed Definitions \(1 commit to origin/main\)\.$', r'^git\| Main$', r'^git\| Remote$',
+		 r'^Push\| Push enabled, Force Push enabled$', r'^Dialog \[Push Commits\] answered OK$', r'^Status line: Pushed Definitions \(1 commit to origin/main\)\.$', r'^git\| Main$', r'^git\| Remote$',
 		 r'^git\| Main$', r'^Push\| > \[ \] Definitions: main -> origin/main, nothing to push$', r'^Push\| Push disabled, Force Push disabled$', r'^Dialog \[Push Commits\] answered Cancel$'], []),
 	('git-push-rejected', dict(MakeBranchesCopy({'Tank.cpp': '//Mine\n'}), **{
 		#The remote has a commit main hasn't: not pushed, then merged and pushed, the uncommitted change kept.

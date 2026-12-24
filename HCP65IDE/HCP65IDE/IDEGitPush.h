@@ -70,8 +70,8 @@ enum EIDEGitPushTask
 
 //Git, Push... (Control+Shift+K): every repository's branch with the commits its remote hasn't, as IntelliJ IDEA's Push
 //Commits dialog has them, those to be pushed ticked.  A branch that follows none goes to one of its name, which can be
-//changed, and follows it from then on.  Force Push isn't offered for main and master.  A push rejected because the
-//remote has commits the branch hasn't offers to merge them, or rebase onto them, and pushes again.
+//changed, and follows it from then on.  Force Push asks first, for any branch.  A push rejected because the remote has
+//commits the branch hasn't offers to merge them, or rebase onto them, and pushes again.
 //Design page: Docs/ide/design/git.md
 class CIDEGitPush : public CIDEFeature, public CIDEGitListener
 {

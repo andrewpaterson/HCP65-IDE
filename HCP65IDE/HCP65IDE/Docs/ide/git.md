@@ -168,8 +168,8 @@ A branch that follows none on a remote goes to one of its own name.  Select it t
 name; once pushed it follows that one.  Such a branch is ticked only in the repository you opened the dialog from.
 
 **Force Push** makes the remote's branch what yours is, for one you have amended or rebased.  Commits there that yours
-hasn't are lost, so it asks first, and git refuses it if there are some you haven't fetched.  It isn't offered for `main`
-and `master`.
+hasn't are lost, so it asks first, and git refuses it if there are some you haven't fetched.  It is offered for every
+branch, `main` and `master` too.
 
 If the remote has commits your branch hasn't, the push is rejected, and you can **Merge** them or **Rebase** onto them.
 It is then pushed again.

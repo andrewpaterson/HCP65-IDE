@@ -407,4 +407,5 @@ on Docs/ide/git.md.  What was built otherwise than written above:
 - Cancel is Git, Cancel Git Command and the Console's menu, not a button beside the status line's progress.
 - With one repository the log's repository box is greyed, not hidden.
 - Branches..., Show Log and Show History have no keys.
+- Force Push is a button beside Push, and is offered for main and master too: an amended commit there needs it.
 This file is kept only as the record the code and other plans cite.  Don't add to it: change the page.
