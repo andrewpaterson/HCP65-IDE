@@ -341,6 +341,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpGitCommands);
 	M_Pointer(mpGitWindow);
 	M_Pointer(mpGitLog);
+	M_Pointer(mpGitConflicts);
 	M_Pointer(mpGitHistory);
 	M_Pointer(mpCommit);
 	M_Pointer(mpAskClaude);
@@ -644,6 +645,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	OTMallocHeld<CIDEGitCommands>(mpGitCommands, this);
 	OTMallocHeld<CIDEGitWindow>(mpGitWindow, this);
 	OTMallocHeld<CIDEGitLog>(mpGitLog, this);
+	OTMallocHeld<CIDEGitConflicts>(mpGitConflicts, this);
 	OTMallocHeld<CIDEGitHistory>(mpGitHistory, this);
 	OTMallocHeld<CIDECommit>(mpCommit, this);
 	mpUserFile->AddPart(&mpCommit);
@@ -767,6 +769,8 @@ Ptr<CMenuBar> CIDEContent::CreateMenuBar(void)
 	OTMallocHeld<CMenuContainer>(pGitMenu, mpWindow, mpTheme);
 	mpCommit->AddGitItems(pGitMenu);
 	pGitMenu->AddSeparator();
+	mpGitConflicts->AddGitItems(pGitMenu);
+	pGitMenu->AddSeparator();
 	mpDiffs->AddGitItems(pGitMenu);
 	mpAnnotate->AddGitItems(pGitMenu);
 	pGitMenu->AddSeparator();
@@ -879,6 +883,7 @@ void CIDEContent::AddCommands(void)
 	mpAnnotate->AddCommands(mpCommands);
 	mpCommit->AddCommands(mpCommands);
 	mpGitLog->AddCommands(mpCommands);
+	mpGitConflicts->AddCommands(mpCommands);
 	mpGitHistory->AddCommands(mpCommands);
 	mpGitCommands->AddCommands(mpCommands);
 	mpSettings->AddCommands(mpCommands);
@@ -1534,6 +1539,7 @@ Ptr<CIDEAnnotate> CIDEContent::GetAnnotate(void) const { return mpAnnotate; }
 Ptr<CIDEGitCommands> CIDEContent::GetGitCommands(void) const { return mpGitCommands; }
 Ptr<CIDEGitWindow> CIDEContent::GetGitWindow(void) const { return mpGitWindow; }
 Ptr<CIDEGitLog> CIDEContent::GetGitLog(void) const { return mpGitLog; }
+Ptr<CIDEGitConflicts> CIDEContent::GetGitConflicts(void) const { return mpGitConflicts; }
 Ptr<CIDEGitHistory> CIDEContent::GetGitHistory(void) const { return mpGitHistory; }
 Ptr<CIDECommit> CIDEContent::GetCommit(void) const { return mpCommit; }
 

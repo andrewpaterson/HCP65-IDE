@@ -83,6 +83,7 @@ public:
 	char*			GetOriginalPath(SGitFileStatus* psFile);
 	SGitFileStatus*	FindFile(const char* szPath);
 	EGitFileState	GetFileState(const char* szPath);
+	size			NumConflicts(void);
 
 	const char*		GetBranch(void) const;
 	const char*		GetHead(void) const;

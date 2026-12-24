@@ -2849,6 +2849,21 @@ void CIDEScript::DialogTick(void)
 		PressDialogKeys(pWindow);
 		mbDialogKeyed = true;
 	}
+	if (mpcContent->GetGitConflicts()->GetDialog() == mpDialog)
+	{
+		//What a button there asked git for is shown before it is answered, unless it closed it.
+		mpcContent->GetGitConflicts()->DialogTick();
+		if (*mpDialog->GetClicked() != '\0')
+		{
+			return;
+		}
+		if (mpcContent->GetGitCommands()->IsRunning() && (miDialogTicks < 20000))
+		{
+			pWindow->RequestTick(5);
+			return;
+		}
+		PrintConflicts();
+	}
 	if ((pWindow->NumPosted() > 0) && (miDialogTicks < 20000))
 	{
 		//What its keys did is done at the window's next tick (a button that opens a chooser posts it): answered after.

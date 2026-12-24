@@ -416,6 +416,22 @@ void CIDEScript::CommandPrinthistory(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The Conflicts dialog as it is answered, each line after "Conflicts| ".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::PrintConflicts(void)
+{
+	CChars	szText;
+
+	szText.Init();
+	mpcContent->GetGitConflicts()->Print(&szText);
+	PrintPrefixedLines("Conflicts| ", szText.Text());
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // rungit:<arguments>: git run in the first solution's folder, its
 // arguments apart at spaces, and what it wrote printed after "git| ": what
 // the IDE did to the repository, or something done to it from outside.

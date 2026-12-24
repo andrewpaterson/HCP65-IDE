@@ -76,19 +76,39 @@ def MakeHook(asCopy, szName, szText):
 	return asCopy
 
 
-def MakeConflictCopy(szCommand):
+def MakeConflictCopy(szCommand, bMore=False):
 	#A copy (MakeGitCopy) in the middle of szCommand ("merge", "rebase", "cherry-pick") with the branch other, stopped
-	#by a conflict in Notes/Plan.txt's second line: "ours" on main, "theirs" on other.
+	#by a conflict in Notes/Plan.txt's second line: "ours" on main, "theirs" on other.  With bMore New.txt was added on
+	#both too, and Old.txt changed on main and deleted on other.
 	asCopy = MakeGitCopy()
 	szFolder = FolderOf(asCopy)
 	szPlan = os.path.join(szFolder, 'Notes', 'Plan.txt')
 	RunGit(szFolder, ['checkout', '-q', '-b', 'other'])
 	WriteText(szPlan, 'one\ntheirs\nthree\n')
+	if bMore:
+		WriteText(os.path.join(szFolder, 'New.txt'), 'theirs\n')
+		os.remove(os.path.join(szFolder, 'Old.txt'))
+		RunGit(szFolder, ['add', '-A'])
 	RunGit(szFolder, ['commit', '-q', '-a', '-m', 'Theirs'], 'Bo Example', '2026-02-02T10:00:00+0200')
 	RunGit(szFolder, ['checkout', '-q', 'main'])
 	WriteText(szPlan, 'one\nours\nthree\n')
+	if bMore:
+		WriteText(os.path.join(szFolder, 'New.txt'), 'ours\n')
+		WriteText(os.path.join(szFolder, 'Old.txt'), 'ours\n')
+		RunGit(szFolder, ['add', '-A'])
 	RunGit(szFolder, ['commit', '-q', '-a', '-m', 'Ours'], 'Ann Example', '2026-02-03T10:00:00+0200')
 	RunGit(szFolder, [szCommand, 'other'], bCheck=False)
+	return asCopy
+
+
+def MakeUnstashCopy():
+	#A copy (MakeGitCopy) with a stash of Notes/Plan.txt put back over a commit of the same line, in conflict.
+	asCopy = MakeGitCopy({'Notes/Plan.txt': 'one\nstashed\nthree\n'})
+	szFolder = FolderOf(asCopy)
+	RunGit(szFolder, ['stash', 'push', '-q', '-m', 'Mine'])
+	WriteText(os.path.join(szFolder, 'Notes', 'Plan.txt'), 'one\ncommitted\nthree\n')
+	RunGit(szFolder, ['commit', '-q', '-a', '-m', 'Second'], 'Ann Example', '2026-02-03T10:00:00+0200')
+	RunGit(szFolder, ['stash', 'pop', '-q'], bCheck=False)
 	return asCopy
 
 
@@ -237,6 +257,37 @@ CHECKS = [
 		'OPEN': 'Tank.cpp',
 		'DEBUG': 'diskwrite:Notes/Plan.txt|one\\nboth\\nthree\\n,rungit:add Notes/Plan.txt,command:Git.Commit,commitmessage:Mine,printcommit,commitrun'}),
 		[r'^Commit\| Message \[Mine\], amend disabled, commit disabled, note: Rebasing: Git, Continue commits what is resolved\.$', r"^Commit: can't$"], []),
+	('conflicts', dict(MakeConflictCopy('merge', True), **{
+		#A merge that stopped: the branch label says so and Continue waits.  In the dialog one file is taken from here, and
+		#one is opened at its markers, which Mark Resolved asks about until they are gone; the last is deleted as the other
+		#branch deleted it, which closes the dialog.  Then the merge goes on.
+		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'Close|Close|Cancel', 'DIALOG_KEYS': '|tab,tab,tab,space|tab,tab,tab,tab,tab,space||tab,tab,tab,tab,space',
+		'DEBUG': 'gitread,printgit,printmenus,command:Git.ResolveConflicts,answered:1,command:Git.ResolveConflicts,answered:2,command:Git.ResolveConflicts,wait:200,printtabs,'
+		         'edit:printview,command:Git.MarkResolved,answered:3,rungit:diff --name-only --diff-filter=U,diskwrite:Notes/Plan.txt|one\\nboth\\nthree\\n,waitexternal,'
+		         'command:Git.MarkResolved,wait:200,gitdone,printstatus,command:Git.ResolveConflicts,wait:200,gitdone,printstatus,rungit:status --porcelain,command:Git.Continue,'
+		         'gitdone,printstatus,printgit,rungit:log -1 --format=%s,printdisklines:New.txt'}),
+		[r'^Git: branch \[Git: main \(Merging\)\]', r'^Menu Git: .*Resolve Conflicts\.\.\., Mark Resolved\(disabled\), Continue\(disabled\), Abort\.\.\., ',
+		 r'^Conflicts\| Merging into main\.  Yours is main, theirs is what is being merged into it\.$', r'^Conflicts\| > New\.txt \| Added \| Added$',
+		 r'^Conflicts\|   Plan\.txt  Notes \| Modified \| Modified$', r'^Conflicts\|   Old\.txt \| Modified \| Deleted$', r'^Conflicts\| Accept enabled, Merge enabled$',
+		 r'^Dialog \[Conflicts\] answered Close$', r'^Conflicts\| > Plan\.txt  Notes \| Modified \| Modified$', r'^Tabs: .*>Plan\.txt', r'caret line 2$', r'^Dialog \[Mark Resolved\] answered Cancel$',
+		 r'^git\| Notes/Plan\.txt$', r'^Status line: Resolved\.  1 file is still in conflict\.$', r'^Status line: Every conflict is resolved\.  Git, Continue goes on with the merge\.$',
+		 r'^git\| M  Notes/Plan\.txt$', r'^git\| D  Old\.txt$', r'^Status line: Continue merge: done\.$', r'^Git: branch \[Git: main\]', r"^git\| Merge branch 'other'$", r'^1\|ours$'],
+		[r'^git\| .*New\.txt']),
+	('conflicts-rebase', dict(MakeConflictCopy('rebase'), **{
+		#In a rebase what git calls theirs is the user's own, so Yours is it.  Then the next is abandoned, once asked.
+		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'Cancel|OK', 'DIALOG_KEYS': 'tab,tab,tab,space||',
+		'DEBUG': 'gitread,printgit,command:Git.ResolveConflicts,wait:200,gitdone,printdisklines:Notes/Plan.txt,command:Git.Abort,answered:1,printgit,command:Git.Abort,answered:2,'
+		         'gitdone,printstatus,printgit,printdisklines:Notes/Plan.txt,rungit:status --porcelain'}),
+		[r'^Git: branch \[Git: main \(Rebasing\)\]', r'^2\|ours$', r'^Dialog \[Abort rebase\] answered Cancel$', r'^Git: branch \[Git: main \(Rebasing\)\]',
+		 r'^Dialog \[Abort rebase\] answered OK$', r'^Status line: Abort rebase: done\.$', r'^Git: branch \[Git: main\]', r'^2\|ours$'], [r'^git\| ']),
+	('conflicts-unstash', dict(MakeUnstashCopy(), **{
+		#A stash of the user's own put back in conflict: Yours is what was stashed, there is nothing to abort or go on
+		#with, and the stash stays in git's list.
+		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'Close', 'DIALOG_KEYS': '|tab,tab,tab,space',
+		'DEBUG': 'gitread,printgit,command:Git.ResolveConflicts,answered:1,command:Git.ResolveConflicts,wait:200,gitdone,printstatus,printmenus,printdisklines:Notes/Plan.txt,rungit:stash list'}),
+		[r'^Git: branch \[Git: main\]', r'^Conflicts\| Unstashing\.  Yours is the changes that were stashed, theirs is main as it was committed\.$',
+		 r"^Conflicts\| The stash is still in git's list, and stays there: it isn't one the IDE made\.$", r'^Status line: Every conflict is resolved\.$',
+		 r'^Menu Git: .*Resolve Conflicts\.\.\.\(disabled\), Mark Resolved\(disabled\), Continue\(disabled\), Abort\.\.\.\(disabled\), ', r'^2\|stashed$', r'^git\| .*Mine$'], []),
 	('commit-follows', dict(MakeGitCopy(GIT_CHANGES), **{
 		#The window follows the statuses while it is open: a file changed since is ticked if everything beside it is, and
 		#an unversioned one isn't, as none beside it are.

@@ -251,7 +251,6 @@ void CIDECommit::Class(void)
 	M_Pointer(mpMessage);
 	M_Pointer(mpMessagePane);
 	M_Pointer(mpCommit);
-	M_Pointer(mpDialog);
 }
 
 
@@ -1014,6 +1013,7 @@ void CIDECommit::GitTaskEnded(CGitTask* pcTask)
 		{
 			mbCommitting = false;
 			ShowCommitted();
+			mpcContent->GetGitConflicts()->OperationEnded(pcTask->GetRepository());  //If it concluded a merge.
 		}
 	}
 	szName.Kill();
@@ -1431,29 +1431,6 @@ void CIDECommit::AddToGit(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Asks szMessage over the files it is about.  True if szButton was
-// clicked, not Cancel.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDECommit::Ask(const char* szTitle, const char* szMessage, CArrayChars* paszItems, const char* szButton)
-{
-	size	i;
-	bool	bResult;
-
-	OTMallocHeld<CMessageDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle, szMessage);
-	for (i = 0; i < paszItems->NumElements(); i++)
-	{
-		mpDialog->AddItem(paszItems->GetText(i));
-	}
-	mpDialog->GetDialog()->SetOKCaption(szButton);
-	bResult = mpDialog->Show();
-	mpDialog = NULL;
-	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Delete...: the selected unversioned file, which git can't bring back,
 // deleted once it has been asked about.
 //
@@ -1476,7 +1453,7 @@ void CIDECommit::DeleteFile(void)
 	aszItems.Add(mapcChanges.GetPtr(psRow->uiRepository)->mcChanges.GetChange(psRow->uiChange)->szPath.Text());
 	szPath.Init();
 	GetIDEChangePath(pcRepository, aszItems.GetText(0), &szPath);
-	if (Ask("Delete", "Delete this file?  It isn't in git, so it can't be brought back.", &aszItems, "Delete"))
+	if (mpcContent->GetGitCommands()->Ask("Delete", "Delete this file?  It isn't in git, so it can't be brought back.", &aszItems, "Delete") == IGA_Yes)
 	{
 		if (!cFileUtil.Delete(szPath.Text()))
 		{
@@ -1633,7 +1610,7 @@ bool CIDECommit::RollbackRows(CArrayInt* paiRows)
 
 	szMessage.Init((aszItems.NumElements() == 1) ? "Put this file back as it was in the last commit?" : "Put these files back as they were in the last commit?");
 	szMessage.Append((uiAdded == aszItems.NumElements()) ? "  Added files are only taken out of git." : "  Their changes since are lost.");
-	bResult = Ask("Rollback Changes", szMessage.Text(), &aszItems, "Rollback");
+	bResult = mpcContent->GetGitCommands()->Ask("Rollback Changes", szMessage.Text(), &aszItems, "Rollback") == IGA_Yes;
 	szMessage.Kill();
 	aszItems.Kill();
 	if (!bResult)

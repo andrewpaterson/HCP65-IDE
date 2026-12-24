@@ -264,7 +264,8 @@ CGitRepository* CIDEGitStatus::FindCurrentRepository(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The branch of the selected file's repository, or of the solution's if
-// no file is open: its name, or its commit if the head is detached.
+// no file is open: its name, or its commit if the head is detached, and
+// what the repository is in the middle of ("main (Merging)").
 // Nothing if neither is in a repository or its status hasn't been read.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -285,13 +286,21 @@ void CIDEGitStatus::ShowBranch(void)
 	{
 		pcStatus = pcRepository->GetStatus();
 		szText.Append("Git: ");
-		if (pcStatus->IsDetached())
+		if (*pcRepository->GetOperationBranch() != '\0')
+		{
+			szText.Append(pcRepository->GetOperationBranch());  //The one being rebased, whose commits aren't on it yet.
+		}
+		else if (pcStatus->IsDetached())
 		{
 			szText.Append(pcStatus->GetHead(), IDE_GIT_SHORT_HEAD);
 		}
 		else
 		{
 			szText.Append(pcStatus->GetBranch());
+		}
+		if (pcRepository->GetOperation() != GOP_None)
+		{
+			szText.Append(" (")->Append(GetGitOperationName(pcRepository->GetOperation()))->Append(')');
 		}
 	}
 	if (!szText.Equals(mpBranchLabel->GetText()))
@@ -869,6 +878,7 @@ void CIDEGitStatus::ForgetRepositories(void)
 	mpcContent->GetCommit()->Clear();
 	mpcContent->GetGitLog()->Clear();
 	mpcContent->GetGitHistory()->Clear();
+	mpcContent->GetGitConflicts()->Clear();
 	mcGit.RemoveAll();
 	miGitStatusTime = 0;
 }

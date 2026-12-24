@@ -35,10 +35,11 @@ what it started, so git takes its locks away.
 | [`CGitTask`] | Something done to a repository that is one thing to the user and one or more commands ([below](#tasks)); [`CGitCommitTask`] and [`CGitRollbackTask`] are two. |
 | [`CGitLineChanges`] | A file's text, edited or not, compared line by line with its text in the last commit ([`CTextDiffProducer`], whitespace counted): the change bars. |
 | [`CGitBlame`] | `#!text git blame --porcelain -- <file>` parsed: each line's commit, each commit kept once with its author, time, time zone, summary, path and the parent its lines were blamed past.  It keeps the blamed text, so an editor's text, edited since, is matched to it line by line ([`CGitBlame::MapLines`], with [`CGitLineChanges`]).  [`FormatGitDate`] writes a time in its author's time zone. |
-
 | [`CGitLog`] | `#!text git log --date-order` parsed as it is written, of every branch or one, filtered as git filters ([`SGitLogFilter`]).  [`ReadGitRefs`] reads the names at a commit. |
 | [`CGitGraph`] | The lines from each commit of a log to its parents, a lane for each branch. |
 | [`CGitCommitDetails`] | One commit in full (`#!text git show -m --first-parent --name-status`): its message, its files as a [`CGitChanges`], and the branches it is in. |
+| [`CGitConflicts`] | The files in conflict, and what each side did to each ([Conflicts](#conflicts)). |
+| [`CGitSavedStash`] | The stash of the changes put aside for a task, until they are put back ([Changes put aside](#changes-put-aside)). |
 
 A status doesn't say that a merge, a rebase, a cherry-pick or a revert is under way.  [`CGitRepository::ReadOperation`]
 looks for the files git keeps in its folder meanwhile (`MERGE_HEAD` and the others), as git's own prompt script does,
@@ -207,6 +208,44 @@ are, with a side empty where the commit added or deleted the file.  Its rows are
 the log's ([`AddIDECommitRow`], [`OpenIDECommitDiff`]).  The tabs are closed with the solutions, as their repositories
 go.
 
+## Conflicts
+
+GitLib's [`CGitConflicts`] reads the files in conflict from the versions git's index keeps of each: the one both sides
+began from, ours and theirs.  A side with no version deleted the file, and one with a version but nothing before it
+added it.
+
+git's "ours" is what was checked out when the merge, or whatever it was, began.  In a rebase that is what the user's
+commits are being put on top of, and in an unstash it is what was committed, so there the user's own work is git's
+"theirs" ([`CGitConflicts::IsTheirsYours`]).  Conflicts with nothing under way are taken to be an unstash's.
+
+[`CGitResolveTask`] takes one side's version (`#!text git checkout --ours`) and adds the file, which is what marks it
+resolved, or removes a file that side deleted.  [`CGitOperationTask`] goes on with what stopped, or abandons it.  A
+cherry-pick or a revert resolved to what was there before has nothing to commit, and git refuses to go on with it, so it
+is skipped, as a rebase skips such a commit itself.
+
+Stopping for conflicts isn't failing: a task that can stop is a [`CGitStoppingTask`], and says that it did.
+
+[`CIDEGitConflicts`] is the dialog, Mark Resolved, Abort and Continue.  The window doesn't tick while a dialog is over
+it, so the dialog's own ticks poll [`CIDEGitCommands`].  What leaves conflicts ends in a tick, from which a dialog can't
+be shown, so it posts the dialog ([`CIDEGitConflicts::PostConflicts`]).
+
+### Changes put aside
+
+A task that needs the uncommitted changes out of its way stashes them.  Another stash may be made over that one before
+it is put back, so it is known by its commit's hash ([`CGitSavedStash`]), never as the newest.  The hash is kept in a
+file in git's folder, `#!text HCP65IDE_STASH`, as the task can stop for conflicts and the IDE be closed before they
+are resolved.
+
+- While what stopped is still under way the stash waits.  Continue, Abort or a commit that ends it puts it back
+  ([`CIDEGitConflicts::OperationEnded`]).
+- If putting it back leaves conflicts, git keeps it, and it is dropped once the last of them is resolved.  That is only
+  done while the commit checked out is the same as then: if it isn't, those conflicts were resolved some other way, and
+  these are something else's.
+- A stash the IDE didn't make is never dropped.
+
+If what stopped is ended outside the IDE the stash isn't put back.  It stays in git's list, its name starting with
+"HCP65 IDE:".
+
 ## What the refactorings write to git
 
 Only what keeps git's index in step with what they do to files: [Rename
@@ -220,18 +259,21 @@ TestGitLib parses statuses and blames as git writes them, compares lines, and ma
 `Output` folder to run git on (`TestGitFixture.h`): paths, statuses, the repositories a solution's files are in,
 commands, `git mv`, blames (two authors, a line changed in the work tree, a rename), what is under way, commits,
 amending, a hook that refuses, rollbacks, and logs (a merge, a clock that was wrong, each filter, a file followed
-through a rename), and the graph's lanes (a merge, branches side by side, a merge of three, and a repository's log, each
+through a rename), conflicts (each side taken, a merge, a rebase, a cherry-pick and a revert gone on with and abandoned,
+a stash put back over others), and the graph's lanes (a merge, branches side by side, a merge of three, and a repository's log, each
 line leaving a row joined to one entering the next).  The user's own git settings are left out of them.  The IDE's checks `git-and-diffs`,
 `git-change-popup-closes` and `git-dialogs` drive the statuses, bars, popup and diffs; `annotate`, `annotate-edit`,
 `annotate-close`, `annotate-click`, `annotate-menu` and `annotate-not-in-git` drive the annotations on a copy of a
 project in a repository of its own, with two commits at fixed times ([IDE Checks](checks.md)); `commit` and the checks
 whose names start with it drive the Commit window on repositories of their own, some left in the middle of a merge or
-a rebase; and `git-log` and those whose names start with it drive the log, and
+a rebase; `conflicts` and those whose names start with it drive the Conflicts dialog, Abort and Continue on a merge, a
+rebase and an unstash that stopped; and `git-log` and those whose names start with it drive the log, and
 `git-history` a file's history, on one with a merge, a tag, a rename and a second author.
 
 ## Not done
 
-- Conflicts; branches (checking out, making); fetch, pull and push (`GitPlan.txt`).
+- A three-pane merge tool (`MergeToolPlan.txt`): Merge... opens the file with git's conflict markers in it.
+- Branches (checking out, making); fetch, pull and push (`GitPlan.txt`).
 - Committing part of a file, changelists, a staging area, and IntelliJ's checks before a commit.
 - Annotations: IntelliJ's options (which fields show, the colours, ignoring whitespace), annotating a previous
   revision, and closing them with a middle click on the column.

@@ -25,6 +25,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEFeature.h"
 #include "IDEOutputMenu.h"
 #include "WindowLib/CommandSet.h"
+#include "WindowLib/MessageDialog.h"
 #include "WindowLib/ScrollPane.h"
 #include "WindowLib/TabComponent.h"
 #include "WindowLib/TextArea.h"
@@ -37,6 +38,15 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CIDEContent;
+
+
+//What was clicked in a question about what git is to do (CIDEGitCommands::Ask).
+enum EIDEGitAnswer
+{
+	IGA_Cancel,
+	IGA_Yes,		//Its button.
+	IGA_Other,		//The other one, before it.
+};
 
 
 //Whoever asked for something to be done to a repository (CIDEGitCommands::Run), told when it has ended, however it
@@ -79,6 +89,7 @@ protected:
 	CArrayIDEGitTasks	masTasks;		//The first is running, the others wait for it.
 	bool				mbRecent;		//git was looked at and is new enough.
 	bool				mbScrollToEnd;	//Text was added to the console since it was last scrolled to its end.
+	Ptr<CMessageDialog>	mpDialog;		//While a question is shown.
 	Ptr<CTextArea>		mpConsole;
 	Ptr<CScrollPane>	mpConsolePane;
 	Ptr<CIDEOutputMenu>	mpConsoleMenu;
@@ -102,6 +113,7 @@ public:
 	void				AppendProgress(CChars* pszDest);
 	void				ShowConsole(void);
 	void				ShowFailure(CGitTask* pcTask);
+	EIDEGitAnswer		Ask(const char* szTitle, const char* szMessage, CArrayChars* paszItems, const char* szButton, const char* szOther = NULL, const char* szCancel = NULL);
 	Ptr<CTextArea>		GetConsole(void) const;
 
 protected:

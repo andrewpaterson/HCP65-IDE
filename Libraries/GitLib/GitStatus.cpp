@@ -405,6 +405,26 @@ size CGitStatus::NumFiles(void) const { return masFiles.NumElements(); }
 SGitFileStatus* CGitStatus::GetFile(size uiIndex) { return masFiles.SafeGet(uiIndex); }
 char* CGitStatus::GetPath(SGitFileStatus* psFile) { return mszPaths.Text(psFile->uiPath); }
 char* CGitStatus::GetOriginalPath(SGitFileStatus* psFile) { return (psFile->uiOriginalPath != MAX_SIZE) ? mszPaths.Text(psFile->uiOriginalPath) : NULL; }
+//////////////////////////////////////////////////////////////////////////
+//
+// How many files are in conflict, to be resolved before a merge, or
+// whatever left them so, goes on.
+//
+//////////////////////////////////////////////////////////////////////////
+size CGitStatus::NumConflicts(void)
+{
+	size	uiConflicts;
+	size	i;
+
+	uiConflicts = 0;
+	for (i = 0; i < masFiles.NumElements(); i++)
+	{
+		uiConflicts += (masFiles.Get(i)->eState == GFS_Conflicted) ? 1 : 0;
+	}
+	return uiConflicts;
+}
+
+
 const char* CGitStatus::GetBranch(void) const { return mszBranch.Text(); }
 const char* CGitStatus::GetHead(void) const { return mszHead.Text(); }
 const char* CGitStatus::GetUpstream(void) const { return mszUpstream.Text(); }

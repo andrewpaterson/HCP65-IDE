@@ -50,6 +50,7 @@ void CIDEGitCommands::Class(void)
 	U_Unknown(CArrayIDEGitTasks, masTasks);
 	U_Bool(mbRecent);
 	U_Bool(mbScrollToEnd);
+	M_Pointer(mpDialog);
 	M_Pointer(mpConsole);
 	M_Pointer(mpConsolePane);
 	M_Pointer(mpConsoleMenu);
@@ -391,6 +392,47 @@ void CIDEGitCommands::ShowFailure(CGitTask* pcTask)
 	}
 	mpcContent->ShowStatus(szStatus.Text());
 	szStatus.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Asks szMessage over the files it is about, if any (paszItems may be
+// NULL), with szButton, szOther before it (NULL for none) and Cancel,
+// called szCancel if that isn't NULL.  Asked from a posted call, as any
+// dialog is shown.
+//
+//////////////////////////////////////////////////////////////////////////
+EIDEGitAnswer CIDEGitCommands::Ask(const char* szTitle, const char* szMessage, CArrayChars* paszItems, const char* szButton, const char* szOther, const char* szCancel)
+{
+	EIDEGitAnswer	eAnswer;
+	size			i;
+
+	OTMallocHeld<CMessageDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle, szMessage);
+	for (i = 0; paszItems && (i < paszItems->NumElements()); i++)
+	{
+		mpDialog->AddItem(paszItems->GetText(i));
+	}
+	mpDialog->GetDialog()->SetOKCaption(szButton);
+	if (szOther)
+	{
+		mpDialog->GetDialog()->AddExtraButton(szOther);
+	}
+	if (szCancel)
+	{
+		mpDialog->GetDialog()->SetCancelCaption(szCancel);
+	}
+	eAnswer = IGA_Cancel;
+	if (mpDialog->Show())
+	{
+		eAnswer = IGA_Yes;
+	}
+	else if (szOther && (StringCompare(mpDialog->GetDialog()->GetClicked(), szOther) == 0))
+	{
+		eAnswer = IGA_Other;
+	}
+	mpDialog = NULL;
+	return eAnswer;
 }
 
 

@@ -144,6 +144,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEGitCommands.h"
 #include "IDEGitWindow.h"
 #include "IDEGitLog.h"
+#include "IDEGitConflicts.h"
 #include "IDEGitHistory.h"
 #include "IDECommit.h"
 #include "IDEAskClaude.h"
@@ -328,6 +329,7 @@ protected:
 	Ptr<CIDEGitCommands>		mpGitCommands;		//What is done to the repositories, one after another, and its console.
 	Ptr<CIDEGitWindow>			mpGitWindow;		//The Git tool window: the console, the log, files' histories.
 	Ptr<CIDEGitLog>				mpGitLog;			//Its Log tab.
+	Ptr<CIDEGitConflicts>		mpGitConflicts;		//Its files in conflict, and what stopped for them.
 	Ptr<CIDEGitHistory>			mpGitHistory;		//Its tabs of files' histories.
 	Ptr<CIDECommit>				mpCommit;			//The Commit tool window, Rollback.
 	Ptr<CIDEAskClaude>			mpAskClaude;		//The Claude tab's requests.
@@ -428,6 +430,7 @@ public:
 	Ptr<CIDEGitCommands>	GetGitCommands(void) const;
 	Ptr<CIDEGitWindow>		GetGitWindow(void) const;
 	Ptr<CIDEGitLog>			GetGitLog(void) const;
+	Ptr<CIDEGitConflicts>	GetGitConflicts(void) const;
 	Ptr<CIDEGitHistory>		GetGitHistory(void) const;
 	Ptr<CIDECommit>			GetCommit(void) const;
 	Ptr<CIDEAskClaude>		GetAskClaude(void) const;

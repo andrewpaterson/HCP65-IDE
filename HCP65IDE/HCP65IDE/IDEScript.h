@@ -294,6 +294,7 @@ protected:
 	bool	RunNamedCommand(const char* szWindow, const char* szName, Ptr<CCommandSet> pCommands);
 	bool	ChooseItem(Ptr<CComboBox> pBox, const char* szText);
 	bool	SelectStartingNode(const char* szWindow, const char* szText, Ptr<CTreeContainer> pTree);
+	void	PrintConflicts(void);
 	void	PrintPrefixedLines(const char* szPrefix, const char* szText);
 	void	CommandPrintedits(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintspans(const char* szArgument, Ptr<CIDEEditorTab> pTab);

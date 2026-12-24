@@ -34,7 +34,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/DockManager.h"
 #include "WindowLib/Label.h"
 #include "WindowLib/MenuContainer.h"
-#include "WindowLib/MessageDialog.h"
 #include "WindowLib/ScrollPane.h"
 #include "WindowLib/SplitContainer.h"
 #include "WindowLib/TextArea.h"
@@ -133,7 +132,6 @@ protected:
 	Ptr<CTextArea>			mpMessage;
 	Ptr<CScrollPane>		mpMessagePane;
 	Ptr<CButton>			mpCommit;
-	Ptr<CMessageDialog>		mpDialog;			//While one is shown.
 
 public:
 	void				Init(CIDEContent* pcContent);
@@ -180,7 +178,6 @@ protected:
 	void				ShowCommitted(void);
 	void				ForgetWaiting(void);
 	void				ForgetChanges(void);
-	bool				Ask(const char* szTitle, const char* szMessage, CArrayChars* paszItems, const char* szButton);
 
 	void				NodeChecked(CTreeContainer* pcTree, int32 iNode);
 	void				NodeActivated(void);

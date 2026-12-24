@@ -82,6 +82,27 @@ The **Git** tool window's **Console** tab has every command the IDE ran to chang
 A failure opens it.  How far a command is shows at the right of the status line while it runs, and nothing else waits
 for it.
 
+## Conflicts
+
+A merge, a rebase, a cherry-pick, a revert or an unstash stops when both sides changed the same lines of a file.  The
+toolbar then says what is under way beside the branch ("main (Merging)"), and the files are in the conflicts' colour.
+
+**Git, Resolve Conflicts...** lists them, with what each side did to each: modified, added or deleted it.  For the
+files selected:
+
+- **Accept Yours** takes your version, whole;
+- **Accept Theirs** takes the other one.  A file that side deleted is deleted;
+- **Merge...** opens the file at the first of the lines both changed, which git has written one after the other
+  between `#!text <<<<<<<` and `#!text >>>>>>>`.  Edit them into what they should be, then **Git, Mark Resolved**.
+
+The line at the top says which side is which.  In a rebase and an unstash yours is the work being put on top, which git
+itself calls "theirs".
+
+When no file is left, **Git, Continue** goes on with what stopped, which may stop again at a rebase's next commit.  A
+merge can be concluded from the Commit window instead, with a message of your own.  **Git, Abort...** abandons it and
+puts everything back as it was before.  An unstash has nothing to continue: it is done once its files are resolved, and
+git keeps a stash you made yourself until you drop it.
+
 ## History
 
 **Git, Show Log** opens the **Log** tab of the **Git** tool window, as IntelliJ IDEA's: the commits, newest first, each
