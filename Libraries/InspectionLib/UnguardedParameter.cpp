@@ -838,8 +838,9 @@ void CUnguardedParameter::AddUnitFinding(CAnalysis* pcAnalysis, SCPPIndexFinding
 		return;
 	}
 	szMessage.Init(szName + 1, 0, (size)(szDone - szName - 1));
-	szMessage.Append(' ')->Append(szDone + 1)->Append(" here with nothing testing it first, and a call passes it ")->Append(bPointer ? "NULL" : "0");
-	szMessage.Append(" (")->Append(szPassFile)->Append(':')->Append(iLine + 1)->Append(").  Test it first, or make the caller pass something it can use.");
+	szMessage.Append(' ')->Append(szDone + 1)->Append(" here with nothing testing it first, and ");
+	CAnalysis::AppendPlace(bPointer ? "a call passes it NULL" : "a call passes it 0", szPassFile, iLine, &szMessage);
+	szMessage.Append(".  Test it first, or make the caller pass something it can use.");
 	pcAnalysis->AddFinding(this, szFileName, psFinding->iLine, psFinding->iColumn, szMessage.Text());
 	szMessage.Kill();
 }

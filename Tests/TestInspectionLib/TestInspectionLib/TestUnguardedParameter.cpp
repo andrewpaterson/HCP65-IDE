@@ -69,9 +69,9 @@ void Callers(int* pi)\n\
 	Ratio(4, 0);\n\
 }\n");
 	AssertString("\
-Output/UnguardedParameter/A.cpp:11:9: note: [UnguardedParameter] psNode is dereferenced here with nothing testing it first, and a call passes it NULL (Output/UnguardedParameter/A.cpp:29).  Test it first, or make the caller pass something it can use.\n\
-Output/UnguardedParameter/A.cpp:19:9: note: [UnguardedParameter] piValues is dereferenced here with nothing testing it first, and a call passes it NULL (Output/UnguardedParameter/A.cpp:30).  Test it first, or make the caller pass something it can use.\n\
-Output/UnguardedParameter/A.cpp:24:18: note: [UnguardedParameter] iCount is divided by here with nothing testing it first, and a call passes it 0 (Output/UnguardedParameter/A.cpp:31).  Test it first, or make the caller pass something it can use.\n\
+Output/UnguardedParameter/A.cpp:11:9: note: [UnguardedParameter] psNode is dereferenced here with nothing testing it first, and a call passes it NULL (A.cpp:29).  Test it first, or make the caller pass something it can use.\n\
+Output/UnguardedParameter/A.cpp:19:9: note: [UnguardedParameter] piValues is dereferenced here with nothing testing it first, and a call passes it NULL (A.cpp:30).  Test it first, or make the caller pass something it can use.\n\
+Output/UnguardedParameter/A.cpp:24:18: note: [UnguardedParameter] iCount is divided by here with nothing testing it first, and a call passes it 0 (A.cpp:31).  Test it first, or make the caller pass something it can use.\n\
 Analysed 1 files: 0 warnings, 3 for review, 0 suppressed.\n\
   UnguardedParameter (review): 3\n", cText.Run(&sz));
 	sz.Kill();

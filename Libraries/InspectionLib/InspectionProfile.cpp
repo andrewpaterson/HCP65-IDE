@@ -270,12 +270,15 @@ size CInspectionProfile::GetParentFolder(const char* szFileName, size uiFolder)
 //////////////////////////////////////////////////////////////////////////
 //
 // The .inspections file in the folder that is the first uiFolder characters
-// of a file's name, read if it hasn't been; MAX_SIZE if it has none.
+// of a file's name, read if it hasn't been; MAX_SIZE if it has none.  '/'
+// and '\' are the same separator, so that a folder is one folder however
+// its files are named (CAnalysis::IsAnalysed).
 //
 //////////////////////////////////////////////////////////////////////////
 size CInspectionProfile::FindFolderFile(const char* szFileName, size uiFolder)
 {
 	SInspectionProfileFile*	psFile;
+	CFileUtil				cFileUtil;
 	CTextFile				cFile;
 	CChars					szProfile;
 	const char*				szText;
@@ -284,13 +287,16 @@ size CInspectionProfile::FindFolderFile(const char* szFileName, size uiFolder)
 	bool					bAdded;
 	bool					bRead;
 
-	puiFile = mcFolders.FindOrAdd(szFileName, uiFolder, &bAdded);
+	szProfile.Init();
+	szProfile.Append(szFileName, uiFolder);
+	cFileUtil.FixSeparators(&szProfile);
+	puiFile = mcFolders.FindOrAdd(szProfile.Text(), uiFolder, &bAdded);
 	if (!bAdded)
 	{
+		szProfile.Kill();
 		return *puiFile;
 	}
-	szProfile.Init();
-	szProfile.Append(szFileName, uiFolder)->Append(INSPECTION_PROFILE_FILE);
+	szProfile.Append(INSPECTION_PROFILE_FILE);
 	cFile.Init();
 	if (mpcTexts)
 	{

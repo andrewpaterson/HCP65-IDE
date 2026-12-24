@@ -40,6 +40,8 @@ void TestInspectionProfileNearest(void)
 {
 	CInspectionProfile	cProfile;
 	CFileUtil			cFileUtil;
+	CChars				szName;
+	size				uiFiles;
 
 	cFileUtil.RemoveDir("Output/Profile");
 	WriteProfile("Output/Profile", "StubBody off\n");
@@ -58,6 +60,14 @@ void TestInspectionProfileNearest(void)
 	AssertTrue(cProfile.IsOn("UnusedField", "Output/Profile/Root/A.cpp"));
 	AssertTrue(cProfile.IsOn("StubBody", "Output/Profile/Root/A.cpp"));
 	AssertTrue(cProfile.IsOn("UnusedLocal", "Output/Profile/Other/A.cpp"));
+
+	//Whichever separator the files are named with, a folder's file is read once.
+	szName.Init("Output/Profile/Root/A.cpp");
+	cFileUtil.FixSeparators(&szName);
+	uiFiles = cProfile.NumFiles();
+	AssertFalse(cProfile.IsOn("UnusedLocal", szName.Text()));
+	AssertSize(uiFiles, cProfile.NumFiles());
+	szName.Kill();
 
 	//Whether it has to be run at all: not one off at the root that no file read turns on.
 	AssertTrue(cProfile.IsOnAnywhere("UnusedLocal"));

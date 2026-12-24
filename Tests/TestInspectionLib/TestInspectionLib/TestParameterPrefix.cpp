@@ -38,6 +38,7 @@ void TestParameterPrefixFound(void)
 {
 	CIndexedText	cText;
 	CChars			sz;
+	CChars			szKey;
 
 	cText.Init(NULL, "ParameterPrefix");
 	cText.AddWritten("Output/ParameterPrefix/A.cpp", "\
@@ -76,7 +77,10 @@ Analysed 1 files: 10 warnings, 0 for review, 0 suppressed.\n\
 
 	//Each one's fix is Rename, of the parameter by its key (its place), to the name the message gives.
 	AssertInt(IF_Rename, cText.mcAnalysis.GetFinding(0)->eFix);
-	AssertString("@Output/ParameterPrefix/A.cpp:4:24:pszWrong", cText.mcAnalysis.GetFinding(0)->szSymbol.Text());
+	szKey.Init(cText.mcAnalysis.GetFinding(0)->szSymbol);
+	PortableFindingFiles(&szKey);
+	AssertString("@Output/ParameterPrefix/A.cpp:4:24:pszWrong", szKey.Text());
+	szKey.Kill();
 	AssertString("pcWrong", cText.mcAnalysis.GetFinding(0)->szNewName.Text());
 	AssertString("psV", cText.mcAnalysis.GetFinding(2)->szNewName.Text());
 	AssertString("fX1", cText.mcAnalysis.GetFinding(4)->szNewName.Text());

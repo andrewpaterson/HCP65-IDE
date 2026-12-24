@@ -236,9 +236,14 @@ void PortableFindingFiles(CChars* psz)
 void CIndexedText::AddPageReference(const char* szPage, const char* szKey, ECPPSymbolKind eKind, int iColumn, int iLength, int iLine)
 {
 	CCPPIndexUnit	cUnit;
+	CFileUtil		cFileUtil;
+	CChars			szName;
 
+	szName.Init(szPage);
+	cFileUtil.FixSeparators(&szName);
 	cUnit.Init();
-	cUnit.AddDocumentationPlace(szKey, eKind, szPage, iLine, iColumn, iLength);
+	cUnit.AddDocumentationPlace(szKey, eKind, szName.Text(), iLine, iColumn, iLength);
 	mcIndex.Merge(&cUnit);
 	cUnit.Kill();
+	szName.Kill();
 }
