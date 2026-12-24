@@ -1,6 +1,5 @@
-Status: not started 2026-12-24 — planned: the index leaves header declarations unparsed as the compiler's builds do (lazy declarations), in 8 steps, the first two a measurement and a trial that decide whether the rest is built; nothing built, nothing measured yet
+Status: not started 2026-12-24 — planned: the index leaves header declarations unparsed as the compiler's builds do (lazy declarations), in 9 steps (0 to 8), the first two a measurement and a trial that decide whether the rest is built; reviewed against the code 2026-12-24; nothing built, nothing measured yet
 Next: step 0, where an index's time goes today, on a quiet machine
-Waiting on the user: question 1
 
 Indexing speed: header declarations left unparsed until a unit uses them (plan, 2026-12-24)
 =============================================================================================
@@ -13,7 +12,7 @@ indexing time."  Its Speed section says why: "every unit parses and type checks 
 Checked against the code on 2026-12-24, that is half out of date.  The index still parses and checks every header in
 every unit.  But the cache it asks for doesn't have to be written: the compiler has had one since November, for its
 own builds, and the index doesn't use it.  So this plan is not a new cache.  It is the index parsing headers the way
-`hcp65build` does.
+`hcp65build` does, under a rule that keeps the index the same on every run.
 
 
 What there is (2026-12-24)
@@ -22,13 +21,23 @@ What there is (2026-12-24)
 What the index shares between units now:
 - CPPHeaderCache: a header's preprocessed tokens, replayed in the next unit that includes it with the same macros.
   A project's are freed by `hcp65index` when its units are done; the IDE keeps them.
-- CCPPIndexedFiles: a unit doesn't gather the names of a file another unit has given the index.  It keeps the names
-  its semantic pass resolved there and those a macro's body gives its expansions (CCPPIndex::Gather).
+- CCPPIndexedFiles: a unit doesn't gather the plain names of a file another unit has given the index.
 - CCPP65UnitWorkspace: a thread's tokens' and tree's memory, used again for its next unit.
 
 What it does for every unit all the same (CWorkspaceIndex::ParseUnit, GatherUnit): parses every declaration of every
 header the unit includes, system headers skimmed (no function bodies), and then checks every function of the unit,
 called or not, with each template checked as itself (CCPPSemanticPass).
+
+What a unit gives the index from a header another unit gave first (CCPPIndex::Gather, Merge):
+- every name its own check resolved there: in inline functions, in bodies written in a class, in default
+  arguments, in a template's instances, and a macro body's names where its expansions resolved them.  Each unit
+  gives all of these again and the merge keeps a place once;
+- the header's base classes and virtual functions, kept once for the file;
+- nothing else: the function bodies, suppressions, thread marks and findings it gathered there are left out by the
+  merge.
+
+A unit an edit parses again is different: CIDECodeModel::ParseEditedFile gathers every name of every header it
+includes, with no CCPPIndexedFiles, and the merge keeps each once.
 
 What the compiler's builds do, which the index doesn't (CommonLibraries' Docs/compiler/design/front-end.md,
 "Headers: skimmed, lazy and read back"):
@@ -36,24 +45,40 @@ What the compiler's builds do, which the index doesn't (CommonLibraries' Docs/co
   hash of its tokens.  A later unit with the same tokens there doesn't parse it: its names are declared as lazy
   symbols, and the first lookup of one parses it (CCPPParser::SkipLazy, LoadLazy).  "So a unit parses only the
   header code it uses."  Classes, enums, typedefs, templates, functions declared and inline functions can be lazy;
-  variables, and what a forward or friend declaration names, stay parsed.
+  variables, and what a forward or friend declaration names, stay parsed.  A declaration that fails to parse
+  isn't remembered, so every unit goes on parsing it.
 - Syntax blocks.  A lazy declaration is kept as it was parsed (CCPPSyntaxBlockWriter), with what each of its tokens
-  was found to be, and read back where it is used, not parsed again.
+  was found to be, and read back where it is used, not parsed again.  A block names what it uses outside itself by
+  where that is declared; one that can't be read where it is wanted is parsed there, each time.  One too large
+  for a block is always parsed where it is used.
 - It is on by default (CCPPBuild::SetLazyHeaders), and a program is the same with it and without, map and bytes
   (TestCPP65LazyHeadersSame and its neighbours).
 
 Why the index can't just turn it on:
-- CWorkspaceIndex::ParseUnit kills its parser as soon as the unit is parsed.  A lazy symbol is parsed by its
-  parser (CCPPSymbol::mpcLoader) when it is first looked up, which for the index is during the check.
-- The parser's switch is all or nothing (CCPPParser::SetHeaderIndex).  The unit that gives a header to the index
-  must parse all of it, or the header's names are never gathered.
-- The compiler has never checked a lazy tree as the index checks one.  Its own check of a unit parses the unit
-  again, whole (CCPPUnitCompiler::CheckUnit).  CCPPCheck steps over a lazy declaration, so nothing is known to be
-  wrong; it is untried.
-- CCPPHeaderIndex forgets nothing.  A build ends; the IDE's index lives through every edit of a header, each of
-  which moves the declarations below it to new lines, and so to new records.
-- A build's units are one program for one processor.  A workspace's projects have their own defines, and some are
-  the W65C816's and some the PC's.
+- The parser has to outlive the parse.  A lazy symbol is parsed by its parser (CCPPSymbol::mpcLoader) when it is
+  first looked up: mostly while the unit is parsed, the rest while it is checked.  A build keeps its parser to the
+  end; CWorkspaceIndex::ParseUnit kills its own as soon as the unit is parsed.
+- The parser's switch is all or nothing (CCPPParser::SetHeaderIndex), and every unit both reads the records and
+  adds to them.  The unit that gives a header to the index must parse all of it, or the header's names are never
+  gathered.
+- Which unit parses a declaration whole is whichever reaches it first by the clock.  A build's output doesn't
+  depend on that.  The index's would (design 1).
+- The index's check has never run over a lazy tree, and isn't ready to.  CCPPCheck steps over a lazy declaration,
+  and lookups load one as they should (CCPPScope).  But CCPPUnit::Declarations and CCPPCheck::CheckClasses walk
+  the declarations once, at the start: a class loaded later in the check is never completed by CheckClasses, and a
+  template loaded then isn't checked as itself.  The compiler's own check of a unit parses the unit again, whole
+  (CCPPUnitCompiler::CheckUnit).
+- CCPPHeaderIndex forgets nothing and has no way to: its records are found by place, with no list for a file.  A
+  build ends; the IDE's index lives through every edit.  Only the first 16 records at a place are ever tried.
+- An edit in one header can change what a record of another means.  Moved lines make the blocks that name
+  something below them unreadable (slow, but right).  A nearer declaration of the same name added leaves a block
+  readable with its old meaning (wrong).
+- A parse given a header's text for itself alone (completion's, CCPPPreprocessor::AddFileOverride) would add records
+  of that text under the header's real name.
+- A build's units are one program for one processor, and a build parses the bodies in system headers where the
+  index skims them.  A workspace's projects have their own defines, some are the W65C816's and some the PC's, and
+  Libc65's headers are the Libc65 project's own files but every other 65 project's system headers.  So the index
+  can't share records with a build, nor one project with another.
 
 What was measured, and when:
 - 2026-11-06, HCP65Kernal's 782 units, 8 threads: parse about 35% of the time, the semantic pass about 45%.
@@ -74,97 +99,140 @@ the measurement.
 The design
 ----------
 
-1. The rule.  A unit may leave a header's declarations unparsed only if another unit has already given that
-   header to the index when the unit starts.  Those are exactly the files whose names its gather skips today, so
-   what it no longer parses is what it wasn't going to keep.  The first unit, in the jobs' order, to include a
-   header parses it whole, as now, and publishes its declarations for the others.
+1. The index must be the same on any number of threads, run after run (code-model.md, "Gathering and merging":
+   before that held, the Analyse command's count changed from run to run).  So whether a unit parses a declaration
+   or leaves it lazy can't depend on which unit got there first.  It depends only on the jobs' order:
+   - Each project has its own records, and only the project's first unit, in the jobs' order, adds to them.  It
+     parses everything whole, as every unit does today.
+   - When it has parsed, the records are closed, and the project's other units are started.  They only read the
+     records.  A header declaration that has a record is left lazy; any other is parsed, as today.
+   So what a unit parses is decided by its own text and its project's first unit's, and by nothing else.
 
-2. What a later unit still gives the index from such a header: the names in the declarations it used, since using
-   one parses it.  That is what it keeps today (a template's body as its instances resolve it, a macro body's
-   names as its expansions resolve them).  What it stops giving, the names its check resolved in header code it
-   never used, the first unit gave already.
+2. What the index loses, which is the only thing it is meant to lose.  A later unit no longer gives the names its
+   check resolved in header code it never used.  The project's first unit gave them, as that code reads there.
+   What goes is a later unit's own reading of such code where it differs: an inline function in a header that
+   would call an overload only that unit declares, in a unit that never calls the function.  Nothing is compiled
+   from that reading either.  What a unit uses is parsed and checked in that unit, and kept as today.
 
-3. The index must come out the same.  The proof is by comparing files, not by reasoning: the symbol table
-   (`hcp65index -out`), the class links (`-relations`), the Analyse command's findings (`-analyse`) and a sample of
-   `-usages`, each byte for byte the same with lazy headers and without, on 1, 4 and 12 threads.  On the 7.4 GB
-   machine over LogiCim's and HCP65 Sculpt's solutions; on the 128 GB machine over the website's five.
+3. A header's names are still given by the first unit in the workspace that includes it, which is never a lazy one:
+   a unit is lazy only in headers its project's first unit included, and that unit is earlier in the jobs' order
+   and merged before it.
 
-4. One difference is expected and is right: a unit is no longer listed as one that "didn't parse" for an error in
-   header code it never used.  The unit that gave the header to the index still reports it.
+4. The proof is in two parts, by comparing files and not by reasoning alone.
+   - With lazy headers, the index is the same run after run and on any number of threads: compared in the index's
+     own order (the symbols' numbers and each place's symbol), which `hcp65index -out`'s sorted table doesn't show.
+   - Against the index made without them, every difference is one of design 2's or is a fault: the symbol table
+     (`-out`), the class links (`-relations`), the Analyse command's findings (`-analyse`, with its list of units
+     that didn't parse) and a sample of `-usages`.
+   On the 7.4 GB machine over LogiCim's and HCP65 Sculpt's solutions, on 1, 2 and 4 threads; on the 128 GB machine
+   over the website's five, on 1, 4 and 12.
 
-5. In the compiler, the parser is told which files may be lazy (a small interface the parser asks for each header,
-   beside SetHeaderIndex).  The compiler's builds go on saying all of them.
+5. The units that "didn't parse" stay the same.  A declaration that fails isn't remembered already.  One that
+   parses with an error inside it (a statement skipped) is remembered as not lazy, so every unit parses it and
+   reports it as today.  The Analyse command leaves names out of its unused checks by that list, so it mustn't
+   move.
 
-6. In IndexLib:
-   - a CCPPHeaderIndex for each project, as a project's cached headers are its own, freed with them by
-     `hcp65index` (question 1 is whether projects share one);
-   - CParsedUnit keeps its parser for as long as its tree is used;
-   - CWorkspaceIndex::IndexUnit gives the parser design 1's rule from the files indexed when it starts.
+6. How much is saved depends on how much of a project's header code its first unit includes, which step 0
+   measures.  If it is too little, the first few units of a project can each add records in turn, each waiting for
+   the one before; the rule is still the jobs' order.
 
-7. A header that is edited.  Its records are forgotten with its cached output (CWorkspaceIndex::SetHeaderText),
-   and the unit it is parsed in parses all of it: it is the file being indexed again.  A record a parsed unit still
-   points at isn't freed until that unit is.
+7. In the compiler:
+   - the parser is told which files may be lazy, and whether it may add records or only read them;
+   - the check takes in what is loaded while it runs: a class loaded then is completed, and a template loaded then
+     is checked as itself, until nothing more is loaded.  A unit's check is then decided by its text, not by when a
+     name was first looked up.
+   The compiler's builds go on as they are.
 
-8. Which parses become lazy, each on its own with its own proof: the indexing jobs (step 3), the edits thread's
-   parse of an edited file (step 5), completion's kept parse (step 6).  A refactoring's unit (CIDERefactorUnit)
-   and a page's examples stay parsed whole: refactorings read other headers' declarations straight from the tree.
+8. In IndexLib:
+   - CWorkspaceIndex::SetLazyHeaders, off until step 4 has its proof;
+   - a CCPPHeaderIndex for each project, freed by `hcp65index` with the project's cached headers, once the
+     project's units and its headers indexed on their own are done;
+   - a project's other units are given to the threads when its first has parsed;
+   - CParsedUnit keeps its parser, with the unit's tokens, for as long as its tree is used.
+
+9. A header that is edited, or changes on the disk.  Every project's records are dropped, since an edit in one
+   header can change what another's record means.  The next unit parsed in each project parses whole and makes
+   them again (of several given at once, the first in the order given, before the others start), so editing a
+   header costs what it costs today and editing a source file is what gains.  They are dropped where the headers'
+   cached output is forgotten (CWorkspaceIndex::SetHeaderText), which already waits for the indexing and the edits
+   thread, so no parsed unit is holding a record.  The header being edited is never lazy in the unit it is parsed
+   in.  The index after edits is then the same whatever the threads did, and differs from one made afresh only as
+   design 2 says.
+
+10. Which parses become lazy, each switched on by itself with its own proof:
+    - the indexing jobs (step 3 and 4);
+    - the edits thread's parse of an edited file (step 5).  Its own places are forgotten and given again; its
+      headers' places are in the index already and stay, so it needn't give them again as it does today;
+    - completion's parse (step 6), which is a CIDERefactorUnit with a kept check, and reads only an expression's
+      type.
+    A refactoring's CIDERefactorUnit and a page's examples stay parsed whole: refactorings read other headers'
+    declarations straight from the tree.  A parse given a header's text for itself alone only reads records, and
+    parses that header whole.
 
 
 The steps
 ---------
 
  0. Measure.  `hcp65index -times` prints an index's time by phase (preprocess, tokenise, parse, check, gather, the
-    unit checks, merge), and how many header declarations and tokens its units parsed in files that were already
-    indexed: the most that lazy headers could leave out.  Release x64, `-threads 1` and the default, over LogiCim's
-    solution here and the website's five on the 128 GB machine.  If what could be left out is under a fifth of the
-    time, the plan stops here and code-model.md's entry is rewritten to say so.
+    unit checks, merge), and for each project how much of the header code its units parse is in headers its first
+    unit includes, and its first two and four: the most that design 1 and design 6 could leave out.  Release x64,
+    `-threads 1` and the default, over LogiCim's solution here and the website's five on the 128 GB machine.  If
+    what could be left out is under a fifth of the time, the plan stops here and code-model.md's entry is rewritten
+    to say so.
 
- 1. The trial.  Design 5 and 6 at their smallest, behind `hcp65index -lazy`, off by default: the time, the peak
-    memory, the size of the header indexes, the four look-up functions' share, and design 3's comparison.  Every
-    difference and every crash it shows is listed here, each with its cause, before anything else is built.  This
-    is the number that says whether the rest is worth building.
+ 1. The trial.  Designs 1, 7 and 8 at their smallest, behind `hcp65index -lazy`: the time, the peak memory, the
+    records' size, the four look-up functions' share, and design 4's two comparisons.  Every difference and every
+    crash it shows is listed here, each with its cause, before anything else is built.  This is the number that
+    says whether the rest is worth building, and whether design 6 is needed.
 
- 2. CppCompilerLib, properly: design 5's interface, and TestCppCompilerLib's tests of it.
-    - Lazy only in the files said, the others parsed whole.
+ 2. CppCompilerLib, properly: design 7, design 5's rule, and TestCppCompilerLib's tests.
+    - Lazy only in the files said; records only read when told so.
     - A lazy tree checked by CCPPSemanticPass resolves the same names in what the unit uses as a whole tree does: a
-      member through an object, an overload, a template's instance, a member function defined outside a lazy class.
-    - A template nothing uses is not checked as itself in that unit.
-    - A kept check (a refactoring's) of a whole tree is as it was.
-    The compiler's own suites are unchanged; front-end.md gains the rule.
+      member through an object, an overload, a template's instance, a member function defined outside a lazy class,
+      a class first named inside a function's body.
+    - A template nothing uses is not checked as itself in that unit; one first used during the check is.
+    - A kept check of a lazy tree gives an expression the type a whole tree gives it.
+    - A declaration with an error inside it is parsed by every unit.
+    The compiler's own suites are unchanged, and its builds' bytes; front-end.md gains the rules.
 
- 3. IndexLib: design 6, with a TestIndexLib test of two units and a header (the second leaves it unparsed, and the
-    index is the same).  `-lazy` becomes the default and `-nolazy` stays for the comparison.  Design 3's proof on
-    both machines; the website's build with it.
+ 3. IndexLib: design 8, with TestIndexLib's tests: two units and a header (the second leaves it unparsed, and the
+    index has what it had); a project's units on one thread and on four giving the same index in its own order,
+    several times over.
 
- 4. What else reads a unit's tree as it is gathered: the class hierarchy, the function bodies kept for
-    DuplicatedCode, the suppressions, the thread marks, and InspectionLib's unit checks.  Each is read for whether
-    it looks at a header's declaration without looking its name up (which would find it unparsed).  One that does
-    asks by a lookup.  The proof is `-analyse` giving the same findings, which step 3 already compares; this step
-    is for the ones it shows differ.
+ 4. The proof: design 4's two comparisons on both machines.  Each difference against the index made without lazy
+    headers is written here with its cause, and is design 2's or is fixed.  What else reads a unit's tree as it is
+    gathered (the class hierarchy, the bodies kept for DuplicatedCode, the suppressions, the thread marks,
+    InspectionLib's unit checks) is read where a difference points at it.  Then `hcp65index` makes its index lazily
+    unless told `-nolazy`, and the website is built with it.
 
  5. The IDE.
-    - Opening a workspace uses step 3 as it is (CIDECodeModel derives from CWorkspaceIndex): the whole IDE check
-      suite passes.
-    - The edits thread's parse of an edited file is lazy by the same rule, and design 7's forgetting is built, with
-      a test that a header edited a thousand times leaves the header index no larger.
+    - Opening a workspace is lazy: the whole IDE check suite passes.
+    - The edits thread's parse of an edited file is lazy (design 10), and design 9's dropping is built, with a test
+      that a header edited a thousand times leaves the records no larger, and one that a declaration added in one
+      header changes what a name in another's inline function means.
     - Timed before and after: opening the nine solutions, the checked parse of IDEUsages.cpp, and Find Usages
       straight after Move to Namespace of CChars (7.2 s on 2026-12-14).
 
- 6. Completion's kept parse (CIDEExpressionTyper) lazy: the list after `.` in a large file.  Its checks pass and
-    its time in IDEUsages.cpp is recorded.
+ 6. Completion.  CIDERefactorUnit can be told to parse lazily, and CIDEExpressionTyper tells it; the refactorings
+    don't.  Its checks pass and the list's time after `.` in IDEUsages.cpp is recorded.
 
- 7. The memory sums.  A unit's tree is smaller, so a thread needs less; the header indexes are new.
+ 7. The memory sums.  A unit's tree is smaller, so a thread needs less; the records are new.
     CWorkspaceIndex::ThreadsForMemory's "2 GB and 0.5 GB a thread" is measured again and changed if it is wrong.
 
- 8. The pages: code-model.md's "How a workspace is indexed" and "Speed" with the new numbers, its "Not done" entry
-    gone; front-end.md's lazy section saying the index uses it; `hcp65index`'s usage text.
+ 8. The pages: code-model.md's "Gathering and merging", "How a workspace is indexed" and "Speed" with the new
+    numbers, its "Not done" entry gone; front-end.md's lazy section saying the index uses it; `hcp65index`'s usage
+    text.
 
 
 Not in this plan
 ----------------
 
-- A refactoring's unit and a page's examples parsed lazily (design 8).  Each refactoring would have to be read for
+- A refactoring's unit and a page's examples parsed lazily (design 10).  Each refactoring would have to be read for
   what it takes straight from another header's tree.
+- Projects sharing one set of records.  A header would be parsed whole once for the workspace, not once for each
+  project; but projects differ in their defines and processors, and in which headers are system headers to them.
+- Only the edited header's records dropped, not every project's (design 9).  It would let editing a header gain
+  too, and needs a way to know which other records an edit can change.
 - The four look-up functions' own cost (front-end.md's "Not done"): measured in step 1, and left to that entry if
   lazy headers don't shrink them.
 - Parsed headers kept on the disk between runs of the IDE.
@@ -173,11 +241,4 @@ Not in this plan
 Questions
 ---------
 
-1. Whether projects share parsed headers.
-   (a) Each project its own, as each has its own cached headers.  Every project then parses BaseLib's headers whole
-       once, in its first units, and nothing is assumed about two projects reading a header the same way.  I'd
-       start here: it is the safe one, and step 1 measures what the sharing would add.
-   (b) One for the workspace's projects that are compiled alike (the same configuration and processor).  A header
-       is parsed whole once for the workspace.  A record already matches only where the tokens are the same, but
-       the same tokens can mean something else after different defines, so it needs its own proof, and step 1's
-       numbers to say it is worth it.
+None yet.  Step 1's numbers bring the first: whether the saving is worth steps 2 to 8.

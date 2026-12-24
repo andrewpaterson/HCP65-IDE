@@ -1,6 +1,6 @@
-Status: not started 2026-12-24 — planned: committing, history, branches, and fetch, pull and push, in 13 steps; nothing built
-Next: step 0, GitLib's groundwork (a command's own environment, nothing that can prompt, cancelling, a fixture with a remote)
-Waiting on the user: questions 1 to 7
+Status: not started 2026-12-24 — planned: committing, history, conflicts, branches, and fetch, pull and push, in 14 steps (0 to 13); reviewed against the code and against git 2.43 on 2026-12-24; nothing built
+Next: step 0, GitLib's groundwork (a command's own environment, nothing that can prompt, a repository's state, a fixture with a remote)
+Waiting on the user: questions 1 to 8
 
 Git: committing, history, branches, and fetch, pull and push (plan, 2026-12-24)
 ===============================================================================
@@ -16,8 +16,9 @@ What IntelliJ IDEA does (its 2026.3 documentation, read 2026-12-24)
 --------------------------------------------------------------------
 
 Committing (commit-and-push-changes.html):
-- The Commit tool window, Alt+0; Ctrl+K goes to it.  It lists the changed files with a tick box each, and
-  Unversioned Files, which can be ticked too: "IntelliJ IDEA will stage and commit these files in one step."
+- The Commit tool window, Alt+0; Ctrl+K goes to it and ticks the changes.  It lists the changed files with a tick
+  box each, and Unversioned Files, which can be ticked too: "IntelliJ IDEA will stage and commit these files in one
+  step."
 - Ctrl+D or a double click shows a file's diff against the repository.
 - A message box with a history of recent messages, an Amend tick box, and the buttons "Commit or Commit and Push
   (Ctrl+Alt+K)".
@@ -68,27 +69,35 @@ What there is (2026-12-24)
 GitLib (Libraries/GitLib) runs the user's own git:
 - CGitCommand, one run of git, waited for or polled.  Its input is empty and it is given no environment of its own:
   "commands that might ask for a password (fetch, push) aren't run yet" (GitCommand.h).  It can't be cancelled
-  cleanly: without CProcess::SetOwnGroup, ending it kills git at once.
+  cleanly: without CProcess::SetOwnGroup, ending it kills git at once, and a git killed that way leaves its
+  `index.lock` behind.
 - CGitStatus keeps each file's index and work tree states apart, a renamed file's old path, and the branch's
-  upstream, ahead and behind.  A folder of only untracked files is listed as the folder.
-- CGitRepository's writes are Move, Add, Unstage, AddAll and InitGitRepository.  Unstage is `git rm --cached`, right
-  for the file a refactoring just added and wrong for one in the last commit (it would stage its deletion).
+  upstream, ahead and behind.  A folder of only untracked files is listed as the folder.  It says nothing of a
+  merge, a rebase or a cherry-pick being under way.
+- CGitRepository's writes are Move, Add, Unstage, AddAll and InitGitRepository.  Unstage is `git rm --cached`, which
+  is right for what uses it (a file a refactoring just added, in a repository that may have no commit yet) and
+  would be wrong for a file in the last commit.
 - ReadBranches gives local and remote names in one list, unmarked.
 - Nothing commits, reads the log, checks out, makes a branch, fetches, pulls or pushes.
-- ThreadLib's CProcess can't give a child its own environment or any input.  It reads a child's output and errors
-  as they come (PollCapture), so a fetch's progress can be shown.
+- ThreadLib's CProcess can't give a child its own environment or any input.  On Linux a child keeps the terminal the
+  IDE was started from (SetOwnGroup gives it a group, not a session); on Windows it has no console.  It reads a
+  child's output and errors as they come (PollCapture), so a fetch's progress can be shown.
 
 The IDE:
 - Git's menu is Compare with HEAD, Branch and Revision, and Annotate (CIDEDiffs::CreateGitMenu,
   CIDEAnnotate::AddGitItems); the `menus` check pins its text.
 - The toolbar's branch label is a CLabel with no click (CIDEGitStatus::CreateBranchLabel).
-- CIDEDiffs::OpenDiff compares a file at one revision with a file at another, in a document tab.  A side fails when
-  the file isn't in its revision, except HEAD's side of an added file: so a file a commit added or deleted, or one
-  deleted in the work tree, can't be shown yet.
+- CIDEDiffs::OpenDiff compares a file at one revision with a file at another, in a document tab.  HEAD's side of
+  an added or untracked file is empty, and a root commit's file shows against "(none)".  What it can't show yet: a
+  file deleted in the work tree, and a file that a commit other than the first added or deleted.
 - No list of every changed file over all the repositories: Solution Explorer asks for one file's state at a time.
   The statuses hold what such a list needs.
 - Files changed outside the IDE are followed (CIDEExternalChanges): what a checkout or a pull changes is read again,
-  re-indexed, and a changed solution reloaded.  CIDEDocuments::SaveAllFiles saves everything first.
+  re-indexed, and a changed solution reloaded.  It takes what its watcher noticed every 250 ms, and holds a
+  solution's reload back only for a build, a debugging run or an analysis: it would start following a checkout
+  while git was still writing it.
+- CIDEDocuments::SaveAllFiles saves everything.
+- New Project makes a repository and adds its files without committing, so a repository can have no commit.
 - The status bar has a timed message and a right-hand field that shows only the indexing's progress.
 
 WindowLib has what the windows need but for four things:
@@ -103,45 +112,101 @@ The checks: `annotate*` make a repository with two commits at fixed times (MakeA
 test of TestGitLib has a remote.
 
 The repositories here use SSH remotes (git@github.com) and no credential helper, so with a key in the SSH agent
-nothing needs a password.
+nothing needs a password.  HCP65 has Git LFS's hooks (pre-push, post-checkout, post-merge).
+
+What git does, tried on 2.43 in scratch repositories on 2026-12-24, where the design leans on it:
+- `git commit --only -F <file> -- <paths>` commits those paths as they are in the work tree and leaves whatever
+  else is staged as it was: right for a changed file, a deleted one, one staged and changed again, a rename given
+  both its paths, with `--amend`, and for a repository's first commit.  With no paths, `--amend --only` changes
+  the last commit's message alone.  A rename given only its new path commits an added file and leaves the old one's
+  deletion staged.
+- While a merge or a cherry-pick is under way it is refused ("cannot do a partial commit during a merge"); only a
+  commit of everything concludes one.  In a rebase it isn't refused, and makes a stray commit.
+- `git restore --staged --worktree --source=HEAD` puts back a changed or deleted file, and a rename given both
+  paths.  It deletes a file that was only added, one untracked path in its list fails the whole list, and in a
+  repository with no commit it fails.
+- With no terminal and no editor set, the commands that want an editor fail (`merge --continue`, the commit that
+  concludes a merge, `rebase --continue`, `commit --amend` with no message); a graphical editor would open.  With
+  GIT_EDITOR=true they go on with the message they have.  `merge`, `pull`, `revert`, `cherry-pick` and its
+  `--continue` open none.
+- GIT_TERMINAL_PROMPT=0 stops only git's own prompt on a terminal.  The user's askpass programs (GIT_ASKPASS,
+  `core.askPass`, SSH_ASKPASS) still answer, and with no terminal nothing waited in any case tried.
+- `git stash` with only untracked changes makes no stash and says so with exit code 0, so an unstash after it
+  takes an older stash.  A checkout refused for an untracked file in its way isn't helped by a stash.  An unstash
+  that conflicts keeps the stash, leaves the files in conflict and nothing to abort or continue.
+- A status doesn't say a merge or a cherry-pick is under way; `git rev-parse -q --verify MERGE_HEAD` and
+  `CHERRY_PICK_HEAD`, and `--git-path rebase-merge`, do.
+- `git show --name-status` lists nothing for a merge; with `--first-parent` it lists what the merge brought in, and
+  it is right for a root commit.  `git log` in its default order can list a parent before its child; `--date-order`
+  doesn't.  `--follow` takes one path.
+- `git push --porcelain` reports a rejection on its output as `!`, the branches, and `[rejected] (fetch first)` or
+  `(non-fast-forward)`; also `(stale info)` and `[remote rejected]`, which pulling doesn't cure.
+- `--pathspec-from-file` takes a list of any length for add, commit and restore.
 
 
 The design
 ----------
 
-1. Still the user's git, run by GitLib.  Every new command is a function of CGitRepository or a class beside it,
-   tested in TestGitLib on real repositories under its Output folder.
+1. Still the user's git, run by GitLib, 2.23 or later (the first with `git restore`); an older one is said to be
+   too old.  Every new command is a function of CGitRepository or a class beside it, tested in TestGitLib on real
+   repositories under its Output folder.
 
-2. Nothing may wait for an answer nobody can give.  Every git run gets GIT_TERMINAL_PROMPT=0, no askpass program
-   (GIT_ASKPASS, SSH_ASKPASS_REQUIRE=never) and a session of its own with no terminal, so git and ssh fail at once
-   and say why, rather than waiting for a password on the terminal the IDE was started from.  What git said is
-   shown.  Question 2 is whether the IDE should ask for a password itself.
+2. Nothing may wait for an answer nobody can give.  Every git run gets:
+   - a session of its own with no terminal (Linux; Windows has no console already), so neither git nor ssh can ask
+     on the terminal the IDE was started from;
+   - GIT_TERMINAL_PROMPT=0;
+   - GIT_EDITOR=true, so a merge's or a rebase's message is taken as it is and no editor is opened.
+   The user's own askpass program is left alone: a graphical one is something that can be answered, and it is their
+   git's setting.  What git said when it fails is shown.  Question 2 is whether the IDE should also ask for a
+   password itself.
 
-3. A command that changes a repository or talks to a remote is run without waiting, one at a time for a repository,
-   its progress in the status bar's right-hand field with a Cancel beside it, and what it printed kept in a Console
-   tab of the Git tool window, as IntelliJ's is.  A failure opens that tab.  The statuses go on being read meanwhile
-   (they take no locks).
+3. Running a command that changes a repository or talks to a remote (CIDEGitCommands):
+   - without waiting, one at a time for a repository; the IDE's other writes to that repository's index (a
+     refactoring's `git add` or `git mv`) wait their turn, since git allows one writer;
+   - its progress in the status bar's right-hand field;
+   - Cancel only for what talks to a remote (a fetch, a push, an update's fetch), where stopping loses nothing; a
+     commit, a checkout or a merge runs to its end;
+   - what it printed is kept in a Console tab of the Git tool window, as IntelliJ's is, and a failure opens that
+     tab;
+   - the statuses go on being read meanwhile (they take no locks).
 
 4. Before anything that reads or changes the work tree (commit, rollback, checkout, merge, pull) every file is
-   saved, as IntelliJ saves them.  After it the repositories' statuses are read at once and the files compared with
-   the disk (CIDEExternalChanges::CompareAll), so open files, the index and a changed solution follow.
+   saved, as IntelliJ saves them.  While the command runs the IDE doesn't follow files changed on the disk
+   (CIDEExternalChanges is held).  After it the hold ends, the repositories' statuses are read at once and the files
+   compared with the disk (CIDEExternalChanges::CompareAll), so open files, the index and a changed solution follow
+   once, from a finished work tree.
 
 5. Several repositories.  A workspace's files are in several (CommonLibraries, HCP65, HCP65-IDE and others), as
    IntelliJ's version control roots:
    - the Commit window lists every repository's changes, under a node for each when there is more than one; a
-     commit of files in several makes one commit in each, with the one message;
+     commit of files in several makes one commit in each, with the one message, stopping at the first that fails
+     and saying which were made and which weren't;
    - the log shows one repository at a time, chosen by its Roots filter (all of them merged in one list isn't
      built);
    - a branch operation is for the repository the popup was opened for, which the popup names; the popup lists the
      others to change to;
    - Fetch, Update Project and Push go over every repository, Push with a tick box each.
 
-6. Committing is of the ticked files, whatever is staged: `git commit --only -F <message file> -- <paths>`, after
-   `git add` of the ticked unversioned files.  That is IntelliJ's default (no staging area), and it is how commits
-   are made by hand here: by path.  A renamed file is both its paths.  Hooks run; a hook that refuses the commit is
-   shown its output.
+6. Committing is of the ticked files, whatever is staged, as IntelliJ's default is (no staging area) and as commits
+   are made by hand here, by path:
+   - `git commit --only -F <message file>` with the paths in a file of their own;
+   - a renamed file is one row, and both its paths;
+   - ticked unversioned files are added first, and taken out of the index again if the commit fails;
+   - Amend with nothing ticked changes the last commit's message alone;
+   - while a merge, a cherry-pick or a revert is under way the commit is of everything, as git requires: every tick
+     is on and can't be cleared, and the window says why;
+   - while a rebase is under way Commit is greyed: its Continue commits;
+   - hooks run, and one that refuses the commit has its output shown.
 
-7. The keys are IntelliJ's where they are free: Ctrl+Shift+K (Push), Ctrl+T (Update Project) and Ctrl+Alt+Z
+7. A repository's state decides what is offered (CGitRepository reads it with each status):
+   - a merge, a rebase, a cherry-pick or a revert under way: the branch button says so; Abort and Continue are
+     offered; checkout, merge, Update Project and Pull pass it by, saying so;
+   - a detached head: commits are allowed; Push and Update Project pass it by;
+   - no remote: Fetch, Push and Update Project pass it by (the Push dialog lists it greyed);
+   - a branch with no upstream: Update Project passes it by; Push offers to set one (step 11);
+   - no commit yet: the log says so, and a rollback only takes added files out of the index.
+
+8. The keys are IntelliJ's where they are free: Ctrl+Shift+K (Push), Ctrl+T (Update Project) and Ctrl+Alt+Z
    (Rollback) are.  Alt+0 (its Commit window) is the Claude tab's, Alt+9 (its Git window) Find's, Ctrl+Alt+K (Commit
    and Push) Introduce Typedef's, and Ctrl+K starts the editor's Ctrl+K, C and Ctrl+K, U.  Question 1.
 
@@ -149,98 +214,136 @@ The design
 The steps
 ---------
 
-Each step ends with its tests (TestGitLib, and TestWindowLib for a new widget), its IDE checks on a fixture
-repository of its own, the pages (Docs/ide/git.md with its pictures, Docs/ide/design/git.md, settings.md's keys) and
-the `menus` check's text for what it adds to Git's menu.
+Each step ends with its tests (TestGitLib; TestThreadLib and TestWindowLib for what is theirs), its IDE checks on a
+fixture repository of its own, the pages (Docs/ide/git.md with its pictures, Docs/ide/design/git.md, settings.md's
+keys) and the `menus` check's text for what it adds to Git's menu.
 
  0. GitLib's groundwork.
-    - ThreadLib: CProcess gives a child an environment of its own (names and values added to the IDE's) and a
-      session of its own with no terminal.
+    - ThreadLib: CProcess gives a child an environment of its own (names and values added to the IDE's) and, on
+      Linux, a session of its own.  TestThreadLib: a child sees the variable and has no terminal.
     - CGitCommand: design 2's environment on every run; SetOwnGroup, so Cancel ends git and what it started;
       `--progress` and the errors read as they come.
+    - CGitRepository: design 7's states.
     - A fixture for TestGitLib and the checks: a repository with a bare repository beside it as its `origin`, by
       path, so fetch, pull and push are tested with no network and no account.
-    - CGitRepository::Unstage becomes right for a file in the last commit (`git restore --staged`).
+    - Tried once by hand, since no test can: a fetch from GitHub with the key in the agent, and a checkout and a
+      push in a copy of HCP65, whose Git LFS hooks run under design 2's environment.
 
  1. GitLib: the changes and the commit.
     - CGitChanges: every repository's changed files from their statuses, as the Commit window lists them: changed,
       added, deleted, renamed (with the old path), in conflict, and unversioned.  A folder git lists whole is read
       into its files.
-    - Commit (design 6), amend (`--amend`, the last commit's message read first), rollback (`git restore --staged
-      --worktree --source=HEAD`; an added file is taken out of the index and left on the disk), and the last
-      commit's message.
-    - Tests: each state committed and rolled back, a rename, a deletion, an unversioned file, a hook that refuses.
+    - Commit and amend by design 6's rules, and the last commit's message.
+    - Rollback, by a file's state: a changed, deleted or renamed one is restored from the last commit (`git restore
+      --staged --worktree --source=HEAD`, a rename with both paths); an added one is taken out of the index and
+      left on the disk (`git rm --cached`); an unversioned one isn't rollback's.
+    - Tests: each state committed and rolled back; a rename; a first commit; an unversioned file whose commit
+      fails; a hook that refuses; a merge under way; a message-only amend.
 
- 2. The Commit tool window.
+ 2. Running commands, and the Commit tool window.
+    - CIDEGitCommands (design 3 and 4), the hold on files changed outside, and the Git tool window at the bottom
+      with its Console tab.
     - WindowLib: a tree's tick box can be partly ticked, and ticking a node ticks what is under it.
     - CIDECommit, a tool window on the left: the tree (a repository's node when there are several, Changes and
       Unversioned Files with their counts, each file its name and its folder in grey, coloured as Solution Explorer
       colours it); a toolbar with Refresh, Rollback and Show Diff; the message box; Amend; Commit.  Commit and Push
-      is there from step 10.
-    - Git, Commit... opens it.  Commit is greyed with nothing ticked or no message.
-    - It follows the statuses as they are read: a file changed while the window is open appears, ticked as its
-      node is.
+      is there from step 11.
+    - What is ticked: question 8.  A file that appears while the window is open is ticked only if everything in
+      its node is.
+    - Commit is greyed with no message, and with nothing ticked unless Amend is.  Amend is offered when the ticked
+      files are all in one repository (question 7).
 
  3. From the Commit window: a file's diff (Ctrl+D or a double click), Jump to Source (F4), Rollback... (Ctrl+Alt+Z,
     with IntelliJ's dialog listing the files), Add to VCS and Delete for an unversioned file, and the message
-    history (the last 20, kept in the workspace's user file).  CIDEDiffs shows a file that one side hasn't got:
-    an added, deleted or unversioned file against an empty side.
+    history (the last 20, kept in the workspace's user file).  CIDEDiffs shows a file deleted in the work tree
+    against an empty side.
 
- 4. GitLib: the log.  CGitLog runs `git log` with a format of its own, read a page at a time as the list is
-    scrolled: each commit's hash, parents, author, time, branch and tag names, and subject; the filters as git's
-    own options (`--author`, `--since`, `--until`, `--grep`, `-- <paths>`, a branch or `--all`); a commit's changed
-    files (`git show --name-status`), its full message, and the branches that contain it.  Tests on a repository
-    with a merge.
+ 4. GitLib: the log.  CGitLog runs `git log --date-order` with a format of its own, without waiting, and its rows
+    are taken as git writes them: each commit's hash, parents, author, time, branch and tag names, and subject.
+    - The filters are git's own options (`--author`, `--since`, `--until`, `--grep`, `-- <paths>`, a branch or
+      `--all`).
+    - A commit's changed files (`git show --first-parent --name-status`, so a merge lists what it brought in), its
+      full message, and the branches that contain it.
+    - Tests on a repository with a merge, on one with no commit, and with clocks that disagree.
 
- 5. The Git tool window, at the bottom, with its Log tab (and step 0's Console tab).
+ 5. The Git tool window's Log tab.
     - The commits in a CTreeTable (Subject with the branch and tag labels, Author, Date), the selected commit's
-      changed files and details beside it, a file's diff on Ctrl+D or a double click (against the commit's parent).
+      changed files and details beside it, a file's diff on Ctrl+D or a double click (against the commit's parent;
+      CIDEDiffs shows a file the commit added or deleted against an empty side).
     - The filters: Branch, User, Date, Paths, Roots; the search field with Regex and Match Case.
-    - A commit's menu: Copy Revision Number, Show Diff, Compare with Local for a file.  Question 5 chooses what
-      else.
+    - It is read again after any command of the IDE's that changes its repository and when a status shows a new
+      head, and has a Refresh button for what happened outside.
+    - A commit's menu: Copy Revision Number, Show Diff, Compare with Local for a file.  Steps 9 and 13 add to it.
 
  6. File history.  Git, Show History for the selected file: a History tab in the Git tool window, the file's
-    revisions (`git log --follow`), the selected one's diff with the one before, and Compare with Local.  It takes
-    the place of typing a revision into Compare with Revision.
+    revisions (`git log --follow`, one file at a time), the selected one's diff with the one before, and Compare
+    with Local.  A revision no longer has to be typed into Compare with Revision.
 
- 7. The log's graph.  GitLib's CGitGraph gives each loaded commit its lane and the lines through its row, from the
+ 7. The log's graph.  GitLib's CGitGraph gives each commit its lane and the lines through its row, from the
     parents (tested on written fixtures: a merge, two branches side by side, an octopus).  WindowLib's CTreeTable
-    lets its owner draw a cell; the Subject column draws the lanes.  Question 6 is whether this is wanted in the
-    first version.
+    lets its owner draw a cell; the Subject column draws the lanes.  It is drawn only while no filter but Branch
+    and Roots is on: under the others a commit's parents aren't in the list.  Question 6 is whether this is wanted
+    in the first version.
 
- 8. Branches.
-    - GitLib: the local and remote branches apart, each with its upstream, ahead and behind; checkout; a new branch
-      from a branch or a commit; rename; delete (git's refusal of an unmerged branch is asked about, then forced);
-      merge into the current branch; stash and unstash.
+ 8. Conflicts.  Built before anything of the IDE's can cause one, on fixtures a check leaves in the middle of a
+    merge, a rebase and a conflicting unstash.
+    - GitLib: the files in conflict and what each side did (changed, or deleted); take one side; mark resolved;
+      abort and continue for a merge, a rebase, a cherry-pick and a revert.
+    - Git, Resolve Conflicts... opens the Conflicts dialog: the files, Accept Yours, Accept Theirs and Merge...
+      (question 3).  Yours and Theirs are named for what the user sees, as IntelliJ names them: in a rebase and in
+      an unstash git's "theirs" is the user's own work.  A file one side deleted is kept or deleted by the same
+      two buttons.
+    - The branch button shows a merge, a rebase, a cherry-pick or a revert under way, and Git's menu has Abort and
+      Continue.  Continue is greyed while a file is in conflict.
+    - A conflicting unstash has nothing to abort or continue, and git keeps the stash.  Once its last file is
+      resolved a stash the IDE made is dropped (steps 9 and 12 name theirs); of any other the dialog says it is
+      still there.
+    - The Commit window follows design 6 for a merge and a rebase.
+
+ 9. Branches.
+    - GitLib: the local and remote branches apart, each with its upstream, ahead and behind; checkout (a remote
+      branch is checked out as a local branch that follows it, as IntelliJ does it); a new branch from a branch or
+      a commit; rename; delete (git's refusal of an unmerged branch is asked about, then forced); merge into the
+      current branch.
+    - Stash and unstash: a stash is made only when tracked files have changes, and the unstash takes that stash by
+      its own name, never whichever is newest.
     - WindowLib: a filtered popup whose items open a sub-menu.
     - The toolbar's label becomes a button that opens the branches popup: New Branch..., then Recent, Local and
-      Remote, each branch's sub-menu having Checkout, New Branch from..., Merge into Current, Rename..., Delete and
-      (from step 10) Push...
+      Remote.  A local branch's sub-menu has Checkout, New Branch from..., Merge into Current, Rename..., Delete and
+      (from step 11) Push...; a remote branch's has Checkout, New Branch from... and Merge into Current.  The
+      current branch can't be deleted.
     - A checkout git refuses for local changes asks Smart Checkout (stash, check out, unstash), Force Checkout or
-      Don't Checkout, in IntelliJ's words.
+      Don't Checkout, in IntelliJ's words.  One refused for an untracked file in the way names the file: a stash
+      doesn't help it.
+    - A merge or an unstash that stops with conflicts opens step 8's dialog.
     - The log's menu gains New Branch... and Checkout Revision.
 
- 9. Fetch.  Git, Fetch: every repository's remotes, one repository after another, design 3's progress and Cancel.
-    The branch button and the log show what came (ahead and behind are in the status already).
+10. Fetch.  Git, Fetch: every repository's remotes, one repository after another, with design 3's progress and
+    Cancel.  The branch button and the log show what came (ahead and behind are in the status already).
 
-10. Push.  Git, Push... (Ctrl+Shift+K): the Push Commits dialog, each repository with a tick box, its branch and
-    where it goes ("main → origin/main"), and the commits to be pushed.  A branch with no upstream is pushed to
-    `origin` under its own name, which can be changed, and set as its upstream.  The Push button's drop-down has
-    Force Push (`--force-with-lease`), greyed for `main` and `master`.  A rejected push asks Merge, Rebase or
-    Cancel, runs step 11's update and pushes again.  The Commit window's Commit and Push... commits, then opens the
-    dialog.
+11. Push.  Git, Push... (Ctrl+Shift+K): the Push Commits dialog, each repository with a tick box, its branch and
+    where it goes ("main → origin/main"), and the commits to be pushed (step 4's log).
+    - A branch with no upstream is pushed to `origin`, or the repository's only remote, under its own name, which
+      can be changed, and set as its upstream.
+    - The Push button's drop-down has Force Push (`--force-with-lease`), greyed for `main` and `master`.
+    - A push rejected because the remote has commits this branch hasn't asks Merge, Rebase or Cancel, runs step
+      12's update and pushes again (until step 12 is built it only says so).  Any other rejection is shown as git
+      gave it.
+    - The Commit window's Commit and Push... commits, then opens the dialog.
 
-11. Update Project and Pull.
-    - Git, Update Project... (Ctrl+T): the first time it asks Merge or Rebase (kept in Settings); then, for each
-      repository whose branch has an upstream, fetch, stash the local changes if there are any, merge or rebase,
-      unstash.  It ends saying how many files and commits came.
+12. Update Project and Pull.
+    - GitLib: rebase onto the upstream, and its abort and continue (step 8's).
+    - Git, Update Project... (Ctrl+T): the first time it asks Merge or Rebase, kept on a new Git page of Settings.
+      Then, for each repository design 7 doesn't pass by: fetch, stash if tracked files have changes, merge or
+      rebase, unstash.
+    - If the merge or the rebase stops with conflicts, the stash waits: it is unstashed when the merge or rebase is
+      continued or aborted, and it is named for the update, so it can be found if the IDE is closed first.
+    - It ends saying how many files and commits came, and which repositories were passed by and why.
     - Git, Pull...: IntelliJ's dialog of the repository, the remote and the branch, with tick boxes for `--rebase`
       and `--ff-only`.
 
-12. Conflicts.  A merge, a rebase, an unstash or a pull that stops with conflicts opens the Conflicts dialog: the
-    files in conflict, Accept Yours, Accept Theirs and Merge... (question 3).  While a merge or a rebase is under
-    way the branch button says so, and Git's menu has Abort and Continue.  In a rebase git's "ours" is the branch
-    being rebased onto; the dialog's Yours and Theirs are named for what the user sees, as IntelliJ names them.
+13. The log's commands that change history, as question 5 chooses: each a dialog and one git command, stopping
+    with step 8's conflicts where it can.
 
 
 Not in this plan
@@ -252,8 +355,9 @@ Not in this plan
 - Every repository's commits merged into one log, the log's Branches pane, and the commit menu's entries that
   question 5 leaves out.
 - Tags, worktrees, patches, shelves, "Execute branch operations on all roots", fetching by itself every 20 minutes,
-  Show History for Selection, and anything of GitHub's (pull requests, commit checks).
+  Show History for Selection, signing commits, and anything of GitHub's (pull requests, commit checks).
 - A balloon for a background task's result: the status bar and the Console tab say it.
+- Running it on Windows: it is built for both, and only Linux is tried here.
 
 
 Questions
@@ -261,7 +365,7 @@ Questions
 
 Each has what I'd choose first.
 
-1. The keys.  IntelliJ's keys for the two new tool windows and for committing are taken here (design 7).
+1. The keys.  IntelliJ's keys for the two new tool windows and for committing are taken here (design 8).
    (a) Leave the keys that are taken where they are.  Git, Commit... gets Ctrl+Alt+Shift+K, which is free, and
        Commit and Push no key.  The two windows get no number key (Alt+1 to Alt+0 are all in use) and are in View's
        menu.  Push, Update Project and Rollback get IntelliJ's keys.  Nothing learnt has to be unlearnt, and the
@@ -270,11 +374,11 @@ Each has what I'd choose first.
        to other keys.  The same as IntelliJ, at the cost of two keys in use now.
 
 2. Passwords.
-   (a) Never ask.  A remote that needs a password or a key's passphrase fails with what git said; SSH keys in the
-       agent and git's own credential helpers work.  It is all the repositories here need, and costs nothing.
-   (b) Ask in a dialog, as IntelliJ does: a small program the IDE gives git as its askpass, which asks the IDE.
-       Needed for an HTTPS remote with no credential helper, or a key with a passphrase and no agent.  About a
-       step's work, and passwords then pass through the IDE.
+   (a) The IDE never asks.  SSH keys in the agent, git's own credential helpers and an askpass program of the
+       user's all work; without one, a remote that needs a password fails with what git said.  It is all the
+       repositories here need, and costs nothing.
+   (b) The IDE asks in a dialog of its own when nothing else can, as IntelliJ does: a small program the IDE gives
+       git as its askpass.  About a step's work, and passwords then pass through the IDE.
 
 3. A file in conflict, when neither Accept Yours nor Accept Theirs will do.
    (a) Merge... opens the file in the editor with git's conflict markers, and a Mark Resolved command stages it.
@@ -282,21 +386,29 @@ Each has what I'd choose first.
    (b) IntelliJ's three-pane merge tool.  WindowLib's diff view is two sides and read only, so this is a plan of
        its own, about the size of the diff view; (a) would do until it is built.
 
-4. The order.  I'd build as numbered: committing first (used most, and no remote), then history, branches, and the
-   remote commands last.  Say if pushing and pulling matter more than history: steps 9 to 11 can follow step 3,
-   with step 8's stash moved before them.
+4. The order.  I'd build as numbered: committing first (used most, and no remote), then history, conflicts and
+   branches, and the remote commands last.  Say if pushing matters more than the history window: Fetch and Push
+   (steps 10 and 11) need only step 4 of it, for the list of commits, and can come straight after step 3.
 
-5. The log's menu.  Which of IntelliJ's entries that change history are wanted: Cherry-pick, Revert Commit, Reset
-   Current Branch to Here, Undo Commit, Edit Commit Message, and the squash, fixup, drop and interactive rebase
-   group?  I'd build Cherry-pick, Revert Commit and Reset Current Branch to Here (each one git command and a
-   dialog), and leave the rest out: they rewrite commits, and need the conflicts of step 12 at every turn.
+5. The log's commands that change history (step 13).  Of IntelliJ's: Cherry-pick, Revert Commit, Reset Current
+   Branch to Here, Undo Commit, Edit Commit Message, and the squash, fixup, drop and interactive rebase group.  I'd
+   build Cherry-pick, Revert Commit and Reset Current Branch to Here, and leave the rest out: they rewrite commits
+   already made, one after another, with a conflict possible at each.
 
 6. The graph (step 7).  The log without it is a list of commits with their branch labels; the lines show how the
-   branches join.  It needs a new drawing hook in WindowLib's table and the lane code.  I'd build it after step 6,
-   as numbered, since these repositories are mostly one line of commits on main; say if it should wait until
+   branches join.  It needs a new drawing hook in WindowLib's table and the lane code.  I'd build it where it is
+   numbered, since these repositories are mostly one line of commits on main; say if it should wait until
    everything else is built, or be dropped.
 
-7. Amending a commit that is already pushed.  git allows it and the push then needs forcing.
-   (a) Allow it, with a line under the Amend tick box saying the commit is already on its upstream, as IntelliJ
-       leaves it to the user.
-   (b) Refuse it.
+7. Amend.
+   - A commit already pushed: git allows amending it and the push then needs forcing.  I'd allow it, with a line
+     under the Amend tick box saying the commit is already on its upstream, as IntelliJ leaves it to the user;
+     the other choice is to refuse.
+   - Files of several repositories ticked: IntelliJ's pages don't say what Amend does then.  I'd offer Amend only
+     when the ticked files are in one repository, so that one tick can't rewrite the last commit of five.
+
+8. What is ticked when the Commit window opens.
+   (a) Nothing, until it is ticked.  Several sessions' uncommitted work sits in the same checkouts here, and a
+       commit should take only what was chosen.
+   (b) IntelliJ's: Git, Commit... ticks every changed file (not the unversioned ones), and they are unticked by
+       hand.
