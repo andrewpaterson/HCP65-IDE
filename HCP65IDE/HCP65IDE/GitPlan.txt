@@ -1,6 +1,5 @@
-Status: not started 2026-12-24 — planned: committing, history, conflicts, branches, and fetch, pull and push, in 14 steps (0 to 13); reviewed against the code and against git 2.43 on 2026-12-24; nothing built
-Next: step 0, GitLib's groundwork (a command's own environment, nothing that can prompt, a repository's state, a fixture with a remote)
-Waiting on the user: questions 1 to 8
+Status: not started 2026-12-24 — planned: committing, history, conflicts, branches, and fetch, pull and push, in 14 steps (0 to 13); reviewed against the code and against git 2.43 on 2026-12-24; questions 1 to 8 decided 2026-12-24; nothing built
+Next: step 0, GitLib's groundwork (a command's own environment, nothing that can prompt, a repository's state, a fixture with a remote); the three-pane merge tool needs a plan of its own before step 8 is finished
 
 Git: committing, history, branches, and fetch, pull and push (plan, 2026-12-24)
 ===============================================================================
@@ -157,8 +156,7 @@ The design
    - GIT_TERMINAL_PROMPT=0;
    - GIT_EDITOR=true, so a merge's or a rebase's message is taken as it is and no editor is opened.
    The user's own askpass program is left alone: a graphical one is something that can be answered, and it is their
-   git's setting.  What git said when it fails is shown.  Question 2 is whether the IDE should also ask for a
-   password itself.
+   git's setting.  What git said when it fails is shown.  The IDE never asks for a password itself (decision 2).
 
 3. Running a command that changes a repository or talks to a remote (CIDEGitCommands):
    - without waiting, one at a time for a repository; the IDE's other writes to that repository's index (a
@@ -208,7 +206,9 @@ The design
 
 8. The keys are IntelliJ's where they are free: Ctrl+Shift+K (Push), Ctrl+T (Update Project) and Ctrl+Alt+Z
    (Rollback) are.  Alt+0 (its Commit window) is the Claude tab's, Alt+9 (its Git window) Find's, Ctrl+Alt+K (Commit
-   and Push) Introduce Typedef's, and Ctrl+K starts the editor's Ctrl+K, C and Ctrl+K, U.  Question 1.
+   and Push) Introduce Typedef's, and Ctrl+K starts the editor's Ctrl+K, C and Ctrl+K, U.  Those keep what they
+   have (decision 1): Git, Commit... is Ctrl+Alt+Shift+K, Commit and Push has no key, and the two new windows have
+   no number key and are in View's menu.
 
 
 The steps
@@ -248,10 +248,12 @@ keys) and the `menus` check's text for what it adds to Git's menu.
       Unversioned Files with their counts, each file its name and its folder in grey, coloured as Solution Explorer
       colours it); a toolbar with Refresh, Rollback and Show Diff; the message box; Amend; Commit.  Commit and Push
       is there from step 11.
-    - What is ticked: question 8.  A file that appears while the window is open is ticked only if everything in
-      its node is.
+    - Git, Commit... opens the window and ticks every changed file, but not the unversioned ones, as IntelliJ's
+      Ctrl+K does (decision 8); View's entry only shows the window.  A file that appears while the window is open
+      is ticked only if everything in its node is.
     - Commit is greyed with no message, and with nothing ticked unless Amend is.  Amend is offered when the ticked
-      files are all in one repository (question 7).
+      files are all in one repository, and a line under it says when the last commit is already on its upstream
+      (decision 7).
 
  3. From the Commit window: a file's diff (Ctrl+D or a double click), Jump to Source (F4), Rollback... (Ctrl+Alt+Z,
     with IntelliJ's dialog listing the files), Add to VCS and Delete for an unversioned file, and the message
@@ -282,17 +284,20 @@ keys) and the `menus` check's text for what it adds to Git's menu.
  7. The log's graph.  GitLib's CGitGraph gives each commit its lane and the lines through its row, from the
     parents (tested on written fixtures: a merge, two branches side by side, an octopus).  WindowLib's CTreeTable
     lets its owner draw a cell; the Subject column draws the lanes.  It is drawn only while no filter but Branch
-    and Roots is on: under the others a commit's parents aren't in the list.  Question 6 is whether this is wanted
-    in the first version.
+    and Roots is on: under the others a commit's parents aren't in the list.  Built here, where it is numbered
+    (decision 6).
 
  8. Conflicts.  Built before anything of the IDE's can cause one, on fixtures a check leaves in the middle of a
     merge, a rebase and a conflicting unstash.
     - GitLib: the files in conflict and what each side did (changed, or deleted); take one side; mark resolved;
       abort and continue for a merge, a rebase, a cherry-pick and a revert.
-    - Git, Resolve Conflicts... opens the Conflicts dialog: the files, Accept Yours, Accept Theirs and Merge...
-      (question 3).  Yours and Theirs are named for what the user sees, as IntelliJ names them: in a rebase and in
-      an unstash git's "theirs" is the user's own work.  A file one side deleted is kept or deleted by the same
-      two buttons.
+    - Git, Resolve Conflicts... opens the Conflicts dialog: the files, Accept Yours, Accept Theirs and Merge....
+      Yours and Theirs are named for what the user sees, as IntelliJ names them: in a rebase and in an unstash
+      git's "theirs" is the user's own work.  A file one side deleted is kept or deleted by the same two buttons.
+    - Merge... is IntelliJ's three-pane merge tool (decision 3): the local copy on the left, the other side on the
+      right, the result in the middle to be edited.  WindowLib's diff view is two sides and read only, so the tool
+      is a plan of its own, not yet written, about the size of the diff view.  Until it is built Merge... opens the
+      file in the editor with git's conflict markers, and a Mark Resolved command stages it.
     - The branch button shows a merge, a rebase, a cherry-pick or a revert under way, and Git's menu has Abort and
       Continue.  Continue is greyed while a file is in conflict.
     - A conflicting unstash has nothing to abort or continue, and git keeps the stash.  Once its last file is
@@ -342,8 +347,13 @@ keys) and the `menus` check's text for what it adds to Git's menu.
     - Git, Pull...: IntelliJ's dialog of the repository, the remote and the branch, with tick boxes for `--rebase`
       and `--ff-only`.
 
-13. The log's commands that change history, as question 5 chooses: each a dialog and one git command, stopping
-    with step 8's conflicts where it can.
+13. The log's commands that change history (decision 5), each a dialog, stopping with step 8's conflicts where it
+    can:
+    - Cherry-pick, Revert Commit, and Reset Current Branch to Here (soft, mixed or hard);
+    - Undo Commit, for the branch's last commit: it is taken back and its changes left in the work tree;
+    - Edit Commit Message: the last commit's by amending it, an earlier one's by a rebase of the commits after it,
+      which git is given its list for (no editor is opened).  A commit already on its upstream is warned of, as
+      Amend warns.
 
 
 Not in this plan
@@ -352,63 +362,41 @@ Not in this plan
 - Committing part of a file (chunks or lines), changelists, and the staging area mode.
 - IntelliJ's checks before a commit (Reformat code, Optimize imports, Analyze code).  The Analyse command already
   runs over each commit's lines from the post-commit hook.
-- Every repository's commits merged into one log, the log's Branches pane, and the commit menu's entries that
-  question 5 leaves out.
+- Every repository's commits merged into one log, and the log's Branches pane.
+- The commit menu's other entries: Squash, Fixup, Drop and Interactive Rebase, Create Patch, Show Repository at
+  Revision, Push All up to Here and New Tag.
+- The IDE asking for a password in a dialog of its own (decision 2).
 - Tags, worktrees, patches, shelves, "Execute branch operations on all roots", fetching by itself every 20 minutes,
   Show History for Selection, signing commits, and anything of GitHub's (pull requests, commit checks).
 - A balloon for a background task's result: the status bar and the Console tab say it.
 - Running it on Windows: it is built for both, and only Linux is tried here.
 
 
-Questions
----------
+Decided (2026-12-24)
+--------------------
 
-Each has what I'd choose first.
+The questions this plan asked, and what was chosen.
 
-1. The keys.  IntelliJ's keys for the two new tool windows and for committing are taken here (design 8).
-   (a) Leave the keys that are taken where they are.  Git, Commit... gets Ctrl+Alt+Shift+K, which is free, and
-       Commit and Push no key.  The two windows get no number key (Alt+1 to Alt+0 are all in use) and are in View's
-       menu.  Push, Update Project and Rollback get IntelliJ's keys.  Nothing learnt has to be unlearnt, and the
-       keymap can change any of it.
-   (b) IntelliJ's keys: Alt+0 for the Commit window and Alt+9 for the Git window, with the Claude tab and Find moved
-       to other keys.  The same as IntelliJ, at the cost of two keys in use now.
+1. The keys.  The keys already in use stay where they are (design 8).  Not chosen: IntelliJ's Alt+0 and Alt+9 for
+   the two windows, with the Claude tab and Find moved.
 
-2. Passwords.
-   (a) The IDE never asks.  SSH keys in the agent, git's own credential helpers and an askpass program of the
-       user's all work; without one, a remote that needs a password fails with what git said.  It is all the
-       repositories here need, and costs nothing.
-   (b) The IDE asks in a dialog of its own when nothing else can, as IntelliJ does: a small program the IDE gives
-       git as its askpass.  About a step's work, and passwords then pass through the IDE.
+2. Passwords.  The IDE never asks.  SSH keys in the agent, git's own credential helpers and an askpass program of
+   the user's all work; without one, a remote that needs a password fails with what git said.  Not chosen: a dialog
+   of the IDE's own.
 
-3. A file in conflict, when neither Accept Yours nor Accept Theirs will do.
-   (a) Merge... opens the file in the editor with git's conflict markers, and a Mark Resolved command stages it.
-       Small, and how a conflict is resolved in a terminal today.
-   (b) IntelliJ's three-pane merge tool.  WindowLib's diff view is two sides and read only, so this is a plan of
-       its own, about the size of the diff view; (a) would do until it is built.
+3. A file in conflict, when neither side whole will do.  IntelliJ's three-pane merge tool, as a plan of its own,
+   with the editor and git's conflict markers standing in until it is built (step 8).
 
-4. The order.  I'd build as numbered: committing first (used most, and no remote), then history, conflicts and
-   branches, and the remote commands last.  Say if pushing matters more than the history window: Fetch and Push
-   (steps 10 and 11) need only step 4 of it, for the list of commits, and can come straight after step 3.
+4. The order.  As numbered: committing, history, conflicts, branches, then the remote commands.
 
-5. The log's commands that change history (step 13).  Of IntelliJ's: Cherry-pick, Revert Commit, Reset Current
-   Branch to Here, Undo Commit, Edit Commit Message, and the squash, fixup, drop and interactive rebase group.  I'd
-   build Cherry-pick, Revert Commit and Reset Current Branch to Here, and leave the rest out: they rewrite commits
-   already made, one after another, with a conflict possible at each.
+5. The log's commands that change history.  Cherry-pick, Revert Commit, Reset Current Branch to Here, Undo Commit
+   and Edit Commit Message (step 13).  Not chosen: the squash, fixup, drop and interactive rebase group.
 
-6. The graph (step 7).  The log without it is a list of commits with their branch labels; the lines show how the
-   branches join.  It needs a new drawing hook in WindowLib's table and the lane code.  I'd build it where it is
-   numbered, since these repositories are mostly one line of commits on main; say if it should wait until
-   everything else is built, or be dropped.
+6. The graph.  Built where it is numbered, step 7.
 
-7. Amend.
-   - A commit already pushed: git allows amending it and the push then needs forcing.  I'd allow it, with a line
-     under the Amend tick box saying the commit is already on its upstream, as IntelliJ leaves it to the user;
-     the other choice is to refuse.
-   - Files of several repositories ticked: IntelliJ's pages don't say what Amend does then.  I'd offer Amend only
-     when the ticked files are in one repository, so that one tick can't rewrite the last commit of five.
+7. Amend.  A commit already pushed can be amended, with a line under the tick box saying it is on its upstream.
+   Amend is offered only when the ticked files are in one repository.
 
-8. What is ticked when the Commit window opens.
-   (a) Nothing, until it is ticked.  Several sessions' uncommitted work sits in the same checkouts here, and a
-       commit should take only what was chosen.
-   (b) IntelliJ's: Git, Commit... ticks every changed file (not the unversioned ones), and they are unticked by
-       hand.
+8. What is ticked when the Commit window opens.  IntelliJ's: Git, Commit... ticks every changed file, not the
+   unversioned ones.  Another session's uncommitted work in the same checkout is then ticked too, and is unticked by
+   hand.
