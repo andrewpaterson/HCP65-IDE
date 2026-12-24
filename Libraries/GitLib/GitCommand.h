@@ -66,6 +66,7 @@ public:
 
 
 bool RunGit(const char* szDirectory, CArrayChars* paszArguments, CChars* pszOutput, CChars* pszErrors);
+bool ReadGitRevision(const char* szRepository, const char* szRevision, CChars* pszDest);
 bool ReadGitVersion(int* piMajor, int* piMinor);
 void SetGitExecutable(const char* szExecutable);
 char* GetGitExecutable(void);

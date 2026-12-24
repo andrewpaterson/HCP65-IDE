@@ -27,6 +27,8 @@
     <ClCompile Include="GitCommit.cpp" />
     <ClCompile Include="GitLog.cpp" />
     <ClCompile Include="GitGraph.cpp" />
+    <ClCompile Include="GitConflicts.cpp" />
+    <ClCompile Include="GitStash.cpp" />
     <ClCompile Include="GitTask.cpp" />
     <ClCompile Include="GitLineChanges.cpp" />
     <ClCompile Include="GitBlame.cpp" />
@@ -40,6 +42,8 @@
     <ClInclude Include="GitCommit.h" />
     <ClInclude Include="GitLog.h" />
     <ClInclude Include="GitGraph.h" />
+    <ClInclude Include="GitConflicts.h" />
+    <ClInclude Include="GitStash.h" />
     <ClInclude Include="GitTask.h" />
     <ClInclude Include="GitLineChanges.h" />
     <ClInclude Include="GitBlame.h" />

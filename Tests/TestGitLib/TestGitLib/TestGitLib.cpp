@@ -14,6 +14,7 @@ void TestGitBlame(void);
 void TestGitCommit(void);
 void TestGitLog(void);
 void TestGitGraph(void);
+void TestGitConflicts(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -46,6 +47,7 @@ int __cdecl main(void)
 	TestGitCommit();
 	TestGitLog();
 	TestGitGraph();
+	TestGitConflicts();
 
 	MemoryKill();
 	TypeConverterKill();

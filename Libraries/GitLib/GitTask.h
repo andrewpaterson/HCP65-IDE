@@ -73,6 +73,7 @@ protected:
 
 	void			Allow(void);
 	void			Fail(const char* szError);
+	void			FailAsSaid(void);
 	bool			LastSucceeded(void);
 	const char*		GetLastOutput(void);
 	const char*		GetLastErrors(void);

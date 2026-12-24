@@ -191,21 +191,29 @@ bool CGitTask::StartNext(void)
 //////////////////////////////////////////////////////////////////////////
 void CGitTask::Finished(void)
 {
-	CChars	szErrors;
-
 	AppendGitConsoleText(&mszConsole, mcCommand.GetOutput()->Text());
 	AppendGitConsoleText(&mszConsole, mcCommand.GetErrors()->Text());
 	if (mbCancelled)
 	{
 		Fail("Cancelled.");
-		return;
 	}
-	if (mcCommand.Succeeded() || mbAllowed)
+	else if (!mcCommand.Succeeded() && !mbAllowed)
 	{
-		return;
+		FailAsSaid();
 	}
+}
 
-	//Some of what git says of why it failed is output ("nothing to commit").
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The task has failed, for the reason git gave when its last command did.
+// Some of what git says of that is output ("nothing to commit").
+//
+//////////////////////////////////////////////////////////////////////////
+void CGitTask::FailAsSaid(void)
+{
+	CChars	szErrors;
+
 	szErrors.Init();
 	AppendGitConsoleText(&szErrors, mcCommand.GetErrors()->Text());
 	AppendGitConsoleText(&szErrors, mcCommand.GetOutput()->Text());

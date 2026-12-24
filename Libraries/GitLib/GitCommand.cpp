@@ -236,6 +236,34 @@ bool RunGit(const char* szDirectory, CArrayChars* paszArguments, CChars* pszOutp
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Replaces pszDest with the hash of the commit szRevision names.  False,
+// with none, if it names none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool ReadGitRevision(const char* szRepository, const char* szRevision, CChars* pszDest)
+{
+	CArrayChars	aszArguments;
+	CChars		szCommit;
+	bool		bResult;
+
+	pszDest->Clear();
+	szCommit.Init(szRevision);
+	szCommit.Append("^{commit}");
+	aszArguments.Init();
+	aszArguments.Add("rev-parse");
+	aszArguments.Add("--verify");
+	aszArguments.Add("--quiet");
+	aszArguments.Add(szCommit.Text());
+	bResult = RunGit(szRepository, &aszArguments, pszDest, NULL);
+	pszDest->StripWhitespace(true);
+	aszArguments.Kill();
+	szCommit.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The version of the git run ("git version 2.43.0"): 2 and 43.  False if
 // it can't be run.
 //

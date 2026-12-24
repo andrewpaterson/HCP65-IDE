@@ -108,6 +108,7 @@ bool FindGitRoot(const char* szPath, CChars* pszRoot);
 bool FindGitFolder(const char* szRoot, CChars* pszDest);
 bool ReadGitFolderLine(const char* szGitFolder, const char* szName, CChars* pszDest);
 const char* GetGitOperationName(EGitOperation eOperation);
+const char* GetGitOperationNoun(EGitOperation eOperation);
 bool InitGitRepository(const char* szFolder, CChars* pszErrors);
 void NormaliseGitPath(CChars* pszPath);
 void MakeFullGitPath(CChars* pszPath);

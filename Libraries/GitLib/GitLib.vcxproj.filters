@@ -36,6 +36,12 @@
     <ClCompile Include="GitGraph.cpp">
       <Filter>Source\Repository</Filter>
     </ClCompile>
+    <ClCompile Include="GitConflicts.cpp">
+      <Filter>Source\Repository</Filter>
+    </ClCompile>
+    <ClCompile Include="GitStash.cpp">
+      <Filter>Source\Repository</Filter>
+    </ClCompile>
     <ClCompile Include="GitTask.cpp">
       <Filter>Source\Repository</Filter>
     </ClCompile>
@@ -69,6 +75,12 @@
       <Filter>Source\Repository</Filter>
     </ClInclude>
     <ClInclude Include="GitGraph.h">
+      <Filter>Source\Repository</Filter>
+    </ClInclude>
+    <ClInclude Include="GitConflicts.h">
+      <Filter>Source\Repository</Filter>
+    </ClInclude>
+    <ClInclude Include="GitStash.h">
       <Filter>Source\Repository</Filter>
     </ClInclude>
     <ClInclude Include="GitTask.h">

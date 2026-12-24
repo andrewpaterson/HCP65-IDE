@@ -36,6 +36,16 @@ const char* gaszGitOperationNames[NUM_GIT_OPERATIONS] =
 };
 
 
+static const char*	gaszGitOperationNouns[NUM_GIT_OPERATIONS] =
+{
+	"",
+	"merge",
+	"rebase",
+	"cherry-pick",
+	"revert",
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // szRoot is the repository's top folder (FindGitRoot finds it).
@@ -895,4 +905,5 @@ size CGitRepository::GetStatusVersion(void) const { return muiStatusVersion; }
 EGitOperation CGitRepository::GetOperation(void) const { return meOperation; }
 const char* CGitRepository::GetOperationBranch(void) const { return mszOperationBranch.Text(); }
 const char* GetGitOperationName(EGitOperation eOperation) { return gaszGitOperationNames[eOperation]; }  //"Merging", "" for none.
+const char* GetGitOperationNoun(EGitOperation eOperation) { return gaszGitOperationNouns[eOperation]; }  //"merge", as its git command is named, "" for none.
 

@@ -349,28 +349,14 @@ void CGitLog::AddArguments(CArrayChars* paszArguments, const char* szRepository,
 //////////////////////////////////////////////////////////////////////////
 bool CGitLog::FindHash(const char* szRepository, const char* szText, CChars* pszDest)
 {
-	CArrayChars	aszArguments;
-	CChars		szRevision;
-	size		uiLength;
-	bool		bResult;
+	size	uiLength;
 
 	uiLength = strlen(szText);
 	if ((uiLength < GIT_LOG_MIN_HASH) || (uiLength > GIT_LOG_HASH) || (strspn(szText, "0123456789abcdefABCDEF") != uiLength))
 	{
 		return false;
 	}
-	szRevision.Init(szText);
-	szRevision.Append("^{commit}");
-	aszArguments.Init();
-	aszArguments.Add("rev-parse");
-	aszArguments.Add("--verify");
-	aszArguments.Add("--quiet");
-	aszArguments.Add(szRevision.Text());
-	bResult = RunGit(szRepository, &aszArguments, pszDest, NULL);
-	pszDest->StripWhitespace(true);
-	aszArguments.Kill();
-	szRevision.Kill();
-	return bResult;
+	return ReadGitRevision(szRepository, szText, pszDest);
 }
 
 
