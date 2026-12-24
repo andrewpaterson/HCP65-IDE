@@ -106,7 +106,7 @@ static void ExtendIDEDeletionAtEnd(const char* szText, size* puiStart, size uiEn
 		bBlank = true;
 		for (i = uiPrevious; i < uiStart; i++)
 		{
-			bBlank = bBlank && ((szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '\r') || (szText[i] == '\n'));
+			bBlank = bBlank && IsWhitespace(szText[i]);
 		}
 		if (!bBlank)
 		{
@@ -715,7 +715,7 @@ size CIDEMoveClass::FindOpeningEnd(const char* szText)
 	uiAt = 0;
 	for (;;)
 	{
-		for (i = (uiAt == 0) ? SkipIDEByteOrderMark(szText) : uiAt; (szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '\r') || (szText[i] == '\n'); i++)
+		for (i = (uiAt == 0) ? SkipIDEByteOrderMark(szText) : uiAt; IsWhitespace(szText[i]); i++)
 		{
 		}
 		if ((szText[i] == '/') && (szText[i + 1] == '/'))
@@ -3083,7 +3083,7 @@ size CIDEMoveClass::FindEndPlace(const char* szText)
 		bBlank = true;
 		for (i = uiPrevious; i < uiAt; i++)
 		{
-			bBlank = bBlank && ((szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '\r') || (szText[i] == '\n'));
+			bBlank = bBlank && IsWhitespace(szText[i]);
 		}
 		if (!bBlank)
 		{
@@ -3114,7 +3114,7 @@ static bool IsIDEBlankLineBefore(const char* szText, size uiAt)
 		{
 			break;
 		}
-		if ((szText[i - 1] != ' ') && (szText[i - 1] != '\t') && (szText[i - 1] != '\r'))
+		if (!IsLineWhitespace(szText[i - 1]))
 		{
 			return false;
 		}
@@ -3144,7 +3144,7 @@ static void TrimIDEBlockEdges(const char* szText, size* puiStart, size* puiEnd)
 	}
 	if (uiLine > 0)
 	{
-		for (uiAt = uiLine - 1; (uiAt > 0) && ((szText[uiAt - 1] == ' ') || (szText[uiAt - 1] == '\t') || (szText[uiAt - 1] == '\r')); uiAt--)
+		for (uiAt = uiLine - 1; (uiAt > 0) && IsLineWhitespace(szText[uiAt - 1]); uiAt--)
 		{
 		}
 		if ((uiAt > 0) && (szText[uiAt - 1] == '{'))

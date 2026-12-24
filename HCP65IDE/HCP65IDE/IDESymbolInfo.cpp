@@ -24,6 +24,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/ArrayRecords.h"
+#include "BaseLib/TextNavigation.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "IDEContent.h"
 #include "IDELocationPreview.h"
@@ -138,7 +139,7 @@ static void AppendIDEOneLine(const char* szText, size uiStart, size uiEnd, CChar
 			*puiMark = pszDest->Length();
 			bMarked = true;
 		}
-		if ((szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '\r') || (szText[i] == '\n'))
+		if (IsWhitespace(szText[i]))
 		{
 			bSpace = true;
 			i++;
@@ -328,7 +329,7 @@ bool ReadIDEDeclaration(const char* szText, size uiLength, size uiName, size uiN
 			i++;
 			continue;
 		}
-		if ((c == ' ') || (c == '\t') || (c == '\r'))
+		if (IsLineWhitespace(c))
 		{
 			i++;
 			continue;
@@ -469,11 +470,11 @@ bool ReadIDEDeclaration(const char* szText, size uiLength, size uiName, size uiN
 		c = szText[i];
 		if (bParameter)
 		{
-			if ((c == '(') || (c == '[') || (c == '{'))
+			if (CTextNavigation::IsOpeningBracket(c))
 			{
 				iParen++;
 			}
-			else if ((c == ')') || (c == ']') || (c == '}'))
+			else if (CTextNavigation::IsClosingBracket(c))
 			{
 				bEnd = (iParen == 0);
 				iParen--;
@@ -875,7 +876,7 @@ void ReadIDEComment(const char* szText, size uiLength, size uiName, CChars* pszD
 			{
 			}
 		}
-		for (; (uiLineEnd > uiStart) && ((szText[uiLineEnd - 1] == ' ') || (szText[uiLineEnd - 1] == '\t') || (szText[uiLineEnd - 1] == '\r')); uiLineEnd--)
+		for (; (uiLineEnd > uiStart) && IsLineWhitespace(szText[uiLineEnd - 1]); uiLineEnd--)
 		{
 		}
 		if ((uiStart < uiLineEnd) && (szText[uiStart] == ' '))
@@ -1200,7 +1201,7 @@ bool FindIDECall(const char* szText, size uiCaret, size* puiNameStart, size* pui
 			continue;
 		}
 		c = szText[i];
-		if ((c == '(') || (c == '{') || (c == '['))
+		if (CTextNavigation::IsOpeningBracket(c))
 		{
 			if (uiBrackets < IDE_CALL_BRACKETS)
 			{
@@ -1210,7 +1211,7 @@ bool FindIDECall(const char* szText, size uiCaret, size* puiNameStart, size* pui
 			}
 			uiBrackets++;
 		}
-		else if ((c == ')') || (c == '}') || (c == ']'))
+		else if (CTextNavigation::IsClosingBracket(c))
 		{
 			if (uiBrackets > 0)
 			{

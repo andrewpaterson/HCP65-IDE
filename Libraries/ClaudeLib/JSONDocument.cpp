@@ -794,7 +794,7 @@ bool CJSONDocument::ParseLiteral(const char* szLiteral, EJSONType eType, size ui
 //////////////////////////////////////////////////////////////////////////
 void CJSONDocument::SkipWhitespace(void)
 {
-	while ((mszPos != mszEnd) && ((*mszPos == ' ') || (*mszPos == '\t') || (*mszPos == '\n') || (*mszPos == '\r')))
+	while ((mszPos != mszEnd) && IsWhitespace(*mszPos))
 	{
 		mszPos++;
 	}

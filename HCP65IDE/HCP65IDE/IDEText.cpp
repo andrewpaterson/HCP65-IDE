@@ -221,7 +221,7 @@ bool FindIDEWordAt(const char* szText, size uiPosition, size* puiStart, size* pu
 
 size SkipIDEWhiteSpaceBack(const char* szText, size ui)
 {
-	while ((ui > 0) && ((szText[ui - 1] == ' ') || (szText[ui - 1] == '\t') || (szText[ui - 1] == '\r') || (szText[ui - 1] == '\n')))
+	while ((ui > 0) && IsWhitespace(szText[ui - 1]))
 	{
 		ui--;
 	}
@@ -236,7 +236,7 @@ size SkipIDEWhiteSpaceBack(const char* szText, size ui)
 //////////////////////////////////////////////////////////////////////////
 size SkipIDEBlanksAndReturns(const char* szText, size uiAt)
 {
-	while ((szText[uiAt] == ' ') || (szText[uiAt] == '\t') || (szText[uiAt] == '\r'))
+	while (IsLineWhitespace(szText[uiAt]))
 	{
 		uiAt++;
 	}
@@ -252,7 +252,7 @@ size SkipIDEBlanksAndReturns(const char* szText, size uiAt)
 //////////////////////////////////////////////////////////////////////////
 size SkipIDEWhiteSpace(const char* szText, size uiAt)
 {
-	while ((szText[uiAt] == ' ') || (szText[uiAt] == '\t') || (szText[uiAt] == '\r') || (szText[uiAt] == '\n'))
+	while (IsWhitespace(szText[uiAt]))
 	{
 		uiAt++;
 	}
@@ -343,7 +343,7 @@ bool FindIDEClassHead(const char* szText, size uiAt, bool* pbBases, size* puiLas
 				*pbBases = *pbBases || (c == ':');
 			}
 			i++;
-			*puiLast = ((c != ' ') && (c != '\t') && (c != '\r') && (c != '\n')) ? i : *puiLast;
+			*puiLast = IsWhitespace(c) ? *puiLast : i;
 		}
 	}
 	return false;

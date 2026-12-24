@@ -200,7 +200,7 @@ void CIDEListingSource::AppendWithoutComments(const char* szLines, CChars* pszDe
 //////////////////////////////////////////////////////////////////////////
 void CIDEListingSource::AppendCode(const char* szStart, const char* szEnd, CChars* pszDest)
 {
-	while ((szEnd > szStart) && ((szEnd[-1] == ' ') || (szEnd[-1] == '\t') || (szEnd[-1] == '\r')))
+	while ((szEnd > szStart) && IsLineWhitespace(szEnd[-1]))
 	{
 		szEnd--;
 	}

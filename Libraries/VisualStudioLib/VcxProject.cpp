@@ -2078,7 +2078,7 @@ void CVcxProject::GetAdditionalOptions(const char* szTool, CVcxConfiguration* pc
 	bQuoted = false;
 	for (sz = szExpanded.Text(); ; sz++)
 	{
-		if ((*sz == '\0') || (!bQuoted && ((*sz == ' ') || (*sz == '\t') || (*sz == '\r') || (*sz == '\n'))))
+		if ((*sz == '\0') || (!bQuoted && IsWhitespace(*sz)))
 		{
 			if (!szOption.Empty())
 			{

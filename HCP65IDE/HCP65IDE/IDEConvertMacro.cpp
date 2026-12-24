@@ -372,10 +372,10 @@ static size FindIDELogicalLine(const char* szText, size uiAt)
 //////////////////////////////////////////////////////////////////////////
 static void AppendIDETrimmed(CChars* pszDest, const char* szText, size uiStart, size uiEnd)
 {
-	for (; (uiStart < uiEnd) && ((szText[uiStart] == ' ') || (szText[uiStart] == '\t') || (szText[uiStart] == '\r') || (szText[uiStart] == '\n')); uiStart++)
+	for (; (uiStart < uiEnd) && IsWhitespace(szText[uiStart]); uiStart++)
 	{
 	}
-	for (; (uiEnd > uiStart) && ((szText[uiEnd - 1] == ' ') || (szText[uiEnd - 1] == '\t') || (szText[uiEnd - 1] == '\r') || (szText[uiEnd - 1] == '\n')); uiEnd--)
+	for (; (uiEnd > uiStart) && IsWhitespace(szText[uiEnd - 1]); uiEnd--)
 	{
 	}
 	pszDest->AppendSubString(szText, uiStart, uiEnd);
@@ -620,7 +620,7 @@ void CIDEConvertMacro::FindUses(const char* szName, SIDEMacro* psDest, size* pui
 		cFile.Init();
 		if (pcTexts->GetFileText(psUse->szFileName.Text(), &cFile, &szText, &uiLength))
 		{
-			for (p = psUse->uiEnd; (szText[p] == ' ') || (szText[p] == '\t') || (szText[p] == '\r') || (szText[p] == '\n') || ((szText[p] == '\\') && ((szText[p + 1] == '\n') || (szText[p + 1] == '\r'))); p++)
+			for (p = psUse->uiEnd; IsWhitespace(szText[p]) || ((szText[p] == '\\') && ((szText[p + 1] == '\n') || (szText[p + 1] == '\r'))); p++)
 			{
 			}
 			if (szText[p] != '(')
@@ -656,7 +656,7 @@ void CIDEConvertMacro::FindUses(const char* szName, SIDEMacro* psDest, size* pui
 							if ((szText[p] == ',') || !szArgument.Empty() || (psUse->aszArguments.NumElements() > 0))
 							{
 								psUse->aszArguments.Add(szArgument.Text());
-								for (; (uiStart < p) && ((szText[uiStart] == ' ') || (szText[uiStart] == '\t') || (szText[uiStart] == '\r') || (szText[uiStart] == '\n')); uiStart++)
+								for (; (uiStart < p) && IsWhitespace(szText[uiStart]); uiStart++)
 								{
 								}
 								psUse->aiArgumentStarts.Add((int)uiStart);

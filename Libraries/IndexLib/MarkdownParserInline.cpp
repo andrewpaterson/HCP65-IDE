@@ -57,16 +57,6 @@ static const char*	gszMarkdownLatin1 = "AAAAAA\0CEEEEIIII\0NOOOOO\0\0UUUUY\0\0aa
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsMarkdownInlineWhite(char c)
-{
-	return (c == ' ') || (c == '\t') || (c == '\n') || (c == '\r');
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A character as UTF-8.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -174,9 +164,9 @@ static void AddMarkdownPlain(CMarkdownBlock* pcBlock, const char* sz, int iLengt
 	i = 0;
 	while (i < iLength)
 	{
-		if (IsMarkdownInlineWhite(sz[i]))
+		if (IsWhitespace(sz[i]))
 		{
-			for (; (i < iLength) && IsMarkdownInlineWhite(sz[i]); i++)
+			for (; (i < iLength) && IsWhitespace(sz[i]); i++)
 			{
 			}
 			psLast = pcBlock->masRuns.Tail();
@@ -187,7 +177,7 @@ static void AddMarkdownPlain(CMarkdownBlock* pcBlock, const char* sz, int iLengt
 		}
 		else
 		{
-			for (iRun = i; (i < iLength) && !IsMarkdownInlineWhite(sz[i]); i++)
+			for (iRun = i; (i < iLength) && !IsWhitespace(sz[i]); i++)
 			{
 			}
 			pcBlock->AddText(&sz[iRun], i - iRun, iStyle, iLink);
@@ -211,10 +201,10 @@ static void GetMarkdownCode(const char* sz, int iStart, int iEnd, CChars* pszDes
 	bool	bKicad;
 	size	uiColon;
 
-	for (; (iStart < iEnd) && IsMarkdownInlineWhite(sz[iStart]); iStart++)
+	for (; (iStart < iEnd) && IsWhitespace(sz[iStart]); iStart++)
 	{
 	}
-	for (; (iEnd > iStart) && IsMarkdownInlineWhite(sz[iEnd - 1]); iEnd--)
+	for (; (iEnd > iStart) && IsWhitespace(sz[iEnd - 1]); iEnd--)
 	{
 	}
 	bKicad = false;
@@ -224,10 +214,10 @@ static void GetMarkdownCode(const char* sz, int iStart, int iEnd, CChars* pszDes
 		for (i = iLanguage; (i < iEnd) && (isalnum((unsigned char)sz[i]) || (strchr("_#.+-", sz[i]) && (sz[i] != '\0'))); i++)
 		{
 		}
-		if ((i < iEnd) && IsMarkdownInlineWhite(sz[i]))
+		if ((i < iEnd) && IsWhitespace(sz[i]))
 		{
 			bKicad = (i - iLanguage == 5) && (memcmp(&sz[iLanguage], "kicad", 5) == 0);
-			for (; (i < iEnd) && IsMarkdownInlineWhite(sz[i]); i++)
+			for (; (i < iEnd) && IsWhitespace(sz[i]); i++)
 			{
 			}
 			iStart = i;
@@ -354,7 +344,7 @@ static int FindMarkdownParenthesisClose(const char* sz, int iFrom, int iEnd)
 //////////////////////////////////////////////////////////////////////////
 static bool IsMarkdownFlankingWhite(const char* sz, int i)
 {
-	return (i < 0) || (sz[i] == '\0') || IsMarkdownInlineWhite(sz[i]) || (((unsigned char)sz[i] == 0xA0) && (i > 0) && ((unsigned char)sz[i - 1] == 0xC2));
+	return (i < 0) || (sz[i] == '\0') || IsWhitespace(sz[i]) || (((unsigned char)sz[i] == 0xA0) && (i > 0) && ((unsigned char)sz[i - 1] == 0xC2));
 }
 
 
@@ -414,7 +404,7 @@ static int GetMarkdownTagName(const char* sz, int i, int iEnd, bool* pbClose, ch
 		}
 	}
 	szName[k] = '\0';
-	if ((j < iEnd) && (sz[j] != '>') && (sz[j] != '/') && !IsMarkdownInlineWhite(sz[j]))
+	if ((j < iEnd) && (sz[j] != '>') && (sz[j] != '/') && !IsWhitespace(sz[j]))
 	{
 		return -1;
 	}
@@ -471,9 +461,9 @@ static int GetMarkdownTagNumber(const char* sz, int iStart, int iEnd, const char
 	iLength = (int)strlen(szAttribute);
 	for (i = iStart; i + iLength < iEnd; i++)
 	{
-		if ((MemICmp(&sz[i], szAttribute, iLength) == 0) && IsMarkdownInlineWhite(sz[i - 1]))
+		if ((MemICmp(&sz[i], szAttribute, iLength) == 0) && IsWhitespace(sz[i - 1]))
 		{
-			for (i += iLength; (i < iEnd) && (IsMarkdownInlineWhite(sz[i]) || (sz[i] == '=') || (sz[i] == '"') || (sz[i] == '\'')); i++)
+			for (i += iLength; (i < iEnd) && (IsWhitespace(sz[i]) || (sz[i] == '=') || (sz[i] == '"') || (sz[i] == '\'')); i++)
 			{
 			}
 			iValue = atoi(&sz[i]);
@@ -924,7 +914,7 @@ int CMarkdownParser::ParseBracket(CMarkdownBlock* pcBlock, int iStart, int iEnd,
 		return iParenthesis + 1;
 	}
 
-	for (iDestination = iClose + 2; (iDestination < iParenthesis) && IsMarkdownInlineWhite(sz[iDestination]); iDestination++)
+	for (iDestination = iClose + 2; (iDestination < iParenthesis) && IsWhitespace(sz[iDestination]); iDestination++)
 	{
 	}
 	if ((iDestination < iParenthesis) && (sz[iDestination] == '<'))
@@ -936,7 +926,7 @@ int CMarkdownParser::ParseBracket(CMarkdownBlock* pcBlock, int iStart, int iEnd,
 	}
 	else
 	{
-		for (iDestinationEnd = iDestination; (iDestinationEnd < iParenthesis) && !IsMarkdownInlineWhite(sz[iDestinationEnd]); iDestinationEnd++)
+		for (iDestinationEnd = iDestination; (iDestinationEnd < iParenthesis) && !IsWhitespace(sz[iDestinationEnd]); iDestinationEnd++)
 		{
 		}
 	}
@@ -1004,7 +994,7 @@ int CMarkdownParser::ParseTag(CMarkdownBlock* pcBlock, int iStart, int iEnd, int
 	}
 	if ((i > iStart + 1) && (i + 3 < iEnd) && (memcmp(&sz[i], "://", 3) == 0))
 	{
-		for (; (i < iEnd) && (sz[i] != '>') && !IsMarkdownInlineWhite(sz[i]) && (sz[i] != '<'); i++)
+		for (; (i < iEnd) && (sz[i] != '>') && !IsWhitespace(sz[i]) && (sz[i] != '<'); i++)
 		{
 		}
 		if ((i < iEnd) && (sz[i] == '>') && (pcBlock == NULL))
@@ -1346,7 +1336,7 @@ void CMarkdownParser::Slugify(const char* szText, CChars* pszDest)
 			{
 				c = (char)*sz;
 			}
-			else if (IsMarkdownInlineWhite((char)*sz))
+			else if (IsWhitespace((char)*sz))
 			{
 				c = ' ';
 			}

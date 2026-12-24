@@ -762,7 +762,7 @@ void CTemplateText::RemoveDirectiveLines(CArrayTemplateTokens* pasTokens)
 			{
 				for (j = psToken->uiStart; j < psToken->uiEnd; j++)
 				{
-					bOther = bOther || ((sz[j] != ' ') && (sz[j] != '\t') && (sz[j] != '\r') && (sz[j] != '\n'));
+					bOther = bOther || !IsWhitespace(sz[j]);
 				}
 				bLineEnd = (psToken->uiEnd > psToken->uiStart) && (sz[psToken->uiEnd - 1] == '\n');
 			}

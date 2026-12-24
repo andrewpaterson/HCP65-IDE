@@ -143,14 +143,14 @@ void NormaliseIDEParameterType(const char* szType, CChars* pszDest)
 	bool	bConst;
 
 	//A const that starts it is a word of its own as it is written: const_iterator starts with no const.
-	for (i = 0; (szType[i] == ' ') || (szType[i] == '\t') || (szType[i] == '\r') || (szType[i] == '\n'); i++)
+	for (i = 0; IsWhitespace(szType[i]); i++)
 	{
 	}
 	bConst = (strncmp(&szType[i], "const", 5) == 0) && !IsAsciiNameCharacter(szType[i + 5]);
 	szPacked.Init();
 	for (i = 0; szType[i] != '\0'; i++)
 	{
-		if ((szType[i] != ' ') && (szType[i] != '\t') && (szType[i] != '\r') && (szType[i] != '\n'))
+		if (!IsWhitespace(szType[i]))
 		{
 			szPacked.Append(szType[i]);
 		}
@@ -2692,7 +2692,7 @@ void CIDEChangeSignature::ChangeSiteReturn(SIDESignatureChange* psChange, SIDESi
 
 	szText = psFile->szText;
 	FindIDERangeOffsets(szText, &psSite->sReturn, &uiStart, &uiEnd);
-	for (k = uiEnd; (k > uiStart) && ((szText[k - 1] == ' ') || (szText[k - 1] == '\t') || (szText[k - 1] == '\r') || (szText[k - 1] == '\n')); k--)
+	for (k = uiEnd; (k > uiStart) && IsWhitespace(szText[k - 1]); k--)
 	{
 	}
 	szReturn.Init(psChange->szReturn);

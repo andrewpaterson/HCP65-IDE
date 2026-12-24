@@ -831,7 +831,7 @@ bool CIDEMoveMembers::FindInsertPlace(SIDEMoveClass* psClass, const char* szText
 			bBlank = true;
 			for (i = uiPrevious; i < uiAt; i++)
 			{
-				bBlank = bBlank && ((szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '\r') || (szText[i] == '\n'));
+				bBlank = bBlank && IsWhitespace(szText[i]);
 			}
 			if (!bBlank)
 			{
@@ -947,7 +947,7 @@ void CIDEMoveMembers::AddForwardDeclarations(SIDEMoveClass* psClass, const char*
 				}
 
 				//The line with something on it above that: another such declaration, and this one goes under it.
-				for (uiAt = uiLine; (uiAt > 0) && ((szText[uiAt - 1] == '\n') || (szText[uiAt - 1] == '\r') || (szText[uiAt - 1] == ' ') || (szText[uiAt - 1] == '\t')); uiAt--)
+				for (uiAt = uiLine; (uiAt > 0) && IsWhitespace(szText[uiAt - 1]); uiAt--)
 				{
 				}
 				uiPrevious = FindSourceLineStart(szText, uiAt);
@@ -3400,7 +3400,7 @@ void CIDEMoveMembers::TakeOutMember(SIDEMembersMoving* psMoving, SIDEMovedMember
 
 		//The first thing of its part, with an empty line after it: the line goes too, or the part would start
 		//with it ("public:", an empty line, the functions).
-		for (uiAt = uiStart; (uiAt > 0) && ((szText[uiAt - 1] == '\n') || (szText[uiAt - 1] == '\r') || (szText[uiAt - 1] == ' ') || (szText[uiAt - 1] == '\t')); uiAt--)
+		for (uiAt = uiStart; (uiAt > 0) && IsWhitespace(szText[uiAt - 1]); uiAt--)
 		{
 		}
 		if ((uiAt > 0) && ((szText[uiAt - 1] == ':') || (szText[uiAt - 1] == '{')) && (uiStart > 0) && (szText[uiStart - 1] == '\n') &&

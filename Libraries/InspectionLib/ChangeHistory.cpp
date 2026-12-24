@@ -228,7 +228,7 @@ bool CChangeHistory::IsCommentOrBlank(const char* szLine, size uiLength)
 {
 	size	i;
 
-	for (i = 0; (i < uiLength) && ((szLine[i] == ' ') || (szLine[i] == '\t') || (szLine[i] == '\r')); i++)
+	for (i = 0; (i < uiLength) && IsLineWhitespace(szLine[i]); i++)
 	{
 	}
 	return (i == uiLength) || (szLine[i] == '/') || ((szLine[i] == '*') && ((i + 1 == uiLength) || (szLine[i + 1] != '=')));
@@ -255,7 +255,7 @@ bool CChangeHistory::ReadDefinedName(const char* szLine, size uiLength, size* pu
 	}
 	szLine += uiStart;
 	uiLength -= uiStart;
-	for (uiEnd = uiLength; (uiEnd > 0) && ((szLine[uiEnd - 1] == ' ') || (szLine[uiEnd - 1] == '\t') || (szLine[uiEnd - 1] == '\r')); uiEnd--)
+	for (uiEnd = uiLength; (uiEnd > 0) && IsLineWhitespace(szLine[uiEnd - 1]); uiEnd--)
 	{
 	}
 	if ((uiLength == 0) || !IsAsciiNameStart(szLine[0]) || ((uiEnd > 0) && (szLine[uiEnd - 1] == ';')))

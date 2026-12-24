@@ -185,7 +185,7 @@ void CMarkdownHighlighter::HighlightCppLine(int iLine, const char* szLine, int i
 	bFirst = true;
 	while (i < iLength)
 	{
-		if ((szLine[i] == ' ') || (szLine[i] == '\t') || (szLine[i] == '\r'))
+		if (IsLineWhitespace(szLine[i]))
 		{
 			i++;
 			continue;
@@ -342,7 +342,7 @@ bool CMarkdownHighlighter::IsHeading(const char* szLine, int iLength)
 	for (i = 0; (i < iLength) && (szLine[i] == '#'); i++)
 	{
 	}
-	return (i >= 1) && (i <= 6) && ((i == iLength) || (szLine[i] == ' ') || (szLine[i] == '\t') || (szLine[i] == '\r'));
+	return (i >= 1) && (i <= 6) && ((i == iLength) || IsLineWhitespace(szLine[i]));
 }
 
 

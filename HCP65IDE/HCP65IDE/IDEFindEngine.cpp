@@ -304,7 +304,7 @@ void CIDEFindEngine::AddItem(CFindInFilesItems* pcDest, size uiFile, SIDEFindPla
 	{
 		szStart++;
 	}
-	while ((szLineEnd > szMatch + psPlace->iLength) && ((szLineEnd[-1] == ' ') || (szLineEnd[-1] == '\t') || (szLineEnd[-1] == '\r')))
+	while ((szLineEnd > szMatch + psPlace->iLength) && IsLineWhitespace(szLineEnd[-1]))
 	{
 		szLineEnd--;
 	}

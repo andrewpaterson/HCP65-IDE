@@ -254,7 +254,7 @@ bool CIDETodo::FindInComment(const char* szText, size uiStart, size uiEnd, size*
 //////////////////////////////////////////////////////////////////////////
 static size TrimIDETodoEnd(const char* szText, size uiMatch, size uiEnd)
 {
-	while ((uiEnd > uiMatch) && ((szText[uiEnd - 1] == ' ') || (szText[uiEnd - 1] == '\t') || (szText[uiEnd - 1] == '\r')))
+	while ((uiEnd > uiMatch) && IsLineWhitespace(szText[uiEnd - 1]))
 	{
 		uiEnd--;
 	}

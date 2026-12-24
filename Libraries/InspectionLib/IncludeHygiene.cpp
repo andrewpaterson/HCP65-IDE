@@ -366,7 +366,7 @@ bool CIncludeHygiene::IsUmbrellaHeader(const char* szText, size uiLength)
 		{
 			continue;
 		}
-		if ((szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '\r') || (szText[i] == '\n'))
+		if (IsWhitespace(szText[i]))
 		{
 			i++;
 		}

@@ -1171,11 +1171,11 @@ bool CIDERefactorUnit::GetEnclosedRange(CCPPSyntax* pcNode, SCPPSyntaxRange* psD
 	}
 	uiStart = FindIDETextOffset(szText, sBefore.iEndLine, sBefore.iEndColumn);
 	uiEnd = FindIDETextOffset(szText, sAfter.iLine, sAfter.iColumn);
-	while ((uiStart < uiEnd) && ((szText[uiStart] == ' ') || (szText[uiStart] == '\t') || (szText[uiStart] == '\r') || (szText[uiStart] == '\n')))
+	while ((uiStart < uiEnd) && IsWhitespace(szText[uiStart]))
 	{
 		uiStart++;
 	}
-	while ((uiEnd > uiStart) && ((szText[uiEnd - 1] == ' ') || (szText[uiEnd - 1] == '\t') || (szText[uiEnd - 1] == '\r') || (szText[uiEnd - 1] == '\n')))
+	while ((uiEnd > uiStart) && IsWhitespace(szText[uiEnd - 1]))
 	{
 		uiEnd--;
 	}

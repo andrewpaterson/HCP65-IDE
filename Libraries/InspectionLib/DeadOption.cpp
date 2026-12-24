@@ -469,11 +469,11 @@ int CDeadOption::ReadWrite(SCPPIndexLocation* psLocation, bool bDeclaration, CCh
 	iDepth = 0;
 	for (; *sz != '\0'; sz++)
 	{
-		if ((*sz == '(') || (*sz == '{') || (*sz == '['))
+		if (CTextNavigation::IsOpeningBracket(*sz))
 		{
 			iDepth++;
 		}
-		else if ((iDepth > 0) && ((*sz == ')') || (*sz == '}') || (*sz == ']')))
+		else if ((iDepth > 0) && CTextNavigation::IsClosingBracket(*sz))
 		{
 			iDepth--;
 		}

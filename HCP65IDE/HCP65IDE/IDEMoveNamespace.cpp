@@ -297,7 +297,7 @@ static bool IsIDEBlank(const char* szText, size uiStart, size uiEnd)
 
 	for (i = uiStart; i < uiEnd; i++)
 	{
-		if ((szText[i] != ' ') && (szText[i] != '\t') && (szText[i] != '\r') && (szText[i] != '\n'))
+		if (!IsWhitespace(szText[i]))
 		{
 			return false;
 		}

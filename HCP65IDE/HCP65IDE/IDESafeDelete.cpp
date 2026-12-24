@@ -1883,7 +1883,7 @@ static bool IsIDEFileEmptied(const char* szText, CArrayTextRange* pasRanges)
 	while (bEmpty && (*sz != '\0'))
 	{
 		//A line: its start, after white space.
-		for (; (*sz == ' ') || (*sz == '\t') || (*sz == '\r') || (*sz == '\n'); sz++)
+		for (; IsWhitespace(*sz); sz++)
 		{
 		}
 		if (bComment)
@@ -1922,7 +1922,7 @@ static bool IsIDEFileEmptied(const char* szText, CArrayTextRange* pasRanges)
 				for (; IsAsciiNameCharacter(*sz); sz++)
 				{
 				}
-				for (; (*sz == ' ') || (*sz == '\t') || (*sz == '\r'); sz++)
+				for (; IsLineWhitespace(*sz); sz++)
 				{
 				}
 				bEmpty = (*sz == '\n') || (*sz == '\0') || ((sz[0] == '/') && (sz[1] == '/'));

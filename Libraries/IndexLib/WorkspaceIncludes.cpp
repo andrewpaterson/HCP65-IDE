@@ -219,7 +219,7 @@ void FindIncludeDirectives(const char* szText, size uiLength, CArrayIncludeDirec
 			{
 				szBraces.RemoveLastCharacter();
 			}
-			if ((szText[p] != ' ') && (szText[p] != '\t') && (szText[p] != '\r'))
+			if (!IsLineWhitespace(szText[p]))
 			{
 				bLinkage = false;
 			}

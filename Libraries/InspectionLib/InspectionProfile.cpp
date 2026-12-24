@@ -61,7 +61,7 @@ static size ReadProfileWord(const char** pszAt, const char** pszWord)
 	const char*	sz;
 
 	sz = *pszAt;
-	while ((*sz == ' ') || (*sz == '\t') || (*sz == '\r'))
+	while (IsLineWhitespace(*sz))
 	{
 		sz++;
 	}

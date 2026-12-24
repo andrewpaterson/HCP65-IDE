@@ -748,7 +748,7 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 	if (bResult && szFile)
 	{
 		//Under the one-line functions the file ends with, or two lines under whatever else it ends with.
-		for (uiEnd = strlen(szFile); (uiEnd > 0) && ((szFile[uiEnd - 1] == '\n') || (szFile[uiEnd - 1] == '\r') || (szFile[uiEnd - 1] == ' ') || (szFile[uiEnd - 1] == '\t')); uiEnd--)
+		for (uiEnd = strlen(szFile); (uiEnd > 0) && IsWhitespace(szFile[uiEnd - 1]); uiEnd--)
 		{
 		}
 		uiStart = FindSourceLineStart(szFile, uiEnd);

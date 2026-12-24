@@ -47,7 +47,7 @@ static bool IsPageExampleBlank(const char* szLine, int iStart, int iLength)
 
 	for (i = iStart; i < iLength; i++)
 	{
-		if ((szLine[i] != ' ') && (szLine[i] != '\t') && (szLine[i] != '\r'))
+		if (!IsLineWhitespace(szLine[i]))
 		{
 			return false;
 		}
@@ -70,7 +70,7 @@ static bool IsPageExampleLine(const char* szLine, int iLength, const char* szTex
 	for (iStart = 0; (iStart < iLength) && ((szLine[iStart] == ' ') || (szLine[iStart] == '\t')); iStart++)
 	{
 	}
-	for (iEnd = iLength; (iEnd > iStart) && ((szLine[iEnd - 1] == ' ') || (szLine[iEnd - 1] == '\t') || (szLine[iEnd - 1] == '\r')); iEnd--)
+	for (iEnd = iLength; (iEnd > iStart) && IsLineWhitespace(szLine[iEnd - 1]); iEnd--)
 	{
 	}
 	iText = (int)strlen(szText);
@@ -263,7 +263,7 @@ bool CPageExamples::IsCheckedFence(const char* szInfo, int iLength)
 	}
 	if ((i + 3 <= iLength) && (strncmp(&szInfo[i], "cpp", 3) == 0))
 	{
-		return (i + 3 == iLength) || (szInfo[i + 3] == ' ') || (szInfo[i + 3] == '\t') || (szInfo[i + 3] == '\r');
+		return (i + 3 == iLength) || IsLineWhitespace(szInfo[i + 3]);
 	}
 	if ((i >= iLength) || (szInfo[i] != '{'))
 	{

@@ -938,7 +938,7 @@ static size AppendIDETrimmedLine(CChars* pszDest, const char* szStart, const cha
 	{
 		szStart++;
 	}
-	while ((szEnd > szStart) && ((szEnd[-1] == ' ') || (szEnd[-1] == '\t') || (szEnd[-1] == '\r')))
+	while ((szEnd > szStart) && IsLineWhitespace(szEnd[-1]))
 	{
 		szEnd--;
 	}

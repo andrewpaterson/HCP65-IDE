@@ -237,7 +237,7 @@ bool CIDEExpressionTyper::TypeGroup(SIDETypeQuestion* psQuestion, const char* sz
 	szText.Init(psQuestion->szBefore);
 	szText.Append(szGroup);
 	uiGroupEnd = szText.Length();
-	for (sz = psQuestion->szAfter.Text(); (*sz == ' ') || (*sz == '\t') || (*sz == '\r'); sz++)
+	for (sz = psQuestion->szAfter.Text(); IsLineWhitespace(*sz); sz++)
 	{
 	}
 	if ((*sz == '\n') || (*sz == '\0') || (*sz == '}'))

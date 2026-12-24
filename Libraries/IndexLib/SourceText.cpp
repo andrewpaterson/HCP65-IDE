@@ -22,6 +22,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/TextNavigation.h"
 #include "SourceText.h"
 
 
@@ -261,7 +262,7 @@ size SkipSourceOpening(const char* szText)
 	uiAt = (((uint8)szText[0] == 0xEF) && ((uint8)szText[1] == 0xBB) && ((uint8)szText[2] == 0xBF)) ? 3 : 0;
 	for (;;)
 	{
-		while ((szText[uiAt] == ' ') || (szText[uiAt] == '\t') || (szText[uiAt] == '\r') || (szText[uiAt] == '\n'))
+		while (IsWhitespace(szText[uiAt]))
 		{
 			uiAt++;
 		}
@@ -289,7 +290,7 @@ bool FindSourceIncludeGuard(const char* szText, size uiAt, SSourceIncludeGuard* 
 	size				uiAfter;
 	size				uiLength;
 
-	while ((szText[uiAt] == ' ') || (szText[uiAt] == '\t') || (szText[uiAt] == '\r') || (szText[uiAt] == '\n'))
+	while (IsWhitespace(szText[uiAt]))
 	{
 		uiAt++;
 	}
@@ -312,7 +313,7 @@ bool FindSourceIncludeGuard(const char* szText, size uiAt, SSourceIncludeGuard* 
 	for (uiAt = sGuard.uiNameEnd; (szText[uiAt] != '\0') && (szText[uiAt] != '\n'); uiAt++)
 	{
 	}
-	while ((szText[uiAt] == ' ') || (szText[uiAt] == '\t') || (szText[uiAt] == '\r') || (szText[uiAt] == '\n'))
+	while (IsWhitespace(szText[uiAt]))
 	{
 		uiAt++;
 	}
@@ -464,11 +465,11 @@ size SplitSourceTopLevel(const char* szText, size uiLength, bool bAngles, CArray
 			szPiece.Kill();
 			uiStart = i + 1;
 		}
-		else if ((c == '(') || (c == '[') || (c == '{') || (bAngles && (c == '<')))
+		else if (CTextNavigation::IsOpeningBracket(c) || (bAngles && (c == '<')))
 		{
 			iDepth++;
 		}
-		else if ((c == ')') || (c == ']') || (c == '}') || (bAngles && (c == '>')))
+		else if (CTextNavigation::IsClosingBracket(c) || (bAngles && (c == '>')))
 		{
 			iDepth--;
 		}

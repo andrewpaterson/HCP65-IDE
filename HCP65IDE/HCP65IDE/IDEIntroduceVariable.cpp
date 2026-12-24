@@ -439,7 +439,7 @@ size CIDEIntroduceVariable::FindCandidates(CArrayChars* paszTexts)
 			for (i = sTextRange.uiStart; i < sTextRange.uiEnd; i++)
 			{
 				c = pEditor->GetText()[i];
-				if ((c == ' ') || (c == '\t') || (c == '\r') || (c == '\n'))
+				if (IsWhitespace(c))
 				{
 					if (!szText.Empty() && (szText.Text()[szText.Length() - 1] != ' '))
 					{
@@ -524,7 +524,7 @@ bool CIDEIntroduceVariable::FindCaretExpressionType(CChars* pszExpression, CChar
 				for (i = uiStart; i < uiEnd; i++)
 				{
 					c = pEditor->GetText()[i];
-					if ((c == ' ') || (c == '\t') || (c == '\r') || (c == '\n'))
+					if (IsWhitespace(c))
 					{
 						if (!pszExpression->Empty() && (pszExpression->Text()[pszExpression->Length() - 1] != ' '))
 						{
@@ -1568,7 +1568,7 @@ bool CIDEIntroduceVariable::FindDefinePlace(const char* szText, size* puiAt)
 	{
 		uiNext = FindIDELineEnd(szText, uiLine);
 		uiNext = (szText[uiNext] == '\n') ? uiNext + 1 : uiNext;
-		for (i = (uiLine == 0) ? SkipIDEByteOrderMark(szText) : uiLine; (szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '\r'); i++)
+		for (i = (uiLine == 0) ? SkipIDEByteOrderMark(szText) : uiLine; IsLineWhitespace(szText[i]); i++)
 		{
 		}
 		if (bComment)
@@ -1980,7 +1980,7 @@ void CIDEIntroduceVariable::MakeDefineEdit(SIDEElsewhere* psRun, CIDETextEdits* 
 				szOneLine.RemoveLastCharacter();
 			}
 			szOneLine.Append(' ');
-			for (; (psRun->psIntroduction->szExpression.Text()[i + 1] == ' ') || (psRun->psIntroduction->szExpression.Text()[i + 1] == '\t') || (psRun->psIntroduction->szExpression.Text()[i + 1] == '\r') || (psRun->psIntroduction->szExpression.Text()[i + 1] == '\n'); i++)
+			for (; IsWhitespace(psRun->psIntroduction->szExpression.Text()[i + 1]); i++)
 			{
 			}
 		}

@@ -47,21 +47,11 @@ static const char*	gaszMarkdownBlockTags[] =
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsMarkdownWhite(char c)
-{
-	return (c == ' ') || (c == '\t') || (c == '\r') || (c == '\n');
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 static bool IsMarkdownBlankLine(const char* szLine)
 {
 	for (; *szLine != '\0'; szLine++)
 	{
-		if (!IsMarkdownWhite(*szLine))
+		if (!IsWhitespace(*szLine))
 		{
 			return false;
 		}
@@ -257,7 +247,7 @@ static bool IsMarkdownRule(const char* szLine)
 		{
 			iCount++;
 		}
-		else if (!IsMarkdownWhite(szLine[i]))
+		else if (!IsWhitespace(szLine[i]))
 		{
 			return false;
 		}
@@ -314,7 +304,7 @@ static const char* GetMarkdownBlockTag(const char* szLine)
 		if (MemICmp(&szLine[1], gaszMarkdownBlockTags[i], iLength) == 0)
 		{
 			c = szLine[1 + iLength];
-			if ((c == '>') || (c == '/') || (c == '\0') || IsMarkdownWhite(c))
+			if ((c == '>') || (c == '/') || (c == '\0') || IsWhitespace(c))
 			{
 				return gaszMarkdownBlockTags[i];
 			}
@@ -347,7 +337,7 @@ static int CountMarkdownTagDepth(const char* szLine, const char* szTag)
 		if ((szLine[i + 1] == '/') && (MemICmp(&szLine[i + 2], szTag, iLength) == 0))
 		{
 			c = szLine[i + 2 + iLength];
-			if ((c == '>') || IsMarkdownWhite(c))
+			if ((c == '>') || IsWhitespace(c))
 			{
 				iDepth--;
 			}
@@ -355,7 +345,7 @@ static int CountMarkdownTagDepth(const char* szLine, const char* szTag)
 		else if (MemICmp(&szLine[i + 1], szTag, iLength) == 0)
 		{
 			c = szLine[i + 1 + iLength];
-			if ((c == '>') || (c == '/') || (c == '\0') || IsMarkdownWhite(c))
+			if ((c == '>') || (c == '/') || (c == '\0') || IsWhitespace(c))
 			{
 				iDepth++;
 			}
