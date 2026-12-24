@@ -93,6 +93,15 @@ enum EGitRefusal
 };
 
 
+enum EGitWorkTreeStep
+{
+	GWS_Start,
+	GWS_Stash,
+	GWS_Command,
+	GWS_Unstash,
+};
+
+
 //A command that changes the files of the work tree, a checkout or a merge, which git refuses if uncommitted changes are
 //in its way.  A smart one (SetSmart, IntelliJ IDEA's Smart Checkout) puts them aside first and back after.  If it
 //stops with conflicts they wait until those are resolved (CGitSavedStash).
@@ -103,8 +112,7 @@ protected:
 	CArrayChars		maszInTheWay;	//The files it was refused for.
 	CChars			mszWhy;			//What a smart one's stash is named for, empty for one that isn't.
 	EGitRefusal		meRefusal;
-	bool			mbStashing;		//What the last command was.
-	bool			mbUnstashing;
+	EGitWorkTreeStep	meStep;		//What its last command was.
 
 public:
 	void			Init(CGitRepository* pcRepository, const char* szTitle);

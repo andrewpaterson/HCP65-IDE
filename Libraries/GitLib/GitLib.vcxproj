@@ -26,6 +26,7 @@
     <ClCompile Include="GitRepositories.cpp" />
     <ClCompile Include="GitCommit.cpp" />
     <ClCompile Include="GitLog.cpp" />
+    <ClCompile Include="GitRemote.cpp" />
     <ClCompile Include="GitGraph.cpp" />
     <ClCompile Include="GitConflicts.cpp" />
     <ClCompile Include="GitStash.cpp" />
@@ -42,6 +43,7 @@
     <ClInclude Include="GitRepositories.h" />
     <ClInclude Include="GitCommit.h" />
     <ClInclude Include="GitLog.h" />
+    <ClInclude Include="GitRemote.h" />
     <ClInclude Include="GitGraph.h" />
     <ClInclude Include="GitConflicts.h" />
     <ClInclude Include="GitStash.h" />

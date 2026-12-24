@@ -80,6 +80,7 @@ typedef CArrayTemplate<SGitRef>	CArrayGitRefs;
 struct SGitLogFilter
 {
 	CChars		szBranch;		//Of this branch or revision, "" for all of them.
+	CChars		szNotIn;		//Not those of this one too ("origin/main"), or of any remote's ("--remotes").  "" for none.
 	CChars		szAuthor;		//Whose author's name or address has this in it.
 	CChars		szSince;		//Not before, and not after, as git reads a date ("2026-12-01", "2 weeks ago").
 	CChars		szUntil;

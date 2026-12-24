@@ -75,6 +75,7 @@ void SGitLogCommit::Kill(void)
 void SGitLogFilter::Init(void)
 {
 	szBranch.Init();
+	szNotIn.Init();
 	szAuthor.Init();
 	szSince.Init();
 	szUntil.Init();
@@ -93,6 +94,7 @@ void SGitLogFilter::Kill(void)
 	szUntil.Kill();
 	szSince.Kill();
 	szAuthor.Kill();
+	szNotIn.Kill();
 	szBranch.Kill();
 }
 
@@ -102,6 +104,7 @@ void SGitLogFilter::Copy(SGitLogFilter* psOther)
 	size	i;
 
 	szBranch.Set(psOther->szBranch.Text());
+	szNotIn.Set(psOther->szNotIn.Text());
 	szAuthor.Set(psOther->szAuthor.Text());
 	szSince.Set(psOther->szSince.Text());
 	szUntil.Set(psOther->szUntil.Text());
@@ -121,7 +124,7 @@ bool SGitLogFilter::Equals(SGitLogFilter* psOther)
 {
 	size	i;
 
-	if (!szBranch.Equals(psOther->szBranch) || !szAuthor.Equals(psOther->szAuthor) || !szSince.Equals(psOther->szSince) || !szUntil.Equals(psOther->szUntil) || !szText.Equals(psOther->szText))
+	if (!szBranch.Equals(psOther->szBranch) || !szNotIn.Equals(psOther->szNotIn) || !szAuthor.Equals(psOther->szAuthor) || !szSince.Equals(psOther->szSince) || !szUntil.Equals(psOther->szUntil) || !szText.Equals(psOther->szText))
 	{
 		return false;
 	}
@@ -332,6 +335,11 @@ void CGitLog::AddArguments(CArrayChars* paszArguments, const char* szRepository,
 	{
 		paszArguments->Add("--exclude=refs/stash");
 		paszArguments->Add("--all");
+	}
+	if (!psFilter->szNotIn.Empty())
+	{
+		paszArguments->Add("--not");
+		paszArguments->Add(psFilter->szNotIn.Text());
 	}
 	paszArguments->Add("--");
 	for (i = 0; i < psFilter->aszPaths.NumElements(); i++)

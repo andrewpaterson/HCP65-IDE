@@ -292,8 +292,7 @@ void CGitWorkTreeTask::Init(CGitRepository* pcRepository, const char* szTitle)
 	maszInTheWay.Init();
 	mszWhy.Init();
 	meRefusal = GRF_None;
-	mbStashing = false;
-	mbUnstashing = false;
+	meStep = GWS_Start;
 }
 
 
@@ -321,30 +320,12 @@ CArrayChars* CGitWorkTreeTask::GetInTheWay(void) { return &maszInTheWay; }
 //////////////////////////////////////////////////////////////////////////
 bool CGitWorkTreeTask::Next(CArrayChars* paszArguments)
 {
-	if (mbUnstashing)
+	if (meStep == GWS_Unstash)
 	{
 		Unstashed();
 		return false;
 	}
-	if (mbStashing)
-	{
-		mbStashing = false;
-		if (mbFailed)
-		{
-			return false;
-		}
-		Stashed();
-	}
-	else if (miStep == 0)
-	{
-		if (!mszWhy.Empty())
-		{
-			mbStashing = true;
-			AddStash(paszArguments, mszWhy.Text());
-			return true;
-		}
-	}
-	else
+	if (meStep == GWS_Command)
 	{
 		if (Stopped())
 		{
@@ -354,9 +335,24 @@ bool CGitWorkTreeTask::Next(CArrayChars* paszArguments)
 			}
 			meRefusal = ReadGitRefusal(GetErrors(), &maszInTheWay);
 		}
-		mbUnstashing = AddUnstash(paszArguments);
-		return mbUnstashing;
+		meStep = GWS_Unstash;
+		return AddUnstash(paszArguments);
 	}
+	if ((meStep == GWS_Start) && !mszWhy.Empty())
+	{
+		meStep = GWS_Stash;
+		AddStash(paszArguments, mszWhy.Text());
+		return true;
+	}
+	if (meStep == GWS_Stash)
+	{
+		if (mbFailed)
+		{
+			return false;
+		}
+		Stashed();
+	}
+	meStep = GWS_Command;
 	paszArguments->Copy(&maszArguments);
 	Allow();
 	return true;
