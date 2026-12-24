@@ -63,6 +63,9 @@
     <ClCompile Include="IDEGitLog.cpp">
       <Filter>Source\Git</Filter>
     </ClCompile>
+    <ClCompile Include="IDEGitGraphDraw.cpp">
+      <Filter>Source\Git</Filter>
+    </ClCompile>
     <ClCompile Include="IDEGitHistory.cpp">
       <Filter>Source\Git</Filter>
     </ClCompile>
@@ -603,6 +606,9 @@
       <Filter>Source\Git</Filter>
     </ClInclude>
     <ClInclude Include="IDEGitLog.h">
+      <Filter>Source\Git</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEGitGraphDraw.h">
       <Filter>Source\Git</Filter>
     </ClInclude>
     <ClInclude Include="IDEGitHistory.h">

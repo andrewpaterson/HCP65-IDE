@@ -287,18 +287,18 @@ CHECKS = [
 		'OPEN': 'Tank.cpp',
 		'DEBUG': 'gitread,command:Git.ShowLog,gitdone,printlog,logselect:Merged,printlogcommit,logselect:Second,printlogcommit,logcommand:Log.CopyHash'}),
 		[r'^Log\| Of Definitions\w*, the only one$', r'^Log\|   \[main\] Gone \| Ann Example \| 2026-01-05 10:00$', r'^Log\|   Merged \| Ann Example', r'^Log\|   \[v1\] Second \[part\] \| Bo Other \| 2026-01-03 10:00$',
-		 r'^Log\|   \[topic\] Topic \| Ann Example \| 2025-12-01 10:00$', r'^Log\|   First \|', r'^Log\| 5 commits$',
+		 r'^Log\|   \[topic\] Topic \| Ann Example \| 2025-12-01 10:00$', r'^Log\|   First \|', r'^Log\| 5 commits$', r'^Log\| Lanes 0/1 0/2 0/2 1/2 0/2$',
 		 r'^Shown\| Renamed Older\.txt  renamed from Old\.txt$', r'^Shown\| Merged$', r'^Shown\| Added Extra\.txt  Notes$', r'^Shown\| Modified Plan\.txt  Notes$',
 		 r'^Shown\| Its body\.$', r'^Shown\| [0-9a-f]{8}  Bo Other <bo@example\.com> on 2026-01-03 10:00$', r'^Shown\| In 1 branch: main$'], [r'^Log: ']),
 	('git-log-filters', dict(MakeHistoryCopy(), **{
 		#Each filter over the log: a text, as a regular expression and by case; a user; a path; a branch; and a text that
-		#passes none.
+		#passes none.  The lines between the commits are only drawn for a branch.
 		'OPEN': 'Tank.cpp',
 		'DEBUG': 'gitread,command:Git.ShowLog,gitdone,logfilter:text=[PART],gitdone,printlog,logfilter:case,gitdone,printlog,logfilter:text=^(Gone|First),logfilter:regex,gitdone,printlog,'
 		         'logfilter:text=,logfilter:user=bo,gitdone,printlog,logfilter:user=,logfilter:path=Old.txt,gitdone,printlog,logfilter:path=,logfilter:branch=topic,gitdone,printlog,'
 		         'logfilter:date=Last 24 hours,gitdone,printlog'}),
 		[r'^Log\|   \[v1\] Second \[part\] ', r'^Log\| 1 commit$', r'^Log\| 0 commits$', r'^Log\|   \[main\] Gone ', r'^Log\|   First ', r'^Log\| 2 commits$',
-		 r'^Log\|   \[topic\] Topic ', r'^Log\|   First ', r'^Log\| 2 commits$'], [r'^Log: ']),
+		 r'^Log\|   \[topic\] Topic ', r'^Log\|   First ', r'^Log\| 2 commits$'], [r'^Log: ', r'^Log\| Lanes 0/1( 1/2)?$']),
 	('git-log-diffs', dict(MakeHistoryCopy(), **{
 		#A file's diff from the commit shown: changed, added (its left side is empty), renamed (its old name on the left) and
 		#deleted (its right is).  A deleted file has nothing local to compare with.

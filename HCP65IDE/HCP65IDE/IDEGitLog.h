@@ -23,6 +23,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Object.h"
 #include "IDEFeature.h"
 #include "IDEGitCommitPane.h"
+#include "IDEGitGraphDraw.h"
 #include "WindowLib/CheckBox.h"
 #include "WindowLib/ComboBox.h"
 #include "WindowLib/CommandSet.h"
@@ -43,7 +44,8 @@ class CIDEContent;
 //The Git tool window's Log tab, as IntelliJ IDEA's: a repository's commits, newest first, each with the branches and tags
 //at it, its author and its date, and beside them the one selected (CIDEGitCommitPane).  Over them are the filters: a text
 //in the message (or a commit's hash), the branch, the author, the date and a path; what is typed is looked for once the
-//typing stops.  With files of several repositories open, a box chooses which one's log it is.
+//typing stops.  While they are all of a branch's commits, or every branch's, lines are drawn from each to its parents
+//(CIDEGitGraphDraw).  With files of several repositories open, a box chooses which one's log it is.
 //
 //The commits are read as the tab is first seen, without holding the window up, and again when the repository's status
 //shows that its branch or head has moved, after anything the IDE does to it, and by Refresh.  The commit selected stays
@@ -78,6 +80,7 @@ protected:
 	Ptr<CTextField>			mpPath;
 	Ptr<CLabel>				mpCount;
 	Ptr<CTreeTable>			mpTable;		//A node's data is its commit's place in the log and one.
+	Ptr<CIDEGitGraphDraw>	mpGraph;		//The lines between the commits, while every commit's parents are listed.
 	Ptr<CIDEGitCommitPane>	mpDetails;
 	Ptr<CSplitContainer>	mpSplit;
 	Ptr<CDialog>			mpDialog;		//The dates asked for, while it is shown.

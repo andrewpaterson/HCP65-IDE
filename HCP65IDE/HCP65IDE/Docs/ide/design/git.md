@@ -37,6 +37,7 @@ what it started, so git takes its locks away.
 | [`CGitBlame`] | `#!text git blame --porcelain -- <file>` parsed: each line's commit, each commit kept once with its author, time, time zone, summary, path and the parent its lines were blamed past.  It keeps the blamed text, so an editor's text, edited since, is matched to it line by line ([`CGitBlame::MapLines`], with [`CGitLineChanges`]).  [`FormatGitDate`] writes a time in its author's time zone. |
 
 | [`CGitLog`] | `#!text git log --date-order` parsed as it is written, of every branch or one, filtered as git filters ([`SGitLogFilter`]).  [`ReadGitRefs`] reads the names at a commit. |
+| [`CGitGraph`] | The lines from each commit of a log to its parents, a lane for each branch. |
 | [`CGitCommitDetails`] | One commit in full (`#!text git show -m --first-parent --name-status`): its message, its files as a [`CGitChanges`], and the branches it is in. |
 
 A status doesn't say that a merge, a rebase, a cherry-pick or a revert is under way.  [`CGitRepository::ReadOperation`]
@@ -192,6 +193,11 @@ is read while a task is running on the repository.
 git is asked for `#!text --all` without `refs/stash`, as a stash is kept as commits.  A search for seven or more hex
 digits that begin a commit's hash is a search for that commit ([`CGitLog::FindHash`]).
 
+The lines between the commits are GitLib's [`CGitGraph`], which gives each commit a lane and says which lines go through
+its row and to where, from the commits above it alone, so it keeps up with a log being read.  [`CIDEGitGraphDraw`]
+draws them in the space a tree gives its owner before each name ([`CTreeRowDraw`]).  Lanes aren't moved left when one
+ends: the next branch takes it.  Past 20 lanes they aren't drawn.
+
 [`CIDEGitCommitPane`] is the commit beside the log.  Its diffs are [`CIDEDiffs::OpenCommitDiff`]'s, as an annotation's
 are, with a side empty where the commit added or deleted the file.  Its rows are made by the Commit window's own code
 ([`AddIDEChangeNode`]).
@@ -214,7 +220,8 @@ TestGitLib parses statuses and blames as git writes them, compares lines, and ma
 `Output` folder to run git on (`TestGitFixture.h`): paths, statuses, the repositories a solution's files are in,
 commands, `git mv`, blames (two authors, a line changed in the work tree, a rename), what is under way, commits,
 amending, a hook that refuses, rollbacks, and logs (a merge, a clock that was wrong, each filter, a file followed
-through a rename).  The user's own git settings are left out of them.  The IDE's checks `git-and-diffs`,
+through a rename), and the graph's lanes (a merge, branches side by side, a merge of three, and a repository's log, each
+line leaving a row joined to one entering the next).  The user's own git settings are left out of them.  The IDE's checks `git-and-diffs`,
 `git-change-popup-closes` and `git-dialogs` drive the statuses, bars, popup and diffs; `annotate`, `annotate-edit`,
 `annotate-close`, `annotate-click`, `annotate-menu` and `annotate-not-in-git` drive the annotations on a copy of a
 project in a repository of its own, with two commits at fixed times ([IDE Checks](checks.md)); `commit` and the checks
@@ -224,7 +231,7 @@ a rebase; and `git-log` and those whose names start with it drive the log, and
 
 ## Not done
 
-- The log's graph; conflicts; branches (checking out, making); fetch, pull and push (`GitPlan.txt`).
+- Conflicts; branches (checking out, making); fetch, pull and push (`GitPlan.txt`).
 - Committing part of a file, changelists, a staging area, and IntelliJ's checks before a commit.
 - Annotations: IntelliJ's options (which fields show, the colours, ignoring whitespace), annotating a previous
   revision, and closing them with a middle click on the column.

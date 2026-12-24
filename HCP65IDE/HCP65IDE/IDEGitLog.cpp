@@ -109,6 +109,7 @@ void CIDEGitLog::Class(void)
 	M_Pointer(mpPath);
 	M_Pointer(mpCount);
 	M_Pointer(mpTable);
+	M_Pointer(mpGraph);
 	M_Pointer(mpDetails);
 	M_Pointer(mpSplit);
 	M_Pointer(mpDialog);
@@ -225,6 +226,8 @@ void CIDEGitLog::CreateTab(void)
 
 	OTMallocHeld<CTreeTable>(mpTable, pWindow, pTheme);
 	SetUpIDECommitTable(mpTable);
+	OTMallocHeld<CIDEGitGraphDraw>(mpGraph);
+	mpTable->GetTree()->SetRowDraw(mpGraph);
 	mpTable->GetTree()->GetSelectionEvent()->Add(this, &CIDEGitLog::CommitSelected);
 	CreateMenu(mpMenu);
 	mpMenu->AddItem(mpCommands->Add("Log.CopyHash", "Copy Revision Number", "", Ptr<CImageCel>(), this, &CIDEGitLog::CopyHash));
@@ -467,7 +470,9 @@ void CIDEGitLog::GetFilter(SGitLogFilter* psDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A row for each commit read since the last look.
+// A row for each commit read since the last look, and in the graph if
+// their parents are listed too: under a filter that leaves some out the
+// lines would lead nowhere.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEGitLog::AddRows(void)
@@ -476,9 +481,14 @@ void CIDEGitLog::AddRows(void)
 	{
 		mbReplace = false;
 		mpTable->GetTree()->RemoveAllNodes();
+		mpGraph->GetGraph()->Clear();
 	}
 	for (; muiShown < mcLog.NumCommits(); muiShown++)
 	{
+		if (msFilter.IsWholeHistory())
+		{
+			mpGraph->GetGraph()->Add(mcLog.GetCommit(muiShown)->szHash.Text(), mcLog.GetCommit(muiShown)->szParents.Text());
+		}
 		AddIDECommitRow(mpcContent, mpTable, mcLog.GetCommit(muiShown), (int64)muiShown + 1);
 	}
 }
@@ -589,6 +599,7 @@ void CIDEGitLog::Clear(void)
 	if (mpTable.IsNotNull())
 	{
 		mpTable->GetTree()->RemoveAllNodes();
+		mpGraph->GetGraph()->Clear();
 		mpDetails->Clear();
 		mpRepositories->RemoveAllItems();
 		mpCount->SetText("");
@@ -720,15 +731,26 @@ bool CIDEGitLog::IsShown(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whose log it is, then the rows, "> " before the selected one, for
-// scripted runs.
+// Whose log it is, the rows, "> " before the selected one, and each row's
+// lane in the graph of how many, if it is drawn, for scripted runs.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEGitLog::Print(CChars* pszDest)
 {
+	size	i;
+
 	pszDest->Append("Of ")->Append(mpRepositories->GetSelectedText())->Append(mpRepositories->IsEnabled() ? "" : ", the only one")->Append('\n');
 	PrintIDECommitRows(mpTable, pszDest);
 	pszDest->Append(mpCount->GetText())->Append('\n');
+	if (mpGraph->GetGraph()->NumRows() > 0)
+	{
+		pszDest->Append("Lanes");
+		for (i = 0; i < mpGraph->GetGraph()->NumRows(); i++)
+		{
+			pszDest->Append(' ')->Append(mpGraph->GetGraph()->GetLane(i))->Append('/')->Append(mpGraph->GetGraph()->GetWidth(i));
+		}
+		pszDest->Append('\n');
+	}
 }
 
 

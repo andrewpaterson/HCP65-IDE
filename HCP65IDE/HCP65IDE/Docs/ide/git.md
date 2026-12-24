@@ -90,6 +90,9 @@ branches, the remotes' and the tags, each kind in a colour of its own.  The comm
 files it changed, coloured by what it did to them, and under those its message, its hash, who made it and when, and the
 branches it is in.  A merge's files are what it brought in.
 
+Lines join each commit to those it was made from, each branch's in a colour of its own.  They are drawn while the list
+has every commit of a branch, or of all of them; under the other filters a commit's parents may not be listed.
+
 The filters over the list are used together:
 
 | Filter | Passes |
