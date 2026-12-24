@@ -21,6 +21,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/FatImageFile.h"
+#include "BaseLib/Latin1.h"
 #include "BaseLib/XMLFile.h"
 #include "BaseLib/XMLWriter.h"
 #include "VisualStudioLib/VcxProject.h"
@@ -497,11 +498,12 @@ void AppendMissingBuildFile(CChars* pszDest, const char* szFile)
 // image: made a copy of its base, if it has one; its built program
 // szProgram put on it as its card path, if it is on the card (IsOnCard);
 // its folders and files put on it; and its \OS\STARTUP.TXT written, if it
-// has start up lines.  Debugging and Start Without Debugging do it before
+// has start up lines, in Latin-1 as names on the card are.  Debugging and Start Without Debugging do it before
 // they start the emulator, hcp65build's -card after the whole build.
 // Nothing is done without a card.  What was done goes in paszLines, a
 // line each; false, with why in pszMessage, if the base or the card isn't
-// a FAT image, or a file or folder couldn't be put on it.
+// a FAT image, or a file or folder couldn't be put on it, or a start up
+// line has a character Latin-1 hasn't.
 //
 //////////////////////////////////////////////////////////////////////////
 bool PrepareBuildCard(CBuildConfiguration* pcConfiguration, const char* szProgram, CArrayChars* paszLines, CChars* pszMessage, const char* szCardImage)
@@ -510,6 +512,7 @@ bool PrepareBuildCard(CBuildConfiguration* pcConfiguration, const char* szProgra
 	CFileUtil	cFileUtil;
 	CChars		szLine;
 	CChars		szStartUp;
+	CChars		szLatin1;
 	const char*	szCard;
 	const char*	szBase;
 	bool		bOnCard;
@@ -591,9 +594,20 @@ bool PrepareBuildCard(CBuildConfiguration* pcConfiguration, const char* szProgra
 		{
 			szStartUp.Append(pcConfiguration->GetStartUpLine(i))->Append("\r\n");
 		}
-		bResult = cImage.PutFile(BUILD_CARD_STARTUP, szStartUp.Text(), szStartUp.Length());
-		szLine.Set(bResult ? "Wrote " : "Could not write ");
-		szLine.Append(BUILD_CARD_STARTUP " onto ")->Append(szCard)->Append(bResult ? ": " : ".");
+		szLatin1.Init();
+		bResult = UTF8ToLatin1(szStartUp.Text(), &szLatin1);
+		if (bResult)
+		{
+			bResult = cImage.PutFile(BUILD_CARD_STARTUP, szLatin1.Text(), szLatin1.Length());
+			szLine.Set(bResult ? "Wrote " : "Could not write ");
+			szLine.Append(BUILD_CARD_STARTUP " onto ")->Append(szCard)->Append(bResult ? ": " : ".");
+		}
+		else
+		{
+			szLine.Set("Could not write " BUILD_CARD_STARTUP " onto ");
+			szLine.Append(szCard)->Append(": a start up line has a character that isn't in Latin-1.");
+		}
+		szLatin1.Kill();
 		for (i = 0; bResult && (i < pcConfiguration->NumStartUpLines()); i++)
 		{
 			szLine.Append((i == 0) ? "" : ", ")->Append(pcConfiguration->GetStartUpLine(i));

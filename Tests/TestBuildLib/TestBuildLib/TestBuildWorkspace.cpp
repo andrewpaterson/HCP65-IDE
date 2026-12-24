@@ -1232,6 +1232,32 @@ void TestBuildWorkspaceCardRun(void)
 	AssertTrue(cWorkspace.ApplyRunConfiguration(pcRun, &szError));
 	pcProgram = cWorkspace.FindConfiguration(0, "Release|HCP65C816");
 
+	//Accented letters, UTF-8 here and Latin-1 on the card: in the program's path and in the line that runs it.
+	cFile.Init("<Card Image=\"Card.img\" Base=\"Base.img\">\n<Program File=\"Program\\Output\\$(Platform)\\$(Configuration)\\p.exe\" Path=\"\\R\xC3\x89" "SUM\xC3\x89\\Caf\xC3\xA9.exe\"/>\n</Card>\n");
+	AssertTrue(cFile.Write("Output" _FS_ "CardRun" _FS_ "Accents.hcp65card"));
+	cFile.Kill();
+	pcRun->SetCard("..\\Accents.hcp65card");
+	pcRun->AddStartUpLine("run \\R\xC3\x89" "SUM\xC3\x89\\Caf\xC3\xA9.exe");
+	AssertTrue(cWorkspace.ApplyRunConfiguration(pcRun, &szError));
+	pcProgram = cWorkspace.FindConfiguration(0, "Release|HCP65C816");
+	aszLines.ReInit();
+	AssertTrue(PrepareBuildCard(pcProgram, szProgram.Text(), &aszLines, &szError));
+	TestBuildWorkspaceCardFile(pcProgram->GetCard(), "\\r\xC3\xA9sum\xC3\xA9\\caf\xC3\xA9.exe", &szText);
+	AssertString("Not really a program", szText.Text());
+	TestBuildWorkspaceCardFile(pcProgram->GetCard(), "\\OS\\STARTUP.TXT", &szText);
+	AssertString("\\OS\\INIT.EXE\r\nrun \\RUN\\RUN.EXE\r\nrun \\R\xC9SUM\xC9\\Caf\xE9.exe\r\n", szText.Text());
+
+	//A line with a character Latin-1 hasn't, the euro sign, isn't written wrong.
+	pcRun->AddStartUpLine("run \\\xE2\x82\xAC.exe");
+	AssertTrue(cWorkspace.ApplyRunConfiguration(pcRun, &szError));
+	pcProgram = cWorkspace.FindConfiguration(0, "Release|HCP65C816");
+	aszLines.ReInit();
+	AssertFalse(PrepareBuildCard(pcProgram, szProgram.Text(), &aszLines, &szError));
+	AssertTrue(szError.Contains("isn't in Latin-1."));
+	pcRun->SetCard("..\\Run.hcp65card");
+	AssertTrue(cWorkspace.ApplyRunConfiguration(pcRun, &szError));
+	pcProgram = cWorkspace.FindConfiguration(0, "Release|HCP65C816");
+
 	//A folder that isn't there.
 	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "CardRun" _FS_ "Data"));
 	aszLines.ReInit();
