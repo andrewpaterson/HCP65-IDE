@@ -216,7 +216,7 @@ CHECKS = [
 		         'command:View.Structure,edit:printtoolwindows,command:View.Structure,edit:printtoolwindows,edit:print,command:View.JumpToLastToolWindow,edit:printtoolwindows,'
 		         'command:Navigate.TypeHierarchy,edit:printtoolwindows,command:View.Hierarchy,edit:printtoolwindows,command:View.Hierarchy,edit:printtoolwindows,'
 		         'command:View.Run,command:View.Debug,command:View.Find,edit:printtoolwindows,printmenus'},
-		[r'^Tool windows: Solution Explorer 1 \(front\), Structure 2, Find Usages 1 \(front\), Find 2, Duplicates 3, Bookmarks 4, Breakpoints \(hidden\), Hierarchy 5, Build 6, Indexing 7, Problems 8, TODO 9, Run 10, Debug 11, Locals \(hidden\), Call Stack \(hidden\), Processors \(hidden\), Threads \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Profiler 12, Claude 13$', r'^Last tool window: none$',
+		[r'^Tool windows: Solution Explorer 1 \(front\), Structure 2, Commit \(hidden\), Find Usages 1 \(front\), Find 2, Duplicates 3, Bookmarks 4, Breakpoints \(hidden\), Hierarchy 5, Build 6, Indexing 7, Problems 8, TODO 9, Run 10, Debug 11, Locals \(hidden\), Call Stack \(hidden\), Processors \(hidden\), Threads \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Profiler 12, Claude 13, Git \(hidden\)$', r'^Last tool window: none$',
 		 r'^Tool windows: .*Find Usages 1, .*Bookmarks 4 \(front, keys\), ', r'^Last tool window: Bookmarks$',
 		 r'^Tool windows: .*Bookmarks \(hidden\), Breakpoints \(hidden\), Hierarchy 4 \(front\), ', r'^Last tool window: Bookmarks$', r'Main\.cpp \(focus\) line 6: ',
 		 r'^Tool windows: .*Find Usages 1 \(front, keys\), .*Build 5, ', r'^Tool windows: .*Find Usages 1, .*Build 5 \(front, keys\), ', r'^Last tool window: Build$',
@@ -224,7 +224,7 @@ CHECKS = [
 		 r'^Tool windows: Solution Explorer 1, Structure 2 \(front, keys\), ',
 		 r'^Tool windows: .*Hierarchy 4 \(front, keys\), ', r'^Tool windows: .*Hierarchy \(hidden\), ', r'^Tool windows: .*Hierarchy 4 \(front, keys\), ',
 		 r'^Tool windows: .*Find 2 \(front, keys\), ', r'^Last tool window: Find$',
-		 r'^Menu View: Solution Explorer \[Alt\+1\], Structure \[Alt\+7\], Commit, Find Usages \[Alt\+3\], Find \[Alt\+9\], Duplicates, Bookmarks \[Alt\+2\], Breakpoints, Hierarchy \[Alt\+8\], Build \[Alt\+6\], Indexing, Problems, TODO, Run \[Alt\+4\], Debug \[Alt\+5\], Locals, Call Stack, Processors, Threads, Autos, Watch 1, Watch 2, Watch 3, Watch 4, Profiler, Claude \[Alt\+0\], '
+		 r'^Menu View: Solution Explorer \[Alt\+1\], Structure \[Alt\+7\], Commit, Find Usages \[Alt\+3\], Find \[Alt\+9\], Duplicates, Bookmarks \[Alt\+2\], Breakpoints, Hierarchy \[Alt\+8\], Build \[Alt\+6\], Indexing, Problems, TODO, Run \[Alt\+4\], Debug \[Alt\+5\], Locals, Call Stack, Processors, Threads, Autos, Watch 1, Watch 2, Watch 3, Watch 4, Profiler, Claude \[Alt\+0\], Git, '
 		 r'Hide All Tool Windows \[Ctrl\+Shift\+F12\], Jump to Last Tool Window, Quick Definition'], [r'ERROR']),
 	('tool-window-real-keys', {
 		#The tool windows' keys as a keyboard's presses: Alt+2 from the editor shows Bookmarks with the keys, and Alt+2
@@ -237,9 +237,9 @@ CHECKS = [
 		         'edit:press:Left Control,edit:press:Left Shift,edit:tap:F12,edit:release:Left Shift,edit:release:Left Control,edit:printtoolwindows,edit:print'},
 		[r'^Tool windows: .*Bookmarks 4 \(front, keys\), ', r'^Tool windows: .*Bookmarks \(hidden\), ', r'Main\.cpp \(focus\) line 6: ',
 		 r'^Tool windows: Solution Explorer 1, Structure 2 \(front, keys\), ', r'^Tool windows: Solution Explorer \(front\), Structure \(hidden\), ',
-		 r'^Tool windows: Solution Explorer \(hidden\), Structure \(hidden\), Find Usages \(hidden\), .*Claude \(hidden\)$',
+		 r'^Tool windows: Solution Explorer \(hidden\), Structure \(hidden\), Commit \(hidden\), Find Usages \(hidden\), .*Claude \(hidden\), Git \(hidden\)$',
 		 r'^Hidden by Hide All: Solution Explorer, Claude, Profiler, Debug, Run, TODO, Problems, Indexing, Build, Hierarchy, Duplicates, Find, Find Usages$',
-		 r'^Tool windows: Solution Explorer \(front\), Structure \(hidden\), Find Usages 1, Find 2, Duplicates 3, Bookmarks \(hidden\), Breakpoints \(hidden\), Hierarchy 4 \(front\), Build 5, Indexing 6, Problems 7, TODO 8, Run 9, Debug 10, Locals \(hidden\), Call Stack \(hidden\), Processors \(hidden\), Threads \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Profiler 11, Claude 12$',
+		 r'^Tool windows: Solution Explorer \(front\), Structure \(hidden\), Commit \(hidden\), Find Usages 1, Find 2, Duplicates 3, Bookmarks \(hidden\), Breakpoints \(hidden\), Hierarchy 4 \(front\), Build 5, Indexing 6, Problems 7, TODO 8, Run 9, Debug 10, Locals \(hidden\), Call Stack \(hidden\), Processors \(hidden\), Threads \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Profiler 11, Claude 12, Git \(hidden\)$',
 		 r'^Hidden by Hide All: none$', r'Main\.cpp \(focus\) line 6: '], [r'ERROR']),
 	('context-submenu', dict(MakeNamespacesCopy(), **{
 		#contextsubmenu: (the Refactor menu's picture) opens the editor's right-click menu and its Refactor menu, which
@@ -264,18 +264,18 @@ CHECKS = [
 		'DEBUG': 'command:View.Structure,command:View.Build,edit:printtoolwindows,command:View.HideAllToolWindows,edit:printtoolwindows,edit:print,'
 		         'command:View.HideAllToolWindows,edit:printtoolwindows,command:View.HideAllToolWindows,command:View.Find,edit:printtoolwindows,command:View.Find,'
 		         'command:View.Run,command:View.Bookmarks,edit:printtoolwindows,command:View.HideAllToolWindows,edit:printtoolwindows,command:View.HideAllToolWindows,edit:printtoolwindows'},
-		[r'^Tool windows: Solution Explorer 1, Structure 2 \(front\), Find Usages 1, Find 2, Duplicates 3, Bookmarks 4, Breakpoints \(hidden\), Hierarchy 5, Build 6 \(front, keys\), Indexing 7, Problems 8, TODO 9, Run 10, Debug 11, Locals \(hidden\), Call Stack \(hidden\), Processors \(hidden\), Threads \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Profiler 12, Claude 13$',
+		[r'^Tool windows: Solution Explorer 1, Structure 2 \(front\), Commit \(hidden\), Find Usages 1, Find 2, Duplicates 3, Bookmarks 4, Breakpoints \(hidden\), Hierarchy 5, Build 6 \(front, keys\), Indexing 7, Problems 8, TODO 9, Run 10, Debug 11, Locals \(hidden\), Call Stack \(hidden\), Processors \(hidden\), Threads \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Profiler 12, Claude 13, Git \(hidden\)$',
 		 r'^Tool window areas: Structure 5,72 320x699, Build 330,591 945x180$', r'^Hidden by Hide All: none$',
-		 r'^Tool windows: Solution Explorer \(hidden\), Structure \(hidden\), Find Usages \(hidden\), Find \(hidden\), Duplicates \(hidden\), Bookmarks \(hidden\), Breakpoints \(hidden\), Hierarchy \(hidden\), Build \(hidden\), Indexing \(hidden\), Problems \(hidden\), TODO \(hidden\), Run \(hidden\), Debug \(hidden\), Locals \(hidden\), Call Stack \(hidden\), Processors \(hidden\), Threads \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Profiler \(hidden\), Claude \(hidden\)$',
+		 r'^Tool windows: Solution Explorer \(hidden\), Structure \(hidden\), Commit \(hidden\), Find Usages \(hidden\), Find \(hidden\), Duplicates \(hidden\), Bookmarks \(hidden\), Breakpoints \(hidden\), Hierarchy \(hidden\), Build \(hidden\), Indexing \(hidden\), Problems \(hidden\), TODO \(hidden\), Run \(hidden\), Debug \(hidden\), Locals \(hidden\), Call Stack \(hidden\), Processors \(hidden\), Threads \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Profiler \(hidden\), Claude \(hidden\), Git \(hidden\)$',
 		 r'^Tool window areas: none$', r'^Last tool window: Build$', r'^Hidden by Hide All: Structure, Solution Explorer, Claude, Profiler, Debug, Run, TODO, Problems, Indexing, Build, Hierarchy, Bookmarks, Duplicates, Find, Find Usages$',
 		 r'Main\.cpp \(focus\) line 6: ',
-		 r'^Tool windows: Solution Explorer 1, Structure 2 \(front\), Find Usages 1, Find 2, Duplicates 3, Bookmarks 4, Breakpoints \(hidden\), Hierarchy 5, Build 6 \(front\), Indexing 7, Problems 8, TODO 9, Run 10, Debug 11, Locals \(hidden\), Call Stack \(hidden\), Processors \(hidden\), Threads \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Profiler 12, Claude 13$',
+		 r'^Tool windows: Solution Explorer 1, Structure 2 \(front\), Commit \(hidden\), Find Usages 1, Find 2, Duplicates 3, Bookmarks 4, Breakpoints \(hidden\), Hierarchy 5, Build 6 \(front\), Indexing 7, Problems 8, TODO 9, Run 10, Debug 11, Locals \(hidden\), Call Stack \(hidden\), Processors \(hidden\), Threads \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Profiler 12, Claude 13, Git \(hidden\)$',
 		 r'^Tool window areas: Structure 5,72 320x699, Build 330,591 945x180$', r'^Hidden by Hide All: none$',
 		 r'^Tool windows: Solution Explorer \(hidden\), .*Find \(front, keys\), Duplicates \(hidden\), ', r'^Tool window areas: Find 5,591 1270x180$',
 		 r'^Tool windows: .*Find \(hidden\), Duplicates \(hidden\), Bookmarks 2 \(front, keys\), Breakpoints \(hidden\), Hierarchy \(hidden\), Build \(hidden\), Indexing \(hidden\), Problems \(hidden\), TODO \(hidden\), Run 1, ',
 		 r'^Hidden by Hide All: Structure, Solution Explorer, Claude, Profiler, Debug, Run, TODO, Problems, Indexing, Build, Hierarchy, Bookmarks, Duplicates, Find, Find Usages$',
 		 r'^Tool window areas: none$', r'^Hidden by Hide All: Structure, Solution Explorer, Claude, Profiler, Debug, Run, TODO, Problems, Indexing, Build, Hierarchy, Bookmarks, Duplicates, Find, Find Usages$',
-		 r'^Tool windows: Solution Explorer 1, Structure 2 \(front\), Find Usages 1, Find 2, Duplicates 3, Bookmarks 4, Breakpoints \(hidden\), Hierarchy 5, Build 6 \(front\), Indexing 7, Problems 8, TODO 9, Run 10, Debug 11, Locals \(hidden\), Call Stack \(hidden\), Processors \(hidden\), Threads \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Profiler 12, Claude 13$',
+		 r'^Tool windows: Solution Explorer 1, Structure 2 \(front\), Commit \(hidden\), Find Usages 1, Find 2, Duplicates 3, Bookmarks 4, Breakpoints \(hidden\), Hierarchy 5, Build 6 \(front\), Indexing 7, Problems 8, TODO 9, Run 10, Debug 11, Locals \(hidden\), Call Stack \(hidden\), Processors \(hidden\), Threads \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Profiler 12, Claude 13, Git \(hidden\)$',
 		 r'^Tool window areas: Structure 5,72 320x699, Build 330,591 945x180$', r'^Last tool window: Bookmarks$', r'^Hidden by Hide All: none$'], [r'ERROR']),
 	('tool-windows-hide-all-kept', dict(MakeHideAllKeptCopy(), **{
 		#Hide All Tool Windows hides floating and auto hidden windows too, and what it hid is kept in the workspace's
@@ -283,9 +283,9 @@ CHECKS = [
 		#floating and Build on its edge.
 		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp',
 		'DEBUG': 'edit:printtoolwindows,command:View.HideAllToolWindows,edit:printtoolwindows'}),
-		[r'^Tool windows: Solution Explorer \(hidden\), Structure \(hidden\), .*Build \(hidden\), .*Claude \(hidden\)$',
+		[r'^Tool windows: Solution Explorer \(hidden\), Structure \(hidden\), .*Build \(hidden\), .*Claude \(hidden\), Git \(hidden\)$',
 		 r'^Hidden by Hide All: Solution Explorer, Structure, Claude, Profiler, Debug, Run, TODO, Problems, Indexing, Hierarchy, Bookmarks, Duplicates, Find, Find Usages, Build$',
-		 r'^Tool windows: Solution Explorer \(front\), Structure \(floating\), Find Usages 1 \(front\), .*Build \(edge\), .*Profiler 11, Claude 12$', r'^Hidden by Hide All: none$'], [r'ERROR']),
+		 r'^Tool windows: Solution Explorer \(front\), Structure \(floating\), Commit \(hidden\), Find Usages 1 \(front\), .*Build \(edge\), .*Profiler 11, Claude 12, Git \(hidden\)$', r'^Hidden by Hide All: none$'], [r'ERROR']),
 	('tool-windows-jump-to-last', {
 		#Jump to Last Tool Window does nothing until a tool window has had the keys.  Then it shows the last that had
 		#them and gives them back: one hidden by its own key, and one hidden with the rest by Hide All Tool Windows,

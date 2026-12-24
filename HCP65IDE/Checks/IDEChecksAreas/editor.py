@@ -534,7 +534,7 @@ CHECKS = [
 		'DIALOG_ANSWER': 'OK', 'KEYMAP': MakeKeymapFile(),
 		'KEYMAP_EDITS': 'select:Navigate.GoToSource;add:Control+K;select:Debug.StepOver;remove;select:Edit.Copy;remove;add:Control+Shift+K',
 		'DEBUG': 'command:File.Settings,answered:1,printstatus,printkeys,printmenus,printkeymap'},
-		[r'^Keymap: Ctrl\+K is free\.$', r'^Keymap: Ctrl\+Shift\+K is free\.$', r'^Status line: Saved the keymap\.$',
+		[r'^Keymap: Ctrl\+K is free\.$', r'^Keymap: Ctrl\+Shift\+K is free\.  It shadows Git: Push there\.$', r'^Status line: Saved the keymap\.$',
 		 r'^Keys: Edit\.Copy Control\+Shift\+K bound$', r'^Keys: Navigate\.GoToSource Control\+B bound$', r'^Keys: Navigate\.GoToSource Control\+K bound$',
 		 r'Copy \[Ctrl\+Shift\+K\]', r'Step Over,', r'^Menu Editor: Go to Source \[Ctrl\+B\]',
 		 r'^Keymap file:$', r'Name="Edit\.Copy"', r'Control\+Shift\+K', r'Name="Navigate\.GoToSource"', r'Control\+B', r'Control\+K', r'Name="Debug\.StepOver"'],
