@@ -146,8 +146,9 @@ int64 CIDEGitStatus::PollGit(int64 iNow)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the repositories' statuses have been read and shown since the
-// last was asked for: the files coloured and the open ones' change bars
-// drawn (the script's gitread).  So with no repository.
+// last was asked for: none is being read, the files are coloured and the
+// open ones' change bars drawn (the script's gitread).  So with no
+// repository.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEGitStatus::IsStatusShown(void)
@@ -156,7 +157,7 @@ bool CIDEGitStatus::IsStatusShown(void)
 	{
 		return true;
 	}
-	return (muiGitVersion != 0) && (mcGit.GetStatusVersion() == muiGitVersion);
+	return (muiGitVersion != 0) && !mcGit.IsReadingStatus() && (mcGit.GetStatusVersion() == muiGitVersion);
 }
 
 

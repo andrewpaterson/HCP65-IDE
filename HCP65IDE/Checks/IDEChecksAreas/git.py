@@ -562,7 +562,7 @@ CHECKS = [
 		#A commit of another branch picked onto main, its file's uncommitted line stashed and put back; again there is
 		#nothing to pick.  Then it is reverted.
 		'OPEN': 'Notes/Plan.txt', 'DIALOG_ANSWER': 'Cancel|OK|OK',
-		'DEBUG': 'gitread,command:Git.ShowLog,gitdone,logselect:Theirs,logcommand:Log.CherryPick,answered:1,logcommand:Log.CherryPick,answered:2,wait:200,gitdone,printstatus,'
+		'DEBUG': 'gitread,command:Git.ShowLog,gitdone,logselect:Theirs,logcommand:Log.CherryPick,answered:1,gitdone,logcommand:Log.CherryPick,answered:2,wait:200,gitdone,printstatus,'
 		         'rungit:log -2 --format=%s,printdisklines:Notes/Plan.txt,rungit:stash list,rungit:checkout -q Notes/Plan.txt,wait:200,gitdone,logselect:Topic,'
 		         'logcommand:Log.CherryPick,wait:200,gitdone,printstatus,wait:200,gitdone,logselect:Topic,logcommand:Log.CherryPick,wait:200,gitdone,printstatus,wait:200,gitdone,logselect:Topic,'
 		         'logcommand:Log.Revert,wait:200,gitdone,printstatus,rungit:log -3 --format=%s'}),
