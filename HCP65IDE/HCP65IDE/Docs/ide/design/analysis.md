@@ -574,7 +574,7 @@ of them, naming each; a family with one unused function is reported as itself.  
 the parameters', so overloads are one too.  A later run than the one above found 826 in CommonLibraries (where that
 one found 798); by family they became 603, 42 of them families (the vectors' [`Float64Vec2Lerp`] to
 [`Float64Vec4Lerp`], [`CIndexAccess`]'s [`CIndexAccess::PutKeyShort`] and [`CIndexAccess::PutKeyLong`]).  A free
-family can span files: [`SwapInt16`] and [`Float64Vec2Swap`] are one.
+family can span files: [`Float32Vec4Dot`] and [`Int64Vec2Dot`] are one.
 
 Not done: names in global initialisers, and a second configuration's calls.
 
