@@ -96,44 +96,35 @@ void CIDEGitConflicts::AddGitItems(Ptr<CMenuContainer> pMenu)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The repository with files in conflict: the active file's, or the first
-// that has any.  NULL if none has.
+// The repository with files in conflict, or (bOperation) with something
+// under way, which can be aborted or gone on with: the active file's, or
+// the first that has.  NULL if none has.
 //
 //////////////////////////////////////////////////////////////////////////
-CGitRepository* CIDEGitConflicts::FindConflicts(void)
+CGitRepository* CIDEGitConflicts::FindStopped(bool bOperation)
 {
 	CGitRepositories*	pcGit;
-	CGitRepository*		pcRepository;
 	size				i;
 
 	pcGit = mpcContent->GetGitStatus()->GetGit();
-	pcRepository = mpcContent->GetGitStatus()->FindCurrentRepository();
-	for (i = 0; (i < pcGit->NumRepositories()) && ((pcRepository == NULL) || (pcRepository->GetStatus()->NumConflicts() == 0)); i++)
+	if (IsStopped(mpcContent->GetGitStatus()->FindCurrentRepository(), bOperation))
 	{
-		pcRepository = pcGit->GetRepository(i);
+		return mpcContent->GetGitStatus()->FindCurrentRepository();
 	}
-	return (pcRepository && (pcRepository->GetStatus()->NumConflicts() > 0)) ? pcRepository : NULL;
+	for (i = 0; i < pcGit->NumRepositories(); i++)
+	{
+		if (IsStopped(pcGit->GetRepository(i), bOperation))
+		{
+			return pcGit->GetRepository(i);
+		}
+	}
+	return NULL;
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// The same, of what can be aborted or gone on with.
-//
-//////////////////////////////////////////////////////////////////////////
-CGitRepository* CIDEGitConflicts::FindOperation(void)
+bool CIDEGitConflicts::IsStopped(CGitRepository* pcRepository, bool bOperation)
 {
-	CGitRepositories*	pcGit;
-	CGitRepository*		pcRepository;
-	size				i;
-
-	pcGit = mpcContent->GetGitStatus()->GetGit();
-	pcRepository = mpcContent->GetGitStatus()->FindCurrentRepository();
-	for (i = 0; (i < pcGit->NumRepositories()) && ((pcRepository == NULL) || (pcRepository->GetOperation() == GOP_None)); i++)
-	{
-		pcRepository = pcGit->GetRepository(i);
-	}
-	return (pcRepository && (pcRepository->GetOperation() != GOP_None)) ? pcRepository : NULL;
+	return pcRepository && (bOperation ? (pcRepository->GetOperation() != GOP_None) : (pcRepository->GetStatus()->NumConflicts() > 0));
 }
 
 
@@ -239,12 +230,12 @@ void CIDEGitConflicts::Clear(void)
 }
 
 
-bool CIDEGitConflicts::HasConflicts(void) { return (meTask == IGCT_None) && (FindConflicts() != NULL); }
+bool CIDEGitConflicts::HasConflicts(void) { return (meTask == IGCT_None) && (FindStopped(false) != NULL); }
 
 
 void CIDEGitConflicts::ResolveConflicts(void)
 {
-	mpcRepository = FindConflicts();
+	mpcRepository = FindStopped(false);
 	ShowDialog();
 }
 
@@ -682,7 +673,7 @@ void CIDEGitConflicts::ShowResolved(void)
 }
 
 
-bool CIDEGitConflicts::CanAbort(void) { return (meTask == IGCT_None) && (FindOperation() != NULL); }
+bool CIDEGitConflicts::CanAbort(void) { return (meTask == IGCT_None) && (FindStopped(true) != NULL); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -698,7 +689,7 @@ void CIDEGitConflicts::Abort(void)
 	CChars				szTitle;
 	CChars				szMessage;
 
-	pcRepository = FindOperation();
+	pcRepository = FindStopped(true);
 	if (pcRepository == NULL)
 	{
 		return;
@@ -723,7 +714,7 @@ bool CIDEGitConflicts::CanContinue(void)
 {
 	CGitRepository*	pcRepository;
 
-	pcRepository = FindOperation();
+	pcRepository = FindStopped(true);
 	return (meTask == IGCT_None) && pcRepository && (pcRepository->GetStatus()->NumConflicts() == 0);
 }
 
@@ -737,7 +728,7 @@ bool CIDEGitConflicts::Continue(void)
 		return false;
 	}
 	pcTask = NewMalloc<CGitOperationTask>();
-	pcTask->Init(FindOperation(), false);
+	pcTask->Init(FindStopped(true), false);
 	return Run(pcTask, IGCT_Operation);
 }
 

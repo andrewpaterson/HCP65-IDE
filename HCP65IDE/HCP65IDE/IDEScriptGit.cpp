@@ -144,7 +144,7 @@ void CIDEScript::CommandCommitcommand(const char* szArgument, Ptr<CIDEEditorTab>
 // One of a tool window's own commands run, if it can be; or why not.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEScript::RunNamedCommand(const char* szWindow, const char* szName, Ptr<CCommandSet> pCommands)
+void CIDEScript::RunNamedCommand(const char* szWindow, const char* szName, Ptr<CCommandSet> pCommands)
 {
 	Ptr<CCommand>	pCommand;
 
@@ -153,10 +153,9 @@ bool CIDEScript::RunNamedCommand(const char* szWindow, const char* szName, Ptr<C
 	{
 		printf("%s: [%s] %s\n", szWindow, szName, pCommand.IsNull() ? "isn't a command" : "disabled");
 		fflush(stdout);
-		return false;
+		return;
 	}
 	pCommand->Run();
-	return true;
 }
 
 
@@ -308,7 +307,7 @@ void CIDEScript::CommandLogfile(const char* szArgument, Ptr<CIDEEditorTab>)
 }
 
 
-bool CIDEScript::SelectStartingNode(const char* szWindow, const char* szText, Ptr<CTreeContainer> pTree)
+void CIDEScript::SelectStartingNode(const char* szWindow, const char* szText, Ptr<CTreeContainer> pTree)
 {
 	CChars	szNode;
 	int32	iNode;
@@ -332,7 +331,6 @@ bool CIDEScript::SelectStartingNode(const char* szWindow, const char* szText, Pt
 		printf("%s: no row [%s]\n", szWindow, szText);
 		fflush(stdout);
 	}
-	return bFound;
 }
 
 

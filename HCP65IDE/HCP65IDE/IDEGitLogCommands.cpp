@@ -388,7 +388,14 @@ void CIDEGitLogCommands::GitTaskEnded(CGitTask* pcTask)
 		mpcContent->GetWindow()->Post(this, &CIDEGitLogCommands::AskInTheWay);
 		return;
 	}
-	mpcContent->GetGitCommands()->ShowFailure(pcTask);
+	if (pcPick)
+	{
+		mpcContent->GetGitCommands()->ShowRefusal(pcPick);
+	}
+	else
+	{
+		mpcContent->GetGitCommands()->ShowFailure(pcTask);
+	}
 }
 
 

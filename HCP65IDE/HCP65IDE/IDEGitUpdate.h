@@ -70,7 +70,7 @@ DESTRUCTABLE(CIDEGitUpdate);
 protected:
 	EIDEGitUpdateMethod			meMethod;
 	EIDEGitUpdateTask			meTask;
-	CArrayTemplate<CGitTask*>	mapcWaiting;		//The other repositories', each run once the one before has ended.
+	CArrayGitTasks				mapcWaiting;		//The other repositories', each run once the one before has ended.
 	CGitRepository*				mpcStopped;			//The first that stopped with conflicts.
 	CArrayChars					maszDone;			//The repositories by name, with what came: what the status line says at the end.
 	CArrayChars					maszCurrent;		//Had everything already.

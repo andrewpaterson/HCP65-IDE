@@ -190,7 +190,7 @@ bool CIDEGitCommands::Run(CGitTask* pcTask, CIDEGitListener* pcListener, bool bW
 //////////////////////////////////////////////////////////////////////////
 void CIDEGitCommands::StartFirst(void)
 {
-	if ((masTasks.NumElements() > 0) && !masTasks.Get(0)->bStarted)
+	if (IsRunning() && !masTasks.Get(0)->bStarted)
 	{
 		masTasks.Get(0)->bStarted = true;
 		masTasks.Get(0)->pcTask->Start();
@@ -306,14 +306,14 @@ void CIDEGitCommands::StopAll(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEGitCommands::CancelRunning(void)
 {
-	if (masTasks.NumElements() > 0)
+	if (IsRunning())
 	{
 		masTasks.Get(0)->pcTask->Cancel();
 	}
 }
 
 
-bool CIDEGitCommands::CanCancel(void) { return (masTasks.NumElements() > 0) && masTasks.Get(0)->pcTask->IsRunning() && masTasks.Get(0)->pcTask->CanCancel(); }
+bool CIDEGitCommands::CanCancel(void) { return IsRunning() && masTasks.Get(0)->pcTask->IsRunning() && masTasks.Get(0)->pcTask->CanCancel(); }
 bool CIDEGitCommands::IsRunning(void) const { return masTasks.NumElements() > 0; }
 
 
@@ -397,6 +397,29 @@ void CIDEGitCommands::ShowFailure(CGitTask* pcTask)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A command that changes the files, which git may have refused for those
+// it doesn't track: it says which, and what to do.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEGitCommands::ShowRefusal(CGitWorkTreeTask* pcTask)
+{
+	CChars	szStatus;
+
+	ShowFailure(pcTask);
+	if (pcTask->GetRefusal() == GRF_Untracked)
+	{
+		szStatus.Init(pcTask->GetTitle());
+		szStatus.Append(" refused: ");
+		pcTask->GetInTheWay()->Join(&szStatus, ", ");
+		szStatus.Append((pcTask->GetInTheWay()->NumElements() == 1) ? " isn't in git here, and would be overwritten.  Move or delete it first." : " aren't in git here, and would be overwritten.  Move or delete them first.");
+		mpcContent->ShowStatus(szStatus.Text());
+		szStatus.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Asks szMessage over the files it is about, if any (paszItems may be
 // NULL), with szButton, szOther before it (NULL for none) and Cancel,
 // called szCancel if that isn't NULL.  Asked from a posted call, as any
@@ -455,4 +478,23 @@ void CIDEGitCommands::ScrollConsole(void)
 void CIDEGitCommands::ClearConsole(void) { mpConsole->SetText(""); }
 void CIDEGitCommands::ShowConsole(void) { mpcContent->GetGitWindow()->ShowTab(mpConsoleTab); }
 Ptr<CTextArea> CIDEGitCommands::GetConsole(void) const { return mpConsole; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Tasks waiting their turn that won't have it.
+//
+//////////////////////////////////////////////////////////////////////////
+void ForgetIDEGitTasks(CArrayGitTasks* papcTasks)
+{
+	CGitTask*	pcTask;
+	size		i;
+
+	for (i = 0; i < papcTasks->NumElements(); i++)
+	{
+		pcTask = *papcTasks->Get(i);
+		SafeKill(pcTask);
+	}
+	papcTasks->ReInit();
+}
 

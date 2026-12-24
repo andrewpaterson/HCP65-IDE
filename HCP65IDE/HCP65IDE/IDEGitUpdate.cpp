@@ -599,18 +599,7 @@ void CIDEGitUpdate::RunNext(void)
 }
 
 
-void CIDEGitUpdate::ForgetWaiting(void)
-{
-	CGitTask*	pcTask;
-	size		i;
-
-	for (i = 0; i < mapcWaiting.NumElements(); i++)
-	{
-		pcTask = *mapcWaiting.Get(i);
-		SafeKill(pcTask);
-	}
-	mapcWaiting.ReInit();
-}
+void CIDEGitUpdate::ForgetWaiting(void) { ForgetIDEGitTasks(&mapcWaiting); }
 
 
 //////////////////////////////////////////////////////////////////////////

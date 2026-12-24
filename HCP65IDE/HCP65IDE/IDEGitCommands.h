@@ -29,12 +29,16 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/ScrollPane.h"
 #include "WindowLib/TabComponent.h"
 #include "WindowLib/TextArea.h"
+#include "GitLib/GitBranches.h"
 #include "GitLib/GitTask.h"
 
 
 //The git the features need: the first whose commands all read their paths from a file.
 #define IDE_GIT_MAJOR	2
 #define IDE_GIT_MINOR	26
+
+
+typedef CArrayTemplate<CGitTask*>	CArrayGitTasks;
 
 
 class CIDEContent;
@@ -113,6 +117,7 @@ public:
 	void				AppendProgress(CChars* pszDest);
 	void				ShowConsole(void);
 	void				ShowFailure(CGitTask* pcTask);
+	void				ShowRefusal(CGitWorkTreeTask* pcTask);
 	EIDEGitAnswer		Ask(const char* szTitle, const char* szMessage, CArrayChars* paszItems, const char* szButton, const char* szOther = NULL, const char* szCancel = NULL);
 	Ptr<CTextArea>		GetConsole(void) const;
 
@@ -123,6 +128,9 @@ protected:
 	void				ScrollConsole(void);
 	void				UpdateHold(void);
 };
+
+
+void ForgetIDEGitTasks(CArrayGitTasks* papcTasks);
 
 
 #endif // __IDE_GIT_COMMANDS_H__

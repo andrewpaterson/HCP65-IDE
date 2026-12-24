@@ -296,9 +296,9 @@ protected:
 	void	CommandPrintlogcommit(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandRungit(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	int32	SelectCommitRow(const char* szName);
-	bool	RunNamedCommand(const char* szWindow, const char* szName, Ptr<CCommandSet> pCommands);
+	void	RunNamedCommand(const char* szWindow, const char* szName, Ptr<CCommandSet> pCommands);
 	bool	ChooseItem(Ptr<CComboBox> pBox, const char* szText);
-	bool	SelectStartingNode(const char* szWindow, const char* szText, Ptr<CTreeContainer> pTree);
+	void	SelectStartingNode(const char* szWindow, const char* szText, Ptr<CTreeContainer> pTree);
 	void	PrintConflicts(void);
 	Ptr<CMenuContainer>	FindBranchMenu(void);
 	void				PrintPush(void);

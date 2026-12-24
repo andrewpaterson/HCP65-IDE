@@ -183,7 +183,7 @@ size CIDECommitChanges::NumTicked(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDECommitChanges::IsConcluding(void) const
 {
-	return (meOperation == GOP_Merge) || (meOperation == GOP_CherryPick) || (meOperation == GOP_Revert);
+	return IsGitOperationConcluded(meOperation);
 }
 
 
@@ -1072,18 +1072,7 @@ void CIDECommit::ShowCommitted(void)
 }
 
 
-void CIDECommit::ForgetWaiting(void)
-{
-	CGitTask*	pcTask;
-	size		i;
-
-	for (i = 0; i < mapcWaiting.NumElements(); i++)
-	{
-		pcTask = *mapcWaiting.Get(i);
-		SafeKill(pcTask);
-	}
-	mapcWaiting.ReInit();
-}
+void CIDECommit::ForgetWaiting(void) { ForgetIDEGitTasks(&mapcWaiting); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1521,7 +1510,7 @@ bool CIDECommit::CanRollback(void)
 		return HasSelectedVersioned();
 	}
 	pTab = mpcContent->GetDocuments()->GetActiveTab();
-	return pTab.IsNotNull() && (pTab->GetGitState() != GFS_Unmodified) && (pTab->GetGitState() != GFS_Untracked) && (pTab->GetGitState() != GFS_Ignored);
+	return pTab.IsNotNull() && IsGitFileChanged(pTab->GetGitState());
 }
 
 

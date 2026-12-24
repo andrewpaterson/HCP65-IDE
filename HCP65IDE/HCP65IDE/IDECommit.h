@@ -113,7 +113,7 @@ protected:
 	CArrayChars				maszMessages;		//Those committed, the last at the end.
 	CChars					mszBeforeAmend;		//The message there was when Amend was ticked, put back when it is cleared.
 	CChars					mszAmended;			//The last commit's, as Amend put it in the box.
-	CArrayTemplate<CGitTask*>	mapcWaiting;	//The commits of the other repositories, run once the one before is made.
+	CArrayGitTasks				mapcWaiting;	//The commits of the other repositories, run once the one before is made.
 	CArrayChars				maszCommitted;		//The repositories committed so far, by name.
 	size					muiCommittedFiles;
 	bool					mbCommitting;

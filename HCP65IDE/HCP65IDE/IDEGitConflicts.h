@@ -81,8 +81,8 @@ public:
 	void				Print(CChars* pszDest);
 
 protected:
-	CGitRepository*		FindConflicts(void);
-	CGitRepository*		FindOperation(void);
+	CGitRepository*		FindStopped(bool bOperation);
+	bool				IsStopped(CGitRepository* pcRepository, bool bOperation);
 	bool				Run(CGitTask* pcTask, EIDEGitConflictsTask eTask);
 
 	bool				HasConflicts(void);

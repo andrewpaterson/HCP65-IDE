@@ -665,7 +665,6 @@ void CIDEGitBranches::RunCommand(EIDEGitBranchTask eTask, const char* szTitle, c
 void CIDEGitBranches::GitTaskEnded(CGitTask* pcTask)
 {
 	CGitWorkTreeTask*	pcWorkTree;
-	CChars				szStatus;
 
 	pcWorkTree = ((meTask == IGBT_Checkout) || (meTask == IGBT_Merge)) ? (CGitWorkTreeTask*)pcTask : NULL;
 	if (pcTask->Succeeded())
@@ -690,15 +689,13 @@ void CIDEGitBranches::GitTaskEnded(CGitTask* pcTask)
 		mpcContent->GetWindow()->Post(this, &CIDEGitBranches::AskUnmerged);
 		return;
 	}
-	mpcContent->GetGitCommands()->ShowFailure(pcTask);
-	if (pcWorkTree && (pcWorkTree->GetRefusal() == GRF_Untracked))
+	if (pcWorkTree)
 	{
-		szStatus.Init(pcTask->GetTitle());
-		szStatus.Append(" refused: ");
-		pcWorkTree->GetInTheWay()->Join(&szStatus, ", ");
-		szStatus.Append((pcWorkTree->GetInTheWay()->NumElements() == 1) ? " isn't in git here, and would be overwritten.  Move or delete it first." : " aren't in git here, and would be overwritten.  Move or delete them first.");
-		mpcContent->ShowStatus(szStatus.Text());
-		szStatus.Kill();
+		mpcContent->GetGitCommands()->ShowRefusal(pcWorkTree);
+	}
+	else
+	{
+		mpcContent->GetGitCommands()->ShowFailure(pcTask);
 	}
 }
 

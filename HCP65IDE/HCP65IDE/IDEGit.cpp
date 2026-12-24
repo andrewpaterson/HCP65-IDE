@@ -219,13 +219,12 @@ void AddIDECommitRow(CIDEContent* pcContent, Ptr<CTreeTable> pTable, SGitLogComm
 // file.  Each hash is shown by its first digits.
 //
 //////////////////////////////////////////////////////////////////////////
-bool OpenIDECommitDiff(CIDEContent* pcContent, CGitRepository* pcRepository, const char* szHash, const char* szParents, const char* szPreviousPath, const char* szPath, bool bDeleted)
+void OpenIDECommitDiff(CIDEContent* pcContent, CGitRepository* pcRepository, const char* szHash, const char* szParents, const char* szPreviousPath, const char* szPath, bool bDeleted)
 {
 	CChars	szFile;
 	CChars	szPreviousFile;
 	CChars	szShortHash;
 	CChars	szParent;
-	bool	bResult;
 
 	szFile.Init();
 	GetIDEChangePath(pcRepository, szPath, &szFile);
@@ -241,12 +240,11 @@ bool OpenIDECommitDiff(CIDEContent* pcContent, CGitRepository* pcRepository, con
 	{
 		szParent.Append(szParents, IDE_GIT_SHORT_HASH);
 	}
-	bResult = pcContent->GetDiffs()->OpenCommitDiff(szPreviousFile.Text(), szParent.Text(), szFile.Text(), szShortHash.Text(), bDeleted);
+	pcContent->GetDiffs()->OpenCommitDiff(szPreviousFile.Text(), szParent.Text(), szFile.Text(), szShortHash.Text(), bDeleted);
 	szParent.Kill();
 	szShortHash.Kill();
 	szPreviousFile.Kill();
 	szFile.Kill();
-	return bResult;
 }
 
 

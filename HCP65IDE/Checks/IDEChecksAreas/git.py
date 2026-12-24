@@ -489,6 +489,11 @@ CHECKS = [
 		'DEBUG': 'gitread,diskwrite:Notes/Plan.txt|mine\\n,rungit:commit -q -a -m Mine,command:Git.ShowLog,gitdone,logselect:Theirs,logcommand:Log.CherryPick,wait:200,gitdone,answered:1,printgit,'
 		         'command:Git.Abort,answered:2,wait:200,gitdone,printgit,rungit:log -1 --format=%s'}),
 		[r'^Conflicts\| > Plan\.txt  Notes \| ', r'^Dialog \[Conflicts\] answered Close$', r'^Git: branch \[Git: main \(Cherry-picking\)\]', r'^Git: branch \[Git: main\]', r'^git\| Mine$'], []),
+	('git-log-cherry-pick-untracked', dict(MakeBranchesCopy({'Extra.txt': 'mine\n'}), **{
+		#One refused for an untracked file isn't asked about: the file is named, as a checkout's is.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.ShowLog,gitdone,logselect:Theirs,logcommand:Log.CherryPick,wait:200,gitdone,printstatus,printgit'}),
+		[r"^Status line: Cherry-pick refused: Extra\.txt isn't in git here, and would be overwritten\.  Move or delete it first\.$", r'^Git: branch \[Git: main\]'], []),
 	('git-log-undo', dict(MakeBranchesCopy({'Notes/Plan.txt': 'one\ntwo\nthree\nfour\n'}), **{
 		#The last commit undone: what it added is uncommitted again, and its message is in the Commit window.  Only the
 		#last can be.  Then the branch is reset to an earlier one, by default with the files left, and hard, without.
