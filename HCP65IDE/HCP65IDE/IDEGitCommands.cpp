@@ -260,6 +260,7 @@ void CIDEGitCommands::EndFirst(void)
 	mbScrollToEnd = true;
 
 	sTask.pcTask->GetRepository()->ReadStatus();
+	mpcContent->GetGitLog()->RepositoryChanged(sTask.pcTask->GetRepository());
 	if (sTask.pcListener)
 	{
 		sTask.pcListener->GitTaskEnded(sTask.pcTask);

@@ -628,48 +628,16 @@ int32 CIDECommit::AddGroup(int32 iParent, size uiRepository, bool bUnversioned)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A file's row: its name in its state's colour, then its folder, and
-// where a renamed one was, dim.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDECommit::AddChange(int32 iParent, size uiRepository, size uiChange)
 {
-	SGitChange*		psChange;
 	SIDECommitRow*	psRow;
-	Ptr<CFont>		pFont;
-	CChars			szText;
-	const char*		szName;
-	size			uiFolder;
-	int32			iNode;
 
-	psChange = mapcChanges.GetPtr(uiRepository)->mcChanges.GetChange(uiChange);
 	psRow = masRows.Add();
 	psRow->uiRepository = uiRepository;
 	psRow->uiChange = uiChange;
-
-	szName = FindPathFileName(psChange->szPath.Text());
-	szText.Init(szName);
-	uiFolder = (size)(szName - psChange->szPath.Text());
-	if (uiFolder > 0)
-	{
-		szText.Append("  ");
-		szText.Append(psChange->szPath.Text(), uiFolder - 1);
-	}
-	if (!psChange->szOriginalPath.Empty())
-	{
-		szText.Append("  renamed from ")->Append(psChange->szOriginalPath);
-	}
-	iNode = mpTree->AddNode(iParent, szText.Text(), mpcContent->GetFileTypeIcon((size)FindSourceFileKind(szName)), (int64)masRows.NumElements());
-	pFont = GetGitStateFont(mpcContent->GetFontColours(), psChange->eState);
-	if (pFont.IsNotNull())
-	{
-		mpTree->SetNodeFont(iNode, pFont);
-	}
-	if (szText.Length() > strlen(szName))
-	{
-		mpTree->AddNodeRange(iNode, strlen(szName), szText.Length() - strlen(szName), mpcContent->GetDimFont());
-	}
-	szText.Kill();
+	AddIDEChangeNode(mpcContent, mpTree, iParent, mapcChanges.GetPtr(uiRepository)->mcChanges.GetChange(uiChange), (int64)masRows.NumElements());
 }
 
 
@@ -1337,13 +1305,6 @@ bool CIDECommit::HasSelectedUnversioned(void)
 }
 
 
-void CIDECommit::GetFullPath(CGitRepository* pcRepository, const char* szPath, CChars* pszDest)
-{
-	pszDest->Set(pcRepository->GetRoot());
-	pszDest->Append('/')->Append(szPath);
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // The repository as a row and a message name it: its folder.
@@ -1387,8 +1348,8 @@ void CIDECommit::ShowDiff(void)
 	psChange = mapcChanges.GetPtr(psRow->uiRepository)->mcChanges.GetChange(psRow->uiChange);
 	szPath.Init();
 	szOriginal.Init();
-	GetFullPath(pcRepository, psChange->szPath.Text(), &szPath);
-	GetFullPath(pcRepository, psChange->szOriginalPath.Empty() ? psChange->szPath.Text() : psChange->szOriginalPath.Text(), &szOriginal);
+	GetIDEChangePath(pcRepository, psChange->szPath.Text(), &szPath);
+	GetIDEChangePath(pcRepository, psChange->szOriginalPath.Empty() ? psChange->szPath.Text() : psChange->szOriginalPath.Text(), &szOriginal);
 	mpcContent->GetDiffs()->OpenChangeDiff(szOriginal.Text(), szPath.Text(), psChange->eState == GFS_Deleted);
 	szOriginal.Kill();
 	szPath.Kill();
@@ -1411,7 +1372,7 @@ void CIDECommit::JumpToSource(void)
 	}
 	psRow = GetSelectedRow();
 	szPath.Init();
-	GetFullPath(mapcChanges.GetPtr(psRow->uiRepository)->mpcRepository, mapcChanges.GetPtr(psRow->uiRepository)->mcChanges.GetChange(psRow->uiChange)->szPath.Text(), &szPath);
+	GetIDEChangePath(mapcChanges.GetPtr(psRow->uiRepository)->mpcRepository, mapcChanges.GetPtr(psRow->uiRepository)->mcChanges.GetChange(psRow->uiChange)->szPath.Text(), &szPath);
 	mpcContent->GetDocuments()->OpenFile(szPath.Text());
 	szPath.Kill();
 }
@@ -1458,7 +1419,7 @@ void CIDECommit::AddToGit(void)
 	psRow = GetSelectedRow();
 	pcRepository = mapcChanges.GetPtr(psRow->uiRepository)->mpcRepository;
 	szPath.Init();
-	GetFullPath(pcRepository, mapcChanges.GetPtr(psRow->uiRepository)->mcChanges.GetChange(psRow->uiChange)->szPath.Text(), &szPath);
+	GetIDEChangePath(pcRepository, mapcChanges.GetPtr(psRow->uiRepository)->mcChanges.GetChange(psRow->uiChange)->szPath.Text(), &szPath);
 	if (!pcRepository->Add(szPath.Text()))
 	{
 		mpcContent->ShowCannot("add", FindPathFileName(szPath.Text()), pcRepository->GetErrors());
@@ -1514,7 +1475,7 @@ void CIDECommit::DeleteFile(void)
 	aszItems.Init();
 	aszItems.Add(mapcChanges.GetPtr(psRow->uiRepository)->mcChanges.GetChange(psRow->uiChange)->szPath.Text());
 	szPath.Init();
-	GetFullPath(pcRepository, aszItems.GetText(0), &szPath);
+	GetIDEChangePath(pcRepository, aszItems.GetText(0), &szPath);
 	if (Ask("Delete", "Delete this file?  It isn't in git, so it can't be brought back.", &aszItems, "Delete"))
 	{
 		if (!cFileUtil.Delete(szPath.Text()))

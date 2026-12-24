@@ -93,6 +93,28 @@ def MakeConflictCopy(szCommand):
 
 
 #What the Commit window's checks begin with: Notes/Plan.txt changed, Old.txt deleted, and New.txt unversioned.
+def MakeHistoryCopy():
+	#MakeGitCopy with a history: First and Second (Bo's, tagged v1) on main, Topic on the branch topic made from First,
+	#merged by Merged; then Gone, which deletes what Second added.  Topic's clock was wrong: it is dated before First.
+	asCopy = MakeGitCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	def Commit(szMessage, szAuthor, szDate):
+		RunGit(szFolder, ['add', '-A'])
+		RunGit(szFolder, ['commit', '-q', '-m', szMessage], szAuthor, szDate)
+	RunGit(szFolder, ['checkout', '-q', '-b', 'topic'])
+	RunGit(szFolder, ['mv', 'Old.txt', 'Older.txt'])
+	Commit('Topic', 'Ann Example', '2025-12-01T10:00:00+0200')
+	RunGit(szFolder, ['checkout', '-q', 'main'])
+	WriteText(os.path.join(szFolder, 'Notes', 'Plan.txt'), 'one\nTWO\nthree\n')
+	WriteText(os.path.join(szFolder, 'Notes', 'Extra.txt'), 'extra\n')
+	Commit('Second [part]\n\nIts body.', 'Bo Other', '2026-01-03T10:00:00+0200')
+	RunGit(szFolder, ['tag', 'v1'])
+	RunGit(szFolder, ['merge', '-q', '-m', 'Merged', 'topic'], 'Ann Example', '2026-01-04T10:00:00+0200')
+	os.remove(os.path.join(szFolder, 'Notes', 'Extra.txt'))
+	Commit('Gone', 'Ann Example', '2026-01-05T10:00:00+0200')
+	return asCopy
+
+
 GIT_CHANGES = {'Notes/Plan.txt': 'one\nTWO\nthree\n', 'Old.txt': None, 'New.txt': 'new\n'}
 
 
@@ -259,4 +281,38 @@ CHECKS = [
 		'OPEN': 'Tank.cpp', 'SAVE_LAYOUT': '1',
 		'DEBUG': 'gitread,command:Git.Commit,commitmessage:One "quoted" \\\\ line\\nand more,commitrun,gitdone,waitdelay:userfile,printuserfile'}),
 		[r'^User file:$', r'<CommitMessage Text="One &quot;quoted&quot; .* line\\nand more"/>'], []),
+	('git-log', dict(MakeHistoryCopy(), **{
+		#Show Log: every branch's commits, newest first but none before one made from it, with the names at each; the one
+		#selected beside them, a merge with what it brought in.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.ShowLog,gitdone,printlog,logselect:Merged,printlogcommit,logselect:Second,printlogcommit,logcommand:Log.CopyHash'}),
+		[r'^Log\| Of Definitions\w*, the only one$', r'^Log\|   \[main\] Gone \| Ann Example \| 2026-01-05 10:00$', r'^Log\|   Merged \| Ann Example', r'^Log\|   \[v1\] Second \[part\] \| Bo Other \| 2026-01-03 10:00$',
+		 r'^Log\|   \[topic\] Topic \| Ann Example \| 2025-12-01 10:00$', r'^Log\|   First \|', r'^Log\| 5 commits$',
+		 r'^Shown\| Renamed Older\.txt  renamed from Old\.txt$', r'^Shown\| Merged$', r'^Shown\| Added Extra\.txt  Notes$', r'^Shown\| Modified Plan\.txt  Notes$',
+		 r'^Shown\| Its body\.$', r'^Shown\| [0-9a-f]{8}  Bo Other <bo@example\.com> on 2026-01-03 10:00$', r'^Shown\| In 1 branch: main$'], [r'^Log: ']),
+	('git-log-filters', dict(MakeHistoryCopy(), **{
+		#Each filter over the log: a text, as a regular expression and by case; a user; a path; a branch; and a text that
+		#passes none.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.ShowLog,gitdone,logfilter:text=[PART],gitdone,printlog,logfilter:case,gitdone,printlog,logfilter:text=^(Gone|First),logfilter:regex,gitdone,printlog,'
+		         'logfilter:text=,logfilter:user=bo,gitdone,printlog,logfilter:user=,logfilter:path=Old.txt,gitdone,printlog,logfilter:path=,logfilter:branch=topic,gitdone,printlog,'
+		         'logfilter:date=Last 24 hours,gitdone,printlog'}),
+		[r'^Log\|   \[v1\] Second \[part\] ', r'^Log\| 1 commit$', r'^Log\| 0 commits$', r'^Log\|   \[main\] Gone ', r'^Log\|   First ', r'^Log\| 2 commits$',
+		 r'^Log\|   \[topic\] Topic ', r'^Log\|   First ', r'^Log\| 2 commits$'], [r'^Log: ']),
+	('git-log-diffs', dict(MakeHistoryCopy(), **{
+		#A file's diff from the commit shown: changed, added (its left side is empty), renamed (its old name on the left) and
+		#deleted (its right is).  A deleted file has nothing local to compare with.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.ShowLog,gitdone,logselect:Second,logfile:Plan.txt,logcommand:Files.ShowDiff,printdiffs,logfile:Extra.txt,logcommand:Files.ShowDiff,printdiffs,'
+		         'logselect:Topic,logfile:Older.txt,logcommand:Files.ShowDiff,printdiffs,logselect:Gone,logfile:Extra.txt,logcommand:Files.ShowDiff,printdiffs,'
+		         'logcommand:Files.CompareWithLocal,logselect:Second,logfile:Plan.txt,logcommand:Files.CompareWithLocal,printdiffs,logcommand:Files.JumpToSource,printtabs'}),
+		[r'^Diffs: \[>Plan\.txt \([0-9a-f]{8} vs\. [0-9a-f]{8}\)\]$', r'^Diffs: .*\[>Extra\.txt \(none\) vs\. Extra\.txt \([0-9a-f]{8}\)\]$',
+		 r'^Diffs: .*\[>Old\.txt \([0-9a-f]{8}\) vs\. Older\.txt \([0-9a-f]{8}\)\]$', r'^Diffs: .*\[>Extra\.txt \([0-9a-f]{8}\) vs\. Extra\.txt \(deleted\)\]$',
+		 r'^Log: \[Files\.CompareWithLocal\] disabled$', r'^Diffs: .*\[>Plan\.txt \([0-9a-f]{8} vs\. Your version\)\]$', r'^Tabs: .*>Plan\.txt$'], []),
+	('git-log-follows', dict(MakeHistoryCopy(), **{
+		#The log is read again after a commit the IDE makes, and one made outside it, the commit selected still so.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.ShowLog,gitdone,logselect:Merged,diskwrite:Notes/Plan.txt|x\\n,command:Git.Commit,commitcommand:Commit.Refresh,commitmessage:Inside,commitrun,gitdone,'
+		         'command:Git.ShowLog,gitdone,printlog,rungit:commit -q --allow-empty -m Outside,commitcommand:Commit.Refresh,gitdone,printlog,printlogcommit'}),
+		[r'^Log\|   \[main\] Inside \|', r'^Log\| > Merged \|', r'^Log\| 6 commits$', r'^Log\|   \[main\] Outside \|', r'^Log\| 7 commits$', r'^Shown\| Merged$'], [r'^Log: ']),
 ]

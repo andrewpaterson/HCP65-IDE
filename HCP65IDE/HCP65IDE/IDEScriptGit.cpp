@@ -124,16 +124,28 @@ void CIDEScript::CommandCommitrun(const char*, Ptr<CIDEEditorTab>)
 
 void CIDEScript::CommandCommitcommand(const char* szArgument, Ptr<CIDEEditorTab>)
 {
+	RunNamedCommand("Commit", szArgument, mpcContent->GetCommit()->GetCommands());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One of a tool window's own commands run, if it can be; or why not.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEScript::RunNamedCommand(const char* szWindow, const char* szName, Ptr<CCommandSet> pCommands)
+{
 	Ptr<CCommand>	pCommand;
 
-	pCommand = mpcContent->GetCommit()->GetCommands()->Find(szArgument);
+	pCommand = pCommands->Find(szName);
 	if (pCommand.IsNull() || !pCommand->IsEnabled())
 	{
-		printf("Commit: [%s] %s\n", szArgument, pCommand.IsNull() ? "isn't a command" : "disabled");
+		printf("%s: [%s] %s\n", szWindow, szName, pCommand.IsNull() ? "isn't a command" : "disabled");
 		fflush(stdout);
-		return;
+		return false;
 	}
 	pCommand->Run();
+	return true;
 }
 
 
@@ -179,6 +191,175 @@ void CIDEScript::PrintPrefixedLines(const char* szPrefix, const char* szText)
 	}
 	fflush(stdout);
 	aszLines.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// logfilter:<which>=<value>: one of the log's filters set as if by hand:
+// text, user or path typed; branch or date chosen; regex or case ticked
+// or not (no value).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandLogfilter(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEGitLog>	pLog;
+	CChars			szWhich;
+	const char*		szValue;
+	bool			bFound;
+
+	pLog = mpcContent->GetGitLog();
+	szValue = strchr(szArgument, '=');
+	szWhich.Init();
+	szWhich.Append(szArgument, szValue ? (size)(szValue - szArgument) : strlen(szArgument));
+	szValue = szValue ? szValue + 1 : "";
+	bFound = true;
+	if (szWhich.Equals("text"))
+	{
+		pLog->GetTextField()->SetText(szValue);
+	}
+	else if (szWhich.Equals("user"))
+	{
+		pLog->GetAuthorField()->SetText(szValue);
+	}
+	else if (szWhich.Equals("path"))
+	{
+		pLog->GetPathField()->SetText(szValue);
+	}
+	else if (szWhich.Equals("branch"))
+	{
+		bFound = ChooseItem(pLog->GetBranchBox(), szValue);
+	}
+	else if (szWhich.Equals("date"))
+	{
+		bFound = ChooseItem(pLog->GetDateBox(), szValue);
+	}
+	else if (szWhich.Equals("regex"))
+	{
+		pLog->GetRegexBox()->Toggle();
+	}
+	else if (szWhich.Equals("case"))
+	{
+		pLog->GetMatchCaseBox()->Toggle();
+	}
+	else
+	{
+		bFound = false;
+	}
+	if (!bFound)
+	{
+		printf("Log: no filter [%s]\n", szArgument);
+		fflush(stdout);
+	}
+	szWhich.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A combo box's item chosen from its open list.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEScript::ChooseItem(Ptr<CComboBox> pBox, const char* szText)
+{
+	size	i;
+
+	for (i = 0; i < pBox->NumItems(); i++)
+	{
+		if (StringCompare(pBox->GetItemText(i), szText) == 0)
+		{
+			pBox->Open();
+			pBox->GetMenu()->Click(pBox->GetMenu()->GetItem(i));
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// logselect:<text>: the first commit whose row has the text selected, as
+// a click does.  logfile:<name>: the same for the files of the commit
+// shown.  logcommand:<name>: a command of the log's menu ("Log.CopyHash")
+// or of the files' ("Files.ShowDiff") run, if it can be.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandLogselect(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	SelectStartingNode("Log", szArgument, mpcContent->GetGitLog()->GetTable()->GetTree());
+}
+
+
+void CIDEScript::CommandLogfile(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	SelectStartingNode("Log files", szArgument, mpcContent->GetGitLog()->GetDetails()->GetFiles());
+}
+
+
+bool CIDEScript::SelectStartingNode(const char* szWindow, const char* szText, Ptr<CTreeContainer> pTree)
+{
+	CChars	szNode;
+	int32	iNode;
+	bool	bFound;
+
+	bFound = false;
+	for (iNode = 0; (iNode < pTree->NumNodes()) && !bFound; iNode++)
+	{
+		szNode.Init();
+		pTree->GetNodeText(iNode, &szNode);
+		bFound = szNode.Contains(szText);
+		szNode.Kill();
+		if (bFound)
+		{
+			pTree->SelectNode(iNode);
+			mpcContent->GetWindow()->GetFocus()->SetFocus(pTree);
+		}
+	}
+	if (!bFound)
+	{
+		printf("%s: no row [%s]\n", szWindow, szText);
+		fflush(stdout);
+	}
+	return bFound;
+}
+
+
+void CIDEScript::CommandLogcommand(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEGitLog>	pLog;
+
+	pLog = mpcContent->GetGitLog();
+	RunNamedCommand("Log", szArgument, StringStartsWith(szArgument, "Files.") ? pLog->GetDetails()->GetCommands() : pLog->GetCommands());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printlog: the log's rows as text (CIDEGitLog::Print), each line after
+// "Log| ".  printlogcommit: the commit beside it (CIDEGitCommitPane::
+// Print), after "Shown| ".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandPrintlog(const char*, Ptr<CIDEEditorTab>)
+{
+	CChars	szText;
+
+	szText.Init();
+	mpcContent->GetGitLog()->Print(&szText);
+	PrintPrefixedLines("Log| ", szText.Text());
+	szText.Kill();
+}
+
+
+void CIDEScript::CommandPrintlogcommit(const char*, Ptr<CIDEEditorTab>)
+{
+	CChars	szText;
+
+	szText.Init();
+	mpcContent->GetGitLog()->GetDetails()->Print(&szText);
+	PrintPrefixedLines("Shown| ", szText.Text());
+	szText.Kill();
 }
 
 

@@ -52,6 +52,30 @@ struct SGitLogCommit
 typedef CArrayTemplate<SGitLogCommit>	CArrayGitLogCommits;
 
 
+//What a name at a commit is of.
+enum EGitRefKind
+{
+	GRK_Branch,
+	GRK_Remote,		//A remote's branch, as it was when it was last fetched.
+	GRK_Tag,
+	GRK_Head,		//HEAD itself, on no branch.
+};
+
+
+//A name at a commit, as it is shown: "main", "origin/main", "v1".
+struct SGitRef
+{
+	CChars		szName;
+	EGitRefKind	eKind;
+	bool		bCurrent;	//The branch checked out, or HEAD.
+
+	void	Kill(void);
+};
+
+
+typedef CArrayTemplate<SGitRef>	CArrayGitRefs;
+
+
 //Which commits a log is of, as the filters over IntelliJ IDEA's log choose: those of every branch unless it says.
 struct SGitLogFilter
 {
@@ -139,6 +163,7 @@ public:
 };
 
 
+void ReadGitRefs(const char* szRefs, CArrayGitRefs* pasDest);
 int32 ReadGitZone(const char* szTime);
 size SplitGitFields(const char* szText, size uiLength, CArrayChars* paszDest);
 

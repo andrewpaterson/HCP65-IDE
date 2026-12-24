@@ -629,6 +629,74 @@ void CGitCommitDetails::GetFirstParent(CChars* pszDest)
 }
 
 
+void SGitRef::Kill(void) { szName.Kill(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds the names in a commit's refs ("HEAD -> refs/heads/main, tag:
+// refs/tags/v1, refs/remotes/origin/main") to pasDest, in git's order.  A
+// remote's HEAD, which only names another of its branches, is left out.
+//
+//////////////////////////////////////////////////////////////////////////
+void ReadGitRefs(const char* szRefs, CArrayGitRefs* pasDest)
+{
+	CArrayChars	aszRefs;
+	const char*	szRef;
+	const char*	szName;
+	const char*	szEnd;
+	SGitRef*	psRef;
+	EGitRefKind	eKind;
+	size		i;
+	bool		bCurrent;
+
+	aszRefs.Init();
+	aszRefs.Split(szRefs, ',');
+	for (i = 0; i < aszRefs.NumElements(); i++)
+	{
+		szRef = aszRefs.GetText(i);
+		szRef += strspn(szRef, " ");
+		bCurrent = StringStartsWith(szRef, "HEAD -> ");
+		szRef += bCurrent ? strlen("HEAD -> ") : 0;
+		szName = szRef;
+		if (StringStartsWith(szRef, "refs/heads/"))
+		{
+			eKind = GRK_Branch;
+			szName += strlen("refs/heads/");
+		}
+		else if (StringStartsWith(szRef, "refs/remotes/"))
+		{
+			eKind = GRK_Remote;
+			szName += strlen("refs/remotes/");
+			szEnd = strrchr(szName, '/');
+			if (szEnd && (StringCompare(szEnd, "/HEAD") == 0))
+			{
+				continue;
+			}
+		}
+		else if (StringStartsWith(szRef, "tag: refs/tags/"))
+		{
+			eKind = GRK_Tag;
+			szName += strlen("tag: refs/tags/");
+		}
+		else if (StringCompare(szRef, "HEAD") == 0)
+		{
+			eKind = GRK_Head;
+			bCurrent = true;
+		}
+		else
+		{
+			continue;
+		}
+		psRef = pasDest->Add();
+		psRef->szName.Init(szName);
+		psRef->eKind = eKind;
+		psRef->bCurrent = bCurrent;
+	}
+	aszRefs.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The minutes east of UTC at the end of a time as git writes it:

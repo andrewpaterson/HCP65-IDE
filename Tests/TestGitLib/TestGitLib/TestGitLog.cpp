@@ -296,6 +296,38 @@ void TestGitLogDetails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The names at a commit, each with what it is of.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGitLogRefs(void)
+{
+	CArrayGitRefs	asRefs;
+
+	asRefs.Init();
+	ReadGitRefs("", &asRefs);
+	AssertSize(0, asRefs.NumElements());
+	ReadGitRefs("HEAD -> refs/heads/main, tag: refs/tags/v1.0, refs/remotes/origin/main, refs/remotes/origin/HEAD, refs/heads/topic/one", &asRefs);
+	AssertSize(4, asRefs.NumElements());
+	AssertString("main", asRefs.Get(0)->szName.Text());
+	AssertInt(GRK_Branch, asRefs.Get(0)->eKind);
+	AssertTrue(asRefs.Get(0)->bCurrent);
+	AssertString("v1.0", asRefs.Get(1)->szName.Text());
+	AssertInt(GRK_Tag, asRefs.Get(1)->eKind);
+	AssertString("origin/main", asRefs.Get(2)->szName.Text());
+	AssertInt(GRK_Remote, asRefs.Get(2)->eKind);
+	AssertFalse(asRefs.Get(2)->bCurrent);
+	AssertString("topic/one", asRefs.Get(3)->szName.Text());
+	ClearRecords(&asRefs);
+	ReadGitRefs("HEAD", &asRefs);
+	AssertSize(1, asRefs.NumElements());
+	AssertInt(GRK_Head, asRefs.Get(0)->eKind);
+	AssertTrue(asRefs.Get(0)->bCurrent);
+	KillRecords(&asRefs);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGitLog(void)
@@ -304,6 +336,7 @@ void TestGitLog(void)
 
 	AssertInt(120, ReadGitZone("2026-01-02 10:00:00 +0200"));
 	AssertInt(-210, ReadGitZone("2026-01-02 10:00:00 -0330"));
+	TestGitLogRefs();
 	TestGitLogFilters();
 	TestGitLogFollow();
 	TestGitLogDetails();

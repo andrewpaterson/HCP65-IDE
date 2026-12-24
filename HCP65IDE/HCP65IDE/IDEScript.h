@@ -280,8 +280,17 @@ protected:
 	void	CommandCommitcommand(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintcommit(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintgitconsole(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandLogfilter(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandLogselect(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandLogfile(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandLogcommand(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintlog(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintlogcommit(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandRungit(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	int32	SelectCommitRow(const char* szName);
+	bool	RunNamedCommand(const char* szWindow, const char* szName, Ptr<CCommandSet> pCommands);
+	bool	ChooseItem(Ptr<CComboBox> pBox, const char* szText);
+	bool	SelectStartingNode(const char* szWindow, const char* szText, Ptr<CTreeContainer> pTree);
 	void	PrintPrefixedLines(const char* szPrefix, const char* szText);
 	void	CommandPrintedits(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintspans(const char* szArgument, Ptr<CIDEEditorTab> pTab);

@@ -66,7 +66,7 @@ public:
 	bool				ShowCompareWithRevisionDialog(void);
 	bool				ShowCompareWithFileDialog(void);
 	bool				OpenDiff(const char* szLeftFile, const char* szLeftRevision, const char* szRightFile, const char* szRightRevision);
-	bool				OpenCommitDiff(const char* szPreviousFile, const char* szPrevious, const char* szFile, const char* szRevision);
+	bool				OpenCommitDiff(const char* szPreviousFile, const char* szPrevious, const char* szFile, const char* szRevision, bool bDeleted = false);
 	bool				OpenChangeDiff(const char* szPreviousFile, const char* szFile, bool bDeleted);
 	bool				CompareWithClipboard(void);
 	bool				CompareWithDisk(Ptr<CIDEEditorTab> pTab, const char* szDiskText);
@@ -88,6 +88,7 @@ protected:
 	Ptr<CIDEEditorTab>	GetComparedTab(void);
 	Ptr<CIDEDiffTab>	CreateDiffTab(const char* szLeftFile, const char* szLeftRevision, const char* szRightFile, const char* szRightRevision);
 	bool				ShowDiffTab(Ptr<CIDEDiffTab> pDiff);
+	void				SetSideEmpty(Ptr<CIDEDiffTab> pDiff, ETextDiffSide eSide, const char* szWhy);
 	bool				ReadDiffSide(CIDEDiffSide* pcSide, CChars* pszDest);
 	void				MakeDiffTitle(CIDEDiffSide* pcSide, CIDEDiffSide* pcOther, CChars* pszDest);
 };

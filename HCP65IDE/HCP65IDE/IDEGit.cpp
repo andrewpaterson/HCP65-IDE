@@ -18,7 +18,10 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "SupportLib/ColourARGB32.h"
+#include "IDEContent.h"
 #include "IDEGit.h"
 
 
@@ -73,5 +76,59 @@ Ptr<CFont> GetGitStateFont(Ptr<CFontColours> pColours, EGitFileState eState)
 		return NULL;
 	}
 	return pColours->GetFont(GetGitStateColour(eState));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A changed file's row under iParent, wherever changes are listed: its
+// name in its state's colour, then its folder, and where a renamed one
+// was, dim.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 AddIDEChangeNode(CIDEContent* pcContent, Ptr<CTreeContainer> pTree, int32 iParent, SGitChange* psChange, int64 iData)
+{
+	Ptr<CFont>	pFont;
+	CChars		szText;
+	const char*	szName;
+	size		uiFolder;
+	int32		iNode;
+
+	szName = FindPathFileName(psChange->szPath.Text());
+	szText.Init(szName);
+	uiFolder = (size)(szName - psChange->szPath.Text());
+	if (uiFolder > 0)
+	{
+		szText.Append("  ");
+		szText.Append(psChange->szPath.Text(), uiFolder - 1);
+	}
+	if (!psChange->szOriginalPath.Empty())
+	{
+		szText.Append("  renamed from ")->Append(psChange->szOriginalPath);
+	}
+	iNode = pTree->AddNode(iParent, szText.Text(), pcContent->GetFileTypeIcon((size)FindSourceFileKind(szName)), iData);
+	pFont = GetGitStateFont(pcContent->GetFontColours(), psChange->eState);
+	if (pFont.IsNotNull())
+	{
+		pTree->SetNodeFont(iNode, pFont);
+	}
+	if (szText.Length() > strlen(szName))
+	{
+		pTree->AddNodeRange(iNode, strlen(szName), szText.Length() - strlen(szName), pcContent->GetDimFont());
+	}
+	szText.Kill();
+	return iNode;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Replaces pszDest with the full path of the repository's file szPath.
+//
+//////////////////////////////////////////////////////////////////////////
+void GetIDEChangePath(CGitRepository* pcRepository, const char* szPath, CChars* pszDest)
+{
+	pszDest->Set(pcRepository->GetRoot());
+	pszDest->Append('/')->Append(szPath);
 }
 

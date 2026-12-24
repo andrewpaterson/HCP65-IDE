@@ -82,6 +82,36 @@ The **Git** tool window's **Console** tab has every command the IDE ran to chang
 A failure opens it.  How far a command is shows at the right of the status line while it runs, and nothing else waits
 for it.
 
+## History
+
+**Git, Show Log** opens the **Log** tab of the **Git** tool window, as IntelliJ IDEA's: the commits, newest first, each
+with its subject, author and date, and before the subject the names at it: the branch checked out, the other
+branches, the remotes' and the tags, each kind in a colour of its own.  The commit selected is shown beside them: the
+files it changed, coloured by what it did to them, and under those its message, its hash, who made it and when, and the
+branches it is in.  A merge's files are what it brought in.
+
+The filters over the list are used together:
+
+| Filter | Passes |
+|---|---|
+| The search field | Commits with the text in their message, as a regular expression with **Regex** ticked, and with its letters' case counted with **Match Case**.  The start of a commit's hash, seven digits or more, finds that commit. |
+| All branches | Those of the branch chosen. |
+| User | Those whose author's name or address has the text in it. |
+| Any date | Those of the last day, week, month or year, or between two dates (**Select...**), each as git reads one: `2026-12-01`, `2 weeks ago`. |
+| Path | Those that changed the file or folder, from the repository's top. |
+
+When the solutions' files are in several repositories a box before the filters chooses whose log it is.  The log is
+read again when a commit or a checkout moves the repository's branch, in the IDE or outside it, and by its Refresh
+button.  It has the latest 50,000 commits.
+
+Right-click a commit for **Copy Revision Number**.  A file of the commit's has a menu too:
+
+| Command | Does |
+|---|---|
+| Show Diff (Enter, a double click or Ctrl+D) | Opens the [diff](#diffs) of what the commit did to the file: against its first parent, or an empty side for a file it added or deleted. |
+| Compare with Local | Opens the diff of the file in the commit and as it is now. |
+| Jump to Source (F4) | Opens the file as it is now. |
+
 ## Annotate
 
 **Git, Annotate with Git Blame**, or the same item first in the gutter's right-click menu, shows who last changed each

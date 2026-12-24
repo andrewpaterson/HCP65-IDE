@@ -172,6 +172,8 @@
     <ClCompile Include="IDEAnnotate.cpp" />
     <ClCompile Include="IDECommit.cpp" />
     <ClCompile Include="IDEGitWindow.cpp" />
+    <ClCompile Include="IDEGitCommitPane.cpp" />
+    <ClCompile Include="IDEGitLog.cpp" />
     <ClCompile Include="IDEGitCommands.cpp" />
     <ClCompile Include="IDEDiffTab.cpp" />
     <ClCompile Include="IDEAskClaude.cpp" />
@@ -351,6 +353,8 @@
     <ClInclude Include="IDEAnnotate.h" />
     <ClInclude Include="IDECommit.h" />
     <ClInclude Include="IDEGitWindow.h" />
+    <ClInclude Include="IDEGitCommitPane.h" />
+    <ClInclude Include="IDEGitLog.h" />
     <ClInclude Include="IDEGitCommands.h" />
     <ClInclude Include="IDEAskClaude.h" />
     <ClInclude Include="IDEEdit.h" />

@@ -175,7 +175,6 @@ protected:
 	size				FindAmended(void);
 	SIDECommitRow*		GetSelectedRow(void);
 	void				GetNodeRows(int32 iNode, CArrayInt* paiDest);
-	void				GetFullPath(CGitRepository* pcRepository, const char* szPath, CChars* pszDest);
 	void				AppendRepositoryName(CGitRepository* pcRepository, CChars* pszDest);
 	void				RememberMessage(const char* szMessage);
 	void				ShowCommitted(void);

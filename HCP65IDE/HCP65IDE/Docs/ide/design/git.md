@@ -36,6 +36,9 @@ what it started, so git takes its locks away.
 | [`CGitLineChanges`] | A file's text, edited or not, compared line by line with its text in the last commit ([`CTextDiffProducer`], whitespace counted): the change bars. |
 | [`CGitBlame`] | `#!text git blame --porcelain -- <file>` parsed: each line's commit, each commit kept once with its author, time, time zone, summary, path and the parent its lines were blamed past.  It keeps the blamed text, so an editor's text, edited since, is matched to it line by line ([`CGitBlame::MapLines`], with [`CGitLineChanges`]).  [`FormatGitDate`] writes a time in its author's time zone. |
 
+| [`CGitLog`] | `#!text git log --date-order` parsed as it is written, of every branch or one, filtered as git filters ([`SGitLogFilter`]).  [`ReadGitRefs`] reads the names at a commit. |
+| [`CGitCommitDetails`] | One commit in full (`#!text git show -m --first-parent --name-status`): its message, its files as a [`CGitChanges`], and the branches it is in. |
+
 A status doesn't say that a merge, a rebase, a cherry-pick or a revert is under way.  [`CGitRepository::ReadOperation`]
 looks for the files git keeps in its folder meanwhile (`MERGE_HEAD` and the others), as git's own prompt script does,
 each time a status is read.  The folder is `.git`, or the one a work tree's `.git` file names ([`FindGitFolder`]).
@@ -175,6 +178,24 @@ or a status changes ([`CIDECommit::UpdateState`]):
 A commit over several repositories is a task for each.  The next is asked for only when the one before has succeeded.
 The messages committed are a part of the workspace's per-user file ([`CIDEUserFile`]).
 
+## Log
+
+[`CIDEGitLog`] is the Git tool window's Log tab.  All of a repository's commits are read in one run of git: the 7,300 of
+CommonLibraries take it 0.16 s, so there is no reading of pages.  [`CIDEGitLog::PollLog`] gives those written since the
+last tick their rows, so the first are there at once.  The rows of the reading before stay until the new one has some.
+
+The log is read while it can be seen, when what its repository's status says of the branch, its head and its upstream
+isn't what it was at the last reading, when the IDE has run a task on the repository
+([`CIDEGitLog::RepositoryChanged`]), when a filter is chosen, or 400 ms after the last character typed in one.  Nothing
+is read while a task is running on the repository.
+
+git is asked for `#!text --all` without `refs/stash`, as a stash is kept as commits.  A search for seven or more hex
+digits that begin a commit's hash is a search for that commit ([`CGitLog::FindHash`]).
+
+[`CIDEGitCommitPane`] is the commit beside the log.  Its diffs are [`CIDEDiffs::OpenCommitDiff`]'s, as an annotation's
+are, with a side empty where the commit added or deleted the file.  Its rows are made by the Commit window's own code
+([`AddIDEChangeNode`]).
+
 ## What the refactorings write to git
 
 Only what keeps git's index in step with what they do to files: [Rename
@@ -187,16 +208,18 @@ undone ([`CGitRepository::Unstage`], [`CIDEMoveClass::RemoveCreatedFile`]).
 TestGitLib parses statuses and blames as git writes them, compares lines, and makes a real repository under its
 `Output` folder to run git on (`TestGitFixture.h`): paths, statuses, the repositories a solution's files are in,
 commands, `git mv`, blames (two authors, a line changed in the work tree, a rename), what is under way, commits,
-amending, a hook that refuses, and rollbacks.  The user's own git settings are left out of them.  The IDE's checks `git-and-diffs`,
+amending, a hook that refuses, rollbacks, and logs (a merge, a clock that was wrong, each filter, a file followed
+through a rename).  The user's own git settings are left out of them.  The IDE's checks `git-and-diffs`,
 `git-change-popup-closes` and `git-dialogs` drive the statuses, bars, popup and diffs; `annotate`, `annotate-edit`,
 `annotate-close`, `annotate-click`, `annotate-menu` and `annotate-not-in-git` drive the annotations on a copy of a
 project in a repository of its own, with two commits at fixed times ([IDE Checks](checks.md)); `commit` and the checks
 whose names start with it drive the Commit window on repositories of their own, some left in the middle of a merge or
-a rebase.
+a rebase; and `git-log` and those whose names start with it drive the log on one with a merge, a tag and a second
+author.
 
 ## Not done
 
-- History; conflicts; branches (checking out, making); fetch, pull and push (`GitPlan.txt`).
+- A file's history; the log's graph; conflicts; branches (checking out, making); fetch, pull and push (`GitPlan.txt`).
 - Committing part of a file, changelists, a staging area, and IntelliJ's checks before a commit.
 - Annotations: IntelliJ's options (which fields show, the colours, ignoring whitespace), annotating a previous
   revision, and closing them with a middle click on the column.

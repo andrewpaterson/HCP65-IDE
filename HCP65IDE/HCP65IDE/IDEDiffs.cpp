@@ -292,25 +292,27 @@ bool CIDEDiffs::OpenDiff(const char* szLeftFile, const char* szLeftRevision, con
 //
 // What commit szRevision did to szFile: the file in its parent,
 // szPrevious (by its path then, szPreviousFile), on the left and in the
-// commit on the right.  A root commit has no parent ("" szPrevious): its
-// left side is empty, named "Main.cpp (none)", so the whole file shows
-// as inserted.
+// commit on the right.  Where there was no file before, in a root commit's
+// parent ("" szPrevious) or one that added it ("" szPreviousFile), the
+// left side is empty, named "Main.cpp (none)", so the whole file shows as
+// inserted; where it was deleted the right side is, "Main.cpp (deleted)".
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEDiffs::OpenCommitDiff(const char* szPreviousFile, const char* szPrevious, const char* szFile, const char* szRevision)
+bool CIDEDiffs::OpenCommitDiff(const char* szPreviousFile, const char* szPrevious, const char* szFile, const char* szRevision, bool bDeleted)
 {
 	Ptr<CIDEDiffTab>	pDiff;
-	CChars				szName;
 
-	if (szPrevious[0] != '\0')
+	if ((szPrevious[0] == '\0') || (szPreviousFile[0] == '\0'))
 	{
-		return OpenDiff(szPreviousFile, szPrevious, szFile, szRevision);
+		pDiff = CreateDiffTab(szFile, szRevision, szFile, szRevision);
+		SetSideEmpty(pDiff, TDS_Left, "none");
+		return ShowDiffTab(pDiff);
 	}
-	pDiff = CreateDiffTab(szFile, szRevision, szFile, szRevision);
-	szName.Init(FindPathFileName(szFile));
-	szName.Append(" (none)");
-	pDiff->GetSide(TDS_Left)->SetFixed(szName.Text(), "");
-	szName.Kill();
+	pDiff = CreateDiffTab(szPreviousFile, szPrevious, szFile, szRevision);
+	if (bDeleted)
+	{
+		SetSideEmpty(pDiff, TDS_Right, "deleted");
+	}
 	return ShowDiffTab(pDiff);
 }
 
@@ -319,24 +321,35 @@ bool CIDEDiffs::OpenCommitDiff(const char* szPreviousFile, const char* szPreviou
 //
 // What has been done to szFile since the last commit, where it was
 // szPreviousFile if it has been renamed: a file bDeleted from the work
-// tree has an empty right side, named "Main.cpp (deleted)".
+// tree has an empty right side.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDiffs::OpenChangeDiff(const char* szPreviousFile, const char* szFile, bool bDeleted)
 {
 	Ptr<CIDEDiffTab>	pDiff;
-	CChars				szName;
 
-	if (!bDeleted)
-	{
-		return OpenDiff(szPreviousFile, "HEAD", szFile, "");
-	}
 	pDiff = CreateDiffTab(szPreviousFile, "HEAD", szFile, "");
-	szName.Init(FindPathFileName(szFile));
-	szName.Append(" (deleted)");
-	pDiff->GetSide(TDS_Right)->SetFixed(szName.Text(), "");
-	szName.Kill();
+	if (bDeleted)
+	{
+		SetSideEmpty(pDiff, TDS_Right, "deleted");
+	}
 	return ShowDiffTab(pDiff);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The side has no file: an empty text, named by its file and why.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDiffs::SetSideEmpty(Ptr<CIDEDiffTab> pDiff, ETextDiffSide eSide, const char* szWhy)
+{
+	CChars	szName;
+
+	szName.Init(FindPathFileName(pDiff->GetSide(eSide)->mszFile.Text()));
+	szName.Append(" (")->Append(szWhy)->Append(')');
+	pDiff->GetSide(eSide)->SetFixed(szName.Text(), "");
+	szName.Kill();
 }
 
 
