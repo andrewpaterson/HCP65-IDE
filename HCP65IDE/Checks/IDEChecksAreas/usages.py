@@ -388,9 +388,9 @@ CHECKS = [
 		#left out of the tree, whose first row says how many are hidden.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.h', 'CARET': '44:17',
 		'EDIT': 'usagegroups:t,usages,usagetoolbar,usagetool:Show Read Access,printusages,usagetoolbar,usagetool:Show Read Access,usagetool:Show Write Access,printusages'},
-		[r'^Usages of mpcCalculator  20 usages$', r'^  Value read  18 usages$', r'^  Value write  2 usages$', r'Show Read Access\(on\), Show Write Access\(on\), Preview',
-		 r'^Usages of mpcCalculator  20 usages  \(18 hidden\)$', r'^  Value write  2 usages$', r'^      37: mpcCalculator = pcCalculator;$',
-		 r'Show Read Access, Show Write Access\(on\), Preview', r'^Usages of mpcCalculator  20 usages  \(2 hidden\)$', r'^  Value read  18 usages$'],
+		[r'^Usages of mpcCalculator  %d usages$' % PARSER_CALCULATORS, r'^  Value read  %d usages$' % (PARSER_CALCULATORS - 2), r'^  Value write  2 usages$', r'Show Read Access\(on\), Show Write Access\(on\), Preview',
+		 r'^Usages of mpcCalculator  %d usages  \(%d hidden\)$' % (PARSER_CALCULATORS, PARSER_CALCULATORS - 2), r'^  Value write  2 usages$', r'^      37: mpcCalculator = pcCalculator;$',
+		 r'Show Read Access, Show Write Access\(on\), Preview', r'^Usages of mpcCalculator  %d usages  \(2 hidden\)$' % PARSER_CALCULATORS, r'^  Value read  %d usages$' % (PARSER_CALCULATORS - 2)],
 		[r'No tool button', r'ERROR']),
 	('find-toolbar', {
 		#The Find tool window's toolbar has no groupings, and its Replace buttons are for Replace in Files' results; Rerun

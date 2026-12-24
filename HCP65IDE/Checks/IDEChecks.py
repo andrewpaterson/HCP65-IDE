@@ -140,14 +140,23 @@ CALCULATOR = os.path.join(HERE, 'Input', 'Calculator', 'Calculator.sln')
 CALCULATOR_RECENT = MakeRecentSolutions([CALCULATOR])
 
 
-def CountParserPlaces():
-	#How many times CalculatorParser.cpp has 'calculatorparser', in any case: counted, so a member added to the class
-	#doesn't fail the checks that say it.  The header has it once more, and all but the #include are the class's.
+def CountParserPlaces(szName):
+	#How many times CalculatorParser.cpp has szName, in any case: counted, so a member added to the class doesn't fail
+	#the checks that say it.
 	with open(os.path.join(BASELIB, 'CalculatorParser.cpp'), encoding='latin-1') as cFile:
-		return cFile.read().lower().count('calculatorparser')
+		return cFile.read().lower().count(szName.lower())
 
 
-PARSER_PLACES = CountParserPlaces()
+#The class's name, which the header has once more, and all but the #include are the class's; and its field, declared in
+#the header.
+PARSER_PLACES = CountParserPlaces('CalculatorParser')
+PARSER_CALCULATORS = CountParserPlaces('mpcCalculator')
+
+
+def FindClassLine(szFileName, szClass):
+	#The line, from 1, of a class' definition in a BaseLib header, which moves as the header is edited.
+	with open(os.path.join(BASELIB, szFileName), encoding='latin-1') as cFile:
+		return next(i for i, szLine in enumerate(cFile, 1) if szLine.startswith('class ' + szClass + ' '))
 
 
 def RestoreUserFiles(asContents):

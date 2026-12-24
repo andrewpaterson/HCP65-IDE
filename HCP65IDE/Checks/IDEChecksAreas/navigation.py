@@ -115,7 +115,7 @@ CHECKS = [
 		 r'^Popup: none$', r'Calculator\.cpp \(focus\) line 375: '], []),
 	('gotosource-popup-scrolls', {
 		#CCodabase's many usages: the chooser's rows are no taller than the theme's most rows, and scroll.
-		'WAIT_INDEX': '1', 'OPEN': 'Codabase.h', 'CARET': '25:8',
+		'WAIT_INDEX': '1', 'OPEN': 'Codabase.h', 'CARET': '%d:8' % FindClassLine('Codabase.h', 'CCodabase'),
 		'DEBUG': 'gotosource,edit:printpopup'},
 		[r'^Popup: Usages of CCodabase  \d\d+ usages \| ', r'^Popup height: \d+ scrolling, the rows \d+$'], [r'all shown']),
 	('gotosource-on-usage', {
