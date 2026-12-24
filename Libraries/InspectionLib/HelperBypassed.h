@@ -33,6 +33,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 class CAnalysis;
 class CCPPIndex;
 class CCPPIndexBodies;
+class CProjectLayers;
 struct SCPPIndexBody;
 
 
@@ -83,13 +84,14 @@ struct SHelperMatch
 //helper is a function whose body is "return expression;", its parameters holes any operand fills (the same each time
 //it is used).  Its class's members match only in that class or one derived from it, or after an object the index shows
 //to be of it.  A static helper another file writes out is to be moved where both can call it.  Helpers with the same
-//expression are duplicates.
+//expression are duplicates.  Only a helper the file's project can call (its own, or of a project it #includes) is said.
 class CHelperBypassed : public CInspection
 {
 protected:
 	CAnalysis*			mpcAnalysis;
 	CCPPIndex*			mpcIndex;
 	CCPPIndexBodies*	mpcBodies;
+	CProjectLayers*		mpcLayers;		//NULL without a workspace: any file can call any helper.
 	CArrayHelpers		masHelpers;
 	CMapStringInt		mcMembers;		//"Class::name" of each field and member function, to its symbol.
 	CMapStringInt		mcClasses;		//Each class's name (its key's last part) to its symbol, -1 for two of one name.
@@ -114,6 +116,9 @@ protected:
 	int32			GetReach(SHelper* psHelper);
 	bool			HasMembers(SHelper* psHelper);
 	bool			IsType(const char* szName);
+	bool			CanCall(uint32 uiFile, SHelper* psHelper);
+	SHelper*		FindCallable(SHelper* psHelper, uint32 uiFile);
+	SHelper*		FindKept(SHelper* psDuplicate);
 	void			Search(void);
 	void			SearchHelper(SHelper* psHelper, CArrayInt* paiPostings, CArrayInt* paiStarts);
 	bool			TryMatch(SHelper* psHelper, int32 iBody, int32 iStart, int32 iAnchorAt, SHelperMatch* psMatch);

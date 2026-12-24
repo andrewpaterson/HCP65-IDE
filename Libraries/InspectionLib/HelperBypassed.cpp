@@ -24,6 +24,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPSymbol.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "Analysis.h"
+#include "ProjectLayers.h"
 #include "HelperBypassed.h"
 
 
@@ -156,6 +157,7 @@ void CHelperBypassed::Inspect(CAnalysis* pcAnalysis)
 	mpcAnalysis = pcAnalysis;
 	mpcIndex = pcAnalysis->GetIndex();
 	mpcBodies = mpcIndex->GetBodies();
+	mpcLayers = pcAnalysis->GetProjectLayers();
 	IndexSymbols();
 	FindHelpers();
 	FindDuplicates();
@@ -626,6 +628,83 @@ int32 CHelperBypassed::GetReach(SHelper* psHelper)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether uiFile's code can call the helper as the projects are now: a
+// library isn't told to call what only a library or program above it, or
+// beside it, has.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CHelperBypassed::CanCall(uint32 uiFile, SHelper* psHelper)
+{
+	uint32	uiHelperFile;
+
+	uiHelperFile = mpcBodies->GetBody((size)psHelper->iBody)->uiFile;
+	if ((mpcLayers == NULL) || (uiFile == uiHelperFile))
+	{
+		return true;
+	}
+	return mpcLayers->CanUse(mpcIndex->GetFileName(uiFile), mpcIndex->GetFileName(uiHelperFile));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The helper, or the first of its duplicates, that uiFile's code can
+// call; NULL if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+SHelper* CHelperBypassed::FindCallable(SHelper* psHelper, uint32 uiFile)
+{
+	SHelper*	psOther;
+	size		i;
+
+	if (CanCall(uiFile, psHelper))
+	{
+		return psHelper;
+	}
+	for (i = 0; i < masHelpers.NumElements(); i++)
+	{
+		psOther = masHelpers.Get(i);
+		if ((psOther->iDuplicate >= 0) && (masHelpers.Get((size)psOther->iDuplicate) == psHelper) && CanCall(uiFile, psOther))
+		{
+			return psOther;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The helper to keep instead of psDuplicate: the first with its
+// expression that one of the two's files can call the other of; NULL if
+// there is none, when each is its own project's.
+//
+//////////////////////////////////////////////////////////////////////////
+SHelper* CHelperBypassed::FindKept(SHelper* psDuplicate)
+{
+	SHelper*	psOther;
+	uint32		uiFile;
+	size		i;
+
+	uiFile = mpcBodies->GetBody((size)psDuplicate->iBody)->uiFile;
+	for (i = 0; i < masHelpers.NumElements(); i++)
+	{
+		psOther = masHelpers.Get(i);
+		if ((psOther == psDuplicate) || (((int32)i != psDuplicate->iDuplicate) && (psOther->iDuplicate != psDuplicate->iDuplicate)))
+		{
+			continue;
+		}
+		if (CanCall(uiFile, psOther) || CanCall(mpcBodies->GetBody((size)psOther->iBody)->uiFile, psDuplicate))
+		{
+			return psOther;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each helper's rarest token's places in the bodies, and the helper tried
 // at each.
 //
@@ -745,6 +824,7 @@ void CHelperBypassed::SearchHelper(SHelper* psHelper, CArrayInt* paiPostings, CA
 	int32			k;
 	bool			bFixedBefore;
 	SHelperMatch	sMatch;
+	SHelper*		psCallable;
 
 	bFixedBefore = true;
 	for (k = 0; k < psHelper->iAnchor; k++)
@@ -773,7 +853,11 @@ void CHelperBypassed::SearchHelper(SHelper* psHelper, CArrayInt* paiPostings, CA
 			sMatch.maiBound.Init();
 			if (TryMatch(psHelper, iBody, iStart, iToken, &sMatch))
 			{
-				Report(psHelper, iBody, iStart, &sMatch);
+				psCallable = FindCallable(psHelper, mpcBodies->GetBody((size)iBody)->uiFile);
+				if (psCallable)
+				{
+					Report(psCallable, iBody, iStart, &sMatch);
+				}
 				sMatch.maiBound.Kill();
 				break;
 			}
@@ -1212,6 +1296,7 @@ void CHelperBypassed::Report(SHelper* psHelper, int32 iBody, int32 iStart, SHelp
 void CHelperBypassed::ReportDuplicate(SHelper* psHelper)
 {
 	SCPPIndexBody*	psBody;
+	SHelper*		psKept;
 	const char*		szFileName;
 	CChars			szMessage;
 
@@ -1221,9 +1306,14 @@ void CHelperBypassed::ReportDuplicate(SHelper* psHelper)
 	{
 		return;
 	}
+	psKept = FindKept(psHelper);
+	if (psKept == NULL)
+	{
+		return;
+	}
 	szMessage.Init(psBody->szName.Text());
 	szMessage.Append(" returns what ");
-	AppendHelperPlace(masHelpers.Get((size)psHelper->iDuplicate), &szMessage);
+	AppendHelperPlace(psKept, &szMessage);
 	szMessage.Append(" does.  Keep one.");
 	mpcAnalysis->AddFinding(this, szFileName, psBody->iLine, psBody->iColumn, szMessage.Text());
 	szMessage.Kill();

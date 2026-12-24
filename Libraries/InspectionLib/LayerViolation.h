@@ -20,30 +20,13 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __LAYER_VIOLATION_H__
 #define __LAYER_VIOLATION_H__
-#include "BaseLib/Chars.h"
 #include "BaseLib/ArrayInt.h"
-#include "BaseLib/ArrayTemplate.h"
 #include "Inspection.h"
 
 
 class CWorkspaceIndex;
-
-
-//Every #include from one project's file of another project's (LayerViolation's edges): the first, and how many.
-struct SLayerEdge
-{
-	size	uiFrom;			//The projects, as the workspace numbers them.
-	size	uiTo;
-	size	uiCount;		//Its #includes.
-	CChars	szFile;			//The first: the file that writes it,
-	int32	iLine;			//where,
-	int32	iColumn;
-	CChars	szIncluded;		//and the file it finds.
-	bool	bBroken;		//Reported: no longer part of a cycle.
-};
-
-
-typedef CArrayTemplate<SLayerEdge>	CArrayLayerEdges;
+class CProjectLayers;
+struct SLayerEdge;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
@@ -56,7 +39,8 @@ class CLayerViolation : public CInspection
 protected:
 	CAnalysis*			mpcAnalysis;
 	CWorkspaceIndex*	mpcWorkspace;
-	CArrayLayerEdges	masEdges;
+	CProjectLayers*		mpcLayers;
+	CArrayInt			maiBroken;		//Whether each of the layers' edges is reported: no longer part of a cycle.
 
 public:
 	const char*		GetName(void) override;
@@ -66,8 +50,6 @@ public:
 	void			Inspect(CAnalysis* pcAnalysis) override;
 
 protected:
-	void			FindEdges(void);
-	SLayerEdge*		FindEdge(size uiFrom, size uiTo);
 	bool			FindPath(size uiFrom, size uiTo, CArrayInt* paiDest);
 	void			Report(SLayerEdge* psEdge, CArrayInt* paiPath);
 };

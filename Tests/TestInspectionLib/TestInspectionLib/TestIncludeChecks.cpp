@@ -93,6 +93,29 @@ Analysed 11 files: 0 warnings, 1 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// High #includes Low's header, and Other is beside them.  Low's CountPort
+// and Other's write out what High's IsHighPort returns, which neither can
+// call.  High's CountSlot is told of Low's IsSlot, not Other's
+// IsOtherSlot, which has the same expression and is found first; and
+// IsSlot and IsOtherSlot, neither of which can call the other, are both
+// kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestHelperBypassedLayers(void)
+{
+	CChars	sz;
+
+	AssertString("\
+High/High.cpp:11:6: note: [HelperBypassed] IsHighSlot returns what IsSlot (Low.cpp:8) does.  Keep one.\n\
+High/High.cpp:19:2: note: [HelperBypassed] This is what IsSlot (Low.cpp:8) returns.  Call it.\n\
+Analysed 6 files: 0 warnings, 2 for review, 0 suppressed.\n\
+  HelperBypassed (review): 2\n", AnalyseIncludesSolution("HelperBypassed", &sz, "Input" _FS_ "Layers" _FS_ "Layers.sln", "Input" _FS_ "Layers"));
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // LibB's Hygiene.cpp names nothing of B.h, nor does Sizes.h: those
 // #includes go.  Hygiene.cpp uses Helpers.h's functions and only a macro of
 // Sizes.h: those stay.  All.h is only #includes, for its #includers.  Of
@@ -240,6 +263,7 @@ void TestIncludeChecks(void)
 
 	TestHeaderIncludeCycleFound();
 	TestLayerViolationCycle();
+	TestHelperBypassedLayers();
 	TestIncludeHygieneFound();
 	TestIncludeHygieneFaults();
 	TestIncludeHygieneExported();

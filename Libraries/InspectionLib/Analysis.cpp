@@ -134,6 +134,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ChangedLines.h"
 #include "ChangeHistory.h"
 #include "Analysis.h"
+#include "ProjectLayers.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -205,6 +206,7 @@ void CAnalysis::Init(CCPPIndex* pcIndex, const char* szRoot)
 	mpcWorkspace = NULL;
 	mpcTexts = NULL;
 	mpcIncludeGraph = NULL;
+	mpcProjectLayers = NULL;
 	mpcChanged = NULL;
 	mfRunGit = NULL;
 	maszRepositories.Init();
@@ -230,6 +232,7 @@ void CAnalysis::Kill(void)
 	SafeKill(mpcProfile);
 	SafeKill(mpcHistory);
 	maszRepositories.Kill();
+	SafeKill(mpcProjectLayers);
 	SafeKill(mpcIncludeGraph);
 	mcProgramFiles.Kill();
 	maszItems.Kill();
@@ -925,6 +928,27 @@ CIncludeGraph* CAnalysis::GetIncludeGraph(void)
 		mpcIncludeGraph->InitHeld(mpcWorkspace, mpcTexts);
 	}
 	return mpcIncludeGraph;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which projects' files #include which's, shared by the checks that ask;
+// NULL without a workspace.
+//
+//////////////////////////////////////////////////////////////////////////
+CProjectLayers* CAnalysis::GetProjectLayers(void)
+{
+	if (!mpcWorkspace || !mpcTexts)
+	{
+		return NULL;
+	}
+	if (!mpcProjectLayers)
+	{
+		mpcProjectLayers = NewMalloc<CProjectLayers>();
+		mpcProjectLayers->Init(this);
+	}
+	return mpcProjectLayers;
 }
 
 

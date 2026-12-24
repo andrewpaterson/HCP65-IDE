@@ -89,6 +89,7 @@ measurements, its questions and the order the checks come in, is [`AnalysisPlan.
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CLayerViolation`] | Projects whose files #include each other's headers. |
 | [`CIncludeHygiene`] | An #include nothing comes from; a function defined in a header without inline. |
+| [`CProjectLayers`] | Which projects' files #include which's: what LayerViolation and HelperBypassed share ([`CAnalysis::GetProjectLayers`]). |
 | [`CThreadModel`] | Each function's threads, from the [`BaseLib/ThreadRole.h`] marks, and each thread's starts and waits: what the three thread checks share. |
 | [`CThreadRoleInspection`] | A job that waits for its own thread. |
 | [`CBodyPattern`] | Each analysed body's tokens, one at a time, for the checks of a pattern inside a statement: operands, arguments and brackets found in the tokens, and one finding a statement. |
@@ -407,6 +408,11 @@ code can call kept (a class's member or one a header defines, then a .cpp's, the
 A static helper another file writes out is reported as one to move, unless it is only parameters and literals
 (`c >= '0' && c <= '9'`): the readers judged all seven such places right as they were.  A relational helper written
 as a `for` or `while` condition is the loop's bound, not a call.
+
+Only a helper the code can call as the projects are is suggested ([`CProjectLayers::CanUse`]): one of its own project,
+or of a project its project #includes, through any others. BaseLib was told to call LogiCim's and Libc65's functions.
+Where a helper can't be called, a duplicate of it that can is suggested instead; two helpers neither of which can call
+the other are each their project's own, and both are kept. Without a workspace any helper may be called.
 
 Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln): 1,198 findings in CommonLibraries and 896 in HCP65-IDE at
 first, almost all returned constants and casts, and template classes' members taken for other names (a template
@@ -1286,7 +1292,7 @@ headers #include each other. Review.
 
 The plan's rule, an #include of a project the including project doesn't reference, can't be read here: no library's
 `.vcxproj` references another (only the programs' do), so every #include between libraries would break it. So the
-layers are the ones the #includes themselves make. [`CLayerViolation::FindEdges`] reads every project file's #includes
+layers are the ones the #includes themselves make. [`CProjectLayers::FindEdges`] reads every project file's #includes
 and keeps, for each project that #includes another's file ([`CWorkspaceIndex::FindProjectOfFile`]), one edge with its
 first #include and how many there are; <> #includes and files of no project aren't edges. Then, while any edge is in a
 cycle (its far project reaches its near one, [`CLayerViolation::FindPath`]), the one with the fewest #includes is

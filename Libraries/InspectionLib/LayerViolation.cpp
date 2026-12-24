@@ -20,10 +20,9 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Chars.h"
 #include "BaseLib/FileUtil.h"
-#include "BaseLib/TextFile.h"
-#include "IndexLib/SourceText.h"
 #include "IndexLib/WorkspaceIndex.h"
 #include "Analysis.h"
+#include "ProjectLayers.h"
 #include "LayerViolation.h"
 
 
@@ -81,17 +80,20 @@ void CLayerViolation::Inspect(CAnalysis* pcAnalysis)
 	SLayerEdge*	psFewest;
 	CArrayInt	aiPath;
 	CArrayInt	aiFewestPath;
+	size		uiFewest;
 	size		i;
 	size		j;
 
 	mpcAnalysis = pcAnalysis;
 	mpcWorkspace = pcAnalysis->GetWorkspace();
-	if (!mpcWorkspace || !pcAnalysis->GetFileTexts())
+	mpcLayers = pcAnalysis->GetProjectLayers();
+	if (!mpcLayers)
 	{
 		return;
 	}
-	masEdges.Init();
-	FindEdges();
+	maiBroken.Init();
+	maiBroken.Resize(mpcLayers->NumEdges());
+	maiBroken.SetArrayValues(0);
 	for (;;)
 	{
 		if (mpcAnalysis->IsCancelled())
@@ -100,11 +102,12 @@ void CLayerViolation::Inspect(CAnalysis* pcAnalysis)
 		}
 		//The edge with the fewest #includes of those in a cycle: its far project reaches back to its near one.
 		psFewest = NULL;
+		uiFewest = 0;
 		aiFewestPath.Init();
-		for (i = 0; i < masEdges.NumElements(); i++)
+		for (i = 0; i < mpcLayers->NumEdges(); i++)
 		{
-			psEdge = masEdges.Get(i);
-			if (psEdge->bBroken || (psFewest && (psEdge->uiCount >= psFewest->uiCount)))
+			psEdge = mpcLayers->GetEdge(i);
+			if (maiBroken.GetValue(i) || (psFewest && (psEdge->uiCount >= psFewest->uiCount)))
 			{
 				continue;
 			}
@@ -112,6 +115,7 @@ void CLayerViolation::Inspect(CAnalysis* pcAnalysis)
 			if (FindPath(psEdge->uiTo, psEdge->uiFrom, &aiPath))
 			{
 				psFewest = psEdge;
+				uiFewest = i;
 				aiFewestPath.ReInit();
 				for (j = 0; j < aiPath.NumElements(); j++)
 				{
@@ -126,109 +130,10 @@ void CLayerViolation::Inspect(CAnalysis* pcAnalysis)
 			break;
 		}
 		Report(psFewest, &aiFewestPath);
-		psFewest->bBroken = true;
+		maiBroken.SetValue(uiFewest, 1);
 		aiFewestPath.Kill();
 	}
-	for (i = 0; i < masEdges.NumElements(); i++)
-	{
-		masEdges.Get(i)->szFile.Kill();
-		masEdges.Get(i)->szIncluded.Kill();
-	}
-	masEdges.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Each #include in a project's file (an item of a project) of another
-// project's file: one edge from the one project to the other, with its
-// first #include and how many there are.  <> #includes, and those that
-// find nothing or a file of no project, aren't edges.
-//
-//////////////////////////////////////////////////////////////////////////
-void CLayerViolation::FindEdges(void)
-{
-	CTextFile				cFile;
-	CArrayWorkspaceIncludes	asIncludes;
-	SWorkspaceInclude*		psInclude;
-	SLayerEdge*				psEdge;
-	const char*				szFileName;
-	const char*				szText;
-	size					uiLength;
-	size					uiFrom;
-	size					uiTo;
-	size					i;
-	size					j;
-
-	for (i = 0; i < mpcWorkspace->NumProjectFiles(); i++)
-	{
-		if (mpcAnalysis->IsCancelled())
-		{
-			break;
-		}
-		szFileName = mpcWorkspace->GetProjectFile(i);
-		if (FindSourceFileKind(szFileName) == SFK_Other)
-		{
-			continue;
-		}
-		uiFrom = mpcWorkspace->FindProjectOfFile(szFileName);
-		cFile.Init();
-		if ((uiFrom != WORKSPACE_NO_PROJECT) && mpcAnalysis->GetFileTexts()->GetFileText(szFileName, &cFile, &szText, &uiLength))
-		{
-			asIncludes.Init();
-			mpcWorkspace->FindIncludesInHeld(szFileName, szText, &asIncludes);
-			for (j = 0; j < asIncludes.NumElements(); j++)
-			{
-				psInclude = asIncludes.Get(j);
-				if (psInclude->bSystem || psInclude->szFileName.Empty())
-				{
-					continue;
-				}
-				uiTo = mpcWorkspace->FindProjectOfFile(psInclude->szFileName.Text());
-				if ((uiTo == WORKSPACE_NO_PROJECT) || (uiTo == uiFrom))
-				{
-					continue;
-				}
-				psEdge = FindEdge(uiFrom, uiTo);
-				if (!psEdge)
-				{
-					psEdge = masEdges.Add();
-					psEdge->uiFrom = uiFrom;
-					psEdge->uiTo = uiTo;
-					psEdge->uiCount = 0;
-					psEdge->szFile.Init(szFileName);
-					psEdge->iLine = psInclude->iLine;
-					psEdge->iColumn = (int32)(psInclude->uiNameStart - psInclude->uiLineStart);
-					psEdge->szIncluded.Init(psInclude->szFileName);
-					psEdge->bBroken = false;
-				}
-				psEdge->uiCount++;
-			}
-			KillWorkspaceIncludes(&asIncludes);
-		}
-		cFile.Kill();
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-SLayerEdge* CLayerViolation::FindEdge(size uiFrom, size uiTo)
-{
-	SLayerEdge*	psEdge;
-	size		i;
-
-	for (i = 0; i < masEdges.NumElements(); i++)
-	{
-		psEdge = masEdges.Get(i);
-		if ((psEdge->uiFrom == uiFrom) && (psEdge->uiTo == uiTo))
-		{
-			return psEdge;
-		}
-	}
-	return NULL;
+	maiBroken.Kill();
 }
 
 
@@ -261,10 +166,10 @@ bool CLayerViolation::FindPath(size uiFrom, size uiTo, CArrayInt* paiDest)
 	for (uiHead = 0; (uiHead < aiQueue.NumElements()) && !bFound; uiHead++)
 	{
 		iAt = aiQueue.GetValue(uiHead);
-		for (i = 0; (i < masEdges.NumElements()) && !bFound; i++)
+		for (i = 0; (i < mpcLayers->NumEdges()) && !bFound; i++)
 		{
-			psEdge = masEdges.Get(i);
-			if (psEdge->bBroken || (psEdge->uiFrom != (size)iAt) || (aiParent.GetValue(psEdge->uiTo) != -2))
+			psEdge = mpcLayers->GetEdge(i);
+			if (maiBroken.GetValue(i) || (psEdge->uiFrom != (size)iAt) || (aiParent.GetValue(psEdge->uiTo) != -2))
 			{
 				continue;
 			}

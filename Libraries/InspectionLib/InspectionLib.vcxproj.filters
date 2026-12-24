@@ -276,6 +276,9 @@
     <ClCompile Include="ThreadModel.cpp">
       <Filter>Source\Analysis\Facts</Filter>
     </ClCompile>
+    <ClCompile Include="ProjectLayers.cpp">
+      <Filter>Source\Analysis\Facts</Filter>
+    </ClCompile>
     <ClCompile Include="ThreadRoleInspection.cpp">
       <Filter>Source\Checks\Threads</Filter>
     </ClCompile>
@@ -654,6 +657,9 @@
       <Filter>Source\Checks\Includes</Filter>
     </ClInclude>
     <ClInclude Include="ThreadModel.h">
+      <Filter>Source\Analysis\Facts</Filter>
+    </ClInclude>
+    <ClInclude Include="ProjectLayers.h">
       <Filter>Source\Analysis\Facts</Filter>
     </ClInclude>
     <ClInclude Include="ThreadRoleInspection.h">

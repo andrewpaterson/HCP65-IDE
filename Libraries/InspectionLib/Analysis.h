@@ -32,6 +32,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 class CWorkspaceIndex;
 class CWorkspaceFileTexts;
 class CIncludeGraph;
+class CProjectLayers;
 class CChangedLines;
 class CChangeHistory;
 class CInspectionProfile;
@@ -88,6 +89,7 @@ protected:
 	CWorkspaceIndex*			mpcWorkspace;		//The projects, their include directories and the files' texts (SetWorkspace): the
 	CWorkspaceFileTexts*		mpcTexts;			//includes checks need them, and do nothing without them.
 	CIncludeGraph*				mpcIncludeGraph;	//Made as a check first asks for it (GetIncludeGraph).
+	CProjectLayers*				mpcProjectLayers;	//The same (GetProjectLayers).
 	CChangedLines*				mpcChanged;			//Print shows only the findings on these lines, if set (SetChanged).
 	FAnalysisRunGit				mfRunGit;			//How the repositories' histories are read (SetHistory), and which; NULL,
 	CArrayChars					maszRepositories;	//none is.
@@ -136,6 +138,7 @@ public:
 			CWorkspaceIndex*		GetWorkspace(void);
 			CWorkspaceFileTexts*	GetFileTexts(void);
 			CIncludeGraph*			GetIncludeGraph(void);
+			CProjectLayers*			GetProjectLayers(void);
 			CInspection*			GetInspection(const char* szName);
 			CInspection*			GetInspection(size uiIndex);
 			void					SortInspections(void);
