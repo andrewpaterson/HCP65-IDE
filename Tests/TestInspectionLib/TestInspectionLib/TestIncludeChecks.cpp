@@ -106,7 +106,7 @@ void TestHelperBypassedLayers(void)
 	CChars	sz;
 
 	AssertString("\
-High/High.cpp:11:6: note: [HelperBypassed] IsHighSlot returns what IsSlot (Low.cpp:8) does.  Keep one.\n\
+High/High.cpp:11:1: note: [HelperBypassed] IsHighSlot returns what IsSlot (Low.cpp:8) does.  Keep one.\n\
 High/High.cpp:19:2: note: [HelperBypassed] This is what IsSlot (Low.cpp:8) returns.  Call it.\n\
 Analysed 6 files: 0 warnings, 2 for review, 0 suppressed.\n\
   HelperBypassed (review): 2\n", AnalyseIncludesSolution("HelperBypassed", &sz, "Input" _FS_ "Layers" _FS_ "Layers.sln", "Input" _FS_ "Layers"));
