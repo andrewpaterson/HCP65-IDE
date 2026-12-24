@@ -101,6 +101,38 @@ def MakeConflictCopy(szCommand, bMore=False):
 	return asCopy
 
 
+def MakeBranchesCopy(asChanges=None):
+	#A copy (MakeGitCopy) with a bare repository beside it as origin.  main is one commit ahead of its upstream, Main's,
+	#and one behind, Remote's.  other changed Notes/Plan.txt's second line and added Extra.txt; origin/topic, which has
+	#no local branch, added Topic.txt.  Then the files of asChanges are written.
+	asCopy = MakeGitCopy()
+	szFolder = FolderOf(asCopy)
+	szRemote = os.path.join(os.path.dirname(szFolder), 'Remote.git')
+	subprocess.run(['git', 'init', '-q', '--bare', '--initial-branch=main', szRemote], check=True)
+	RunGit(szFolder, ['remote', 'add', 'origin', szRemote])
+
+	def Commit(szName, szText, szMessage, szDate):
+		WriteText(os.path.join(szFolder, *szName.split('/')), szText)
+		RunGit(szFolder, ['add', '-A'])
+		RunGit(szFolder, ['commit', '-q', '-m', szMessage], 'Ann Example', szDate)
+
+	RunGit(szFolder, ['checkout', '-q', '-b', 'topic'])
+	Commit('Topic.txt', 'topic\n', 'Topic', '2026-01-03T10:00:00+0200')
+	RunGit(szFolder, ['checkout', '-q', '-b', 'other', 'main'])
+	WriteText(os.path.join(szFolder, 'Extra.txt'), 'extra\n')
+	Commit('Notes/Plan.txt', 'one\ntheirs\nthree\n', 'Theirs', '2026-01-04T10:00:00+0200')
+	RunGit(szFolder, ['checkout', '-q', 'main'])
+	Commit('Remote.txt', 'remote\n', 'Remote', '2026-01-05T10:00:00+0200')
+	RunGit(szFolder, ['push', '-q', '-u', 'origin', 'main', 'topic'])
+	RunGit(szFolder, ['reset', '-q', '--hard', 'HEAD^'])
+	Commit('Mine.txt', 'mine\n', 'Main', '2026-01-06T10:00:00+0200')
+	RunGit(szFolder, ['branch', '-q', '-D', 'topic'])
+	RunGit(szFolder, ['reflog', 'expire', '--expire=now', '--all'])
+	for szName, szText in (asChanges or {}).items():
+		WriteText(os.path.join(szFolder, *szName.split('/')), szText)
+	return asCopy
+
+
 def MakeUnstashCopy():
 	#A copy (MakeGitCopy) with a stash of Notes/Plan.txt put back over a commit of the same line, in conflict.
 	asCopy = MakeGitCopy({'Notes/Plan.txt': 'one\nstashed\nthree\n'})
@@ -288,6 +320,56 @@ CHECKS = [
 		[r'^Git: branch \[Git: main\]', r'^Conflicts\| Unstashing\.  Yours is the changes that were stashed, theirs is main as it was committed\.$',
 		 r"^Conflicts\| The stash is still in git's list, and stays there: it isn't one the IDE made\.$", r'^Status line: Every conflict is resolved\.$',
 		 r'^Menu Git: .*Resolve Conflicts\.\.\.\(disabled\), Mark Resolved\(disabled\), Continue\(disabled\), Abort\.\.\.\(disabled\), ', r'^2\|stashed$', r'^git\| .*Mine$'], []),
+	('branches', dict(MakeBranchesCopy(), **{
+		#The branches popup: the local branches and the remote's, how far main is from its upstream, and each kind's menu.
+		#A remote's branch is checked out as a local one that follows it; then main again, which is in Recent.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,printgit,command:Git.Branches,printbranches,branchselect:other,printbranches,branchselect:main,printbranches,branchselect:origin/topic,printbranches,'
+		         'branchmenu:Checkout,wait:200,gitdone,printgit,printstatus,printbranches,rungit:rev-parse --abbrev-ref topic@{upstream},command:Git.Branches,printbranches,'
+		         'branchselect:main,branchmenu:Checkout,wait:200,gitdone,printgit,command:Git.Branches,branchselect:other,branchmenu:Merge into Current,wait:200,gitdone,printstatus,'
+		         'printgitconsole,rungit:log -1 --format=%s'}),
+		[r'^Git: branch \[Git: main\]', r'^Branches: Branches of Definitions$', r'^Branches\|   New Branch\.\.\. \| $', r'^Branches\| \[Local\]$',
+		 r'^Branches\|   main \| current, origin/main, 1 to push, 1 to pull$', r'^Branches\|   other \| $', r'^Branches\| \[Remote\]$', r'^Branches\|   origin/main \| $',
+		 r'^Branches\|   origin/topic \| $', r'^Branches menu: Checkout, New Branch from This\.\.\., Merge into Current, Rename\.\.\., Delete$',
+		 r'^Branches menu: New Branch from This\.\.\., Rename\.\.\.$', r'^Branches menu: Checkout, New Branch from This\.\.\., Merge into Current$', r'^Git: branch \[Git: topic\]',
+		 r'^Status line: Checked out topic\.$', r'^Branches: closed$', r'^git\| origin/topic$', r'^Branches\| \[Recent\]$', r'^Branches\|   main \| origin/main, 1 to push, 1 to pull$',
+		 r'^Branches\|   topic \| current, origin/topic$', r'^Git: branch \[Git: main\]', r'^Status line: Merged other into main\.$', r"^git\| Merge branch 'other'$"],
+		[r'^Branches\| \[Other']),
+	('branches-made', dict(MakeBranchesCopy(), **{
+		#New Branch... asks a name git allows and no branch has; one made from another without being checked out; renamed;
+		#and deleted, once it has been said that its commits would be lost.
+		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'OK|OK|OK|Cancel|OK',
+		'DIALOG_KEYS': 'type:a b,enter,type:x,backspace,backspace,backspace,backspace,type:other,enter,type:2|type:made,tab,space|type:renamed|',
+		'DEBUG': 'gitread,command:Git.Branches,branchselect:New Branch...,wait:300,gitdone,printgit,command:Git.Branches,branchselect:origin/topic,branchmenu:New Branch from This...,'
+		         'wait:300,gitdone,printstatus,printgit,command:Git.Branches,branchselect:made,branchmenu:Rename...,wait:300,gitdone,printstatus,rungit:branch --format=%(refname:short),'
+		         'command:Git.Branches,branchselect:renamed,branchmenu:Delete,wait:300,gitdone,rungit:branch --list renamed,'
+		         'command:Git.Branches,branchselect:renamed,branchmenu:Delete,wait:300,gitdone,printstatus,rungit:branch --format=%(refname:short)'}),
+		[r'^Dialog \[New Branch\] answered OK$', r'^Git: branch \[Git: other2\]', r'^Dialog \[New Branch\] answered OK$', r'^Status line: New Branch: made\.$', r'^Git: branch \[Git: other2\]',
+		 r'^Dialog \[Rename Branch\] answered OK$', r'^Status line: Rename Branch: renamed\.$', r'^git\| other2$', r'^git\| renamed$', r'^Dialog \[Delete Branch\] answered', r'^git\|   renamed$',
+		 r'^Dialog \[Delete Branch\] answered', r'^Status line: Deleted branch renamed\.$', r'^git\| other2$'], []),
+	('branches-smart', dict(MakeBranchesCopy({'Notes/Plan.txt': 'one\ntwo\nthree\nfour\n'}), **{
+		#A checkout over uncommitted changes asks: not done, then smart, which brings them along, then by force, which
+		#loses them.  A merge that way conflicts with its own changes to put back after, and opens the Conflicts dialog.
+		'OPEN': 'Notes/Plan.txt', 'DIALOG_ANSWER': "Don't Checkout|OK|Force Checkout|OK|Close",
+		'DEBUG': 'gitread,command:Git.Branches,branchselect:other,branchmenu:Checkout,answered:1,printgit,command:Git.Branches,branchselect:other,branchmenu:Checkout,answered:2,wait:200,'
+		         'gitdone,wait:300,printgit,printdisklines:Notes/Plan.txt,rungit:stash list,command:Git.Branches,branchselect:main,branchmenu:Checkout,answered:3,wait:200,gitdone,'
+		         'wait:300,printgit,printdisklines:Notes/Plan.txt,diskwrite:Notes/Plan.txt|one\\nmine\\nthree\\n,waitexternal,command:Git.Branches,branchselect:other,'
+		         'branchmenu:Merge into Current,answered:4,wait:200,gitdone,answered:5,printgit,rungit:log -1 --format=%s,rungit:stash list'}),
+		[r"^Dialog \[Checkout\] answered Don't Checkout$", r'^Git: branch \[Git: main\]', r'^Dialog \[Checkout\] answered OK$', r'^Git: branch \[Git: other\]', r'^2\|theirs$', r'^4\|four$',
+		 r'^Dialog \[Checkout\] answered Force Checkout$', r'^Git: branch \[Git: main\]', r'^2\|two$', r'^3 lines$', r'^Dialog \[Merge\] answered OK$',
+		 r'^Conflicts\| Unstashing\.  ', r'^Conflicts\| The stash is kept until every file is resolved\.$', r'^Dialog \[Conflicts\] answered Close$', r'^Git: branch \[Git: main\]',
+		 r"^git\| Merge branch 'other'$", r'^git\| stash@\{0\}: On main: HCP65 IDE: changes before merging other$'], []),
+	('branches-untracked', dict(MakeBranchesCopy({'Extra.txt': 'mine\n'}), **{
+		#One refused for an untracked file, which a stash doesn't help, isn't asked about: the file is named.
+		'OPEN': 'Tank.cpp',
+		'DEBUG': 'gitread,command:Git.Branches,branchselect:other,branchmenu:Checkout,wait:200,gitdone,printstatus,printgitconsole,printgit'}),
+		[r"^Status line: Checkout refused: Extra\.txt isn't in git here, and would be overwritten\.  Move or delete it first\.$", r'^Console shown$', r'^Git: branch \[Git: main\]'], []),
+	('git-log-branches', dict(MakeHistoryCopy(), **{
+		#The log's menu makes a branch at a commit, and checks a commit out.
+		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'OK', 'DIALOG_KEYS': 'type:old,tab,space',
+		'DEBUG': 'gitread,command:Git.ShowLog,gitdone,logselect:Second,logcommand:Log.NewBranch,answered:1,wait:200,gitdone,rungit:log -1 --format=%s old,printgit,'
+		         'logselect:Topic,logcommand:Log.Checkout,wait:200,gitdone,printgit,rungit:log -1 --format=%s'}),
+		[r'^git\| Second \[part\]$', r'^Git: branch \[Git: main\]', r'^Git: branch \[Git: [0-9a-f]{7}\]', r'^git\| Topic$'], []),
 	('commit-follows', dict(MakeGitCopy(GIT_CHANGES), **{
 		#The window follows the statuses while it is open: a file changed since is ticked if everything beside it is, and
 		#an unversioned one isn't, as none beside it are.

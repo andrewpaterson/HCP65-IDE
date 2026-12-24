@@ -29,7 +29,7 @@ what it started, so git takes its locks away.
 | Class | Is |
 |---|---|
 | [`CGitRepositories`] | The repositories the solutions' files are in, which can be several (IntelliJ's version control roots): a solution's projects can come from other repositories.  A repository is added the first time a file in it is asked about ([`FindGitRoot`]: the closest folder up with a `.git`, no git run), and each folder's repository is cached. |
-| [`CGitRepository`] | One repository: its status, read again whenever asked, and its files' text at a revision ([`CGitRepository::ReadHeadText`], [`CGitRepository::ReadRevisionText`]: `#!text cat-file --filters`, so the text is as checked out, line endings and all).  Also its branches, whether a file is tracked, what it is in the middle of ([`CGitRepository::GetOperation`]), and the writes the refactorings make: `mv`, `add` and `rm --cached`. |
+| [`CGitRepository`] | One repository: its status, read again whenever asked, and its files' text at a revision ([`CGitRepository::ReadHeadText`], [`CGitRepository::ReadRevisionText`]: `#!text cat-file --filters`, so the text is as checked out, line endings and all).  Also whether a file is tracked, what it is in the middle of ([`CGitRepository::GetOperation`]), and the writes the refactorings make: `mv`, `add` and `rm --cached`. |
 | [`CGitStatus`] | `#!text git status --porcelain=v2 -z --branch --ignored=matching --untracked-files=all` parsed: the branch, head, upstream, ahead and behind, and each file listed with its [`EGitFileState`].  git lists an ignored folder as the folder, so a file's state is found from it or the folders it is in. |
 | [`CGitChanges`] | What of a status could be committed, as the Commit window lists it: the changed files, then the untracked ones, by name. |
 | [`CGitTask`] | Something done to a repository that is one thing to the user and one or more commands ([below](#tasks)); [`CGitCommitTask`] and [`CGitRollbackTask`] are two. |
@@ -38,6 +38,7 @@ what it started, so git takes its locks away.
 | [`CGitLog`] | `#!text git log --date-order` parsed as it is written, of every branch or one, filtered as git filters ([`SGitLogFilter`]).  [`ReadGitRefs`] reads the names at a commit. |
 | [`CGitGraph`] | The lines from each commit of a log to its parents, a lane for each branch. |
 | [`CGitCommitDetails`] | One commit in full (`#!text git show -m --first-parent --name-status`): its message, its files as a [`CGitChanges`], and the branches it is in. |
+| [`CGitBranches`] | The local and remote branches, what each follows and how far apart they are, and the recent ones. |
 | [`CGitConflicts`] | The files in conflict, and what each side did to each ([Conflicts](#conflicts)). |
 | [`CGitSavedStash`] | The stash of the changes put aside for a task, until they are put back ([Changes put aside](#changes-put-aside)). |
 
@@ -208,6 +209,22 @@ are, with a side empty where the commit added or deleted the file.  Its rows are
 the log's ([`AddIDECommitRow`], [`OpenIDECommitDiff`]).  The tabs are closed with the solutions, as their repositories
 go.
 
+## Branches
+
+GitLib's [`CGitBranches`] reads the local and remote branches in one run of git, with what each local one follows and
+how far apart they are.  The recent ones are read from the head's own log, where git writes each checkout.
+
+[`CIDEGitBranches`] is the popup the toolbar's button opens, a chooser whose items have menus
+([`CChooserPopup::SetItemMenu`]), and what the menus do.  The commands are posted, as most ask something and a dialog
+isn't shown from the input that chose them.
+
+A checkout and a merge are a [`CGitWorkTreeTask`], one command that git may refuse as something is in its way
+([`ReadGitRefusal`] reads which files, and whether git tracks them).  A smart one stashes the uncommitted changes first
+and puts them back after ([Changes put aside](#changes-put-aside)), whether the command did its work or failed.  The
+feature keeps the command it last ran, to run it again smart or by force once that has been chosen.
+
+`#!text git switch` checks out rather than `#!text git checkout`, which would take a file's name for a branch's.
+
 ## Conflicts
 
 GitLib's [`CGitConflicts`] reads the files in conflict from the versions git's index keeps of each: the one both sides
@@ -260,20 +277,22 @@ TestGitLib parses statuses and blames as git writes them, compares lines, and ma
 commands, `git mv`, blames (two authors, a line changed in the work tree, a rename), what is under way, commits,
 amending, a hook that refuses, rollbacks, and logs (a merge, a clock that was wrong, each filter, a file followed
 through a rename), conflicts (each side taken, a merge, a rebase, a cherry-pick and a revert gone on with and abandoned,
-a stash put back over others), and the graph's lanes (a merge, branches side by side, a merge of three, and a repository's log, each
+a stash put back over others), branches (made, renamed, deleted, checked out over changes), and the graph's lanes (a merge, branches side by side, a merge of three, and a repository's log, each
 line leaving a row joined to one entering the next).  The user's own git settings are left out of them.  The IDE's checks `git-and-diffs`,
 `git-change-popup-closes` and `git-dialogs` drive the statuses, bars, popup and diffs; `annotate`, `annotate-edit`,
 `annotate-close`, `annotate-click`, `annotate-menu` and `annotate-not-in-git` drive the annotations on a copy of a
 project in a repository of its own, with two commits at fixed times ([IDE Checks](checks.md)); `commit` and the checks
 whose names start with it drive the Commit window on repositories of their own, some left in the middle of a merge or
 a rebase; `conflicts` and those whose names start with it drive the Conflicts dialog, Abort and Continue on a merge, a
-rebase and an unstash that stopped; and `git-log` and those whose names start with it drive the log, and
+rebase and an unstash that stopped; `branches` and those whose names start with it drive the branches popup, with a
+bare repository beside the copy as its remote; and `git-log` and those whose names start with it drive the log, and
 `git-history` a file's history, on one with a merge, a tag, a rename and a second author.
 
 ## Not done
 
 - A three-pane merge tool (`MergeToolPlan.txt`): Merge... opens the file with git's conflict markers in it.
-- Branches (checking out, making); fetch, pull and push (`GitPlan.txt`).
+- Fetch, pull and push (`GitPlan.txt`).
+- Branches: favourites, comparing two, folders by the `/` in their names, and rebasing onto one.
 - Committing part of a file, changelists, a staging area, and IntelliJ's checks before a commit.
 - Annotations: IntelliJ's options (which fields show, the colours, ignoring whitespace), annotating a previous
   revision, and closing them with a middle click on the column.

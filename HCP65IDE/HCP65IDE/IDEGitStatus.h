@@ -25,7 +25,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Pointer.h"
 #include "WindowLib/Button.h"
 #include "WindowLib/GridContainer.h"
-#include "WindowLib/Label.h"
 #include "GitLib/GitRepositories.h"
 #include "GitLib/GitLineChanges.h"
 #include "IDEEditorTab.h"
@@ -46,7 +45,7 @@ DESTRUCTABLE(CIDEGitStatus);
 protected:
 	CGitRepositories			mcGit;				//The repositories the solution's files are in.
 	int64						miGitStatusTime;	//When the statuses were last read, 0 to read them now.
-	Ptr<CLabel>					mpBranchLabel;		//On the toolbar.
+	Ptr<CButton>				mpBranchButton;		//On the toolbar: the branch checked out.
 	Ptr<CIDEEditorTab>			mpChangeTab;		//The tab of the change shown.
 	size						muiQueuedChange;	//A change's line to show once the editor is laid out, MAX_SIZE for none.
 	int							miQueuedAction;		//Then 0 nothing, 1 Rollback or 2 Show Diff.
@@ -65,7 +64,7 @@ public:
 	void	Free(void) override;
 
 	CGitRepositories*	GetGit(void);
-	Ptr<CLabel>			CreateBranchLabel(void);
+	Ptr<CButton>		CreateBranchButton(void);
 	void				TabClosing(Ptr<CIDEEditorTab> pTab);
 	void				FindRepositories(void);
 	void				ForgetRepositories(void);
@@ -73,7 +72,7 @@ public:
 	void				WindowActivated(void);
 	void				QueueChange(size uiLine, int iAction);
 	Ptr<CGridContainer>	GetChangePopup(void) const;
-	Ptr<CLabel>			GetBranchLabel(void) const;
+	Ptr<CButton>		GetBranchButton(void) const;
 	void				GitFileSaved(const char* szFileName);
 	void				ReadGitBase(Ptr<CIDEEditorTab> pTab);
 	void				ShowBranch(void);

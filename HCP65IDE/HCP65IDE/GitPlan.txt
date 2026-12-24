@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — steps 0 to 8 built; planned: committing, history, conflicts, branches, and fetch, pull and push, in 14 steps (0 to 13); reviewed against the code and against git 2.43 on 2026-12-24; questions 1 to 8 decided 2026-12-24
-Next: step 9, branches; the three-pane merge tool is MergeToolPlan.txt, built after this plan
+Status: in progress 2026-12-24 — steps 0 to 9 built; planned: committing, history, conflicts, branches, and fetch, pull and push, in 14 steps (0 to 13); reviewed against the code and against git 2.43 on 2026-12-24; questions 1 to 8 decided 2026-12-24
+Next: step 10, fetch; the three-pane merge tool is MergeToolPlan.txt, built after this plan
 
 Git: committing, history, branches, and fetch, pull and push (plan, 2026-12-24)
 ===============================================================================

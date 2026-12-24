@@ -24,6 +24,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "IDEContent.h"
+#include "GitLib/GitBranches.h"
 #include "IDEGit.h"
 #include "IDEGitLog.h"
 
@@ -232,6 +233,11 @@ void CIDEGitLog::CreateTab(void)
 	CreateMenu(mpMenu);
 	mpMenu->AddItem(mpCommands->Add("Log.CopyHash", "Copy Revision Number", "", Ptr<CImageCel>(), this, &CIDEGitLog::CopyHash));
 	mpCommands->Find("Log.CopyHash")->SetEnabledCheck(this, &CIDEGitLog::HasCommit);
+	mpMenu->AddSeparator();
+	mpMenu->AddItem(mpCommands->AddPosted("Log.NewBranch", "New Branch...", "", Ptr<CImageCel>(), this, &CIDEGitLog::NewBranch));
+	mpCommands->Find("Log.NewBranch")->SetEnabledCheck(this, &CIDEGitLog::HasCommit);
+	mpMenu->AddItem(mpCommands->AddPosted("Log.Checkout", "Checkout Revision", "", Ptr<CImageCel>(), this, &CIDEGitLog::CheckoutRevision));
+	mpCommands->Find("Log.Checkout")->SetEnabledCheck(this, &CIDEGitLog::HasCommit);
 	mpTable->SetContextMenu(mpMenu);
 
 	OTMallocHeld<CIDEGitCommitPane>(mpDetails, mpcContent);
@@ -386,12 +392,16 @@ void CIDEGitLog::ReadRepository(CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 void CIDEGitLog::ShowBranches(void)
 {
-	CArrayChars	aszBranches;
-	CChars		szChosen;
+	CGitBranches	cBranches;
+	CArrayChars		aszBranches;
+	CChars			szChosen;
 
 	szChosen.Init(mpBranches->GetSelectedText());
 	aszBranches.Init();
-	mpcRepository->ReadBranches(&aszBranches);
+	cBranches.Init();
+	cBranches.Read(mpcRepository);
+	cBranches.GetNames(&aszBranches);
+	cBranches.Kill();
 	mpBranches->RemoveAllItems();
 	mpBranches->AddItem(IDE_GIT_LOG_ALL);
 	mpBranches->AddItems(&aszBranches);
@@ -698,6 +708,37 @@ void CIDEGitLog::CopyHash(void)
 	if (HasCommit())
 	{
 		mpcContent->GetWindow()->GetClipboard()->SetText(GetSelectedCommit()->szHash.Text());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A branch made at the selected commit, or the commit checked out.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEGitLog::NewBranch(void)
+{
+	CChars	szHash;
+	CChars	szSaid;
+
+	if (HasCommit())
+	{
+		szHash.Init(GetSelectedCommit()->szHash);
+		szSaid.Init();
+		szSaid.Append(szHash.Text(), IDE_GIT_SHORT_HASH);
+		mpcContent->GetGitBranches()->NewBranch(mpcRepository, szHash.Text(), szSaid.Text());
+		szSaid.Kill();
+		szHash.Kill();
+	}
+}
+
+
+void CIDEGitLog::CheckoutRevision(void)
+{
+	if (HasCommit())
+	{
+		mpcContent->GetGitBranches()->CheckoutRevision(mpcRepository, GetSelectedCommit()->szHash.Text());
 	}
 }
 

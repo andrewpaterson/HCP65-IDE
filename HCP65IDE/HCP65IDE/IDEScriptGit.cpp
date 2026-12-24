@@ -416,6 +416,113 @@ void CIDEScript::CommandPrinthistory(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// branchselect:<text>: the first item of the open branches popup whose
+// name is the text chosen, as Enter does.  branchmenu:<caption>: the item
+// clicked in the branch's menu, which that opened.  printbranches: the
+// popup's rows, each after "Branches| ", and its open menu's items.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandBranchselect(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CChooserPopup>	pPopup;
+	size				i;
+
+	pPopup = mpcContent->GetGitBranches()->GetPopup();
+	for (i = 0; pPopup.IsNotNull() && pPopup->IsOpen() && (i < pPopup->NumRows()); i++)
+	{
+		if ((pPopup->GetRowItem(i)->uiData != CHOOSER_HEADING) && pPopup->GetRowItem(i)->szName.Equals(szArgument))
+		{
+			pPopup->SelectRow((int32)i);
+			pPopup->ChooseSelected();
+			return;
+		}
+	}
+	printf("Branches: no row [%s]\n", szArgument);
+	fflush(stdout);
+}
+
+
+Ptr<CMenuContainer> CIDEScript::FindBranchMenu(void)
+{
+	Ptr<CChooserPopup>	pPopup;
+	Ptr<CMenuContainer>	pMenu;
+	size				i;
+
+	pPopup = mpcContent->GetGitBranches()->GetPopup();
+	for (i = 0; pPopup.IsNotNull() && pPopup->IsOpen() && (i < pPopup->NumItems()); i++)
+	{
+		pMenu = pPopup->GetItemMenu(i);
+		if (pMenu.IsNotNull() && pMenu->IsOpen())
+		{
+			return pMenu;
+		}
+	}
+	return NULL;
+}
+
+
+void CIDEScript::CommandBranchmenu(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CMenuContainer>	pMenu;
+	size				i;
+
+	pMenu = FindBranchMenu();
+	for (i = 0; pMenu.IsNotNull() && (i < pMenu->NumItems()); i++)
+	{
+		if (StringCompare(pMenu->GetItem(i)->GetText(), szArgument) == 0)
+		{
+			pMenu->Click(pMenu->GetItem(i));
+			return;
+		}
+	}
+	printf("Branches: no menu item [%s]\n", szArgument);
+	fflush(stdout);
+}
+
+
+void CIDEScript::CommandPrintbranches(const char*, Ptr<CIDEEditorTab>)
+{
+	Ptr<CChooserPopup>	pPopup;
+	Ptr<CMenuContainer>	pMenu;
+	SGoToItem*			psItem;
+	size				i;
+
+	pPopup = mpcContent->GetGitBranches()->GetPopup();
+	if (pPopup.IsNull() || !pPopup->IsOpen())
+	{
+		printf("Branches: closed\n");
+		fflush(stdout);
+		return;
+	}
+	printf("Branches: %s\n", pPopup->GetTitle());
+	for (i = 0; i < pPopup->NumRows(); i++)
+	{
+		psItem = pPopup->GetRowItem(i);
+		if (psItem->uiData == CHOOSER_HEADING)
+		{
+			printf("Branches| [%s]\n", psItem->szName.Text());
+		}
+		else
+		{
+			printf("Branches|   %s | %s\n", psItem->szName.Text(), psItem->szLocation.Text());
+		}
+	}
+	pMenu = FindBranchMenu();
+	if (pMenu.IsNotNull())
+	{
+		printf("Branches menu:");
+		for (i = 0; i < pMenu->NumItems(); i++)
+		{
+			printf("%s %s", (i > 0) ? "," : "", pMenu->GetItem(i)->GetText());
+		}
+		printf("\n");
+	}
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The Conflicts dialog as it is answered, each line after "Conflicts| ".
 //
 //////////////////////////////////////////////////////////////////////////

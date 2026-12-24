@@ -1297,7 +1297,7 @@ void CIDEScript::CommandPrintexternal(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandPrintgit(const char*, Ptr<CIDEEditorTab>)
 {
-	printf("Git: branch [%s] change popup %s\n", mpcContent->GetGitStatus()->GetBranchLabel()->GetText(), mpcContent->GetGitStatus()->GetChangePopup().IsNotNull() ? "open" : "closed");
+	printf("Git: branch [%s] change popup %s\n", mpcContent->GetGitStatus()->GetBranchButton()->GetCaption(), mpcContent->GetGitStatus()->GetChangePopup().IsNotNull() ? "open" : "closed");
 	if (mpcContent->GetGitStatus()->GetChangePopup().IsNotNull() && HasActiveTab())
 	{
 		//"Git: change popup 0 right of the code's left": the popup's left less the gutter's right, which stays at

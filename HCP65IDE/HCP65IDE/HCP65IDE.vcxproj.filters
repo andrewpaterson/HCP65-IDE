@@ -60,6 +60,9 @@
     <ClCompile Include="IDEGitCommitPane.cpp">
       <Filter>Source\Git</Filter>
     </ClCompile>
+    <ClCompile Include="IDEGitBranches.cpp">
+      <Filter>Source\Git</Filter>
+    </ClCompile>
     <ClCompile Include="IDEGitConflicts.cpp">
       <Filter>Source\Git</Filter>
     </ClCompile>
@@ -606,6 +609,9 @@
       <Filter>Source\Git</Filter>
     </ClInclude>
     <ClInclude Include="IDEGitCommitPane.h">
+      <Filter>Source\Git</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEGitBranches.h">
       <Filter>Source\Git</Filter>
     </ClInclude>
     <ClInclude Include="IDEGitConflicts.h">

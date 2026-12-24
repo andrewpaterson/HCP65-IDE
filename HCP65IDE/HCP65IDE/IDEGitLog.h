@@ -133,6 +133,8 @@ protected:
 	void				CommitSelected(void);
 	void				Refresh(void);
 	void				CopyHash(void);
+	void				NewBranch(void);
+	void				CheckoutRevision(void);
 	bool				HasCommit(void);
 };
 

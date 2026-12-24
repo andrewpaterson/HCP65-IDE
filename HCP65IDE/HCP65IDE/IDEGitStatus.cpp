@@ -68,7 +68,7 @@ void CIDEGitStatus::Class(void)
 	CIDEFeature::Class();
 	U_Unknown(CGitRepositories, mcGit);
 	U_Int64(miGitStatusTime);
-	M_Pointer(mpBranchLabel);
+	M_Pointer(mpBranchButton);
 	M_Pointer(mpChangeTab);
 	U_Size(muiQueuedChange);
 	U_Int32(miQueuedAction);
@@ -275,7 +275,7 @@ void CIDEGitStatus::ShowBranch(void)
 	CGitStatus*		pcStatus;
 	CChars			szText;
 
-	if (mpBranchLabel.IsNull())
+	if (mpBranchButton.IsNull())
 	{
 		return;
 	}
@@ -303,9 +303,9 @@ void CIDEGitStatus::ShowBranch(void)
 			szText.Append(" (")->Append(GetGitOperationName(pcRepository->GetOperation()))->Append(')');
 		}
 	}
-	if (!szText.Equals(mpBranchLabel->GetText()))
+	if (!szText.Equals(mpBranchButton->GetCaption()))
 	{
-		mpBranchLabel->SetText(szText.Text());
+		mpBranchButton->SetCaption(szText.Text());
 	}
 	szText.Kill();
 }
@@ -783,7 +783,7 @@ void CIDEGitStatus::RollbackClicked(void) { RollbackChange(); }
 void CIDEGitStatus::ShowDiffClicked(void) { ShowChangeDiff(); }
 Ptr<CGridContainer> CIDEGitStatus::GetChangePopup(void) const { return mpChangePopup; }
 CGitRepositories* CIDEGitStatus::GetGit(void) { return &mcGit; }
-Ptr<CLabel> CIDEGitStatus::GetBranchLabel(void) const { return mpBranchLabel; }
+Ptr<CButton> CIDEGitStatus::GetBranchButton(void) const { return mpBranchButton; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -818,16 +818,17 @@ void CIDEGitStatus::ShowQueuedChange(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The toolbar's label with the branch checked out, as IntelliJ IDEA shows
-// it.
+// The toolbar's button with the branch checked out, as IntelliJ IDEA
+// shows it: it opens the branches.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CLabel> CIDEGitStatus::CreateBranchLabel(void)
+Ptr<CButton> CIDEGitStatus::CreateBranchButton(void)
 {
-	OTMallocHeld<CLabel>(mpBranchLabel, mpcContent->GetWindow(), mpcContent->GetFontColours()->GetFont(mpcContent->GetTheme()->GetColour(TC_Icon)), "");
-	mpBranchLabel->SetAlignment(CSH_Right, CSV_Center);
-	mpBranchLabel->SetToolTip("The Git branch checked out");
-	return mpBranchLabel;
+	OTMallocHeld<CButton>(mpBranchButton, mpcContent->GetWindow(), mpcContent->GetTheme(), BL_Flat, Ptr<CImageCel>(), "");
+	mpBranchButton->SetAlignment(CSH_Right, CSV_Center);
+	mpBranchButton->SetCommand(mpcContent->GetCommands()->Find("Git.Branches"));
+	mpBranchButton->SetToolTip("The Git branch checked out");
+	return mpBranchButton;
 }
 
 
@@ -879,6 +880,7 @@ void CIDEGitStatus::ForgetRepositories(void)
 	mpcContent->GetGitLog()->Clear();
 	mpcContent->GetGitHistory()->Clear();
 	mpcContent->GetGitConflicts()->Clear();
+	mpcContent->GetGitBranches()->Clear();
 	mcGit.RemoveAll();
 	miGitStatusTime = 0;
 }

@@ -341,6 +341,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpGitCommands);
 	M_Pointer(mpGitWindow);
 	M_Pointer(mpGitLog);
+	M_Pointer(mpGitBranches);
 	M_Pointer(mpGitConflicts);
 	M_Pointer(mpGitHistory);
 	M_Pointer(mpCommit);
@@ -645,6 +646,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	OTMallocHeld<CIDEGitCommands>(mpGitCommands, this);
 	OTMallocHeld<CIDEGitWindow>(mpGitWindow, this);
 	OTMallocHeld<CIDEGitLog>(mpGitLog, this);
+	OTMallocHeld<CIDEGitBranches>(mpGitBranches, this);
 	OTMallocHeld<CIDEGitConflicts>(mpGitConflicts, this);
 	OTMallocHeld<CIDEGitHistory>(mpGitHistory, this);
 	OTMallocHeld<CIDECommit>(mpCommit, this);
@@ -705,7 +707,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 
 	//The branch checked out, at the toolbar's right, as IntelliJ IDEA shows it.
 	pToolbar->AddStretch();
-	pToolbar->Append(mpGitStatus->CreateBranchLabel());
+	pToolbar->Append(mpGitStatus->CreateBranchButton());
 
 	pMain = OTMalloc<CGridContainer>(pWindow);
 	pMain->AddComponent(CreateMenuBar(), 0, 0, 1, 1, 1, 0);
@@ -768,6 +770,8 @@ Ptr<CMenuBar> CIDEContent::CreateMenuBar(void)
 	mpMenuBar->AddMenu("View", mpViewMenu);
 	OTMallocHeld<CMenuContainer>(pGitMenu, mpWindow, mpTheme);
 	mpCommit->AddGitItems(pGitMenu);
+	pGitMenu->AddSeparator();
+	pGitMenu->AddItem(mpCommands->Find("Git.Branches"));
 	pGitMenu->AddSeparator();
 	mpGitConflicts->AddGitItems(pGitMenu);
 	pGitMenu->AddSeparator();
@@ -883,6 +887,7 @@ void CIDEContent::AddCommands(void)
 	mpAnnotate->AddCommands(mpCommands);
 	mpCommit->AddCommands(mpCommands);
 	mpGitLog->AddCommands(mpCommands);
+	mpGitBranches->AddCommands(mpCommands);
 	mpGitConflicts->AddCommands(mpCommands);
 	mpGitHistory->AddCommands(mpCommands);
 	mpGitCommands->AddCommands(mpCommands);
@@ -1539,6 +1544,7 @@ Ptr<CIDEAnnotate> CIDEContent::GetAnnotate(void) const { return mpAnnotate; }
 Ptr<CIDEGitCommands> CIDEContent::GetGitCommands(void) const { return mpGitCommands; }
 Ptr<CIDEGitWindow> CIDEContent::GetGitWindow(void) const { return mpGitWindow; }
 Ptr<CIDEGitLog> CIDEContent::GetGitLog(void) const { return mpGitLog; }
+Ptr<CIDEGitBranches> CIDEContent::GetGitBranches(void) const { return mpGitBranches; }
 Ptr<CIDEGitConflicts> CIDEContent::GetGitConflicts(void) const { return mpGitConflicts; }
 Ptr<CIDEGitHistory> CIDEContent::GetGitHistory(void) const { return mpGitHistory; }
 Ptr<CIDECommit> CIDEContent::GetCommit(void) const { return mpCommit; }

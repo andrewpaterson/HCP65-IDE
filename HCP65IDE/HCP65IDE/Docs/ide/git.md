@@ -2,7 +2,7 @@
 
 The IDE shows what git knows of the solutions' files as IntelliJ IDEA does.  It reads each repository the
 solutions' files are in when a solution opens, when a file is saved and every few seconds after, and
-whenever the IDE's window is activated (git may have been used outside it).  The toolbar shows the branch
+whenever the IDE's window is activated (git may have been used outside it).  The toolbar shows the [branch](#branches)
 that is checked out.
 
 ## Colours
@@ -81,6 +81,35 @@ With the keys in an editor, Git, Rollback... is for its file.
 The **Git** tool window's **Console** tab has every command the IDE ran to change a repository, and what git said.
 A failure opens it.  How far a command is shows at the right of the status line while it runs, and nothing else waits
 for it.
+
+## Branches
+
+The branch on the toolbar, or **Git, Branches...**, opens the branches of the active file's repository: those checked out
+lately, the local ones, with what each follows and how many commits there are to push and to pull, and the remotes'.  Type
+to filter them.  When the solutions' files are in several repositories the others are at the end, to change to.
+
+Choosing a branch opens its menu:
+
+| Command | Does |
+|---|---|
+| Checkout | Checks the branch out.  A remote's is checked out as a local branch of its name that follows it. |
+| New Branch from This... | Makes a branch there, and checks it out unless you clear its box. |
+| Merge into Current | Merges it into the branch checked out. |
+| Rename... | Renames a local branch. |
+| Delete | Deletes a local branch, asking first if it has commits that would be lost. |
+
+**New Branch...** at the top makes one from what is checked out.  The [log](#history)'s right-click menu has **New
+Branch...** and **Checkout Revision** for a commit.
+
+Open files are saved first, and are read again after.  Changes you haven't committed come with you.  If they are in the
+way of a checkout, git refuses it, and you are asked:
+
+- **Smart Checkout** puts them aside in a stash, checks out, and puts them back;
+- **Force Checkout** loses them.
+
+A merge offers **Smart Merge** in the same way.  If your changes conflict with what is there as they are put back, or
+the merge itself stops, the [Conflicts](#conflicts) dialog opens.  A file git doesn't track that is in the way isn't
+stashed: the status line names it, to be moved or deleted first.
 
 ## Conflicts
 

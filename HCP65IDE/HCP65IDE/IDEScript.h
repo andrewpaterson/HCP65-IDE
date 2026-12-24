@@ -286,6 +286,9 @@ protected:
 	void	CommandLogcommand(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandHistoryselect(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandHistorycommand(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandBranchselect(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandBranchmenu(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintbranches(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrinthistory(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintlog(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintlogcommit(const char* szArgument, Ptr<CIDEEditorTab> pTab);
@@ -295,6 +298,7 @@ protected:
 	bool	ChooseItem(Ptr<CComboBox> pBox, const char* szText);
 	bool	SelectStartingNode(const char* szWindow, const char* szText, Ptr<CTreeContainer> pTree);
 	void	PrintConflicts(void);
+	Ptr<CMenuContainer>	FindBranchMenu(void);
 	void	PrintPrefixedLines(const char* szPrefix, const char* szText);
 	void	CommandPrintedits(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintspans(const char* szArgument, Ptr<CIDEEditorTab> pTab);
