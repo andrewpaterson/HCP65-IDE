@@ -36,6 +36,9 @@
     <ClCompile Include="GitRemote.cpp">
       <Filter>Source\Repository</Filter>
     </ClCompile>
+    <ClCompile Include="GitRewrite.cpp">
+      <Filter>Source\Repository</Filter>
+    </ClCompile>
     <ClCompile Include="GitGraph.cpp">
       <Filter>Source\Repository</Filter>
     </ClCompile>
@@ -81,6 +84,9 @@
       <Filter>Source\Repository</Filter>
     </ClInclude>
     <ClInclude Include="GitRemote.h">
+      <Filter>Source\Repository</Filter>
+    </ClInclude>
+    <ClInclude Include="GitRewrite.h">
       <Filter>Source\Repository</Filter>
     </ClInclude>
     <ClInclude Include="GitGraph.h">

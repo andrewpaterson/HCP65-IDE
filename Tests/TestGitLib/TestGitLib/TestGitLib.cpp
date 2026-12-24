@@ -17,6 +17,7 @@ void TestGitGraph(void);
 void TestGitConflicts(void);
 void TestGitBranches(void);
 void TestGitRemote(void);
+void TestGitRewrite(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -52,6 +53,7 @@ int __cdecl main(void)
 	TestGitConflicts();
 	TestGitBranches();
 	TestGitRemote();
+	TestGitRewrite();
 
 	MemoryKill();
 	TypeConverterKill();

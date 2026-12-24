@@ -81,6 +81,7 @@
     <ClCompile Include="TestGitConflicts.cpp" />
     <ClCompile Include="TestGitBranches.cpp" />
     <ClCompile Include="TestGitRemote.cpp" />
+    <ClCompile Include="TestGitRewrite.cpp" />
     <ClCompile Include="TestGitFixture.cpp" />
   </ItemGroup>
   <ItemGroup>

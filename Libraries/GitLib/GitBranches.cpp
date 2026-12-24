@@ -387,6 +387,7 @@ EGitRefusal ReadGitRefusal(const char* szErrors, CArrayChars* paszDest)
 			paszDest->Add(pszLine->Text());
 			continue;
 		}
+		//"error: your local changes would be overwritten by cherry-pick.", of what is staged, names no files.
 		bFiles = pszLine->Contains("would be overwritten by") || pszLine->Contains("would be removed by");
 		if (bFiles && pszLine->Contains("untracked working tree files"))
 		{

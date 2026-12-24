@@ -45,6 +45,9 @@
     <ClCompile Include="TestGitRemote.cpp">
       <Filter>Source\Repository</Filter>
     </ClCompile>
+    <ClCompile Include="TestGitRewrite.cpp">
+      <Filter>Source\Repository</Filter>
+    </ClCompile>
     <ClCompile Include="TestGitFixture.cpp">
       <Filter>Source\Repository</Filter>
     </ClCompile>
