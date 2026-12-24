@@ -105,7 +105,7 @@ EIDEMergeOutcome CIDEMergeTool::Merge(CGitRepository* pcRepository, const char* 
 
 	muiProject = mpcContent->GetCodeModel()->FindProjectOfFile(szFullPath);
 	mpOwner = pOwner;
-	CreateDialog(pOwner);
+	MakeDialog(pOwner);
 	ShowTexts();
 	eOutcome = IMO_Cancelled;
 	do
@@ -177,7 +177,7 @@ void CIDEMergeTool::AppendRefusal(CChars* pszRefusal)
 // Apply Changes and Cancel as the dialog's own buttons.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEMergeTool::CreateDialog(Ptr<CWindow> pOwner)
+void CIDEMergeTool::MakeDialog(Ptr<CWindow> pOwner)
 {
 	Ptr<CWindow>		pWindow;
 	Ptr<CGridContainer>	pButtons;

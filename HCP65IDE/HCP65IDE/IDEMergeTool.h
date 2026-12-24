@@ -96,7 +96,7 @@ public:
 
 protected:
 	void				AppendRefusal(CChars* pszRefusal);
-	void				CreateDialog(Ptr<CWindow> pOwner);
+	void				MakeDialog(Ptr<CWindow> pOwner);
 	void				ShowTexts(void);
 	void				AppendTitle(SGitConflictVersion* psVersion, CChars* pszDest);
 	void				AppendCommit(SGitConflictVersion* psVersion, CChars* pszDest);
