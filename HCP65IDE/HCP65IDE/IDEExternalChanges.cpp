@@ -59,6 +59,7 @@ void CIDEExternalChanges::Init(CIDEContent* pcContent)
 	maszConflicts.Init();
 	mbAskPosted = false;
 	mbHeld = false;
+	mbGits = false;
 	muiUnits = 0;
 	mbWaitShown = false;
 	mbReloadAsked = false;
@@ -88,6 +89,7 @@ void CIDEExternalChanges::Class(void)
 	U_Unknown(CArrayChars, maszConflicts);
 	U_Bool(mbAskPosted);
 	U_Bool(mbHeld);
+	U_Bool(mbGits);
 	M_Pointer(mpConflictDialog);
 	U_Size(muiUnits);
 	U_Bool(mbWaitShown);
@@ -202,7 +204,9 @@ void CIDEExternalChanges::CompareAll(void)
 //
 // While held nothing that changes on the disk is followed: a git command
 // of the IDE's is writing the work tree, and is followed once, whole,
-// when it has (CIDEGitCommands).  Let go, every file held is compared.
+// when it has (CIDEGitCommands).  Let go, every file held is compared;
+// the status line, which says how the command went, isn't given the
+// files that turn out to have changed.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEExternalChanges::SetHeld(bool bHeld)
@@ -215,6 +219,7 @@ void CIDEExternalChanges::SetHeld(bool bHeld)
 	if (!mbHeld)
 	{
 		CompareAll();
+		mbGits = true;
 	}
 }
 
@@ -228,6 +233,8 @@ void CIDEExternalChanges::SetHeld(bool bHeld)
 //////////////////////////////////////////////////////////////////////////
 int64 CIDEExternalChanges::PollExternalChanges(void)
 {
+	bool	bCompared;
+
 	if (!mcWatcher.IsRunning())
 	{
 		return -1;
@@ -240,7 +247,12 @@ int64 CIDEExternalChanges::PollExternalChanges(void)
 	{
 		Gather();
 	}
+	bCompared = mcWatcher.NumCompares() > muiCompares;
 	TakeChanges();
+	if (bCompared)
+	{
+		mbGits = false;
+	}
 	if (mbReloadAsked && (mcWatcher.NumCompares() > muiCompares))
 	{
 		//The compare Reload All from Disk asked for is done, and what it found taken.
@@ -692,7 +704,7 @@ bool CIDEExternalChanges::TakeChanges(void)
 	}
 	mpcContent->GetEdit()->EndUndoGroup();
 
-	if (aszNew.NumElements() > 0)
+	if ((aszNew.NumElements() > 0) && !mbGits)
 	{
 		ShowNoticed(&aszNew);
 	}

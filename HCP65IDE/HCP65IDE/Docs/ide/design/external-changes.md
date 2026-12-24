@@ -44,6 +44,10 @@ that one is passed over.  Save, and Analyse's `.inspections` file when the IDE w
 is stamped when it is first noticed, so the watcher telling of one write twice (Windows often does: the file
 emptied, then written) is one change.
 
+A git command the IDE runs writes the files itself.  Nothing is followed until it ends
+([`CIDEExternalChanges::SetHeld`]), then every file held is compared once.  What changed is followed as any change is,
+but isn't named on the status line, which says how the command went.
+
 The tick ([`CIDEExternalChanges::PollExternalChanges`], every 250 ms while watching) takes the paths: WindowLib
 has no way for another thread to wake a window.  Activating the window asks the watcher to compare everything
 ([`CIDEExternalChanges::WindowActivated`]), as IntelliJ IDEA synchronises on frame activation, and so does File >

@@ -83,6 +83,7 @@ protected:
 	CArrayChars				maszConflicts;	//Open files changed on disk whose tabs have edits of their own, to ask about.
 	bool					mbAskPosted;	//AskAboutConflicts is posted.
 	bool					mbHeld;			//Nothing is followed: a git command of the IDE's is changing the files (SetHeld).
+	bool					mbGits;			//The compare made once it had isn't done: what changed is its, not from outside.
 	Ptr<CMessageDialog>		mpConflictDialog;	//While it's shown.
 
 public:
