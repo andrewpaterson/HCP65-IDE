@@ -84,7 +84,9 @@ The pictures in the IDE's pages are scripted runs too, drawn by `Checks/IDEImage
 
 A dialog's picture is its own window (`#!text HCP65_IDE_DIALOG_SNAPSHOT`).  It is saved once its keys have run
 (`#!text HCP65_IDE_DIALOG_KEYS`: a name typed, members ticked) and it has been painted again, just before it is
-answered.  A refactoring's after picture is that dialog answered OK, so the two agree.
+answered.  A refactoring's after picture is that dialog answered OK, so the two agree.  A dialog opened from
+another, as the merge tool is from the Conflicts dialog, is chosen by how its title starts
+(`#!text HCP65_IDE_DIALOG_SNAPSHOT_TITLE`).
 
 Some pictures need the IDE opened to a place first:
 
@@ -129,7 +131,8 @@ watcher of the content's dialog look, [`SDialogLook`], which [`CDialog::Show`] t
 once it has closed.  A dialog shown over another is watched until it closes, and then the one under it again.
 `HCP65_IDE_DIALOG_KEYS` are typed into the dialog, and then it is answered by the caption of the button named in
 `HCP65_IDE_DIALOG_ANSWER`.  When the keys posted calls to the dialog's window (a button that opens a chooser), it is
-answered once those have run, and what has its focus is printed again then.
+answered once those have run, and what has its focus is printed again then.  A key that starts `#!text merge:` is a
+step in the merge tool ([`CIDEMergeTool::ScriptStep`]): a change taken, the result typed into, an undo.
 
 Printing is the script's job too: menus, keys, tabs, files on disk, the status line, the Call Stack and each
 debugger window.

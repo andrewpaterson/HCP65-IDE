@@ -187,8 +187,7 @@ files selected:
 
 - **Accept Yours** takes your version, whole;
 - **Accept Theirs** takes the other one.  A file that side deleted is deleted;
-- **Merge...** opens the file at the first of the lines both changed, which git has written one after the other
-  between `#!text <<<<<<<` and `#!text >>>>>>>`.  Edit them into what they should be, then **Git, Mark Resolved**.
+- **Merge...**, or a double click, opens the file in the [merge tool](#the-merge-tool).
 
 The line at the top says which side is which.  In a rebase and an unstash yours is the work being put on top, which git
 itself calls "theirs".
@@ -197,6 +196,54 @@ When no file is left, **Git, Continue** goes on with what stopped, which may sto
 merge can be concluded from the Commit window instead, with a message of your own.  **Git, Abort...** abandons it and
 puts everything back as it was before.  An unstash has nothing to continue: it is done once its files are resolved, and
 git keeps a stash you made yourself until you drop it.
+
+### The merge tool
+
+The merge tool is a window over the IDE with three panes, as IntelliJ IDEA's has.  Your version is on the left, the
+other on the right, and the result, which you can edit, in the middle.  The result starts as the file was before
+either side changed it.
+
+![The merge tool: main on the left, rounded on the right and the result between them, with a conflict and a change from each side](images/git-merge-tool.png)
+
+Each change has a band in its side's pane, joined across the divider to its lines in the result: green for lines
+added, blue for lines changed, grey for lines deleted, and red for a conflict, where both sides changed the same
+lines.  On the divider, beside each change:
+
+- the chevron takes that side's lines into the result;
+- the cross leaves them out.
+
+In a conflict, taking one side and then the other keeps both, the second after the first.  Ctrl with a click on a
+chevron takes that side and leaves the other out, as **Resolve Using Left** and **Resolve Using Right** in the
+divider's right-click menu do.
+
+The toolbar has:
+
+| Button | What it does |
+|---|---|
+| Previous and Next Difference (Shift+F7, F7) | Goes to the change before or after, of those still to be taken or left out. |
+| Apply Non-Conflicting Changes from the Left Side | Takes every change only your side made. |
+| Apply All Non-Conflicting Changes | Takes every change only one side made. |
+| Apply Non-Conflicting Changes from the Right Side | Takes every change only the other side made. |
+| Resolve Simple Conflicts | Resolves each conflict whose sides changed different words of its lines, keeping both sides' words. |
+
+You can type in the result as in any editor, and Ctrl+Z and Ctrl+Shift+Z undo and redo there: a change taken and
+then undone is waiting again.  It has no completion, navigation or Find bar.
+
+| Button | What it does |
+|---|---|
+| Accept Left | The file becomes your version, whole. |
+| Accept Right | The file becomes the other version, whole.  If that side deleted the file, it is deleted. |
+| Apply Changes | Writes the result to the file and marks it resolved, then opens the next file in conflict. |
+| Cancel | Leaves the file in conflict, as it was. |
+
+Each asks first only if something would be lost: Apply Changes while changes are still waiting, and the others once
+you have taken a change or typed in the result.
+
+A file that isn't text, a symbolic link, and a file the two sides renamed differently aren't opened in the tool:
+Accept Yours or Accept Theirs takes one version of them.  A file one side deleted is opened, with that side empty.
+
+**Git, Mark Resolved** is for a file you have opened yourself and edited git's conflict markers out of
+(`#!text <<<<<<<` to `#!text >>>>>>>`), without the tool.
 
 ## History
 

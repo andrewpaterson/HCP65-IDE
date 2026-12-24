@@ -1,5 +1,4 @@
-Status: in progress 2026-12-24 — a three-pane merge tool, as IntelliJ IDEA's, in 10 steps (0 to 9): the merge itself in StandardLib, its view in WindowLib, and the IDE's window that GitPlan.txt's Merge... opens; questions 1 to 5 decided 2026-12-24; built: step 0 (CDiffPanes, the diff view's panes for any number), steps 1 to 3 (CTextMerge: the changes, the result edited by hand with undo, simple conflicts) and step 6 (CGitConflictFile)
-Next: step 4 (an undo state for a change that isn't the text's) and step 5 (CMergeView), then step 7, the IDE's merge window
+Status: finished 2026-12-24 — steps 0 to 9 built: the merge itself (StandardLib's CTextMerge), an undo state for a change that isn't the text's (BaseLib), the three panes (WindowLib's CDiffPanes and CMergeView), a file in conflict's versions (GitLib's CGitConflictFile) and the IDE's merge tool (CIDEMergeTool), which the Conflicts dialog's Merge... opens
 
 The merge tool: three panes, the result in the middle (plan, 2026-12-24)
 ========================================================================
@@ -360,3 +359,25 @@ The questions this plan asked, and what was chosen.
    editor tab's features in it.
 
 5. When it is built.  After the whole Git plan.
+
+
+Finished (2026-12-24).  Its design and what isn't done are on the pages: Docs/ide/git.md (how to use it),
+Docs/ide/design/git.md (the IDE's part), and CommonLibraries' Docs/libraries/windowlib/merge-view.md and
+Docs/libraries/standardlib/text-diff.md.  What was built otherwise than written above:
+- With nothing the IDE knows of under way the left is `:3` and the right `:2`, as the Conflicts dialog's Yours and
+  Theirs are (it takes such a conflict for an unstash's), not `:2` and `:3`.
+- A text's last row, which no line feed follows, matches only another text's last row: a row that lost or gained its
+  line feed is a changed row, as it is to git, and the empty row after a last line feed is never taken for a blank
+  line.
+- For texts git merges with no conflict every change taken gives git's output, except where rows alike let a change
+  be found in more than one place: the two can then choose differently (under one generated text in a hundred).
+- The window's buttons only close it; what they would lose is asked about once it has closed, and it is shown again
+  as it was if the answer is no.
+- A resolved change shows nothing: how IntelliJ draws one wasn't found.
+- The conflict's colours are the merge view's own, not a theme's: HCP65's window palette has a place for each theme
+  colour and no more.
+- The IDE's stash put back has "Local changes" on the left and the branch's name on the right; another stash has
+  "Stashed changes".  A cherry-pick's and a revert's titles are the IDE's own.
+- There is no Save and Close.
+- The merge's section of text-diff.md was written with step 1, and each later step added to it.
+This file is kept only as the record the code and other plans cite.  Don't add to it: change the pages.

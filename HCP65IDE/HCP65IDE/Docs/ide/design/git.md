@@ -293,6 +293,49 @@ Stopping for conflicts isn't failing: a task that can stop is a [`CGitStoppingTa
 it, so the dialog's own ticks poll [`CIDEGitCommands`].  What leaves conflicts ends in a tick, from which a dialog can't
 be shown, so it posts the dialog ([`CIDEGitConflicts::PostConflicts`]).
 
+### The merge tool
+
+Merge... opens a file in conflict in a three-pane merge tool, as IntelliJ IDEA's.  It is in three places:
+
+| Where | What |
+|---|---|
+| StandardLib | The merge itself, with no window: [`CTextMerge`] ([Text Diff](../../libraries/standardlib/text-diff.md#merging-three-texts)). |
+| WindowLib | The three panes: [`CMergeView`] ([Merge View](../../libraries/windowlib/merge-view.md)). |
+| GitLib and the IDE | The file's versions ([`CGitConflictFile`]) and the window ([`CIDEMergeTool`]). |
+
+[`CGitConflictFile::Read`] reads the version before either side, and each side's, as git would check them out, byte
+for byte.  It says which is the left, the user's own work, and what each is: a branch, the commit a rebase is moving,
+a commit picked or reverted, or changes that were stashed.  A file both sides added has no version before, and one a
+side deleted has that side empty; both are still merged.  The tool isn't opened for a file with a zero byte in any
+version, a symbolic link, or a file the two sides renamed apart ([`EGitConflictKind`]).
+
+The left is git's ours in a merge, a cherry-pick and a revert, and git's theirs in a rebase and an unstash, as the
+Conflicts dialog's Yours is.  With nothing under way the conflict is taken to be an unstash's, as the dialog takes it.
+
+[`CIDEMergeTool::Merge`] shows the window over the Conflicts dialog, from a posted call, and returns what it was
+closed with.  The buttons only close it.  What they would lose is asked about after it has closed
+([`CIDEMergeTool::Closed`]), and if the answer is no the same window is shown again, as it was.  So no question is
+shown from a button's click.
+
+| Closed with | What follows |
+|---|---|
+| Accept Left, Accept Right | [`CIDEGitConflicts::ShowMergeTool`] resolves the file as that side has it ([`CGitResolveTask`]), which deletes it if that side did. |
+| Apply Changes | The tool writes the result ([`CIDEMergeTool::WriteResult`]); the file is then marked resolved as it is, and the tool opens for the file that takes its place in the list. |
+| Cancel | Nothing: the file stays in conflict. |
+
+The result is written as an editor tab saves a file ([`AppendIDESavedText`]): its bytes, with a carriage return before
+a bare line feed if its first line ends with one.  Rows the tool puts in keep their own bytes, carriage returns too.
+The write is told to [`CIDEExternalChanges`] as the IDE's own, and a tab of the file reads it again.
+
+The panes are coloured as editors are.  The sides are coloured once, as the window opens
+([`CIDEDiffs::HighlightText`]).  The result is given to the edits thread a moment after each change of it
+([`CIDEEditedFiles::HighlightPreview`]), from the window's own ticks, and an answer for a result edited since is
+dropped.
+
+A pane's title is what its version is ([`CIDEMergeTool::AppendTitle`]): a branch's name; "Rebasing" with the commit
+and its branch, and "Already rebased commits and commits from" the branch it is moved onto, as IntelliJ's; "Local
+changes" for changes the IDE put aside and "Stashed changes" for any other stash.
+
 ### Changes put aside
 
 A task that needs the uncommitted changes out of its way stashes them.  Another stash may be made over that one before
@@ -337,9 +380,23 @@ with them, have another clone push what they fetch; `git-push` and those whose
 names start with it drive the Push dialog; and `git-log` and those whose names start with it drive the log, and
 `git-history` a file's history, on one with a merge, a tag, a rename and a second author.
 
+`merge-tool` and those whose names start with it drive the merge tool, on a merge, a rebase and an unstash that
+stopped with a file in conflict.  A check's steps there are its dialog keys that start `merge:`
+([`CIDEMergeTool::ScriptStep`]): a change taken or ignored, a conflict resolved using a side, the changes applied,
+typing in the result, undo and redo.  They check the result written and the file resolved, the next file opened,
+each question the tool asks, lines that end with carriage returns, and an open tab read again.  GitLib's
+`TestGitConflictFile.cpp` tests the versions read and which side is whose, for each thing that can stop.
+
 ## Not done
 
-- A three-pane merge tool (`MergeToolPlan.txt`): Merge... opens the file with git's conflict markers in it.
+- The merge tool: a viewer for a file in conflict that isn't text, as IntelliJ has; Resolve All Simple Conflicts over
+  every file at once; "Automatically apply non-conflicting changes" as a setting; and an editor tab's features in the
+  result (completion, Go to Definition, the Find bar).
+- The merge tool's titles for a cherry-pick ("Cherry-picking" and the commit) and a revert ("Before" and the commit)
+  are this IDE's own: IntelliJ's weren't found.  Nor was whether it has a Save and Close.
+- What the merge itself and its view leave undone is on their pages
+  ([Text Diff](../../libraries/standardlib/text-diff.md#not-done),
+  [Merge View](../../libraries/windowlib/merge-view.md#not-done)).
 - Squash, Fixup, Drop and an interactive rebase of several commits, and picking several at once.
 - Branches: favourites, comparing two, folders by the `/` in their names, and rebasing onto one.
 - Committing part of a file, changelists, a staging area, and IntelliJ's checks before a commit.
