@@ -398,9 +398,53 @@ EMarkdownFenceLine CMarkdownSpans::StepFence(SMarkdownFence* psFence, const char
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether szText[iStart, iEnd), what follows a "[text]:" that starts a
+// line, makes it a link's definition: one word, the address, and nothing
+// after it but a title in quotes or parentheses.  Python-Markdown's rule.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsMarkdownDefinition(const char* szText, int iStart, int iEnd)
+{
+	int		i;
+	char	cFirst;
+	char	cLast;
+
+	for (i = iStart; (i < iEnd) && IsAsciiSpace(szText[i]); i++)
+	{
+	}
+	if (i == iEnd)
+	{
+		return false;
+	}
+	for (; (i < iEnd) && !IsAsciiSpace(szText[i]); i++)
+	{
+	}
+	for (; (i < iEnd) && IsAsciiSpace(szText[i]); i++)
+	{
+	}
+	if (i == iEnd)
+	{
+		return true;
+	}
+	for (; IsAsciiSpace(szText[iEnd - 1]); iEnd--)
+	{
+	}
+	if (iEnd - i < 2)
+	{
+		return false;
+	}
+	cFirst = szText[i];
+	cLast = szText[iEnd - 1];
+	return (((cFirst == '"') || (cFirst == '\'')) && (cLast == cFirst)) || ((cFirst == '(') && (cLast == ')'));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // [`Name`] is a reference; [`Name`](url), [`Name`][ref] and an image's
-// ![`Name`](url) are links, as is [`Name`]: url at the start of a line (a
-// definition; elsewhere the colon is text); \[`Name`] is escaped.
+// ![`Name`](url) are links, as is [`Name`]: url alone on a line (a
+// definition; with other text after it the colon is text); \[`Name`] is
+// escaped.
 //
 //////////////////////////////////////////////////////////////////////////
 EMarkdownSpanKind CMarkdownSpans::GetKind(const char* szLine, int iLength, int iStart, int iEnd)
@@ -416,7 +460,7 @@ EMarkdownSpanKind CMarkdownSpans::GetKind(const char* szLine, int iLength, int i
 	{
 		return MSK_Link;
 	}
-	if ((cAfter == ':') && IsMarkdownBlank(szLine, 0, iStart - 1) && (iStart - 1 <= 3))
+	if ((cAfter == ':') && IsMarkdownBlank(szLine, 0, iStart - 1) && (iStart - 1 <= 3) && IsMarkdownDefinition(szLine, iEnd + 2, iLength))
 	{
 		return MSK_Link;
 	}

@@ -193,6 +193,46 @@ void TestDocsSiteLinks(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// "[`Name`]:" that starts a line is a link's definition only with an address
+// alone after it, or an address and a title: with a sentence after it, or
+// nothing, it is a reference to code.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDocsSiteDefinitions(void)
+{
+	CMarkdownSpans	cSpans;
+	size			i;
+
+	cSpans.Init();
+	cSpans.Scan("[`A`]: it hashes a key.\n"
+				"  [`B`]: `and` more\n"
+				"[`C`]:\n"
+				"[`D`]: Other.md \"Its title\" and more\n"
+				"Text [`E`]: Other.md\n");
+	AssertSize(6, cSpans.NumSpans());
+	for (i = 0; i < cSpans.NumSpans(); i++)
+	{
+		AssertInt((i == 2) ? MSK_Plain : MSK_Reference, cSpans.Get(i)->eKind);
+	}
+	cSpans.Kill();
+
+	cSpans.Init();
+	cSpans.Scan("[`A`]: Other.md\n"
+				"   [`B`]: Other.md#part  \n"
+				"[`C`]: Other.md \"Its title\"\n"
+				"[`D`]: Other.md 'Its title' \n"
+				"[`E`]:Other.md (Its title)\n");
+	AssertSize(5, cSpans.NumSpans());
+	for (i = 0; i < cSpans.NumSpans(); i++)
+	{
+		AssertInt(MSK_Link, cSpans.Get(i)->eKind);
+	}
+	cSpans.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDocsSite(void)
@@ -202,6 +242,7 @@ void TestDocsSite(void)
 	TestDocsSiteMap();
 	TestDocsSiteClassPages();
 	TestDocsSiteLinks();
+	TestDocsSiteDefinitions();
 
 	TestStatistics();
 }
