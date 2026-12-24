@@ -146,6 +146,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEGitLog.h"
 #include "IDEGitBranches.h"
 #include "IDEGitConflicts.h"
+#include "IDEGitLogCommands.h"
 #include "IDEGitPush.h"
 #include "IDEGitUpdate.h"
 #include "IDEGitHistory.h"
@@ -333,6 +334,7 @@ protected:
 	Ptr<CIDEGitWindow>			mpGitWindow;		//The Git tool window: the console, the log, files' histories.
 	Ptr<CIDEGitLog>				mpGitLog;			//Its Log tab.
 	Ptr<CIDEGitBranches>		mpGitBranches;		//Its branches, and what is done with them.
+	Ptr<CIDEGitLogCommands>		mpGitLogCommands;	//Cherry-pick, Reset and the others of the log's menu that change the branch.
 	Ptr<CIDEGitPush>			mpGitPush;
 	Ptr<CIDEGitUpdate>			mpGitUpdate;		//Fetch, Update Project and Pull.
 	Ptr<CIDEGitConflicts>		mpGitConflicts;		//Its files in conflict, and what stopped for them.
@@ -437,6 +439,7 @@ public:
 	Ptr<CIDEGitWindow>		GetGitWindow(void) const;
 	Ptr<CIDEGitLog>			GetGitLog(void) const;
 	Ptr<CIDEGitBranches>	GetGitBranches(void) const;
+	Ptr<CIDEGitLogCommands>	GetGitLogCommands(void) const;
 	Ptr<CIDEGitPush>		GetGitPush(void) const;
 	Ptr<CIDEGitUpdate>		GetGitUpdate(void) const;
 	Ptr<CIDEGitConflicts>	GetGitConflicts(void) const;

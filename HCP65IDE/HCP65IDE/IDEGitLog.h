@@ -135,6 +135,14 @@ protected:
 	void				CopyHash(void);
 	void				NewBranch(void);
 	void				CheckoutRevision(void);
+	void				CherryPick(void);
+	void				Revert(void);
+	void				Reset(void);
+	void				Undo(void);
+	void				EditMessage(void);
+	bool				CanPick(void);
+	bool				CanReset(void);
+	bool				CanUndo(void);
 	bool				HasCommit(void);
 };
 

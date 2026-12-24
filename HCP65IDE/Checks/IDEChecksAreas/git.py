@@ -472,6 +472,42 @@ CHECKS = [
 		'DEBUG': 'gitread,command:Git.Commit,commitmessage:Third,commitpush,gitdone,answered:1,printcommit'}),
 		[r'^Status: Committed 1 file: Third$', r'^Push\| > \[x\] Definitions: main -> origin/main, 2 commits$', r'^Push\|     [0-9a-f]{8}  Third$', r'^Push\|     [0-9a-f]{8}  Main$',
 		 r'^Dialog \[Push Commits\] answered Cancel$', r'^Commit\| Message \[\], commit disabled$'], []),
+	('git-log-cherry-pick', dict(MakeBranchesCopy({'Notes/Plan.txt': 'one\ntwo\nthree\nfour\n'}), **{
+		#A commit of another branch picked onto main, its file's uncommitted line stashed and put back; again there is
+		#nothing to pick.  Then it is reverted.
+		'OPEN': 'Notes/Plan.txt', 'DIALOG_ANSWER': 'Cancel|OK|OK',
+		'DEBUG': 'gitread,command:Git.ShowLog,gitdone,logselect:Theirs,logcommand:Log.CherryPick,answered:1,logcommand:Log.CherryPick,answered:2,wait:200,gitdone,printstatus,'
+		         'rungit:log -2 --format=%s,printdisklines:Notes/Plan.txt,rungit:stash list,rungit:checkout -q Notes/Plan.txt,wait:200,gitdone,logselect:Topic,'
+		         'logcommand:Log.CherryPick,wait:200,gitdone,printstatus,wait:200,gitdone,logselect:Topic,logcommand:Log.CherryPick,wait:200,gitdone,printstatus,wait:200,gitdone,logselect:Topic,'
+		         'logcommand:Log.Revert,wait:200,gitdone,printstatus,rungit:log -3 --format=%s'}),
+		[r'^Dialog \[Cherry-pick\] answered Cancel$', r'^Dialog \[Cherry-pick\] answered OK$', r'^Status line: Cherry-picked: Theirs$', r'^git\| Theirs$', r'^git\| Main$', r'^2\|theirs$', r'^4\|four$',
+		 r'^Status line: Cherry-picked: Topic$', r'^Status line: There was nothing to cherry-pick: the branch has these changes already\.$', r'^Status line: Reverted: Topic$',
+		 r'^git\| Revert "Topic"$', r'^git\| Topic$', r'^git\| Theirs$'], [r'^git\| stash@']),
+	('git-log-cherry-pick-conflict', dict(MakeBranchesCopy(), **{
+		#One that conflicts opens the Conflicts dialog, and Abort takes it back.
+		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'Close|OK',
+		'DEBUG': 'gitread,diskwrite:Notes/Plan.txt|mine\\n,rungit:commit -q -a -m Mine,command:Git.ShowLog,gitdone,logselect:Theirs,logcommand:Log.CherryPick,wait:200,gitdone,answered:1,printgit,'
+		         'command:Git.Abort,answered:2,wait:200,gitdone,printgit,rungit:log -1 --format=%s'}),
+		[r'^Conflicts\| > Plan\.txt  Notes \| ', r'^Dialog \[Conflicts\] answered Close$', r'^Git: branch \[Git: main \(Cherry-picking\)\]', r'^Git: branch \[Git: main\]', r'^git\| Mine$'], []),
+	('git-log-undo', dict(MakeBranchesCopy({'Notes/Plan.txt': 'one\ntwo\nthree\nfour\n'}), **{
+		#The last commit undone: what it added is uncommitted again, and its message is in the Commit window.  Only the
+		#last can be.  Then the branch is reset to an earlier one, by default with the files left, and hard, without.
+		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'OK|OK', 'DIALOG_KEYS': '|down',
+		'DEBUG': 'gitread,command:Git.ShowLog,gitdone,logselect:First,logcommand:Log.Undo,logselect:Main,logcommand:Log.Undo,wait:200,gitdone,printstatus,rungit:status --short,'
+		         'rungit:log -1 --format=%s,printcommit,wait:200,gitdone,logselect:Theirs,logcommand:Log.Reset,answered:1,wait:200,gitdone,printstatus,rungit:status --short,wait:200,gitdone,'
+		         'logselect:First,logcommand:Log.Reset,answered:2,wait:200,gitdone,printstatus,rungit:status --short,rungit:log -1 --format=%s'}),
+		[r'^Status line: Undone, its changes left uncommitted: Main$', r'^git\| A  Mine\.txt$', r'^git\|  M Notes/Plan\.txt$', r'^git\| First$', r'^Commit\| Message \[Main\]',
+		 r'^Dialog \[Git Reset\] answered OK$', r'^Status line: main is reset to [0-9a-f]{8}: Theirs$', r'^git\|  M Notes/Plan\.txt$', r'^git\| \?\? Mine\.txt$',
+		 r'^Dialog \[Git Reset\] answered OK$', r'^Status line: main is reset to [0-9a-f]{8}: First$', r'^git\| \?\? Mine\.txt$', r'^git\| First$'], []),
+	('git-log-message', dict(MakeBranchesCopy({'Tank.cpp': '//Mine\n'}), **{
+		#The last commit's message, then the first's, already on origin, which makes those after it again; the
+		#uncommitted change stays.  A message emptied, or left as it was, changes nothing; and only the branch's own can be.
+		'OPEN': 'Main.cpp', 'DIALOG_ANSWER': 'OK|OK|OK', 'DIALOG_KEYS': 'type:The ,enter|type:The very |',
+		'DEBUG': 'gitread,command:Git.ShowLog,gitdone,logselect:Main,logcommand:Log.EditMessage,answered:1,wait:200,gitdone,printstatus,rungit:log -1 --format=%B,wait:200,gitdone,logselect:First,'
+		         'logcommand:Log.EditMessage,answered:2,wait:200,gitdone,printstatus,rungit:log --format=%s,rungit:status --short,wait:200,gitdone,logselect:Theirs,logcommand:Log.EditMessage,'
+		         'printstatus'}),
+		[r'^Dialog \[Edit Commit Message\] answered OK$', r"^Status line: Changed the commit's message\.$", r'^git\| The *$', r'^git\| Main$', r'^Dialog \[Edit Commit Message\] answered OK$',
+		 r"^Status line: Changed the commit's message\.$", r'^git\| The Main$', r'^git\| The very First$', r'^git\|  M Tank\.cpp$', r"^Status line: Its message can't be changed: the commit isn't on the branch checked out\.$"], []),
 	('git-remote-missing', dict(MakeBranchesCopy(), **{
 		#A remote that isn't there: the console shows what git said.
 		'OPEN': 'Tank.cpp',

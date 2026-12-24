@@ -40,6 +40,7 @@ what it started, so git takes its locks away.
 | [`CGitCommitDetails`] | One commit in full (`#!text git show -m --first-parent --name-status`): its message, its files as a [`CGitChanges`], and the branches it is in. |
 | [`CGitBranches`] | The local and remote branches, what each follows and how far apart they are, and the recent ones. |
 | [`CGitFetchTask`], [`CGitPushTask`], [`CGitUpdateTask`] | What a remote has, a branch's commits given to one, and a branch given a remote's. |
+| [`CGitPickTask`], [`CGitRewordTask`] | A commit cherry-picked or reverted, and an earlier commit's message changed. |
 | [`CGitConflicts`] | The files in conflict, and what each side did to each ([Conflicts](#conflicts)). |
 | [`CGitSavedStash`] | The stash of the changes put aside for a task, until they are put back ([Changes put aside](#changes-put-aside)). |
 
@@ -226,6 +227,23 @@ feature keeps the command it last ran, to run it again smart or by force once th
 
 `#!text git switch` checks out rather than `#!text git checkout`, which would take a file's name for a branch's.
 
+## Changing what is committed
+
+The log's menu gives its selected commit to [`CIDEGitLogCommands`], which asks what there is to ask and runs one task:
+
+- a cherry-pick and a revert are a [`CGitPickTask`], a checkout's kind of task, so uncommitted changes in the way can be
+  stashed.  git stops at a cherry-pick that changes nothing, for its user to decide; the task skips it and says so;
+- a reset, and Undo Commit, which is a soft reset to the commit's parent, are one git command;
+- the last commit's message is changed by a [`CGitCommitTask`] that amends it with no files;
+- an earlier one's by a [`CGitRewordTask`].
+
+That last is an interactive rebase nobody has to edit.  The task writes the rebase's list itself: each commit from the
+one edited on is picked, and after the first an `#!text exec` line amends its message from a file.  The editor git is told
+to open the list with is `#!text cp`, which puts the task's list in its place.  No commit's files change, so nothing can
+conflict; if the rebase does stop, it is aborted and the branch is as it was.
+
+A rebase leaves merges out, so a commit with one after it is refused ([`HasGitMergesAfter`]).
+
 ## Fetching and updating
 
 [`CIDEGitUpdate`] has Fetch, Update Project and Pull.  Each makes a task a repository and runs them one after another:
@@ -320,7 +338,7 @@ names start with it drive the Push dialog; and `git-log` and those whose names s
 ## Not done
 
 - A three-pane merge tool (`MergeToolPlan.txt`): Merge... opens the file with git's conflict markers in it.
-- The log's commands that change history (`GitPlan.txt`).
+- Squash, Fixup, Drop and an interactive rebase of several commits, and picking several at once.
 - Branches: favourites, comparing two, folders by the `/` in their names, and rebasing onto one.
 - Committing part of a file, changelists, a staging area, and IntelliJ's checks before a commit.
 - Annotations: IntelliJ's options (which fields show, the colours, ignoring whitespace), annotating a previous

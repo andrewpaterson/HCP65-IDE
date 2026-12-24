@@ -250,11 +250,14 @@ void CIDEFeature::CreateMenu(Ptr<CMenuContainer>& pMenu)
 // where two parts of a pane are the same colour.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CComponent> CIDEFeature::CreateLine(void)
+Ptr<CComponent> CIDEFeature::CreateLine(void) { return CreateLine(mpcContent->GetWindow()); }
+
+
+Ptr<CComponent> CIDEFeature::CreateLine(Ptr<CWindow> pWindow)
 {
 	Ptr<CCanvas>	pLine;
 
-	pLine = OTMalloc<CCanvas>(mpcContent->GetWindow(), OTMalloc<CClearCanvasDraw>(mpcContent->GetTheme()->GetColour(TC_Separator)));
+	pLine = OTMalloc<CCanvas>(pWindow, OTMalloc<CClearCanvasDraw>(mpcContent->GetTheme()->GetColour(TC_Separator)));
 	pLine->SetDesiredSize(-1, 1);
 	pLine->SetAlignment(CSH_Stretch, CSV_Stretch);
 	return pLine;

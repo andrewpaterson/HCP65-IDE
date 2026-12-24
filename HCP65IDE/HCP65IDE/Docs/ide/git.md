@@ -82,6 +82,25 @@ The **Git** tool window's **Console** tab has every command the IDE ran to chang
 A failure opens it.  How far a command is shows at the right of the status line while it runs, and nothing else waits
 for it.
 
+## Changing what is committed
+
+These are on the [log](#history)'s right-click menu, and work on the branch checked out:
+
+| Command | Does |
+|---|---|
+| Cherry-pick | Makes the commit's change again on the branch, as a commit of its own. |
+| Revert Commit | Makes a commit that undoes it. |
+| Reset Current Branch to Here... | Moves the branch to the commit.  *Soft* and *Mixed* leave your files as they are; *Hard* makes them as they are in the commit, and loses what isn't committed. |
+| Undo Commit... | Takes the last commit back.  Its changes are uncommitted again, and its message is in the Commit window. |
+| Edit Commit Message... | Changes the message of any commit on the branch that has no merge after it. |
+
+Editing an earlier commit's message makes that commit and those after it again, so their hashes change.  If the commit
+undone or edited is already on the branch's upstream you are told: the branch then needs a
+[forced push](#pushing).
+
+If changes you haven't committed are in the way of a cherry-pick or a revert, you can have them stashed and put back
+after.  One that conflicts opens the [Conflicts](#conflicts) dialog.  A merge can't be cherry-picked or reverted here.
+
 ## Branches
 
 The branch on the toolbar, or **Git, Branches...**, opens the branches of the active file's repository: those checked out

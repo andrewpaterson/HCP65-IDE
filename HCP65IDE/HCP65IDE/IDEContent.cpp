@@ -342,6 +342,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpGitWindow);
 	M_Pointer(mpGitLog);
 	M_Pointer(mpGitBranches);
+	M_Pointer(mpGitLogCommands);
 	M_Pointer(mpGitPush);
 	M_Pointer(mpGitUpdate);
 	M_Pointer(mpGitConflicts);
@@ -649,6 +650,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	OTMallocHeld<CIDEGitWindow>(mpGitWindow, this);
 	OTMallocHeld<CIDEGitLog>(mpGitLog, this);
 	OTMallocHeld<CIDEGitBranches>(mpGitBranches, this);
+	OTMallocHeld<CIDEGitLogCommands>(mpGitLogCommands, this);
 	OTMallocHeld<CIDEGitPush>(mpGitPush, this);
 	OTMallocHeld<CIDEGitUpdate>(mpGitUpdate, this);
 	OTMallocHeld<CIDEGitConflicts>(mpGitConflicts, this);
@@ -1554,6 +1556,7 @@ Ptr<CIDEGitCommands> CIDEContent::GetGitCommands(void) const { return mpGitComma
 Ptr<CIDEGitWindow> CIDEContent::GetGitWindow(void) const { return mpGitWindow; }
 Ptr<CIDEGitLog> CIDEContent::GetGitLog(void) const { return mpGitLog; }
 Ptr<CIDEGitBranches> CIDEContent::GetGitBranches(void) const { return mpGitBranches; }
+Ptr<CIDEGitLogCommands> CIDEContent::GetGitLogCommands(void) const { return mpGitLogCommands; }
 Ptr<CIDEGitPush> CIDEContent::GetGitPush(void) const { return mpGitPush; }
 Ptr<CIDEGitUpdate> CIDEContent::GetGitUpdate(void) const { return mpGitUpdate; }
 Ptr<CIDEGitConflicts> CIDEContent::GetGitConflicts(void) const { return mpGitConflicts; }

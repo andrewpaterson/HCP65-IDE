@@ -179,6 +179,7 @@
     <ClCompile Include="IDEGitBranches.cpp" />
     <ClCompile Include="IDEGitConflicts.cpp" />
     <ClCompile Include="IDEGitLog.cpp" />
+    <ClCompile Include="IDEGitLogCommands.cpp" />
     <ClCompile Include="IDEGitGraphDraw.cpp" />
     <ClCompile Include="IDEGitHistory.cpp" />
     <ClCompile Include="IDEGitCommands.cpp" />
@@ -367,6 +368,7 @@
     <ClInclude Include="IDEGitBranches.h" />
     <ClInclude Include="IDEGitConflicts.h" />
     <ClInclude Include="IDEGitLog.h" />
+    <ClInclude Include="IDEGitLogCommands.h" />
     <ClInclude Include="IDEGitGraphDraw.h" />
     <ClInclude Include="IDEGitHistory.h" />
     <ClInclude Include="IDEGitCommands.h" />

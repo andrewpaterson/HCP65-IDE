@@ -234,6 +234,17 @@ void CIDEGitLog::CreateTab(void)
 	mpMenu->AddItem(mpCommands->Add("Log.CopyHash", "Copy Revision Number", "", Ptr<CImageCel>(), this, &CIDEGitLog::CopyHash));
 	mpCommands->Find("Log.CopyHash")->SetEnabledCheck(this, &CIDEGitLog::HasCommit);
 	mpMenu->AddSeparator();
+	mpMenu->AddItem(mpCommands->AddPosted("Log.CherryPick", "Cherry-pick", "", Ptr<CImageCel>(), this, &CIDEGitLog::CherryPick));
+	mpCommands->Find("Log.CherryPick")->SetEnabledCheck(this, &CIDEGitLog::CanPick);
+	mpMenu->AddItem(mpCommands->AddPosted("Log.Revert", "Revert Commit", "", Ptr<CImageCel>(), this, &CIDEGitLog::Revert));
+	mpCommands->Find("Log.Revert")->SetEnabledCheck(this, &CIDEGitLog::CanPick);
+	mpMenu->AddItem(mpCommands->AddPosted("Log.Reset", "Reset Current Branch to Here...", "", Ptr<CImageCel>(), this, &CIDEGitLog::Reset));
+	mpCommands->Find("Log.Reset")->SetEnabledCheck(this, &CIDEGitLog::CanReset);
+	mpMenu->AddItem(mpCommands->AddPosted("Log.Undo", "Undo Commit...", "", Ptr<CImageCel>(), this, &CIDEGitLog::Undo));
+	mpCommands->Find("Log.Undo")->SetEnabledCheck(this, &CIDEGitLog::CanUndo);
+	mpMenu->AddItem(mpCommands->AddPosted("Log.EditMessage", "Edit Commit Message...", "", Ptr<CImageCel>(), this, &CIDEGitLog::EditMessage));
+	mpCommands->Find("Log.EditMessage")->SetEnabledCheck(this, &CIDEGitLog::CanReset);
+	mpMenu->AddSeparator();
 	mpMenu->AddItem(mpCommands->AddPosted("Log.NewBranch", "New Branch...", "", Ptr<CImageCel>(), this, &CIDEGitLog::NewBranch));
 	mpCommands->Find("Log.NewBranch")->SetEnabledCheck(this, &CIDEGitLog::HasCommit);
 	mpMenu->AddItem(mpCommands->AddPosted("Log.Checkout", "Checkout Revision", "", Ptr<CImageCel>(), this, &CIDEGitLog::CheckoutRevision));
@@ -739,6 +750,61 @@ void CIDEGitLog::CheckoutRevision(void)
 	if (HasCommit())
 	{
 		mpcContent->GetGitBranches()->CheckoutRevision(mpcRepository, GetSelectedCommit()->szHash.Text());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What changes the branch checked out (CIDEGitLogCommands).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEGitLog::CanPick(void) { return HasCommit() && mpcContent->GetGitLogCommands()->CanPick(mpcRepository, GetSelectedCommit()); }
+bool CIDEGitLog::CanReset(void) { return HasCommit() && mpcContent->GetGitLogCommands()->CanReset(mpcRepository); }
+bool CIDEGitLog::CanUndo(void) { return HasCommit() && mpcContent->GetGitLogCommands()->CanUndo(mpcRepository, GetSelectedCommit()); }
+
+
+void CIDEGitLog::CherryPick(void)
+{
+	if (CanPick())
+	{
+		mpcContent->GetGitLogCommands()->Pick(mpcRepository, GetSelectedCommit(), false);
+	}
+}
+
+
+void CIDEGitLog::Revert(void)
+{
+	if (CanPick())
+	{
+		mpcContent->GetGitLogCommands()->Pick(mpcRepository, GetSelectedCommit(), true);
+	}
+}
+
+
+void CIDEGitLog::Reset(void)
+{
+	if (CanReset())
+	{
+		mpcContent->GetGitLogCommands()->Reset(mpcRepository, GetSelectedCommit());
+	}
+}
+
+
+void CIDEGitLog::Undo(void)
+{
+	if (CanUndo())
+	{
+		mpcContent->GetGitLogCommands()->Undo(mpcRepository, GetSelectedCommit());
+	}
+}
+
+
+void CIDEGitLog::EditMessage(void)
+{
+	if (CanReset())
+	{
+		mpcContent->GetGitLogCommands()->EditMessage(mpcRepository, GetSelectedCommit());
 	}
 }
 

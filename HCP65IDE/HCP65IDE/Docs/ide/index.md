@@ -73,7 +73,7 @@ menu of what has the keys.  An item that can't be used where the menu was opened
 | [Analysing a Solution](analysis.md) | Analyse Solution's checks, applying their fixes, keeping a finding out, and `hcp65index -analyse`. |
 | [Debugging](debugging.md) | Debugging in the HCP65 emulator: breakpoints, stepping, the Debug tab, loading a kernal, attaching. |
 | [Profiling](profiling.md) | Counting where a program spends its time in the emulator, and the Profiler tool window that shows it. |
-| [Git](git.md) | Committing, file colours, change bars, Rollback, Annotate with Git Blame, and diffs against HEAD, a branch, a revision or another file. |
+| [Git](git.md) | Committing, the log and a file's history, conflicts, branches, fetching, updating and pushing; file colours, change bars, Rollback, Annotate with Git Blame, and diffs against HEAD, a branch, a revision or another file. |
 | [Documentation Pages](documentation.md) | Markdown pages in the projects: references to code, examples that compile, the preview. |
 | [New Files and Templates](templates.md) | New C++ Class, Header and Source, the File and Code Templates, their language and variables, project licences, Save File as Template. |
 | [Refactoring](refactoring/index.md) | What every refactoring does, and how they all behave. |
