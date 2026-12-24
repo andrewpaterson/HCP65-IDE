@@ -82,7 +82,9 @@ bool CNamingConvention::IsInspectedKind(ECPPSymbolKind eKind)
 //////////////////////////////////////////////////////////////////////////
 //
 // pcSymbol at its definition in the analysed code, else its declaration:
-// a name is fixed (or kept, saying why) where the type is written.
+// a name is fixed (or kept, saying why) where the type is written.  Not
+// a type nothing here defines (struct pollfd, another system's), nor one
+// of namespace std: neither name is the house's.
 //
 //////////////////////////////////////////////////////////////////////////
 void CNamingConvention::InspectSymbol(CCPPIndexSymbol* pcSymbol)
@@ -90,7 +92,11 @@ void CNamingConvention::InspectSymbol(CCPPIndexSymbol* pcSymbol)
 	SCPPIndexLocation*	psPlace;
 
 	psPlace = pcSymbol->GetDefinition();
-	if ((psPlace == NULL) || !mpcAnalysis->IsAnalysed(mpcIndex->GetFileName(psPlace->uiFile)))
+	if ((psPlace == NULL) || (strncmp(pcSymbol->mszKey.Text(), "std::", 5) == 0))
+	{
+		return;
+	}
+	if (!mpcAnalysis->IsAnalysed(mpcIndex->GetFileName(psPlace->uiFile)))
 	{
 		psPlace = mpcAnalysis->GetAnalysedDeclaredPlace(pcSymbol);
 	}

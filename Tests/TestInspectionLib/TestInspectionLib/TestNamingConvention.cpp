@@ -29,7 +29,8 @@ along with Codaphela TestInspectionLib.  If not, see <http://www.gnu.org/license
 // reported, as Warnings; not those that follow it, nor a value class:
 // one named S whose bases and derived classes are all named S (a template
 // too).  An S-named class with a base or a derived class named C isn't a
-// value class.  A type is reported where it is defined, not declared.
+// value class.  A type is reported where it is defined, not declared, and
+// not if nothing defines it (pollfd) or it is of namespace std.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNamingConventionFound(void)
@@ -53,7 +54,9 @@ template<class T> class SVec { public: T x; };\n\
 class SVecF : public SVec<float> {};\n\
 class SBase {};\n\
 class CFromS : public SBase {};\n\
-class Late {};\n");
+class Late {};\n\
+namespace std { class exception {}; }\n\
+void Poll(void) { struct pollfd* ps; ps = 0; }\n");
 
 	AssertString("\
 Output/NamingConvention/A.cpp:2:7: warning: [NamingConvention] Bad is a class, so its name starts C and a capital or a digit.  Rename it CBad.\n\
