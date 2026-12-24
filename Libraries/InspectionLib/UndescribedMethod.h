@@ -45,6 +45,7 @@ public:
 
 	static bool		FindDescription(CCPPIndex* pcIndex, int32 iClass, CChars* pszHeader, CChars* pszDescription);
 	static bool		HasHeading(CCPPIndex* pcIndex, int32 iSymbol, const char* szDescription, const char* szHeading);
+	static bool		IsMethodDescribed(CCPPIndex* pcIndex, int32 iFunction, const char* szDescription);
 
 protected:
 	bool			IsUndescribedPublic(CCPPIndex* pcIndex, int32 iFunction, int32 iClass, CChars* pszDescription);

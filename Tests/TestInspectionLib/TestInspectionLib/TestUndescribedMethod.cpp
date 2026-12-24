@@ -22,6 +22,7 @@ public:\n\
 	int		Sides(void) { return Edges(); }\n\
 	int		Area(void) { return 1; }\n\
 	int		Corners(void) { return 4; }\n\
+	int		Corners(int i) { return i; }\n\
 	void	Init(void) { }\n\
 \n\
 protected:\n\
@@ -35,7 +36,7 @@ public:\n\
 	int Paint(CShape* pcShape)\n\
 	{\n\
 		pcShape->Init();\n\
-		return pcShape->Sides() + pcShape->Area() + pcShape->Corners();\n\
+		return pcShape->Sides() + pcShape->Area() + pcShape->Corners() + pcShape->Corners(3);\n\
 	}\n\
 };\n\
 \n\
@@ -78,10 +79,11 @@ static void AddUndescribedShapes(CIndexedText* pcText)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Paint's body is new (lines 24 and 25 of Shapes.h): Sides gets its
+// Paint's body is new (lines 25 and 26 of Shapes.h): Sides gets its
 // first caller from another class and has no section, so it is
-// reported.  Area isn't (CPrinter called it before), nor Corners (it has
-// a section), nor Init (every class has one), nor Edges (CShape's own).
+// reported.  Area isn't (CPrinter called it before), nor either Corners
+// (its section is both's), nor Init (every class has one), nor Edges
+// (CShape's own).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUndescribedMethodChanged(void)
@@ -99,15 +101,15 @@ void TestUndescribedMethodChanged(void)
 diff --git a/" UNDESCRIBED_FOLDER "Shapes.h b/" UNDESCRIBED_FOLDER "Shapes.h\n\
 --- a/" UNDESCRIBED_FOLDER "Shapes.h\n\
 +++ b/" UNDESCRIBED_FOLDER "Shapes.h\n\
-@@ -23,0 +24,2 @@\n\
+@@ -24,0 +25,2 @@\n\
 +		pcShape->Init();\n\
-+		return pcShape->Sides() + pcShape->Area() + pcShape->Corners();\n");
++		return pcShape->Sides() + pcShape->Area() + pcShape->Corners() + pcShape->Corners(3);\n");
 
 	cText.Init(NULL, "UndescribedMethod");
 	AddUndescribedShapes(&cText);
 	cText.SetChanged(&cChanged);
 	AssertString("\
-" UNDESCRIBED_FOLDER "Shapes.h:25:19: note: [UndescribedMethod] CShape::Sides is called from another class (CCanvas) for the first time and its class's description, Shapes.md, has no ### section for it: describe it there.\n\
+" UNDESCRIBED_FOLDER "Shapes.h:26:19: note: [UndescribedMethod] CShape::Sides is called from another class (CCanvas) for the first time and its class's description, Shapes.md, has no ### section for it: describe it there.\n\
 Analysed 2 files: 0 warnings, 1 for review, 0 suppressed.\n\
 On the changed lines: 1 finding, shown above.\n\
   UndescribedMethod (review): 1\n", cText.Run(&sz));

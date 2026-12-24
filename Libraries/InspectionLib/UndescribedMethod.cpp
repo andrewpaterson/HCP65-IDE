@@ -206,7 +206,7 @@ bool CUndescribedMethod::IsUndescribedPublic(CCPPIndex* pcIndex, int32 iFunction
 	bool				bResult;
 
 	szHeader.Init();
-	bResult = FindDescription(pcIndex, iClass, &szHeader, pszDescription) && !HasHeading(pcIndex, iFunction, pszDescription->Text(), "### [`");
+	bResult = FindDescription(pcIndex, iClass, &szHeader, pszDescription) && !IsMethodDescribed(pcIndex, iFunction, pszDescription->Text());
 	if (bResult)
 	{
 		pcFunction = pcIndex->GetSymbol(iFunction);
@@ -223,6 +223,36 @@ bool CUndescribedMethod::IsUndescribedPublic(CCPPIndex* pcIndex, int32 iFunction
 	}
 	szHeader.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szDescription has a section for iFunction, or for an overload
+// of it: a page names a method without its parameters, which the index
+// keeps as one of the overloads.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CUndescribedMethod::IsMethodDescribed(CCPPIndex* pcIndex, int32 iFunction, const char* szDescription)
+{
+	const char*	szKey;
+	const char*	szOther;
+	const char*	szOpen;
+	size		uiName;
+	size		i;
+
+	szKey = pcIndex->GetSymbol(iFunction)->mszKey.Text();
+	szOpen = strchr(szKey, '(');
+	uiName = szOpen ? (size)(szOpen - szKey) : strlen(szKey);
+	for (i = 0; i < pcIndex->NumSymbols(); i++)
+	{
+		szOther = pcIndex->GetSymbol(i)->mszKey.Text();
+		if ((strncmp(szOther, szKey, uiName) == 0) && ((szOther[uiName] == '(') || (szOther[uiName] == '\0')) && HasHeading(pcIndex, (int32)i, szDescription, "### [`"))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
