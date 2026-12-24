@@ -406,6 +406,28 @@ CHECKS = [
 		 r'^Merge\|   conflict base 4-5; left 4-5 modified waiting; right 4-5 modified waiting; result 4-5$', r'^Merge\| 2 changes, 1 conflict, untouched$',
 		 r'^Dialog \[Merge Revisions for Notes/Merge\.txt\] answered Cancel$', r'^Dialog \[Conflicts\] answered Close$', r'^git\| UU Notes/Merge\.txt$'],
 		[r'^Dialog \[Cancel Merge\]']),
+	('merge-tool-keys', dict(MakeMergeCopy('merge'), **{
+		#The keys for the change at the caret, each given as the command it gives.  Shown, the carets are on the first
+		#change, which the right didn't make: its key does nothing, and the left's takes it.  Next Difference puts the
+		#carets on the conflict: its left is ignored and its right taken.  The caret put by hand on the right's own
+		#change, that is ignored.  Nothing is left, so Apply Changes writes without asking.
+		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'OK',
+		'DIALOG_KEYS': 'tab,tab,tab,tab,tab,space|merge:acceptright,merge:acceptleft,merge:next,merge:ignoreleft,merge:acceptright,merge:caret:right:7,merge:ignoreright',
+		'DEBUG': 'gitread,command:Git.ResolveConflicts,wait:200,gitdone,printstatus,rungit:status --porcelain,printdisklines:Notes/Merge.txt'}),
+		[r'^Merge step acceptright: not done$', r'^Merge step acceptleft: done$', r'^Merge step next: done$', r'^Merge step ignoreleft: done$', r'^Merge step acceptright: done$',
+		 r'^Merge step caret:right:7: done$', r'^Merge step ignoreright: done$',
+		 r'^Merge\|   change base 1-2; left 1-2 modified taken; right 1-2 unchanged; result 1-2$',
+		 r'^Merge\|   conflict base 4-5; left 4-5 modified ignored; right 4-5 modified taken; result 4-5$',
+		 r'^Merge\|   change base 7-8; left 7-8 unchanged; right 7-8 modified ignored; result 7-8$', r'^Merge\| No changes left, touched$',
+		 r'^Dialog \[Merge Revisions for Notes/Merge\.txt\] answered OK$', r'^Status line: Every conflict is resolved\.  Git, Continue goes on with the merge\.$',
+		 r'^git\| M  Notes/Merge\.txt$', r'^2\|two ours$', r'^5\|five theirs$', r'^8\|eight$', r'^9 lines$'],
+		[r'^Dialog \[Apply Changes\]', r'five ours', r'eight theirs']),
+	('merge-tool-tips', dict(MakeMergeCopy('merge'), **{
+		#The pointer resting on the conflict's chevron on the left divider (its fourth mark): the tool's window shows
+		#the mark's tool tip.
+		'OPEN': 'Tank.cpp', 'DIALOG_ANSWER': 'Cancel|Close', 'DIALOG_KEYS': 'tab,tab,tab,tab,tab,space|merge:tip:left:3',
+		'DEBUG': 'gitread,command:Git.ResolveConflicts,wait:200,gitdone'}),
+		[r'^Merge step tip:left:3: done$', r'^Merge\| 2 changes, 1 conflict, untouched$', r'^Merge\| Tip: Accept \(Control\+Click: Resolve Using Left\)$'], []),
 	('merge-tool-rebase', dict(MakeMergeCopy('rebase', '\r\n'), **{
 		#In a rebase the left is the commit being moved, the user's own, and the right what it is moved onto.  The file's
 		#lines end with carriage returns and line feeds: the result is written with them.

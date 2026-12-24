@@ -274,9 +274,9 @@ IMAGES = [
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'DEBUG': 'gitread,command:Git.Push,answered:1'}}),
 	dict(PICTURES_COPY, **{'image': 'ide/images/git-merge-tool.png', 'dialog': True, 'history': PICTURES_CONFLICT, 'variables': {
 		#The merge tool, opened by the Conflicts dialog's Merge... for a file in conflict: the two versions either side of
-		#the result, a conflict and a change from each side.
-		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'DIALOG_KEYS': 'tab,tab,tab,tab,tab,space|', 'DIALOG_SNAPSHOT_TITLE': 'Merge Revisions',
-		'DEBUG': 'gitread,command:Git.ResolveConflicts,answered:2'}}),
+		#the result, a conflict and a change from each side.  The left's change has been taken, so it is outlined.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'DIALOG_KEYS': 'tab,tab,tab,tab,tab,space|merge:take:2:left', 'DIALOG_SNAPSHOT_TITLE': 'Merge Revisions',
+		'DIALOG_ANSWER': 'Cancel|OK|Close', 'DEBUG': 'gitread,command:Git.ResolveConflicts,answered:3'}}),
 	dict(PICTURES_COPY, **{'image': 'ide/images/git-branches.png', 'part': 'popup', 'history': PICTURES_HISTORY, 'variables': {
 		#The branches' popup.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'DEBUG': 'gitread,command:Git.Branches,wait:200'}}),

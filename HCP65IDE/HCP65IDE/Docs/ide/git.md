@@ -203,18 +203,35 @@ The merge tool is a window over the IDE with three panes, as IntelliJ IDEA's has
 other on the right, and the result, which you can edit, in the middle.  The result starts as the file was before
 either side changed it.
 
-![The merge tool: main on the left, rounded on the right and the result between them, with a conflict and a change from each side](images/git-merge-tool.png)
+![The merge tool: main on the left, rounded on the right and the result between them, with a conflict, a change from the right, and a change from the left that has been taken and is outlined](images/git-merge-tool.png)
 
 Each change has a band in its side's pane, joined across the divider to its lines in the result: green for lines
 added, blue for lines changed, grey for lines deleted, and red for a conflict, where both sides changed the same
 lines.  On the divider, beside each change:
 
-- the chevron takes that side's lines into the result;
-- the cross leaves them out.
+- the chevron takes that side's lines into the result (its tool tip is Accept);
+- the cross leaves them out (Ignore).
 
 In a conflict, taking one side and then the other keeps both, the second after the first.  Ctrl with a click on a
 chevron takes that side and leaves the other out, as **Resolve Using Left** and **Resolve Using Right** in the
 divider's right-click menu do.
+
+A change you have dealt with stays marked, as IntelliJ IDEA marks it: its band goes, and a dotted line is left above
+its lines and one below them, with a dotted shape on the divider.  A conflict with one side taken is dotted on that
+side and still red on the other and in the result, until the other side is taken or left out too.
+
+The keys do the same for the change the caret is in, in whichever pane has it:
+
+| Key | What it does |
+|---|---|
+| Ctrl+Alt+R | Takes the left side's lines (Accept Left Change). |
+| Ctrl+Alt+A | Takes the right side's lines (Accept Right Change). |
+| Ctrl+Alt+Shift+R | Leaves the left side's lines out (Ignore Left Change). |
+| Ctrl+Alt+Shift+A | Leaves the right side's lines out (Ignore Right Change). |
+
+Next and Previous Difference put the caret on the change they go to, so F7 and then one of these keys deals with the
+changes one after another.  The first two keys are IntelliJ IDEA's; all four can be changed on the
+[Keymap page](settings.md#keymap).
 
 The toolbar has:
 

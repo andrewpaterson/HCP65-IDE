@@ -133,7 +133,8 @@ once it has closed.  A dialog shown over another is watched until it closes, and
 `HCP65_IDE_DIALOG_KEYS` are typed into the dialog, and then it is answered by the caption of the button named in
 `HCP65_IDE_DIALOG_ANSWER`.  When the keys posted calls to the dialog's window (a button that opens a chooser), it is
 answered once those have run, and what has its focus is printed again then.  A key that starts `#!text merge:` is a
-step in the merge tool ([`CIDEMergeTool::ScriptStep`]): a change taken, the result typed into, an undo.
+step in the merge tool ([`CIDEMergeTool::ScriptStep`]): a change taken, the result typed into, an undo, a key for
+the change at the caret.
 
 Printing is the script's job too: menus, keys, tabs, files on disk, the status line, the Call Stack and each
 debugger window.

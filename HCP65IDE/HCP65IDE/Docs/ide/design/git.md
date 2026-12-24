@@ -336,6 +336,12 @@ A pane's title is what its version is ([`CIDEMergeTool::AppendTitle`]): a branch
 and its branch, and "Already rebased commits and commits from" the branch it is moved onto, as IntelliJ's; "Local
 changes" for changes the IDE put aside and "Stashed changes" for any other stash.
 
+The tool's window is given tool tips of its own ([`CIDEMergeTool::CreateDialog`], a [`CToolTips`]), as a dialog's
+window shows none otherwise: the toolbar's buttons', the dividers' marks' and Accept Left's and Accept Right's.  The
+keys that take and ignore the change at the caret are the merge view's
+([Merge View](../../libraries/windowlib/merge-view.md#the-change-at-the-caret)); they are WindowLib's standard
+commands, so they are on the Keymap page with the window's other keys.
+
 ### Changes put aside
 
 A task that needs the uncommitted changes out of its way stashes them.  Another stash may be made over that one before
@@ -383,8 +389,15 @@ names start with it drive the Push dialog; and `git-log` and those whose names s
 `merge-tool` and those whose names start with it drive the merge tool, on a merge, a rebase and an unstash that
 stopped with a file in conflict.  A check's steps there are its dialog keys that start `merge:`
 ([`CIDEMergeTool::ScriptStep`]): a change taken or ignored, a conflict resolved using a side, the changes applied,
-typing in the result, undo and redo.  They check the result written and the file resolved, the next file opened,
-each question the tool asks, lines that end with carriage returns, and an open tab read again.  GitLib's
+typing in the result, undo and redo, the caret put on a row of a pane, a key for the change at the caret, and the
+pointer rested on a divider's mark.  They check the result written and the file resolved, the next file opened,
+each question the tool asks, lines that end with carriage returns, an open tab read again, the four keys and a
+mark's tool tip.
+
+A key for the change at the caret is given as the command it gives ([`CIDEMergeTool::ScriptCaretKey`]).  A script's
+keys in a dialog aren't read as the keyboard's are: a scripted run has no keyboard for the keymap's keys to be bound
+on, so "Control+Alt+R" there finds no command.  WindowLib's `TestKeymap.cpp` presses the real keys with a keymap
+bound.  GitLib's
 `TestGitConflictFile.cpp` tests the versions read and which side is whose, for each thing that can stop.
 
 ## Not done
@@ -394,6 +407,8 @@ each question the tool asks, lines that end with carriage returns, and an open t
   result (completion, Go to Definition, the Find bar).
 - The merge tool's titles for a cherry-pick ("Cherry-picking" and the commit) and a revert ("Before" and the commit)
   are this IDE's own: IntelliJ's weren't found.  Nor was whether it has a Save and Close.
+- The merge tool's keys haven't been pressed in its own window by a check, only given as their commands: that needs
+  real input.
 - What the merge itself and its view leave undone is on their pages
   ([Text Diff](../../libraries/standardlib/text-diff.md#not-done),
   [Merge View](../../libraries/windowlib/merge-view.md#not-done)).

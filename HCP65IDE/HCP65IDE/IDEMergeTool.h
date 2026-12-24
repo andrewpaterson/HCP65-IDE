@@ -108,6 +108,9 @@ protected:
 	void				AcceptLeft(CButton* pcButton);
 	void				AcceptRight(CButton* pcButton);
 	bool				ParseScriptChange(const char* szStep, lsize* puiChange, ETextMergeSide* peSide);
+	bool				ScriptCaret(const char* szStep);
+	bool				ScriptCaretKey(EComponentInputCommand eCommand);
+	bool				ScriptToolTip(const char* szStep);
 };
 
 

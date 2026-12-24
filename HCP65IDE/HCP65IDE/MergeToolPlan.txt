@@ -370,10 +370,12 @@ Docs/libraries/standardlib/text-diff.md.  What was built otherwise than written 
   line feed is a changed row, as it is to git, and the empty row after a last line feed is never taken for a blank
   line.
 - For texts git merges with no conflict every change taken gives git's output, except where rows alike let a change
-  be found in more than one place: the two can then choose differently (under one generated text in a hundred).
+  be found in more than one place.  The merge then compares the important rows first and puts a block beside a blank
+  row, as IntelliJ does, so it and git can choose differently (text-diff.md, "Against git").
 - The window's buttons only close it; what they would lose is asked about once it has closed, and it is shown again
   as it was if the answer is no.
-- A resolved change shows nothing: how IntelliJ draws one wasn't found.
+- A resolved change is outlined with dotted lines, as IntelliJ's DiffDrawUtil draws one (its source was read after
+  the steps were built); the marks have tool tips, and four keys take and ignore the change at the caret.
 - The conflict's colours are the merge view's own, not a theme's: HCP65's window palette has a place for each theme
   colour and no more.
 - The IDE's stash put back has "Local changes" on the left and the branch's name on the right; another stash has

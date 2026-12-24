@@ -24,6 +24,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/TextFile.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
+#include "WindowLib/ToolTips.h"
 #include "IDEContent.h"
 #include "IDEGit.h"
 #include "IDEMergeTool.h"
@@ -141,6 +142,7 @@ EIDEMergeOutcome CIDEMergeTool::Merge(CGitRepository* pcRepository, const char* 
 	mpAcceptLeft = NULL;
 	mpAcceptRight = NULL;
 	mpView = NULL;
+	mpDialog->GetWindow()->SetToolTips(NULL);
 	mpDialog = NULL;
 	mpOwner = NULL;
 	miColourAt = 0;
@@ -192,6 +194,8 @@ void CIDEMergeTool::MakeDialog(Ptr<CWindow> pOwner)
 	OTMallocHeld<CDialog>(mpDialog, pOwner, mpcContent->GetDialogLook(), szTitle.Text());
 	szTitle.Kill();
 	pWindow = mpDialog->GetWindow();
+	//A dialog's window shows no tool tips unless it is given them: the toolbar's, the marks' and the buttons' here.
+	pWindow->SetToolTips(OTMalloc<CToolTips>(pWindow, mpcContent->GetTheme()));
 
 	OTMallocHeld<CMergeView>(mpView, pWindow, mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(mpcContent->GetTheme()->GetColour(TC_Icon)), mpcContent->GetCodeFamily());
 	mpView->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -495,8 +499,11 @@ void CIDEMergeTool::PreviewHighlighted(const char* szFileName, CArrayHighlights*
 // A step of a check's script, done in the tool while it is shown, as a
 // click in it would be: take:<change>:<left|right>, ignore: and using:
 // (resolve using a side) the same, applyleft, applyright, applyall, simple,
-// next, previous, undo, redo, and type:<row>:<text>, typed at the start of
-// a row of the result (rows from 0).  False if it isn't one, or did
+// next, previous, undo, redo, type:<row>:<text>, typed at the start of a
+// row of the result (rows from 0), caret:<left|result|right>:<row>
+// (ScriptCaret), acceptleft, acceptright, ignoreleft and ignoreright (the
+// keys for the change at the caret, ScriptCaretKey) and
+// tip:<left|right>:<mark> (ScriptToolTip).  False if it isn't one, or did
 // nothing.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -549,6 +556,30 @@ bool CIDEMergeTool::ScriptStep(const char* szStep)
 	{
 		return mpView->PreviousDifference();
 	}
+	if (strncmp(szStep, "caret:", 6) == 0)
+	{
+		return ScriptCaret(&szStep[6]);
+	}
+	if (StringCompare(szStep, "acceptleft") == 0)
+	{
+		return ScriptCaretKey(CIC_AcceptLeftChange);
+	}
+	if (StringCompare(szStep, "acceptright") == 0)
+	{
+		return ScriptCaretKey(CIC_AcceptRightChange);
+	}
+	if (StringCompare(szStep, "ignoreleft") == 0)
+	{
+		return ScriptCaretKey(CIC_IgnoreLeftChange);
+	}
+	if (StringCompare(szStep, "ignoreright") == 0)
+	{
+		return ScriptCaretKey(CIC_IgnoreRightChange);
+	}
+	if (strncmp(szStep, "tip:", 4) == 0)
+	{
+		return ScriptToolTip(&szStep[4]);
+	}
 	pResult = mpView->GetResultArea();
 	if (StringCompare(szStep, "undo") == 0)
 	{
@@ -579,6 +610,96 @@ bool CIDEMergeTool::ScriptStep(const char* szStep)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// "<left|result|right>:<row>" of a script's caret step: that pane's text
+// gets the focus and its caret goes to the start of the row (rows from 0),
+// so the keys that take and ignore are for the change there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMergeTool::ScriptCaret(const char* szStep)
+{
+	Ptr<CTextArea>	pText;
+	const char*		szRow;
+	size			uiRow;
+
+	szRow = strchr(szStep, ':');
+	if (szRow == NULL)
+	{
+		return false;
+	}
+	pText = mpView->GetEditor(StringStartsWith(szStep, "left") ? TMP_Left : (StringStartsWith(szStep, "right") ? TMP_Right : TMP_Result))->GetTextArea();
+	uiRow = (size)atoi(&szRow[1]);
+	if (uiRow >= pText->NumLines())
+	{
+		return false;
+	}
+	mpDialog->GetWindow()->GetFocus()->SetFocus(pText);
+	pText->SetCaretPosition(pText->GetLineStart(uiRow));
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A key for the change at the caret, as the window is given it once its
+// keys are read: the command goes to whatever has the focus in the tool's
+// window, and from there up to the view.  True if it did something, which
+// is a new state of the result's history.  A script's keys in a dialog
+// ("Control+Alt+R") aren't read as the keyboard's are, so the step gives
+// the command they give.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMergeTool::ScriptCaretKey(EComponentInputCommand eCommand)
+{
+	size	uiUndoId;
+
+	uiUndoId = mpView->GetResultArea()->GetUndoId();
+	mpDialog->GetWindow()->InputCommand(eCommand, true);
+	return mpView->GetResultArea()->GetUndoId() != uiUndoId;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "<left|right>:<mark>" of a script's tip step: the pointer is put on
+// that mark of the side's divider (marks from 0 down the divider, each
+// waiting change's cross then its chevron) as if it had rested there, so
+// the window shows the mark's tool tip, which Print then prints.  False if
+// there is no such mark or no tip showed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMergeTool::ScriptToolTip(const char* szStep)
+{
+	Ptr<CWindow>			pWindow;
+	Ptr<CDiffDividerDraw>	pDraw;
+	SDiffDividerMark*		psMark;
+	SInt32Vec2				sPosition;
+	const char*				szMark;
+	size					uiSide;
+	size					uiMark;
+
+	szMark = strchr(szStep, ':');
+	if (szMark == NULL)
+	{
+		return false;
+	}
+	uiSide = StringStartsWith(szStep, "left") ? TMS_Left : TMS_Right;
+	uiMark = (size)atoi(&szMark[1]);
+	pWindow = mpDialog->GetWindow();
+	pWindow->Layout();
+	pDraw = mpView->GetPanes()->GetDividerDraw(uiSide);
+	if (uiMark >= pDraw->NumMarks())
+	{
+		return false;
+	}
+	psMark = pDraw->GetMark(uiMark);
+	sPosition = mpView->GetPanes()->GetDivider(uiSide)->GetPosition();
+	pWindow->PointerMoved(sPosition.x + (int32)psMark->fX, sPosition.y + (int32)psMark->fY);
+	return pWindow->GetToolTips()->ShowIfDue(GetDebugTickCount() + pWindow->GetToolTips()->GetDelay() + 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // "<change>:<left|right>" of a script's step.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -601,7 +722,7 @@ bool CIDEMergeTool::ParseScriptChange(const char* szStep, lsize* puiChange, ETex
 //
 // For checks: the window's title, each pane's, the changes as the merge
 // prints them, what is left to resolve and whether anything has been
-// done, a line each.
+// done, a line each; and the tool tip, if the window is showing one.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEMergeTool::Print(CChars* pszDest)
@@ -631,6 +752,10 @@ void CIDEMergeTool::Print(CChars* pszDest)
 	aszLines.Kill();
 	szChanges.Kill();
 	pszDest->Append(mpView->GetCountLabel()->GetText())->Append(mpView->IsTouched() ? ", touched" : ", untouched")->Append('\n');
+	if (mpDialog->GetWindow()->GetToolTips()->IsShown())
+	{
+		pszDest->Append("Tip: ")->Append(mpDialog->GetWindow()->GetToolTips()->GetText())->Append('\n');
+	}
 }
 
 
