@@ -397,7 +397,7 @@ CHECKS = [
 		#finds the text again.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'DIALOG_ANSWER': 'Open in Find Window', 'DEBUG': 'find:0:calculatorparser,answered:1,printfindtoolbar,findtool:Rerun,printfind'},
 		[r'^Toolbar: Rerun, Previous Occurrence\(disabled\), Next Occurrence, Expand All, Collapse All, Replace All\(disabled\), Replace Selected\(disabled\), Preview\(on\), Navigate with Single Click, Autoscroll from Source, Export\.\.\., Pin Tab$',
-		 r"^Occurrences of 'calculatorparser' in the solution  17 matches in 2 files$"], [r'No tool button', r'ERROR']),
+		 r"^Occurrences of 'calculatorparser' in the solution  %d matches in 2 files$" % (PARSER_PLACES + 1)], [r'No tool button', r'ERROR']),
 	('find-row-parts', {
 		#The Find tool window's rows: the text found is in the match font whatever its case, and the rest of the line
 		#is coloured as code where its own text says how: a directive, a string, keywords, a number.
@@ -412,7 +412,7 @@ CHECKS = [
 		[r'^Find \[calculatorparser\]: \d+ matches in \d+ files', r'^  class CCalculatorParser  \[CalculatorParser\.h 41\]  match 7\+16$',
 		 r'^  #include "CalculatorParser\.h"  \[CalculatorParser\.cpp 25\]  match 10\+16$', r'^Preview: CalculatorParser\.h line 41 of ',
 		 r'^Opened CalculatorParser\.h 41:24$', r'^Find window: \d+ results', r"^Occurrences of 'calculatorparser' in the solution  \d+ matches in \d+ files$",
-		 r'^  CalculatorParser\.h  1 match$', r'^    41: class CCalculatorParser$', r'^  CalculatorParser\.cpp  16 matches$'], [r'ERROR']),
+		 r'^  CalculatorParser\.h  1 match$', r'^    41: class CCalculatorParser$', r'^  CalculatorParser\.cpp  %d matches$' % PARSER_PLACES], [r'ERROR']),
 	('find-match-case', {
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'FIND': '0:c:calculatorparser'},
 		[r'^Find \[calculatorparser\]: Nothing found', r'^Find window: 0 results'], [r'^Opened ', r'ERROR']),
@@ -483,7 +483,7 @@ CHECKS = [
 	('find-dialog-open-in-find-window', {
 		#The dialog shown, and Open in Find Window clicked.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'DIALOG_ANSWER': 'Open in Find Window', 'DEBUG': 'find:0:calculatorparser,answered:1,printfind'},
-		[r'^Dialog \[Find in Files\] answered Open in Find Window$', r"^Occurrences of 'calculatorparser' in the solution  17 matches in 2 files$",
+		[r'^Dialog \[Find in Files\] answered Open in Find Window$', r"^Occurrences of 'calculatorparser' in the solution  %d matches in 2 files$" % (PARSER_PLACES + 1),
 		 r'^    41: class CCalculatorParser$'], [r'ERROR']),
 	('find-bar', {
 		#Find (Control+F): a bar over the code, its field the word at the caret.  Every match is counted and marked on

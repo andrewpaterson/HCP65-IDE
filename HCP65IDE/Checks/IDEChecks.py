@@ -140,6 +140,16 @@ CALCULATOR = os.path.join(HERE, 'Input', 'Calculator', 'Calculator.sln')
 CALCULATOR_RECENT = MakeRecentSolutions([CALCULATOR])
 
 
+def CountParserPlaces():
+	#How many times CalculatorParser.cpp has 'calculatorparser', in any case: counted, so a member added to the class
+	#doesn't fail the checks that say it.  The header has it once more, and all but the #include are the class's.
+	with open(os.path.join(BASELIB, 'CalculatorParser.cpp'), encoding='latin-1') as cFile:
+		return cFile.read().lower().count('calculatorparser')
+
+
+PARSER_PLACES = CountParserPlaces()
+
+
 def RestoreUserFiles(asContents):
 	#The user's recent solutions, workspaces and layouts as they were when the checks started (asContents: each file's
 	#bytes, None if it wasn't there), put back if they aren't.
