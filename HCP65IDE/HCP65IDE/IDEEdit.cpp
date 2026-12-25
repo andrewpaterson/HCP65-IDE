@@ -86,6 +86,7 @@ void CIDEEdit::AddCommands(Ptr<CCommandSet> pCommands)
 // (the commands' enabled checks).
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a menu's items, a line each.
 Ptr<CMenuContainer> CIDEEdit::CreateEditMenu(void)
 {
 	Ptr<CCommandSet>	pCommands;

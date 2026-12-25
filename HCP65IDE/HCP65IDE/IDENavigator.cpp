@@ -274,6 +274,7 @@ void CIDENavigator::FindGoToActions(CNameMatcher* pcMatcher, CGoToItems* pcDest)
 // each the Go to dialog on its tab (see AddCommands).
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a menu's items, a line each.
 Ptr<CMenuContainer> CIDENavigator::CreateNavigateMenu(void)
 {
 	Ptr<CCommandSet>	pCommands;
