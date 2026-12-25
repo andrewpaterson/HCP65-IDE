@@ -207,6 +207,25 @@ static void MakeSolutionPath(const char* szFolder, const char* szPath, CChars* p
 
 //////////////////////////////////////////////////////////////////////////
 //
+// szSolutionFile's folder and szFileName, as MakeSolutionPath writes a path.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MakeSolutionPaths(const char* szSolutionFile, const char* szFileName, CChars* pszFolder, CChars* pszFile)
+{
+	CFileUtil	cFileUtil;
+
+	pszFolder->Init(szSolutionFile);
+	cFileUtil.FixSeparators(pszFolder);
+	cFileUtil.RemoveLastFromPath(pszFolder);
+	pszFolder->Replace('\\', '/');
+	pszFolder->Append('/');
+	MakeSolutionPath(pszFolder->Text(), szFileName, pszFile);
+	pszFolder->LowerCase();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether szFileName is one of the files szFiles names (as
 // SSolutionSettings says), the solution's folder that of szSolutionFile.
 // bHas: the solution has the file (an item of one of its projects), which
@@ -215,7 +234,6 @@ static void MakeSolutionPath(const char* szFolder, const char* szPath, CChars* p
 //////////////////////////////////////////////////////////////////////////
 bool MatchesSolutionFiles(const char* szSolutionFile, const char* szFiles, const char* szFileName, bool bHas)
 {
-	CFileUtil	cFileUtil;
 	CChars		szFolder;
 	CChars		szFile;
 	CChars		szPattern;
@@ -229,13 +247,7 @@ bool MatchesSolutionFiles(const char* szSolutionFile, const char* szFiles, const
 	{
 		return false;
 	}
-	szFolder.Init(szSolutionFile);
-	cFileUtil.FixSeparators(&szFolder);
-	cFileUtil.RemoveLastFromPath(&szFolder);
-	szFolder.Replace('\\', '/');
-	szFolder.Append('/');
-	MakeSolutionPath(szFolder.Text(), szFileName, &szFile);
-	szFolder.LowerCase();
+	MakeSolutionPaths(szSolutionFile, szFileName, &szFolder, &szFile);
 	bHas = bHas || szFile.StartsWith(szFolder.Text());
 	szName = FindPathFileName(szFile.Text());
 	bMatch = false;
@@ -284,18 +296,11 @@ bool MatchesSolutionFiles(const char* szSolutionFile, const char* szFiles, const
 //////////////////////////////////////////////////////////////////////////
 bool IsInSolutionFolder(const char* szSolutionFile, const char* szFileName)
 {
-	CFileUtil	cFileUtil;
 	CChars		szFolder;
 	CChars		szFile;
 	bool		bIn;
 
-	szFolder.Init(szSolutionFile);
-	cFileUtil.FixSeparators(&szFolder);
-	cFileUtil.RemoveLastFromPath(&szFolder);
-	szFolder.Replace('\\', '/');
-	szFolder.Append('/');
-	MakeSolutionPath(szFolder.Text(), szFileName, &szFile);
-	szFolder.LowerCase();
+	MakeSolutionPaths(szSolutionFile, szFileName, &szFolder, &szFile);
 	bIn = szFile.StartsWith(szFolder.Text());
 	szFile.Kill();
 	szFolder.Kill();
