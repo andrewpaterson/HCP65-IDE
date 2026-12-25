@@ -1,6 +1,5 @@
 Status: in progress 2026-12-22 — item 1 (const CChars::Text) done in every library; item 3 tried: 39 made const, 396 accessors left
-Next: item 1's loop again over what it frees: 600 held-back getters still not const, every repository's, on the 128 GB machine (lists/Rerun.txt in build/consttools)
-Waiting on the user: For you to decide 2-7 (Ptr<>'s operator->, the 396 accessors, the containers' element getters, getters that lock, getters that do work, virtual families)
+Next: items 4, 5 and 6's changes (decided 2026-12-25), then item 1's loop again over what they and it free: 600 held-back getters still not const, every repository's, on the 128 GB machine (lists/Rerun.txt in build/consttools)
 
 The getters task b couldn't make const (EndOfPlanTasks.txt, b)
 ================================================================
@@ -74,6 +73,7 @@ back what breaks) can be run again over what it frees.
      The other 396 are accessors: something writes through what they return, directly or after handing it on.  They
      are as they were; each wants a const pair, a name that says it gives the object to change, or nothing.  The 10
      of the 445 that don't return a plain pointer (bool, uint32, Ptr<>) weren't tried.  The accessors, by library:
+       Decided 2026-12-25: they stay as they are; a const one is added beside one only when const code needs it.
        BaseLib (40): CArrayBit::GetData, CArrayBlockSorted::GetSortedArray, CArrayTemplateEmbedded::GetData,
          CCalcConstExpression::GetNumber, CCalculator::GetErrors, CCalculator::GetVariables,
          CCalculatorSymbols::GetOperators, CCodabase::GetLockManager, CDataMemoryAllocator::GetMemory,
@@ -218,12 +218,16 @@ back what breaks) can be run again over what it frees.
      through them, chains of getters: CArrayTemplate::Get keeps CArrayBlockSorted::GetHoldingSize back, which keeps
      CArrayBlockSorted::NumElements, then CMapBlock::NumElements, then the NumElements family of CArrayCommonObject,
      CCollection, CIndexObject and CMapObject, which keeps 47 more.
+     Decided 2026-12-25: const versions beside today's, before item 1's loop is run again, the 65s' program sizes
+     measured before and after.  Not built.
   5. Getters that lock: CMutex::Lock and CInterProcessMutex::Lock, 27 first errors.  The mutex as a mutable member
-     would let them be const.
+     would let them be const.  Decided 2026-12-25: mutable.  Not built.
   6. Getters that do work when asked: CSceneFileReader's NumElements, NumChunks and GetInt32 read the file (48 first
      errors); CNumber::GetLastNonZeroDigit (the scan didn't take it for a getter) keeps IsEven, IsOdd, IsInteger and
      GetDecimals back.  Either they're not getters, or what they work out is a mutable cache.
-  7. A virtual family stays as it is when any member can't be const: 132 families.  Overrides that macros write
+     Decided 2026-12-25: CSceneFileReader's stay as they are, as they do change the reader (its place in the file and
+     its error).  CNumber::GetLastNonZeroDigit only returns a member, so it is made const.  Not built.
+  7. A virtual family stays as it is when any member can't be const: 132 families (nothing to decide).  Overrides that macros write
      (CONSTRUCTABLE's ClassSize, CPPSyntax's GetKind) are in a family with the classes the macro is used in.
 
 
