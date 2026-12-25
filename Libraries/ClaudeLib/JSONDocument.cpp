@@ -415,12 +415,32 @@ bool CJSONDocument::ParseValue(size uiParent, size uiName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// After a member or an element: TRITRUE past cEnd, TRIFALSE past a comma
+// (another follows), or an error.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CJSONDocument::ParseSeparator(char cEnd, const char* szError)
+{
+	SkipWhitespace();
+	if ((mszPos == mszEnd) || ((*mszPos != cEnd) && (*mszPos != ',')))
+	{
+		Error(szError);
+		return TRIERROR;
+	}
+	mszPos++;
+	return (mszPos[-1] == cEnd) ? TRITRUE : TRIFALSE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // After the '{'.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CJSONDocument::ParseObject(size uiNode)
 {
-	size	uiName;
+	size		uiName;
+	ETristate	tResult;
 
 	SkipWhitespace();
 	if ((mszPos != mszEnd) && (*mszPos == '}'))
@@ -451,21 +471,11 @@ bool CJSONDocument::ParseObject(size uiNode)
 		{
 			return false;
 		}
-		SkipWhitespace();
-		if (mszPos == mszEnd)
+		tResult = ParseSeparator('}', "Expected ',' or '}'");
+		if (tResult != TRIFALSE)
 		{
-			return Error("Expected ',' or '}'");
+			return tResult == TRITRUE;
 		}
-		if (*mszPos == '}')
-		{
-			mszPos++;
-			return true;
-		}
-		if (*mszPos != ',')
-		{
-			return Error("Expected ',' or '}'");
-		}
-		mszPos++;
 	}
 }
 
@@ -477,6 +487,8 @@ bool CJSONDocument::ParseObject(size uiNode)
 //////////////////////////////////////////////////////////////////////////
 bool CJSONDocument::ParseArray(size uiNode)
 {
+	ETristate	tResult;
+
 	SkipWhitespace();
 	if ((mszPos != mszEnd) && (*mszPos == ']'))
 	{
@@ -491,21 +503,11 @@ bool CJSONDocument::ParseArray(size uiNode)
 		{
 			return false;
 		}
-		SkipWhitespace();
-		if (mszPos == mszEnd)
+		tResult = ParseSeparator(']', "Expected ',' or ']'");
+		if (tResult != TRIFALSE)
 		{
-			return Error("Expected ',' or ']'");
+			return tResult == TRITRUE;
 		}
-		if (*mszPos == ']')
-		{
-			mszPos++;
-			return true;
-		}
-		if (*mszPos != ',')
-		{
-			return Error("Expected ',' or ']'");
-		}
-		mszPos++;
 	}
 }
 

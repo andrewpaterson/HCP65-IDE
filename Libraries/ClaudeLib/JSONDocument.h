@@ -22,6 +22,7 @@ along with Codaphela ClaudeLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __JSON_DOCUMENT_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Chars.h"
+#include "BaseLib/ErrorTypes.h"
 
 
 //No value: a member or element that isn't there.
@@ -99,6 +100,7 @@ protected:
 	bool		ParseValue(size uiParent, size uiName);
 	bool		ParseObject(size uiNode);
 	bool		ParseArray(size uiNode);
+	ETristate	ParseSeparator(char cEnd, const char* szError);
 	bool		ParseString(size* puiText);
 	bool		ParseNumber(size uiParent, size uiName);
 	bool		ParseLiteral(const char* szLiteral, EJSONType eType, size uiParent, size uiName);
