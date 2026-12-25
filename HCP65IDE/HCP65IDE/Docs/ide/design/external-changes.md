@@ -76,7 +76,8 @@ ends, and the tick waits.  Then:
    defines and compile options) and its items.
 2. The code model lets go of the projects ([`CWorkspaceIndex::Reset`]) and each changed solution is read again.
 3. The projects are described again.  If the list of projects or any project's settings differ, the workspace is
-   indexed again: anything else could leave units indexed with the wrong defines.  If only the items differ, the
+   indexed again: anything else could leave units indexed with the wrong defines.  It is too if it was still being
+   indexed, as letting go of the projects stops that partway.  If only the items differ, the
    items taken out are forgotten from the index ([`CIDECodeModel::ForgetFiles`]), those put in are indexed from the
    disk, the documentation pages are found again ([`CWorkspaceIndex::ReindexPages`]), and the open tabs are told
    their projects again (a file taken out of its project stays open with none).

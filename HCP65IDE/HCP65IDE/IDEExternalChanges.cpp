@@ -1040,8 +1040,9 @@ bool CIDEExternalChanges::IsHoldingProjects(void)
 // The solutions whose files are among paszProjectFiles (the solution's,
 // a project's, its filters' or a property sheet's) are read again.  The
 // workspace is indexed again only if its projects, or what indexing takes
-// from one, changed; otherwise the items taken out are forgotten and
-// those put in indexed.  Solution Explorer keeps its state.
+// from one, changed, or it was still being indexed, which reading them
+// again stops; otherwise the items taken out are forgotten and those put
+// in indexed.  Solution Explorer keeps its state.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEExternalChanges::ReloadSolutions(CArrayChars* paszProjectFiles)
@@ -1063,6 +1064,7 @@ void CIDEExternalChanges::ReloadSolutions(CArrayChars* paszProjectFiles)
 	bool						bReopen;
 	bool						bRead;
 	bool						bShown;
+	bool						bIndexing;
 	bool						bFull;
 	size						i;
 	size						j;
@@ -1107,6 +1109,7 @@ void CIDEExternalChanges::ReloadSolutions(CArrayChars* paszProjectFiles)
 	cItemsBefore.Init();
 	DescribeProjects(&aszProjectsBefore, &aszSettingsBefore, &cItemsBefore);
 
+	bIndexing = mpcContent->GetCodeModel()->IsIndexing();
 	mpcContent->GetCodeModel()->Reset();
 	bShown = !mbGits;
 	szStatus.Init("Read again from disk: ");
@@ -1131,7 +1134,7 @@ void CIDEExternalChanges::ReloadSolutions(CArrayChars* paszProjectFiles)
 	aszSettingsAfter.Init();
 	cItemsAfter.Init();
 	DescribeProjects(&aszProjectsAfter, &aszSettingsAfter, &cItemsAfter);
-	bFull = !aszProjectsBefore.Equals(&aszProjectsAfter) || !aszSettingsBefore.Equals(&aszSettingsAfter);
+	bFull = bIndexing || !aszProjectsBefore.Equals(&aszProjectsAfter) || !aszSettingsBefore.Equals(&aszSettingsAfter);
 
 	aszRemoved.Init();
 	aszAdded.Init();
@@ -1156,7 +1159,7 @@ void CIDEExternalChanges::ReloadSolutions(CArrayChars* paszProjectFiles)
 	mpcContent->GetSolutions()->WorkspaceChanged(bFull);
 	if (bFull)
 	{
-		szStatus.Append(" (indexed again: the projects or their settings changed).");
+		szStatus.Append(bIndexing ? " (indexed again: the indexing hadn't finished)." : " (indexed again: the projects or their settings changed).");
 	}
 	else
 	{
