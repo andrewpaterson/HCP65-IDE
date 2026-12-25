@@ -181,6 +181,7 @@ protected:
 	CMutex						mcUnitWorkspacesMutex;
 	CArrayWorkspaceIndexJobs	mapsJobs;				//Made and freed on the thread that starts and stops the indexing, but the headers' jobs added
 	bool						mbHeadersQueued;		//by the last unit's thread (AddUnincludedHeaders, with mcIndexMutex held alone; mbHeadersQueued).
+														//Kept as long as the index they made (KillJobRecords): mcIncluders names them.
 	size						muiIndexings;			//How many times the index has been started (StartIndexing).
 	CHashMapString<int32>		mcIncluders;			//A file to the first indexed unit that included it (the job's index).
 	size						muiMerged;				//The jobs merged into the index, in their order (MergeJobs, with mcIndexMutex).
@@ -314,6 +315,7 @@ protected:
 	void					GatherUnit(CParsedUnit* pcUnit, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
 	SWorkspaceIndexJob*		FindIncluder(const char* szFileName);
 	SWorkspaceIndexJob*		FindIncluderHeld(const char* szFileName);
+	void					ForgetIncluder(const char* szUnit);
 	CTranslationUnit*		AddUnit(size uiProject, const char* szFileName);
 	CProject*				GetProject(size uiProject);
 	CArrayChars*			FindGCCDirectories(void);
@@ -335,6 +337,7 @@ protected:
 	void					KillProjects(void);
 	void					KillJobs(void);
 	void					StopJobs(void);
+	void					KillJobRecords(void);
 	void					AddPages(void);
 	void					KillPages(void);
 	SWorkspacePage*			FindPage(const char* szFileName);

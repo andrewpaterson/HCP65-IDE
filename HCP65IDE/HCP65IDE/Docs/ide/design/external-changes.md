@@ -81,6 +81,11 @@ ends, and the tick waits.  Then:
    disk, the documentation pages are found again ([`CWorkspaceIndex::ReindexPages`]), and the open tabs are told
    their projects again (a file taken out of its project stays open with none).
 
+[`CWorkspaceIndex::Reset`] keeps the index and which unit first included each header
+([`CWorkspaceIndex::GetIncluder`]), as an open header is parsed in that unit.  A unit taken out is no header's any
+more ([`CWorkspaceIndex::ForgetIncluder`]): a header it gave the index is parsed on its own until the workspace is
+indexed again.
+
 Solution Explorer is shown again either way, and keeps which nodes were expanded, the one selected and the scroll
 ([`CSolutionExplorer::ShowWorkspace`]): each node is known by the names from its solution down, not by its number,
 since the numbers change when items are added.

@@ -738,6 +738,7 @@ void CIDECodeModel::ForgetFiles(CArrayChars* paszFiles)
 	for (i = 0; i < paszFiles->NumElements(); i++)
 	{
 		mcIndex.RemoveFile(paszFiles->GetText(i));
+		ForgetIncluder(paszFiles->GetText(i));
 	}
 	muiIndexChanges++;
 	mcIndexMutex.Unlock();

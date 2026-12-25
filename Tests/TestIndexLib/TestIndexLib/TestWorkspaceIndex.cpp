@@ -669,6 +669,15 @@ void TestWorkspaceIndexUnincluded(void)
 		AssertNotNull(psDefinition);
 		AssertTrue(cIndex.GetIncluder(pcIndex->GetFileName(psDefinition->uiFile), &uiProject, &szUnit));
 		AssertTrue(szUnit.EndsWith("Used.cpp"));
+
+		//The projects let go of to be read again (the IDE's external changes): the index is as it was, and so is which
+		//unit included a header.
+		cIndex.Reset();
+		szUnit.Clear();
+		uiProject = 7;
+		AssertTrue(cIndex.GetIncluder(pcIndex->GetFileName(psDefinition->uiFile), &uiProject, &szUnit));
+		AssertTrue(szUnit.EndsWith("Used.cpp"));
+		AssertSize(0, uiProject);
 		szUnit.Kill();
 	}
 	cIndex.Kill();

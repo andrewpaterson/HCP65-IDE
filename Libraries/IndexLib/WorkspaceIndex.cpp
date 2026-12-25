@@ -471,6 +471,7 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 void CWorkspaceIndex::Kill(void)
 {
 	StopJobs();
+	KillJobRecords();
 	KillUnitWorkspaces();
 	mapcUnitWorkspaces.Kill();
 	mcUnitWorkspacesMutex.Kill();
@@ -551,7 +552,9 @@ void CWorkspaceIndex::KillJobs(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The jobs that haven't started find they are cancelled, so only those
-// being parsed are waited for.
+// being parsed are waited for.  What they gathered is freed; which unit and
+// project each was of is kept, as long as the index they made, for
+// mcIncluders names them (KillJobRecords).
 //
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::StopJobs(void)
@@ -581,10 +584,29 @@ void CWorkspaceIndex::StopJobs(void)
 			psJob->pcGathered->Kill();
 			SafeFree(psJob->pcGathered);
 		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The stopped jobs freed, and with them which job gave the index each file
+// (mcIncluders), which names them by their places in mapsJobs.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::KillJobRecords(void)
+{
+	size				i;
+	SWorkspaceIndexJob*	psJob;
+
+	for (i = 0; i < mapsJobs.NumElements(); i++)
+	{
+		psJob = mapsJobs.GetPtr(i);
 		psJob->szFileName.Kill();
 		free(psJob);
 	}
 	mapsJobs.ReInit();
+	mcIncluders.ReInit();
 	muiMerged = 0;
 }
 
@@ -816,6 +838,31 @@ SWorkspaceIndexJob* CWorkspaceIndex::FindIncluderHeld(const char* szFileName)
 
 	piJob = mcIncluders.Get(szFileName);
 	return ((piJob != NULL) && (*piJob >= 0)) ? mapsJobs.GetPtr((size)*piJob) : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The unit szUnit is no longer the workspace's: the files it gave the
+// index have no includer (FindIncluder), until the workspace is indexed
+// again.  Called with the index's mutex held.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::ForgetIncluder(const char* szUnit)
+{
+	SWorkspaceIndexJob*	psJob;
+	int32*				piJob;
+	size				i;
+
+	for (i = 0; i < mcIncluders.NumElements(); i++)
+	{
+		piJob = mcIncluders.GetValue(i);
+		psJob = (*piJob >= 0) ? mapsJobs.GetPtr((size)*piJob) : NULL;
+		if ((psJob != NULL) && (StringInsensitiveCompare(psJob->szFileName.Text(), szUnit) == 0))
+		{
+			*piJob = -1;
+		}
+	}
 }
 
 
@@ -1093,8 +1140,7 @@ void CWorkspaceIndex::StartIndexing(void)
 	mcIndexMutex.Lock();
 	mcIndex.Kill();
 	mcIndex.Init();
-	mcIncluders.ReInit();
-	muiMerged = 0;
+	KillJobRecords();
 	muiIndexChanges++;
 	mcIndexMutex.Unlock();
 	mcUnparsedMutex.Lock();

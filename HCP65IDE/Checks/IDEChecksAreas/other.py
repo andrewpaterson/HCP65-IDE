@@ -47,6 +47,24 @@ def MakeExternalCopy():
 	return {'SOLUTION': os.path.join(szRoot, 'Program', 'Program.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeExternalHeaderCopy():
+	#MakeExternalCopy with a header in the library, Counter.h, which Library.cpp includes.
+	asCopy = MakeExternalCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	for szName, szText in (('Counter.h', 'int Counter(void);\n'), ('Library.cpp', '#include "Counter.h"\nint Library(void) { return Counter(); }\n')):
+		with open(os.path.join(szFolder, szName), 'w', newline='') as cFile:
+			cFile.write(szText)
+	szProject = os.path.join(szFolder, 'Library.vcxproj')
+	with open(szProject, newline='') as cFile:
+		szText = cFile.read()
+	szItem = '<ClCompile Include="Library.cpp">'
+	if szItem not in szText:
+		raise Exception(szProject + ' has no ' + szItem)
+	with open(szProject, 'w', newline='') as cFile:
+		cFile.write(szText.replace(szItem, '<ClInclude Include="Counter.h" />\n    ' + szItem))
+	return asCopy
+
+
 CHECKS = [
 	('indexing-text-menu', dict(MakeIndexingProblemsKernel(), **{
 		#The Indexing tab has the menu the Build tab has; the editor keeps its own menu.
@@ -373,6 +391,19 @@ CHECKS = [
 		 r'^Status: Changed outside the IDE: New\.cpp\.$', r'^Go to \[RenamedFunction\]: 1 result', r'^Go to \[NewFunction\]: 0 results',
 		 r'^Status: Read again from disk: Program\.sln \(0 added, 1 taken out\)\.$', r'^External: watching 8 files in 1 folders, ',
 		 r'^Go to \[RenamedFunction\]: 0 results'],
+		[r'nothing noticed', r'not watching', r'^disk(write|delete|replace): ', r'indexed again']),
+	('external-projects-header', dict(MakeExternalHeaderCopy(), **{
+		#A header open while its project is read again: it is still parsed in the unit that included it (a header no unit
+		#includes isn't indexed as it is edited), so what is typed in it then is indexed.  With that unit taken out of the
+		#project too the header stays open, on its own.  The IDE crashed at the next tick, as which unit included a header
+		#was freed with the projects.
+		'OPEN': 'Counter.h', 'WAIT_INDEX': '1',
+		'DEBUG': 'diskwrite:New.cpp|int NewFunction(void) { return 7; }\\n,'
+		         'diskreplace:Library.vcxproj|<ClInclude Include="Counter.h" />|<ClInclude Include="Counter.h" />\\n    <ClCompile Include="New.cpp" />,'
+		         'waitexternal,wait:300,edit:caret:1:1,edit:type:int Typed(void); ,wait:1500,edit:gotolist:2:Typed,edit:gotolist:2:NewFunction,edit:open:Counter.h,'
+		         'diskreplace:Library.vcxproj|<ClCompile Include="Library.cpp">|<ClCompile Include="Gone.cpp">,waitexternal,wait:1000,printtabs'}),
+		[r'^Status: Read again from disk: Program\.sln \(1 added, 0 taken out\)\.$', r'^Go to \[Typed\]: 1 result', r'^Go to \[NewFunction\]: 1 result',
+		 r'^Status: Read again from disk: Program\.sln \(1 added, 1 taken out\)\.$', r'^Tabs: >Counter\.h\* New\.cpp$'],
 		[r'nothing noticed', r'not watching', r'^disk(write|delete|replace): ', r'indexed again']),
 ]
 
