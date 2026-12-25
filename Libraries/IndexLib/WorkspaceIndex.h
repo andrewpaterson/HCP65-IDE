@@ -75,6 +75,7 @@ public:
 	bool				mbTree;		//The tree is made once the unit is tokenised.
 	bool				mbContents;	//Its contents were given, not read from its file.
 	CCPPCompileOptions	mcOptions;	//How its project's build configuration compiles it: a check of it is made with them,
+	//noinspection LockConsistency: each parse has a unit of its own.
 	CCPPTarget*			mpcTarget;	//and for what it compiles it for (the host unless it is an HCP65 configuration).
 	CCPP65UnitWorkspace*	mpcWorkspace;	//What its tokens and its tree are allocated from, kept from unit to unit by its thread (Init); NULL for memory of their own.
 	CArrayHeaderOverrides	masHeaderTexts;	//The headers it was preprocessed with from texts of their own (ParseUnit's szHeaderText and paszHeaderTexts): each pcOverride is its own.
@@ -99,6 +100,7 @@ struct SWorkspaceIndexJob
 {
 	CWorkspaceIndex*	pcIndex;
 	size				uiIndex;		//In the index's jobs.
+	//noinspection LockConsistency: set before the job is in mapsJobs and not changed after; the jobs are freed once the threads are waited for.
 	size				uiProject;		//The workspace's.
 	CChars				szFileName;
 	CCPPIndexUnit*		pcGathered;		//Its names, gathered and waiting for the jobs before it to be merged (MergeJobs).
@@ -135,6 +137,7 @@ typedef CHashMapString<int32, SArrayNaturalSize, SHashOfTextIgnoreCase>	CWorkspa
 //and the website's table if there is one (bSite): see CWorkspaceIndex::StartResolving.
 struct SWorkspaceResolvers
 {
+	//noinspection LockConsistency: each caller's own, on its stack.
 	CSymbolTable		cLive;
 	CArrayChars			aszFiles;
 	CReferenceResolver	cLiveResolver;
@@ -159,6 +162,7 @@ class CWorkspaceIndex
 {
 protected:
 	CBuildWorkspace*			mpcWorkspace;
+	//noinspection LockConsistency: SetConfiguration calls Reset first, which stops the jobs and waits for the projects' users.
 	CChars						mszConfiguration;		//The build configuration, "Release|HCP65C816"; each solution builds its own solution configuration for it.
 	CChars						mszHostConfiguration;	//What a solution without it is read in, unless its first is a 65's; empty for its first.
 	CArrayChars					maszSystemDirectories;	//Where the compiler's own headers are ($(IncludePath)).
@@ -171,6 +175,7 @@ protected:
 	CPPHeaderCache				mcHeaderCache;			//Headers' preprocessed output, kept for all the units.
 	CMutex						mcProjectsMutex;		//The projects, their libraries and units are made one thread at a time.
 
+	//noinspection LockConsistency: changed holding mcIndexMutex, and every query holds it shared; GetIndex only gives its address.
 	CCPPIndex					mcIndex;
 	CSharedMutex				mcIndexMutex;			//The index, the includers and the pages: shared by readers, alone by the merges.
 	THREAD_ROLE(Indexing);
@@ -180,6 +185,7 @@ protected:
 	int							miIndexingDelay;		//Milliseconds each unit waits, parsed, before it is merged, for checking.  With mcCountsMutex.
 	CArrayTemplatePtr<CCPP65UnitWorkspace>	mapcUnitWorkspaces;	//Those no index thread is parsing a unit with (TakeUnitWorkspace), with mcUnitWorkspacesMutex.
 	CMutex						mcUnitWorkspacesMutex;
+	//noinspection LockConsistency: the header jobs are added holding mcIndexMutex, and the readers on other threads hold it shared.
 	CArrayWorkspaceIndexJobs	mapsJobs;				//Made and freed on the thread that starts and stops the indexing, but the headers' jobs added
 	bool						mbHeadersQueued;		//by the last unit's thread (AddUnincludedHeaders, with mcIndexMutex held alone; mbHeadersQueued).
 														//Kept as long as the index they made (KillJobRecords): mcIncluders names them.
@@ -217,7 +223,9 @@ protected:
 	//noinspection LockConsistency: set once, in Init (the code model's, hcp65index's), before the indexing thread is started.
 	CCPPIndexUnitChecks*		mpcUnitChecks;			//Checks of each unit as it is gathered (SetUnitChecks: the Analyse command's), NULL for none.
 
+	//noinspection LockConsistency: found on the window's thread before the edits thread is given work, and forgotten once it is waited for (ForgetProjectFiles).
 	CWorkspaceProjectFiles		mcProjectFiles;			//Each project item's full path, in any case, to its project's index (FindProjectOfFile), in the projects' order.
+	//noinspection LockConsistency: as mcProjectFiles.
 	bool						mbProjectFiles;			//They have been found since the workspace last changed (FindProjectFiles).
 
 public:

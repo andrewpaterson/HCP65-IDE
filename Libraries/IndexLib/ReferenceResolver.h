@@ -48,15 +48,21 @@ enum EPageReferenceKind
 //What a page's code span is found to be (ResolvePage).
 struct SPageReference
 {
+	//noinspection LockConsistency: a page is resolved into an array of the caller's own, swapped in under the index's mutex; readers hold it shared, or have a copy.
 	EPageReferenceKind	eKind;
+	//noinspection LockConsistency: as eKind.
 	int					iLine;		//0 based.
+	//noinspection LockConsistency: as eKind.
 	int					iColumn;	//0 based, in bytes: a reference's '[', a plain span's first backtick.
+	//noinspection LockConsistency: as eKind.
 	int					iEnd;		//After a reference's ']': where its link goes.
 	int					iText;		//Where szText starts.
 	CChars				szText;		//What its backticks hold, without the white space around it.
 	SSymbolTableEntry*	psSymbol;	//What a link names, NULL for a file (or once the table it is in has gone).
 	int					iSymbolKind;	//Its ECPPSymbolKind, -1 for a file or nothing.
+	//noinspection LockConsistency: as eKind.
 	CChars				szFile;		//A link's file, relative to the table's root.
+	//noinspection LockConsistency: as eKind.
 	int					iTargetLine;	//1 based, 0 for a file.
 	CChars				szMessage;	//An error's or a warning's.
 

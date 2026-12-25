@@ -2760,6 +2760,7 @@ size CIDECodeModel::FindSuperMethods(const char* szKey, CArrayIDETargets* pasDes
 struct SIDESiblingFunction
 {
 	SIDELocation	sDeclared;
+	//noinspection LockConsistency: an array of these is a local of one call.
 	SIDELocation	sDefined;
 };
 typedef CArrayTemplate<SIDESiblingFunction>	CArrayIDESiblingFunctions;

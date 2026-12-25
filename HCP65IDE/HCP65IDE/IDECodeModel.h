@@ -261,7 +261,9 @@ struct SIDEEditsWork
 	CIDECodeModel*		pcModel;
 	SIDEEditedFile*		psFile;
 	CCPPIndexUnit		cGathered;
+	//noinspection LockConsistency: set before the jobs are given the work, then under mcEditsWorkMutex.
 	bool				bParsed;
+	//noinspection LockConsistency: as bParsed.
 	bool				bDone;		//With the model's mcEditsWorkMutex.
 };
 

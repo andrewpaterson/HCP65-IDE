@@ -67,6 +67,7 @@ public:
 //One of the workspace's projects, once: a project two solutions both have (BaseLib) is the first's.
 struct SBuildWorkspaceProject
 {
+	//noinspection LockConsistency: the projects are numbered again only with the indexing stopped (CIDECodeModel's Reset or Kill comes first).
 	size	uiSolution;
 	size	uiProject;		//Its index in that solution.
 };
