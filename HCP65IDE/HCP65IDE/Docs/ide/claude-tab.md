@@ -55,9 +55,10 @@ other.  Claude sees them as tools:
 | `find_hierarchy` | A class's bases and what derives from it, or what overrides a virtual function. |
 | `find_callers` | The functions that call one, or that it calls. |
 
-They only read.  A solution must be open, and an answer waits up to three seconds for what has just been changed to be
-indexed; what still isn't is listed at its end.  While a dialog is open in the IDE it can't answer, and Claude is told
-the IDE is busy after ten seconds.
+They only read.  A solution must be open, and the answers cover the open solutions' projects: a use in code that none
+of them has isn't in them, so open the solutions you are working across.  An answer waits up to three seconds for what
+has just been changed to be indexed; what still isn't is listed at its end.  While a dialog is open in the IDE it
+can't answer, and Claude is told the IDE is busy after ten seconds.
 
 The Claude tab's requests have the tools as they are.  For Claude Code in a terminal, press **Register with Claude
 Code** in File, Settings, Claude, once: every session you start afterwards has them, whichever folder it starts in, and

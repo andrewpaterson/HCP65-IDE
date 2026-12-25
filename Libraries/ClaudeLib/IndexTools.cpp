@@ -115,7 +115,8 @@ static const char	gszIndexInstructions[] =
 	"function a call calls and what overrides what, and it has the editor's unsaved edits.\n"
 	"Ask it before searching the text for where a C++ symbol is defined, what uses, calls or overrides it, or which documentation "
 	"pages cover it. Search the text for what isn't a name: comments, strings, build files, assembly, code an #if leaves out.\n"
-	"An answer's first line says which workspace answered. Lines after it that say something isn't in the index yet mean it may be "
+	"An answer's first line says which workspace answered: it covers the projects of the solutions open in the IDE, so search the "
+	"text for uses in code that is in none of them. Lines after it that say something isn't in the index yet mean it may be "
 	"incomplete. If no IDE is running a call says so: search the text instead, or run hcp65index.";
 
 

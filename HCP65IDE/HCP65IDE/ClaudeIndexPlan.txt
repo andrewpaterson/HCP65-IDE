@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); questions 1 to 4 answered 2026-12-25; steps 0 to 8 done (the Claude tab's Claude Code is given the index)
-Next: step 9, telling Claude: the Register button, the CLAUDE.md lines and the pages
+Status: finished 2026-12-25 — the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it, its hierarchy and its callers) as MCP tools; steps 0 to 9 built; the design is Docs/ide/design/code-model.md, "The index for Claude Code"; nothing of it has been run on Windows
+Next: nothing; try it on Windows when an IDE is next built there
 
 The index for Claude: the running IDE serves its index as MCP tools (plan, 2026-12-24)
 ======================================================================================
@@ -295,10 +295,17 @@ Each step ends with its tests, and from step 4 an IDE check.
     left to find an IDE itself.  A check of its own, claude-index, has the index served and then not;
     claude-request, whose run doesn't serve it, expects none.
 
- 9. Telling Claude: the Register button, the server's instructions, the line in each of the six CLAUDE.md files,
-    Docs/ide/claude-tab.md, the design in Docs/ide/design/code-model.md (its "Not done" entry gone) and
-    architecture.md, and DocsPlan.txt's H4 marked built.  Then a real session asked to find the uses of a member
-    with the IDE open: that it calls the tool, and what it does with the IDE closed.
+ 9. Done 2026-12-25.  Telling Claude: the Register button, the server's instructions, the line in each of the six
+    CLAUDE.md files, Docs/ide/claude-tab.md, the design in Docs/ide/design/code-model.md (its "Not done" entry gone)
+    and architecture.md, and DocsPlan.txt's H4 marked built.  Then a real session asked to find the uses of a member
+    with the IDE open: that it calls the tool, and what it does with the IDE closed.  The button runs claude mcp
+    remove and add-json (CIndexRegistration), polled from the settings' window, and by the IDE's window if the
+    settings are closed first; tried with the real claude in a configuration folder of its own, twice, so the second
+    replaced the first.  The real sessions (2026-12-25, Haiku, headless, TestClaudeLib.sln open, asked who calls
+    CIndexListener::Poll with no tool named): with the IDE open Claude asked find_usages and find_callers first, saw
+    that the answer was TestClaudeLib's workspace only, and searched for the one caller outside it; with the IDE
+    killed it was told there was no index to ask, and searched.  So the instructions and the page now say that an
+    answer covers the open solutions' projects.
 
 
 Not in this plan
