@@ -191,6 +191,23 @@ void CIDEBreadcrumbs::CrumbClicked(CButton* pcButton)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The outline's entry the bar's uiShown is for.  False if there is no such
+// one, or the outline has changed so its entry has gone.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool GetIDEShownEntry(CIDEOutline* pcOutline, CArrayInt* paiEntries, size uiShown, int32* piEntry)
+{
+	if (uiShown >= paiEntries->NumElements())
+	{
+		return false;
+	}
+	*piEntry = paiEntries->GetValue(uiShown);
+	return (size)*piEntry < pcOutline->NumEntries();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // As a press on crumb uiCrumb: the caret goes to its entry's name, and a
 // chooser of what is beside it (the class's other members, say) opens at
 // the crumb, to go on to one of those.  False if there is no such crumb,
@@ -205,12 +222,7 @@ bool CIDEBreadcrumbs::Click(size uiCrumb)
 	int32			iEntry;
 
 	pcOutline = mpcTab->GetLastOutline();
-	if (uiCrumb >= maiEntries.NumElements())
-	{
-		return false;
-	}
-	iEntry = maiEntries.GetValue(uiCrumb);
-	if ((size)iEntry >= pcOutline->NumEntries())
+	if (!GetIDEShownEntry(pcOutline, &maiEntries, uiCrumb, &iEntry))
 	{
 		return false;
 	}
@@ -488,12 +500,7 @@ bool CIDEStickyLines::Click(size uiLine)
 	int32			iEntry;
 
 	pcOutline = mpcTab->GetLastOutline();
-	if (uiLine >= maiEntries.NumElements())
-	{
-		return false;
-	}
-	iEntry = maiEntries.GetValue(uiLine);
-	if ((size)iEntry >= pcOutline->NumEntries())
+	if (!GetIDEShownEntry(pcOutline, &maiEntries, uiLine, &iEntry))
 	{
 		return false;
 	}
