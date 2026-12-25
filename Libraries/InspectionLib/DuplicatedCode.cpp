@@ -110,6 +110,7 @@ static int64 GetDuplicatePlacesKey(CArrayDuplicatePlaces* pasPlaces, CArrayInt* 
 void CDuplicatedCode::Init(void)
 {
 	CInspection::Init();
+	mpcIndex = NULL;
 	mpcBodies = NULL;
 	mbLiteralsFree = true;
 	maiWholeClass.Init();
@@ -167,7 +168,8 @@ const char* CDuplicatedCode::GetFinds(void)
 {
 	return "A function's body, or a run of six or more statements, written again elsewhere: the same but for the "
 		"names of its parameters and local variables and its literals (another number for a number, another "
-		"string for a string; in tests the literals must be the same too).  Declarations that set nothing "
+		"string for a string).  In a test's file the literals must be the same too, and its tests, the functions "
+		"whose names start Test, aren't checked.  Declarations that set nothing "
 		"(`CChars sz;`) and calls like `sz.Init();` don't count towards the six.  Where copies overlap, the "
 		"biggest is listed; the rest show once it is fixed.";
 }
@@ -209,7 +211,8 @@ void CDuplicatedCode::Inspect(CAnalysis* pcAnalysis)
 	KillGroups(&masGroups);
 	masGroups.Init();
 	maiWholeClass.ReInit();
-	mpcBodies = pcAnalysis->GetIndex()->GetBodies();
+	mpcIndex = pcAnalysis->GetIndex();
+	mpcBodies = mpcIndex->GetBodies();
 
 	FindBoilerplate();
 	FindWholeBodies();
@@ -225,7 +228,7 @@ void CDuplicatedCode::Inspect(CAnalysis* pcAnalysis)
 //
 // Bodies of DUPLICATED_CODE_MINIMUM_TOKENS or more, between their
 // braces and boilerplate not counted, grouped by their hash and then
-// matched.
+// matched.  A test's isn't one (IsTest).
 //
 //////////////////////////////////////////////////////////////////////////
 void CDuplicatedCode::FindWholeBodies(void)
@@ -245,7 +248,7 @@ void CDuplicatedCode::FindWholeBodies(void)
 		maiWholeClass.Add(-1);
 		psBody = mpcBodies->GetBody(i);
 		iTokens = (int32)psBody->maiTokens.NumElements();
-		if (CountMeaningfulTokens(psBody) < DUPLICATED_CODE_MINIMUM_TOKENS)
+		if (IsTest(psBody) || (CountMeaningfulTokens(psBody) < DUPLICATED_CODE_MINIMUM_TOKENS))
 		{
 			continue;
 		}
@@ -271,6 +274,37 @@ void CDuplicatedCode::FindWholeBodies(void)
 		}
 	}
 	asGroups.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a function is a test: one in a test's file (CAnalysis::
+// IsTestFile) whose own name, after its class's, starts with the word
+// Test (TestListAdd, Test65C64Load; not Tester or Testing).  A test is
+// written out step by step, much as the test before it is, so it is
+// neither reported nor a copy of anything.  What a test's file has
+// besides, its helpers and the classes it makes, is checked as other code
+// is, and so is a function named Test in code that is no test's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDuplicatedCode::IsTestFunction(const char* szFileName, const char* szName)
+{
+	size	uiName;
+	size	uiOpen;
+
+	uiName = CAnalysis::FindFunctionName(szName, &uiOpen);
+	return StringStartsWith(&szName[uiName], "Test") && ((szName[uiName + 4] < 'a') || (szName[uiName + 4] > 'z')) && CAnalysis::IsTestFile(szFileName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDuplicatedCode::IsTest(SCPPIndexBody* psBody)
+{
+	return IsTestFunction(mpcIndex->GetFileName(psBody->uiFile), psBody->szName.Text());
 }
 
 
@@ -303,7 +337,8 @@ void CDuplicatedCode::FindRuns(void)
 // DUPLICATED_CODE_MINIMUM_STATEMENTS (those inside them counted) and
 // DUPLICATED_CODE_MINIMUM_TOKENS, if the block has as many after it.
 // Boilerplate (IsBoilerplate) neither starts one nor counts: every
-// function's is alike once its locals are renamed.
+// function's is alike once its locals are renamed.  A test has none
+// (IsTest).
 //
 //////////////////////////////////////////////////////////////////////////
 void CDuplicatedCode::AddWindows(CArrayDuplicateWindows* pasDest)
@@ -322,7 +357,7 @@ void CDuplicatedCode::AddWindows(CArrayDuplicateWindows* pasDest)
 	for (i = 0; i < mpcBodies->NumBodies(); i++)
 	{
 		psBody = mpcBodies->GetBody(i);
-		uiStatements = psBody->masStatements.NumElements();
+		uiStatements = IsTest(psBody) ? 0 : psBody->masStatements.NumElements();
 		for (j = 0; j < uiStatements; j++)
 		{
 			psFirst = psBody->masStatements.Get(j);

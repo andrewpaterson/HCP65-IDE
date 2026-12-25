@@ -842,6 +842,132 @@ int Both(int i, int j) { return i + j; }\n");
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A test, a function of a test's file whose own name starts with the
+// word Test, is neither reported nor a copy of anything: here four of
+// them, one a member, have the body the file's other three functions
+// have, which are reported as copies of each other alone.  Functions
+// named Test in a file that is no test's are checked as any are.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDuplicatedCodeTests(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "DuplicatedCode");
+	cText.Add("Tests/A.cpp", "\
+int TestTotal(int* aiValues, int iCount)\n\
+{\n\
+	int iSum = 0;\n\
+	for (int i = 0; i < iCount; i++)\n\
+	{\n\
+		iSum += aiValues[i] * 2;\n\
+	}\n\
+	return iSum;\n\
+}\n\
+int TestSum(int* aiValues, int iCount)\n\
+{\n\
+	int iSum = 0;\n\
+	for (int i = 0; i < iCount; i++)\n\
+	{\n\
+		iSum += aiValues[i] * 2;\n\
+	}\n\
+	return iSum;\n\
+}\n\
+int Test65Sum(int* aiValues, int iCount)\n\
+{\n\
+	int iSum = 0;\n\
+	for (int i = 0; i < iCount; i++)\n\
+	{\n\
+		iSum += aiValues[i] * 2;\n\
+	}\n\
+	return iSum;\n\
+}\n\
+int Tester(int* aiValues, int iCount)\n\
+{\n\
+	int iSum = 0;\n\
+	for (int i = 0; i < iCount; i++)\n\
+	{\n\
+		iSum += aiValues[i] * 2;\n\
+	}\n\
+	return iSum;\n\
+}\n\
+int Testing(int* aiValues, int iCount)\n\
+{\n\
+	int iSum = 0;\n\
+	for (int i = 0; i < iCount; i++)\n\
+	{\n\
+		iSum += aiValues[i] * 2;\n\
+	}\n\
+	return iSum;\n\
+}\n\
+int Fill(int* aiValues, int iCount)\n\
+{\n\
+	int iSum = 0;\n\
+	for (int i = 0; i < iCount; i++)\n\
+	{\n\
+		iSum += aiValues[i] * 2;\n\
+	}\n\
+	return iSum;\n\
+}\n\
+struct SThing { int TestRun(int* aiValues, int iCount); };\n\
+int SThing::TestRun(int* aiValues, int iCount)\n\
+{\n\
+	int iSum = 0;\n\
+	for (int i = 0; i < iCount; i++)\n\
+	{\n\
+		iSum += aiValues[i] * 2;\n\
+	}\n\
+	return iSum;\n\
+}\n");
+	cText.Add("B.cpp", "\
+int TestAlpha(int* aiValues, int iCount)\n\
+{\n\
+	int iLeft = iCount;\n\
+	int iMost = 0;\n\
+	while (iLeft > 0)\n\
+	{\n\
+		iLeft--;\n\
+		iMost = (aiValues[iLeft] > iMost) ? aiValues[iLeft] : iMost;\n\
+	}\n\
+	return iMost;\n\
+}\n\
+int TestBeta(int* aiValues, int iCount)\n\
+{\n\
+	int iLeft = iCount;\n\
+	int iMost = 0;\n\
+	while (iLeft > 0)\n\
+	{\n\
+		iLeft--;\n\
+		iMost = (aiValues[iLeft] > iMost) ? aiValues[iLeft] : iMost;\n\
+	}\n\
+	return iMost;\n\
+}\n");
+
+	AssertString("\
+B.cpp:1:1: warning: [DuplicatedCode] TestAlpha's body is the same as TestBeta (B.cpp:12).  Keep one and call it from the others.\n\
+B.cpp:12:1: warning: [DuplicatedCode] TestBeta's body is the same as TestAlpha (B.cpp:1).  Keep one and call it from the others.\n\
+Tests/A.cpp:28:1: warning: [DuplicatedCode] Tester's body is the same as Testing (A.cpp:37) and 1 other place.  Keep one and call it from the others.\n\
+Tests/A.cpp:37:1: warning: [DuplicatedCode] Testing's body is the same as Tester (A.cpp:28) and 1 other place.  Keep one and call it from the others.\n\
+Tests/A.cpp:46:1: warning: [DuplicatedCode] Fill's body is the same as Tester (A.cpp:28) and 1 other place.  Keep one and call it from the others.\n\
+Analysed 2 files: 5 warnings, 0 for review, 0 suppressed.\n\
+  DuplicatedCode (warning): 5\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+
+	AssertTrue(CDuplicatedCode::IsTestFunction("Tests/TestList/TestList.cpp", "TestListAdd"));
+	AssertTrue(CDuplicatedCode::IsTestFunction("Tests/TestList/TestList.cpp", "Test"));
+	AssertTrue(CDuplicatedCode::IsTestFunction("TestHCP65Lib/TestHCP65Kernal.cpp", "CKernalRun<T>::Test65C64"));
+	AssertFalse(CDuplicatedCode::IsTestFunction("Tests/TestList/TestList.cpp", "CTestList::Add"));
+	AssertFalse(CDuplicatedCode::IsTestFunction("Tests/TestList/TestList.cpp", "Testing"));
+	AssertFalse(CDuplicatedCode::IsTestFunction("Tests/TestList/TestList.cpp", "AssertTestList"));
+	AssertFalse(CDuplicatedCode::IsTestFunction("Libraries/BaseLib/List.cpp", "TestListAdd"));
+	AssertFalse(CDuplicatedCode::IsTestFunction("Libraries/TestLib/Assert.cpp", "TestStatistics"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDuplicatedCode(void)
@@ -851,6 +977,7 @@ void TestDuplicatedCode(void)
 	TestDuplicatedCodeWholeBodies();
 	TestDuplicatedCodeRuns();
 	TestDuplicatedCodeLiterals();
+	TestDuplicatedCodeTests();
 	TestDuplicatedCodeLiteralCalls();
 	TestDuplicatedCodeTables();
 	TestDuplicatedCodeSwitchCopy();

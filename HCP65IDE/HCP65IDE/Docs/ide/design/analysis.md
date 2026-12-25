@@ -318,6 +318,14 @@ A literal may be another of its kind, as Find Duplicates' option lets it.  But a
 the same literals ([`CDuplicatedCode::KeepTestsLiterals`]): a test written again with other values is how tests are
 written.  [`CDuplicatedCode::SetLiteralsFree`]`(false)` wants them the same everywhere.
 
+A test itself isn't checked ([`CDuplicatedCode::IsTestFunction`]): a function in a test's file
+([`CAnalysis::IsTestFile`]) whose own name, after its class's, starts with the word Test (`TestListAdd`,
+`Test65C64Load`; not `Tester`).  A test is written out step by step, much as the one before it is, so its body and
+its statements are neither reported nor a copy of anything: a helper whose only copies are in tests has none.  What
+else a test's file has, its helpers and the classes it makes, is checked as other code is, and so is a function
+named Test in a file that is no test's.  Measured 2026-12-24 over every solution, before this: 1,056 of the 1,142
+findings in tests' files were in such functions, of 2,578 in all.
+
 Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln):
 
 - The index's bodies: 34,743 bodies, 2.9 million tokens, 304,368 statements, 63,060 texts: about 30 MB, about what

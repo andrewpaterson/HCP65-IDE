@@ -88,8 +88,9 @@ typedef CArrayTemplate<SDuplicateWindow>	CArrayDuplicateWindows;
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //Function bodies, and runs of a block's statements, written again elsewhere the same but for their locals' names (each
 //always the same other name, as Find Duplicates matches) and their literals (each another of its kind;
-//SetLiteralsFree(false) wants them the same).  A copy with a place in a test has the same literals.  The index keeps
-//each body's tokens (CCPPIndexBodies).  IntelliJ IDEA's name for the inspection.
+//SetLiteralsFree(false) wants them the same).  A copy with a place in a test has the same literals, and a test itself
+//(IsTestFunction) is neither reported nor a copy of anything.  The index keeps each body's tokens (CCPPIndexBodies).
+//IntelliJ IDEA's name for the inspection.
 //
 //A finding's fix is Merge Duplicates (IF_MergeDuplicates), of the copies whose literals are the same as its own or that
 //differ in few enough to be made parameters (CountLiteralParameters).  Where they differ the finding says which do, and
@@ -97,6 +98,7 @@ typedef CArrayTemplate<SDuplicateWindow>	CArrayDuplicateWindows;
 class CDuplicatedCode : public CInspection
 {
 protected:
+	CCPPIndex*				mpcIndex;
 	CCPPIndexBodies*		mpcBodies;
 	bool					mbLiteralsFree;
 	CArrayInt				maiWholeClass;	//Each body's group of whole bodies, -1 for none.
@@ -117,11 +119,13 @@ public:
 	static void		FindSameBodies(CCPPIndex* pcIndex, const char* szKey, CArrayChars* paszKeys);
 	static size		FindFixRuns(CCPPIndex* pcIndex, CArrayChars* paszKeys, CArrayChars* paszStatements, CArrayDuplicateRuns* pasDest);
 	//noinspection DataClump: the bodies, a body and its statement are how a statement is named (the texts, the tokens, the statement), not a struct waiting to be made.
+	static bool		IsTestFunction(const char* szFileName, const char* szName);
 	static bool		IsLocalBoilerplate(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
 
 protected:
 	static uint64	HashRun(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, size uiStatement, size uiCount);
 	static void		FindRunNearest(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, const char* szStatements, SDuplicateRun* psDest);
+	bool			IsTest(SCPPIndexBody* psBody);
 	void			FindWholeBodies(void);
 	void			FindRuns(void);
 	void			AddWindows(CArrayDuplicateWindows* pasDest);
