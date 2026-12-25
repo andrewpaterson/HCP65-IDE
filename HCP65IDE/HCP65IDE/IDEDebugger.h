@@ -335,6 +335,7 @@ public:
 	void					AppendAddress(CChars* psz, uint32 uiAddress);
 
 protected:
+	void					ResetProcessor(void);
 	bool					Connect(CProcessChannel* pcChannel);
 	bool					GetTableTarget(size uiTable, bool bOwnRunning, uint32 uiOwnProcess, uint32* puiSpace, uint32* puiProcess);
 	void					MoveModuleTables(void);

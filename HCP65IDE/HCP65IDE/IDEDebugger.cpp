@@ -85,14 +85,7 @@ void CIDEDebugger::Init(void)
 	mszOwnProgram.Init();
 	mszCard.Init();
 	mszKeepCard.Init();
-	muiSeenProcessEvents = 0;
-	muiSeenModuleChanges = 0;
-	muiSeenProgramChanges = 0;
-	muiChosenProcessor = DEBUG_PROCESSOR_MAIN;
-	mbChoosing = false;
-	muiChosenThread = DEBUG_THREAD_ANY;
-	muiSeenThreadReplies = 0;
-	muiThreadsAsked = 0;
+	ResetProcessor();
 	maszMessages.Init();
 	mcProcess.Init();
 	mbLaunched = false;
@@ -418,14 +411,12 @@ bool CIDEDebugger::Attach(int iPort)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nothing seen yet of the emulator's processes and threads, and its main
+// processor chosen.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEDebugger::Connect(CProcessChannel* pcChannel)
+void CIDEDebugger::ResetProcessor(void)
 {
-	mcClient.Init(pcChannel);
-	mbClient = true;
-	mbStarting = false;
-	muiSeenStops = 0;
 	muiSeenProcessEvents = 0;
 	muiSeenModuleChanges = 0;
 	muiSeenProgramChanges = 0;
@@ -434,6 +425,20 @@ bool CIDEDebugger::Connect(CProcessChannel* pcChannel)
 	muiChosenThread = DEBUG_THREAD_ANY;
 	muiSeenThreadReplies = 0;
 	muiThreadsAsked = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugger::Connect(CProcessChannel* pcChannel)
+{
+	mcClient.Init(pcChannel);
+	mbClient = true;
+	mbStarting = false;
+	muiSeenStops = 0;
+	ResetProcessor();
 	muiSeenDisassemblies = 0;
 	muiSeenErrors = 0;
 	muiSeenDataReplies = 0;
