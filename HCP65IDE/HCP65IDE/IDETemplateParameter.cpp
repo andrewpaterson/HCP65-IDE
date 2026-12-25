@@ -374,6 +374,33 @@ bool CIDETemplateParameter::HasOtherUse(SIDESignature* psSignature)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The word selected or at the caret, and where it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDETemplateParameter::FindWordAtCaret(CChars* pszWord, int* piLine, int* piColumn)
+{
+	Ptr<CTextArea>	pEditor;
+	const char*		szText;
+	size			uiStart;
+	size			uiEnd;
+	size			uiLine;
+
+	pEditor = mpcContent->GetDocuments()->GetEditor();
+	szText = pEditor->GetText();
+	if (!pEditor->GetSelection(&uiStart, &uiEnd))
+	{
+		uiStart = pEditor->GetCaretPosition();
+	}
+	FindIDEWordAt(szText, uiStart, &uiStart, &uiEnd);
+	pszWord->AppendSubString(szText, uiStart, uiEnd);
+	uiLine = pEditor->FindLine(uiStart);
+	*piLine = (int)uiLine;
+	*piColumn = (int)(uiStart - pEditor->GetLineStart(uiLine));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What Extract Template Parameter would work on: the type the caret is
 // on and the function it is named in, with why it can't be if it can't.
 // False if the caret isn't on a type in a function.
@@ -383,7 +410,6 @@ bool CIDETemplateParameter::FindExtraction(SIDETemplateExtraction* psDest)
 {
 	CIDECodeModel*					pcModel;
 	CIDERefactorUnit				cUnit;
-	Ptr<CTextArea>					pEditor;
 	CArrayIDETypePlaces				asPlaces;
 	SIDESignatureSite*				psSite;
 	CCPPSyntax*						pcNode;
@@ -398,9 +424,6 @@ bool CIDETemplateParameter::FindExtraction(SIDETemplateExtraction* psDest)
 	const char*						szFileName;
 	const char*						szText;
 	size							uiLength;
-	size							uiStart;
-	size							uiEnd;
-	size							uiLine;
 	size							i;
 	int								iLine;
 	int								iColumn;
@@ -415,17 +438,7 @@ bool CIDETemplateParameter::FindExtraction(SIDETemplateExtraction* psDest)
 	pcModel = mpcContent->GetCodeModel();
 	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	szFileName = mpcContent->GetDocuments()->GetActiveTab()->GetFileName();
-	pEditor = mpcContent->GetDocuments()->GetEditor();
-	szText = pEditor->GetText();
-	if (!pEditor->GetSelection(&uiStart, &uiEnd))
-	{
-		uiStart = pEditor->GetCaretPosition();
-	}
-	FindIDEWordAt(szText, uiStart, &uiStart, &uiEnd);
-	psDest->szType.AppendSubString(szText, uiStart, uiEnd);
-	uiLine = pEditor->FindLine(uiStart);
-	iLine = (int)uiLine;
-	iColumn = (int)(uiStart - pEditor->GetLineStart(uiLine));
+	FindWordAtCaret(&psDest->szType, &iLine, &iColumn);
 
 	//A type of the solution's, or one of the language's own.
 	bFound = pcModel->GetSymbolAt(szFileName, iLine, iColumn, &psDest->szTypeKey, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef));
@@ -2238,16 +2251,13 @@ bool CIDETemplateParameter::FindRemovedParameter(SIDEParameterRemoval* psRemoval
 {
 	CIDECodeModel*					pcModel;
 	CIDERefactorUnit				cUnit;
-	Ptr<CTextArea>					pEditor;
 	CCPPSyntax*						pcNode;
 	CCPPSyntaxTemplateDeclaration*	pcTemplate;
 	CCPPSyntaxTypeParameter*		pcParameter;
 	SCPPSyntaxRange					sToken;
 	const char*						szFileName;
-	const char*						szText;
-	size							uiStart;
-	size							uiEnd;
-	size							uiLine;
+	int								iLine;
+	int								iColumn;
 	size							i;
 	int32							iToken;
 	uint8							uiKind;
@@ -2255,21 +2265,13 @@ bool CIDETemplateParameter::FindRemovedParameter(SIDEParameterRemoval* psRemoval
 
 	pcModel = mpcContent->GetCodeModel();
 	szFileName = mpcContent->GetDocuments()->GetActiveTab()->GetFileName();
-	pEditor = mpcContent->GetDocuments()->GetEditor();
-	szText = pEditor->GetText();
-	if (!pEditor->GetSelection(&uiStart, &uiEnd))
-	{
-		uiStart = pEditor->GetCaretPosition();
-	}
-	FindIDEWordAt(szText, uiStart, &uiStart, &uiEnd);
-	psRemoval->szWord.AppendSubString(szText, uiStart, uiEnd);
-	uiLine = pEditor->FindLine(uiStart);
+	FindWordAtCaret(&psRemoval->szWord, &iLine, &iColumn);
 
 	cUnit.Init();
 	bResult = false;
 	if (cUnit.Parse(pcModel, &mpcContent->GetDocuments(), szFileName, false))
 	{
-		iToken = cUnit.FindTokenAt((int)uiLine, (int)(uiStart - pEditor->GetLineStart(uiLine)));
+		iToken = cUnit.FindTokenAt(iLine, iColumn);
 		pcNode = (iToken != -1) ? cUnit.FindNodeOfTokens(iToken, iToken) : NULL;
 		pcTemplate = (CCPPSyntaxTemplateDeclaration*)cUnit.FindAncestor(pcNode, CPPS_TemplateDeclaration);
 		while (pcTemplate)

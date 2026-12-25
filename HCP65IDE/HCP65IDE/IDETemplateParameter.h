@@ -121,6 +121,7 @@ public:
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanExtract(void);
 	bool	ShowExtract(void);
+	void	FindWordAtCaret(CChars* pszWord, int* piLine, int* piColumn);
 	bool	FindExtraction(SIDETemplateExtraction* psDest);
 	bool	HasOtherUse(SIDESignature* psSignature);
 	const char*	GetProblem(SIDETemplateExtraction* psExtraction, const char* szName);
