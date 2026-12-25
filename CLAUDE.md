@@ -72,13 +72,13 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
   "it reads really strangely", 2026-12-20).  Nor does it say who chose what or when ("I asked for", "my ruling",
   "the user's choice", "(decided 2026-12-04)"); something chosen but not yet confirmed is listed in Not done.
 - Plans beside the code in `HCP65IDE/HCP65IDE`, still being built from: `Navigation.txt` (the IntelliJ navigation
-  gap list), `GettersNotConst.txt` (questions for the user) and `IndexingSpeedPlan.txt` (the index parsing headers
-  lazily, as the compiler's builds do); the first and the last are started.  Finished and kept only as the record the code cites (a note at the end names the
+  gap list), started, and `GettersNotConst.txt` (questions for the user).  Finished and kept only as the record the code cites (a note at the end names the
   page; don't add to them): `IncludesPlan.txt`, `NextIDEWork.txt`, `IDEDocsPlan.txt`, `Refactorings.txt`, `ExternalChangesPlan.txt`,
   `IndexLockPlan.txt`, `NavigationPlan.txt`, `CodeTemplates.txt`, `RenameFile.txt`, `RefactoringQuestions.txt`,
   `EndOfPlanTasks.txt`, `DebuggerPlan.txt`, `Debugger65C64Plan.txt`, `DebuggerFPlan.txt`, `DebuggerFixesPlan.txt`,
   `DebuggerGapsPlan.txt`, `NewProjectPlan.txt`, `ClassExplorerPlan.txt`,
-  `InspectionResultsPlan.txt`, `InlineReturnsPlan.txt`, `MergeDuplicatesPlan.txt`, `GitPlan.txt`, `MergeToolPlan.txt`.
+  `InspectionResultsPlan.txt`, `InlineReturnsPlan.txt`, `MergeDuplicatesPlan.txt`, `GitPlan.txt`, `MergeToolPlan.txt`,
+  `IndexingSpeedPlan.txt`.
 
 ## Building and testing
 

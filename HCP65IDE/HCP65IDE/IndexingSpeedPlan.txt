@@ -1,5 +1,4 @@
-Status: in progress 2026-12-25 — steps 0 to 8 are built: the IDE and `hcp65index` leave unparsed the header declarations a unit doesn't use, with the same index for 11% to 30% fewer instructions; the website hasn't been built with it yet
-Next: the website's build with the new `hcp65index` (4.3)
+Status: finished 2026-12-25 — steps 0 to 8 are built: the IDE and `hcp65index` leave unparsed the header declarations a unit doesn't use, with the same index for 11% to 30% fewer instructions
 
 Indexing speed: header declarations left unparsed until a unit uses them (plan, 2026-12-24)
 =============================================================================================
@@ -332,12 +331,13 @@ unless its number says so.
         hierarchy, the bodies kept for DuplicatedCode, the suppressions, the thread marks, InspectionLib's unit
         checks) is read where a difference points at it.
     4.3 `hcp65index` makes its index lazily unless told `-nolazy`, and the website is built with it.
-    Built 2026-12-25, but for the website's build.  There was no difference to write down: over the Kernal's,
+    Built 2026-12-25.  There was no difference to write down: over the Kernal's,
     Sculpt's, LogiCim's, the emulator's and the IDE's solutions the index in its own order, the symbol table, the
     class links, what couldn't be included and what didn't parse are the same, for 11%, 30%, 28%, 28% and 24% fewer
     instructions.  The Kernal's is the same on 1 and 12 threads, and all five's together on 2 and 12.  The Analyse
     command's findings are the same over the Kernal, Sculpt and LogiCim, and -usages's answers for four names over the
-    Kernal.
+    Kernal.  The website's symbol table, class links, class pages' facts and pages are the same made with `-nolazy`
+    and without it.
 
  5. The IDE.  The dropping is first, since the IDE keeps its records past the indexing.
     5.1 Design 9's dropping, with a test that a header edited a thousand times leaves the records no larger, and
@@ -432,3 +432,8 @@ Found beside it
   check rename-header-open-then-usages).
 - An index for a GCC configuration doesn't define GCC's __ATOMIC_ macros (gaszGCCDefines), so BaseLib's Atomic.h has
   errors when it is checked.  Not mended.
+
+
+The design is on Docs/ide/design/code-model.md, "Headers left unparsed" and "Edits thread", and on the compiler's front
+end page, "Headers: skimmed, lazy and read back".  This is kept as the record of what was measured, of what was left
+out ("Not in this plan") and of the two faults found beside it that aren't mended.
