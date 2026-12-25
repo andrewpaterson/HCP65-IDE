@@ -32,6 +32,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPHighlighter.h"
 #include "IndexLib/WorkspaceIndex.h"
 #include "IndexLib/ClassRings.h"
+#include "IndexLib/MemberUsages.h"
+#include "IndexLib/SymbolNames.h"
 #include "IDEProblemList.h"
 #include "IDEOutline.h"
 
@@ -355,6 +357,9 @@ public:
 	size	FindFilesNamed(const char* szName, CArrayChars* paszDest);
 	void	FindGoToSymbols(CNameMatcher* pcMatcher, bool bClasses, int32* aiIcons, CGoToItems* pcDest);
 	bool	GetSymbolLocation(size uiSymbol, SIDELocation* psDest);
+	ESymbolNameFound	FindNamed(const char* szName, CArrayChars* paszKeys);
+	size	FindMatching(const char* szPattern, size uiMaximum, CArrayIDETargets* pasDest);
+	size	FindUses(CArrayChars* paszKeys, CArrayChars* paszOverrides, CArrayMemberUsages* pasDest);
 	bool	FindRenameTarget(const char* szFileName, int iLine, int iColumn, SIDERenameTarget* psDest);
 	void	FindAssemblyRename(CCPPIndexSymbol* pcSymbol, SIDERenameTarget* psDest);
 	bool	HasSymbol(const char* szKey);
@@ -427,6 +432,7 @@ protected:
 	bool				AddTarget(CCPPIndexSymbol* pcSymbol, CArrayIDETargets* pasDest);
 	void				AddCall(CCPPIndexSymbol* pcFunction, SCPPIndexLocation* psCall, CArrayIDECallRelations* pasDest);
 	CCPPIndexSymbol*	FindScopeClass(const char* szKey);
+	SCPPIndexLocation*	GetGoToPlace(CCPPIndexSymbol* pcSymbol, bool bClasses);
 };
 
 

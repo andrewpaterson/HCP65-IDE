@@ -30,6 +30,9 @@
     <ClCompile Include="IDECodeModelEdits.cpp">
       <Filter>Source\CodeModel</Filter>
     </ClCompile>
+    <ClCompile Include="IDECodeModelNames.cpp">
+      <Filter>Source\CodeModel</Filter>
+    </ClCompile>
     <ClCompile Include="IDECodeModelCompletion.cpp">
       <Filter>Source\CodeModel</Filter>
     </ClCompile>

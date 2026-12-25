@@ -108,6 +108,28 @@ void TestIndexAnswerCutLength(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Places that are only counted, as a list's past its first few are, are in
+// what is said of the cut, and none is let in after them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexAnswerLeftOut(void)
+{
+	CIndexAnswer	cAnswer;
+
+	cAnswer.Init();
+	AssertTrue(cAnswer.AddItem("One"));
+	cAnswer.AddLeftOut(0);
+	AssertTrue(cAnswer.AddItem("Two"));
+	cAnswer.AddLeftOut(7);
+	AssertFalse(cAnswer.AddItem("Three"));
+	cAnswer.AddCut("Give more of the name.");
+	AssertString("One\nTwo\nCut: 2 of 10 are listed. Give more of the name.\n", cAnswer.GetText());
+	cAnswer.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A long line of code is cut, before a character that would be cut in two.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -153,6 +175,7 @@ void TestIndexAnswer(void)
 	TestIndexAnswerPlaces();
 	TestIndexAnswerCutPlaces();
 	TestIndexAnswerCutLength();
+	TestIndexAnswerLeftOut();
 	TestIndexAnswerCode();
 
 	TestStatistics();

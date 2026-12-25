@@ -53,6 +53,7 @@ public:
 	void		AddLine(const char* szLine);
 	bool		AddItem(const char* szLine);
 	bool		AddPlace(const char* szFile, int32 iLine, const char* szWhat, const char* szCode);
+	void		AddLeftOut(size uiPlaces);
 	void		AddCut(const char* szHow);
 
 	const char*	GetText(void);

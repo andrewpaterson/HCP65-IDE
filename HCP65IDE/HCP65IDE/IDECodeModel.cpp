@@ -926,6 +926,28 @@ void SplitIDESymbolKey(const char* szKey, CChars* pszScope, CChars* pszName, CCh
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where Go to Symbol goes for a symbol, or with bClasses Go to Class: its
+// definition or declaration in one of the projects' files.  NULL for one
+// they don't list.  With the projects' files found and the index's mutex.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPIndexLocation* CIDECodeModel::GetGoToPlace(CCPPIndexSymbol* pcSymbol, bool bClasses)
+{
+	SCPPIndexLocation*	psLocation;
+	EIDESymbolType		eType;
+
+	eType = GetIDESymbolType(pcSymbol->meKind);
+	if ((eType == IST_Count) || (bClasses && (eType != IST_Class) && (eType != IST_Enum)) || pcSymbol->mszKey.Contains('@'))
+	{
+		return NULL;
+	}
+	psLocation = GetIDESymbolPlace(pcSymbol);
+	return (psLocation && mcProjectFiles.HasKey(mcIndex.GetFileName(psLocation->uiFile))) ? psLocation : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Go to Class's results (classes and enums) or, without bClasses, Go to
 // Symbol's (every named thing but parameters, labels and locals): those
 // whose name the pattern matches, declared in one of the projects' files.
@@ -952,21 +974,13 @@ void CIDECodeModel::FindGoToSymbols(CNameMatcher* pcMatcher, bool bClasses, int3
 	for (i = 0; i < mcIndex.NumSymbols(); i++)
 	{
 		pcSymbol = mcIndex.GetSymbol(i);
-		eType = GetIDESymbolType(pcSymbol->meKind);
-		if ((eType == IST_Count) || (bClasses && (eType != IST_Class) && (eType != IST_Enum)) || pcSymbol->mszKey.Contains('@'))
-		{
-			continue;
-		}
-		psLocation = GetIDESymbolPlace(pcSymbol);
+		psLocation = GetGoToPlace(pcSymbol, bClasses);
 		if (psLocation == NULL)
 		{
 			continue;
 		}
+		eType = GetIDESymbolType(pcSymbol->meKind);
 		szFile = mcIndex.GetFileName(psLocation->uiFile);
-		if (!mcProjectFiles.HasKey(szFile))
-		{
-			continue;
-		}
 
 		SplitIDESymbolKey(pcSymbol->mszKey.Text(), &szScope, &szName, &szParameters);
 		if (!szName.Empty() && pcMatcher->Match(szName.Text(), szName.Length(), pcMatcher->GetPattern(), StrLen(pcMatcher->GetPattern()), &sMatch))

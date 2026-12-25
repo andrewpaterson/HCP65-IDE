@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); questions 1 to 4 answered 2026-12-25; steps 0 to 4 done (the IDE listens and answers find_definition by at)
-Next: step 5, names: find_definition by name, find_symbol, find_usages, the symbol table measured
+Status: in progress 2026-12-25 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); questions 1 to 4 answered 2026-12-25; steps 0 to 5 done (find_definition by name, find_symbol and find_usages)
+Next: step 6, find_pages, find_hierarchy and find_callers
 
 The index for Claude: the running IDE serves its index as MCP tools (plan, 2026-12-24)
 ======================================================================================
@@ -259,12 +259,17 @@ Each step ends with its tests, and from step 4 an IDE check.
     CIDEIndexCall.  With `at` alone the symbols are what the line declares, or everything named on it when it
     declares nothing.  A class that is defined has its other declarations only counted.
 
- 5. Names.  CIDECodeModel's by-name queries (design 6 and 7's rules for overloads and for a name that is several
-    things), with the symbol table they need measured over the nine-solution workspace: made when a call first
-    needs it after the index has changed, not on every edit, and kept only if making it is too slow to do each
-    time.  Then `find_definition` by name, `find_symbol` (a query beside FindGoToSymbols that gives keys, kinds and
-    places) and `find_usages` with its narrowing and cuts.  Checks: an overloaded function, a virtual one with its
-    overriders, a macro, a local by `at`, a name that is two things, more than 200 uses.
+ 5. Done 2026-12-25.  Names.  CIDECodeModel's by-name queries (design 6 and 7's rules for overloads and for a name
+    that is several things), with the symbol table they need measured over the nine-solution workspace: made when a
+    call first needs it after the index has changed, not on every edit, and kept only if making it is too slow to do
+    each time.  Then `find_definition` by name, `find_symbol` (a query beside FindGoToSymbols that gives keys, kinds
+    and places) and `find_usages` with its narrowing and cuts.  Checks: an overloaded function, a virtual one with
+    its overriders, a macro, a local by `at`, a name that is two things, more than 200 uses.  The table isn't used:
+    over the nine-solution workspace (374,000 symbols, busy machine) gathering it and preparing a CReferenceResolver
+    took 1.0 s, 0.35 s on a quieter run, while looking through the index for one name took 60 to 130 ms, and 0.3 s
+    for "Init", the worst, so each call looks (IndexLib's CSymbolNames) and nothing is kept.  Its uses took up to
+    0.1 s (20,000 of them).  `find_symbol` matches what is before a "::" with the scope, which Go to Symbol doesn't.
+    Each use is given with the symbol it is of when the answer is of several.
 
  6. `find_pages`, `find_hierarchy` and `find_callers`.
 

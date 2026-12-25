@@ -83,6 +83,21 @@ def IndexCheck(szSolution, aCalls, asMore={}, bTools=False):
 	return dict({'SOLUTION': szSolution, 'WAIT_INDEX': '1', 'DEBUG': 'printtabs,indexcalls:%d' % len(aCalls), 'BESIDE': Calls(szSolution, aCalls, bTools)}, **asMore)
 
 
+#Overloads (one calling the other), a macro, a local and the same name in two namespaces.
+NAMES_KERNEL = ('#define LIMIT 4\n'
+				'class CLamp { public: void Set(int i); void Set(char* sz); };\n'
+				'void CLamp::Set(int i) { int iLevel = i; iLevel += LIMIT; }\n'
+				'void CLamp::Set(char* sz) { Set(sz[0]); }\n'
+				'namespace Red { int Shine(void) { return LIMIT; } }\n'
+				'namespace Blue { int Shine(void) { return Red::Shine(); } }\n'
+				'int main(void) { CLamp cLamp; cLamp.Set(Blue::Shine()); return 0; }\n')
+
+
+def KernelCheck(asKernel, aCalls):
+	#The calls made of a copy of the test solution (MakeUsagesKernel).
+	return IndexCheck(asKernel['SOLUTION'], aCalls, asKernel)
+
+
 CHECKS = [
 	('index-definition-at', IndexCheck(NAVIGATION, [
 		#hcp65mcp run as Claude Code runs it, in the solution's folder: it lists the six tools.  find_definition asked of
@@ -117,6 +132,63 @@ CHECKS = [
 		 r'^Refused 4 find_definition$', r'^"at" is a file and a line, "BaseLib/Chars\.cpp:120", not Shapes\.cpp\.$',
 		 r'^Refused 5 find_definition$', r'^Say which symbol: '],
 		[r'^Call ']),
+	('index-definition-named', KernelCheck(MakeUsagesKernel(NAMES_KERNEL), [
+		#find_definition by name: each overload, the one with the parameters given, a macro, a name that is two things
+		#(listed, to choose from) and one of them, and a name the index doesn't have.
+		('find_definition', {'symbol': 'CLamp::Set'}),
+		('find_definition', {'symbol': 'CLamp::Set(char *)'}),
+		('find_definition', {'symbol': 'LIMIT'}),
+		('find_definition', {'symbol': 'Shine'}),
+		('find_definition', {'symbol': 'Blue::Shine'}),
+		('find_definition', {'symbol': 'CLamp::Dim'})]),
+		[r'^Call 1 find_definition$', r'^CLamp::Set\(int\), function$', r'^  3: definition: void CLamp::Set\(int i\)', r'^CLamp::Set\(char\*\), function$', r'^  4: definition: void CLamp::Set\(char\* sz\)',
+		 r'^Call 2 find_definition$', r'^CLamp::Set\(char\*\), function$', r'^  4: definition: ',
+		 r'^Call 3 find_definition$', r'^LIMIT, macro$', r'^  1: definition: #define LIMIT 4$',
+		 r'^Call 4 find_definition$', r'^Shine is several things\. Ask for one by its name here, or with "at", its file and line:$',
+		 r'^Red::Shine\(\), function: <solution>/Kernel\.cpp:5$', r'^Blue::Shine\(\), function: <solution>/Kernel\.cpp:6$',
+		 r'^Call 5 find_definition$', r'^Blue::Shine\(\), function$', r'^  6: definition: namespace Blue',
+		 r'^Refused 6 find_definition$', r'^The index has no symbol called CLamp::Dim\. find_symbol finds one by part of its name\.$'],
+		[]),
+	('index-usages', KernelCheck(MakeUsagesKernel(NAMES_KERNEL), [
+		#find_usages: a function's overloads together, each use with the one it is of; a macro's; a local's by where it
+		#is, and only those that write it; a folder with none of them, and a kind there isn't.
+		('find_usages', {'symbol': 'CLamp::Set'}),
+		('find_usages', {'symbol': 'LIMIT'}),
+		('find_usages', {'at': 'Kernel.cpp:3', 'symbol': 'iLevel', 'kind': 'write'}),
+		('find_usages', {'symbol': 'Red::Shine', 'folder': 'Kernel/Other'}),
+		('find_usages', {'symbol': 'LIMIT', 'kind': 'write, calls'})]),
+		[r'^Call 1 find_usages$', r'^CLamp::Set\(int\), function$', r'^CLamp::Set\(char\*\), function$', r'^2 uses\.$', r'^<solution>/Kernel\.cpp$',
+		 r'^  4: CLamp::Set\(char\*\) call CLamp::Set\(int\): void CLamp::Set\(char\* sz\)', r'^  7: main\(\) call CLamp::Set\(int\): int main',
+		 r'^Call 2 find_usages$', r'^LIMIT, macro$', r'^2 uses\.$', r'^  3: .*macro use: void CLamp', r'^  5: .*macro use: namespace Red',
+		 r'^Call 3 find_usages$', r'^iLevel, variable$', r'^\d uses?, 1 of them of kind write\.$', r'^  3: CLamp::Set\(int\) write: ',
+		 r'^Call 4 find_usages$', r'^Red::Shine\(\), function$', r'^1 use, 0 of them under Kernel/Other\.$',
+		 r'^Refused 5 find_usages$', r'^There is no kind of use called calls\. The tool\'s "kind" lists them\.$'],
+		[]),
+	('index-usages-overrides', IndexCheck(NAVIGATION, [
+		#A virtual function's uses are its overriders' and those of what it overrides too, and the answer says so.
+		('find_usages', {'symbol': 'CSquare::Draw'})]),
+		[r'^CSquare::Draw\(\), function$', r'^With what overrides it and what it overrides: .*CShape::Draw\(\)', r'^4 uses\.$',
+		 r'^<solution>/Main\.cpp$', r'^  12: DrawAll\(CShape\*, ?CCircle\*\) call CShape::Draw\(\): pcShape->Draw\(\);$', r'^  13: DrawAll\(CShape\*, ?CCircle\*\) call CCircle::Draw\(\): ',
+		 r'^<solution>/Shape\.cpp$', r'^  20: ', r'^<solution>/Shapes\.cpp$', r'^  29: CRoundedSquare::Draw\(\) call CSquare::Draw\(\): CSquare::Draw\(\);$'],
+		[r'^Cut']),
+	('index-usages-many', KernelCheck(MakeUsagesKernel('int F(void) { return 1; }\n', {'Many/A.cpp': ManyUsages('A', 150), 'Many/More/B.cpp': ManyUsages('B', 53)}), [
+		#More than 200 uses: the first 200, how many there are and how many each folder has.  With a folder, its own.
+		('find_usages', {'symbol': 'F'}),
+		('find_usages', {'symbol': 'F', 'folder': 'Many/More'})]),
+		[r'^Call 1 find_usages$', r'^203 uses\.$', r'^<solution>/Many/A\.cpp$', r'^  151: A149\(\) call: ', r'^<solution>/Many/More/B\.cpp$', r'^  51: B49\(\) call: ',
+		 r'^Cut: 200 of 203 are listed\. Narrow it with "folder" or "kind"\.$', r'^How many are in each folder:$', r'^  150: <solution>/Many/$', r'^  53: <solution>/Many/More/$',
+		 r'^Call 2 find_usages$', r'^203 uses, 53 of them under Many/More\.$', r'^  54: B52\(\) call: '],
+		[]),
+	('index-symbol', KernelCheck(MakeUsagesKernel('void AlphaBetaKept(void) { }\n' + ''.join('int AlphaBeta%d;\n' % i for i in range(52)) + 'class CLampHolder { public: int miLevel; void Take(void); };\n'), [
+		#find_symbol: the names that match as Go to Symbol matches, the best first and no more than 50; a scope and a
+		#name; and none.
+		('find_symbol', {'pattern': 'alphabeta'}),
+		('find_symbol', {'pattern': 'CLH::mil'}),
+		('find_symbol', {'pattern': 'Nowhere'})]),
+		[r'^Call 1 find_symbol$', r'^AlphaBeta\d, variable: <solution>/Kernel\.cpp:\d+$', r'^Cut: 50 of 53 are listed\. Give more of the name\.$',
+		 r'^Call 2 find_symbol$', r'^CLampHolder::miLevel, field: <solution>/Kernel\.cpp:54$',
+		 r'^Refused 3 find_symbol$', r"^No symbol in the open solutions' files has a name that matches Nowhere\.$"],
+		[r'^CLampHolder::Take']),
 	('index-serve-setting', {
 		#Settings' Claude page's "Serve the index to Claude Code" unticked: the IDE stops listening and its file goes, and
 		#the settings keep it.  Ticked by default.

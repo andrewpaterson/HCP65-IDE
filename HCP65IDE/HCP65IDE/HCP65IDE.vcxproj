@@ -163,6 +163,7 @@
     <ClCompile Include="IDEMain.cpp" />
     <ClCompile Include="IDECodeModel.cpp" />
     <ClCompile Include="IDECodeModelEdits.cpp" />
+    <ClCompile Include="IDECodeModelNames.cpp" />
     <ClCompile Include="IDECodeModelCompletion.cpp" />
     <ClCompile Include="IDEContent.cpp" />
     <ClCompile Include="IDEDebugging.cpp" />

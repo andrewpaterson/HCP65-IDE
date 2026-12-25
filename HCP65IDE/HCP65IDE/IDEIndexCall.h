@@ -23,11 +23,21 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayChars.h"
 #include "ClaudeLib/IndexAnswer.h"
 #include "ClaudeLib/IndexMessage.h"
+#include "IndexLib/MemberUsages.h"
 #include "IDECodeModel.h"
 #include "IDEDocuments.h"
 
 
 class CIDEContent;
+
+
+//The most symbols listed by an answer that lists them: find_symbol's, and the things a name could be.
+#define IDE_INDEX_SYMBOLS	50
+
+//The most find_usages names of the symbols it is about (overloads, and overrides), and of the folders it counts the
+//uses in when there are too many to give.
+#define IDE_INDEX_USED		10
+#define IDE_INDEX_FOLDERS	30
 
 
 //One call of a tool of the index's (IndexTools.h), answered: the symbols it is about found from its arguments, and what
@@ -53,6 +63,7 @@ protected:
 	void	Refuse(const char* szFirst, const char* szSecond = "", const char* szThird = "", const char* szFourth = "");
 
 	bool	FindSymbols(void);
+	bool	FindSymbolsNamed(const char* szName);
 	bool	FindSymbolsAt(const char* szAt, const char* szName);
 	bool	FindPlace(const char* szAt, CChars* pszFile, int32* piLine);
 	void	FindSymbolsOnLine(const char* szFile, int32 iLine, CArrayChars* paszNamed, CArrayChars* paszDeclared);
@@ -62,6 +73,17 @@ protected:
 	void	AddDefinition(const char* szKey);
 	void	AddOverridden(const char* szKey);
 
+	void	FindSymbol(void);
+	void	AddTargets(CArrayIDETargets* pasTargets, size uiFound);
+
+	void	FindUsages(void);
+	bool	FindKinds(CArrayInt* paiKinds);
+	void	KeepUsages(CArrayMemberUsages* pasUsages, const char* szFolder, CArrayInt* paiKinds);
+	void	AddUsedSymbols(CArrayChars* paszOverrides);
+	void	AddUsageCount(size uiUses, size uiKept, const char* szFolder, const char* szKinds);
+	void	AddUsages(CArrayMemberUsages* pasUsages, bool bSeveral);
+	void	AddFolders(CArrayMemberUsages* pasUsages);
+
 	void	AddSymbolLine(const char* szKey, uint8 uiKind);
 	void	AppendSymbol(CChars* pszDest, const char* szKey, uint8 uiKind);
 	bool	AddPlace(SIDELocation* psLocation, const char* szWhat);
@@ -70,6 +92,7 @@ protected:
 
 void		GetIDEIndexName(const char* szKey, CChars* pszDest);
 const char*	GetIDEIndexKindName(uint8 uiKind);
+bool		IsIDEIndexFileIn(const char* szFileName, const char* szFolder);
 
 
 #endif // __IDE_INDEX_CALL_H__

@@ -78,7 +78,9 @@ void CIDEIndexCall::Answer(const char* szWorkspace)
 	}
 	switch (eTool)
 	{
+	case IT_FindSymbol:		FindSymbol();		break;
 	case IT_FindDefinition:	FindDefinition();	break;
+	case IT_FindUsages:		FindUsages();		break;
 	default:				Refuse("This IDE doesn't answer ", mpcRequest->mszTool.Text(), " yet.");
 	}
 }
@@ -123,8 +125,43 @@ bool CIDEIndexCall::FindSymbols(void)
 		Refuse("Say which symbol: \"symbol\", its name, or \"at\", a file and line it is written on.");
 		return false;
 	}
-	Refuse("This IDE doesn't find a symbol by its name yet: give \"at\", a file and line it is written on.");
-	return false;
+	return FindSymbolsNamed(szSymbol);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The symbols szName names.  False if it names none, the call refused, or
+// several things, which are listed for one of them to be asked for.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIndexCall::FindSymbolsNamed(const char* szName)
+{
+	CArrayIDETargets	asTargets;
+	CChars				szLine;
+	ESymbolNameFound	eFound;
+	size				i;
+
+	eFound = mpcContent->GetCodeModel()->FindNamed(szName, &maszKeys);
+	if (eFound == SNF_None)
+	{
+		Refuse("The index has no symbol called ", szName, ". find_symbol finds one by part of its name.");
+	}
+	else if (eFound == SNF_Several)
+	{
+		szLine.Init(szName);
+		szLine.Append(" is several things. Ask for one by its name here, or with \"at\", its file and line:");
+		mpcAnswer->AddLine(szLine.Text());
+		szLine.Kill();
+		asTargets.Init();
+		for (i = 0; (i < maszKeys.NumElements()) && (i < IDE_INDEX_SYMBOLS); i++)
+		{
+			mpcContent->GetCodeModel()->FindTarget(maszKeys.GetText(i), &asTargets);
+		}
+		AddTargets(&asTargets, maszKeys.NumElements());
+		KillIDETargets(&asTargets);
+	}
+	return eFound == SNF_One;
 }
 
 
@@ -431,6 +468,346 @@ void CIDEIndexCall::AddOverridden(const char* szKey)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// find_symbol: the symbols whose names match a pattern, the best first.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::FindSymbol(void)
+{
+	CArrayIDETargets	asTargets;
+	const char*			szPattern;
+	size				uiFound;
+
+	szPattern = mpcRequest->mcArguments.Get(INDEX_ARGUMENT_PATTERN);
+	if (StrEmpty(szPattern))
+	{
+		Refuse("Say what to find: \"pattern\", part of a symbol's name.");
+		return;
+	}
+	asTargets.Init();
+	uiFound = mpcContent->GetCodeModel()->FindMatching(szPattern, IDE_INDEX_SYMBOLS, &asTargets);
+	if (uiFound == 0)
+	{
+		Refuse("No symbol in the open solutions' files has a name that matches ", szPattern, ".");
+	}
+	AddTargets(&asTargets, uiFound);
+	KillIDETargets(&asTargets);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Symbols listed, each with its kind and where it is defined, or declared:
+// the first of uiFound.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::AddTargets(CArrayIDETargets* pasTargets, size uiFound)
+{
+	SIDETarget*	psTarget;
+	CChars		szLine;
+	size		i;
+
+	for (i = 0; i < pasTargets->NumElements(); i++)
+	{
+		psTarget = pasTargets->Get(i);
+		szLine.Init();
+		AppendSymbol(&szLine, psTarget->szKey.Text(), psTarget->uiKind);
+		szLine.Append(": ")->Append(psTarget->sLocation.szFileName)->Append(':')->Append(psTarget->sLocation.iLine + 1);
+		mpcAnswer->AddItem(szLine.Text());
+		szLine.Kill();
+	}
+	mpcAnswer->AddLeftOut((uiFound > pasTargets->NumElements()) ? uiFound - pasTargets->NumElements() : 0);
+	mpcAnswer->AddCut("Give more of the name.");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// find_usages: the uses of the symbols, each with the function it is in and
+// how it uses them; only those in a folder and of some kinds if asked.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::FindUsages(void)
+{
+	CArrayMemberUsages	asUsages;
+	CArrayChars			aszOverrides;
+	CArrayInt			aiKinds;
+	const char*			szFolder;
+	size				uiUses;
+
+	aiKinds.Init();
+	if (FindKinds(&aiKinds) && FindSymbols())
+	{
+		szFolder = mpcRequest->mcArguments.Get(INDEX_ARGUMENT_FOLDER);
+		asUsages.Init();
+		aszOverrides.Init();
+		uiUses = mpcContent->GetCodeModel()->FindUses(&maszKeys, &aszOverrides, &asUsages);
+		KeepUsages(&asUsages, szFolder, &aiKinds);
+		AddUsedSymbols(&aszOverrides);
+		AddUsageCount(uiUses, asUsages.NumElements(), szFolder, mpcRequest->mcArguments.Get(INDEX_ARGUMENT_KIND));
+		AddUsages(&asUsages, maszKeys.NumElements() + aszOverrides.NumElements() > 1);
+		aszOverrides.Kill();
+		KillRecords(&asUsages);
+	}
+	aiKinds.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The kinds of use asked for (ECPPUsageType), none for all.  False, and the
+// call refused, if one isn't a kind.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIndexCall::FindKinds(CArrayInt* paiKinds)
+{
+	CArrayChars	aszKinds;
+	const char*	szKinds;
+	size		i;
+	uint8		uiKind;
+	bool		bKinds;
+
+	szKinds = mpcRequest->mcArguments.Get(INDEX_ARGUMENT_KIND);
+	bKinds = true;
+	aszKinds.Init();
+	SplitMemberNames(szKinds ? szKinds : "", &aszKinds);
+	for (i = 0; bKinds && (i < aszKinds.NumElements()); i++)
+	{
+		bKinds = FindMemberUsageName(aszKinds.GetText(i), &uiKind);
+		if (bKinds)
+		{
+			paiKinds->Add(uiKind);
+		}
+		else
+		{
+			Refuse("There is no kind of use called ", aszKinds.GetText(i), ". The tool's \"kind\" lists them.");
+		}
+	}
+	aszKinds.Kill();
+	return bKinds;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Only the uses in files under szFolder (NULL or empty for all) and of the
+// kinds (none for all) kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::KeepUsages(CArrayMemberUsages* pasUsages, const char* szFolder, CArrayInt* paiKinds)
+{
+	CArrayMemberUsages	asKept;
+	SMemberUsage*		psUsage;
+	size				i;
+	int					iKind;
+
+	if (StrEmpty(szFolder) && (paiKinds->NumElements() == 0))
+	{
+		return;
+	}
+	asKept.Init();
+	for (i = 0; i < pasUsages->NumElements(); i++)
+	{
+		psUsage = pasUsages->Get(i);
+		iKind = psUsage->uiUsage;
+		if (((paiKinds->NumElements() == 0) || paiKinds->Contains(&iKind)) && (StrEmpty(szFolder) || IsIDEIndexFileIn(psUsage->szFile.Text(), szFolder)))
+		{
+			asKept.Add(psUsage);
+		}
+		else
+		{
+			psUsage->Kill();
+		}
+	}
+	pasUsages->Kill();
+	*pasUsages = asKept;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the uses are of: the symbols asked for, each on a line, and the
+// functions taken with them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::AddUsedSymbols(CArrayChars* paszOverrides)
+{
+	CChars	szLine;
+	size	i;
+	uint8	uiKind;
+
+	for (i = 0; (i < maszKeys.NumElements()) && (i < IDE_INDEX_USED); i++)
+	{
+		if (mpcContent->GetCodeModel()->GetSymbolKind(maszKeys.GetText(i), &uiKind))
+		{
+			AddSymbolLine(maszKeys.GetText(i), uiKind);
+		}
+	}
+	if (maszKeys.NumElements() > IDE_INDEX_USED)
+	{
+		szLine.Init("and ");
+		szLine.Append((uint64)(maszKeys.NumElements() - IDE_INDEX_USED))->Append(" more of that name");
+		mpcAnswer->AddLine(szLine.Text());
+		szLine.Kill();
+	}
+
+	if (paszOverrides->NumElements() > 0)
+	{
+		szLine.Init("With what overrides it and what it overrides: ");
+		for (i = 0; (i < paszOverrides->NumElements()) && (i < IDE_INDEX_USED); i++)
+		{
+			szLine.Append((i == 0) ? "" : ", ")->Append(paszOverrides->GetText(i));
+		}
+		if (paszOverrides->NumElements() > IDE_INDEX_USED)
+		{
+			szLine.Append(" and ")->Append((uint64)(paszOverrides->NumElements() - IDE_INDEX_USED))->Append(" more");
+		}
+		mpcAnswer->AddLine(szLine.Text());
+		szLine.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "41 uses.", or if some weren't asked for how many were: "41 uses, 7 of
+// them under Libraries/WindowLib and of kind call."
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::AddUsageCount(size uiUses, size uiKept, const char* szFolder, const char* szKinds)
+{
+	CChars	szLine;
+
+	szLine.Init();
+	szLine.Append((uint64)uiUses)->Append((uiUses == 1) ? " use" : " uses");
+	if (!StrEmpty(szFolder) || !StrEmpty(szKinds))
+	{
+		szLine.Append(", ")->Append((uint64)uiKept)->Append(" of them");
+		if (!StrEmpty(szFolder))
+		{
+			szLine.Append(" under ")->Append(szFolder);
+		}
+		if (!StrEmpty(szKinds))
+		{
+			szLine.Append(StrEmpty(szFolder) ? " of kind " : " and of kind ")->Append(szKinds);
+		}
+	}
+	szLine.Append('.');
+	mpcAnswer->AddLine(szLine.Text());
+	szLine.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each use: "CRoom::Light(CLamp*) call: pcLamp->Switch();", with the symbol
+// it uses if the answer is of several.  When there are too many for the
+// answer it says how many each folder has.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::AddUsages(CArrayMemberUsages* pasUsages, bool bSeveral)
+{
+	SMemberUsage*	psUsage;
+	SIDELocation	sLocation;
+	CChars			szWhat;
+	size			i;
+
+	for (i = 0; (i < pasUsages->NumElements()) && (mpcAnswer->NumLeftOut() == 0); i++)
+	{
+		psUsage = pasUsages->Get(i);
+		szWhat.Init();
+		if (!psUsage->szContainer.Empty())
+		{
+			GetIDEIndexName(psUsage->szContainer.Text(), &szWhat);
+			szWhat.Append(' ');
+		}
+		szWhat.Append(GetMemberUsageName(psUsage->uiUsage));
+		if (bSeveral)
+		{
+			szWhat.Append(' ');
+			GetIDEIndexName(psUsage->szSymbol.Text(), &szWhat);
+		}
+		sLocation.Init(psUsage->szFile.Text());
+		sLocation.iLine = psUsage->iLine;
+		AddPlace(&sLocation, szWhat.Text());
+		sLocation.Kill();
+		szWhat.Kill();
+	}
+
+	if (mpcAnswer->NumLeftOut() > 0)
+	{
+		mpcAnswer->AddLeftOut(pasUsages->NumElements() - i);
+		mpcAnswer->AddCut("Narrow it with \"folder\" or \"kind\".");
+		AddFolders(pasUsages);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many of the uses are in each folder, the most first.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::AddFolders(CArrayMemberUsages* pasUsages)
+{
+	CArrayChars	aszFolders;
+	CArrayInt	aiUses;
+	CChars		szLine;
+	const char*	szFile;
+	size		uiFolder;
+	size		uiListed;
+	size		i;
+
+	//The uses are in their files' order, so a folder's are mostly together: its last one is looked at first.
+	aszFolders.Init();
+	aiUses.Init();
+	uiFolder = 0;
+	for (i = 0; i < pasUsages->NumElements(); i++)
+	{
+		szFile = pasUsages->Get(i)->szFile.Text();
+		szLine.Init();
+		szLine.AppendSubString(szFile, FindPathFileName(szFile) - szFile);
+		if ((uiFolder >= aszFolders.NumElements()) || !szLine.Equals(aszFolders.GetText(uiFolder)))
+		{
+			uiFolder = aszFolders.GetIndex(szLine.Text());
+			if (uiFolder == ARRAY_ELEMENT_NOT_FOUND)
+			{
+				uiFolder = aszFolders.NumElements();
+				aszFolders.Add(szLine.Text());
+				aiUses.Add(0);
+			}
+		}
+		(*aiUses.Get(uiFolder))++;
+		szLine.Kill();
+	}
+
+	mpcAnswer->AddLine("How many are in each folder:");
+	for (uiListed = 0; (uiListed < IDE_INDEX_FOLDERS) && (uiListed < aszFolders.NumElements()); uiListed++)
+	{
+		uiFolder = 0;
+		for (i = 1; i < aiUses.NumElements(); i++)
+		{
+			uiFolder = (aiUses.GetValue(i) > aiUses.GetValue(uiFolder)) ? i : uiFolder;
+		}
+		szLine.Init("  ");
+		szLine.Append(aiUses.GetValue(uiFolder))->Append(": ")->Append(aszFolders.GetText(uiFolder));
+		mpcAnswer->AddLine(szLine.Text());
+		szLine.Kill();
+		aiUses.SetValue(uiFolder, 0);
+	}
+	if (aszFolders.NumElements() > uiListed)
+	{
+		szLine.Init("  and ");
+		szLine.Append((uint64)(aszFolders.NumElements() - uiListed))->Append(" more folders");
+		mpcAnswer->AddLine(szLine.Text());
+		szLine.Kill();
+	}
+	aiUses.Kill();
+	aszFolders.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // "CShape::Draw(), function" on a line of its own.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -512,5 +889,37 @@ const char* GetIDEIndexKindName(uint8 uiKind)
 	case CPPSK_TemplateTemplateParameter:	return "template-parameter";
 	default:								return CSymbolTable::GetKindName((ECPPSymbolKind)uiKind);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a file is in the folder or one inside it: the folder is a full
+// path, or the end of one ("Libraries/WindowLib").
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsIDEIndexFileIn(const char* szFileName, const char* szFolder)
+{
+	CChars	szPath;
+	CChars	szWanted;
+	bool	bIn;
+
+	szPath.Init("/");
+	szPath.Append(szFileName);
+	szPath.Replace('\\', '/');
+	szWanted.Init(szFolder);
+	szWanted.Replace('\\', '/');
+	if (!szWanted.StartsWith("/"))
+	{
+		szWanted.Insert(0, '/');
+	}
+	if (!szWanted.EndsWith("/"))
+	{
+		szWanted.Append('/');
+	}
+	bIn = szPath.ContainsIgnoreCase(szWanted.Text());
+	szWanted.Kill();
+	szPath.Kill();
+	return bIn;
 }
 
