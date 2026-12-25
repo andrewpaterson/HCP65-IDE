@@ -159,6 +159,7 @@ static_assert(sizeof(gasIDESymbolLetters) / sizeof(SIDEIconLines) == IST_Count, 
 // Points on pixel centres keep the strokes sharp.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the icon's points, a line each.
 Ptr<CImageCel> CIDEIcons::CreateFileIcon(ESourceFileKind eType, Ptr<CWindowTheme> pTheme, CColourFormatHelper* pcFormat)
 {
 	Ptr<CImage>		pImage;
@@ -628,6 +629,7 @@ Ptr<CImageCel> CIDEIcons::CreateToolIcon(EIDEToolIcon eIcon, ARGB32 sColour, CCo
 // of the bug or the watch would touch the triangle is left out.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the icon's points, a line each.
 Ptr<CImageCel> CIDEIcons::CreateRunIcon(EIDERunIcon eIcon, ARGB32 sGrey, CColourFormatHelper* pcFormat)
 {
 	Ptr<CImage>		pImage;
@@ -954,6 +956,7 @@ Ptr<CImageCel> CIDEIcons::CreateProblemIcon(bool bWarning, Ptr<CWindowTheme> pTh
 // mark in it, as a warning's triangle has an exclamation mark.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the icon's points, a line each.
 Ptr<CImageCel> CIDEIcons::CreateReviewIcon(Ptr<CWindowTheme> pTheme, CColourFormatHelper* pcFormat)
 {
 	Ptr<CImage>		pImage;
