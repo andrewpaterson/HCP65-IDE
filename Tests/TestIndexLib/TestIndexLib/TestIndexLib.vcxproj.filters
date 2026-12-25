@@ -27,6 +27,12 @@
     <ClCompile Include="TestWorkspaceIncludes.cpp">
       <Filter>Source\Index</Filter>
     </ClCompile>
+    <ClCompile Include="TestIndexOrder.cpp">
+      <Filter>Source\Index</Filter>
+    </ClCompile>
+    <ClCompile Include="TestIndexTimes.cpp">
+      <Filter>Source\Index</Filter>
+    </ClCompile>
     <ClCompile Include="TestSymbolTable.cpp">
       <Filter>Source\Site</Filter>
     </ClCompile>

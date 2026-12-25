@@ -73,6 +73,8 @@
     <ClCompile Include="TestIndexLib.cpp" />
     <ClCompile Include="TestWorkspaceIndex.cpp" />
     <ClCompile Include="TestWorkspaceIncludes.cpp" />
+    <ClCompile Include="TestIndexOrder.cpp" />
+    <ClCompile Include="TestIndexTimes.cpp" />
     <ClCompile Include="TestSymbolTable.cpp" />
     <ClCompile Include="TestReferences.cpp" />
     <ClCompile Include="TestClassQuery.cpp" />

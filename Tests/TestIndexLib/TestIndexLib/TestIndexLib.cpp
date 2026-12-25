@@ -7,6 +7,8 @@
 
 
 void TestWorkspaceIndex(void);
+void TestIndexOrder(void);
+void TestIndexTimes(void);
 void TestSymbolTable(void);
 void TestReferences(void);
 void TestWorkspacePages(void);
@@ -40,6 +42,8 @@ int __cdecl main(void)
 	MemoryInit();
 
 	TestWorkspaceIndex();
+	TestIndexOrder();
+	TestIndexTimes();
 	TestSymbolTable();
 	TestReferences();
 	TestWorkspacePages();
