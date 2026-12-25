@@ -51,6 +51,9 @@
     <ClCompile Include="IndexOrder.cpp">
       <Filter>Source\Index</Filter>
     </ClCompile>
+    <ClCompile Include="IndexTimes.cpp">
+      <Filter>Source\Index</Filter>
+    </ClCompile>
     <ClCompile Include="MarkdownSpans.cpp">
       <Filter>Source\Markdown</Filter>
     </ClCompile>
@@ -129,6 +132,9 @@
       <Filter>Source\Site</Filter>
     </ClInclude>
     <ClInclude Include="IndexOrder.h">
+      <Filter>Source\Index</Filter>
+    </ClInclude>
+    <ClInclude Include="IndexTimes.h">
       <Filter>Source\Index</Filter>
     </ClInclude>
     <ClInclude Include="MarkdownSpans.h">

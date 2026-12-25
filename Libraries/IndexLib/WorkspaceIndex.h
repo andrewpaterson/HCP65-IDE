@@ -41,6 +41,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ReferenceResolver.h"
 #include "WorkspaceIncludes.h"
 #include "DocsSite.h"
+#include "IndexTimes.h"
 #include "BaseLib/ThreadRole.h"
 #include "CppCompilerLib/CPPSemanticPass.h"
 
@@ -103,6 +104,7 @@ struct SWorkspaceIndexJob
 	//noinspection LockConsistency: set before the job is in mapsJobs and not changed after; the jobs are freed once the threads are waited for.
 	size				uiProject;		//The workspace's.
 	CChars				szFileName;
+	bool				bHeader;		//A header no unit included, indexed as a unit of its own (AddHeaderJobs).
 	CCPPIndexUnit*		pcGathered;		//Its names, gathered and waiting for the jobs before it to be merged (MergeJobs).
 };
 
@@ -224,6 +226,10 @@ protected:
 	CCPPIndexUnitChecks*		mpcUnitChecks;			//Checks of each unit as it is gathered (SetUnitChecks: the Analyse command's), NULL for none.
 
 	//noinspection LockConsistency: found on the window's thread before the edits thread is given work, and forgotten once it is waited for (ForgetProjectFiles).
+	//noinspection LockConsistency: set before the indexing is started (hcp65index -times), as mpcUnitChecks.
+	bool						mbTimes;				//The indexing's phases are timed and its units' tokens counted (SetTimes),
+	CIndexTimes					mcTimes;				//into this.
+
 	CWorkspaceProjectFiles		mcProjectFiles;			//Each project item's full path, in any case, to its project's index (FindProjectOfFile), in the projects' order.
 	//noinspection LockConsistency: as mcProjectFiles.
 	bool						mbProjectFiles;			//They have been found since the workspace last changed (FindProjectFiles).
@@ -240,6 +246,8 @@ public:
 	static int		ThreadsForMemory(uint64 uiAvailable);
 	void			SetForgetFinishedProjects(bool bForget);
 	void			SetUnitChecks(CCPPIndexUnitChecks* pcChecks);
+	void			SetTimes(bool bTimes);
+	void			PrintTimes(CChars* pszDest);
 	virtual void	Reset(void);
 	void			DescribeProjectSettings(size uiProject, CChars* pszDest);
 	const char*		GetConfiguration(void) const;
@@ -345,6 +353,8 @@ protected:
 	bool					FindLibc65(size uiProject, CBuildConfiguration* pcBuild, CArrayChars* paszDest);
 	void					SetOwnOptions(size uiProject, CCPPCompileOptions* pcOptions);
 	void					NoteParse(const char* szFileName, bool bErrors);
+	int64					StartTime(void);
+	void					AddTime(EIndexPhase ePhase, int64 iStart);
 	void					KillProjects(void);
 	void					KillJobs(void);
 	void					StopJobs(void);

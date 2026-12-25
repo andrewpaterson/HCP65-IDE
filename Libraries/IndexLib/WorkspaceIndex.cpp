@@ -461,6 +461,8 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 
 	mcProjectFiles.Init();
 	mbProjectFiles = false;
+	mbTimes = false;
+	mcTimes.Init();
 }
 
 
@@ -477,6 +479,7 @@ void CWorkspaceIndex::Kill(void)
 	KillUnitWorkspaces();
 	mapcUnitWorkspaces.Kill();
 	mcUnitWorkspacesMutex.Kill();
+	mcTimes.Kill();
 	mcProjectFiles.Kill();
 	KillPages();
 	mapsPages.Kill();
@@ -728,6 +731,7 @@ bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const ch
 	CBuildConfiguration*	pcConfiguration;
 	CHeaderFile*			pcHeader;
 	size					i;
+	int64					iStart;
 
 	pcDest->mpcUnit = AddUnit(uiProject, szFileName);
 	if (pcDest->mpcUnit == NULL)
@@ -767,14 +771,20 @@ bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const ch
 		}
 	}
 	mcProjectsMutex.Unlock();
+	iStart = StartTime();
 	pcProject->ProcessUnit(pcDest->mpcUnit, mszConfiguration.Text(), pszErrors, NULL, &pcDest->masHeaderTexts);
+	AddTime(IP_Preprocess, iStart);
 
+	iStart = StartTime();
 	pcDest->mcTokeniser.Tokenise(pcDest->mpcUnit->GetTokens());
+	AddTime(IP_Tokenise, iStart);
 	pcDest->mcTree.Init(&pcDest->mcTokeniser, pcDest->mpcWorkspace ? pcDest->mpcWorkspace->GetSyntaxTreeMallocators() : NULL);
 	pcDest->mbTree = true;
+	iStart = StartTime();
 	cParser.Init(&pcDest->mcTokeniser, &pcDest->mcTree);
 	cParser.Parse();
 	cParser.Kill();
+	AddTime(IP_Parse, iStart);
 	NoteParse(szFileName, pcDest->mcTree.NumErrors() > 0);
 	UnitParsed(szFileName, pcDest);
 	return true;
@@ -1149,6 +1159,7 @@ void CWorkspaceIndex::StartIndexing(void)
 	maszUnparsed.ReInit();
 	mcUnparsedMutex.Unlock();
 	muiIndexings++;
+	mcTimes.Clear();
 	mcCountsMutex.Lock();
 	maszProblems.Kill();
 	maszProblems.Init();
@@ -1199,6 +1210,7 @@ void CWorkspaceIndex::StartIndexing(void)
 			psJob->pcIndex = this;
 			psJob->uiIndex = mapsJobs.NumElements();
 			psJob->uiProject = i;
+			psJob->bHeader = false;
 			psJob->pcGathered = NULL;
 			mapsJobs.Add(psJob);
 			CountProjectJob(i);
@@ -1284,6 +1296,7 @@ size CWorkspaceIndex::AddHeaderJobs(void)
 			psJob->pcIndex = this;
 			psJob->uiIndex = mapsJobs.NumElements();
 			psJob->uiProject = i;
+			psJob->bHeader = true;
 			psJob->pcGathered = NULL;
 			mapsJobs.Add(psJob);
 			CountProjectJob(i);
@@ -1521,6 +1534,7 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	CCPP65UnitWorkspace*	pcWorkspace;
 	bool					bProjectDone;
 	CBuildConfiguration*	pcBuild;
+	SIndexUnitTokens		sTokens;
 
 	mcCountsMutex.Lock();
 	bCancelled = mbCancelled;
@@ -1541,6 +1555,15 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	pcGathered->Init();
 	if (ParseUnit(psJob->uiProject, psJob->szFileName.Text(), NULL, &cUnit, &szErrors))
 	{
+		if (mbTimes)
+		{
+			memset(&sTokens, 0, sizeof(SIndexUnitTokens));
+			sTokens.uiJob = psJob->uiIndex;
+			sTokens.uiProject = psJob->uiProject;
+			sTokens.bHeader = psJob->bHeader;
+			mcTimes.AddUnit(&sTokens, &cUnit.mcTokeniser);
+		}
+
 		//A header another unit indexed first isn't gathered again.
 		cIndexed.Init(this, psJob->uiIndex);
 		GatherUnit(&cUnit, pcGathered, &cIndexed);
@@ -1692,6 +1715,7 @@ void CWorkspaceIndex::ForgetProjectHeaders(size uiProject)
 void CWorkspaceIndex::MergeJobs(void)
 {
 	SWorkspaceIndexJob*	psJob;
+	int64				iStart;
 
 	while (muiMerged < mapsJobs.NumElements())
 	{
@@ -1700,7 +1724,9 @@ void CWorkspaceIndex::MergeJobs(void)
 		{
 			return;
 		}
+		iStart = StartTime();
 		MergeJob(psJob);
+		AddTime(IP_Merge, iStart);
 		psJob->pcGathered->Kill();
 		SafeFree(psJob->pcGathered);
 		muiMerged++;
@@ -1768,6 +1794,30 @@ void CWorkspaceIndex::UnitIndexed(const char* szFileName, size uiIndexed, size u
 }
 
 
+//The unit checks, timed: what CCPPIndex::Gather is given in their place while the indexing is timed (SetTimes).
+class CTimedIndexUnitChecks : public CCPPIndexUnitChecks
+{
+public:
+	CCPPIndexUnitChecks*	mpcChecks;
+	int64					miMicroseconds;
+
+	void	Init(CCPPIndexUnitChecks* pcChecks)
+	{
+		mpcChecks = pcChecks;
+		miMicroseconds = 0;
+	}
+
+	void	CheckUnit(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPSemanticPass* pcPass, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed) override
+	{
+		int64	iStart;
+
+		iStart = GetDebugMicroseconds();
+		mpcChecks->CheckUnit(pcTokeniser, pcTree, pcPass, pcDest, pcIndexed);
+		miMicroseconds += GetDebugMicroseconds() - iStart;
+	}
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A parsed unit's expressions typed (so names like pc->Init are
@@ -1778,13 +1828,89 @@ void CWorkspaceIndex::UnitIndexed(const char* szFileName, size uiIndexed, size u
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::GatherUnit(CParsedUnit* pcUnit, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed)
 {
-	CCPPSemanticPass	cPass;
+	CCPPSemanticPass		cPass;
+	CTimedIndexUnitChecks	cTimedChecks;
+	int64					iStart;
 
 	cPass.Init();
 	cPass.SetTemplatesAsThemselves(true);
+	iStart = StartTime();
 	pcUnit->Check(&cPass, false);
-	CCPPIndex::Gather(&pcUnit->mcTokeniser, &pcUnit->mcTree, pcDest, &cPass, pcIndexed, mpcUnitChecks);
+	AddTime(IP_Check, iStart);
+	if (!mbTimes)
+	{
+		CCPPIndex::Gather(&pcUnit->mcTokeniser, &pcUnit->mcTree, pcDest, &cPass, pcIndexed, mpcUnitChecks);
+	}
+	else
+	{
+		//The unit checks run inside the gathering: their time is taken out of it.
+		cTimedChecks.Init(mpcUnitChecks);
+		iStart = GetDebugMicroseconds();
+		CCPPIndex::Gather(&pcUnit->mcTokeniser, &pcUnit->mcTree, pcDest, &cPass, pcIndexed, mpcUnitChecks ? &cTimedChecks : NULL);
+		mcTimes.Add(IP_Gather, GetDebugMicroseconds() - iStart - cTimedChecks.miMicroseconds);
+		mcTimes.Add(IP_UnitChecks, cTimedChecks.miMicroseconds);
+	}
 	cPass.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With bTimes the indexing's phases are timed and each unit's tokens
+// counted by the file they came from (CIndexTimes), for PrintTimes.  Set
+// before the indexing is started.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::SetTimes(bool bTimes)
+{
+	mbTimes = bTimes;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What SetTimes had timed and counted, appended to pszDest
+// (CIndexTimes::Print).  Call it when the indexing has finished.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::PrintTimes(CChars* pszDest)
+{
+	CArrayChars	aszProjects;
+	size		i;
+
+	aszProjects.Init();
+	for (i = 0; i < mpcWorkspace->NumProjects(); i++)
+	{
+		aszProjects.Add(GetProjectName(i));
+	}
+	mcTimes.Print(&aszProjects, GetIndexingMilliseconds(), miThreads, pszDest);
+	aszProjects.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Now, for AddTime, if the indexing is timed (SetTimes); else 0.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CWorkspaceIndex::StartTime(void)
+{
+	return mbTimes ? GetDebugMicroseconds() : 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The time since iStart (StartTime's) went on ePhase, if the indexing is
+// timed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::AddTime(EIndexPhase ePhase, int64 iStart)
+{
+	if (mbTimes)
+	{
+		mcTimes.Add(ePhase, GetDebugMicroseconds() - iStart);
+	}
 }
 
 

@@ -28,6 +28,7 @@
     <ClCompile Include="SourceText.cpp" />
     <ClCompile Include="SymbolTable.cpp" />
     <ClCompile Include="IndexOrder.cpp" />
+    <ClCompile Include="IndexTimes.cpp" />
     <ClCompile Include="MarkdownSpans.cpp" />
     <ClCompile Include="ReferenceResolver.cpp" />
     <ClCompile Include="ClassQuery.cpp" />
@@ -56,6 +57,7 @@
     <ClInclude Include="SourceText.h" />
     <ClInclude Include="SymbolTable.h" />
     <ClInclude Include="IndexOrder.h" />
+    <ClInclude Include="IndexTimes.h" />
     <ClInclude Include="MarkdownSpans.h" />
     <ClInclude Include="ReferenceResolver.h" />
     <ClInclude Include="ClassQuery.h" />
