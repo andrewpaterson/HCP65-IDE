@@ -1088,6 +1088,7 @@ Analysed 1 files: 0 warnings, 0 for review, 2 suppressed.\n\
 // run that is the whole of both.  A function of another name with their
 // body is a copy of the first of them, and two static functions of one
 // name and the same parameters, each in its file, are copies as any are.
+// Two operators of one name in one file are overloads.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDuplicatedCodeOverloads(void)
@@ -1212,6 +1213,42 @@ A.cpp:1:1: warning: [DuplicatedCode] Total's body is the same as Total (B.cpp:1)
 B.cpp:1:1: warning: [DuplicatedCode] Total's body is the same as Total (A.cpp:1).  Keep one and call it from the others.\n\
 Analysed 2 files: 2 warnings, 0 for review, 0 suppressed.\n\
   DuplicatedCode (warning): 2\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+
+	//Operators, which the index has no symbols for.
+	cText.Init(NULL, "DuplicatedCode");
+	cText.Add("A.cpp", "\
+struct SNumber { int i; SNumber operator + (int iOther); SNumber operator + (short iOther); void Set(int i); int Check(int i); };\n\
+SNumber SNumber::operator + (int iOther)\n\
+{\n\
+	SNumber sResult;\n\
+	if (Check(iOther))\n\
+	{\n\
+		sResult.Set(i + iOther);\n\
+	}\n\
+	else\n\
+	{\n\
+		sResult.Set(i);\n\
+	}\n\
+	return sResult;\n\
+}\n\
+SNumber SNumber::operator + (short iOther)\n\
+{\n\
+	SNumber sResult;\n\
+	if (Check(iOther))\n\
+	{\n\
+		sResult.Set(i + iOther);\n\
+	}\n\
+	else\n\
+	{\n\
+		sResult.Set(i);\n\
+	}\n\
+	return sResult;\n\
+}\n");
+	AssertString("\
+Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
+  DuplicatedCode (warning): 0\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 }

@@ -734,8 +734,10 @@ void CDuplicatedCode::KeepTestsLiterals(CAnalysis* pcAnalysis)
 // differ (their keys do) are left with the first of them.  Such bodies
 // pass their arguments on to a call that is overloaded too, so one body
 // can't be written for them all.  Two functions of one name with the same
-// parameters, a static function of two files, are copies as any are.  A
-// group left with one place is dropped.  This is done last, after the
+// parameters, a static function of two files, are copies as any are.  An
+// operator has no symbol to tell it by: two of one name in one file are
+// overloads, as a file can't define one function twice.  A group left with
+// one place is dropped.  This is done last, after the
 // group has had its bodies (DropWholeRuns, DropOverlapping), so the runs
 // inside two overloads aren't reported in its place.
 //
@@ -764,13 +766,20 @@ void CDuplicatedCode::DropOverloads(CArrayFunctionPlaces* pasFunctions)
 			psBody = mpcBodies->GetBody((size)psGroup->masPlaces.Get(j)->iBody);
 			pcSymbol = CAnalysis::FindBodyFunction(mpcIndex, pasFunctions, psBody);
 			bOverload = false;
-			for (k = 0; (pcSymbol != NULL) && !bOverload && (k < j); k++)
+			for (k = 0; !bOverload && (k < j); k++)
 			{
 				psKept = mpcBodies->GetBody((size)psGroup->masPlaces.Get(k)->iBody);
 				if (psKept->szName.Equals(psBody->szName))
 				{
 					pcKept = CAnalysis::FindBodyFunction(mpcIndex, pasFunctions, psKept);
-					bOverload = (pcKept != NULL) && !pcKept->mszKey.Equals(pcSymbol->mszKey);
+					if ((pcKept != NULL) && (pcSymbol != NULL))
+					{
+						bOverload = !pcKept->mszKey.Equals(pcSymbol->mszKey);
+					}
+					else
+					{
+						bOverload = psKept->uiFile == psBody->uiFile;
+					}
 				}
 			}
 			if (bOverload)

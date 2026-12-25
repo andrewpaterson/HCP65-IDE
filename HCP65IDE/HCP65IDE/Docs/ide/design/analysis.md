@@ -333,7 +333,8 @@ bodies, those with one name and parameters that differ (their symbols' keys do) 
 arguments on to a call that is overloaded too, so one body can't be written for both without a template.  A group
 left with one place isn't reported; a function of another name with the overloads' body is still a copy of the
 first, and two functions of one name with the same parameters (a static function of two files) are copies as any
-are.  It is done last, after the group has taken its bodies from the runs inside them
+are.  The index keeps no symbol for an operator, so two bodies of one name in one file are taken for overloads: a
+file can't define one function twice.  It is done last, after the group has taken its bodies from the runs inside them
 ([`CDuplicatedCode::DropWholeRuns`], [`CDuplicatedCode::DropOverlapping`]), so two overloads' statements aren't
 reported as a run in the group's place.  An overload that needn't be one, with a body of its own that is the
 other's, isn't reported either.  Measured 2026-12-25: 80 of the
