@@ -144,6 +144,7 @@ protected:
 	void			AddLockClass(CCPPIndex* pcIndex, int32 iClass);
 	bool			AddLockTypedefs(CCPPIndex* pcIndex);
 	void			AddLockLines(CCPPIndex* pcIndex, ECPPUsageType eUsage, CHashMapLongTemplate<int32>* pcDest);
+	void			AddUsageLines(CCPPIndex* pcIndex, int32 iSymbol, ECPPUsageType eUsage, CHashMapLongTemplate<int32>* pcDest);
 	bool			IsDeclaredOnLockLine(CCPPIndexSymbol* pcSymbol, CHashMapLongTemplate<int32>* pcLines);
 	void			GatherAccesses(CCPPIndex* pcIndex, CThreadModel* pcModel);
 	void			FindWrappers(CCPPIndex* pcIndex, CThreadModel* pcModel);

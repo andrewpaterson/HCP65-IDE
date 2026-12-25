@@ -312,33 +312,43 @@ bool CLockConsistency::AddLockTypedefs(CCPPIndex* pcIndex)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Puts the lines (the file and the line) that name a lock class in a
-// declaration of kind eUsage in pcDest.
+// Puts the lines that name a lock class in a declaration of kind eUsage
+// in pcDest.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLockConsistency::AddLockLines(CCPPIndex* pcIndex, ECPPUsageType eUsage, CHashMapLongTemplate<int32>* pcDest)
 {
+	size	i;
+
+	for (i = 0; i < pcIndex->NumSymbols(); i++)
+	{
+		if (maiLocks.GetValue(i) == LOCK_CONSISTENCY_CLASS)
+		{
+			AddUsageLines(pcIndex, (int32)i, eUsage, pcDest);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Puts the lines (the file and the line) that use the symbol iSymbol as
+// eUsage in pcDest, each to it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLockConsistency::AddUsageLines(CCPPIndex* pcIndex, int32 iSymbol, ECPPUsageType eUsage, CHashMapLongTemplate<int32>* pcDest)
+{
 	CCPPIndexSymbol*	pcSymbol;
 	SCPPIndexLocation*	psLocation;
 	size				i;
-	size				j;
-	int32				iOne;
 
-	iOne = 1;
-	for (i = 0; i < pcIndex->NumSymbols(); i++)
+	pcSymbol = pcIndex->GetSymbol(iSymbol);
+	for (i = 0; i < pcSymbol->NumLocations(); i++)
 	{
-		if (maiLocks.GetValue(i) != LOCK_CONSISTENCY_CLASS)
+		psLocation = pcSymbol->GetLocation(i);
+		if ((psLocation->uiRole == CPPIR_Reference) && (psLocation->uiUsage == eUsage))
 		{
-			continue;
-		}
-		pcSymbol = pcIndex->GetSymbol(i);
-		for (j = 0; j < pcSymbol->NumLocations(); j++)
-		{
-			psLocation = pcSymbol->GetLocation(j);
-			if ((psLocation->uiRole == CPPIR_Reference) && (psLocation->uiUsage == eUsage))
-			{
-				pcDest->Put((((int64)psLocation->uiFile) << 32) | (uint32)psLocation->iLine, &iOne);
-			}
+			pcDest->Put((((int64)psLocation->uiFile) << 32) | (uint32)psLocation->iLine, &iSymbol);
 		}
 	}
 }
@@ -741,33 +751,21 @@ int32 CLockConsistency::FindLockStated(CCPPIndex* pcIndex, SCPPIndexBody* psBody
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The lines a macro whose name ends szEnd is used on (the file and the
-// line), each to the macro's symbol.
+// The lines a macro whose name ends szEnd is used on, each to the
+// macro's symbol.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLockConsistency::FindMacroLines(CCPPIndex* pcIndex, const char* szEnd, CHashMapLongTemplate<int32>* pcDest)
 {
 	CCPPIndexSymbol*	pcSymbol;
-	SCPPIndexLocation*	psLocation;
 	size				i;
-	size				j;
-	int32				iSymbol;
 
 	for (i = 0; i < pcIndex->NumSymbols(); i++)
 	{
 		pcSymbol = pcIndex->GetSymbol(i);
-		if ((pcSymbol->meKind != CPPSK_Macro) || !pcSymbol->mszKey.EndsWith(szEnd))
+		if ((pcSymbol->meKind == CPPSK_Macro) && pcSymbol->mszKey.EndsWith(szEnd))
 		{
-			continue;
-		}
-		iSymbol = (int32)i;
-		for (j = 0; j < pcSymbol->NumLocations(); j++)
-		{
-			psLocation = pcSymbol->GetLocation(j);
-			if (psLocation->uiUsage == CPPUT_MacroUse)
-			{
-				pcDest->Put((((int64)psLocation->uiFile) << 32) | (uint32)psLocation->iLine, &iSymbol);
-			}
+			AddUsageLines(pcIndex, (int32)i, CPPUT_MacroUse, pcDest);
 		}
 	}
 }
