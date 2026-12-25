@@ -41,17 +41,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 char* AppendSolutionSettingsFile(const char* szSolutionFile, CChars* pszDest)
 {
-	const char*	szDot;
-
-	szDot = FindPathExtension(szSolutionFile);
-	if (szDot)
-	{
-		pszDest->AppendSubString(szSolutionFile, szDot);
-	}
-	else
-	{
-		pszDest->Append(szSolutionFile);
-	}
+	pszDest->AppendSubString(szSolutionFile, FindPathStemEnd(szSolutionFile));
 	return pszDest->Append(".hcp65solution")->Text();
 }
 

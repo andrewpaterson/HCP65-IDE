@@ -40,17 +40,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 char* AppendProjectPropertiesFile(const char* szProjectFile, CChars* pszDest)
 {
-	const char*	szDot;
-
-	szDot = FindPathExtension(szProjectFile);
-	if (szDot)
-	{
-		pszDest->AppendSubString(szProjectFile, szDot);
-	}
-	else
-	{
-		pszDest->Append(szProjectFile);
-	}
+	pszDest->AppendSubString(szProjectFile, FindPathStemEnd(szProjectFile));
 	return pszDest->Append(".hcp65project")->Text();
 }
 
