@@ -1,5 +1,5 @@
-Status: not started 2026-12-25 — planned: the index leaves header declarations unparsed as the compiler's builds do (lazy declarations), in 9 steps (0 to 8), the first two a measurement and a trial that decide whether the rest is built; reviewed against the code 2026-12-24 and again 2026-12-25, the second review's four questions answered; nothing built, nothing measured yet
-Next: step 0.1, `hcp65index -order`; then where an index's time goes today, on a quiet machine
+Status: in progress 2026-12-25 — paused in step 0: 0.1's `-order` and 0.3's `-times` are built, without tests yet; 0.2 found that today's index isn't the same from run to run on 12 threads, its cause not found; 0.4 measured on LogiCim's solution only, where the stop rule doesn't stop the plan (a ceiling of about 52% of the time); steps 1 to 8 not started
+Next: step 0.2, why two 12-thread runs differ, over a copy of the sources nobody is editing; then 0.1's and 0.3's tests, and 0.4 over the website's five solutions
 
 Indexing speed: header declarations left unparsed until a unit uses them (plan, 2026-12-24)
 =============================================================================================
@@ -230,6 +230,25 @@ unless its number says so.
         It is a ceiling and no more.  A unit's check checks every function of each class it loads, called or not,
         and each of those loads what it names, so far less is really left out.  Step 0 can stop the plan; it can't
         say the plan is worth building, which is step 1's to say.
+
+    Found so far (2026-12-25, Release x64, the 32 GB machine):
+    - 0.2: the index isn't the same on any number of threads, as code-model.md's "Gathering and merging" says it is.
+      Its sorted table is, byte for byte.  Two runs over TestBaseLib's solution on 12 threads differed from each
+      other (89,718 symbols and 89,717), and LogiCim's differed between 1 thread and 12 (211,206 and 211,205).
+      Every symbol numbered after the one that comes and goes is numbered one less, which is most of the
+      differences.  In LogiCim's it is `CArrayTemplateBase::Add(char const*, ECalcOperator, uint16)`: on 1 thread
+      CalculatorSymbols.cpp's macOperators.Add("++", CO_Increment, 2) is a use of it, and on 12 of
+      `CArrayCalculatorOperators::Add(char const*, ECalcOperator, uint16)`.  The cause isn't known.  Design 4's first
+      comparison can't be made until it is found and mended.
+    - Not known: whether two runs on 1 thread are the same.  Two were made and differ, but BaseLib was being edited
+      during the second.  The runs above show no source changed between them; they should be made again over a copy.
+    - 0.4, LogiCim's solution (1,594 units, 148 million tokens), on 1 thread, 381 s: parse 18.8%, check 60.5%,
+      gather 15.8%, preprocess 3.5%, tokenise 1.2%, merge 0.2%.  On 12, 62 s, with much the same shares.  Of the
+      tokens parsed, 66.1% are in headers their project's first unit includes, 76.0% its first two and 74.7% its
+      first four (those units' own tokens aren't counted, so more first units can be less).
+    - 0.5, from that: 79.3% of the time by 66.1% of the tokens is a ceiling of about 52%, so step 0 doesn't stop the
+      plan on LogiCim's.  BaseLib's first unit covers only 24.4% of its project's tokens, StandardLib's 23.8%
+      (its first two 84.9%) and MicroprocessorLib's 41.1%: design 6 matters there.
 
  1. The trial, for `hcp65index` alone, behind `-lazy`.  This is the number that says whether the rest is worth
     building, and whether design 6 is needed.

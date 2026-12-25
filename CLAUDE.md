@@ -73,7 +73,7 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
   "the user's choice", "(decided 2026-12-04)"); something chosen but not yet confirmed is listed in Not done.
 - Plans beside the code in `HCP65IDE/HCP65IDE`, still being built from: `Navigation.txt` (the IntelliJ navigation
   gap list), `GettersNotConst.txt` (questions for the user) and `IndexingSpeedPlan.txt` (the index parsing headers
-  lazily, as the compiler's builds do); only the first is started.  Finished and kept only as the record the code cites (a note at the end names the
+  lazily, as the compiler's builds do); the first and the last are started.  Finished and kept only as the record the code cites (a note at the end names the
   page; don't add to them): `IncludesPlan.txt`, `NextIDEWork.txt`, `IDEDocsPlan.txt`, `Refactorings.txt`, `ExternalChangesPlan.txt`,
   `IndexLockPlan.txt`, `NavigationPlan.txt`, `CodeTemplates.txt`, `RenameFile.txt`, `RefactoringQuestions.txt`,
   `EndOfPlanTasks.txt`, `DebuggerPlan.txt`, `Debugger65C64Plan.txt`, `DebuggerFPlan.txt`, `DebuggerFixesPlan.txt`,
