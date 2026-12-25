@@ -143,23 +143,6 @@ Ptr<CComponent> CIDEFileTemplatesPage::GetFirstEditor(void) const { return mpLis
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A button, with a gap in the column after it.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CButton> CIDEFileTemplatesPage::CreateButton(Ptr<CGridContainer> pButtons, int32 iColumn, const char* szCaption)
-{
-	Ptr<CButton>	pButton;
-
-	pButton = OTMalloc<CButton>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, szCaption);
-	pButton->SetAlignment(CSH_Left, CSV_Center);
-	pButtons->AddComponent(pButton, iColumn, 0);
-	pButtons->AddGap(iColumn + 1, 0, IDE_TEMPLATES_PAGE_GAP, 1);
-	return pButton;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The scheme and the author along the top, the tabs, the list and its
 // buttons on the left, the template chosen on the right.
 //
@@ -220,10 +203,10 @@ Ptr<CComponent> CIDEFileTemplatesPage::CreateBody(void)
 	mpScrollPane->SetDesiredSize(IDE_TEMPLATES_PAGE_LIST, 1);
 	pButtons = OTMalloc<CGridContainer>(pWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Top);
-	mpAdd = CreateButton(pButtons, 0, "Add");
-	mpRemove = CreateButton(pButtons, 2, "Remove");
-	mpCopy = CreateButton(pButtons, 4, "Copy");
-	mpReset = CreateButton(pButtons, 6, "Reset");
+	mpAdd = CreateButton(mpDialog, pButtons, 0, "Add");
+	mpRemove = CreateButton(mpDialog, pButtons, 2, "Remove");
+	mpCopy = CreateButton(mpDialog, pButtons, 4, "Copy");
+	mpReset = CreateButton(mpDialog, pButtons, 6, "Reset");
 	pButtons->AddComponent(OTMalloc<CFillContainer>(pWindow), 7, 0, 1, 1, 1, 0);
 	pLeft = OTMalloc<CGridContainer>(pWindow);
 	pLeft->SetAlignment(CSH_Stretch, CSV_Stretch);
