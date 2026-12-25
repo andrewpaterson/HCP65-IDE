@@ -29,8 +29,9 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define THREAD_MODEL_WINDOW			0		//The program's main thread, which no mark names.
-#define THREAD_MODEL_TEST_CALLER	1		//FindTestOnly: a function a test calls,
-#define THREAD_MODEL_OTHER_CALLER	2		//and one something else calls.
+#define THREAD_MODEL_TEST_CALLER	1		//FindOffWindow: a function a test calls,
+#define THREAD_MODEL_OTHER_CALLER	2		//one something else calls,
+#define THREAD_MODEL_DEAD_CALLER	4		//and one a library's function that nothing calls does.
 #define THREAD_MODEL_MAX_THREADS	64		//A set of threads is a bit each in an int64.
 #define THREAD_MODEL_MAX_OVERRIDES	4		//A virtual with more overrides calls only itself: CBaseObject::Free's hundreds
 											//would make every function reach every other.
@@ -139,11 +140,13 @@ typedef CArrayTemplate<SThreadModelPlace>		CArrayThreadModelPlaces;
 typedef CArrayTemplate<SThreadModelEvent>		CArrayThreadModelEvents;
 
 
+class CAnalysis;
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //Which threads each function of an index runs on, for the ThreadRole checks.  The threads are the ones
 //BaseLib/ThreadRole.h's THREAD_ROLE marks name, and Window.  A function given to a marked object's Run or Start (or
 //to a THREAD_RUNS function) starts on its thread, and every function it calls runs there too; a function no start
-//reaches runs on Window.  A pool handed on through a CJobs* (SetJobs, a field assigned) takes the threads of what it
+//reaches runs on Window, but a test's, or a library's that nothing in the index can call: that is for a program or a
+//test the index hasn't read (FindOffWindow).  A pool handed on through a CJobs* (SetJobs, a field assigned) takes the threads of what it
 //was given.  The calls are the index's: a virtual's call calls its overrides, if it has no more than
 //THREAD_MODEL_MAX_OVERRIDES.
 //A call's object and arguments are found by their places on the line: the object right before the call's . or ->, a
@@ -162,6 +165,7 @@ class CThreadModel
 {
 protected:
 	CCPPIndex*					mpcIndex;
+	CAnalysis*					mpcAnalysis;		//Which files are programs', or NULL: every function may be called.
 	CArrayChars					maszThreads;		//Each thread's name, Window first.
 	CArrayInt					maiFlags;			//Each symbol's THREAD_MODEL_ flags.
 	CArrayInt64					maiHeld;			//Each slot's threads, and each function's pool parameter's.
@@ -191,7 +195,7 @@ protected:
 													//thread * functions + function.
 
 public:
-	void					Init(CCPPIndex* pcIndex);
+	void					Init(CCPPIndex* pcIndex, CAnalysis* pcAnalysis = NULL);
 	void					Kill(void);
 
 	void					Build(void);
@@ -261,7 +265,10 @@ protected:
 			void			PlaceOperations(void);
 			void			IndexCalls(void);
 			void			Infer(void);
-			void			FindTestOnly(CArrayInt* paiDest);
+			void			FindOffWindow(CArrayInt* paiDest);
+			void			FindCallable(CArrayInt* paiDest);
+			bool			IsCallable(int32 iFunction);
+			void			FindUnreadCalls(CArrayInt* paiCallable);
 			bool			IsTestFunction(CCPPIndexSymbol* pcFunction);
 			void			Spread(int32 iFrom, int64 iThreads);
 			void			Order(void);

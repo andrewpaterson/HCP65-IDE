@@ -74,7 +74,7 @@ void CThreadRoleInspection::Inspect(CAnalysis* pcAnalysis)
 {
 	CThreadModel	cModel;
 
-	cModel.Init(pcAnalysis->GetIndex());
+	cModel.Init(pcAnalysis->GetIndex(), pcAnalysis);
 	cModel.Build();
 	ReportMarks(pcAnalysis);
 	ReportWaits(pcAnalysis, &cModel);

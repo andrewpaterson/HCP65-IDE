@@ -190,7 +190,7 @@ void CLockConsistency::Inspect(CAnalysis* pcAnalysis)
 	size			uiEnd;
 
 	pcIndex = pcAnalysis->GetIndex();
-	cModel.Init(pcIndex);
+	cModel.Init(pcIndex, pcAnalysis);
 	cModel.Build();
 	maiLocks.Init();
 	maiLocking.Init();
@@ -1628,7 +1628,8 @@ void CLockConsistency::ReportRace(CAnalysis* pcAnalysis, CThreadModel* pcModel, 
 //
 // A field used under a lock in N places and without one in M (Engler's N
 // of M): reported if N is 3 or more and M a third of it or less, naming
-// the lock held most and the first place without it.
+// the lock held most and the first place without it.  A place on no thread
+// (a test's, CThreadModel::FindOffWindow) isn't counted.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLockConsistency::ReportUnlocked(CAnalysis* pcAnalysis, CThreadModel* pcModel, size uiFirst, size uiEnd)
@@ -1652,6 +1653,10 @@ void CLockConsistency::ReportUnlocked(CAnalysis* pcAnalysis, CThreadModel* pcMod
 	for (i = uiFirst; i < uiEnd; i++)
 	{
 		psAccess = masAccesses.Get(i);
+		if (pcModel->GetThreads(psAccess->iFunction) == 0)
+		{
+			continue;
+		}
 		if (psAccess->iHeld > 0)
 		{
 			iLocked++;
@@ -1675,7 +1680,7 @@ void CLockConsistency::ReportUnlocked(CAnalysis* pcAnalysis, CThreadModel* pcMod
 	for (i = uiFirst; i < uiEnd; i++)
 	{
 		psAccess = masAccesses.Get(i);
-		if (psAccess->iHeld == 0)
+		if ((psAccess->iHeld == 0) || (pcModel->GetThreads(psAccess->iFunction) == 0))
 		{
 			continue;
 		}
@@ -1683,7 +1688,7 @@ void CLockConsistency::ReportUnlocked(CAnalysis* pcAnalysis, CThreadModel* pcMod
 		iCount = 0;
 		for (j = uiFirst; j < uiEnd; j++)
 		{
-			if ((masAccesses.Get(j)->iHeld > 0) && (masAccesses.Get(j)->aiHeld[0] == iLock))
+			if ((masAccesses.Get(j)->iHeld > 0) && (masAccesses.Get(j)->aiHeld[0] == iLock) && (pcModel->GetThreads(masAccesses.Get(j)->iFunction) != 0))
 			{
 				iCount++;
 			}

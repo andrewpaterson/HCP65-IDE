@@ -736,6 +736,18 @@ bool CAnalysis::IsProgramFile(const char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether it knows any program's files: without, every file reads as a
+// library's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::HasProgramFiles(void)
+{
+	return mcProgramFiles.NumElements() > 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Run runs the checks where an .inspections file turns them off too: one
 // asked for by name.
 //
@@ -1306,6 +1318,24 @@ void CAnalysis::InitFunctionName(CChars* pszName, const char* szKey)
 
 	uiName = FindFunctionName(szKey, &uiOpen);
 	pszName->Init(szKey, uiName, uiOpen);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcFunction overrides or is overridden: a call through its base
+// is a call of it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsOverride(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction)
+{
+	CArrayInt	aiOverrides;
+	bool		bOverrides;
+
+	aiOverrides.Init();
+	bOverrides = pcIndex->FindOverrides(pcFunction, &aiOverrides);
+	aiOverrides.Kill();
+	return bOverrides;
 }
 
 

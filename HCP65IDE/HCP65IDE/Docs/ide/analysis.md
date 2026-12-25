@@ -377,7 +377,8 @@ from [`BaseLib/ThreadRole.h`] that compile to nothing:
   the two, LockConsistency takes the thread as quiet.
 - [`THREAD_ON`] above a function says which threads it runs on: ThreadRole reports it if it runs on another.
 
-The functions a thread's jobs call run on it too; a function no job reaches runs on the window's thread.  An
+The functions a thread's jobs call run on it too; a function no job reaches runs on the window's thread, unless only
+tests call it, or it is a library's and nothing in the solutions read calls it.  An
 unmarked thread object starts nothing the checks can see, so its jobs read as the window's.  A field written before
 the thread that reads it is started, or after it has been waited for, isn't reported.  One kept safe in a way the
 check doesn't see, such as a record handed to the thread once it is filled in, is kept out with a comment saying so,

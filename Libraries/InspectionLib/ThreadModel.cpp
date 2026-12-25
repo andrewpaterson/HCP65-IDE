@@ -19,6 +19,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Chars.h"
+#include "BaseLib/HashMapPrimitiveTemplate.h"
+#include "BaseLib/HashMapString.h"
 #include "BaseLib/StringHelper.h"
 #include "CppCompilerLib/CPPSymbol.h"
 #include "Analysis.h"
@@ -141,9 +143,10 @@ static int CompareThreadModelPlaces(const void* pvLeft, const void* pvRight)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CThreadModel::Init(CCPPIndex* pcIndex)
+void CThreadModel::Init(CCPPIndex* pcIndex, CAnalysis* pcAnalysis)
 {
 	mpcIndex = pcIndex;
+	mpcAnalysis = pcAnalysis;
 	maszThreads.Init();
 	maiFlags.Init();
 	maiHeld.Init();
@@ -1276,14 +1279,14 @@ void CThreadModel::IndexCalls(void)
 //
 // Each start's threads go to every function it calls, not past another
 // start; then each function no start reaches is Window's, and so is
-// every function it calls.
+// every function it calls, but for FindOffWindow's.
 //
 //////////////////////////////////////////////////////////////////////////
 void CThreadModel::Infer(void)
 {
 	size		i;
 	size		uiSymbols;
-	CArrayInt	aiTestOnly;
+	CArrayInt	aiOffWindow;
 
 	uiSymbols = mpcIndex->NumSymbols();
 	for (i = 0; i < uiSymbols; i++)
@@ -1293,32 +1296,37 @@ void CThreadModel::Infer(void)
 			Spread((int32)i, maiStarts.GetValue(i));
 		}
 	}
-	FindTestOnly(&aiTestOnly);
+	FindOffWindow(&aiOffWindow);
 	for (i = 0; i < uiSymbols; i++)
 	{
-		if ((maiThreads.GetValue(i) == 0) && IsCPPFunctionKind(mpcIndex->GetSymbol(i)->meKind) && (aiTestOnly.GetValue(i) == 0))
+		if ((maiThreads.GetValue(i) == 0) && IsCPPFunctionKind(mpcIndex->GetSymbol(i)->meKind) && (aiOffWindow.GetValue(i) == 0))
 		{
 			Spread((int32)i, ThreadBit(THREAD_MODEL_WINDOW));
 		}
 	}
-	aiTestOnly.Kill();
+	aiOffWindow.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each function that is a test's, or that only tests and such functions
-// call: 1 in paiDest.  A test is its own program, so these aren't the window's
-// (the emulator's tests call its video board, which only the runner
-// does in the emulator).
+// Each function no start reaches that isn't the window's either: not 0 in
+// paiDest.  A test's, or one only tests and such functions call: a test is
+// its own program (the emulator's tests call its video board, which only
+// the runner does in the emulator).  And a library's that nothing can call
+// (FindCallable), or only such functions do: a program or a test that the
+// index hasn't read calls it, if anything does.
 //
 //////////////////////////////////////////////////////////////////////////
-void CThreadModel::FindTestOnly(CArrayInt* paiDest)
+void CThreadModel::FindOffWindow(CArrayInt* paiDest)
 {
 	CArrayInt			aiCallers;
+	CArrayInt			aiCallable;
 	SThreadModelCall*	psCall;
 	size				uiSymbols;
 	size				i;
+	int					iCallers;
+	int					iOff;
 	bool				bChanged;
 
 	uiSymbols = mpcIndex->NumSymbols();
@@ -1327,12 +1335,12 @@ void CThreadModel::FindTestOnly(CArrayInt* paiDest)
 	paiDest->SetArrayValues(0);
 	aiCallers.Init();
 	aiCallers.Resize(uiSymbols);
-	aiCallers.SetArrayValues(0);
+	FindCallable(&aiCallable);
 	for (i = 0; i < uiSymbols; i++)
 	{
 		if (IsCPPFunctionKind(mpcIndex->GetSymbol(i)->meKind) && IsTestFunction(mpcIndex->GetSymbol(i)))
 		{
-			paiDest->SetValue(i, 1);
+			paiDest->SetValue(i, THREAD_MODEL_TEST_CALLER);
 		}
 	}
 	do
@@ -1342,19 +1350,258 @@ void CThreadModel::FindTestOnly(CArrayInt* paiDest)
 		for (i = 0; i < masCalls.NumElements(); i++)
 		{
 			psCall = masCalls.Get(i);
-			aiCallers.SetValue(psCall->iCalled, aiCallers.GetValue(psCall->iCalled) | ((paiDest->GetValue(psCall->iCaller) != 0) ? THREAD_MODEL_TEST_CALLER : THREAD_MODEL_OTHER_CALLER));
+			if (psCall->iCaller != psCall->iCalled)
+			{
+				iOff = paiDest->GetValue(psCall->iCaller);
+				aiCallers.SetValue(psCall->iCalled, aiCallers.GetValue(psCall->iCalled) | ((iOff != 0) ? iOff : THREAD_MODEL_OTHER_CALLER));
+			}
 		}
 		for (i = 0; i < uiSymbols; i++)
 		{
-			if ((aiCallers.GetValue(i) == THREAD_MODEL_TEST_CALLER) && (paiDest->GetValue(i) == 0))
+			iCallers = aiCallers.GetValue(i);
+			if ((paiDest->GetValue(i) != 0) || (iCallers & THREAD_MODEL_OTHER_CALLER))
 			{
-				paiDest->SetValue(i, 1);
+				continue;
+			}
+			if (iCallers == THREAD_MODEL_TEST_CALLER)
+			{
+				paiDest->SetValue(i, THREAD_MODEL_TEST_CALLER);
+				bChanged = true;
+			}
+			else if (aiCallable.GetValue(i) == 0)
+			{
+				//Asked of these few alone, as it goes through the classes.
+				if (CAnalysis::IsOverride(mpcIndex, mpcIndex->GetSymbol(i)))
+				{
+					aiCallable.SetValue(i, 1);
+					continue;
+				}
+				paiDest->SetValue(i, THREAD_MODEL_DEAD_CALLER);
 				bChanged = true;
 			}
 		}
 	}
 	while (bChanged);
+	aiCallable.Kill();
 	aiCallers.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The functions that something the calls don't show may call, 1 in
+// paiDest: all of them if the analysis knows no program's files, as then
+// nothing says which are a library's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::FindCallable(CArrayInt* paiDest)
+{
+	SThreadModelReference*	psReference;
+	size					i;
+
+	paiDest->Init();
+	paiDest->Resize(mpcIndex->NumSymbols());
+	paiDest->SetArrayValues(1);
+	if ((mpcAnalysis == NULL) || !mpcAnalysis->HasProgramFiles())
+	{
+		return;
+	}
+	for (i = 0; i < mpcIndex->NumSymbols(); i++)
+	{
+		if (IsCPPFunctionKind(mpcIndex->GetSymbol(i)->meKind) && !IsCallable((int32)i))
+		{
+			paiDest->SetValue(i, 0);
+		}
+	}
+	for (i = 0; i < masReferences.NumElements(); i++)
+	{
+		psReference = masReferences.Get(i);
+		if ((psReference->uiUsage == CPPUT_Call) && (paiDest->GetValue(psReference->iSymbol) == 0) && IsDependentCall(i))
+		{
+			paiDest->SetValue(psReference->iSymbol, 1);
+		}
+	}
+	FindUnreadCalls(paiDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the function may be called by more than the index's calls of it:
+// a program's (its own code is all there is, so what nothing calls is an
+// entry or a handler); a virtual, a constructor, destructor or operator;
+// one with C linkage or that a macro wrote; one a thread starts at; or one
+// named anywhere but in a call in a function, as where its address is
+// taken.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CThreadModel::IsCallable(int32 iFunction)
+{
+	CCPPIndexSymbol*	pcFunction;
+	SCPPIndexLocation*	psLocation;
+	const char*			szKey;
+	size				uiOpen;
+	size				i;
+
+	pcFunction = mpcIndex->GetSymbol((size)iFunction);
+	szKey = pcFunction->mszKey.Text();
+	if (pcFunction->mbVirtual || (maiStarts.GetValue(iFunction) != 0) || CAnalysis::IsSpecialMember(szKey) || IsProgramEntry(pcFunction))
+	{
+		return true;
+	}
+	if (strncmp(&szKey[CAnalysis::FindFunctionName(szKey, &uiOpen)], "operator", 8) == 0)
+	{
+		return true;
+	}
+	for (i = 0; i < pcFunction->NumLocations(); i++)
+	{
+		psLocation = pcFunction->GetLocation(i);
+		if (psLocation->uiRole != CPPIR_Reference)
+		{
+			if ((psLocation->uiFlags & (CPPIF_C_LINKAGE | CPPIF_MACRO)) || mpcAnalysis->IsProgramFile(mpcIndex->GetFileName(psLocation->uiFile)))
+			{
+				return true;
+			}
+		}
+		else if (psLocation->uiUsage != CPPUT_Documentation)
+		{
+			if ((psLocation->uiUsage != CPPUT_Call) || (psLocation->iContainer < 0) || !IsCPPFunctionKind(mpcIndex->GetSymbol(psLocation->iContainer)->meKind))
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index misses some calls (through a getter's result, in a macro): a
+// function's body has a name there that the index has no reference for.
+// The functions with such a name are callable too (paiCallable), whichever
+// class's was meant.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::FindUnreadCalls(CArrayInt* paiCallable)
+{
+	CHashMapString<int32>		cNames;		//Each name of a function that isn't callable yet: its place in aiUnread.
+	CHashMapString<int32>		cBodies;	//Each function that refers to one of the names, as its body has it.
+	CHashMapLongTemplate<int32>	cRead;		//The body's in the top half, the name in the bottom.
+	CArrayInt					aiNames;	//Each symbol's name in cNames, or -1.
+	CArrayInt					aiTexts;	//Each of the bodies' texts' name in cNames, or -1.
+	CArrayInt					aiUnread;
+	CCPPIndexSymbol*			pcSymbol;
+	CCPPIndexBodies*			pcBodies;
+	SCPPIndexBody*				psBody;
+	SThreadModelReference*		psReference;
+	CChars						szName;
+	int32*						piFound;
+	int32						iBody;
+	int32						iContainer;
+	int32						iName;
+	int32						iToken;
+	size						uiOpen;
+	size						i;
+	size						j;
+
+	cNames.Init();
+	cBodies.Init();
+	cRead.Init();
+	aiNames.Init();
+	aiTexts.Init();
+	aiUnread.Init();
+	for (i = 0; i < mpcIndex->NumSymbols(); i++)
+	{
+		if (paiCallable->GetValue(i) == 0)
+		{
+			CAnalysis::InitFunctionName(&szName, mpcIndex->GetSymbol(i)->mszKey.Text());
+			if (cNames.Get(szName.Text()) == NULL)
+			{
+				iName = (int32)aiUnread.NumElements();
+				cNames.Put(szName.Text(), &iName);
+				aiUnread.Add(0);
+			}
+			szName.Kill();
+		}
+	}
+	for (i = 0; i < mpcIndex->NumSymbols(); i++)
+	{
+		pcSymbol = mpcIndex->GetSymbol(i);
+		if (IsCPPFunctionKind(pcSymbol->meKind))
+		{
+			CAnalysis::InitFunctionName(&szName, pcSymbol->mszKey.Text());
+		}
+		else
+		{
+			szName.Init(CAnalysis::GetLocalName(pcSymbol));
+		}
+		piFound = cNames.Get(szName.Text());
+		aiNames.Add(piFound ? *piFound : -1);
+		szName.Kill();
+	}
+
+	iContainer = -1;
+	iBody = -1;
+	for (i = 0; i < masReferences.NumElements(); i++)
+	{
+		psReference = masReferences.Get(i);
+		iName = aiNames.GetValue(psReference->iSymbol);
+		if (iName < 0)
+		{
+			continue;
+		}
+		if (psReference->iContainer != iContainer)
+		{
+			iContainer = psReference->iContainer;
+			pcSymbol = mpcIndex->GetSymbol((size)iContainer);
+			CAnalysis::FindFunctionName(pcSymbol->mszKey.Text(), &uiOpen);
+			szName.Init(pcSymbol->mszKey.Text(), 0, uiOpen);
+			piFound = cBodies.Get(szName.Text());
+			iBody = piFound ? *piFound : (int32)cBodies.NumElements();
+			if (piFound == NULL)
+			{
+				cBodies.Put(szName.Text(), &iBody);
+			}
+			szName.Kill();
+		}
+		cRead.Put((((int64)iBody) << 32) | (uint32)iName, &iName);
+	}
+
+	pcBodies = mpcIndex->GetBodies();
+	for (i = 0; i < pcBodies->NumTexts(); i++)
+	{
+		piFound = cNames.Get(pcBodies->GetText((int32)(i << CPP_BODY_TOKEN_KIND_BITS)));
+		aiTexts.Add(piFound ? *piFound : -1);
+	}
+	for (i = 0; i < pcBodies->NumBodies(); i++)
+	{
+		psBody = pcBodies->GetBody(i);
+		piFound = cBodies.Get(psBody->szName.Text());
+		iBody = piFound ? *piFound : -1;
+		for (j = 0; j < psBody->maiTokens.NumElements(); j++)
+		{
+			iToken = psBody->maiTokens.GetValue(j);
+			iName = ((iToken & CPP_BODY_TOKEN_KIND_MASK) == CPPBT_Fixed) ? aiTexts.GetValue((size)(iToken >> CPP_BODY_TOKEN_KIND_BITS)) : -1;
+			if ((iName >= 0) && (aiUnread.GetValue(iName) == 0) && ((iBody < 0) || (cRead.Get((((int64)iBody) << 32) | (uint32)iName) == NULL)))
+			{
+				aiUnread.SetValue(iName, 1);
+			}
+		}
+	}
+	for (i = 0; i < mpcIndex->NumSymbols(); i++)
+	{
+		if ((paiCallable->GetValue(i) == 0) && (aiUnread.GetValue(aiNames.GetValue(i)) != 0))
+		{
+			paiCallable->SetValue(i, 1);
+		}
+	}
+	aiUnread.Kill();
+	aiTexts.Kill();
+	aiNames.Kill();
+	cRead.Kill();
+	cBodies.Kill();
+	cNames.Kill();
 }
 
 

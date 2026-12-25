@@ -1422,7 +1422,13 @@ threads are the [`THREAD_ROLE`] objects' names and Window.
 A pool passed on through a `CJobs*` parameter or assigned to a field is followed ([`CThreadModel::Flow`]).  The
 threads spread from the starts along the index's calls, not into other starts ([`CThreadModel::Infer`]).  A function
 no start reaches is the window's, and so is what it calls.  A test's functions, and those only tests call, aren't
-the window's: a test is its own program ([`CThreadModel::FindTestOnly`]).
+the window's: a test is its own program ([`CThreadModel::FindOffWindow`]).  Nor is a library's function that nothing
+in the index can call, or that only such functions call: a program or a test that wasn't read calls it, if anything
+does.  One is left the window's if something the calls don't show may call it ([`CThreadModel::IsCallable`]): a
+program's own, a virtual or an override, one whose address is taken, or one whose name another function's body has
+where the index has no reference ([`CThreadModel::FindUnreadCalls`]).  That is for a commit's run over the IDE's and
+LogiCim's solutions, which have no tests: of 21 fields it reported only for that, 4 are left (2026-12-25), reached
+through a Start and a Get, names other bodies have too.
 
 [`CThreadRoleInspection`] reports:
 

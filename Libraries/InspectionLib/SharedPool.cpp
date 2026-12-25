@@ -80,7 +80,7 @@ void CSharedPool::Inspect(CAnalysis* pcAnalysis)
 	int32				iThread;
 	size				i;
 
-	cModel.Init(pcAnalysis->GetIndex());
+	cModel.Init(pcAnalysis->GetIndex(), pcAnalysis);
 	cModel.Build();
 	for (iPool = THREAD_MODEL_WINDOW + 1; iPool < (int32)cModel.NumThreads(); iPool++)
 	{

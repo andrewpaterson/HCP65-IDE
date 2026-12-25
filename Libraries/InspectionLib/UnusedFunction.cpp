@@ -105,7 +105,7 @@ void CUnusedFunction::Inspect(CAnalysis* pcAnalysis)
 		{
 			continue;
 		}
-		if (pcSymbol->mbVirtual || CAnalysis::IsSpecialMember(pcSymbol->mszKey.Text()) || CAnalysis::IsNamedElsewhere(pcIndex->GetBodies(), &cNamed, pcSymbol) || IsOverride(pcIndex, pcSymbol))
+		if (pcSymbol->mbVirtual || CAnalysis::IsSpecialMember(pcSymbol->mszKey.Text()) || CAnalysis::IsNamedElsewhere(pcIndex->GetBodies(), &cNamed, pcSymbol) || CAnalysis::IsOverride(pcIndex, pcSymbol))
 		{
 			continue;
 		}
@@ -206,22 +206,3 @@ bool CUnusedFunction::IsCandidate(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunctio
 	}
 	return *ppsPlace != NULL;
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether pcFunction overrides or is overridden: a call through its base
-// is a call of it.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CUnusedFunction::IsOverride(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction)
-{
-	CArrayInt	aiOverrides;
-	bool		bOverrides;
-
-	aiOverrides.Init();
-	bOverrides = pcIndex->FindOverrides(pcFunction, &aiOverrides);
-	aiOverrides.Kill();
-	return bOverrides;
-}
-

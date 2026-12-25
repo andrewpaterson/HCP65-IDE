@@ -45,7 +45,6 @@ protected:
 	virtual void	AppendMessage(CCPPIndexSymbol* pcFunction, CChars* pszDest);
 	virtual void	Report(CAnalysis* pcAnalysis, CArrayInt* paiFound);
 	bool			IsCandidate(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction, SCPPIndexLocation** ppsPlace);
-	bool			IsOverride(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction);
 };
 
 

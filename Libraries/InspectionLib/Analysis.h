@@ -124,6 +124,7 @@ public:
 			void					SetHistory(FAnalysisRunGit fRunGit, CArrayChars* paszRepositories);
 			CChangeHistory*			GetHistory(void);
 			bool					IsProgramFile(const char* szFileName);
+			bool					HasProgramFiles(void);
 			void					RunOffToo(void);
 			void					Run(void);
 			void					Cancel(void);
@@ -185,6 +186,7 @@ public:
 	static	size					FindFunctionName(const char* szKey, size* puiOpen);
 	static	void					InitFunctionName(CChars* pszName, const char* szKey);
 	static	bool					IsSpecialMember(const char* szKey);
+	static	bool					IsOverride(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction);
 	static	int						FindScopedSymbolIndex(CCPPIndex* pcIndex, const char* szScope, size uiScopeLength, const char* szName);
 	static	CCPPIndexSymbol*		FindDerivedClass(CCPPIndex* pcIndex, CCPPIndexSymbol* pcClass, const char* szName, int iDepth);
 	static	void					FindNamesInBodies(CCPPIndexBodies* pcBodies, int64 iFile, CMapStringInt* pcDest);

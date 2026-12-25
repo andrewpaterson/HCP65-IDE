@@ -1165,6 +1165,137 @@ Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The fields of CMixer that szFindings reports, in order, are szExpected.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestLockConsistencyUncalledFields(CChars* pszFindings, const char* szExpected)
+{
+	static const char*	aszFields[] = {"miHeld", "miStepped", "miSet", "miPainted", "miClicked", "miReset", "miLoose", "miMost"};
+	CChars				szFields;
+	CChars				szFinding;
+	size				i;
+
+	szFields.Init();
+	for (i = 0; i < sizeof(aszFields) / sizeof(aszFields[0]); i++)
+	{
+		szFinding.Init("[LockConsistency] CMixer::");
+		szFinding.Append(aszFields[i]);
+		szFinding.Append(" is ");
+		if (pszFindings->Contains(szFinding.Text()))
+		{
+			if (!szFields.Empty())
+			{
+				szFields.Append(" ");
+			}
+			szFields.Append(aszFields[i]);
+		}
+		szFinding.Kill();
+	}
+	AssertString(szExpected, szFields.Text());
+	szFields.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A library's function that nothing calls is for a program or a test not
+// read here, so it isn't the window's: Hold's field isn't reported, nor
+// the one Step writes, which only Hold calls, nor N of M's for Peek.
+// Still the window's: one a program calls (Set), a virtual (Paint), one
+// whose address is taken (Click), one whose call the index can't read
+// (Reset: another body has its name), and a program's own (Main.cpp's
+// Loose).  With no program known, Hold is the window's too.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestLockConsistencyUncalledRun(const char* szProgram, const char* szExpected)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "LockConsistency");
+	cText.Add("Mixer.cpp", THREAD_ROLE_PRELUDE "\
+class CMutex { public: void Lock(void); void Unlock(void); };\n\
+THREAD_NAME(Mixing);\n\
+class CMixer\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Mixing);\n\
+	CWorkerThreadJobs	mcMixing;\n\
+	CMutex				mcMutex;\n\
+	int					miHeld;\n\
+	int					miStepped;\n\
+	int					miSet;\n\
+	int					miPainted;\n\
+	int					miClicked;\n\
+	int					miReset;\n\
+	int					miLoose;\n\
+	int					miMost;\n\
+\n\
+	void			Hold(void);\n\
+	void			Step(void);\n\
+	void			Set(void);\n\
+	virtual void	Paint(void);\n\
+	void			Reset(void);\n\
+	int				Peek(void);\n\
+	void			Mix(void);\n\
+	void			StartMixing(void);\n\
+};\n\
+CMixer gcMixer;\n\
+void MixJob(void* pvData) { ((CMixer*)pvData)->Mix(); }\n\
+void CMixer::Hold(void) { miHeld = 1; Step(); }\n\
+void CMixer::Step(void) { miStepped = 1; }\n\
+void CMixer::Set(void) { miSet = 1; }\n\
+void CMixer::Paint(void) { miPainted = 1; }\n\
+void Click(void* pvData) { gcMixer.miClicked = 1; }\n\
+JobFunction gfClick = &Click;\n\
+void CMixer::Reset(void) { miReset = 1; }\n\
+template<class T> void ResetAll(T* pt) { pt->Reset(); }\n\
+int CMixer::Peek(void) { return miMost; }\n\
+void CMixer::Mix(void)\n\
+{\n\
+	miHeld++;\n\
+	miStepped++;\n\
+	miSet++;\n\
+	miPainted++;\n\
+	miClicked++;\n\
+	miReset++;\n\
+	miLoose++;\n\
+	mcMutex.Lock();\n\
+	miMost++;\n\
+	miMost++;\n\
+	miMost++;\n\
+	mcMutex.Unlock();\n\
+}\n\
+void CMixer::StartMixing(void) { mcMixing.Run(&MixJob, this); }\n");
+	cText.Add("Main.cpp", "\
+class CMixer { public: int miLoose; void Set(void); void StartMixing(void); };\n\
+extern CMixer gcMixer;\n\
+void Loose(void) { gcMixer.miLoose = 1; }\n\
+int main(void) { gcMixer.StartMixing(); gcMixer.Set(); return 0; }\n");
+	if (szProgram)
+	{
+		cText.AddProgramFile(szProgram);
+	}
+	cText.Run(&sz);
+	TestLockConsistencyUncalledFields(&sz, szExpected);
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLockConsistencyUncalled(void)
+{
+	TestLockConsistencyUncalledRun("Main.cpp", "miSet miPainted miClicked miReset miLoose");
+	TestLockConsistencyUncalledRun(NULL, "miHeld miStepped miSet miPainted miClicked miReset miLoose miMost");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Guards read from the functions as they are expanded: one a macro writes
 // (miMacro), one handed its lock (miHanded), and a macro named as a lock
 // that comes to nothing (miNothing) hold theirs, so none is reported; nor
@@ -1522,6 +1653,7 @@ void TestThreadRole(void)
 	TestLockConsistencyThreads();
 	TestLockConsistencySharedMutex();
 	TestLockConsistencyCallers();
+	TestLockConsistencyUncalled();
 	TestLockConsistencyGuards();
 	TestLockConsistencyLocksItself();
 	TestLockConsistencyNofM();
