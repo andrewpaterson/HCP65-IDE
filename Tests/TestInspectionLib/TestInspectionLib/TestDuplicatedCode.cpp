@@ -957,12 +957,127 @@ Analysed 2 files: 5 warnings, 0 for review, 0 suppressed.\n\
 
 	AssertTrue(CDuplicatedCode::IsTestFunction("Tests/TestList/TestList.cpp", "TestListAdd"));
 	AssertTrue(CDuplicatedCode::IsTestFunction("Tests/TestList/TestList.cpp", "Test"));
+	AssertTrue(CDuplicatedCode::IsTestFunction("Tests/TestList/TestList.cpp", "main"));
+	AssertFalse(CDuplicatedCode::IsTestFunction("Tests/TestList/TestList.cpp", "CTestList::main"));
+	AssertFalse(CDuplicatedCode::IsTestFunction("Program/Program.cpp", "main"));
 	AssertTrue(CDuplicatedCode::IsTestFunction("TestHCP65Lib/TestHCP65Kernal.cpp", "CKernalRun<T>::Test65C64"));
 	AssertFalse(CDuplicatedCode::IsTestFunction("Tests/TestList/TestList.cpp", "CTestList::Add"));
 	AssertFalse(CDuplicatedCode::IsTestFunction("Tests/TestList/TestList.cpp", "Testing"));
 	AssertFalse(CDuplicatedCode::IsTestFunction("Tests/TestList/TestList.cpp", "AssertTestList"));
 	AssertFalse(CDuplicatedCode::IsTestFunction("Libraries/BaseLib/List.cpp", "TestListAdd"));
 	AssertFalse(CDuplicatedCode::IsTestFunction("Libraries/TestLib/Assert.cpp", "TestStatistics"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A macro's use is one statement, whatever the macro wrote: three lines
+// of KILL and two more statements are five, no run; with a sixth
+// statement they are one, six long.  A //noinspection comment above a
+// macro's use keeps the run that starts there out, at both its places.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDuplicatedCodeMacros(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+	const char*		szStart;
+
+	szStart = "\
+#define KILL(p) if (p) { p->Kill(); p->Free(); p = 0; }\n\
+struct SThing { void Kill(void); void Free(void); };\n\
+void Use(int i);\n";
+
+	cText.Init(NULL, "DuplicatedCode");
+	sz.Init(szStart);
+	sz.Append("\
+void First(SThing* psA, SThing* psB, SThing* psC, int i)\n\
+{\n\
+	Use(i);\n\
+	KILL(psA);\n\
+	KILL(psB);\n\
+	KILL(psC);\n\
+	Use(i + 1);\n\
+}\n\
+void Second(SThing* psX, SThing* psY, SThing* psZ, int n)\n\
+{\n\
+	Use(n);\n\
+	Use(n);\n\
+	KILL(psX);\n\
+	KILL(psY);\n\
+	KILL(psZ);\n\
+	Use(n + 1);\n\
+}\n");
+	cText.Add("A.cpp", sz.Text());
+	sz.Kill();
+	AssertString("\
+Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
+  DuplicatedCode (warning): 0\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+
+	cText.Init(NULL, "DuplicatedCode");
+	sz.Init(szStart);
+	sz.Append("\
+void First(SThing* psA, SThing* psB, SThing* psC, int i)\n\
+{\n\
+	Use(i);\n\
+	KILL(psA);\n\
+	KILL(psB);\n\
+	KILL(psC);\n\
+	Use(i + 1);\n\
+	Use(i + 2);\n\
+}\n\
+void Second(SThing* psX, SThing* psY, SThing* psZ, int n)\n\
+{\n\
+	Use(n);\n\
+	Use(n);\n\
+	KILL(psX);\n\
+	KILL(psY);\n\
+	KILL(psZ);\n\
+	Use(n + 1);\n\
+	Use(n + 2);\n\
+}\n");
+	cText.Add("A.cpp", sz.Text());
+	sz.Kill();
+	AssertString("\
+A.cpp:6:2: warning: [DuplicatedCode] These 6 statements of First are also in Second (A.cpp:16).  Extract them into a function and call it in each place (Extract Method).\n\
+A.cpp:16:2: warning: [DuplicatedCode] These 6 statements of Second are also in First (A.cpp:6).  Extract them into a function and call it in each place (Extract Method).\n\
+Analysed 1 files: 2 warnings, 0 for review, 0 suppressed.\n\
+  DuplicatedCode (warning): 2\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+
+	cText.Init(NULL, "DuplicatedCode");
+	sz.Init(szStart);
+	sz.Append("\
+void First(SThing* psA, SThing* psB, SThing* psC, SThing* psD, SThing* psE, SThing* psF)\n\
+{\n\
+	KILL(psA);\n\
+	KILL(psB);\n\
+	KILL(psC);\n\
+	KILL(psD);\n\
+	KILL(psE);\n\
+	KILL(psF);\n\
+}\n\
+void Second(SThing* psU, SThing* psV, SThing* psW, SThing* psX, SThing* psY, SThing* psZ, int n)\n\
+{\n\
+	Use(n);\n\
+	//noinspection DuplicatedCode\n\
+	KILL(psU);\n\
+	KILL(psV);\n\
+	KILL(psW);\n\
+	KILL(psX);\n\
+	KILL(psY);\n\
+	KILL(psZ);\n\
+}\n");
+	cText.Add("A.cpp", sz.Text());
+	sz.Kill();
+	AssertString("\
+Analysed 1 files: 0 warnings, 0 for review, 2 suppressed.\n\
+  DuplicatedCode (warning): 0, 2 suppressed\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
 }
 
 
@@ -978,6 +1093,7 @@ void TestDuplicatedCode(void)
 	TestDuplicatedCodeRuns();
 	TestDuplicatedCodeLiterals();
 	TestDuplicatedCodeTests();
+	TestDuplicatedCodeMacros();
 	TestDuplicatedCodeLiteralCalls();
 	TestDuplicatedCodeTables();
 	TestDuplicatedCodeSwitchCopy();

@@ -320,11 +320,26 @@ written.  [`CDuplicatedCode::SetLiteralsFree`]`(false)` wants them the same ever
 
 A test itself isn't checked ([`CDuplicatedCode::IsTestFunction`]): a function in a test's file
 ([`CAnalysis::IsTestFile`]) whose own name, after its class's, starts with the word Test (`TestListAdd`,
-`Test65C64Load`; not `Tester`).  A test is written out step by step, much as the one before it is, so its body and
-its statements are neither reported nor a copy of anything: a helper whose only copies are in tests has none.  What
-else a test's file has, its helpers and the classes it makes, is checked as other code is, and so is a function
-named Test in a file that is no test's.  Measured 2026-12-24 over every solution, before this: 1,056 of the 1,142
+`Test65C64Load`; not `Tester`), and the test program's `#!text main`.  A test is written out step by step, much as
+the one before it is, and a `#!text main` starts and ends what its tests use as every test program's does, so their
+bodies and statements are neither reported nor a copy of anything: a helper whose only copies are in tests has none.
+What else a test's file has, its helpers and the classes it makes, is checked as other code is, and so is a
+function named Test in a file that is no test's.  Measured 2026-12-24 over every solution, before this: 1,056 of the 1,142
 findings in tests' files were in such functions, of 2,578 in all.
+
+A macro's use is one statement, as it is written.  [`CountCPPStatements`] with the unit's tokeniser counts a
+statement a macro wrote ([`IsCPPMacroStatement`]: its last token is the macro's) as one, whatever the macro put in
+it, a block a macro wrote likewise, and the statements of such a block as none; an empty statement, the `;` after
+the use, is none ([`IsCPPEmptyStatement`]).  BaseLib's `#!text SafeKill(p);` was five statements (an
+`#!text if`, the three in its block and the `;`), so two lines of it were a run of nine and four a run of nineteen.
+A statement counted as none neither starts a run nor ends one ([`CDuplicatedCode::FindsBoilerplate`]).  Find
+Duplicates still counts what a macro expands to.
+
+A `//noinspection` comment above a macro's use applies to the statement the macro wrote
+([`CCPPIndex::GatherSuppression`]): the comment's next token is a macro's token at the place the macro is used
+([`CCPPIndex::GetMacroUse`]), and the range it covers runs from the macro's name to the last thing written in the
+use.  Before, a macro's tokens were skipped, so the comment applied to the macro's first argument and the finding,
+at the macro's name, stayed.
 
 Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln):
 

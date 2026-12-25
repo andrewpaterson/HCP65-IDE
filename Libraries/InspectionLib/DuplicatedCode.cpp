@@ -169,9 +169,10 @@ const char* CDuplicatedCode::GetFinds(void)
 	return "A function's body, or a run of six or more statements, written again elsewhere: the same but for the "
 		"names of its parameters and local variables and its literals (another number for a number, another "
 		"string for a string).  In a test's file the literals must be the same too, and its tests, the functions "
-		"whose names start Test, aren't checked.  Declarations that set nothing "
-		"(`CChars sz;`) and calls like `sz.Init();` don't count towards the six.  Where copies overlap, the "
-		"biggest is listed; the rest show once it is fixed.";
+		"whose names start Test, and `main` aren't checked.  Declarations that set nothing "
+		"(`CChars sz;`), calls like `sz.Init();` and the statements inside a macro don't count towards the six: a "
+		"macro's use is one statement.  Where copies overlap, the biggest is listed; the rest show once it is "
+		"fixed.";
 }
 
 
@@ -281,11 +282,13 @@ void CDuplicatedCode::FindWholeBodies(void)
 //
 // Whether a function is a test: one in a test's file (CAnalysis::
 // IsTestFile) whose own name, after its class's, starts with the word
-// Test (TestListAdd, Test65C64Load; not Tester or Testing).  A test is
-// written out step by step, much as the test before it is, so it is
-// neither reported nor a copy of anything.  What a test's file has
-// besides, its helpers and the classes it makes, is checked as other code
-// is, and so is a function named Test in code that is no test's.
+// Test (TestListAdd, Test65C64Load; not Tester or Testing), or the test
+// program's main.  A test is written out step by step, much as the test
+// before it is, and a main starts and ends what its tests use as every
+// test program's does, so neither is reported nor a copy of anything.
+// What a test's file has besides, its helpers and the classes it makes,
+// is checked as other code is, and so is a function named Test in code
+// that is no test's.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDuplicatedCode::IsTestFunction(const char* szFileName, const char* szName)
@@ -294,7 +297,11 @@ bool CDuplicatedCode::IsTestFunction(const char* szFileName, const char* szName)
 	size	uiOpen;
 
 	uiName = CAnalysis::FindFunctionName(szName, &uiOpen);
-	return StringStartsWith(&szName[uiName], "Test") && ((szName[uiName + 4] < 'a') || (szName[uiName + 4] > 'z')) && CAnalysis::IsTestFile(szFileName);
+	if ((StringCompare(szName, "main") != 0) && !(StringStartsWith(&szName[uiName], "Test") && ((szName[uiName + 4] < 'a') || (szName[uiName + 4] > 'z'))))
+	{
+		return false;
+	}
+	return CAnalysis::IsTestFile(szFileName);
 }
 
 
@@ -1471,7 +1478,8 @@ void CDuplicatedCode::FindBoilerplate(void)
 //////////////////////////////////////////////////////////////////////////
 bool CDuplicatedCode::FindsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement)
 {
-	if (IsLocalBoilerplate(mpcBodies, psBody, psStatement))
+	//A statement counted as none: an empty one, or one of a block a macro wrote, which the macro's use is counted for.
+	if ((psStatement->iSize == 0) || IsLocalBoilerplate(mpcBodies, psBody, psStatement))
 	{
 		return true;
 	}
