@@ -48,6 +48,9 @@
     <ClCompile Include="SymbolTable.cpp">
       <Filter>Source\Site</Filter>
     </ClCompile>
+    <ClCompile Include="IndexOrder.cpp">
+      <Filter>Source\Index</Filter>
+    </ClCompile>
     <ClCompile Include="MarkdownSpans.cpp">
       <Filter>Source\Markdown</Filter>
     </ClCompile>
@@ -124,6 +127,9 @@
     </ClInclude>
     <ClInclude Include="SymbolTable.h">
       <Filter>Source\Site</Filter>
+    </ClInclude>
+    <ClInclude Include="IndexOrder.h">
+      <Filter>Source\Index</Filter>
     </ClInclude>
     <ClInclude Include="MarkdownSpans.h">
       <Filter>Source\Markdown</Filter>
