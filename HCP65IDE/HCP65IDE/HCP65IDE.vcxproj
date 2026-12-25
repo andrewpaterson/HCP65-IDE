@@ -725,7 +725,6 @@
     <None Include="InspectionResultsPlan.txt" />
     <None Include="GitPlan.txt" />
     <None Include="MergeToolPlan.txt" />
-    <None Include="ClaudeIndexPlan.txt" />
     <None Include="IndexingSpeedPlan.txt" />
     <None Include="CodeTemplates.txt" />
     <None Include="CleanupPlan.txt" />

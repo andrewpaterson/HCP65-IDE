@@ -754,3 +754,4 @@ is on.
 - The index is served to Claude Code by a running IDE only.  Without one, `hcp65index` answers the same questions a run
   at a time, after indexing the solution.
 - An index call isn't answered while a dialog is open in the IDE: a window under a dialog isn't ticked.
+- The index's server hasn't been run on Windows, only compiled for it (2026-12-25).
