@@ -626,24 +626,24 @@ CHECKS = [
 		#Calculator.cpp's StripParentheses.  Moved within one they stay; moved off, or the file edited, they go at once;
 		#after an edit they come back once the index has the edited text (where the edit moved one, there).  Only this
 		#file's: StripParentheses' definition and uses, not its declaration in Calculator.h.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'Calculator.cpp', 'CARET': '371:21',
-		'DEBUG': 'waitdelay:caretusages,edit:printcaretusages,edit:caret:377:5,edit:printcaretusages,edit:caret:373:3,edit:printcaretusages,'
-		         'edit:caret:371:21,edit:printcaretusages,waitdelay:caretusages,edit:printcaretusages,edit:replace:378|= pcChild|=  pcChild,edit:printcaretusages,'
-		         'editsdone,edit:printcaretusages,edit:caret:369:20,waitdelay:caretusages,edit:printcaretusages'},
-		[r'^Caret usages: 4 at 371:20w 377:4 378:21 379:13$', r'^Caret usages: 4 at 371:20w 377:4 378:21 379:13$', r'^Caret usages: 0 at$', r'^Caret usages: 0 at$',
-		 r'^Caret usages: 4 at 371:20w 377:4 378:21 379:13$', r'^Caret usages: 0 at$', r'^Caret usages: 4 at 371:20w 377:4 378:22 379:13$',
-		 r'^Caret usages: 6 at 369:19w 402:3 408:3 409:3 416:3 431:3$'], []),
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'Calculator.cpp', 'CARET': '394:21',
+		'DEBUG': 'waitdelay:caretusages,edit:printcaretusages,edit:caret:400:5,edit:printcaretusages,edit:caret:396:3,edit:printcaretusages,'
+		         'edit:caret:394:21,edit:printcaretusages,waitdelay:caretusages,edit:printcaretusages,edit:replace:401|= pcChild|=  pcChild,edit:printcaretusages,'
+		         'editsdone,edit:printcaretusages,edit:caret:392:20,waitdelay:caretusages,edit:printcaretusages'},
+		[r'^Caret usages: 4 at 394:20w 400:4 401:21 402:13$', r'^Caret usages: 4 at 394:20w 400:4 401:21 402:13$', r'^Caret usages: 0 at$', r'^Caret usages: 0 at$',
+		 r'^Caret usages: 4 at 394:20w 400:4 401:21 402:13$', r'^Caret usages: 0 at$', r'^Caret usages: 4 at 394:20w 400:4 401:22 402:13$',
+		 r'^Caret usages: 6 at 392:19w 425:3 431:3 432:3 439:3 454:3$'], []),
 	('editor-extend-selection', {
 		#Extend Selection grows through the syntax as well as the text: from mpcLeft to the member access (the syntax's),
 		#the brackets' inside then the brackets (the text's), the call (the syntax's); Shrink goes back.  Straight after an
 		#edit (before the edits pause) the text is parsed for it then and there.
-		'OPEN': 'Calculator.cpp', 'CARET': '408:33',
+		'OPEN': 'Calculator.cpp', 'CARET': '431:33',
 		'DEBUG': 'edit:extend,edit:printselection,edit:extend,edit:printselection,edit:extend,edit:printselection,'
 		         'edit:extend,edit:printselection,edit:extend,edit:printselection,edit:shrink,edit:printselection,'
-		         'edit:replace:409|->mpcRight)|->mpcRight ),edit:caret:409:33,edit:extend,edit:extend,edit:printselection'},
-		[r'^Selection: \[mpcLeft\] on line 408', r'^Selection: \[pcBinary->mpcLeft\] on line 408', r'^Selection: \[&pcBinary->mpcLeft\] on line 408',
-		 r'^Selection: \[\(&pcBinary->mpcLeft\)\] on line 408', r'^Selection: \[StripParentheses\(&pcBinary->mpcLeft\)\] on line 408',
-		 r'^Selection: \[\(&pcBinary->mpcLeft\)\] on line 408', r'^Selection: \[pcBinary->mpcRight\] on line 409'], []),
+		         'edit:replace:432|->mpcRight)|->mpcRight ),edit:caret:432:33,edit:extend,edit:extend,edit:printselection'},
+		[r'^Selection: \[mpcLeft\] on line 431', r'^Selection: \[pcBinary->mpcLeft\] on line 431', r'^Selection: \[&pcBinary->mpcLeft\] on line 431',
+		 r'^Selection: \[\(&pcBinary->mpcLeft\)\] on line 431', r'^Selection: \[StripParentheses\(&pcBinary->mpcLeft\)\] on line 431',
+		 r'^Selection: \[\(&pcBinary->mpcLeft\)\] on line 431', r'^Selection: \[pcBinary->mpcRight\] on line 432'], []),
 	('editor-box-selection', {
 		#Alt+Shift and the arrows make a box (column) selection, as Visual Studio's: from void on line 41 down two rows and
 		#right four characters is each row's first word.  Typing replaces each, leaving a caret on each row; undo puts the
