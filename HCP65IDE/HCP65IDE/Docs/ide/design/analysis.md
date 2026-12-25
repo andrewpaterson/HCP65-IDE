@@ -1421,16 +1421,27 @@ the window's: a test is its own program ([`CThreadModel::FindTestOnly`]).
 reported at the pool's [`THREAD_ROLE`] declaration, with a path to a wait from each.
 
 [`CLockConsistency`] follows each function's references in order.  A lock field's Lock or LockShared holds it, and
-its Unlock lets it go, unless another Unlock of it comes before the next Lock (one leaving early in a branch).  Three
-more things hold one:
+its Unlock lets it go, unless another Unlock of it comes before the next Lock (one leaving early in a branch).  A
+typedef of a lock class is one too ([`CLockConsistency::AddLockTypedefs`]): [`gcObjectsLock`] is a CRecursiveSpinLock.
+Three more things hold one:
 
 - a class's own Lock or Unlock that calls its lock field's ([`CLockConsistency::FindWrappers`]: CSoundMixer's), which
   is the field's;
 - a guard, an object whose destructor lets a lock go, itself or through a function named for it
-  ([`CLockConsistency::FindGuards`]: CObjectsGuard), from where it is declared to the function's end;
+  ([`CLockConsistency::FindGuards`]: CObjectsGuard), from where it is declared to the end of its block.  One that
+  lets go of the lock a member points to holds the one it is handed ([`CLockConsistency::FindHandedLock`]:
+  `CUnknownsGuard cGuard(&mcLock)`);
 - every caller: a function is entered with the locks held at every call of it, worked out over the calls
   ([`CLockConsistency::FindEntries`]).  The tests' calls don't count, nor do an Init's or a Kill's, and what only an
   Init or a Kill calls is taken as part of it.
+
+The guards are read from the functions' bodies, not the references ([`CLockConsistency::FindGuardPlaces`]).  A name
+in a macro's text is a reference where the macro is defined, but a body has its statements expanded, so
+`#!text OBJECTS_WRITE()` is seen as the CObjectsGuard it declares.  A macro named ..._LOCK that comes to nothing in the
+configuration read leaves only its `;` there, and is a lock of its own to the end of the block
+([`CLockConsistency::FindMacroLines`]): Libc65's `LIBC65_LOCK`, as Libc65 is read without threads.  A macro named
+..._INSIDE that complains if the thread hasn't a lock, `OBJECTS_INSIDE()`, says that its function is called with it,
+so the lock is held from there ([`CLockConsistency::FindLockStated`]); the Debug build it's in checks that it's true.
 
 It reports:
 
@@ -1440,6 +1451,10 @@ It reports:
   under a lock (RacerD's too);
 - a field used on one thread, if it is under a lock in three places or more and without it in a third as many or
   fewer (Engler's N of M).
+
+A call of an object isn't a write of it if its class has a lock field of its own, or is a condition variable
+([`CLockConsistency::LocksItself`]): it locks itself, and its fields are looked at as its own.  Its Init and Kill are
+writes, as they make and end the lock too.
 
 A use in Init, Kill, Class, a constructor or a destructor doesn't count, nor a use of a lock, a thread object or a pointer
 to a pool.

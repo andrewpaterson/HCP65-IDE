@@ -34,6 +34,22 @@ static const char* gaszLockConsistencyClasses[] =
 };
 
 
+//Classes whose functions any thread may call, with no lock field to show it.
+static const char* gaszLockConsistencySafe[] =
+{
+	"CConditionVariable",
+};
+
+
+//The starts of the names of member functions that make or end their object, its own lock with it.
+static const char* gaszLockConsistencyRemakes[] =
+{
+	"Init",
+	"Kill",
+	"ReInit",
+};
+
+
 //The starts of the names of member functions taken to leave their object as it is.
 static const char* gaszLockConsistencyReads[] =
 {
@@ -61,6 +77,7 @@ static const char* gaszLockConsistencyReads[] =
 #define LOCK_CONSISTENCY_CALLED			1	//FindEntries: a call that isn't a test's.
 #define LOCK_CONSISTENCY_GUARD_DEPTH	3	//How many calls a guard's destructor may be from the Unlock.
 #define LOCK_CONSISTENCY_MAX_LOCKS		62	//The locks a set has a bit for.
+#define LOCK_CONSISTENCY_HANDED			(-2)	//maiGuards: a guard of whichever lock it is given.
 #define LOCK_CONSISTENCY_QUIET			(-1)	//Every bit: made only from an Init or a Kill.
 
 
@@ -125,7 +142,10 @@ const char* CLockConsistency::GetFinds(void)
 		"[`CSpinLock`] or [`CRecursiveLock`] field, between its Lock and Unlock) held at both, naming both "
 		"places; only a field of a class that has a lock field, or that is used under a lock somewhere.  A lock "
 		"is held too by a class's own Lock that takes its lock field, by a guard whose destructor lets a lock "
-		"go, and in a function every caller of which holds it.  Not "
+		"go (to the end of its block, a guard a macro writes too), by a macro named ..._LOCK that comes to "
+		"nothing, by a macro named ..._INSIDE that says the thread has it, and in a function every caller of "
+		"which holds it.  Calling an object that has a lock field of "
+		"its own isn't writing it, as it locks itself.  Not "
 		"when one of the two is made where the other thread is quiet: before it is started, or after it is "
 		"waited for and before it is given work again, as in a pause.  A field used on one thread, under a lock "
 		"in three places or more and without it in a third as many or fewer, is reported too.  Not in Init, "
@@ -180,11 +200,13 @@ void CLockConsistency::Inspect(CAnalysis* pcAnalysis)
 	maiReachWaits.Init();
 	maiWrapped.Init();
 	maiGuards.Init();
+	masGuards.Init();
 	maiHeldLocks.Init();
 	maiEntry.Init();
 	FindLocks(pcIndex);
 	FindWrappers(pcIndex, &cModel);
 	FindGuards(pcIndex, &cModel);
+	FindGuardPlaces(pcIndex, &cModel);
 	GatherAccesses(pcIndex, &cModel);
 	FindEntries(pcIndex, &cModel);
 	masAccesses.QuickSort(CompareLockConsistencyAccesses);
@@ -199,6 +221,7 @@ void CLockConsistency::Inspect(CAnalysis* pcAnalysis)
 	InspectHeldCalls(pcAnalysis, &cModel);
 	maiEntry.Kill();
 	maiHeldLocks.Kill();
+	masGuards.Kill();
 	maiGuards.Kill();
 	maiWrapped.Kill();
 	maiReachWaits.Kill();
@@ -221,11 +244,7 @@ void CLockConsistency::FindLocks(CCPPIndex* pcIndex)
 {
 	CHashMapLongTemplate<int32>	cLines;
 	CCPPIndexSymbol*			pcSymbol;
-	SCPPIndexLocation*			psLocation;
 	size						i;
-	size						j;
-	int32						iOne;
-	int64						iKey;
 	int32						iClass;
 
 	maiLocks.Resize(pcIndex->NumSymbols());
@@ -236,8 +255,75 @@ void CLockConsistency::FindLocks(CCPPIndex* pcIndex)
 	{
 		AddLockClass(pcIndex, pcIndex->FindSymbolIndex(gaszLockConsistencyClasses[i]));
 	}
+	while (AddLockTypedefs(pcIndex))
+	{
+	}
 
 	cLines.Init();
+	AddLockLines(pcIndex, CPPUT_Field, &cLines);
+	AddLockLines(pcIndex, CPPUT_Global, &cLines);
+	for (i = 0; i < pcIndex->NumSymbols(); i++)
+	{
+		pcSymbol = pcIndex->GetSymbol(i);
+		if (((pcSymbol->meKind == CPPSK_Field) || (pcSymbol->meKind == CPPSK_Variable)) && IsDeclaredOnLockLine(pcSymbol, &cLines))
+		{
+			maiLocks.SetValue(i, LOCK_CONSISTENCY_FIELD);
+			iClass = FindFieldClass(pcIndex, pcSymbol);
+			if (iClass >= 0)
+			{
+				maiLocking.SetValue(iClass, 1);
+			}
+		}
+	}
+	cLines.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The typedefs of a lock class, which are lock classes too
+// (CRecursiveSpinLock, a CRecursiveLock<CSpinLock>).  Whether one was
+// added: a typedef of it is found the next time.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLockConsistency::AddLockTypedefs(CCPPIndex* pcIndex)
+{
+	CHashMapLongTemplate<int32>	cLines;
+	CCPPIndexSymbol*			pcSymbol;
+	size						i;
+	bool						bAdded;
+
+	bAdded = false;
+	cLines.Init();
+	AddLockLines(pcIndex, CPPUT_Alias, &cLines);
+	for (i = 0; i < pcIndex->NumSymbols(); i++)
+	{
+		pcSymbol = pcIndex->GetSymbol(i);
+		if ((pcSymbol->meKind == CPPSK_Typedef) && (maiLocks.GetValue(i) != LOCK_CONSISTENCY_CLASS) && IsDeclaredOnLockLine(pcSymbol, &cLines))
+		{
+			maiLocks.SetValue(i, LOCK_CONSISTENCY_CLASS);
+			bAdded = true;
+		}
+	}
+	cLines.Kill();
+	return bAdded;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Puts the lines (the file and the line) that name a lock class in a
+// declaration of kind eUsage in pcDest.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLockConsistency::AddLockLines(CCPPIndex* pcIndex, ECPPUsageType eUsage, CHashMapLongTemplate<int32>* pcDest)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psLocation;
+	size				i;
+	size				j;
+	int32				iOne;
+
 	iOne = 1;
 	for (i = 0; i < pcIndex->NumSymbols(); i++)
 	{
@@ -249,37 +335,34 @@ void CLockConsistency::FindLocks(CCPPIndex* pcIndex)
 		for (j = 0; j < pcSymbol->NumLocations(); j++)
 		{
 			psLocation = pcSymbol->GetLocation(j);
-			if ((psLocation->uiRole == CPPIR_Reference) && ((psLocation->uiUsage == CPPUT_Field) || (psLocation->uiUsage == CPPUT_Global)))
+			if ((psLocation->uiRole == CPPIR_Reference) && (psLocation->uiUsage == eUsage))
 			{
-				iKey = (((int64)psLocation->uiFile) << 32) | (uint32)psLocation->iLine;
-				cLines.Put(iKey, &iOne);
+				pcDest->Put((((int64)psLocation->uiFile) << 32) | (uint32)psLocation->iLine, &iOne);
 			}
 		}
 	}
-	for (i = 0; i < pcIndex->NumSymbols(); i++)
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcSymbol is declared or defined on one of pcLines.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLockConsistency::IsDeclaredOnLockLine(CCPPIndexSymbol* pcSymbol, CHashMapLongTemplate<int32>* pcLines)
+{
+	SCPPIndexLocation*	psLocation;
+	size				i;
+
+	for (i = 0; i < pcSymbol->NumLocations(); i++)
 	{
-		pcSymbol = pcIndex->GetSymbol(i);
-		if ((pcSymbol->meKind != CPPSK_Field) && (pcSymbol->meKind != CPPSK_Variable))
+		psLocation = pcSymbol->GetLocation(i);
+		if (((psLocation->uiRole == CPPIR_Declaration) || (psLocation->uiRole == CPPIR_Definition)) && (pcLines->Get((((int64)psLocation->uiFile) << 32) | (uint32)psLocation->iLine) != NULL))
 		{
-			continue;
-		}
-		for (j = 0; j < pcSymbol->NumLocations(); j++)
-		{
-			psLocation = pcSymbol->GetLocation(j);
-			iKey = (((int64)psLocation->uiFile) << 32) | (uint32)psLocation->iLine;
-			if (((psLocation->uiRole == CPPIR_Declaration) || (psLocation->uiRole == CPPIR_Definition)) && (cLines.Get(iKey) != NULL))
-			{
-				maiLocks.SetValue(i, LOCK_CONSISTENCY_FIELD);
-				iClass = FindFieldClass(pcIndex, pcSymbol);
-				if (iClass >= 0)
-				{
-					maiLocking.SetValue(iClass, 1);
-				}
-				break;
-			}
+			return true;
 		}
 	}
-	cLines.Kill();
+	return false;
 }
 
 
@@ -342,7 +425,8 @@ void CLockConsistency::FindWrappers(CCPPIndex* pcIndex, CThreadModel* pcModel)
 //
 // Each class whose destructor lets a lock go, itself or in what it calls
 // (CObjectsGuard's calls ObjectsLeave, which calls ObjectsUnlock): the
-// lock, which one of it declared in a function holds from there.
+// lock, which one of it declared in a function holds from there
+// (FindGuardPlaces).
 //
 //////////////////////////////////////////////////////////////////////////
 void CLockConsistency::FindGuards(CCPPIndex* pcIndex, CThreadModel* pcModel)
@@ -405,7 +489,8 @@ void CLockConsistency::FindGuards(CCPPIndex* pcIndex, CThreadModel* pcModel)
 //////////////////////////////////////////////////////////////////////////
 //
 // If psBody is a destructor's that calls one of pcReleasers (a function's
-// name, and the lock it lets go), its class is a guard of that lock.
+// name, and the lock it lets go), its class is a guard of that lock; one
+// that calls a lock's Unlock itself is of the lock FindReleased says.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLockConsistency::FindGuardBody(CCPPIndex* pcIndex, SCPPIndexBody* psBody, CHashMapString<int32>* pcReleasers)
@@ -441,28 +526,388 @@ void CLockConsistency::FindGuardBody(CCPPIndex* pcIndex, SCPPIndexBody* psBody, 
 			maiGuards.SetValue(iClass, iObject);
 			return;
 		}
+		iObject = FindReleased(pcIndex, psBody, iClass, i);
+		if (iObject != -1)
+		{
+			maiGuards.SetValue(iClass, iObject);
+			return;
+		}
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The lock a guard declared in a function holds, the reference being the
-// guard's class or its constructor; -1 for any other reference.
+// The lock the Unlock at iToken of a guard's destructor lets go: a global's
+// (gcLock.Unlock()), or LOCK_CONSISTENCY_HANDED if it is what a member of
+// iClass, the guard's, points to (mpcLock->Unlock()).  -1 if it is neither.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CLockConsistency::FindGuard(CCPPIndex* pcIndex, CThreadModel* pcModel, SThreadModelReference* psReference)
+int32 CLockConsistency::FindReleased(CCPPIndex* pcIndex, SCPPIndexBody* psBody, int32 iClass, int32 iToken)
 {
-	CCPPIndexSymbol*	pcSymbol;
-	int32				iClass;
+	CCPPIndexBodies*	pcBodies;
+	const char*			szName;
+	const char*			szBefore;
+	CChars				szField;
+	int32				iField;
 
-	if (psReference->uiUsage != CPPUT_Local)
+	pcBodies = pcIndex->GetBodies();
+	szName = pcBodies->GetTokenText(psBody, iToken);
+	if ((StringCompare(szName, "Unlock") != 0) && (StringCompare(szName, "UnlockShared") != 0))
 	{
 		return -1;
 	}
-	pcSymbol = pcIndex->GetSymbol(psReference->iSymbol);
-	iClass = IsCPPFunctionKind(pcSymbol->meKind) ? pcModel->FindClassOf(pcSymbol) : psReference->iSymbol;
+	szBefore = pcBodies->GetTokenText(psBody, iToken - 1);
+	if (StringCompare(szBefore, ".") == 0)
+	{
+		iField = pcIndex->FindSymbolIndex(pcBodies->GetTokenText(psBody, iToken - 2));
+		return ((iField >= 0) && (maiLocks.GetValue(iField) == LOCK_CONSISTENCY_FIELD)) ? iField : -1;
+	}
+	if (StringCompare(szBefore, "->") != 0)
+	{
+		return -1;
+	}
+	szField.Init(pcIndex->GetSymbol(iClass)->mszKey);
+	szField.Append("::");
+	szField.Append(pcBodies->GetTokenText(psBody, iToken - 2));
+	iField = pcIndex->FindSymbolIndex(szField.Text());
+	szField.Kill();
+	return ((iField >= 0) && (maiLocks.GetValue(iField) == LOCK_CONSISTENCY_FIELD)) ? LOCK_CONSISTENCY_HANDED : -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareLockConsistencyGuards(const void* pvLeft, const void* pvRight)
+{
+	SLockConsistencyGuard*	psLeft;
+	SLockConsistencyGuard*	psRight;
+
+	psLeft = (SLockConsistencyGuard*)pvLeft;
+	psRight = (SLockConsistencyGuard*)pvRight;
+	if (psLeft->iFunction != psRight->iFunction)
+	{
+		return (psLeft->iFunction < psRight->iFunction) ? -1 : 1;
+	}
+	return CAnalysis::CompareStructPlaces(psLeft, psRight);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every guard declared in a function.  They are read from the bodies, not
+// the references: a name in a macro's text is a reference where the macro
+// is defined, but a body has its statements expanded, at the macro's name
+// (OBJECTS_WRITE's CObjectsGuard).
+//
+//////////////////////////////////////////////////////////////////////////
+void CLockConsistency::FindGuardPlaces(CCPPIndex* pcIndex, CThreadModel* pcModel)
+{
+	CHashMapString<int32>		cClasses;
+	CHashMapString<int32>		cAskers;
+	CHashMapLongTemplate<int32>	cMacros;
+	CHashMapLongTemplate<int32>	cInside;
+	CArrayFunctionPlaces		asPlaces;
+	CCPPIndexSymbol*			pcSymbol;
+	SCPPIndexBody*				psBody;
+	size						i;
+	size						j;
+	int32						iSymbol;
+	int32						iLock;
+
+	cClasses.Init();
+	for (i = 0; i < pcIndex->NumSymbols(); i++)
+	{
+		if (maiGuards.GetValue(i) != -1)
+		{
+			iSymbol = (int32)i;
+			cClasses.Put(CAnalysis::GetLocalName(pcIndex->GetSymbol(i)), &iSymbol);
+		}
+	}
+	cMacros.Init();
+	FindMacroLines(pcIndex, "_LOCK", &cMacros);
+	cInside.Init();
+	FindMacroLines(pcIndex, "_INSIDE", &cInside);
+	cAskers.Init();
+	FindAskers(pcIndex, pcModel, &cAskers);
+
+	asPlaces.Init();
+	CAnalysis::FindFunctionPlaces(pcIndex, &asPlaces);
+	for (i = 0; i < pcIndex->GetBodies()->NumBodies(); i++)
+	{
+		psBody = pcIndex->GetBodies()->GetBody(i);
+		for (j = 0; j < psBody->masStatements.NumElements(); j++)
+		{
+			iLock = FindGuardDeclared(pcIndex, psBody, psBody->masStatements.Get(j), &cClasses, &cMacros);
+			if (iLock == -1)
+			{
+				iLock = FindLockStated(pcIndex, psBody, psBody->masStatements.Get(j), &cAskers, &cInside);
+			}
+			if (iLock == -1)
+			{
+				continue;
+			}
+			pcSymbol = CAnalysis::FindBodyFunction(pcIndex, &asPlaces, psBody);
+			if (pcSymbol != NULL)
+			{
+				AddGuard(psBody, psBody->masStatements.Get(j), pcIndex->FindSymbolIndex(pcSymbol->mszKey.Text()), iLock);
+			}
+		}
+	}
+	asPlaces.Kill();
+	cAskers.Kill();
+	cInside.Kill();
+	cMacros.Kill();
+	cClasses.Kill();
+	masGuards.QuickSort(CompareLockConsistencyGuards);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The functions that ask a lock whether this thread holds it
+// (ObjectsIsInside), by name, each to the lock.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLockConsistency::FindAskers(CCPPIndex* pcIndex, CThreadModel* pcModel, CHashMapString<int32>* pcDest)
+{
+	SThreadModelReference*	psReference;
+	CChars					szName;
+	size					i;
+	int32					iClass;
+	int32					iObject;
+	bool					bAsks;
+
+	for (i = 0; i < pcModel->NumReferences(); i++)
+	{
+		psReference = pcModel->GetReference(i);
+		if ((psReference->uiUsage != CPPUT_Call) || (psReference->iContainer < 0) || !IsCPPFunctionKind(pcIndex->GetSymbol(psReference->iSymbol)->meKind))
+		{
+			continue;
+		}
+		CAnalysis::InitFunctionName(&szName, pcIndex->GetSymbol(psReference->iSymbol)->mszKey.Text());
+		bAsks = szName.Equals("IsLockedByThisThread");
+		szName.Kill();
+		iClass = pcModel->FindClassOf(pcIndex->GetSymbol(psReference->iSymbol));
+		if (!bAsks || (iClass < 0) || (maiLocks.GetValue(iClass) != LOCK_CONSISTENCY_CLASS))
+		{
+			continue;
+		}
+		iObject = pcModel->FindObjectBefore(i);
+		if ((iObject >= 0) && (maiLocks.GetValue(iObject) == LOCK_CONSISTENCY_FIELD))
+		{
+			CAnalysis::InitFunctionName(&szName, pcIndex->GetSymbol(psReference->iContainer)->mszKey.Text());
+			pcDest->Put(szName.Text(), &iObject);
+			szName.Kill();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The lock psStatement states its function is called with: a macro of
+// pcInside's (named ..._INSIDE) that complains if one of pcAskers says it
+// isn't held (OBJECTS_INSIDE).  -1 if it states none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CLockConsistency::FindLockStated(CCPPIndex* pcIndex, SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, CHashMapString<int32>* pcAskers, CHashMapLongTemplate<int32>* pcInside)
+{
+	CCPPIndexBodies*	pcBodies;
+	int32				i;
+	int32				iLock;
+
+	pcBodies = pcIndex->GetBodies();
+	if (pcInside->Get((((int64)psBody->uiFile) << 32) | (uint32)psStatement->iLine) == NULL)
+	{
+		return -1;
+	}
+	for (i = psStatement->iFirst; i < psStatement->iLast; i++)
+	{
+		if (pcBodies->IsFixedToken(psBody, i, "!"))
+		{
+			iLock = CAnalysis::GetInt(pcAskers, pcBodies->GetTokenText(psBody, i + 1), -1);
+			if (iLock >= 0)
+			{
+				return iLock;
+			}
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The lines a macro whose name ends szEnd is used on (the file and the
+// line), each to the macro's symbol.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLockConsistency::FindMacroLines(CCPPIndex* pcIndex, const char* szEnd, CHashMapLongTemplate<int32>* pcDest)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psLocation;
+	size				i;
+	size				j;
+	int32				iSymbol;
+
+	for (i = 0; i < pcIndex->NumSymbols(); i++)
+	{
+		pcSymbol = pcIndex->GetSymbol(i);
+		if ((pcSymbol->meKind != CPPSK_Macro) || !pcSymbol->mszKey.EndsWith(szEnd))
+		{
+			continue;
+		}
+		iSymbol = (int32)i;
+		for (j = 0; j < pcSymbol->NumLocations(); j++)
+		{
+			psLocation = pcSymbol->GetLocation(j);
+			if (psLocation->uiUsage == CPPUT_MacroUse)
+			{
+				pcDest->Put((((int64)psLocation->uiFile) << 32) | (uint32)psLocation->iLine, &iSymbol);
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The lock psStatement takes for the rest of its block: a guard's (one of
+// pcClasses, declared), LOCK_CONSISTENCY_HANDED if the guard is handed
+// its lock; or a macro of pcMacros itself, if it comes to nothing there
+// and leaves only its ; (LIBC65_LOCK, read without threads).  -1 if it
+// takes none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CLockConsistency::FindGuardDeclared(CCPPIndex* pcIndex, SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, CHashMapString<int32>* pcClasses, CHashMapLongTemplate<int32>* pcMacros)
+{
+	CCPPIndexBodies*	pcBodies;
+	int32*				piMacro;
+	int32				iClass;
+
+	pcBodies = pcIndex->GetBodies();
+	if (psStatement->iFirst == psStatement->iLast)
+	{
+		piMacro = pcMacros->Get((((int64)psBody->uiFile) << 32) | (uint32)psStatement->iLine);
+		return ((piMacro != NULL) && pcBodies->IsFixedToken(psBody, psStatement->iFirst, ";")) ? *piMacro : -1;
+	}
+	if ((psBody->maiTokens.GetValue((size)psStatement->iFirst + 1) & CPP_BODY_TOKEN_KIND_MASK) != CPPBT_Local)
+	{
+		return -1;
+	}
+	iClass = CAnalysis::GetInt(pcClasses, pcBodies->GetTokenText(psBody, psStatement->iFirst), -1);
 	return (iClass >= 0) ? maiGuards.GetValue(iClass) : -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The guard psStatement declares holds its lock to the end of the last
+// statement of its block.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLockConsistency::AddGuard(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, int32 iFunction, int32 iLock)
+{
+	SLockConsistencyGuard*	psGuard;
+	SCPPIndexStatement*		psOther;
+	size					i;
+
+	psGuard = masGuards.Add();
+	psGuard->iFunction = iFunction;
+	psGuard->uiFile = psBody->uiFile;
+	psGuard->iLine = psStatement->iLine;
+	psGuard->iColumn = psStatement->iColumn;
+	psGuard->iLastLine = psStatement->iLastLine;
+	psGuard->iLastColumn = psStatement->iLastColumn;
+	psGuard->iEndLine = psStatement->iLastLine;
+	psGuard->iEndColumn = psStatement->iLastColumn;
+	psGuard->iLock = iLock;
+	for (i = 0; i < psBody->masStatements.NumElements(); i++)
+	{
+		psOther = psBody->masStatements.Get(i);
+		if ((psOther->iBlock == psStatement->iBlock) && (CAnalysis::CompareFilePlaces(0, psOther->iLastLine, psOther->iLastColumn, 0, psGuard->iEndLine, psGuard->iEndColumn) > 0))
+		{
+			psGuard->iEndLine = psOther->iLastLine;
+			psGuard->iEndColumn = psOther->iLastColumn;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the reference is after the place iFirstLine, iFirstColumn and
+// not after iEndLine, iEndColumn, in the guard's file.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsLockConsistencyBetween(SThreadModelReference* psReference, SLockConsistencyGuard* psGuard, int32 iFirstLine, int32 iFirstColumn, int32 iEndLine, int32 iEndColumn)
+{
+	return (CAnalysis::CompareFilePlaces(psReference->uiFile, psReference->iLine, psReference->iColumn, psGuard->uiFile, iFirstLine, iFirstColumn) > 0) &&
+		(CAnalysis::CompareFilePlaces(psReference->uiFile, psReference->iLine, psReference->iColumn, psGuard->uiFile, iEndLine, iEndColumn) <= 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The lock psGuard is handed: the first lock field named in its
+// declaration, of its function's references, which start at uiReference.
+// -1 if none is.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CLockConsistency::FindHandedLock(CThreadModel* pcModel, size uiReference, SLockConsistencyGuard* psGuard)
+{
+	SThreadModelReference*	psReference;
+	size					i;
+
+	for (i = uiReference; i < pcModel->NumReferences(); i++)
+	{
+		psReference = pcModel->GetReference(i);
+		if (psReference->iContainer != psGuard->iFunction)
+		{
+			break;
+		}
+		if ((maiLocks.GetValue(psReference->iSymbol) == LOCK_CONSISTENCY_FIELD) && IsLockConsistencyBetween(psReference, psGuard, psGuard->iLine, psGuard->iColumn, psGuard->iLastLine, psGuard->iLastColumn))
+		{
+			return psReference->iSymbol;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The locks held at psReference, put in paiDest (LOCK_CONSISTENCY_MAX_HELD
+// at most): paiHeld, those taken before it, and those of its function's
+// guards, uiFirstGuard to uiEndGuard, whose blocks it is in.  How many
+// they are.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CLockConsistency::CopyHeld(CArrayInt* paiHeld, SThreadModelReference* psReference, size uiFirstGuard, size uiEndGuard, int32* paiDest)
+{
+	SLockConsistencyGuard*	psGuard;
+	size					i;
+	int32					iHeld;
+
+	iHeld = 0;
+	for (i = 0; (i < paiHeld->NumElements()) && (iHeld < LOCK_CONSISTENCY_MAX_HELD); i++)
+	{
+		paiDest[iHeld] = paiHeld->GetValue(i);
+		iHeld++;
+	}
+	for (i = uiFirstGuard; (i < uiEndGuard) && (iHeld < LOCK_CONSISTENCY_MAX_HELD); i++)
+	{
+		psGuard = masGuards.Get(i);
+		if ((psGuard->iLock >= 0) && IsLockConsistencyBetween(psReference, psGuard, psGuard->iLastLine, psGuard->iLastColumn, psGuard->iEndLine, psGuard->iEndColumn))
+		{
+			paiDest[iHeld] = psGuard->iLock;
+			iHeld++;
+		}
+	}
+	return iHeld;
 }
 
 
@@ -621,7 +1066,7 @@ int64 CLockConsistency::HeldSet(int32* paiHeld, int32 iHeld)
 // Each function's references in order: a lock's Lock adds it to those
 // held (and is kept as a place the lock is taken), its Unlock takes it
 // away, and each field read or written, and each other call, is kept with
-// the locks held there.
+// the locks held there, the function's guards' with them (CopyHeld).
 //
 //////////////////////////////////////////////////////////////////////////
 void CLockConsistency::GatherAccesses(CCPPIndex* pcIndex, CThreadModel* pcModel)
@@ -633,13 +1078,16 @@ void CLockConsistency::GatherAccesses(CCPPIndex* pcIndex, CThreadModel* pcModel)
 	CCPPIndexSymbol*			pcSymbol;
 	CArrayInt					aiHeld;
 	size					i;
-	size					j;
+	size					uiFirstGuard;
+	size					uiEndGuard;
 	int32					iContainer;
 	int						iLock;
 	int32					iObject;
 
 	aiHeld.Init();
 	iContainer = -1;
+	uiFirstGuard = 0;
+	uiEndGuard = 0;
 	for (i = 0; i < pcModel->NumReferences(); i++)
 	{
 		psReference = pcModel->GetReference(i);
@@ -647,15 +1095,20 @@ void CLockConsistency::GatherAccesses(CCPPIndex* pcIndex, CThreadModel* pcModel)
 		{
 			iContainer = psReference->iContainer;
 			aiHeld.ReInit();
+
+			//The function's guards, which are in order of function as the references are.
+			for (uiFirstGuard = uiEndGuard; (uiFirstGuard < masGuards.NumElements()) && (masGuards.Get(uiFirstGuard)->iFunction < iContainer); uiFirstGuard++)
+			{
+			}
+			for (uiEndGuard = uiFirstGuard; (uiEndGuard < masGuards.NumElements()) && (masGuards.Get(uiEndGuard)->iFunction == iContainer); uiEndGuard++)
+			{
+				if (masGuards.Get(uiEndGuard)->iLock == LOCK_CONSISTENCY_HANDED)
+				{
+					masGuards.Get(uiEndGuard)->iLock = FindHandedLock(pcModel, i, masGuards.Get(uiEndGuard));
+				}
+			}
 		}
 		pcSymbol = pcIndex->GetSymbol(psReference->iSymbol);
-		iObject = FindGuard(pcIndex, pcModel, psReference);
-		if (iObject >= 0)
-		{
-			//A guard declared: held to the end of its block, taken as the function's.
-			aiHeld.AddIfUnique(iObject);
-			continue;
-		}
 		if ((psReference->uiUsage == CPPUT_Call) && IsCPPFunctionKind(pcSymbol->meKind))
 		{
 			iLock = FindLockCall(pcIndex, pcModel, i, &iObject);
@@ -678,19 +1131,14 @@ void CLockConsistency::GatherAccesses(CCPPIndex* pcIndex, CThreadModel* pcModel)
 					}
 				}
 			}
-			else if (aiHeld.NumElements() > 0)
+			else if ((aiHeld.NumElements() > 0) || (uiFirstGuard < uiEndGuard))
 			{
 				psCall = masHeldCalls.Add();
 				psCall->iFunction = iContainer;
 				psCall->uiFile = psReference->uiFile;
 				psCall->iLine = psReference->iLine;
 				psCall->iColumn = psReference->iColumn;
-				psCall->iHeld = 0;
-				for (j = 0; (j < aiHeld.NumElements()) && (j < LOCK_CONSISTENCY_MAX_HELD); j++)
-				{
-					psCall->aiHeld[j] = aiHeld.GetValue(j);
-					psCall->iHeld++;
-				}
+				psCall->iHeld = CopyHeld(&aiHeld, psReference, uiFirstGuard, uiEndGuard, psCall->aiHeld);
 			}
 			continue;
 		}
@@ -706,12 +1154,7 @@ void CLockConsistency::GatherAccesses(CCPPIndex* pcIndex, CThreadModel* pcModel)
 		psAccess->iColumn = psReference->iColumn;
 		psAccess->bWrite = IsWrite(pcIndex, pcModel, i);
 		psAccess->iHeldSet = 0;
-		psAccess->iHeld = 0;
-		for (j = 0; (j < aiHeld.NumElements()) && (j < LOCK_CONSISTENCY_MAX_HELD); j++)
-		{
-			psAccess->aiHeld[j] = aiHeld.GetValue(j);
-			psAccess->iHeld++;
-		}
+		psAccess->iHeld = CopyHeld(&aiHeld, psReference, uiFirstGuard, uiEndGuard, psAccess->aiHeld);
 	}
 	aiHeld.Kill();
 }
@@ -883,8 +1326,9 @@ bool CLockConsistency::IsBeforeThreads(CCPPIndex* pcIndex, int32 iFunction)
 //////////////////////////////////////////////////////////////////////////
 //
 // The field is assigned, or is the object of a call (. right after it)
-// whose name doesn't start as a getter's.  A call through a pointer (->)
-// changes what it points to, not the field.
+// that may change it: not a getter by its name, nor one of a class that
+// locks itself (LocksItself).  A call through a pointer (->) changes what
+// it points to, not the field.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CLockConsistency::IsWrite(CCPPIndex* pcIndex, CThreadModel* pcModel, size uiReference)
@@ -915,7 +1359,39 @@ bool CLockConsistency::IsWrite(CCPPIndex* pcIndex, CThreadModel* pcModel, size u
 	pcCalled = pcIndex->GetSymbol(psCall->iSymbol);
 	szKey = pcCalled->mszKey.Text();
 	uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
-	return !StartsWithLockConsistencyName(szKey, uiName, uiOpen, gaszLockConsistencyReads, sizeof(gaszLockConsistencyReads) / sizeof(gaszLockConsistencyReads[0]));
+	if (StartsWithLockConsistencyName(szKey, uiName, uiOpen, gaszLockConsistencyRemakes, sizeof(gaszLockConsistencyRemakes) / sizeof(gaszLockConsistencyRemakes[0])))
+	{
+		return true;
+	}
+	return !StartsWithLockConsistencyName(szKey, uiName, uiOpen, gaszLockConsistencyReads, sizeof(gaszLockConsistencyReads) / sizeof(gaszLockConsistencyReads[0])) && !LocksItself(pcIndex, pcModel, pcCalled);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The called function's class is made to be called by any thread: it has
+// a lock field (its own fields are looked at as its own), or is one of
+// gaszLockConsistencySafe.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLockConsistency::LocksItself(CCPPIndex* pcIndex, CThreadModel* pcModel, CCPPIndexSymbol* pcCalled)
+{
+	int32	iClass;
+	size	i;
+
+	iClass = pcModel->FindClassOf(pcCalled);
+	if (iClass < 0)
+	{
+		return false;
+	}
+	for (i = 0; i < sizeof(gaszLockConsistencySafe) / sizeof(gaszLockConsistencySafe[0]); i++)
+	{
+		if (pcIndex->GetSymbol(iClass)->mszKey.Equals(gaszLockConsistencySafe[i]))
+		{
+			return true;
+		}
+	}
+	return IsLockingClass(pcIndex, iClass);
 }
 
 

@@ -1165,6 +1165,198 @@ Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Guards read from the functions as they are expanded: one a macro writes
+// (miMacro), one handed its lock (miHanded), and a macro named as a lock
+// that comes to nothing (miNothing) hold theirs, so none is reported; nor
+// is one under a lock that is a typedef (miTypedef), as gcObjectsLock is,
+// or in a function that says it is called with it (miStated).  A
+// guard holds to the end of its block (miInner is after it), and one
+// handed another lock doesn't share it (miHandedOther).  A macro that is a
+// value isn't a lock.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLockConsistencyGuards(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "LockConsistency");
+	cText.Add("Mixer.cpp", THREAD_ROLE_PRELUDE "\
+class CMutex { public: void Lock(void); void Unlock(void); };\n\
+THREAD_NAME(Mixing);\n\
+CMutex gcGate;\n\
+class CGate { public: CGate(); ~CGate(); };\n\
+CGate::CGate() { gcGate.Lock(); }\n\
+CGate::~CGate() { gcGate.Unlock(); }\n\
+class CHolds { protected: CMutex* mpcLock; public: CHolds(CMutex* pcLock); ~CHolds(); };\n\
+CHolds::CHolds(CMutex* pcLock) { mpcLock = pcLock; mpcLock->Lock(); }\n\
+CHolds::~CHolds() { if (mpcLock) { mpcLock->Unlock(); } }\n\
+#define GATE_WRITE() CGate cGate\n\
+#define NO_THREADS_LOCK(Name)\n\
+template<class LOCK> class CRecursiveLock { protected: LOCK mcLock; public: void Lock(void); void Unlock(void); bool IsLockedByThisThread(void); };\n\
+typedef CRecursiveLock<CMutex> CRecursiveMutex;\n\
+typedef CRecursiveMutex CGateMutex;\n\
+CGateMutex gcTypedef;\n\
+void TypedefLock(void) { gcTypedef.Lock(); }\n\
+void TypedefUnlock(void) { gcTypedef.Unlock(); }\n\
+void TypedefLeave(void) { TypedefUnlock(); }\n\
+class CTypedefGate { protected: int miHeld; public: CTypedefGate(const void* pv); ~CTypedefGate(); };\n\
+inline CTypedefGate::CTypedefGate(const void* pv) { miHeld = 1; TypedefLock(); }\n\
+inline CTypedefGate::~CTypedefGate() { if (miHeld != 0) { TypedefLeave(); } }\n\
+#define TYPEDEF_WRITE() CTypedefGate cTypedefGate(this)\n\
+bool TypedefIsInside(void) { return gcTypedef.IsLockedByThisThread(); }\n\
+void NotInside(void);\n\
+#define TYPEDEF_INSIDE() do { if (!TypedefIsInside()) { NotInside(); } } while (false)\n\
+#define KEYS_LOCK 5\n\
+class CMixer\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Mixing);\n\
+	CWorkerThreadJobs	mcMixing;\n\
+	CMutex				mcMutex;\n\
+	CMutex				mcOther;\n\
+	int					miMacro;\n\
+	int					miInner;\n\
+	int					miHanded;\n\
+	int					miHandedOther;\n\
+	int					miNothing;\n\
+	int					miTypedef;\n\
+	int					miStated;\n\
+	int					miKeys;\n\
+\n\
+	void	Set(void);\n\
+	void	Stated(void);\n\
+	void	Mix(void);\n\
+	void	StartMixing(void);\n\
+};\n\
+void MixJob(void* pvData) { ((CMixer*)pvData)->Mix(); }\n\
+void CMixer::Set(void)\n\
+{\n\
+	GATE_WRITE();\n\
+	miMacro = 1;\n\
+	{\n\
+		CHolds	cHolds(&mcMutex);\n\
+\n\
+		miHanded = 1;\n\
+		miInner = 1;\n\
+	}\n\
+	CHolds	cAgain(&mcOther);\n\
+	miHandedOther = 1;\n\
+	Stated();\n\
+	NO_THREADS_LOCK(gcGate);\n\
+	miNothing = 1;\n\
+	TYPEDEF_WRITE();\n\
+	miTypedef = 1;\n\
+}\n\
+void CMixer::Stated(void)\n\
+{\n\
+	TYPEDEF_INSIDE();\n\
+	miStated++;\n\
+}\n\
+void CMixer::Mix(void)\n\
+{\n\
+	{\n\
+		GATE_WRITE();\n\
+		miMacro++;\n\
+	}\n\
+	miInner++;\n\
+	Stated();\n\
+	{\n\
+		CHolds	cHolds(&mcMutex);\n\
+		miHanded++;\n\
+		miHandedOther++;\n\
+	}\n\
+	miKeys = KEYS_LOCK;\n\
+	NO_THREADS_LOCK(gcGate);\n\
+	miNothing++;\n\
+	TYPEDEF_WRITE();\n\
+	miTypedef++;\n\
+}\n\
+void CMixer::StartMixing(void) { mcMixing.Run(&MixJob, this); }\n");
+
+	AssertString("\
+Mixer.cpp:46:10: note: [LockConsistency] CMixer::miInner is written on Window, in CMixer::Set() (Mixer.cpp:68), and written on Mixing, in CMixer::Mix() (Mixer.cpp:89), with no lock held at both.  Hold one lock over both, or, if an order the check doesn't see keeps them apart, suppress this saying why.\n\
+Mixer.cpp:48:10: note: [LockConsistency] CMixer::miHandedOther is written on Window, in CMixer::Set() (Mixer.cpp:71), and written on Mixing, in CMixer::Mix() (Mixer.cpp:94), with no lock held at both.  Hold one lock over both, or, if an order the check doesn't see keeps them apart, suppress this saying why.\n\
+Analysed 1 files: 0 warnings, 2 for review, 0 suppressed.\n\
+  LockConsistency (review): 2\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Calls of a class with a lock of its own (mcQueue) and of a condition
+// variable (mcWake) aren't writes of the field.  Its Init is
+// (mcMadeAgain), and so is a call of a class without one (mcList).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLockConsistencyLocksItself(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "LockConsistency");
+	cText.Add("Mixer.cpp", THREAD_ROLE_PRELUDE "\
+class CMutex { public: void Lock(void); void Unlock(void); };\n\
+class CConditionVariable { public: void WakeAll(void); };\n\
+class CList { public: void Add(int i); };\n\
+THREAD_NAME(Mixing);\n\
+class CQueue\n\
+{\n\
+protected:\n\
+	CMutex	mcMutex;\n\
+	int		miCount;\n\
+public:\n\
+	void	Init(void);\n\
+	void	Push(void);\n\
+};\n\
+void CQueue::Init(void) { miCount = 0; }\n\
+void CQueue::Push(void) { mcMutex.Lock(); miCount++; mcMutex.Unlock(); }\n\
+class CMixer\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Mixing);\n\
+	CWorkerThreadJobs	mcMixing;\n\
+	CMutex				mcMutex;\n\
+	CQueue				mcQueue;\n\
+	CQueue				mcMadeAgain;\n\
+	CConditionVariable	mcWake;\n\
+	CList				mcList;\n\
+\n\
+	void	Set(void);\n\
+	void	Mix(void);\n\
+	void	StartMixing(void);\n\
+};\n\
+void MixJob(void* pvData) { ((CMixer*)pvData)->Mix(); }\n\
+void CMixer::Set(void)\n\
+{\n\
+	mcQueue.Push();\n\
+	mcMadeAgain.Init();\n\
+	mcWake.WakeAll();\n\
+	mcList.Add(1);\n\
+}\n\
+void CMixer::Mix(void)\n\
+{\n\
+	mcQueue.Push();\n\
+	mcMadeAgain.Push();\n\
+	mcWake.WakeAll();\n\
+	mcList.Add(2);\n\
+}\n\
+void CMixer::StartMixing(void) { mcMixing.Run(&MixJob, this); }\n");
+
+	AssertString("\
+Mixer.cpp:34:12: note: [LockConsistency] CMixer::mcMadeAgain is written on Window, in CMixer::Set() (Mixer.cpp:46), and read on Mixing, in CMixer::Mix() (Mixer.cpp:53), with no lock held at both.  Hold one lock over both, or, if an order the check doesn't see keeps them apart, suppress this saying why.\n\
+Mixer.cpp:36:11: note: [LockConsistency] CMixer::mcList is written on Window, in CMixer::Set() (Mixer.cpp:48), and written on Mixing, in CMixer::Mix() (Mixer.cpp:55), with no lock held at both.  Hold one lock over both, or, if an order the check doesn't see keeps them apart, suppress this saying why.\n\
+Analysed 1 files: 0 warnings, 2 for review, 0 suppressed.\n\
+  LockConsistency (review): 2\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A field whose uses are all on one thread, under a lock in 3 places and
 // without it in 1, is reported (N of M); one under it in 2 isn't.
 //
@@ -1330,6 +1522,8 @@ void TestThreadRole(void)
 	TestLockConsistencyThreads();
 	TestLockConsistencySharedMutex();
 	TestLockConsistencyCallers();
+	TestLockConsistencyGuards();
+	TestLockConsistencyLocksItself();
 	TestLockConsistencyNofM();
 	TestLockConsistencyEarlyUnlock();
 	TestLockConsistencyOrder();
