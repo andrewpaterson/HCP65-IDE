@@ -609,9 +609,9 @@ CHECKS = [
 		#Start Without Debugging runs it to its end in the emulator: the Run tab shows the test's results and the totals,
 		#and INIT exits with TESTBASE.EXE's code, which ends the emulator (--exit-when-done).
 		[r'^Run: not running \[Run\]$', r'TestDate\.cpp -+$', r'^Total Failed: 0$', r'^Exited with code 0\.$'], [r'ERROR', r'Total Failed: [1-9]']),
-	('testbaselib-breakpoint', MakeTestBaseLib('line:165,start,stopped,settled,printstopped,printcallstack,stop'),
+	('testbaselib-breakpoint', MakeTestBaseLib('line:198,start,stopped,settled,printstopped,printcallstack,stop'),
 		#A breakpoint in a test stops TESTBASE.EXE there, though INIT started it, not the debugger: the call stack is the
 		#test's and its callers', to TestBaseLibMain.  main has no row: its call of that, the last thing it does, is a jump.
-		[r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*TestDate\.cpp:165$', r'^Call Stack:$', r'(?i)^=> testbase\.exe!TestDate\(\) Line 165$',
+		[r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*TestDate\.cpp:198$', r'^Call Stack:$', r'(?i)^=> testbase\.exe!TestDate\(\) Line 198$',
 		 r'(?i)^   testbase\.exe!TestBaseLibCalls\(\) Line \d+$', r'(?i)^   testbase\.exe!TestBaseLibMain\(.*\) Line \d+$'], [r'\?\?\?']),
 ]
