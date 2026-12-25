@@ -80,6 +80,7 @@ public:
 	CCPPHeaderIndex*	mpcHeaderIndex;	//Set before it is parsed: its project's header declarations, which it adds to (mbAddsHeaders) or leaves unparsed until
 	bool				mbAddsHeaders;	//they are used; NULL to parse them all.
 	bool				mbReadsHeaders;
+	CArrayChars			maszWholeHeaders;	//The headers no declaration of which is left unparsed (AddWholeHeader, and those with texts of their own).
 	bool				mbContents;	//Its contents were given, not read from its file.
 	CCPPCompileOptions	mcOptions;	//How its project's build configuration compiles it: a check of it is made with them,
 	//noinspection LockConsistency: each parse has a unit of its own.
@@ -91,6 +92,7 @@ public:
 	void	Kill(void);
 	void	KillHeaderTexts(void);
 	void	AddHeaderText(CHeaderFile* pcHeader, const char* szText);
+	void	AddWholeHeader(const char* szFileName);
 
 	bool	Check(CCPPSemanticPass* pcPass, bool bKeep, CCPPTarget* pcTarget = NULL);
 	void	FindProblems(const char* szMessages, const char* szFileName, bool bWarnings, CArrayUnitProblems* pasDest);
@@ -248,6 +250,7 @@ protected:
 	bool						mbLazyHeaders;			//A project's units but its first leave the header declarations they don't use unparsed (SetLazyHeaders).
 	//noinspection LockConsistency: made before the jobs are run; each does its own locking.
 	CArrayTemplatePtr<CCPPHeaderIndex>	mapcHeaderIndices;	//Each workspace project's header declarations, as its first units parsed them (WORKSPACE_INDEX_RECORDING_UNITS).
+	CArrayInt					maiHeadersRecorded;		//Whether each project's have been recorded since they were last dropped (DropHeaderRecords), with mcCountsMutex.
 
 	//noinspection LockConsistency: found on the window's thread before the edits thread is given work, and forgotten once it is waited for (ForgetProjectFiles).
 	CWorkspaceProjectFiles		mcProjectFiles;			//Each project item's full path, in any case, to its project's index (FindProjectOfFile), in the projects' order.
@@ -291,6 +294,9 @@ public:
 	size			NumIndexings(void) const;
 	size			NumCachedHeaders(void) const;
 	void			SetHeaderText(const char* szFileName, const char* szText);
+	void			UseHeaderRecords(CParsedUnit* pcUnit, size uiProject, bool bRecord);
+	bool			HasHeaderRecords(size uiProject);
+	size			NumHeaderRecords(void);
 	bool			GetIncluder(const char* szFileName, size* puiProject, CChars* pszUnit);
 	void			ReindexAll(void);
 	CCPPIndex*		GetIndex(void);
@@ -350,6 +356,8 @@ public:
 protected:
 	virtual void			WaitForProjectUsers(bool bForget);
 	void					KillHeaderIndices(void);
+	void					DropHeaderRecords(void);
+	void					SetHeadersRecorded(size uiProject);
 	void					RunJobs(size uiJobs);
 	void					RunJob(SWorkspaceIndexJob* psJob);
 	void					RunProjectJobs(SWorkspaceIndexJob* psRecorded);

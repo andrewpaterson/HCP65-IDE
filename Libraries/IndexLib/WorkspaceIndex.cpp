@@ -67,6 +67,7 @@ void CParsedUnit::Init(CCPP65UnitWorkspace* pcWorkspace)
 	mpcHeaderIndex = NULL;
 	mbAddsHeaders = false;
 	mbReadsHeaders = false;
+	maszWholeHeaders.Init();
 	mbContents = false;
 	mcOptions = *GetDefaultCPPCompileOptions();
 	mpcTarget = GetCPPHostTarget();
@@ -263,6 +264,7 @@ void CParsedUnit::Kill(void)
 	//After the tokens, which point into them.
 	KillHeaderTexts();
 	masHeaderTexts.Kill();
+	maszWholeHeaders.Kill();
 }
 
 
@@ -303,6 +305,19 @@ void CParsedUnit::AddHeaderText(CHeaderFile* pcHeader, const char* szText)
 	psOverride->pcOverride = NewMalloc<CHeaderFile>();
 	psOverride->pcOverride->Init(pcHeader->FullName(), pcHeader->IsSystemFile());
 	psOverride->pcOverride->SetContents(szText);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The header szFileName (a full path) is parsed whole by the unit, which is
+// parsed for it: none of its declarations is left unparsed, whatever the
+// project has records of.  Called before the unit is parsed (ParseUnit).
+//
+//////////////////////////////////////////////////////////////////////////
+void CParsedUnit::AddWholeHeader(const char* szFileName)
+{
+	maszWholeHeaders.Add(szFileName);
 }
 
 
@@ -492,6 +507,7 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 	muiFirstReady = 0;
 	mbLazyHeaders = false;
 	mapcHeaderIndices.Init();
+	maiHeadersRecorded.Init();
 }
 
 
@@ -510,6 +526,7 @@ void CWorkspaceIndex::Kill(void)
 	mcUnitWorkspacesMutex.Kill();
 	mcTimes.Kill();
 	KillHeaderIndices();
+	maiHeadersRecorded.Kill();
 	mapcHeaderIndices.Kill();
 	mcProjectFiles.Kill();
 	KillPages();
@@ -796,6 +813,7 @@ bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const ch
 	if (pcHeader)
 	{
 		pcDest->AddHeaderText(pcHeader, szHeaderText);
+		pcDest->AddWholeHeader(szHeaderFile);
 	}
 	for (i = 0; paszHeaderFiles && paszHeaderTexts && (i < paszHeaderFiles->NumElements()); i++)
 	{
@@ -803,6 +821,16 @@ bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const ch
 		if (pcHeader)
 		{
 			pcDest->AddHeaderText(pcHeader, paszHeaderTexts->GetText(i));
+			pcDest->AddWholeHeader(paszHeaderFiles->GetText(i));
+		}
+	}
+	for (i = 0; i < pcDest->maszWholeHeaders.NumElements(); i++)
+	{
+		//As the project spells it, which is what the parser compares.
+		pcHeader = pcProject->GetIncludeFile(pcDest->maszWholeHeaders.GetText(i));
+		if (pcHeader)
+		{
+			pcDest->maszWholeHeaders.Get(i)->Set(pcHeader->FullName());
 		}
 	}
 	mcProjectsMutex.Unlock();
@@ -820,8 +848,13 @@ bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const ch
 	if (pcDest->mpcHeaderIndex)
 	{
 		pcDest->mcParser.SetHeaderIndex(pcDest->mpcHeaderIndex, pcDest->mbReadsHeaders, pcDest->mbAddsHeaders);
+		pcDest->mcParser.SetWholeHeaders(&pcDest->maszWholeHeaders);
 	}
 	pcDest->mcParser.Parse();
+	if (pcDest->mpcHeaderIndex && pcDest->mbAddsHeaders)
+	{
+		SetHeadersRecorded(uiProject);
+	}
 	AddTime(IP_Parse, iStart);
 	NoteParse(szFileName, pcDest->mcTree.NumErrors() > 0);
 	UnitParsed(szFileName, pcDest);
@@ -1308,6 +1341,9 @@ void CWorkspaceIndex::RunJobs(size uiJobs)
 		pcIndex = NewMalloc<CCPPHeaderIndex>();
 		pcIndex->Init();
 		mapcHeaderIndices.Add(pcIndex);
+		mcCountsMutex.Lock();
+		maiHeadersRecorded.Add(0);
+		mcCountsMutex.Unlock();
 	}
 	for (i = 0; i < uiJobs; i++)
 	{
@@ -1409,6 +1445,9 @@ void CWorkspaceIndex::KillHeaderIndices(void)
 		free(mapcHeaderIndices.GetPtr(i));
 	}
 	mapcHeaderIndices.ReInit();
+	mcCountsMutex.Lock();
+	maiHeadersRecorded.ReInit();
+	mcCountsMutex.Unlock();
 }
 
 
@@ -2140,8 +2179,9 @@ void CWorkspaceIndex::AddTime(EIndexPhase ePhase, int64 iStart)
 // The header szFileName is preprocessed from szText (its editor's text)
 // from now on, or from the file again if szText is NULL.  The headers'
 // output kept for all the units that depends on it is forgotten first:
-// it points into the header's old text.  The units being indexed read the
-// header's tokens with no lock, so it waits for the indexing.
+// it points into the header's old text.  So is what every project's units
+// recorded of their headers (DropHeaderRecords).  The units being indexed
+// read the header's tokens with no lock, so it waits for the indexing.
 //
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::SetHeaderText(const char* szFileName, const char* szText)
@@ -2183,6 +2223,110 @@ void CWorkspaceIndex::SetHeaderText(const char* szFileName, const char* szText)
 	}
 	apcHeaders.Kill();
 	mcProjectsMutex.Unlock();
+	DropHeaderRecords();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every project's records of its headers' declarations are freed: a header
+// has changed, and what another header's declaration means can change with
+// it.  No unit parsed with them may still be in use.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::DropHeaderRecords(void)
+{
+	size	i;
+
+	for (i = 0; i < mapcHeaderIndices.NumElements(); i++)
+	{
+		mapcHeaderIndices.GetPtr(i)->Kill();
+		mapcHeaderIndices.GetPtr(i)->Init();
+	}
+	mcCountsMutex.Lock();
+	maiHeadersRecorded.SetArrayValues(0);
+	mcCountsMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How pcUnit, a unit of the workspace's project uiProject about to be
+// parsed (ParseUnit), uses the project's records of its headers'
+// declarations.  It leaves unparsed what they have, until it uses it.  If
+// they have been dropped, it parses everything; with bRecord it also makes
+// them again.  Only the parse that indexes an edited file asks to, and the
+// first of a project's is waited for before its others are parsed, so what
+// is recorded depends on the edits and their order alone.  Until the
+// indexing is done it parses everything, as the records may be half made.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::UseHeaderRecords(CParsedUnit* pcUnit, size uiProject, bool bRecord)
+{
+	bool	bHas;
+
+	if (!mbLazyHeaders || (uiProject >= mapcHeaderIndices.NumElements()) || IsIndexing())
+	{
+		return;
+	}
+	bHas = HasHeaderRecords(uiProject);
+	if (bHas || bRecord)
+	{
+		pcUnit->mpcHeaderIndex = mapcHeaderIndices.GetPtr(uiProject);
+		pcUnit->mbReadsHeaders = bHas;
+		pcUnit->mbAddsHeaders = !bHas;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a unit of the project has recorded its headers' declarations
+// since they were last dropped.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWorkspaceIndex::HasHeaderRecords(size uiProject)
+{
+	bool	bHas;
+
+	mcCountsMutex.Lock();
+	bHas = (uiProject < maiHeadersRecorded.NumElements()) && (maiHeadersRecorded.GetValue(uiProject) != 0);
+	mcCountsMutex.Unlock();
+	return bHas;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::SetHeadersRecorded(size uiProject)
+{
+	mcCountsMutex.Lock();
+	if (uiProject < maiHeadersRecorded.NumElements())
+	{
+		maiHeadersRecorded.SetValue(uiProject, 1);
+	}
+	mcCountsMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many header declarations all the projects have records of.
+//
+//////////////////////////////////////////////////////////////////////////
+size CWorkspaceIndex::NumHeaderRecords(void)
+{
+	size	uiRecords;
+	size	i;
+
+	uiRecords = 0;
+	for (i = 0; i < mapcHeaderIndices.NumElements(); i++)
+	{
+		uiRecords += mapcHeaderIndices.GetPtr(i)->NumDeclarations();
+	}
+	return uiRecords;
 }
 
 
