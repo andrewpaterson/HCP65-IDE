@@ -9,6 +9,7 @@
 void TestWorkspaceIndex(void);
 void TestIndexOrder(void);
 void TestIndexTimes(void);
+void TestIndexLazy(void);
 void TestSymbolTable(void);
 void TestReferences(void);
 void TestWorkspacePages(void);
@@ -44,6 +45,7 @@ int __cdecl main(void)
 	TestWorkspaceIndex();
 	TestIndexOrder();
 	TestIndexTimes();
+	TestIndexLazy();
 	TestSymbolTable();
 	TestReferences();
 	TestWorkspacePages();

@@ -193,7 +193,7 @@ void CHCP65Index::UnitParsed(const char* szFileName, CParsedUnit* pcUnit)
 //////////////////////////////////////////////////////////////////////////
 static void PrintUsage(void)
 {
-	printf("hcp65index -root <folder> -out <file> [-relations] [-problems] [-progress] [-config <name>] [-libc65 <directory>] [-threads <n>] [-order <file>] [-times] [-dumps <folder> [-dumpsfull <text>]] <solution.sln>...\n");
+	printf("hcp65index -root <folder> -out <file> [-relations] [-problems] [-progress] [-config <name>] [-libc65 <directory>] [-threads <n>] [-order <file>] [-times] [-lazy] [-dumps <folder> [-dumpsfull <text>]] <solution.sln>...\n");
 	printf("  Indexes the solutions' C++ together, as the IDE does (in the build configuration -config names, \"Release|GCC-x64\",\n");
 	printf("  else each solution's first), and writes the\n");
 	printf("  symbol table: one line a symbol, <key> TAB <kind> TAB <file> TAB <line>, the file relative to -root.\n");
@@ -214,7 +214,10 @@ static void PrintUsage(void)
 	printf("  -times prints where the indexing's time went (CIndexTimes), each line starting \"times:\": each phase's time\n");
 	printf("  added up over the threads (preprocess, tokenise, parse, check, gather, unit checks, merge), then for each\n");
 	printf("  project how many of the tokens its units parse are in headers its first unit includes, its first two and\n");
-	printf("  its first four, then the same for them all.  -analyse takes -order and -times too.\n");
+	printf("  its first four, then the same for them all, and the most gathered units that waited at once to be merged.\n");
+	printf("  -lazy leaves the header declarations a unit doesn't use unparsed, in each project's units after its first\n");
+	printf("  (CWorkspaceIndex::SetLazyHeaders); -times then prints how many, and how many were used after all.\n");
+	printf("  -analyse takes -order, -times and -lazy too.\n");
 	printf("  A solution whose configuration is the W65C816's or the 65C64's is indexed as hcp65build compiles it, with\n");
 	printf("  Libc65's headers: those of the Libc65 project its configuration builds; if it builds none, -libc65's, or\n");
 	printf("  HCP65\\Libraries\\Libc65 found above the first solution.\n");
@@ -317,6 +320,7 @@ struct SIndexingOptions
 	bool			bProgress;
 	const char*		szOrder;		//-order's file: the index in its own order (CIndexOrder), or NULL.
 	bool			bTimes;			//-times: where the indexing's time went is printed (CIndexTimes).
+	bool			bLazy;			//-lazy: header declarations a unit doesn't use are left unparsed (CWorkspaceIndex::SetLazyHeaders).
 };
 
 
@@ -393,6 +397,7 @@ static void InitIndex(CWorkspaceIndex* pcIndex, CBuildWorkspace* pcWorkspace, SI
 		pcIndex->SetHostConfiguration(psOptions->szHostConfiguration);
 	}
 	pcIndex->SetTimes(psOptions->bTimes);
+	pcIndex->SetLazyHeaders(psOptions->bLazy);
 	pcIndex->AddDefaultSystemDirectories();
 	if (psOptions->szLibc65 != NULL)
 	{
@@ -1405,6 +1410,7 @@ int __cdecl main(int argc, char* argv[])
 	sOptions.iThreads = 0;
 	sOptions.szOrder = NULL;
 	sOptions.bTimes = false;
+	sOptions.bLazy = false;
 	bProblems = false;
 	sOptions.bProgress = false;
 	bUsage = false;
@@ -1465,6 +1471,10 @@ int __cdecl main(int argc, char* argv[])
 		else if ((StringCompare(argv[i], "-order") == 0) && (i + 1 < argc))
 		{
 			sOptions.szOrder = argv[++i];
+		}
+		else if (StringCompare(argv[i], "-lazy") == 0)
+		{
+			sOptions.bLazy = true;
 		}
 		else if (StringCompare(argv[i], "-times") == 0)
 		{

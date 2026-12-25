@@ -76,6 +76,9 @@ protected:
 	CHashSetString<>		mcFiles;			//The files the units' tokens came from, each by its number.
 	CArrayIndexUnitTokens	masUnits;
 	CArrayInt				maiFileTokens;		//Pairs: a file's number (-1 for the unit's own file) and the unit's tokens from it.
+	size					muiWaiting;			//The most gathered units there were at once waiting for those before them to be merged.
+	size					muiRecords;			//The header declarations the projects' first units recorded for the others, and the memory they take.
+	size					muiRecordBytes;
 
 public:
 	void		Init(void);
@@ -84,6 +87,8 @@ public:
 
 	void		Add(EIndexPhase ePhase, int64 iMicroseconds);
 	void		AddUnit(SIndexUnitTokens* psUnit, CCPPTokeniser* pcTokeniser);
+	void		AddWaiting(size uiWaiting);
+	void		AddRecords(size uiRecords, size uiBytes);
 	int64		GetMicroseconds(EIndexPhase ePhase);
 	void		Print(CArrayChars* paszProjects, int64 iMilliseconds, int iThreads, CChars* pszDest);
 

@@ -386,12 +386,38 @@ from [`SystemMemoryAvailable`], which a cgroup's limit lowers): 2 GB and 0.5 GB 
   different orders; this can.  It is how two runs, or one thread and many, are compared.
 - `-times` prints how much of the threads' time went on each phase ([`CIndexTimes`], [`CWorkspaceIndex::SetTimes`]).
   For each project it also prints how many of the tokens its units parse are in headers that its first unit, its
-  first two or its first four include.
+  first two or its first four include.  It prints the most gathered units that waited at once to be merged.
 
 The IDE runs the threads Settings' Indexing page says.  [`CIDEIndexing`] keeps the number and gives it to the code
 model made for each workspace ([`CIDECodeModel::SetIndexingThreads`]).  With none set it runs as many as the memory
 holds, by the same sum ([`CIDECodeModel::StartIndexing`]).  It keeps every project's cached headers, which the sum
 doesn't count, so over many solutions at once a smaller number may have to be set.
+
+### Headers left unparsed
+
+A unit includes far more than it uses.  With [`CWorkspaceIndex::SetLazyHeaders`] (`hcp65index -lazy`; it is off
+otherwise, and the IDE doesn't turn it on) a unit leaves a header declaration unparsed until it uses one of its names,
+as the compiler's builds do ([`CCPPHeaderIndex`]; the compiler's front end page, "Headers: skimmed, lazy and read
+back").
+
+What a unit parses must not depend on which thread was first, or the index would change from run to run.  So it
+depends on the jobs' order alone:
+
+- Each project has records of its own.  Only its first [`WORKSPACE_INDEX_RECORDING_UNITS`] units add to them, one after
+  another.
+- The project's other units are started when those have been parsed ([`CWorkspaceIndex::RunProjectJobs`]), and only
+  read the records.
+- A header indexed as a unit of its own records and reads nothing.
+- The records are freed with the project's cached headers, and when an index is started or the projects are made again.
+
+A gathered unit is kept in memory until those before it are merged.  All the projects' first units are started at
+once, so units of later projects could pile up behind the first project's.  A thread therefore takes the first job in
+the jobs' order that is ready, not the one that has waited longest ([`CWorkspaceIndex::TakeJob`]).
+
+The index is the same with it as without, in its own order too: a header's names are given by the first unit that
+includes it, and that unit parses it whole.  TestIndexLib's TestIndexLazy compares the two over a solution of two
+projects, on one to four threads.  Over HCP65 Sculpt's solution it takes 30% fewer instructions (1,508 G against
+2,161 G, Release x64 on 3 threads, 2026-12-25) and as much memory (1.4 GB), and over the Kernal's 11% fewer.
 
 ## Edits thread
 

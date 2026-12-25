@@ -30,6 +30,9 @@
     <ClCompile Include="TestIndexOrder.cpp">
       <Filter>Source\Index</Filter>
     </ClCompile>
+    <ClCompile Include="TestIndexLazy.cpp">
+      <Filter>Source\Index</Filter>
+    </ClCompile>
     <ClCompile Include="TestIndexTimes.cpp">
       <Filter>Source\Index</Filter>
     </ClCompile>

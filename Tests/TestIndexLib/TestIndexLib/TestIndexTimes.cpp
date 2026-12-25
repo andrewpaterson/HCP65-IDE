@@ -14,8 +14,8 @@
 //////////////////////////////////////////////////////////////////////////
 //
 // The phases' times are added up and printed with their shares, a project
-// with no units has no line, and what the units left unparsed is said once
-// a unit could leave anything.  Cleared, nothing is left of them.
+// with no units has no line, and what the units left unparsed and what was
+// recorded for them are said once a unit could leave anything.  Cleared, nothing is left of them.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTimesPhases(void)
@@ -47,7 +47,8 @@ times: phase\tcheck\t2500 ms\t62.5%\n\
 times: phase\tgather\t0 ms\t0.0%\n\
 times: phase\tunit checks\t0 ms\t0.0%\n\
 times: phase\tmerge\t0 ms\t0.0%\n\
-times: all\t0 units\t0 tokens\t0.0%\t0.0%\t0.0%\t(in headers each project's first unit includes, its first two, its first four)\n", sz.Text());
+times: all\t0 units\t0 tokens\t0.0%\t0.0%\t0.0%\t(in headers each project's first unit includes, its first two, its first four)\n\
+times: waiting\t0 gathered units at most, for the ones before them to be merged\n", sz.Text());
 	sz.Kill();
 
 	//Two units that could leave header declarations unparsed, and one that couldn't.
@@ -63,11 +64,19 @@ times: all\t0 units\t0 tokens\t0.0%\t0.0%\t0.0%\t(in headers each project's firs
 	sUnit.uiJob = 2;
 	cTimes.AddUnit(&sUnit, &cTokeniser);
 	cTokeniser.Kill();
+	//The most that waited at once is kept, and what each project's first unit recorded is added up.
+	cTimes.AddWaiting(3);
+	cTimes.AddWaiting(7);
+	cTimes.AddWaiting(2);
+	cTimes.AddRecords(5, 2048);
+	cTimes.AddRecords(4, 1024);
 	sz.Init();
 	cTimes.Print(&aszProjects, 2100, 1, &sz);
 	AssertTrue(sz.Contains("on 1 thread; "));
 	AssertTrue(sz.Contains("times: project\tNoUnits\t3 units\t0 tokens\t0.0%\t0.0%\t0.0%\n"));
-	AssertTrue(sz.EndsWith("times: lazy\t2 units left 20 header declarations unparsed, used 8 of them, and read 6 of those from their blocks\n"));
+	AssertTrue(sz.EndsWith("times: lazy\t2 units left 20 header declarations unparsed, used 8 of them, and read 6 of those from their blocks\n\
+times: records\t9 header declarations in 3 KB\n"));
+	AssertTrue(sz.Contains("times: waiting\t7 gathered units at most, "));
 	sz.Kill();
 
 	cTimes.Clear();
@@ -76,6 +85,8 @@ times: all\t0 units\t0 tokens\t0.0%\t0.0%\t0.0%\t(in headers each project's firs
 	cTimes.Print(&aszProjects, 0, 1, &sz);
 	AssertFalse(sz.Contains("times: project"));
 	AssertFalse(sz.Contains("times: lazy"));
+	AssertFalse(sz.Contains("times: records"));
+	AssertTrue(sz.Contains("times: waiting\t0 gathered units at most, "));
 	AssertTrue(sz.Contains("times: all\t0 units\t0 tokens"));
 	sz.Kill();
 

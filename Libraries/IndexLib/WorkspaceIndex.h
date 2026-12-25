@@ -33,6 +33,8 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/PPHeaderCache.h"
 #include "CppCompilerLib/CppTokeniser.h"
 #include "CppCompilerLib/CPPSyntaxTree.h"
+#include "CppCompilerLib/CPPHeaderIndex.h"
+#include "CppCompilerLib/CppParser.h"
 #include "CppCompilerLib/CPP65UnitWorkspace.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "VisualStudioLib/VcxSolution.h"
@@ -74,6 +76,10 @@ public:
 	CCPPTokeniser		mcTokeniser;
 	CCPPSyntaxTree		mcTree;
 	bool				mbTree;		//The tree is made once the unit is tokenised.
+	CCPPParser			mcParser;	//Kept as long as the tree (mbTree): a header declaration it left unparsed is parsed when it is first looked up.
+	CCPPHeaderIndex*	mpcHeaderIndex;	//Set before it is parsed: its project's header declarations, which it adds to (mbAddsHeaders) or leaves unparsed until
+	bool				mbAddsHeaders;	//they are used; NULL to parse them all.
+	bool				mbReadsHeaders;
 	bool				mbContents;	//Its contents were given, not read from its file.
 	CCPPCompileOptions	mcOptions;	//How its project's build configuration compiles it: a check of it is made with them,
 	//noinspection LockConsistency: each parse has a unit of its own.
@@ -95,6 +101,11 @@ protected:
 };
 
 
+//With lazy headers, how many of a project's units record their headers' declarations, one after another, before its
+//others are started (CWorkspaceIndex::RunProjectJobs).  The second and later ones add the headers the first doesn't include.
+#define WORKSPACE_INDEX_RECORDING_UNITS	4
+
+
 class CWorkspaceIndex;
 //A file to index on a worker thread.
 struct SWorkspaceIndexJob
@@ -105,6 +116,9 @@ struct SWorkspaceIndexJob
 	size				uiProject;		//The workspace's.
 	CChars				szFileName;
 	bool				bHeader;		//A header no unit included, indexed as a unit of its own (AddHeaderJobs).
+	size				uiUnit;			//Its place among its project's units (not a bHeader).
+	bool				bRecords;		//With lazy headers, one of its project's first: it records its headers' declarations, and the units after it are run once it is parsed (RunProjectJobs).
+	bool				bReady;			//Given to the threads and taken by none yet (RunJob, TakeJob), with mcCountsMutex.
 	CCPPIndexUnit*		pcGathered;		//Its names, gathered and waiting for the jobs before it to be merged (MergeJobs).
 };
 
@@ -194,6 +208,7 @@ protected:
 	size						muiIndexings;			//How many times the index has been started (StartIndexing).
 	CHashMapString<int32>		mcIncluders;			//A file to the first indexed unit that included it (the job's index).
 	size						muiMerged;				//The jobs merged into the index, in their order (MergeJobs, with mcIndexMutex).
+	size						muiGathered;			//The jobs gathered, merged or waiting for the ones before them (with mcIndexMutex).
 	size						muiIndexChanges;		//Counts each change to the index (with mcIndexMutex held alone): what is
 														//worked out from it can tell it is out of date (GetIndexChanges).
 	CArrayChars					maszUnparsed;			//The units whose last parse had errors, by full path (with mcUnparsedMutex): no
@@ -205,6 +220,7 @@ protected:
 	size						muiIndexed;				//The units indexed,
 	size						muiToIndex;				//of these (mapsJobs' count once they are all made).
 	bool						mbCancelled;			//The jobs not started yet do nothing (KillJobs).
+	size						muiFirstReady;			//No job before this one is ready (TakeJob).
 	CArrayInt					maiProjectJobs;			//Each workspace project's jobs not done yet, for mbForgetFinishedProjects.
 	bool						mbForgetFinishedProjects;	//A project's headers are forgotten once its jobs are done (SetForgetFinishedProjects).
 	CArrayChars					maszProblems;			//What the units indexed couldn't include, each once, until taken (TakeIndexingProblems).
@@ -225,11 +241,15 @@ protected:
 	//noinspection LockConsistency: set once, in Init (the code model's, hcp65index's), before the indexing thread is started.
 	CCPPIndexUnitChecks*		mpcUnitChecks;			//Checks of each unit as it is gathered (SetUnitChecks: the Analyse command's), NULL for none.
 
-	//noinspection LockConsistency: found on the window's thread before the edits thread is given work, and forgotten once it is waited for (ForgetProjectFiles).
 	//noinspection LockConsistency: set before the indexing is started (hcp65index -times), as mpcUnitChecks.
 	bool						mbTimes;				//The indexing's phases are timed and its units' tokens counted (SetTimes),
 	CIndexTimes					mcTimes;				//into this.
+	//noinspection LockConsistency: set before the indexing is started, as mbTimes.
+	bool						mbLazyHeaders;			//A project's units but its first leave the header declarations they don't use unparsed (SetLazyHeaders).
+	//noinspection LockConsistency: made before the jobs are run; each does its own locking.
+	CArrayTemplatePtr<CCPPHeaderIndex>	mapcHeaderIndices;	//Each workspace project's header declarations, as its first units parsed them (WORKSPACE_INDEX_RECORDING_UNITS).
 
+	//noinspection LockConsistency: found on the window's thread before the edits thread is given work, and forgotten once it is waited for (ForgetProjectFiles).
 	CWorkspaceProjectFiles		mcProjectFiles;			//Each project item's full path, in any case, to its project's index (FindProjectOfFile), in the projects' order.
 	//noinspection LockConsistency: as mcProjectFiles.
 	bool						mbProjectFiles;			//They have been found since the workspace last changed (FindProjectFiles).
@@ -247,6 +267,7 @@ public:
 	void			SetForgetFinishedProjects(bool bForget);
 	void			SetUnitChecks(CCPPIndexUnitChecks* pcChecks);
 	void			SetTimes(bool bTimes);
+	void			SetLazyHeaders(bool bLazyHeaders);
 	void			PrintTimes(CChars* pszDest);
 	virtual void	Reset(void);
 	void			DescribeProjectSettings(size uiProject, CChars* pszDest);
@@ -275,6 +296,7 @@ public:
 	CCPPIndex*		GetIndex(void);
 	size			GetIndexChanges(void);
 
+	SWorkspaceIndexJob*	TakeJob(void);
 	void			IndexUnit(SWorkspaceIndexJob* psJob);
 	void			WaitIndexingDelay(void);
 	CCPP65UnitWorkspace*	TakeUnitWorkspace(void);
@@ -327,6 +349,10 @@ public:
 
 protected:
 	virtual void			WaitForProjectUsers(bool bForget);
+	void					KillHeaderIndices(void);
+	void					RunJobs(size uiJobs);
+	void					RunJob(SWorkspaceIndexJob* psJob);
+	void					RunProjectJobs(SWorkspaceIndexJob* psRecorded);
 	void					CountProjectJob(size uiProject);
 	void					ForgetProjectHeaders(size uiProject);
 	virtual void			UnitIndexed(const char* szFileName, size uiIndexed, size uiToIndex);

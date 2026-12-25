@@ -64,6 +64,9 @@ void CParsedUnit::Init(CCPP65UnitWorkspace* pcWorkspace)
 	mpcWorkspace = pcWorkspace;
 	mcTokeniser.Init(pcWorkspace ? pcWorkspace->GetCPPTokensMallocator() : NULL);
 	mbTree = false;
+	mpcHeaderIndex = NULL;
+	mbAddsHeaders = false;
+	mbReadsHeaders = false;
 	mbContents = false;
 	mcOptions = *GetDefaultCPPCompileOptions();
 	mpcTarget = GetCPPHostTarget();
@@ -241,6 +244,7 @@ void CParsedUnit::Kill(void)
 {
 	if (mbTree)
 	{
+		mcParser.Kill();
 		mcTree.Kill();
 		mbTree = false;
 	}
@@ -409,15 +413,15 @@ bool EndsWithWorkspaceFile(const char* szFileName, const char* szEnd)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A worker thread indexing one file.
+// A worker thread indexing one file: the first ready.
 //
 //////////////////////////////////////////////////////////////////////////
 static void WorkspaceIndexJob(void* pvData)
 {
-	SWorkspaceIndexJob*	psJob;
+	CWorkspaceIndex*	pcIndex;
 
-	psJob = (SWorkspaceIndexJob*)pvData;
-	psJob->pcIndex->IndexUnit(psJob);
+	pcIndex = (CWorkspaceIndex*)pvData;
+	pcIndex->IndexUnit(pcIndex->TakeJob());
 }
 
 
@@ -455,6 +459,7 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 	muiIndexings = 0;
 	mcIncluders.Init();
 	muiMerged = 0;
+	muiGathered = 0;
 	muiIndexChanges = 0;
 	maszUnparsed.Init();
 	mcUnparsedMutex.Init();
@@ -484,6 +489,9 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 	mbProjectFiles = false;
 	mbTimes = false;
 	mcTimes.Init();
+	muiFirstReady = 0;
+	mbLazyHeaders = false;
+	mapcHeaderIndices.Init();
 }
 
 
@@ -501,6 +509,8 @@ void CWorkspaceIndex::Kill(void)
 	mapcUnitWorkspaces.Kill();
 	mcUnitWorkspacesMutex.Kill();
 	mcTimes.Kill();
+	KillHeaderIndices();
+	mapcHeaderIndices.Kill();
 	mcProjectFiles.Kill();
 	KillPages();
 	mapsPages.Kill();
@@ -617,7 +627,9 @@ void CWorkspaceIndex::StopJobs(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The stopped jobs freed, and with them which job gave the index each file
-// (mcIncluders), which names them by their places in mapsJobs.
+// (mcIncluders), which names them by their places in mapsJobs, and what the
+// projects' first units recorded of their headers: the next index reads
+// none of it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::KillJobRecords(void)
@@ -634,6 +646,9 @@ void CWorkspaceIndex::KillJobRecords(void)
 	mapsJobs.ReInit();
 	mcIncluders.ReInit();
 	muiMerged = 0;
+	muiGathered = 0;
+	muiFirstReady = 0;
+	KillHeaderIndices();
 }
 
 
@@ -748,7 +763,6 @@ void CWorkspaceIndex::SetLibc65Directory(const char* szDirectory)
 bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const char* szContents, CParsedUnit* pcDest, CChars* pszErrors, const char* szHeaderFile, const char* szHeaderText, CArrayChars* paszHeaderFiles, CArrayChars* paszHeaderTexts)
 {
 	CProject*				pcProject;
-	CCPPParser				cParser;
 	CBuildConfiguration*	pcConfiguration;
 	CHeaderFile*			pcHeader;
 	size					i;
@@ -800,11 +814,14 @@ bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const ch
 	pcDest->mcTokeniser.Tokenise(pcDest->mpcUnit->GetTokens());
 	AddTime(IP_Tokenise, iStart);
 	pcDest->mcTree.Init(&pcDest->mcTokeniser, pcDest->mpcWorkspace ? pcDest->mpcWorkspace->GetSyntaxTreeMallocators() : NULL);
-	pcDest->mbTree = true;
 	iStart = StartTime();
-	cParser.Init(&pcDest->mcTokeniser, &pcDest->mcTree);
-	cParser.Parse();
-	cParser.Kill();
+	pcDest->mcParser.Init(&pcDest->mcTokeniser, &pcDest->mcTree);
+	pcDest->mbTree = true;
+	if (pcDest->mpcHeaderIndex)
+	{
+		pcDest->mcParser.SetHeaderIndex(pcDest->mpcHeaderIndex, pcDest->mbReadsHeaders, pcDest->mbAddsHeaders);
+	}
+	pcDest->mcParser.Parse();
 	AddTime(IP_Parse, iStart);
 	NoteParse(szFileName, pcDest->mcTree.NumErrors() > 0);
 	UnitParsed(szFileName, pcDest);
@@ -1232,6 +1249,9 @@ void CWorkspaceIndex::StartIndexing(void)
 			psJob->uiIndex = mapsJobs.NumElements();
 			psJob->uiProject = i;
 			psJob->bHeader = false;
+			psJob->uiUnit = ((mapsJobs.NumElements() == 0) || (mapsJobs.GetPtr(mapsJobs.NumElements() - 1)->uiProject != i)) ? 0 : (mapsJobs.GetPtr(mapsJobs.NumElements() - 1)->uiUnit + 1);
+			psJob->bRecords = mbLazyHeaders && (psJob->uiUnit < WORKSPACE_INDEX_RECORDING_UNITS);
+			psJob->bReady = false;
 			psJob->pcGathered = NULL;
 			mapsJobs.Add(psJob);
 			CountProjectJob(i);
@@ -1264,10 +1284,131 @@ void CWorkspaceIndex::StartIndexing(void)
 	mcCountsMutex.Unlock();
 	mcJobs.Init(miThreads);
 	mbJobs = true;
+	RunJobs(uiJobs);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first uiJobs jobs run, in their order.  With lazy headers only each
+// project's first: its first units record their headers' declarations one
+// after another, for the units after them to leave unparsed what they don't
+// use, so those wait for them (RunProjectJobs).  What a unit parses then
+// depends on the recording units before it, and on nothing the threads do.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::RunJobs(size uiJobs)
+{
+	SWorkspaceIndexJob*	psJob;
+	CCPPHeaderIndex*	pcIndex;
+	size				i;
+
+	for (i = 0; mbLazyHeaders && (i < mpcWorkspace->NumProjects()); i++)
+	{
+		pcIndex = NewMalloc<CCPPHeaderIndex>();
+		pcIndex->Init();
+		mapcHeaderIndices.Add(pcIndex);
+	}
 	for (i = 0; i < uiJobs; i++)
 	{
-		mcJobs.Run(&WorkspaceIndexJob, mapsJobs.GetPtr(i));
+		psJob = mapsJobs.GetPtr(i);
+		if (!mbLazyHeaders || (psJob->uiUnit == 0) || psJob->bHeader)
+		{
+			RunJob(psJob);
+		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A thread is given one more job to do.  Which it does is decided when it
+// comes to it (TakeJob).
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::RunJob(SWorkspaceIndexJob* psJob)
+{
+	mcCountsMutex.Lock();
+	psJob->bReady = true;
+	if (psJob->uiIndex < muiFirstReady)
+	{
+		muiFirstReady = psJob->uiIndex;
+	}
+	mcCountsMutex.Unlock();
+	mcJobs.Run(&WorkspaceIndexJob, this);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first job, in their order, that is ready to be done.  A gathered unit
+// waits in memory for those before it to be merged, so a unit that has just
+// become ready goes before one of a later project that has been so longer.
+//
+//////////////////////////////////////////////////////////////////////////
+SWorkspaceIndexJob* CWorkspaceIndex::TakeJob(void)
+{
+	SWorkspaceIndexJob*	psJob;
+
+	mcCountsMutex.Lock();
+	psJob = mapsJobs.GetPtr(muiFirstReady);
+	while (!psJob->bReady)
+	{
+		muiFirstReady++;
+		psJob = mapsJobs.GetPtr(muiFirstReady);
+	}
+	psJob->bReady = false;
+	muiFirstReady++;
+	mcCountsMutex.Unlock();
+	return psJob;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// On the thread that parsed psRecorded, a unit that recorded its headers'
+// declarations: the project's next unit is run if it records too, else all
+// the project's others, in their order.  They are all after it in mapsJobs
+// until the headers' jobs are added, which wait for these.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::RunProjectJobs(SWorkspaceIndexJob* psRecorded)
+{
+	SWorkspaceIndexJob*	psJob;
+	size				i;
+
+	for (i = psRecorded->uiIndex + 1; i < mapsJobs.NumElements(); i++)
+	{
+		psJob = mapsJobs.GetPtr(i);
+		if ((psJob->uiProject != psRecorded->uiProject) || psJob->bHeader)
+		{
+			return;
+		}
+		RunJob(psJob);
+		if (psJob->bRecords)
+		{
+			//The rest wait for it in turn.
+			return;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The projects' header declarations freed: no unit is being indexed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::KillHeaderIndices(void)
+{
+	size	i;
+
+	for (i = 0; i < mapcHeaderIndices.NumElements(); i++)
+	{
+		mapcHeaderIndices.GetPtr(i)->Kill();
+		free(mapcHeaderIndices.GetPtr(i));
+	}
+	mapcHeaderIndices.ReInit();
 }
 
 
@@ -1318,6 +1459,9 @@ size CWorkspaceIndex::AddHeaderJobs(void)
 			psJob->uiIndex = mapsJobs.NumElements();
 			psJob->uiProject = i;
 			psJob->bHeader = true;
+			psJob->uiUnit = 0;
+			psJob->bRecords = false;
+			psJob->bReady = false;
 			psJob->pcGathered = NULL;
 			mapsJobs.Add(psJob);
 			CountProjectJob(i);
@@ -1363,7 +1507,7 @@ bool CWorkspaceIndex::AddUnincludedHeaders(void)
 	mcCountsMutex.Unlock();
 	for (i = uiFirst; i < uiFirst + uiAdded; i++)
 	{
-		mcJobs.Run(&WorkspaceIndexJob, mapsJobs.GetPtr(i));
+		RunJob(mapsJobs.GetPtr(i));
 	}
 	return true;
 }
@@ -1545,6 +1689,9 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	CChars					szErrors;
 	CArrayChars				aszErrors;
 	bool					bCancelled;
+	bool					bParsed;
+	size					uiRecords;
+	size					uiRecordBytes;
 	size					i;
 	bool					bAdded;
 	bool					bLast;
@@ -1574,21 +1721,48 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	cUnit.Init(pcWorkspace);
 	pcGathered = NewMalloc<CCPPIndexUnit>();
 	pcGathered->Init();
-	if (ParseUnit(psJob->uiProject, psJob->szFileName.Text(), NULL, &cUnit, &szErrors))
+	if (mbLazyHeaders && !psJob->bHeader)
 	{
+		cUnit.mpcHeaderIndex = mapcHeaderIndices.GetPtr(psJob->uiProject);
+		cUnit.mbAddsHeaders = psJob->bRecords;
+		cUnit.mbReadsHeaders = psJob->uiUnit > 0;
+	}
+	uiRecords = 0;
+	uiRecordBytes = 0;
+	if (psJob->bRecords)
+	{
+		//No other unit of the project is being parsed.
+		uiRecords = cUnit.mpcHeaderIndex->NumDeclarations();
+		uiRecordBytes = cUnit.mpcHeaderIndex->NumBytes();
+	}
+	bParsed = ParseUnit(psJob->uiProject, psJob->szFileName.Text(), NULL, &cUnit, &szErrors);
+	if (psJob->bRecords)
+	{
+		if (mbTimes)
+		{
+			mcTimes.AddRecords(cUnit.mpcHeaderIndex->NumDeclarations() - uiRecords, cUnit.mpcHeaderIndex->NumBytes() - uiRecordBytes);
+		}
+		RunProjectJobs(psJob);
+	}
+	if (bParsed)
+	{
+		//A header another unit indexed first isn't gathered again.
+		cIndexed.Init(this, psJob->uiIndex);
+		GatherUnit(&cUnit, pcGathered, &cIndexed);
+		cIndexed.Kill();
+
 		if (mbTimes)
 		{
 			memset(&sTokens, 0, sizeof(SIndexUnitTokens));
 			sTokens.uiJob = psJob->uiIndex;
 			sTokens.uiProject = psJob->uiProject;
 			sTokens.bHeader = psJob->bHeader;
+			sTokens.bLazy = cUnit.mpcHeaderIndex && cUnit.mbReadsHeaders;
+			sTokens.iSkipped = (int64)cUnit.mcParser.NumLazySkipped();
+			sTokens.iLoaded = (int64)cUnit.mcParser.NumLazyLoaded();
+			sTokens.iRead = (int64)cUnit.mcParser.NumLazyRead();
 			mcTimes.AddUnit(&sTokens, &cUnit.mcTokeniser);
 		}
-
-		//A header another unit indexed first isn't gathered again.
-		cIndexed.Init(this, psJob->uiIndex);
-		GatherUnit(&cUnit, pcGathered, &cIndexed);
-		cIndexed.Kill();
 	}
 	cUnit.Kill();
 	GiveBackUnitWorkspace(pcWorkspace);
@@ -1606,6 +1780,12 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	if (bProjectDone)
 	{
 		ForgetProjectHeaders(psJob->uiProject);
+		if (psJob->uiProject < mapcHeaderIndices.NumElements())
+		{
+			//A header's own unit, which could come after this, records and reads none.
+			mapcHeaderIndices.GetPtr(psJob->uiProject)->Kill();
+			mapcHeaderIndices.GetPtr(psJob->uiProject)->Init();
+		}
 	}
 
 	aszErrors.Init();
@@ -1632,7 +1812,12 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	//first unit's that included it, as on one thread (MergeJobs).
 	mcIndexMutex.Lock();
 	psJob->pcGathered = pcGathered;
+	muiGathered++;
 	MergeJobs();
+	if (mbTimes)
+	{
+		mcTimes.AddWaiting(muiGathered - muiMerged);
+	}
 	mcIndexMutex.Unlock();
 
 	//What it couldn't include (a header's problem is the same in every unit that includes it, so it is kept once).
@@ -1885,6 +2070,21 @@ void CWorkspaceIndex::GatherUnit(CParsedUnit* pcUnit, CCPPIndexUnit* pcDest, CCP
 void CWorkspaceIndex::SetTimes(bool bTimes)
 {
 	mbTimes = bTimes;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With bLazyHeaders each project's units but its first leave a header
+// declaration unparsed until they use one of its names, if one of the
+// project's first units (WORKSPACE_INDEX_RECORDING_UNITS) before it parsed
+// the same declaration (CCPPParser::SetHeaderIndex).  Set before the
+// indexing is started.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::SetLazyHeaders(bool bLazyHeaders)
+{
+	mbLazyHeaders = bLazyHeaders;
 }
 
 
@@ -2522,6 +2722,7 @@ void CWorkspaceIndex::SetHostConfiguration(const char* szConfiguration)
 void CWorkspaceIndex::Reset(void)
 {
 	KillJobs();
+	KillHeaderIndices();
 	mcProjectsMutex.Lock();
 	KillProjects();
 	mcHeaderCache.Kill();

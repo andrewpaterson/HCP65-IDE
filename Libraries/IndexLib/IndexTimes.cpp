@@ -43,6 +43,9 @@ void CIndexTimes::Init(void)
 	mcFiles.Init();
 	masUnits.Init();
 	maiFileTokens.Init();
+	muiWaiting = 0;
+	muiRecords = 0;
+	muiRecordBytes = 0;
 }
 
 
@@ -71,6 +74,9 @@ void CIndexTimes::Clear(void)
 	mcFiles.ReInit();
 	masUnits.ReInit();
 	maiFileTokens.ReInit();
+	muiWaiting = 0;
+	muiRecords = 0;
+	muiRecordBytes = 0;
 	mcMutex.Unlock();
 }
 
@@ -84,6 +90,38 @@ void CIndexTimes::Add(EIndexPhase ePhase, int64 iMicroseconds)
 {
 	mcMutex.Lock();
 	maiMicroseconds[ePhase] += iMicroseconds;
+	mcMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// uiWaiting gathered units wait for the ones before them to be merged; the
+// most there were is kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexTimes::AddWaiting(size uiWaiting)
+{
+	mcMutex.Lock();
+	if (uiWaiting > muiWaiting)
+	{
+		muiWaiting = uiWaiting;
+	}
+	mcMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One of a project's first units recorded uiRecords header declarations, which take
+// uiBytes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexTimes::AddRecords(size uiRecords, size uiBytes)
+{
+	mcMutex.Lock();
+	muiRecords += uiRecords;
+	muiRecordBytes += uiBytes;
 	mcMutex.Unlock();
 }
 
@@ -418,6 +456,10 @@ void CIndexTimes::PrintProjects(CArrayChars* paszProjects, CChars* pszDest)
 	}
 	pszDest->Append("\t(in headers each project's first unit includes, its first two, its first four)");
 	pszDest->AppendNewLine();
+	pszDest->Append("times: waiting\t");
+	pszDest->Append((uint64)muiWaiting);
+	pszDest->Append(" gathered units at most, for the ones before them to be merged");
+	pszDest->AppendNewLine();
 	if (uiLazy > 0)
 	{
 		pszDest->Append("times: lazy\t");
@@ -429,6 +471,12 @@ void CIndexTimes::PrintProjects(CArrayChars* paszProjects, CChars* pszDest)
 		pszDest->Append(" of them, and read ");
 		pszDest->Append(iRead);
 		pszDest->Append(" of those from their blocks");
+		pszDest->AppendNewLine();
+		pszDest->Append("times: records\t");
+		pszDest->Append((uint64)muiRecords);
+		pszDest->Append(" header declarations in ");
+		pszDest->Append((uint64)(muiRecordBytes / 1024));
+		pszDest->Append(" KB");
 		pszDest->AppendNewLine();
 	}
 	aiStamps.Kill();
