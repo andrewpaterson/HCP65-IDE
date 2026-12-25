@@ -1,6 +1,5 @@
-Status: not started 2026-12-24 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); reviewed against the code 2026-12-24; nothing built
-Next: step 0, the protocol tried against Claude Code with a stand-in server
-Waiting on the user: questions 1 to 4
+Status: not started 2026-12-24 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); reviewed against the code 2026-12-24; questions 1 to 4 answered 2026-12-25; nothing built
+Next: step 0, the protocol tried against Claude Code with a stand-in server, when I say to build it
 
 The index for Claude: the running IDE serves its index as MCP tools (plan, 2026-12-24)
 ======================================================================================
@@ -111,7 +110,7 @@ The design
      ticks).
    - A request carries the protocol's number between the two programs; an IDE of another number refuses with a
      sentence saying which of them is the older build.
-   Question 1 is this against the IDE being an HTTP server.
+   The IDE isn't an HTTP server itself (question 1).
 
 2. Finding the IDE.  The IDE listens on a loopback port the system chooses, and writes a file in
    ~/.config/HCP65IDE/Index named by its process id: the port, a random token, its workspace's name, and its roots
@@ -179,7 +178,7 @@ The design
    - `find_hierarchy`: a class's bases and what derives from it; a virtual function's overriders.
    - `find_callers`: the functions that call a function, and with `callees` those it calls.
    Decision 18 named the middle three; `find_symbol` is how a name is found to ask them with, and the last two are
-   queries the index already answers that a search of the text answers worst.
+   queries the index already answers that a search of the text answers worst.  All six are built (question 4).
 
 8. Who is told of it.
    - The Claude tab sets HCP65_IDE_INDEX in the IDE's own environment, as it sets Claude Code's CLAUDE.md variable
@@ -261,7 +260,14 @@ Not in this plan
 Questions
 ---------
 
-Each has what I'd choose first.
+Answered 2026-12-25, each as its first choice:
+1. (a): through `hcp65mcp`, a small program between Claude Code and the IDE.
+2. (a): registered once for the user, by Settings' Register with Claude Code button.
+3. (a): the IDE leaves Claude Code's settings alone; the button's dialog shows the rule to add, or runs a command of
+   Claude Code's that adds it if step 0 finds one.
+4. All six tools.
+
+As they were put, each with what I'd choose first:
 
 1. How Claude Code reaches the IDE.
    (a) Through `hcp65mcp`, a small program between them (design 1).  It speaks the protocol, so the IDE needs no
