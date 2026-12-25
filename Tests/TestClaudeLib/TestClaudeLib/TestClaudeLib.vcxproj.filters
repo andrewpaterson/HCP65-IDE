@@ -36,5 +36,8 @@
     <ClCompile Include="TestIndexServer.cpp">
       <Filter>Source\MCP</Filter>
     </ClCompile>
+    <ClCompile Include="TestIndexAnswer.cpp">
+      <Filter>Source\MCP</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

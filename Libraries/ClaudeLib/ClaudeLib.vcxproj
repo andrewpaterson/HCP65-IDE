@@ -26,6 +26,7 @@
     <ClCompile Include="JSONWriter.cpp" />
     <ClCompile Include="MCPServer.cpp" />
     <ClCompile Include="IndexTools.cpp" />
+    <ClCompile Include="IndexAnswer.cpp" />
     <ClCompile Include="IndexMessage.cpp" />
     <ClCompile Include="IndexServerFile.cpp" />
     <ClCompile Include="IndexListener.cpp" />
@@ -39,6 +40,7 @@
     <ClInclude Include="JSONWriter.h" />
     <ClInclude Include="MCPServer.h" />
     <ClInclude Include="IndexTools.h" />
+    <ClInclude Include="IndexAnswer.h" />
     <ClInclude Include="IndexMessage.h" />
     <ClInclude Include="IndexServerFile.h" />
     <ClInclude Include="IndexListener.h" />

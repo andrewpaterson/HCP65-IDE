@@ -12,6 +12,7 @@ void TestClaudeStream(void);
 void TestClaudeCommand(void);
 void TestMCPServer(void);
 void TestIndexServer(void);
+void TestIndexAnswer(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -34,6 +35,7 @@ int __cdecl main(void)
 	TestClaudeCommand();
 	TestMCPServer();
 	TestIndexServer();
+	TestIndexAnswer();
 
 	MemoryKill();
 	TypeConverterKill();

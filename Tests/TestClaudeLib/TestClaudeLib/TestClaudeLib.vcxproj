@@ -77,6 +77,7 @@
     <ClCompile Include="TestClaudeCommand.cpp" />
     <ClCompile Include="TestMCPServer.cpp" />
     <ClCompile Include="TestIndexServer.cpp" />
+    <ClCompile Include="TestIndexAnswer.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\CommonLibraries\Libraries\BaseLib\BaseLib.vcxproj">
