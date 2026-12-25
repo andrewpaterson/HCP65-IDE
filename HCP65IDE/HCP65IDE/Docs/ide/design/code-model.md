@@ -95,7 +95,7 @@ time its name is written, with
 ### Class hierarchy and template families
 
 <!-- tests TestCppIndexOverrides TestCppIndexAnyBase TestCppIndexRemoveFile TestCppIndexRemoveFileHierarchy
-TestCppIndexTemplateInstances TestCppIndexMemberNameStart -->
+TestCppIndexTemplateInstances TestCppIndexMemberHidingInstances TestCppIndexMemberNameStart -->
 
 The class hierarchy is kept from what each file says (a class's bases, a function declared virtual), so it can be
 forgotten with the file ([`CCPPIndex::RemoveFile`]).  [`CCPPIndex::FindOverrides`] answers from it.
@@ -129,6 +129,12 @@ when one unit has two.  [`CCPPIndex::FindFamily`] answers from those places: a f
 classes one template's body names by one name, which a refactoring must change together.  A class with the same
 member that no instance uses is in no family, nor is the template's own member
 `#!case TestCppIndexTemplateInstances`.
+
+A class whose base is an instance can declare a function of the same name as one of the base's.  A name in such a
+class is looked up again in the base once the instance is known ([`CCPPNames::BindBaseMembers`]), but the name in the
+function's own declaration is not: it names that function.  So a call of it is a reference of the class's own
+function in every unit, whether or not the unit skipped the header's names
+`#!case TestCppIndexMemberHidingInstances`.
 
 ### Macros
 
@@ -372,6 +378,15 @@ What is left grows with the threads, each a whole unit (about 0.34 GB a thread t
 without `-threads` it runs as many threads as the memory available holds ([`CWorkspaceIndex::ThreadsForMemory`],
 from [`SystemMemoryAvailable`], which a cgroup's limit lowers): 2 GB and 0.5 GB a thread, up to twelve.
 `-progress` prints how many.
+
+`hcp65index` has two options for measuring the index itself:
+
+- `-order <file>` writes the index in its own order ([`CIndexOrder`]): each file and symbol by its number, and each
+  symbol's places as the index holds them.  The symbol table is sorted, so it can't show two indexes merged in
+  different orders; this can.  It is how two runs, or one thread and many, are compared.
+- `-times` prints how much of the threads' time went on each phase ([`CIndexTimes`], [`CWorkspaceIndex::SetTimes`]).
+  For each project it also prints how many of the tokens its units parse are in headers that its first unit, its
+  first two or its first four include.
 
 The IDE runs the threads Settings' Indexing page says.  [`CIDEIndexing`] keeps the number and gives it to the code
 model made for each workspace ([`CIDECodeModel::SetIndexingThreads`]).  With none set it runs as many as the memory
