@@ -41,8 +41,8 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //What indexing needs besides its threads (the index, the projects, the header cache of the projects being indexed), and
 //what each thread needs more (a unit's tokens and tree: up to 280 MB for one that includes MinGW's or the C++
-//library's headers), for ThreadsForMemory.  Measured on the website's five solutions (2026-12-19): 2.35 GB on two
-//threads, 5.7 GB on twelve, so 1.7 GB and 0.34 GB a thread; each rounded up.
+//library's headers), for ThreadsForMemory.  Measured on the website's five solutions with their headers left unparsed
+//(2026-12-25): 2.7 GB on two threads, 6.0 GB on twelve, so 2.0 GB and 0.33 GB a thread; the thread's rounded up.
 #define WORKSPACE_INDEX_BASE_MEMORY		((uint64)2048 * 1024 * 1024)
 #define WORKSPACE_INDEX_THREAD_MEMORY	((uint64)512 * 1024 * 1024)
 

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — steps 0 to 3 are built: `hcp65index -lazy` gives the same index with 30% fewer instructions over HCP65 Sculpt's solution and 11% fewer over the Kernal's, off unless asked for; step 4's proof is made on those two, and being made on the other three; steps 5 to 8 not started
-Next: step 4, the comparisons over LogiCim's, the emulator's and the IDE's solutions and the Analyse command's findings, then `hcp65index` lazy unless told `-nolazy`
+Status: in progress 2026-12-25 — steps 0 to 8 are built: the IDE and `hcp65index` leave unparsed the header declarations a unit doesn't use, with the same index for 11% to 30% fewer instructions; the website hasn't been built with it yet
+Next: the website's build with the new `hcp65index` (4.3)
 
 Indexing speed: header declarations left unparsed until a unit uses them (plan, 2026-12-24)
 =============================================================================================
@@ -332,6 +332,12 @@ unless its number says so.
         hierarchy, the bodies kept for DuplicatedCode, the suppressions, the thread marks, InspectionLib's unit
         checks) is read where a difference points at it.
     4.3 `hcp65index` makes its index lazily unless told `-nolazy`, and the website is built with it.
+    Built 2026-12-25, but for the website's build.  There was no difference to write down: over the Kernal's,
+    Sculpt's, LogiCim's, the emulator's and the IDE's solutions the index in its own order, the symbol table, the
+    class links, what couldn't be included and what didn't parse are the same, for 11%, 30%, 28%, 28% and 24% fewer
+    instructions.  The Kernal's is the same on 1 and 12 threads, and all five's together on 2 and 12.  The Analyse
+    command's findings are the same over the Kernal, Sculpt and LogiCim, and -usages's answers for four names over the
+    Kernal.
 
  5. The IDE.  The dropping is first, since the IDE keeps its records past the indexing.
     5.1 Design 9's dropping, with a test that a header edited a thousand times leaves the records no larger, and
@@ -344,21 +350,31 @@ unless its number says so.
         straight after Move to Namespace of CChars (7.2 s on 2026-12-14), and a source file's checked parse
         straight after an edit to a header, and the one after that (design 9: the first is whole and makes the
         records, the second gains).
+    Built 2026-12-25 (TestIndexLazyParse, TestIndexLazyDropped; the IDE checks).  Timed in instructions, as the
+    machine was busy: opening TestBaseLib's solution 482 G to 352 G; the checked parse of IDEUsages.cpp 16.2 G to
+    12.8 G, and 18.5 G straight after a header's edit.  The nine solutions weren't opened: they need 16 GB and more.
+    Move to Namespace refuses CChars now, lazy or not, so a rename of CFileBasic (85 files) was timed in its place:
+    147 G to 123 G.  That timing found the fault below.
 
  6. Completion.
     6.1 CIDERefactorUnit can be told to parse lazily, and CIDEExpressionTyper tells it; the refactorings don't.
     6.2 Its checks pass and the list's time after `.` in IDEUsages.cpp is recorded.
+    Built 2026-12-25.  The list waits for the checked parse 5.4 timed, 21% fewer instructions; its time by the clock
+    wasn't taken.
 
  7. The memory sums.  A unit's tree is smaller, so a thread needs less; the records are new, and so are the
     gathered units that wait for the projects before them (design 8).
     7.1 What a thread needs is measured again, with the records and the waiting units counted.
     7.2 CWorkspaceIndex::ThreadsForMemory's "2 GB and 0.5 GB a thread" is changed if it is wrong.
+    Measured 2026-12-25 over the website's five solutions: 2.7 GB on 2 threads and 6.0 GB on 12, 431 MB of it
+    records, with 570 units waiting at most on 12.  So 2 GB and 0.33 GB a thread, and the sum stands.
 
  8. The pages.
     8.1 code-model.md's "Gathering and merging", "How a workspace is indexed" and "Speed" with the new numbers, its
         "Not done" entry gone.
     8.2 front-end.md's lazy section says the index uses it.
     8.3 `hcp65index`'s usage text.
+    Built 2026-12-25.
 
 Not in this plan
 ----------------
@@ -410,3 +426,9 @@ Found beside it
   first include folder is the system's, as it is when the project names none of its own (CPPIncludes::Find gives it
   to the first folder's CHeaderFiles::FindOutside).  Its functions' bodies are then skipped, whole parse or lazy.  Not
   mended.
+- After a rename whose header was open in a tab, the files that use it were indexed with the header's old text, so
+  Find Usages found 1 of 285 uses and a second rename changed 2 places of 286.  The tabs the rename opened were indexed
+  at once and the header's 400 ms later.  Mended 2026-12-25: edited tabs are given to the edits thread together (the
+  check rename-header-open-then-usages).
+- An index for a GCC configuration doesn't define GCC's __ATOMIC_ macros (gaszGCCDefines), so BaseLib's Atomic.h has
+  errors when it is checked.  Not mended.

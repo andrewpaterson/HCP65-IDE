@@ -171,8 +171,9 @@ rescans it, though another unit indexed the body's header first `#!case TestCppI
 A unit is gathered without touching the index ([`CCPPIndex::Gather`] into a [`CCPPIndexUnit`]), so units are
 gathered on several threads at once, and then merged ([`CCPPIndex::Merge`]) one at a time.  A header's names are
 the same in every unit that includes it, so a unit skips the names of a file another unit has indexed already
-([`CCPPIndexedFiles`]); it keeps the names its semantic pass resolved there, because a template's body is typed
-only in the units that instantiate it, and those a macro's body gives its expansions.
+([`CCPPIndexedFiles`]), and needn't have parsed them ([Headers left unparsed](#headers-left-unparsed)).  It keeps the
+names its semantic pass resolved there, because a template's body is typed only in the units that instantiate it, and
+those a macro's body gives its expansions.
 
 The units are merged in their jobs' order, whichever thread finished first ([`CWorkspaceIndex::MergeJobs`]): one
 gathered before those ahead of it waits.  A unit that began before an earlier one was merged gathered that one's
@@ -374,10 +375,11 @@ solutions, they were more than 4 GB, and the index couldn't be made on a machine
 byte for byte either way, and took 152 s against 148 s by the clock.  The IDE keeps them: its edits thread parses a
 project's files again at any time.
 
-What is left grows with the threads, each a whole unit (about 0.34 GB a thread there: 5.7 GB on twelve).  So
-without `-threads` it runs as many threads as the memory available holds ([`CWorkspaceIndex::ThreadsForMemory`],
-from [`SystemMemoryAvailable`], which a cgroup's limit lowers): 2 GB and 0.5 GB a thread, up to twelve.
-`-progress` prints how many.
+What is left grows with the threads, each a whole unit.  With headers left unparsed, and so with the projects' records
+of them and the gathered units that wait, it is 2.7 GB on two threads and 6.0 GB on twelve (the website's five
+solutions, 2026-12-25): about 2 GB and 0.33 GB a thread.  So without `-threads` it runs as many threads as the memory
+available holds ([`CWorkspaceIndex::ThreadsForMemory`], from [`SystemMemoryAvailable`], which a cgroup's limit
+lowers): 2 GB and 0.5 GB a thread, up to twelve.  `-progress` prints how many.
 
 `hcp65index` has two options for measuring the index itself:
 
@@ -387,6 +389,8 @@ from [`SystemMemoryAvailable`], which a cgroup's limit lowers): 2 GB and 0.5 GB 
 - `-times` prints how much of the threads' time went on each phase ([`CIndexTimes`], [`CWorkspaceIndex::SetTimes`]).
   For each project it also prints how many of the tokens its units parse are in headers that its first unit, its
   first two or its first four include.  It prints the most gathered units that waited at once to be merged.
+  It says how many header declarations were left unparsed, how many of those were used after all, and how much memory
+  the projects' records of them take.
 
 The IDE runs the threads Settings' Indexing page says.  [`CIDEIndexing`] keeps the number and gives it to the code
 model made for each workspace ([`CIDECodeModel::SetIndexingThreads`]).  With none set it runs as many as the memory
@@ -464,8 +468,11 @@ An edit in one header can change what a declaration in another means, so a heade
 records ([`CWorkspaceIndex::DropHeaderRecords`]).  The next file indexed in a project is parsed whole and records them
 again; until then its other parses are whole.  Among many files given at once, the project's first records and the
 rest of its files wait for it ([`CIDECodeModel::RunWaitingWork`]), so what each parses depends on the order they were
-given in and not on the workers.  A source file edited again and again gains by this.  A header edited again and again
-doesn't: each edit costs a whole parse.
+given in and not on the workers.
+
+So a source file edited again and again gains, and a header doesn't.  In instructions, a checked parse of
+`IDEUsages.cpp` takes 16.2 G whole and 12.8 G with its headers left unparsed, 21% fewer; the first after a header's
+edit, which also makes the records, takes 18.5 G, 14% more (Release x64, 2026-12-25).
 
 The merges are the edits thread's.  Each file is merged once every file before it is merged, in the order given
 ([`CIDECodeModel::MergeEditedFile`]), so the index ends as it would one file at a time.  (A merge keeps a place two
@@ -819,6 +826,11 @@ take 235 s and 16 take 231 s, each about 1 GB more at its peak than before (16.1
 Checking each template as itself in the index was measured on 2026-11-15 on HCP65ModPlay.sln (793 files,
 Debug|HCP65C816, a Release x64 IDE, three runs each): 25.1 to 25.3 s without, 26.7 to 27.0 s with, about 6% more.  It
 is on.
+
+Leaving headers unparsed was measured on 2026-12-25 in the IDE itself, over TestBaseLib's solution (Release x64, the
+same build but for the switch): opening it takes 352 G instructions against 482 G, 27% fewer, and indexing again the 85
+files a rename of [`CFileBasic`] edits takes 123 G against 147 G, 17% fewer.  By the clock little of it showed, on a
+machine busy with other work.
 
 ## Not done
 
