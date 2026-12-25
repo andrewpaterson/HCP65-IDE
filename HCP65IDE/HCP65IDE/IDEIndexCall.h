@@ -39,6 +39,12 @@ class CIDEContent;
 #define IDE_INDEX_USED		10
 #define IDE_INDEX_FOLDERS	30
 
+//The most lines find_callers gives of one function's calls.
+#define IDE_INDEX_CALLS		10
+
+//The comment a header names its design page in.
+#define IDE_INDEX_DESIGN	"//Design page: "
+
 
 //One call of a tool of the index's (IndexTools.h), answered: the symbols it is about found from its arguments, and what
 //the tool says of them written, places with their lines of code.  It only reads, on the UI thread, with the code
@@ -83,6 +89,19 @@ protected:
 	void	AddUsageCount(size uiUses, size uiKept, const char* szFolder, const char* szKinds);
 	void	AddUsages(CArrayMemberUsages* pasUsages, bool bSeveral);
 	void	AddFolders(CArrayMemberUsages* pasUsages);
+
+	void	FindPages(void);
+	void	AddDescriptions(void);
+	void	AddDesignPages(const char* szFileName, CArrayChars* paszAdded);
+
+	void	FindHierarchy(void);
+	void	AddClassTree(const char* szTitle, const char* szKey, bool bBases);
+	void	AddClassRows(const char* szKey, bool bBases, int32 iDepth, CArrayChars* paszAdded);
+	void	AddOverriders(const char* szKey);
+
+	void	FindCallers(void);
+	void	AddSuperCallers(const char* szKey);
+	void	AddCalls(const char* szTitle, CArrayIDECallRelations* pasRelations, bool bCallees);
 
 	void	AddSymbolLine(const char* szKey, uint8 uiKind);
 	void	AppendSymbol(CChars* pszDest, const char* szKey, uint8 uiKind);

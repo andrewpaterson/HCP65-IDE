@@ -98,6 +98,24 @@ def KernelCheck(asKernel, aCalls):
 	return IndexCheck(asKernel['SOLUTION'], aCalls, asKernel)
 
 
+def MakeDescribedCopy():
+	#A copy of the documentation checks' project whose class has a description beside its header, which names its design page.
+	asCopy = MakeInputCopy('Documentation')
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	with open(os.path.join(szFolder, 'Gauge.md'), 'w') as cFile:
+		cFile.write('# CGauge\n\nShows one value.\n')
+	with open(os.path.join(szFolder, 'Gauge.h')) as cFile:
+		szText = cFile.read()
+	assert '//Its machine reads it each tick.' in szText
+	with open(os.path.join(szFolder, 'Gauge.h'), 'w') as cFile:
+		cFile.write(szText.replace('//Its machine reads it each tick.', '//Design page: Docs/gauges.md'))
+	return asCopy
+
+
+#MakeDescribedCopy's, made once for the check that uses it.
+DESCRIBED = MakeDescribedCopy()
+
+
 CHECKS = [
 	('index-definition-at', IndexCheck(NAVIGATION, [
 		#hcp65mcp run as Claude Code runs it, in the solution's folder: it lists the six tools.  find_definition asked of
@@ -189,6 +207,44 @@ CHECKS = [
 		 r'^Call 2 find_symbol$', r'^CLampHolder::miLevel, field: <solution>/Kernel\.cpp:54$',
 		 r'^Refused 3 find_symbol$', r"^No symbol in the open solutions' files has a name that matches Nowhere\.$"],
 		[r'^CLampHolder::Take']),
+	('index-pages', IndexCheck(DESCRIBED['SOLUTION'], [
+		#find_pages: the places in the pages that name a class or a member, the description beside its header and the
+		#design page the header names; and a function no page names.
+		('find_pages', {'symbol': 'CGauge'}),
+		('find_pages', {'symbol': 'CGauge::SetValue'}),
+		('find_pages', {'symbol': 'ClampGauge'})], DESCRIBED),
+		[r'^Call 1 find_pages$', r'^CGauge, class$', r'^Its description: <solution>/Gauge\.md$', r'^Its design page: <solution>/Docs/gauges\.md$', r'^3 places in the pages name it\.$',
+		 r'^<solution>/Docs/dials\.md$', r"^  5: documentation: Its needle is the \[`CGauge`\]'s value\.$", r'^<solution>/Docs/gauges\.md$', r'^  3: documentation: ', r'^  5: documentation: ',
+		 r'^Call 2 find_pages$', r'^CGauge::SetValue\(int\), function$', r'^Its description: <solution>/Gauge\.md$', r'^1 place in the pages names it\.$', r'^  3: documentation: ',
+		 r'^Call 3 find_pages$', r'^0 places in the pages name it\.$'],
+		[]),
+	('index-hierarchy', IndexCheck(NAVIGATION, [
+		#find_hierarchy: a class's bases and what derives from it, each under the class next to it; a virtual function's
+		#overridden and overriders; and what has none.
+		('find_hierarchy', {'symbol': 'CShape'}),
+		('find_hierarchy', {'symbol': 'CRoundedSquare'}),
+		('find_hierarchy', {'symbol': 'CSquare::Draw'}),
+		('find_hierarchy', {'symbol': 'CShape::Move'}),
+		('find_hierarchy', {'symbol': 'CShape::miX'})]),
+		[r'^Call 1 find_hierarchy$', r'^CShape, class$', r'^Its bases: none\.$', r'^Derived from it:$', r'^  CCircle: <solution>/Shapes\.h:6$', r'^  CSquare: <solution>/Shapes\.h:17$', r'^    CRoundedSquare: <solution>/Shapes\.h:28$',
+		 r'^Call 2 find_hierarchy$', r'^Its bases:$', r'^  CSquare: <solution>/Shapes\.h:17$', r'^    CShape: <solution>/Shape\.h:6$', r'^Derived from it: none\.$',
+		 r'^Call 3 find_hierarchy$', r'^It overrides:$', r'^  11: CShape::Draw\(\): ', r'^Overridden by:$', r'^  27: CRoundedSquare::Draw\(\): void CRoundedSquare::Draw\(void\)$',
+		 r'^Call 4 find_hierarchy$', r'^CShape::Move\(int, int\), function$', r'^Nothing overrides it\.$',
+		 r'^Call 5 find_hierarchy$', r'^Only classes and member functions have a hierarchy\.$'],
+		[]),
+	('index-callers', IndexCheck(NAVIGATION, [
+		#find_callers: a virtual function's callers and those of what it overrides, which may land in it, but not one that
+		#names its class; what a function calls; and a symbol that isn't a function.
+		('find_callers', {'symbol': 'CSquare::Draw'}),
+		('find_callers', {'symbol': 'CShape::Init'}),
+		('find_callers', {'symbol': 'main', 'callees': True}),
+		('find_callers', {'symbol': 'CShape'})]),
+		[r'^Call 1 find_callers$', r'^CSquare::Draw\(\), function$', r'^Functions that call it: 1\.$', r'^  CRoundedSquare::Draw\(\): <solution>/Shapes\.cpp:27, calls it on line 29$',
+		 r'^Functions that call CShape::Draw\(\), which it overrides: 2\.$', r'^  .*: <solution>/', r'^  .*: <solution>/',
+		 r'^Call 2 find_callers$', r'^Functions that call it: 1\.$', r'^  main\(\): <solution>/Main\.cpp:17, calls it on lines 22, 23$',
+		 r'^Call 3 find_callers$', r'^Functions it calls: 3\.$', r'^  CShape::Init\(int, int\): <solution>/Shape\.cpp:4, called on lines 22, 23$',
+		 r'^Refused 4 find_callers$', r'^Only a function is called: find_usages gives the uses of anything else\.$'],
+		[]),
 	('index-serve-setting', {
 		#Settings' Claude page's "Serve the index to Claude Code" unticked: the IDE stops listening and its file goes, and
 		#the settings keep it.  Ticked by default.

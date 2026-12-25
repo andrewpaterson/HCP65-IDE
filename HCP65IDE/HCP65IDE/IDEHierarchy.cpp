@@ -997,6 +997,7 @@ void CIDEHierarchy::FindCalls(Ptr<CIDEHierarchySearch> pSearch, int32 iNode)
 {
 	CArrayIDECallRelations	asRelations;
 	CArrayIDETargets		asSupers;
+	CIDEFileLines			cLines;
 	CChars					szKey;
 	CChars					szVia;
 	size					i;
@@ -1019,12 +1020,13 @@ void CIDEHierarchy::FindCalls(Ptr<CIDEHierarchySearch> pSearch, int32 iNode)
 	if (pSearch->meMode == IHM_Callers)
 	{
 		asSupers.Init();
+		cLines.Init(&mpcContent->GetDocuments());
 		mpcContent->GetCodeModel()->FindSuperMethods(szKey.Text(), &asSupers);
 		for (i = 0; i < asSupers.NumElements(); i++)
 		{
 			asRelations.Init();
 			mpcContent->GetCodeModel()->FindCallers(asSupers.Get(i)->szKey.Text(), &asRelations);
-			RemoveQualifiedCalls(&asRelations);
+			RemoveQualifiedCalls(&cLines, &asRelations);
 			RemoveCallsOutOfScope(pSearch, &asRelations);
 			szVia.Init();
 			GetIDEScopedName(asSupers.Get(i)->szKey.Text(), &szVia);
@@ -1032,6 +1034,7 @@ void CIDEHierarchy::FindCalls(Ptr<CIDEHierarchySearch> pSearch, int32 iNode)
 			szVia.Kill();
 			KillIDECallRelations(&asRelations);
 		}
+		cLines.Kill();
 		KillIDETargets(&asSupers);
 	}
 	szKey.Kill();
@@ -1086,9 +1089,8 @@ void CIDEHierarchy::RemoveCallsOutOfScope(Ptr<CIDEHierarchySearch> pSearch, CArr
 // call's line: "::" before the name.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEHierarchy::RemoveQualifiedCalls(CArrayIDECallRelations* pasRelations)
+void CIDEHierarchy::RemoveQualifiedCalls(CIDEFileLines* pcLines, CArrayIDECallRelations* pasRelations)
 {
-	CIDEFileLines		cLines;
 	SIDECallRelation*	psRelation;
 	SIDELocation*		psCall;
 	CChars				szLine;
@@ -1097,7 +1099,6 @@ void CIDEHierarchy::RemoveQualifiedCalls(CArrayIDECallRelations* pasRelations)
 	size				j;
 	int32				iAt;
 
-	cLines.Init(&mpcContent->GetDocuments());
 	for (i = pasRelations->NumElements(); i > 0; i--)
 	{
 		psRelation = pasRelations->Get(i - 1);
@@ -1106,7 +1107,7 @@ void CIDEHierarchy::RemoveQualifiedCalls(CArrayIDECallRelations* pasRelations)
 			psCall = psRelation->asCalls.Get(j - 1);
 			szLine.Init();
 			uiTrimmed = 0;
-			cLines.AppendLine(psCall->szFileName.Text(), psCall->iLine, &szLine, &uiTrimmed);
+			pcLines->AppendLine(psCall->szFileName.Text(), psCall->iLine, &szLine, &uiTrimmed);
 			iAt = psCall->iColumn - (int32)uiTrimmed;
 			while ((iAt > 0) && ((size)iAt <= szLine.Length()) && ((szLine.GetChar((size)iAt - 1) == ' ') || (szLine.GetChar((size)iAt - 1) == '\t')))
 			{
@@ -1127,7 +1128,6 @@ void CIDEHierarchy::RemoveQualifiedCalls(CArrayIDECallRelations* pasRelations)
 			pasRelations->RemoveAt(i - 1);
 		}
 	}
-	cLines.Kill();
 }
 
 

@@ -162,17 +162,49 @@ size CIDECodeModel::FindMatching(const char* szPattern, size uiMaximum, CArrayID
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a use is as one before it on its line is: of the same symbol, in
+// the same way and function.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsIDEUseRepeated(CArrayMemberUsages* pasUsages, size uiUsage)
+{
+	SMemberUsage*	psUsage;
+	SMemberUsage*	psBefore;
+	size			i;
+
+	psUsage = pasUsages->Get(uiUsage);
+	for (i = uiUsage; i > 0; i--)
+	{
+		psBefore = pasUsages->Get(i - 1);
+		if ((psBefore->iLine != psUsage->iLine) || !psBefore->szFile.Equals(psUsage->szFile))
+		{
+			return false;
+		}
+		if ((psBefore->uiUsage == psUsage->uiUsage) && psBefore->szSymbol.Equals(psUsage->szSymbol) && psBefore->szContainer.Equals(psUsage->szContainer))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The uses of the symbols with the keys, by file and line, with those of the
 // functions that override them and that they override, whose keys are
-// appended to paszOverrides.  How many there are.
+// appended to paszOverrides (NULL for without them).  A line that uses one
+// twice in the same way has it once.  How many there are.
 //
 //////////////////////////////////////////////////////////////////////////
 size CIDECodeModel::FindUses(CArrayChars* paszKeys, CArrayChars* paszOverrides, CArrayMemberUsages* pasDest)
 {
-	CArrayInt	aiSymbols;
-	size		uiNamed;
-	size		i;
-	int			iSymbol;
+	CArrayMemberUsages	asUsages;
+	CArrayInt			aiSymbols;
+	CArrayInt			aiRepeated;
+	size				uiNamed;
+	size				i;
+	int					iSymbol;
 
 	aiSymbols.Init();
 	mcIndexMutex.LockShared();
@@ -185,14 +217,38 @@ size CIDECodeModel::FindUses(CArrayChars* paszKeys, CArrayChars* paszOverrides, 
 		}
 	}
 	uiNamed = aiSymbols.NumElements();
-	AddMemberOverrides(&mcIndex, &aiSymbols);
+	if (paszOverrides)
+	{
+		AddMemberOverrides(&mcIndex, &aiSymbols);
+	}
 	for (i = uiNamed; i < aiSymbols.NumElements(); i++)
 	{
 		paszOverrides->Add(mcIndex.GetSymbol((size)aiSymbols.GetValue(i))->mszKey.Text());
 	}
-	FindMemberUsages(&mcIndex, &aiSymbols, pasDest);
+	asUsages.Init();
+	FindMemberUsages(&mcIndex, &aiSymbols, &asUsages);
 	mcIndexMutex.UnlockShared();
 	aiSymbols.Kill();
+
+	//Each is compared with those before it, so they are all kept until every one has been.
+	aiRepeated.Init();
+	for (i = 0; i < asUsages.NumElements(); i++)
+	{
+		aiRepeated.Add(IsIDEUseRepeated(&asUsages, i) ? 1 : 0);
+	}
+	for (i = 0; i < asUsages.NumElements(); i++)
+	{
+		if (aiRepeated.GetValue(i))
+		{
+			asUsages.Get(i)->Kill();
+		}
+		else
+		{
+			pasDest->Add(asUsages.Get(i));
+		}
+	}
+	aiRepeated.Kill();
+	asUsages.Kill();
 	return pasDest->NumElements();
 }
 

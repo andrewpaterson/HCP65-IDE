@@ -39,6 +39,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CArrayInt;
+class CMapIntInt;
 class CSourceFile;
 class CMarkdownDocument;
 struct SCPPIndexLocation;
@@ -391,7 +392,9 @@ public:
 	bool	FindTarget(const char* szKey, CArrayIDETargets* pasDest);
 	bool	BuildClassDiagram(const char* szKey, EClassRingSide eSide, CDiagramFonts* pcFonts, CDiagram* pcDest);
 	size	FindCallers(const char* szKey, CArrayIDECallRelations* pasDest);
+	size	FindCallers(CArrayChars* paszKeys, CArrayIDECallRelations* pasDest);
 	size	FindCallees(const char* szKey, CArrayIDECallRelations* pasDest);
+	size	FindCallees(CArrayChars* paszKeys, CArrayIDECallRelations* pasDest);
 	size	FindSiblingFunctions(const char* szKey, const char* szFileName, CArrayIDELocations* pasDeclared, CArrayIDELocations* pasDefined);
 	size	FindUsingFunctions(const char* szKey, CArrayChars* paszDest);
 	size	FindClassFiles(const char* szClass, CArrayChars* paszDest);
@@ -430,7 +433,7 @@ protected:
 	void				FindClassClosure(CCPPIndexSymbol* pcClass, bool bBases, CArrayInt* paiDest);
 	void				AddOverridesIn(CCPPIndexSymbol* pcFunction, CArrayInt* paiOverrides, CArrayInt* paiClasses, CArrayIDETargets* pasDest);
 	bool				AddTarget(CCPPIndexSymbol* pcSymbol, CArrayIDETargets* pasDest);
-	void				AddCall(CCPPIndexSymbol* pcFunction, SCPPIndexLocation* psCall, CArrayIDECallRelations* pasDest);
+	void				AddCall(int iFunction, SCPPIndexLocation* psCall, CMapIntInt* pcRelations, CArrayIDECallRelations* pasDest);
 	CCPPIndexSymbol*	FindScopeClass(const char* szKey);
 	SCPPIndexLocation*	GetGoToPlace(CCPPIndexSymbol* pcSymbol, bool bClasses);
 };

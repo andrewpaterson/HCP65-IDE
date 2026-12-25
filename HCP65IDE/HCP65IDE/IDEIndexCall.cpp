@@ -25,6 +25,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPNameCharacters.h"
 #include "IndexLib/SymbolTable.h"
 #include "IDEContent.h"
+#include "IDEHierarchy.h"
 #include "IDEIndexCall.h"
 
 
@@ -81,7 +82,10 @@ void CIDEIndexCall::Answer(const char* szWorkspace)
 	case IT_FindSymbol:		FindSymbol();		break;
 	case IT_FindDefinition:	FindDefinition();	break;
 	case IT_FindUsages:		FindUsages();		break;
-	default:				Refuse("This IDE doesn't answer ", mpcRequest->mszTool.Text(), " yet.");
+	case IT_FindPages:		FindPages();		break;
+	case IT_FindHierarchy:	FindHierarchy();	break;
+	case IT_FindCallers:	FindCallers();		break;
+	default:				break;
 	}
 }
 
@@ -625,8 +629,8 @@ void CIDEIndexCall::KeepUsages(CArrayMemberUsages* pasUsages, const char* szFold
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What the uses are of: the symbols asked for, each on a line, and the
-// functions taken with them.
+// What the answer is of: the symbols asked for, each on a line, and the
+// functions taken with them (NULL for none).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEIndexCall::AddUsedSymbols(CArrayChars* paszOverrides)
@@ -650,7 +654,7 @@ void CIDEIndexCall::AddUsedSymbols(CArrayChars* paszOverrides)
 		szLine.Kill();
 	}
 
-	if (paszOverrides->NumElements() > 0)
+	if (paszOverrides && (paszOverrides->NumElements() > 0))
 	{
 		szLine.Init("With what overrides it and what it overrides: ");
 		for (i = 0; (i < paszOverrides->NumElements()) && (i < IDE_INDEX_USED); i++)
@@ -803,6 +807,422 @@ void CIDEIndexCall::AddFolders(CArrayMemberUsages* pasUsages)
 	}
 	aiUses.Kill();
 	aszFolders.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// find_pages: what describes the symbols, and each place in a documentation
+// page that names one of them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::FindPages(void)
+{
+	CArrayMemberUsages	asPlaces;
+	CArrayInt			aiKinds;
+	CChars				szLine;
+
+	if (!FindSymbols())
+	{
+		return;
+	}
+	aiKinds.Init();
+	aiKinds.Add(CPPUT_Documentation);
+	asPlaces.Init();
+	mpcContent->GetCodeModel()->FindUses(&maszKeys, NULL, &asPlaces);
+	KeepUsages(&asPlaces, NULL, &aiKinds);
+	AddUsedSymbols(NULL);
+	AddDescriptions();
+	szLine.Init();
+	szLine.Append((uint64)asPlaces.NumElements())->Append((asPlaces.NumElements() == 1) ? " place in the pages names it." : " places in the pages name it.");
+	mpcAnswer->AddLine(szLine.Text());
+	szLine.Kill();
+	AddUsages(&asPlaces, maszKeys.NumElements() > 1);
+	KillRecords(&asPlaces);
+	aiKinds.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The descriptions (Name.md beside Name.h) of the files the symbols are
+// declared in, and the design pages those files name, each once.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::AddDescriptions(void)
+{
+	CArrayIDELocations	asLocations;
+	CArrayChars			aszFiles;
+	CArrayChars			aszAdded;
+	CFileUtil			cFileUtil;
+	CChars				szPage;
+	CChars				szLine;
+	size				i;
+	size				j;
+	uint8				uiKind;
+	uint8				uiRole;
+
+	//A class is described where it is defined, anything else where it is declared.
+	aszFiles.Init();
+	for (i = 0; i < maszKeys.NumElements(); i++)
+	{
+		asLocations.Init();
+		if (mpcContent->GetCodeModel()->GetSymbolDeclarations(maszKeys.GetText(i), &asLocations, &uiKind))
+		{
+			uiRole = IsCPPClassKind(uiKind) ? CPPIR_Definition : CPPIR_Declaration;
+			for (j = 0; j < asLocations.NumElements(); j++)
+			{
+				if ((asLocations.Get(j)->uiRole == uiRole) || (asLocations.NumElements() == 1))
+				{
+					aszFiles.AddIfUnique(asLocations.Get(j)->szFileName.Text());
+				}
+			}
+		}
+		KillIDELocations(&asLocations);
+	}
+
+	aszAdded.Init();
+	for (i = 0; i < aszFiles.NumElements(); i++)
+	{
+		szPage.Init(aszFiles.GetText(i));
+		cFileUtil.RemoveExtension(&szPage);
+		szPage.Append(".md");
+		if (cFileUtil.Exists(szPage.Text()))
+		{
+			szLine.Init("Its description: ");
+			szLine.Append(szPage);
+			mpcAnswer->AddLine(szLine.Text());
+			szLine.Kill();
+		}
+		szPage.Kill();
+		AddDesignPages(aszFiles.GetText(i), &aszAdded);
+	}
+	aszAdded.Kill();
+	aszFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The design pages a file's "//Design page:" comments name that aren't in
+// paszAdded: the page's full path if the index has it, else as it is
+// written.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::AddDesignPages(const char* szFileName, CArrayChars* paszAdded)
+{
+	CTextFile	cFile;
+	CArrayChars	aszPages;
+	CChars		szPage;
+	CChars		szLine;
+	const char*	szText;
+	const char*	szFound;
+	size		uiLength;
+
+	cFile.Init();
+	if (mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
+	{
+		for (szFound = strstr(szText, IDE_INDEX_DESIGN); szFound; szFound = strstr(szFound, IDE_INDEX_DESIGN))
+		{
+			szFound += strlen(IDE_INDEX_DESIGN);
+			szPage.Init();
+			szPage.AppendSubString(szFound, strcspn(szFound, "\r\n"));
+			szPage.StripWhitespace();
+			if (!szPage.Empty() && !paszAdded->Contains(szPage.Text()))
+			{
+				paszAdded->Add(szPage.Text());
+				aszPages.Init();
+				szLine.Init("Its design page: ");
+				szLine.Append((mpcContent->GetCodeModel()->FindFilesNamed(szPage.Text(), &aszPages) == 1) ? aszPages.GetText(0) : szPage.Text());
+				mpcAnswer->AddLine(szLine.Text());
+				szLine.Kill();
+				aszPages.Kill();
+			}
+			szPage.Kill();
+		}
+	}
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// find_hierarchy: a class's bases and what is derived from it, or what a
+// virtual function overrides and what overrides it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::FindHierarchy(void)
+{
+	const char*	szKey;
+	size		i;
+	uint8		uiKind;
+
+	if (!FindSymbols())
+	{
+		return;
+	}
+	for (i = 0; i < maszKeys.NumElements(); i++)
+	{
+		szKey = maszKeys.GetText(i);
+		if (!mpcContent->GetCodeModel()->GetSymbolKind(szKey, &uiKind))
+		{
+			continue;
+		}
+		AddSymbolLine(szKey, uiKind);
+		if (IsCPPClassKind(uiKind))
+		{
+			AddClassTree("Its bases:", szKey, true);
+			AddClassTree("Derived from it:", szKey, false);
+		}
+		else if (IsCPPFunctionKind(uiKind))
+		{
+			AddOverridden(szKey);
+			AddOverriders(szKey);
+		}
+		else
+		{
+			mpcAnswer->AddLine("Only classes and member functions have a hierarchy.");
+		}
+	}
+	mpcAnswer->AddCut("Ask for a class further down.");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A class's bases or the classes derived from it, theirs under them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::AddClassTree(const char* szTitle, const char* szKey, bool bBases)
+{
+	CArrayChars	aszAdded;
+	CChars		szLine;
+
+	aszAdded.Init();
+	if ((bBases ? mpcContent->GetCodeModel()->FindClassBases(szKey, false, &aszAdded) : mpcContent->GetCodeModel()->FindClassDerived(szKey, false, &aszAdded)) == 0)
+	{
+		szLine.Init(szTitle);
+		szLine.Append(" none.");
+		mpcAnswer->AddLine(szLine.Text());
+		szLine.Kill();
+	}
+	else
+	{
+		mpcAnswer->AddLine(szTitle);
+		aszAdded.ReInit();
+		AddClassRows(szKey, bBases, 1, &aszAdded);
+	}
+	aszAdded.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The classes next to one in its tree, each with its own under it, indented.
+// One that is in the tree twice (paszAdded) has its own the first time.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::AddClassRows(const char* szKey, bool bBases, int32 iDepth, CArrayChars* paszAdded)
+{
+	CArrayIDETargets	asTargets;
+	CArrayChars			aszKeys;
+	CChars				szLine;
+	const char*			szNext;
+	size				i;
+
+	aszKeys.Init();
+	if (bBases)
+	{
+		mpcContent->GetCodeModel()->FindClassBases(szKey, false, &aszKeys);
+	}
+	else
+	{
+		mpcContent->GetCodeModel()->FindClassDerived(szKey, false, &aszKeys);
+	}
+	for (i = 0; i < aszKeys.NumElements(); i++)
+	{
+		szNext = aszKeys.GetText(i);
+		szLine.Init(' ', iDepth * 2);
+		szLine.Append(szNext);
+		asTargets.Init();
+		if (mpcContent->GetCodeModel()->FindTarget(szNext, &asTargets))
+		{
+			szLine.Append(": ")->Append(asTargets.Get(0)->sLocation.szFileName)->Append(':')->Append(asTargets.Get(0)->sLocation.iLine + 1);
+		}
+		KillIDETargets(&asTargets);
+		mpcAnswer->AddItem(szLine.Text());
+		szLine.Kill();
+		if (!paszAdded->Contains(szNext))
+		{
+			paszAdded->Add(szNext);
+			AddClassRows(szNext, bBases, iDepth + 1, paszAdded);
+		}
+	}
+	aszKeys.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The functions of its class's derived classes that override a virtual
+// function.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::AddOverriders(const char* szKey)
+{
+	CArrayIDETargets	asTargets;
+	SIDETarget*			psTarget;
+	CChars				szWhat;
+	size				i;
+	bool				bAny;
+
+	asTargets.Init();
+	bAny = false;
+	mpcContent->GetCodeModel()->FindImplementations(szKey, &asTargets);
+	for (i = 0; i < asTargets.NumElements(); i++)
+	{
+		//Asked of a function nothing overrides, it gives that function.
+		psTarget = asTargets.Get(i);
+		if (!psTarget->szKey.Equals(szKey))
+		{
+			if (!bAny)
+			{
+				mpcAnswer->AddLine("Overridden by:");
+				bAny = true;
+			}
+			szWhat.Init();
+			GetIDEIndexName(psTarget->szKey.Text(), &szWhat);
+			AddPlace(&psTarget->sLocation, szWhat.Text());
+			szWhat.Kill();
+		}
+	}
+	if (!bAny)
+	{
+		mpcAnswer->AddLine("Nothing overrides it.");
+	}
+	KillIDETargets(&asTargets);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// find_callers: the functions that call the symbols, and those that call
+// what they override; or with "callees" the functions they call.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::FindCallers(void)
+{
+	CArrayIDECallRelations	asRelations;
+	size					i;
+	uint8					uiKind;
+
+	if (!FindSymbols())
+	{
+		return;
+	}
+	for (i = 0; i < maszKeys.NumElements(); i++)
+	{
+		if (!mpcContent->GetCodeModel()->GetSymbolKind(maszKeys.GetText(i), &uiKind) || !IsCPPFunctionKind(uiKind))
+		{
+			Refuse("Only a function is called: find_usages gives the uses of anything else.");
+			return;
+		}
+	}
+
+	AddUsedSymbols(NULL);
+	asRelations.Init();
+	if (mpcRequest->mcArguments.GetBool(INDEX_ARGUMENT_CALLEES))
+	{
+		mpcContent->GetCodeModel()->FindCallees(&maszKeys, &asRelations);
+		AddCalls("Functions it calls: ", &asRelations, true);
+	}
+	else
+	{
+		mpcContent->GetCodeModel()->FindCallers(&maszKeys, &asRelations);
+		AddCalls("Functions that call it: ", &asRelations, false);
+		for (i = 0; i < maszKeys.NumElements(); i++)
+		{
+			AddSuperCallers(maszKeys.GetText(i));
+		}
+	}
+	KillIDECallRelations(&asRelations);
+	mpcAnswer->AddCut("find_usages can be narrowed to a folder, with \"kind\" call.");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The functions that call a function this one overrides, as such a call may
+// land in this one.  A call that names the class it means can't, and is left
+// out; so many callers that they are cut anyway aren't looked through for
+// those.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::AddSuperCallers(const char* szKey)
+{
+	CArrayIDETargets		asSupers;
+	CArrayIDECallRelations	asRelations;
+	CChars					szTitle;
+	size					i;
+
+	asSupers.Init();
+	mpcContent->GetCodeModel()->FindSuperMethods(szKey, &asSupers);
+	for (i = 0; i < asSupers.NumElements(); i++)
+	{
+		asRelations.Init();
+		mpcContent->GetCodeModel()->FindCallers(asSupers.Get(i)->szKey.Text(), &asRelations);
+		if (asRelations.NumElements() <= INDEX_ANSWER_PLACES)
+		{
+			CIDEHierarchy::RemoveQualifiedCalls(&mcLines, &asRelations);
+		}
+		szTitle.Init("Functions that call ");
+		szTitle.Append(asSupers.Get(i)->szKey)->Append(", which it overrides: ");
+		AddCalls(szTitle.Text(), &asRelations, false);
+		szTitle.Kill();
+		KillIDECallRelations(&asRelations);
+	}
+	KillIDETargets(&asSupers);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The functions, each where it is and the lines of the calls: its own of the
+// function asked about, or with bCallees that function's of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::AddCalls(const char* szTitle, CArrayIDECallRelations* pasRelations, bool bCallees)
+{
+	SIDECallRelation*	psRelation;
+	CChars				szLine;
+	size				i;
+	size				j;
+
+	szLine.Init(szTitle);
+	szLine.Append((uint64)pasRelations->NumElements())->Append('.');
+	mpcAnswer->AddLine(szLine.Text());
+	szLine.Kill();
+	for (i = 0; i < pasRelations->NumElements(); i++)
+	{
+		psRelation = pasRelations->Get(i);
+		szLine.Init("  ");
+		GetIDEIndexName(psRelation->szKey.Text(), &szLine);
+		if (!psRelation->sPlace.szFileName.Empty())
+		{
+			szLine.Append(": ")->Append(psRelation->sPlace.szFileName)->Append(':')->Append(psRelation->sPlace.iLine + 1);
+		}
+		szLine.Append(bCallees ? ", called on line" : ", calls it on line")->Append((psRelation->asCalls.NumElements() == 1) ? " " : "s ");
+		for (j = 0; (j < psRelation->asCalls.NumElements()) && (j < IDE_INDEX_CALLS); j++)
+		{
+			szLine.Append((j == 0) ? "" : ", ")->Append(psRelation->asCalls.Get(j)->iLine + 1);
+		}
+		if (psRelation->asCalls.NumElements() > IDE_INDEX_CALLS)
+		{
+			szLine.Append(" and ")->Append((uint64)(psRelation->asCalls.NumElements() - IDE_INDEX_CALLS))->Append(" more");
+		}
+		mpcAnswer->AddItem(szLine.Text());
+		szLine.Kill();
+	}
 }
 
 

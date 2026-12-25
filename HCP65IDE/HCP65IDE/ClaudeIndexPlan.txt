@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); questions 1 to 4 answered 2026-12-25; steps 0 to 5 done (find_definition by name, find_symbol and find_usages)
-Next: step 6, find_pages, find_hierarchy and find_callers
+Status: in progress 2026-12-25 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); questions 1 to 4 answered 2026-12-25; steps 0 to 6 done (all six tools answer)
+Next: step 7, live answers: the wait for edits, and the lines for what isn't in the index yet
 
 The index for Claude: the running IDE serves its index as MCP tools (plan, 2026-12-24)
 ======================================================================================
@@ -271,7 +271,12 @@ Each step ends with its tests, and from step 4 an IDE check.
     0.1 s (20,000 of them).  `find_symbol` matches what is before a "::" with the scope, which Go to Symbol doesn't.
     Each use is given with the symbol it is of when the answer is of several.
 
- 6. `find_pages`, `find_hierarchy` and `find_callers`.
+ 6. Done 2026-12-25.  `find_pages`, `find_hierarchy` and `find_callers`.  `find_callers` gives each function once
+    with the lines of its calls, and for a virtual function the callers of each function it overrides too, as Call
+    Hierarchy does (a call that names its class left out).  The description is the .md beside the header that
+    declares the symbol, and the design page any `//Design page:` line of that header.  A line that uses a symbol
+    twice in one way is given once, by `find_usages` too.  The callers of a function were looked for in the list
+    once for each call; they are found by a map now, in the IDE's Hierarchy too.
 
  7. Live answers (design 5).  The checks: a file edited in the editor and not saved, and the next call sees the
     edit and marks the file; a file changed on the disk by the check, and the next call sees that; a call during

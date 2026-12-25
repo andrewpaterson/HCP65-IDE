@@ -29,6 +29,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Timer.h"
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/NameMatcher.h"
+#include "BaseLib/MapIntInt.h"
 #include "BaseLib/ArrayRecords.h"
 #include "BaseLib/SystemMemory.h"
 #include "CppCompilerLib/CppParser.h"
@@ -2149,27 +2150,27 @@ void KillIDECallRelations(CArrayIDECallRelations* pasRelations)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A call (psCall) noted against the function pcFunction in pasDest: the
-// function is added, with where it is, the first time.  Called with the
-// index locked.
+// A call (psCall) noted against the function iFunction, the index's, in
+// pasDest: the function is added, with where it is, the first time, and its
+// place in pasDest kept in pcRelations.  Called with the index locked.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDECodeModel::AddCall(CCPPIndexSymbol* pcFunction, SCPPIndexLocation* psCall, CArrayIDECallRelations* pasDest)
+void CIDECodeModel::AddCall(int iFunction, SCPPIndexLocation* psCall, CMapIntInt* pcRelations, CArrayIDECallRelations* pasDest)
 {
+	CCPPIndexSymbol*	pcFunction;
 	SIDECallRelation*	psRelation;
 	SCPPIndexLocation*	psPlace;
-	size				i;
+	int*				piRelation;
 
-	psRelation = NULL;
-	for (i = 0; (i < pasDest->NumElements()) && (psRelation == NULL); i++)
+	piRelation = pcRelations->Get(iFunction);
+	if (piRelation)
 	{
-		if (pasDest->Get(i)->szKey.Equals(pcFunction->mszKey))
-		{
-			psRelation = pasDest->Get(i);
-		}
+		psRelation = pasDest->Get((size)*piRelation);
 	}
-	if (psRelation == NULL)
+	else
 	{
+		pcFunction = mcIndex.GetSymbol((size)iFunction);
+		pcRelations->Put(iFunction, (int)pasDest->NumElements());
 		psRelation = pasDest->Add();
 		psRelation->szKey.Init(pcFunction->mszKey);
 		psRelation->uiKind = (uint8)pcFunction->meKind;
@@ -2357,62 +2358,113 @@ void CIDECodeModel::SetAnalysisDelay(int iMilliseconds) { miAnalysisDelay = iMil
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The functions that call the function szKey, added to pasDest in the
-// order the index has their calls, each with its calls of it: the
-// function's places that are calls, by the function each is in.  A call
-// outside any function (a variable's initialiser) has no caller.  The
-// number added.
+// The functions that call the function szKey, added to pasDest: see below.
 //
 //////////////////////////////////////////////////////////////////////////
 size CIDECodeModel::FindCallers(const char* szKey, CArrayIDECallRelations* pasDest)
 {
+	CArrayChars	aszKeys;
+	size		uiCallers;
+
+	aszKeys.Init();
+	aszKeys.Add(szKey);
+	uiCallers = FindCallers(&aszKeys, pasDest);
+	aszKeys.Kill();
+	return uiCallers;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The functions that call one of the functions with the keys, added to
+// pasDest in the order the index has their calls, each once with its calls
+// of them: the functions' places that are calls, by the function each is
+// in.  A call outside any function (a variable's initialiser) has no
+// caller.  The number added.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDECodeModel::FindCallers(CArrayChars* paszKeys, CArrayIDECallRelations* pasDest)
+{
+	CMapIntInt			cRelations;
 	CCPPIndexSymbol*	pcSymbol;
-	CCPPIndexSymbol*	pcCaller;
 	SCPPIndexLocation*	psLocation;
 	size				uiBefore;
 	size				i;
+	size				j;
 
 	uiBefore = pasDest->NumElements();
+	cRelations.Init();
 	mcIndexMutex.LockShared();
-	pcSymbol = mcIndex.FindSymbol(szKey);
-	for (i = 0; pcSymbol && (i < pcSymbol->NumLocations()); i++)
+	for (i = 0; i < paszKeys->NumElements(); i++)
 	{
-		psLocation = pcSymbol->GetLocation(i);
-		if ((psLocation->uiRole == CPPIR_Reference) && (psLocation->uiUsage == CPPUT_Call) && (psLocation->iContainer >= 0) && ((size)psLocation->iContainer < mcIndex.NumSymbols()))
+		pcSymbol = mcIndex.FindSymbol(paszKeys->GetText(i));
+		for (j = 0; pcSymbol && (j < pcSymbol->NumLocations()); j++)
 		{
-			pcCaller = mcIndex.GetSymbol((size)psLocation->iContainer);
-			if (IsCPPFunctionKind(pcCaller->meKind))
+			psLocation = pcSymbol->GetLocation(j);
+			if ((psLocation->uiRole == CPPIR_Reference) && (psLocation->uiUsage == CPPUT_Call) && (psLocation->iContainer >= 0) && ((size)psLocation->iContainer < mcIndex.NumSymbols()) &&
+				IsCPPFunctionKind(mcIndex.GetSymbol((size)psLocation->iContainer)->meKind))
 			{
-				AddCall(pcCaller, psLocation, pasDest);
+				AddCall(psLocation->iContainer, psLocation, &cRelations, pasDest);
 			}
 		}
 	}
 	mcIndexMutex.UnlockShared();
+	cRelations.Kill();
 	return pasDest->NumElements() - uiBefore;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The functions the function szKey calls, added to pasDest, each with
-// its calls from it: every function's places that are calls inside szKey.
-// The index keeps places by symbol, not by where they are, so every
-// function's places are looked through.  The number added.
+// The functions the function szKey calls, added to pasDest: see below.
 //
 //////////////////////////////////////////////////////////////////////////
 size CIDECodeModel::FindCallees(const char* szKey, CArrayIDECallRelations* pasDest)
 {
+	CArrayChars	aszKeys;
+	size		uiCallees;
+
+	aszKeys.Init();
+	aszKeys.Add(szKey);
+	uiCallees = FindCallees(&aszKeys, pasDest);
+	aszKeys.Kill();
+	return uiCallees;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The functions the functions with the keys call, added to pasDest, each
+// once with its calls from them: every function's places that are calls
+// inside one of them.  The index keeps places by symbol, not by where they
+// are, so every function's places are looked through, once for all the keys.
+// The number added.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDECodeModel::FindCallees(CArrayChars* paszKeys, CArrayIDECallRelations* pasDest)
+{
+	CMapIntInt			cRelations;
+	CArrayInt			aiFunctions;
 	CCPPIndexSymbol*	pcCallee;
 	SCPPIndexLocation*	psLocation;
 	size				uiBefore;
 	size				i;
 	size				j;
-	int32				iFunction;
+	int					iFunction;
 
 	uiBefore = pasDest->NumElements();
+	cRelations.Init();
+	aiFunctions.Init();
 	mcIndexMutex.LockShared();
-	iFunction = mcIndex.FindSymbolIndex(szKey);
-	for (i = 0; (iFunction >= 0) && (i < mcIndex.NumSymbols()); i++)
+	for (i = 0; i < paszKeys->NumElements(); i++)
+	{
+		iFunction = mcIndex.FindSymbolIndex(paszKeys->GetText(i));
+		if (iFunction >= 0)
+		{
+			aiFunctions.Add(iFunction);
+		}
+	}
+	for (i = 0; (aiFunctions.NumElements() > 0) && (i < mcIndex.NumSymbols()); i++)
 	{
 		pcCallee = mcIndex.GetSymbol(i);
 		if (!IsCPPFunctionKind(pcCallee->meKind))
@@ -2422,13 +2474,15 @@ size CIDECodeModel::FindCallees(const char* szKey, CArrayIDECallRelations* pasDe
 		for (j = 0; j < pcCallee->NumLocations(); j++)
 		{
 			psLocation = pcCallee->GetLocation(j);
-			if ((psLocation->iContainer == iFunction) && (psLocation->uiRole == CPPIR_Reference) && (psLocation->uiUsage == CPPUT_Call))
+			if ((psLocation->uiRole == CPPIR_Reference) && (psLocation->uiUsage == CPPUT_Call) && (aiFunctions.Find(psLocation->iContainer) != ARRAY_ELEMENT_NOT_FOUND))
 			{
-				AddCall(pcCallee, psLocation, pasDest);
+				AddCall((int)i, psLocation, &cRelations, pasDest);
 			}
 		}
 	}
 	mcIndexMutex.UnlockShared();
+	aiFunctions.Kill();
+	cRelations.Kill();
 	return pasDest->NumElements() - uiBefore;
 }
 

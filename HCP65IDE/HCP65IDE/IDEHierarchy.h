@@ -33,6 +33,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CIDEContent;
+class CIDEFileLines;
 
 
 #define IDE_HIERARCHY_NODES		2000	//The most nodes a hierarchy has.
@@ -185,6 +186,8 @@ public:
 	void					ScopeMenuClicked(CMenuItem* pcItem);
 	Ptr<CMenuContainer>		GetScopeMenu(void) const;
 
+	static void				RemoveQualifiedCalls(CIDEFileLines* pcLines, CArrayIDECallRelations* pasRelations);
+
 protected:
 	void	AddModeCommand(Ptr<CIDEResultsPane> pPane, const char* szName, const char* szCaption, EIDEToolIcon eIcon, void(CIDEHierarchy::*fShow)(void), bool(CIDEHierarchy::*fIsShown)(void), bool(CIDEHierarchy::*fCanShow)(void));
 	void	ShowClassMode(void);
@@ -208,7 +211,6 @@ protected:
 	void	MarkMethod(Ptr<CIDEHierarchySearch> pSearch);
 	void	FindCalls(Ptr<CIDEHierarchySearch> pSearch, int32 iNode);
 	void	AddCallRows(Ptr<CIDEHierarchySearch> pSearch, int32 iNode, CArrayIDECallRelations* pasRelations, const char* szVia);
-	void	RemoveQualifiedCalls(CArrayIDECallRelations* pasRelations);
 	void	RemoveCallsOutOfScope(Ptr<CIDEHierarchySearch> pSearch, CArrayIDECallRelations* pasRelations);
 	bool	CanChooseScope(void);
 	void	ShowTree(Ptr<CIDEHierarchySearch> pSearch, int64 iSelectedData);
