@@ -108,6 +108,39 @@ static int CompareMemberUsages(const void* pv1, const void* pv2)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The functions that override those paiSymbols has, and that they override,
+// added to it, each once: a call through one of them may be a call of any.
+//
+//////////////////////////////////////////////////////////////////////////
+void AddMemberOverrides(CCPPIndex* pcIndex, CArrayInt* paiSymbols)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	CArrayInt			aiOverrides;
+	size				uiNamed;
+	size				i;
+	size				j;
+
+	uiNamed = paiSymbols->NumElements();
+	aiOverrides.Init();
+	for (i = 0; i < uiNamed; i++)
+	{
+		//noinspection RepeatedExpression: a symbol by its index in an array of them, as CCPPIndex hands symbols out (FindOverrides' indices).
+		pcSymbol = pcIndex->GetSymbol((size)paiSymbols->GetValue(i));
+		aiOverrides.ReInit();
+		if ((pcSymbol->meKind == CPPSK_Function) && pcIndex->FindOverrides(pcSymbol, &aiOverrides))
+		{
+			for (j = 0; j < aiOverrides.NumElements(); j++)
+			{
+				paiSymbols->AddIfUnique(aiOverrides.GetValue(j));
+			}
+		}
+	}
+	aiOverrides.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The symbols szName names, as a page's reference names them, added to
 // paiDest by their indices in the index: a function named without its
 // parameters is every overload of it in the class that declares the one
@@ -121,13 +154,11 @@ size FindMemberSymbols(CCPPIndex* pcIndex, CReferenceResolver* pcResolver, const
 	SSymbolTableEntry*	psEntry;
 	CCPPIndexSymbol*	pcSymbol;
 	CArrayInt			aiNamed;
-	CArrayInt			aiOverrides;
 	const char*			szKey;
 	const char*			szBracket;
 	int					iSymbol;
 	size				uiPrefix;
 	size				i;
-	size				j;
 	size				uiNamed;
 
 	psEntry = pcResolver->ResolveSymbol(szName);
@@ -163,22 +194,11 @@ size FindMemberSymbols(CCPPIndex* pcIndex, CReferenceResolver* pcResolver, const
 	}
 	uiNamed = aiNamed.NumElements();
 
-	aiOverrides.Init();
 	for (i = 0; i < uiNamed; i++)
 	{
 		paiDest->AddIfUnique(aiNamed.GetValue(i));
-		//noinspection RepeatedExpression: a symbol by its index in an array of them, as CCPPIndex hands symbols out (FindOverrides' indices).
-		pcSymbol = pcIndex->GetSymbol((size)aiNamed.GetValue(i));
-		aiOverrides.ReInit();
-		if ((pcSymbol->meKind == CPPSK_Function) && pcIndex->FindOverrides(pcSymbol, &aiOverrides))
-		{
-			for (j = 0; j < aiOverrides.NumElements(); j++)
-			{
-				paiDest->AddIfUnique(aiOverrides.GetValue(j));
-			}
-		}
 	}
-	aiOverrides.Kill();
+	AddMemberOverrides(pcIndex, paiDest);
 	aiNamed.Kill();
 	return uiNamed;
 }
@@ -239,6 +259,26 @@ const char* GetMemberUsageName(uint8 uiUsage)
 		return gaszMemberUsageNames[uiUsage];
 	}
 	return "use";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The ECPPUsageType GetMemberUsageName calls szName.  False if it calls none
+// that.
+//
+//////////////////////////////////////////////////////////////////////////
+bool FindMemberUsageName(const char* szName, uint8* puiUsage)
+{
+	size	i;
+
+	i = FindStringInList(szName, gaszMemberUsageNames, sizeof(gaszMemberUsageNames) / sizeof(gaszMemberUsageNames[0]));
+	if (i == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		return false;
+	}
+	*puiUsage = (uint8)i;
+	return true;
 }
 
 

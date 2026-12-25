@@ -18,6 +18,7 @@ void TestWorkspaceIncludes(void);
 void TestSourceText(void);
 void TestClassQuery(void);
 void TestMemberUsages(void);
+void TestSymbolNames(void);
 void TestClassRelations(void);
 void TestClassRings(void);
 void TestClassPages(void);
@@ -50,6 +51,7 @@ int __cdecl main(void)
 	TestSourceText();
 	TestClassQuery();
 	TestMemberUsages();
+	TestSymbolNames();
 	TestClassRelations();
 	TestClassRings();
 	TestClassPages();

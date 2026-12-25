@@ -39,6 +39,9 @@
     <ClCompile Include="TestMemberUsages.cpp">
       <Filter>Source\Index</Filter>
     </ClCompile>
+    <ClCompile Include="TestSymbolNames.cpp">
+      <Filter>Source\Index</Filter>
+    </ClCompile>
     <ClCompile Include="TestClassRelations.cpp">
       <Filter>Source\Classes</Filter>
     </ClCompile>

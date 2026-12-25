@@ -109,6 +109,7 @@ public:
 	static bool			IsKeyword(const char* szText);
 	static bool			IsInHeader(SSymbolTableEntry* psEntry);
 	static void			SplitName(const char* szKey, CChars* pszName, CChars* pszRest);
+	static bool			SplitMember(const char* szWanted, CChars* pszClass, CChars* pszMember);
 	static bool			SplitParameters(const char* szText, CArrayChars* paszParameters, CChars* pszAfter);
 	static void			NormaliseType(const char* szText, size uiLength, CChars* pszDest);
 
@@ -121,8 +122,6 @@ protected:
 	size				FindFirstName(const char* szName);
 	SSymbolTableEntry*	ResolveDeclared(const char* szWanted);
 	SSymbolTableEntry*	ResolveInherited(const char* szWanted, int iDepth);
-
-	static bool			SplitMember(const char* szWanted, CChars* pszClass, CChars* pszMember);
 };
 
 

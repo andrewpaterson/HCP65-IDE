@@ -154,6 +154,27 @@ void TestMemberUsagesNames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each kind's name is read back as the kind, and no other text is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemberUsagesKinds(void)
+{
+	uint8	uiUsage;
+	uint8	uiFound;
+
+	for (uiUsage = 0; uiUsage < CPPUT_NumUsageTypes; uiUsage++)
+	{
+		uiFound = CPPUT_NumUsageTypes;
+		AssertTrue(FindMemberUsageName(GetMemberUsageName(uiUsage), &uiFound));
+		AssertInt(uiUsage, uiFound);
+	}
+	AssertFalse(FindMemberUsageName("Call", &uiFound));
+	AssertFalse(FindMemberUsageName("", &uiFound));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemberUsages(void)
@@ -161,6 +182,7 @@ void TestMemberUsages(void)
 	BeginTests();
 
 	TestMemberUsagesNames();
+	TestMemberUsagesKinds();
 	TestMemberUsagesWorkspace();
 
 	TestStatistics();

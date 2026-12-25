@@ -55,9 +55,11 @@ typedef CArrayTemplate<SMemberUsage>	CArrayMemberUsages;
 //a function named without its parameters is every overload of it.  The uses of the functions a function overrides,
 //and of those overriding it, are with its own, as Find Usages has them.  Declarations and definitions aren't uses.
 //Design page: Docs/ide/design/code-model.md
+void		AddMemberOverrides(CCPPIndex* pcIndex, CArrayInt* paiSymbols);
 size		FindMemberSymbols(CCPPIndex* pcIndex, CReferenceResolver* pcResolver, const char* szName, CArrayInt* paiDest);
 void		FindMemberUsages(CCPPIndex* pcIndex, CArrayInt* paiSymbols, CArrayMemberUsages* pasDest);
 const char*	GetMemberUsageName(uint8 uiUsage);
+bool		FindMemberUsageName(const char* szName, uint8* puiUsage);
 void		SplitMemberNames(const char* szNames, CArrayChars* paszDest);
 
 

@@ -66,6 +66,9 @@
     <ClCompile Include="MemberUsages.cpp">
       <Filter>Source\Index</Filter>
     </ClCompile>
+    <ClCompile Include="SymbolNames.cpp">
+      <Filter>Source\Index</Filter>
+    </ClCompile>
     <ClCompile Include="MethodCallers.cpp">
       <Filter>Source\Classes</Filter>
     </ClCompile>
@@ -138,6 +141,9 @@
       <Filter>Source\Classes</Filter>
     </ClInclude>
     <ClInclude Include="MemberUsages.h">
+      <Filter>Source\Index</Filter>
+    </ClInclude>
+    <ClInclude Include="SymbolNames.h">
       <Filter>Source\Index</Filter>
     </ClInclude>
     <ClInclude Include="MethodCallers.h">

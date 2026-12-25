@@ -33,6 +33,7 @@
     <ClCompile Include="ClassRelations.cpp" />
     <ClCompile Include="ClassPages.cpp" />
     <ClCompile Include="MemberUsages.cpp" />
+    <ClCompile Include="SymbolNames.cpp" />
     <ClCompile Include="MethodCallers.cpp" />
     <ClCompile Include="ClassRings.cpp" />
     <ClCompile Include="DocsSite.cpp" />
@@ -59,6 +60,7 @@
     <ClInclude Include="ClassRelations.h" />
     <ClInclude Include="ClassPages.h" />
     <ClInclude Include="MemberUsages.h" />
+    <ClInclude Include="SymbolNames.h" />
     <ClInclude Include="MethodCallers.h" />
     <ClInclude Include="ClassRings.h" />
     <ClInclude Include="DocsSite.h" />
