@@ -375,6 +375,25 @@ bool CIDESafeDelete::FindDeclarationRange(SIDELocation* psLocation, SIDEFileRang
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Adds the comma after the tokens of one of several, or the one before them
+// if it is the last.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TakeIDEComma(CIDERefactorUnit* pcUnit, int32* piFirst, int32* piLast)
+{
+	if (pcUnit->IsToken(*piLast + 1, ","))
+	{
+		(*piLast)++;
+	}
+	else if (pcUnit->IsToken(*piFirst - 1, ","))
+	{
+		(*piFirst)--;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // CIDESafeDelete::FindDeclarationRange's range, in pcUnit, the file of
 // psLocation parsed (NULL if it couldn't be): Remove field takes a
 // declaration out as Safe Delete does.
@@ -442,14 +461,7 @@ bool FindIDEDeclarationRange(CIDERefactorUnit* pcUnit, SIDELocation* psLocation,
 			bPart = true;
 			iFirst = pcNode->miFirstToken;
 			iLast = pcNode->miLastToken;
-			if (pcUnit->IsToken(iLast + 1, ","))
-			{
-				iLast++;
-			}
-			else if (pcUnit->IsToken(iFirst - 1, ","))
-			{
-				iFirst--;
-			}
+			TakeIDEComma(pcUnit, &iFirst, &iLast);
 			break;
 		case CPPS_FunctionDefinition:
 		case CPPS_AliasDeclaration:
@@ -707,14 +719,7 @@ void CIDESafeDelete::AddEnumeratorRow(SIDESafeDeletion* psDeletion, SIDELocation
 	pcElement = pcList->macpElements.GetPtr(uiRow);
 	iFirst = pcElement->miFirstToken;
 	iLast = pcElement->miLastToken;
-	if (pcUnit->IsToken(iLast + 1, ","))
-	{
-		iLast++;
-	}
-	else if (pcUnit->IsToken(iFirst - 1, ","))
-	{
-		iFirst--;
-	}
+	TakeIDEComma(pcUnit, &iFirst, &iLast);
 	if (!pcUnit->GetTokensRange(iFirst, iLast, &sRange))
 	{
 		return;
