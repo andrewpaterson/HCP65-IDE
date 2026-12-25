@@ -99,6 +99,12 @@
     <ClCompile Include="IDEAskClaude.cpp">
       <Filter>Source\Claude</Filter>
     </ClCompile>
+    <ClCompile Include="IDEIndexCall.cpp">
+      <Filter>Source\Claude</Filter>
+    </ClCompile>
+    <ClCompile Include="IDEIndexServer.cpp">
+      <Filter>Source\Claude</Filter>
+    </ClCompile>
     <ClCompile Include="IDEEdit.cpp">
       <Filter>Source\Editor\Edit</Filter>
     </ClCompile>
@@ -660,6 +666,12 @@
       <Filter>Source\Git</Filter>
     </ClInclude>
     <ClInclude Include="IDEAskClaude.h">
+      <Filter>Source\Claude</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEIndexCall.h">
+      <Filter>Source\Claude</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEIndexServer.h">
       <Filter>Source\Claude</Filter>
     </ClInclude>
     <ClInclude Include="IDEEdit.h">

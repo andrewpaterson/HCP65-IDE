@@ -62,6 +62,8 @@ void CIDEClaudePage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpBrowse->SetAlignment(CSH_Right, CSV_Center);
 	mpBrowse->GetClickEvent()->Add(this, &CIDEClaudePage::BrowseClicked);
 	mpChooser = NULL;
+	OTMallocHeld<CCheckBox>(mpServe, pWindow, psLook->pcTheme, "Serve the index to Claude Code", pcContent->GetIndexServer()->IsServing());
+	mpServe->SetAlignment(CSH_Left, CSV_Center);
 
 	CreateForm(mpBody, pWindow, psLook);
 	mpBody->AddRow("Claude Code is started in:", mpDirectory);
@@ -69,6 +71,8 @@ void CIDEClaudePage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpBody->AddPair(iFolderRow, NULL, mpBrowse);
 	mpBody->AddRow(NULL, mpBody->CreateLabel("Folder is for \"The folder below\"; one that isn't a full path is from the startup solution's folder.", false));
 	mpBody->AddRow(NULL, mpBody->CreateLabel("Wherever it is started, Claude can also work in the repositories of the open solutions' projects.", false));
+	mpBody->AddRow(NULL, mpServe);
+	mpBody->AddRow(NULL, mpBody->CreateLabel("Claude Code can then ask this IDE where a symbol is defined and used, while a solution is open.", false));
 	PostInit();
 }
 
@@ -86,6 +90,7 @@ void CIDEClaudePage::Class(void)
 	M_Pointer(mpFolder);
 	M_Pointer(mpBrowse);
 	M_Pointer(mpChooser);
+	M_Pointer(mpServe);
 	M_Pointer(mpBody);
 }
 
@@ -106,7 +111,8 @@ void CIDEClaudePage::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// OK: where Claude is started, and the folder typed.
+// OK: where Claude is started, the folder typed, and whether the index is
+// served.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEClaudePage::Keep(void)
@@ -119,14 +125,15 @@ void CIDEClaudePage::Keep(void)
 		iSelected = ICD_Solution;
 	}
 	mpcContent->GetAskClaude()->SetDirectorySettings((EIDEClaudeDirectory)iSelected, mpFolder->GetText());
+	mpcContent->GetIndexServer()->SetServing(mpServe->IsTicked());
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The IDE's checks' edits, as if chosen and typed (HCP65_IDE_CLAUDE_EDITS):
-// "directory:Folder;folder:/home/me/Code", the directory by its name in
-// the settings file (Solution, Repository or Folder).
+// "directory:Folder;folder:/home/me/Code;serve:false", the directory by its
+// name in the settings file (Solution, Repository or Folder).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEClaudePage::ApplyEdits(const char* szEdits)
@@ -150,6 +157,7 @@ void CIDEClaudePage::ApplyEdits(const char* szEdits)
 			}
 		}
 		ApplyIDETextEdit(sz, "folder:", mpFolder);
+		ApplyIDETickEdit(sz, "serve:", mpServe);
 	}
 	aszEdits.Kill();
 }

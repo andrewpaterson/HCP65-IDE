@@ -25,6 +25,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/FileUtil.h"
+#include "ClaudeLib/IndexServerFile.h"
 #include "IDEWindowTick.h"
 #include "BaseLib/Timer.h"
 #include "InputLib/ProgramInput.h"
@@ -57,7 +58,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //The user's recent solutions (GetIDERecentFile).
-#define IDE_RECENT_DIRECTORY		"HCP65IDE"
 #define IDE_RECENT_FILE				"RecentSolutions.xml"
 #define IDE_KEYMAP_FILE				"Keymap.xml"
 #define IDE_SETTINGS_FILE			"Settings.xml"
@@ -125,42 +125,24 @@ static void GetIDESettingsFile(CChars* pszDest) { GetIDEUsersOwnFile(pszDest, ID
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A file of the user's in %APPDATA%\HCP65IDE, or ~/.config/HCP65IDE/ on
-// Linux; the variable szVariable says if it is set.  Empty if there's no
-// such place.
+// A file of the user's in the IDE's folder (GetIDEUserFolder); the variable
+// szVariable says if it is set.  Empty if there's no such place.
 //
 //////////////////////////////////////////////////////////////////////////
 static void GetIDEUserFile(CChars* pszDest, const char* szFile, const char* szVariable)
 {
 	CFileUtil	cFileUtil;
-	const char*	szBase;
 
-	pszDest->Init();
 	if (getenv(szVariable) != NULL)
 	{
-		pszDest->Set(getenv(szVariable));
+		pszDest->Init(getenv(szVariable));
 		return;
 	}
-#ifdef _WIN32
-	szBase = getenv("APPDATA");
-	if (szBase != NULL)
+	GetIDEUserFolder(pszDest);
+	if (!pszDest->Empty())
 	{
-		pszDest->Set(szBase);
+		cFileUtil.AppendToPath(pszDest, szFile);
 	}
-#else
-	szBase = getenv("HOME");
-	if (szBase != NULL)
-	{
-		pszDest->Set(szBase);
-		cFileUtil.AppendToPath(pszDest, ".config");
-	}
-#endif
-	if (pszDest->Empty())
-	{
-		return;
-	}
-	cFileUtil.AppendToPath(pszDest, IDE_RECENT_DIRECTORY);
-	cFileUtil.AppendToPath(pszDest, szFile);
 }
 
 
@@ -379,6 +361,7 @@ bool CIDEApp::Run(void)
 	if (mbValid)
 	{
 		mpWindow->Show();
+		mpContent->GetIndexServer()->Stop();
 
 		//The windows' layout is kept beside the solution, with the files open, for the next time it is opened.
 		mpContent->SaveLayout();

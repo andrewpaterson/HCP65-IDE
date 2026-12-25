@@ -1,0 +1,76 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela HCP65IDE
+
+Codaphela HCP65IDE is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela HCP65IDE is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __IDE_INDEX_CALL_H__
+#define __IDE_INDEX_CALL_H__
+#include "BaseLib/ArrayChars.h"
+#include "ClaudeLib/IndexAnswer.h"
+#include "ClaudeLib/IndexMessage.h"
+#include "IDECodeModel.h"
+#include "IDEDocuments.h"
+
+
+class CIDEContent;
+
+
+//One call of a tool of the index's (IndexTools.h), answered: the symbols it is about found from its arguments, and what
+//the tool says of them written, places with their lines of code.  It only reads, on the UI thread, with the code
+//model's queries.
+//Design page: Docs/ide/design/code-model.md
+class CIDEIndexCall
+{
+protected:
+	CIDEContent*	mpcContent;
+	CIndexRequest*	mpcRequest;
+	CIndexAnswer*	mpcAnswer;
+	CIDEFileLines	mcLines;
+	CArrayChars		maszKeys;		//The index's keys of the symbols the call is about.
+
+public:
+	void	Init(CIDEContent* pcContent, CIndexRequest* pcRequest, CIndexAnswer* pcAnswer);
+	void	Kill(void);
+
+	void	Answer(const char* szWorkspace);
+
+protected:
+	void	Refuse(const char* szFirst, const char* szSecond = "", const char* szThird = "", const char* szFourth = "");
+
+	bool	FindSymbols(void);
+	bool	FindSymbolsAt(const char* szAt, const char* szName);
+	bool	FindPlace(const char* szAt, CChars* pszFile, int32* piLine);
+	void	FindSymbolsOnLine(const char* szFile, int32 iLine, CArrayChars* paszNamed, CArrayChars* paszDeclared);
+	void	KeepNamed(CArrayChars* paszKeys, const char* szName);
+
+	void	FindDefinition(void);
+	void	AddDefinition(const char* szKey);
+	void	AddOverridden(const char* szKey);
+
+	void	AddSymbolLine(const char* szKey, uint8 uiKind);
+	void	AppendSymbol(CChars* pszDest, const char* szKey, uint8 uiKind);
+	bool	AddPlace(SIDELocation* psLocation, const char* szWhat);
+};
+
+
+void		GetIDEIndexName(const char* szKey, CChars* pszDest);
+const char*	GetIDEIndexKindName(uint8 uiKind);
+
+
+#endif // __IDE_INDEX_CALL_H__
+

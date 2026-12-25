@@ -1549,7 +1549,7 @@ bool CIDEDebugging::IsDebugScriptRunning(void) const
 // shown),
 // annotated
 // (every Annotate with Git Blame's blame ended and shown), and
-// editsdone, placesshown, completed, claudedone, ended and diskfile:
+// editsdone, placesshown, completed, claudedone, indexcalls:, ended and diskfile:
 // (Docs/ide/checks.md); profiling (the profiled program counted: a
 // driver's once the kernal has loaded it, or the session gone).  stopped
 // and settled say so and end when there is no session.  wait:<ms> waits a time;
@@ -1592,9 +1592,11 @@ const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 		{ "placesshown", false, IDSW_Any, &CIDEDebugging::ScriptPlacesshown },
 		{ "completed", false, IDSW_Any, &CIDEDebugging::ScriptCompleted },
 		{ "claudedone", false, IDSW_Any, &CIDEDebugging::ScriptClaudedone },
+		{ "indexcalls:", true, IDSW_Any, &CIDEDebugging::ScriptIndexcalls },
 		{ "ended", false, IDSW_Any, &CIDEDebugging::ScriptEnded },
 		{ "profiling", false, IDSW_Any, &CIDEDebugging::ScriptProfiling },
 		{ "diskfile:", true, IDSW_Any, &CIDEDebugging::ScriptDiskfile },
+		{ "printindexserver", false, IDSW_Any, &CIDEDebugging::ScriptPrintindexserver },
 		{ "printbreakpoints", false, IDSW_Any, &CIDEDebugging::ScriptPrintbreakpoints },
 		{ "printlinetables", false, IDSW_Any, &CIDEDebugging::ScriptPrintlinetables },
 		{ "printprofile:", true, IDSW_Any, &CIDEDebugging::ScriptPrintprofile },
@@ -1888,6 +1890,8 @@ bool CIDEDebugging::ScriptEditsdone(const char*) { return mpcContent->GetEditedF
 bool CIDEDebugging::ScriptPlacesshown(const char*) { return mpcContent->GetUsages()->IsMovedShown() && mpcContent->GetProblems()->IsMovedShown() && mpcContent->GetInspectionResults()->IsShownNow() && mpcContent->GetBookmarks()->IsMovedShown(); }
 bool CIDEDebugging::ScriptCompleted(const char*) { return !mpcContent->GetCompletion()->IsWorking(); }
 bool CIDEDebugging::ScriptClaudedone(const char*) { return !mpcContent->GetAskClaude()->IsClaudeRunning(); }
+bool CIDEDebugging::ScriptIndexcalls(const char* szArgument) { return mpcContent->GetIndexServer()->HasAnswered((size)atoi(szArgument)); }
+bool CIDEDebugging::ScriptPrintindexserver(const char*) { mpcContent->GetIndexServer()->Print(); return true; }
 bool CIDEDebugging::ScriptEnded(const char*) { return !mcDebugger.IsDebugging() && !mbProfileAfterBuild; }
 bool CIDEDebugging::ScriptProfiling(const char*) { return !mbProfileAfterBuild && (mcDebugger.IsProfileSent() || !mcDebugger.IsDebugging()); }
 

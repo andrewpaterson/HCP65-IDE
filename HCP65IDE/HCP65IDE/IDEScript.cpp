@@ -122,6 +122,7 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 	{ "HCP65_IDE_DEBUG_VERSION", false },		//the debug protocol's version the debugger says hello in
 	{ "HCP65_IDE_SETTINGS", false },			//a settings file in the user's place
 	{ "HCP65_IDE_KEYMAP", false },				//a keymap file in the user's place
+	{ "HCP65_IDE_INDEX_FOLDER", false },		//where the file that serves the index goes: a scripted run serves it only with this
 	{ "HCP65_IDE_WINDOW_SIZE", false },		//the window's size, "1920x1080" (the pictures'), 1280 by 800 unset
 	{ "HCP65_IDE_SAVE_LAYOUT", false },			//a scripted run saves its layout after all
 	{ "HCP65_IDE_SYSTEM_OPEN", false },			//the program Open with System Program runs

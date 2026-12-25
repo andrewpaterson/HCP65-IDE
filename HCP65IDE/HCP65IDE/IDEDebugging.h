@@ -211,10 +211,12 @@ protected:
 	bool				ScriptPlacesshown(const char* szArgument);
 	bool				ScriptCompleted(const char* szArgument);
 	bool				ScriptClaudedone(const char* szArgument);
+	bool				ScriptIndexcalls(const char* szArgument);
 	bool				ScriptEnded(const char* szArgument);
 	bool				ScriptProfiling(const char* szArgument);
 	bool				ScriptDiskfile(const char* szArgument);
 	bool				SayNoSession(const char* szStep);
+	bool				ScriptPrintindexserver(const char* szArgument);
 	bool				ScriptPrintbreakpoints(const char* szArgument);
 	bool				ScriptPrintlinetables(const char* szArgument);
 	bool				ScriptPrintprofile(const char* szArgument);

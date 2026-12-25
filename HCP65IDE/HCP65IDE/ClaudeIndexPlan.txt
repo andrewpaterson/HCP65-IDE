@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); questions 1 to 4 answered 2026-12-25; steps 0 to 3 done (ClaudeLib's side of the protocol; BaseLib's sockets that don't wait, private file and random bytes; hcp65mcp)
-Next: step 4, the IDE listens (CIDEIndexServer), find_definition by at, the checks' new parts
+Status: in progress 2026-12-25 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); questions 1 to 4 answered 2026-12-25; steps 0 to 4 done (the IDE listens and answers find_definition by at)
+Next: step 5, names: find_definition by name, find_symbol, find_usages, the symbol table measured
 
 The index for Claude: the running IDE serves its index as MCP tools (plan, 2026-12-24)
 ======================================================================================
@@ -245,16 +245,19 @@ Each step ends with its tests, and from step 4 an IDE check.
     random source; each on Linux and Windows, with its test.
 
  3. Done 2026-12-25.  `hcp65mcp`: the program (a project of HCP65IDE.sln and a CMake target), with design 1's
-    answers and design 2's finding.  Tested against a stand-in for the IDE: found, not found, a dead IDE's file,
-    two to choose between, HCP65_IDE_INDEX, an IDE that doesn't answer in time, one of another protocol number.  The IDE's side of the connection
-    (CIndexListener, reading and answering without waiting) is in ClaudeLib too, so the two sides are tested against
-    each other; CIDEIndexServer drives it.
+    answers and design 2's finding.  Tested against a stand-in for the IDE: found, not found, a dead IDE's file, two
+    to choose between, HCP65_IDE_INDEX, an IDE that doesn't answer in time, one of another protocol number.  The
+    IDE's side of the connection (CIndexListener, reading and answering without waiting) is in ClaudeLib too, so the
+    two sides are tested against each other; CIDEIndexServer drives it.
 
- 4. The IDE listens: CIDEIndexServer (design 2, 3 and 4), the file written and deleted, the scripted run's
-    variable, the Settings tick box.  One tool to begin with, `find_definition` by `at`, which the queries by a
-    place answer as they are.  The checks gain what they lack: a program run beside the IDE's run, and a script
-    step that waits until a number of calls have been answered.  The first IDE check runs `hcp65mcp` as Claude Code
-    would against HCP65IDERef with a fixture solution open, lists the tools and calls the one.
+ 4. Done 2026-12-25.  The IDE listens: CIDEIndexServer (design 2, 3 and 4), the file written and deleted, the
+    scripted run's variable, the Settings tick box.  One tool to begin with, `find_definition` by `at`, which the
+    queries by a place answer as they are.  The checks gain what they lack: a program run beside the IDE's run, and
+    a script step that waits until a number of calls have been answered.  The first IDE check runs `hcp65mcp` as
+    Claude Code would against HCP65IDERef with a fixture solution open, lists the tools and calls the one.  The text
+    of an answer, with its cuts (design 7), is ClaudeLib's CIndexAnswer, tested there; one call answered is
+    CIDEIndexCall.  With `at` alone the symbols are what the line declares, or everything named on it when it
+    declares nothing.  A class that is defined has its other declarations only counted.
 
  5. Names.  CIDECodeModel's by-name queries (design 6 and 7's rules for overloads and for a name that is several
     things), with the symbol table they need measured over the nine-solution workspace: made when a call first

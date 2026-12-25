@@ -43,6 +43,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/JewelImageGenerator.h"
 #include "IDEGit.h"
 #include "StandardLib/ClassDefines.h"
+#include "GitLib/GitRepository.h"
 #include "IDEContent.h"
 #include "IDESolutions.h"
 
@@ -770,6 +771,61 @@ void CIDESolutions::WorkspaceChanged(bool bReindex)
 	}
 	WriteWorkspace();
 	mpcContent->GetExternalChanges()->HeldFilesChanged(true);
+	mpcContent->GetIndexServer()->WorkspaceChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The folder szFolder's repository is in, or szFolder if it is in none,
+// added to paszDest if it isn't there.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddIDECodeFolder(const char* szFolder, CArrayChars* paszDest)
+{
+	CChars	szAdded;
+
+	if (szFolder[0] == '\0')
+	{
+		return;
+	}
+	szAdded.Init();
+	if (!FindGitRoot(szFolder, &szAdded))
+	{
+		szAdded.Set(szFolder);
+		MakeFullGitPath(&szAdded);
+	}
+	paszDest->AddIfUnique(szAdded.Text());
+	szAdded.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The folders the open solutions' code is in, each once: the repository of
+// each solution and project, as they are now, or its own folder if that is
+// in none.  Projects are mostly outside the startup solution's folder.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESolutions::FindCodeFolders(CArrayChars* paszDest)
+{
+	CBuildWorkspace*	pcWorkspace;
+	CVcxProject*		pcProject;
+	size				i;
+
+	pcWorkspace = mpcContent->GetWorkspace();
+	for (i = 0; i < pcWorkspace->NumSolutions(); i++)
+	{
+		AddIDECodeFolder(pcWorkspace->GetSolution(i)->mcSolution.GetDirectory(), paszDest);
+	}
+	for (i = 0; i < pcWorkspace->NumProjects(); i++)
+	{
+		pcProject = pcWorkspace->GetSolutionProject(i)->GetProject();
+		if (pcProject)
+		{
+			AddIDECodeFolder(pcProject->GetDirectory(), paszDest);
+		}
+	}
 }
 
 
@@ -1396,6 +1452,7 @@ void CIDESolutions::ShowNewWorkspace(void)
 	mpExplorer->ShowWorkspace(mpcContent->GetWorkspace());
 	mpcContent->GetCodeModel()->ForgetProjectFiles();
 	mpcContent->GetExternalChanges()->HeldFilesChanged(true);
+	mpcContent->GetIndexServer()->WorkspaceChanged();
 }
 
 

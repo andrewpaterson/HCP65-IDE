@@ -41,7 +41,8 @@ caret, the script of steps, the answers to dialogs), the lines it must print in 
 
 A check goes in its area's list, `CHECKS`, in `Checks/IDEChecksAreas`: `moving.py`, `renaming.py`, `introducing.py`
 (Introduce, Extract, Inline), `refactoring.py` (the other refactorings), `navigation.py`, `usages.py`, `editor.py`,
-`building.py`, `debugger.py`, `git.py` or `other.py`.  A `Make...Copy` fixture only that area uses goes beside its checks;
+`building.py`, `inspections.py`, `debugger.py`, `git.py`, `claude_index.py` (the index served to Claude Code) or
+`other.py`.  A `Make...Copy` fixture only that area uses goes beside its checks;
 the constants and the fixtures several areas use are `IDEChecks.py`'s.  The checks run area by area.
 
 The script's steps (`HCP65_IDE_DEBUG`, [`CIDEScript`] in `IDEScript.cpp`) move the caret, select text, run commands and
@@ -72,6 +73,7 @@ A check waits for what it needs, not for a time.  Each of these steps holds the 
   edits moved are shown where they are now, and the findings whose fixes have been made are shown so.
 - `completed`: no completion list is waiting for its parse.
 - `claudedone`: no Claude request is running.
+- `indexcalls:<n>`: that many calls of the index's tools have been answered, and the last answer has been sent.
 - `diskfile:<name>`: the file, named from the first solution's folder, is on the disk.
 
 `stopped` and `settled` need a debugging session.  So do the debugger's steps that wait for a stop (`stop`, `over`,
@@ -86,6 +88,12 @@ What goes on beside a long piece of work is checked by making it longer.  `ANALY
 first run (the index held), the step `edit:analysisdelay:<ms>` holds the next one, and `BUILD_DELAY` holds an HCP65
 build, each for that many milliseconds, unless cancelled.  `printanalysis` says whether a run is going and whether
 Analyse Solution and Build > Cancel are offered.  A check whose IDE runs past 300 s fails, timed out.
+
+A program can be run beside the IDE.  A check's `BESIDE` is a function, called on a thread of its own once the IDE has
+started, that is given the run (its environment, and `WaitForLine`, which waits until the IDE has printed a line), a
+list for the lines to add after the IDE's output, and a list for what mustn't be shown, such as the index's token: the
+check fails if one is in the output.  The IDE serves its index in such a run, with its file in a folder of the run's
+own.  `printindexserver` says whether it does.  `claude_index.py`'s checks run `hcp65mcp` this way, as Claude Code would.
 
 The Inspection Results tab is a results pane, so the steps that select, open and print a pane's rows
 (`resultsselect:`, `resultsmenu:`, `resultstool:`, `printshownresults:`) work on it as `inspections`.  Its right side

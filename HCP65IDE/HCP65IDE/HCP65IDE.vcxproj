@@ -186,6 +186,8 @@
     <ClCompile Include="IDEGitCommands.cpp" />
     <ClCompile Include="IDEDiffTab.cpp" />
     <ClCompile Include="IDEAskClaude.cpp" />
+    <ClCompile Include="IDEIndexCall.cpp" />
+    <ClCompile Include="IDEIndexServer.cpp" />
     <ClCompile Include="IDEEdit.cpp" />
     <ClCompile Include="IDENavigator.cpp" />
     <ClCompile Include="IDEProfiler.cpp" />
@@ -375,6 +377,8 @@
     <ClInclude Include="IDEGitHistory.h" />
     <ClInclude Include="IDEGitCommands.h" />
     <ClInclude Include="IDEAskClaude.h" />
+    <ClInclude Include="IDEIndexCall.h" />
+    <ClInclude Include="IDEIndexServer.h" />
     <ClInclude Include="IDEEdit.h" />
     <ClInclude Include="IDENavigator.h" />
     <ClInclude Include="IDERename.h" />

@@ -153,6 +153,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEGitHistory.h"
 #include "IDECommit.h"
 #include "IDEAskClaude.h"
+#include "IDEIndexServer.h"
 #include "SolutionExplorer.h"
 #include "IDERenameAssembly.h"
 
@@ -343,6 +344,7 @@ protected:
 	Ptr<CIDEGitHistory>			mpGitHistory;		//Its tabs of files' histories.
 	Ptr<CIDECommit>				mpCommit;			//The Commit tool window, Rollback.
 	Ptr<CIDEAskClaude>			mpAskClaude;		//The Claude tab's requests.
+	Ptr<CIDEIndexServer>		mpIndexServer;		//The index's tools, for Claude Code.
 	CBuildWorkspace				mcWorkspace;		//The solutions open, one the startup solution.
 	CIDECodeModel				mcCodeModel;		//Uses mcWorkspace; initialised when a solution is opened.
 	CIDEFileTemplates			mcFileTemplates;	//The file and code templates new files and generated code are written from.
@@ -449,6 +451,7 @@ public:
 	Ptr<CIDEGitHistory>		GetGitHistory(void) const;
 	Ptr<CIDECommit>			GetCommit(void) const;
 	Ptr<CIDEAskClaude>		GetAskClaude(void) const;
+	Ptr<CIDEIndexServer>	GetIndexServer(void) const;
 	Ptr<CIDENavigator>		GetNavigator(void) const;
 	Ptr<CIDEStructure>		GetStructure(void) const;
 	Ptr<CIDEEdit>			GetEdit(void) const;

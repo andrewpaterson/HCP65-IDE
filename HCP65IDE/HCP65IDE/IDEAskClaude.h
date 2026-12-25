@@ -100,7 +100,6 @@ public:
 protected:
 	bool					GetClaudeDirectory(CChars* pszDirectory);
 	void					AddClaudeDirectories(const char* szDirectory);
-	void					AddClaudeDirectory(const char* szFolder, const char* szDirectory);
 	void					AppendClaudeContext(CChars* pszRequest);
 	void					ReloadClaudeFiles(bool bAll);
 	bool					ReloadClaudeFile(Ptr<CIDEEditorTab> pTab);

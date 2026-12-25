@@ -113,6 +113,7 @@ public:
 	bool					IsSolutionOpen(void) const;
 	bool					WriteWorkspace(void);
 	void					WorkspaceChanged(bool bReindex);
+	void					FindCodeFolders(CArrayChars* paszDest);
 	bool					GetSettingsBaseFile(CChars* pszDest);
 	const char*				GetStartupFile(void) const;
 	void					ShowRecentMenu(void);

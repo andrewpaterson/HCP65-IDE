@@ -350,6 +350,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpGitHistory);
 	M_Pointer(mpCommit);
 	M_Pointer(mpAskClaude);
+	M_Pointer(mpIndexServer);
 	M_Pointer(mpEditorMenu);
 	U_Unknown(CBuildWorkspace, mcWorkspace);
 	U_Unknown(CIDECodeModel, mcCodeModel);
@@ -394,6 +395,7 @@ void CIDEContent::Free(void)
 	{
 		mpWindow->GetActivationEvent()->Remove(&mpGitStatus);
 		mpWindow->GetActivationEvent()->Remove(&mpExternalChanges);
+		mpWindow->GetActivationEvent()->Remove(&mpIndexServer);
 		mpWindow->ClearCloseApprover();
 		mpWindow->SetCommands(NULL);  //Their functions are the content's parts'.
 		mpWindow->SetToolTips(NULL);
@@ -660,6 +662,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	OTMallocHeld<CIDECommit>(mpCommit, this);
 	mpUserFile->AddPart(&mpCommit);
 	OTMallocHeld<CIDEAskClaude>(mpAskClaude, this);
+	OTMallocHeld<CIDEIndexServer>(mpIndexServer, this);
 
 	//What the keys, menus and toolbar run (see CCommandSet), before the menus and toolbar are made from them.
 	OTMallocHeld<CCommandSet>(mpCommands);
@@ -735,6 +738,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	pWindow->SetToolTips(OTMalloc<CToolTips>(pWindow, mpTheme));
 	pWindow->GetActivationEvent()->Add(&mpGitStatus, &CIDEGitStatus::WindowActivated);
 	pWindow->GetActivationEvent()->Add(&mpExternalChanges, &CIDEExternalChanges::WindowActivated);
+	pWindow->GetActivationEvent()->Add(&mpIndexServer, &CIDEIndexServer::WindowActivated);
 
 	//The close button asks to save changes first.
 	pWindow->SetCloseApprover(&mpCloseGuard, &CIDECloseGuard::RequestExit);
@@ -1203,6 +1207,7 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 	//A page's preview does what waited for it to be laid out (laid out since the last tick) before it is given more.
 	mpMarkdownPreviews->Poll();
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpEditedFiles->UpdateEditedTabs(iNow));
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpIndexServer->Poll(iNow));
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpMarkdownPreviews->GetWait());
 	iSoonest = ChooseIDESoonerWait(iSoonest, UpdateStatusLine(iNow));
 
@@ -1552,6 +1557,7 @@ Ptr<CMenuContainer> CIDEContent::CreateEditorMenu(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEContent::SetKeepSettings(bool bKeep) { mbKeepSettings = bKeep; }
 Ptr<CIDEAskClaude> CIDEContent::GetAskClaude(void) const { return mpAskClaude; }
+Ptr<CIDEIndexServer> CIDEContent::GetIndexServer(void) const { return mpIndexServer; }
 Ptr<CIDEDiffs> CIDEContent::GetDiffs(void) const { return mpDiffs; }
 Ptr<CIDEAnnotate> CIDEContent::GetAnnotate(void) const { return mpAnnotate; }
 Ptr<CIDEGitCommands> CIDEContent::GetGitCommands(void) const { return mpGitCommands; }

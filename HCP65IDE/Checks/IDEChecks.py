@@ -22,7 +22,7 @@
 #end in.  A WATCHED file a check changed is still found, but it may be blamed on a check beside it as well.
 #
 #The checks are in IDEChecksAreas, a module for each area of the IDE (moving.py, renaming.py, introducing.py,
-#refactoring.py, navigation.py, usages.py, editor.py, building.py, inspections.py, debugger.py, git.py, other.py), and run area by
+#refactoring.py, navigation.py, usages.py, editor.py, building.py, inspections.py, debugger.py, git.py, claude_index.py, other.py), and run area by
 #area: a new check goes in its area's CHECKS.  This file is the runner, its options, the constants and the fixtures several areas
 #use.
 #
@@ -39,7 +39,7 @@
 #each: they are opened together, the first the startup one, as a workspace made for the checks); -open user opens
 #whatever the user had open last, as the IDE itself would.  The user's own recent solutions, and the workspace's file
 #and layout, are put back as they were when the checks end if anything changed them.
-import atexit, hashlib, os, re, shutil, subprocess, sys, tempfile, threading, time
+import atexit, hashlib, os, re, shutil, subprocess, sys, tempfile, threading, time, traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IDE_DIR = os.path.join(HERE, '..', 'HCP65IDE')
@@ -724,6 +724,8 @@ def RecentForRun(szRecent):
 
 #Seconds to wait for an IDE's output once it and all it started are stopped.
 STOPPED_PIPES_LIMIT = 10
+#Seconds to wait for the program beside an IDE that has ended (BESIDE).
+BESIDE_LIMIT = 20
 
 
 if os.name == 'nt':
@@ -780,12 +782,35 @@ def StopGroup(cProcess, hJob):
 	cProcess.kill()
 
 
-def RunLimited(aszCommand, szDirectory, asEnv):
+class BesideRun:
+	#A run of the IDE as the program run beside it (a check's BESIDE) sees it: the IDE's executable, the run's
+	#environment, and what the IDE has printed so far.
+	def __init__(self, szExecutable, asEnv, cProcess, abOut):
+		self.szExecutable = szExecutable
+		self.asEnv = asEnv
+		self.cProcess = cProcess
+		self.abOut = abOut
+
+	def WaitFor(self, fWhat):
+		#Until fWhat() gives something, which is returned, or the IDE has ended (None).
+		while True:
+			bEnded = self.cProcess.poll() is not None
+			cFound = fWhat()
+			if cFound or bEnded:
+				return cFound or None
+			time.sleep(0.02)
+
+	def WaitForLine(self, szPattern):
+		#Until the IDE has printed a line that matches: a step of its script has been reached.
+		return self.WaitFor(lambda: re.search(szPattern, b''.join(self.abOut).decode('latin-1'), re.MULTILINE))
+
+
+def RunLimited(aszCommand, szDirectory, asEnv, fBeside=None):
 	#The IDE's code and output, or None for its code and what it printed so far when it is still running after RUN_LIMIT
 	#seconds.  Either way what it started is stopped when it ends, and its output waited for STOPPED_PIPES_LIMIT seconds
 	#at most.  subprocess.run's time limit killed the IDE alone and then waited without one for its output pipes, which
 	#an emulator the IDE started had, inherited, and kept open; and an IDE that ended by itself left that emulator
-	#running.
+	#running.  fBeside is called on a thread of its own once the IDE is started, given its BesideRun.
 	cProcess, hJob = StartGroup(aszCommand, szDirectory, asEnv)
 	aabOut = [[], []]
 
@@ -796,12 +821,26 @@ def RunLimited(aszCommand, szDirectory, asEnv):
 	acReaders = [threading.Thread(target=Read, args=(cPipe, abDest), daemon=True) for cPipe, abDest in zip((cProcess.stdout, cProcess.stderr), aabOut)]
 	for cReader in acReaders:
 		cReader.start()
+
+	def RunBeside():
+		#One that fails ends the IDE, which would wait for what it was to do.
+		try:
+			fBeside(BesideRun(aszCommand[0], asEnv, cProcess, aabOut[0]))
+		except Exception:
+			aabOut[1].append(('\n' + traceback.format_exc()).encode())
+			cProcess.kill()
+
+	cBeside = threading.Thread(target=RunBeside, daemon=True) if fBeside else None
+	if cBeside:
+		cBeside.start()
 	try:
 		iCode = cProcess.wait(timeout=RUN_LIMIT)
 	except subprocess.TimeoutExpired:
 		iCode = None
 	StopGroup(cProcess, hJob)
 	cProcess.wait()
+	if cBeside:
+		cBeside.join(BESIDE_LIMIT)
 	fUntil = time.time() + STOPPED_PIPES_LIMIT
 	for cReader in acReaders:
 		cReader.join(max(0, fUntil - time.time()))
@@ -819,6 +858,7 @@ def Run(szExecutable, szName, asVariables):
 	asEnv['HCP65_IDE_SNAPSHOT'] = szSnapshot
 	asEnv['HCP65_IDE_SNAPSHOT_TICKS'] = '3'
 	szRecentCopy = None
+	fBeside = None
 	if CHECKS_RECENT and ('RECENT' not in asVariables):
 		asEnv['HCP65_IDE_RECENT'], szRecentCopy = RecentForRun(CHECKS_RECENT)
 	aszArguments = []
@@ -828,6 +868,11 @@ def Run(szExecutable, szName, asVariables):
 		elif szKey == 'PREPARE':
 			#What the run needs made first, not a variable.
 			szValue()
+		elif szKey == 'BESIDE':
+			#A program run beside the IDE, not a variable.  The IDE serves its index in this run, its file in a folder of
+			#the run's own.
+			fBeside = szValue
+			szIndexFolder = asEnv['HCP65_IDE_INDEX_FOLDER'] = tempfile.mkdtemp(prefix='IDEChecks-index-')
 		elif szKey == 'SOLUTION':
 			aszArguments = [szValue]
 		elif szValue is None:
@@ -836,7 +881,9 @@ def Run(szExecutable, szName, asVariables):
 			asEnv['HCP65_IDE_' + szKey] = szValue
 	#An IDE still running after RUN_LIMIT seconds is stopped with what it started and what it printed so far kept; its
 	#code is None.
-	iCode, abOut, abErr = RunLimited([szExecutable] + aszArguments, IDE_DIR, asEnv)
+	aszBeside = []
+	aszSecrets = []
+	iCode, abOut, abErr = RunLimited([szExecutable] + aszArguments, IDE_DIR, asEnv, (lambda cRun: fBeside(cRun, aszBeside, aszSecrets)) if fBeside else None)
 	if os.path.exists(szSnapshot):
 		os.remove(szSnapshot)
 	if szRecentCopy:
@@ -848,6 +895,13 @@ def Run(szExecutable, szName, asVariables):
 	#The indexer's threads print each file they process (CProject::DumpProcessedCPPFileName), which can land in the
 	#middle of a line the script prints: taking it out wherever it is joins that line up again.
 	szOut = re.sub(r'Process \([^)\n]*\)\n', '', szOut)
+	if fBeside:
+		#What the program beside it printed comes after what the IDE did, whichever was first.
+		szOut += '\n' + '\n'.join(aszBeside) + '\nIndex files left: %d' % len(os.listdir(szIndexFolder))
+		shutil.rmtree(szIndexFolder, True)
+		for szSecret in aszSecrets:
+			if szSecret in szOut:
+				szOut = szOut.replace(szSecret, '<secret>') + '\nA secret of the run was printed'
 	return iCode, szOut.split('\n')
 
 
@@ -902,6 +956,8 @@ def CheckReport(szExecutable, szName, asVariables, aszExpected, aszForbidden, sz
 	#Objects are built attached to the root: HCP65IDERef prints the heap pointers removed inside unattached ones, if any
 	#(CommonLibraries' WindowLib RootedBuildPlan.txt step 6).
 	aszForbidden = aszForbidden + [r'^Unrooted removals: ']
+	#What a program beside the IDE says mustn't be shown (the index's port and token).
+	aszForbidden = aszForbidden + [r'^A secret of the run was printed$']
 	if os.environ.get('HCP65_IDE_VERIFY_REDRAW'):
 		#Every partial paint is checked against drawing all of the window; one that differed is logged.
 		aszForbidden = aszForbidden + [r'A partial paint of']

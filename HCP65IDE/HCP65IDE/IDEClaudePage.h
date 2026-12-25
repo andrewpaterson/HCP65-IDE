@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_CLAUDE_PAGE_H__
 #define __IDE_CLAUDE_PAGE_H__
 #include "WindowLib/Button.h"
+#include "WindowLib/CheckBox.h"
 #include "WindowLib/ComboBox.h"
 #include "WindowLib/FileChooser.h"
 #include "WindowLib/GridContainer.h"
@@ -34,8 +35,8 @@ class CIDEContent;
 
 //Settings' Claude page: the folder Claude Code is started in for the Claude tab's requests (CIDEAskClaude), which is
 //where it looks for its CLAUDE.md and keeps its conversations: the startup solution's folder, the repository that
-//folder is in, or a folder typed here or chosen with the button beside it.  OK keeps it, and it is written with the
-//IDE's settings.
+//folder is in, or a folder typed here or chosen with the button beside it.  Under it, whether Claude Code is served
+//the index (CIDEIndexServer).  OK keeps them, and they are written with the IDE's settings.
 class CIDEClaudePage : public CSettingsPage
 {
 CONSTRUCTABLE(CIDEClaudePage);
@@ -47,6 +48,7 @@ protected:
 	Ptr<CTextField>		mpFolder;
 	Ptr<CButton>		mpBrowse;  //Beside the folder: chooses it.
 	Ptr<CFileChooser>	mpChooser;  //While the folder is being chosen.
+	Ptr<CCheckBox>		mpServe;  //The index is served to Claude Code (CIDEIndexServer).
 	Ptr<CForm>			mpBody;
 
 public:
