@@ -80,6 +80,7 @@ public:
 	CCPPHeaderIndex*	mpcHeaderIndex;	//Set before it is parsed: its project's header declarations, which it adds to (mbAddsHeaders) or leaves unparsed until
 	bool				mbAddsHeaders;	//they are used; NULL to parse them all.
 	bool				mbReadsHeaders;
+	//noinspection LockConsistency: each parse has a unit of its own.
 	CArrayChars			maszWholeHeaders;	//The headers no declaration of which is left unparsed (AddWholeHeader, and those with texts of their own).
 	bool				mbContents;	//Its contents were given, not read from its file.
 	CCPPCompileOptions	mcOptions;	//How its project's build configuration compiles it: a check of it is made with them,
