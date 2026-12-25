@@ -46,11 +46,8 @@ it reporting 0 by 0 there.
 ## A scripted run
 
 A variable the IDE's table of script variables (`gasIDEScriptVariables` in [`IDEScript.cpp`], asked by
-[`IsIDEScriptedRun`]) marks as scripting a run makes it scripted.  Its other 24 don't: the two emulators, the debug
-protocol's version, the `VERIFY` variables and the reference screen's own options change how a run is checked, and
-the settings and keymap files, the window's size, the system program, saving the layout, timing the edit steps and
-the seven that only change a script step (Clean Up's, four settings pages' edits, the page Settings opens on, Find in
-Files' directory) don't drive a run alone.  The variables the features read (a dialog's
+[`IsIDEScriptedRun`]) marks as scripting a run makes it scripted.  The others ([Variables](#variables)) name a file or
+a program, change what a script step does or change how a run is checked, and don't drive a run alone.  The variables the features read (a dialog's
 edits, Clean Up's, the recent file's, the system program) are read once by the script, [`SIDEScriptVariables`]
 ([`CIDEScript::GetVariables`]).  A scripted run:
 
@@ -68,6 +65,100 @@ edits, Clean Up's, the recent file's, the system program) are read once by the s
 - ends itself with `HCP65_IDE_SNAPSHOT`: the window is saved as a PNG that many ticks after the script has finished
   (waiting while the debugger's script or Claude is still running) and closed ([`CIDEWindowTick::SetSnapshot`]).
   IDEChecks.py sets it, three ticks, for every run.
+
+### Variables
+
+Every variable the IDE reads, each `HCP65_IDE_` and the name here; a check gives its name alone.  Those marked *yes*
+script a run by themselves.  The check `variables-listed` fails if the IDE reads one that isn't here, or this lists one
+it doesn't read, so a new one is written down when it is added.
+
+| What is opened, at the start | Scripts | Does |
+|---|---|---|
+| `#!text ADD` | yes | Another solution opened beside the one given, as File, Add Solution. |
+| `#!text STARTUP_PROJECT` | yes | `#!text <solution>:<project>`: a project made its solution's startup project, the solution by its place from 0.  Each solution's is printed. |
+| `#!text CONFIGURATION` | yes | The build configuration chosen. |
+| `#!text OPEN` | yes | Files opened, a comma separated list, each in a tab. |
+| `#!text DOCK` | yes | Tool windows moved, a comma separated list: `#!text <action>:<pane ID>`, `#!text size:<pane ID>:<pixels>` or `#!text reset`. |
+| `#!text CARET` | yes | `#!text <line>:<column>`, from 1: where the caret goes. |
+| `#!text TYPE` | yes | Text typed at the caret. |
+| `#!text WAIT_INDEX` | yes | The indexing is finished before the files are opened. |
+| `#!text RECENT` | yes | The file the recent solutions are read from and kept in. |
+| `#!text SETTINGS` | no | The settings file, in the user's place. |
+| `#!text KEYMAP` | no | The keymap file, in the user's place. |
+| `#!text SAVE_LAYOUT` | no | A scripted run saves its layout and open solution after all. |
+| `#!text WINDOW_SIZE` | no | The window's size, `#!text 1920x1080`; 1280 by 800 without it. |
+
+| What is done | Scripts | Does |
+|---|---|---|
+| `#!text DEBUG` | yes | The script: the debugger's commands and the IDE's, a comma separated list (Steps, below). |
+| `#!text EDIT` | yes | The editor's and the tool windows' steps, a comma separated list (Steps, below). |
+| `#!text GOTO` | yes | `#!text <tab>:<pattern>`: Go to's best results printed, and the first opened. |
+| `#!text FIND` | yes | `#!text <scope>:<options>:<text>`: Find in Files' first results printed, and the first opened. |
+| `#!text FIND_DIRECTORY` | no | The directory of a search in a directory. |
+| `#!text FIND_MASK` | yes | Find in Files' file mask. |
+| `#!text FIND_REPLACE` | yes | What Replace in Files replaces with; `#!text FIND` is a Replace in Files with it. |
+| `#!text CHANGE` | yes | The git change at a line shown, as a click on its change bar does; `#!text ,rollback` or `#!text ,diff` after the line presses that button. |
+| `#!text DEFINITION` | yes | Go to Definition at the caret. |
+| `#!text LISTING` | yes | A line of the selected file, from 1, whose code is shown once it is built. |
+| `#!text BUILD` | yes | The solution built. |
+| `#!text CLAUDE` | yes | A request sent to Claude Code. |
+| `#!text CLAUDE_EXECUTABLE` | yes | The program run in Claude Code's place. |
+| `#!text CLEANUP` | no | `#!text all` ticks every box of Clean Up; whatever it is, each box is printed. |
+
+| Dialogs | Scripts | Does |
+|---|---|---|
+| `#!text DIALOG_KEYS` | yes | The keys typed into a dialog, a comma separated list; those of one dialog and the next are parted by a vertical bar. |
+| `#!text DIALOG_ANSWER` | yes | The button a dialog is answered with, by its caption; Cancel without it. |
+| `#!text DIALOG_SNAPSHOT` | yes | The PNG a dialog is saved to. |
+| `#!text DIALOG_SNAPSHOT_TITLE` | yes | Only a dialog whose title starts with this is saved. |
+| `#!text SETTINGS_PAGE` | no | The page Settings opens on, by its title. |
+| `#!text KEYMAP_EDITS` | yes | What is done on Settings' Keymap page. |
+| `#!text TEMPLATE_EDITS` | no | On its File Templates page. |
+| `#!text DUPLICATES_EDITS` | no | On its Duplicates page. |
+| `#!text REFACTORING_EDITS` | no | On its Refactoring page. |
+| `#!text INDEXING_EDITS` | no | On its Indexing page. |
+| `#!text GIT_EDITS` | no | On its Git page. |
+| `#!text SOLUTION_EDITS` | no | On its Solution page. |
+| `#!text CLAUDE_EDITS` | yes | On its Claude page. |
+| `#!text EDITOR_EDITS` | yes | On its Editor page. |
+| `#!text TODO_EDITS` | yes | On its TODO page. |
+| `#!text INSPECTIONS_EDITS` | yes | On its Inspections page. |
+| `#!text BUILD_EDITS` | yes | What is done in Edit Build Configurations. |
+| `#!text RUN_EDITS` | yes | In the run configurations' dialog. |
+| `#!text NEW_PROJECT_EDITS` | yes | In New Project. |
+| `#!text SIGNATURE_EDITS` | yes | In Change Signature. |
+
+| What is held back, or stood in for | Scripts | Does |
+|---|---|---|
+| `#!text EDITS_DELAY` | yes | Milliseconds the edits thread waits before each start. |
+| `#!text EDITS_ON_WORKERS` | yes | More edited files than this are parsed on worker threads. |
+| `#!text INDEXING_DELAY` | yes | Milliseconds each parsed file waits before it is in the index. |
+| `#!text ANALYSIS_DELAY` | yes | Milliseconds Analyse Solution's first run waits, the index held. |
+| `#!text BUILD_DELAY` | yes | Milliseconds an HCP65 build waits before it compiles. |
+| `#!text SYSTEM_ROOT` | yes | The folder the system's headers are looked for in, in place of the root. |
+| `#!text SYSTEM_OPEN` | no | The program Open with System Program runs. |
+| `#!text EMULATOR` | no | The emulator an HCP65C816 program runs in. |
+| `#!text 65C64_EMULATOR` | no | An HCP65C64 program's. |
+| `#!text SFT_EMULATOR` | no | An SFT65C816 program's. |
+| `#!text DEBUG_VERSION` | no | The debug protocol's version the debugger says it speaks, to check an emulator that refuses it. |
+| `#!text INDEX_FOLDER` | no | The folder the running IDE's index file goes in: a scripted run serves its index only with this. |
+| `#!text INDEX` | no | The one index file to use.  Not for checking: the IDE sets it for the Claude Code it starts. |
+
+| What is saved, checked or timed | Scripts | Does |
+|---|---|---|
+| `#!text SNAPSHOT` | yes | The PNG the window is saved to, after which the IDE closes. |
+| `#!text SNAPSHOT_TICKS` | yes | The ticks after the script before it is saved, 30 without it. |
+| `#!text SNAPSHOT_PART` | yes | The parts of the window saved, joined by `#!text +`; all of it without this. |
+| `#!text VERIFY_REDRAW` | no | Every partial paint checked against drawing all of the window. |
+| `#!text VERIFY_LAYOUT` | no | The window laid out at every paint, and anything that moved without being asked to reported. |
+| `#!text VERIFY_PRESENT` | no | Every present of the reference screen checked against what was drawn. |
+| `#!text STEP_TIMES` | no | Each step prints how long it took. |
+| `#!text PRESENT_HASH` | no | The file every present is hashed to. |
+| `#!text PRESENT_HASH_AREA` | no | `#!text screen` hashes the whole screen. |
+| `#!text FRAMES` | no | The folder the windows' frames are saved in, as PNGs. |
+| `#!text FRAME_INTERVAL` | no | Every how many frames one is saved. |
+| `#!text CONTINUOUS` | no | Paints without waiting for something to be due. |
+| `#!text VULKAN` | no | The windows' canvases are on a Vulkan device. |
 
 ### Pictures
 

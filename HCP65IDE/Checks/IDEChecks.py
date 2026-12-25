@@ -848,6 +848,9 @@ def RunLimited(aszCommand, szDirectory, asEnv, fBeside=None):
 
 
 def Run(szExecutable, szName, asVariables):
+	if 'SOURCES' in asVariables:
+		#A check of the IDE's sources, not of a run: what the function finds is matched as what the IDE prints is.
+		return 0, asVariables['SOURCES']()
 	asEnv = dict(os.environ)
 	#The IDE sets these for Claude Code itself (claude-request, claude-index); one inherited from here would hide that it
 	#didn't.

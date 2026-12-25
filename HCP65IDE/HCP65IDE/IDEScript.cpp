@@ -48,8 +48,8 @@ bool			gbIDEScriptClassFiles = false;  //rename: renames a type's files too (ren
 
 //Every environment variable the IDE reads for checking it, and whether it scripts a run (IsIDEScriptedRun): a run
 //scripted takes no native input, keeps its window active and its clipboard to itself, and doesn't save its layout.
-//The last 18 don't: they name a file or a program, change what a script step does, or check drawing, and none drives
-//a run alone.
+//The false ones don't: they name a file or a program, change what a script step does, or check drawing, and none drives
+//a run alone.  Each is in the table of Docs/ide/design/checks.md (the check variables-listed).
 struct SIDEScriptVariable
 {
 	const char*	szName;

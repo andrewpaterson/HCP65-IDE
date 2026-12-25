@@ -1,6 +1,6 @@
 #The IDE checks of the rest: the Claude tab, tool windows, menus, the explorer, indexing, the script itself.
 #IDEChecks.py runs them, and its constants and the fixtures several areas use are theirs (CleanupPlan2 K4).
-import atexit, os, shutil, tempfile
+import atexit, os, re, shutil, tempfile
 from IDEChecks import *
 
 
@@ -65,7 +65,48 @@ def MakeExternalHeaderCopy():
 	return asCopy
 
 
+#The environment variables the IDE reads that aren't its own: the user's name and folders.
+SYSTEM_VARIABLES = ('APPDATA', 'HOME', 'ProgramFiles(x86)', 'USER', 'USERNAME')
+
+
+def ListVariables():
+	#The HCP65_IDE_ variables the IDE's sources name, against Docs/ide/design/checks.md's Variables: a line for each that
+	#is in only one of them, for each the page says wrongly scripts a run or doesn't, and for each variable read that is
+	#neither the IDE's nor the system's.
+	asRead = {}
+	asScripts = {}
+	aszLines = []
+	for szTop in (IDE_DIR, os.path.join(ROOT, 'HCP65-IDE', 'Libraries')):
+		for szFolder, aszFolders, aszFiles in os.walk(szTop):
+			for szFile in sorted(aszFiles):
+				if not szFile.endswith(('.cpp', '.h')):
+					continue
+				with open(os.path.join(szFolder, szFile), encoding='utf-8', errors='replace') as cFile:
+					szText = cFile.read()
+				for szName in re.findall(r'"HCP65_IDE_(\w+)"', szText):
+					asRead.setdefault(szName, szFile)
+				asScripts.update(re.findall(r'\{ "HCP65_IDE_(\w+)", (true|false) \}', szText))
+				for szName in re.findall(r'getenv\("([^"]+)"\)', szText):
+					if not szName.startswith('HCP65_IDE_') and szName not in SYSTEM_VARIABLES:
+						aszLines.append('Variable %s, read in %s, isn\'t named HCP65_IDE_' % (szName, szFile))
+	with open(os.path.join(IDE_DIR, 'Docs', 'ide', 'design', 'checks.md'), encoding='utf-8') as cFile:
+		szPage = cFile.read().split('\n### Variables\n')[1].split('\n### ')[0]
+	asListed = dict(re.findall(r'^\| `#!text (\w+)` \| (yes|no) \|', szPage, re.MULTILINE))
+	for szName in sorted(set(asRead) - set(asListed)):
+		aszLines.append('Variable HCP65_IDE_%s, read in %s, isn\'t in checks.md\'s Variables' % (szName, asRead[szName]))
+	for szName in sorted(set(asListed) - set(asRead)):
+		aszLines.append('Variable HCP65_IDE_%s is in checks.md\'s Variables, and nothing reads it' % szName)
+	for szName in sorted(set(asListed) & set(asRead)):
+		if (asListed[szName] == 'yes') != (asScripts.get(szName) == 'true'):
+			aszLines.append('Variable HCP65_IDE_%s: checks.md is wrong about whether it scripts a run' % szName)
+	return aszLines + ['Variables: %d read, %d listed' % (len(asRead), len(asListed))]
+
+
 CHECKS = [
+	('variables-listed', {
+		#Every variable the IDE reads is in checks.md's table, and the table has no other.
+		'SOURCES': ListVariables},
+		[r'^Variables: [1-9]\d* read, [1-9]\d* listed$'], [r'^Variable ']),
 	('indexing-text-menu', dict(MakeIndexingProblemsKernel(), **{
 		#The Indexing tab has the menu the Build tab has; the editor keeps its own menu.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
