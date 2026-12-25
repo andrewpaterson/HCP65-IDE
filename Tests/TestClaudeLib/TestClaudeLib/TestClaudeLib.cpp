@@ -7,8 +7,10 @@
 
 
 void TestJSONDocument(void);
+void TestJSONWriter(void);
 void TestClaudeStream(void);
 void TestClaudeCommand(void);
+void TestMCPServer(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -26,8 +28,10 @@ int __cdecl main(void)
 	MemoryInit();
 
 	TestJSONDocument();
+	TestJSONWriter();
 	TestClaudeStream();
 	TestClaudeCommand();
+	TestMCPServer();
 
 	MemoryKill();
 	TypeConverterKill();

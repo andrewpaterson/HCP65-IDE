@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); questions 1 to 4 answered 2026-12-25; step 0 done (the protocol tried against Claude Code 2.1.358)
-Next: step 1, ClaudeLib's JSON writer, MCP server and tools' definitions
+Status: in progress 2026-12-25 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); questions 1 to 4 answered 2026-12-25; steps 0 and 1 done (ClaudeLib's side of the protocol)
+Next: step 2, BaseLib's socket calls that don't wait, a file only its user can read and random bytes from the system
 
 The index for Claude: the running IDE serves its index as MCP tools (plan, 2026-12-24)
 ======================================================================================
@@ -235,7 +235,7 @@ Each step ends with its tests, and from step 4 an IDE check.
     arrive, what Claude Code does with an `isError` answer, and with a call that takes ten seconds.  The stand-in isn't
     kept, and its registration was removed.
 
- 1. ClaudeLib: CJSONWriter (objects, arrays, strings escaped as JSON, numbers), CMCPServer with its tools
+ 1. Done 2026-12-25.  ClaudeLib: CJSONWriter (objects, arrays, strings escaped as JSON, numbers), CMCPServer with its tools
     interface, and the six tools' definitions (design 6).  TestClaudeLib: each message answered, a request it
     doesn't know refused as JSON-RPC refuses it, a line that isn't JSON, what it writes read back by
     CJSONDocument.

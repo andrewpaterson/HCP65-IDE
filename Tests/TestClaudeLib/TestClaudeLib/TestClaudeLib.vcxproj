@@ -72,8 +72,10 @@
   <ItemGroup>
     <ClCompile Include="TestClaudeLib.cpp" />
     <ClCompile Include="TestJSONDocument.cpp" />
+    <ClCompile Include="TestJSONWriter.cpp" />
     <ClCompile Include="TestClaudeStream.cpp" />
     <ClCompile Include="TestClaudeCommand.cpp" />
+    <ClCompile Include="TestMCPServer.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\CommonLibraries\Libraries\BaseLib\BaseLib.vcxproj">

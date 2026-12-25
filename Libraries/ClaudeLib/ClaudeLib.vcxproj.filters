@@ -10,6 +10,9 @@
     <Filter Include="Source\JSON">
       <UniqueIdentifier>{A495924D-B475-4EC6-9DA6-FDDFC81CAF5B}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\MCP">
+      <UniqueIdentifier>{0D6E3B52-91C7-4F0A-8B34-62A7F5D1C9E8}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="JSONDocument.cpp">
@@ -24,6 +27,15 @@
     <ClCompile Include="ClaudeCommand.cpp">
       <Filter>Source\Claude</Filter>
     </ClCompile>
+    <ClCompile Include="JSONWriter.cpp">
+      <Filter>Source\JSON</Filter>
+    </ClCompile>
+    <ClCompile Include="MCPServer.cpp">
+      <Filter>Source\MCP</Filter>
+    </ClCompile>
+    <ClCompile Include="IndexTools.cpp">
+      <Filter>Source\MCP</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="JSONDocument.h">
@@ -37,6 +49,15 @@
     </ClInclude>
     <ClInclude Include="ClaudeCommand.h">
       <Filter>Source\Claude</Filter>
+    </ClInclude>
+    <ClInclude Include="JSONWriter.h">
+      <Filter>Source\JSON</Filter>
+    </ClInclude>
+    <ClInclude Include="MCPServer.h">
+      <Filter>Source\MCP</Filter>
+    </ClInclude>
+    <ClInclude Include="IndexTools.h">
+      <Filter>Source\MCP</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

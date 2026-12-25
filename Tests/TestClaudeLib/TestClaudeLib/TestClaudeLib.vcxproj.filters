@@ -10,6 +10,9 @@
     <Filter Include="Source\JSON">
       <UniqueIdentifier>{BA1F3D15-1E7B-46C2-9529-17F4B957A3BA}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\MCP">
+      <UniqueIdentifier>{7C40E1B9-5D28-4A63-B7F1-3E9A0C6D2B54}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestClaudeLib.cpp">
@@ -18,11 +21,17 @@
     <ClCompile Include="TestJSONDocument.cpp">
       <Filter>Source\JSON</Filter>
     </ClCompile>
+    <ClCompile Include="TestJSONWriter.cpp">
+      <Filter>Source\JSON</Filter>
+    </ClCompile>
     <ClCompile Include="TestClaudeStream.cpp">
       <Filter>Source\Claude</Filter>
     </ClCompile>
     <ClCompile Include="TestClaudeCommand.cpp">
       <Filter>Source\Claude</Filter>
+    </ClCompile>
+    <ClCompile Include="TestMCPServer.cpp">
+      <Filter>Source\MCP</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>
