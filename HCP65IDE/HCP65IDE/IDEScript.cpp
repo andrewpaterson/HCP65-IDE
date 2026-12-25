@@ -63,7 +63,6 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 {
 	{ "HCP65_IDE_ADD", true },
 	{ "HCP65_IDE_KEYMAP_EDITS", true },
-	{ "HCP65_IDE_ATTACH", true },
 	{ "HCP65_IDE_BUILD", true },
 	{ "HCP65_IDE_BUILD_EDITS", true },
 	{ "HCP65_IDE_SIGNATURE_EDITS", true },
@@ -72,9 +71,6 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 	{ "HCP65_IDE_CLAUDE", true },
 	{ "HCP65_IDE_CLAUDE_EDITS", true },
 	{ "HCP65_IDE_CLAUDE_EXECUTABLE", true },
-	{ "HCP65_IDE_CLOSE", true },
-	{ "HCP65_IDE_CLOSE_SOLUTION", true },
-	{ "HCP65_IDE_COMPARE", true },
 	{ "HCP65_IDE_CONFIGURATION", true },
 	{ "HCP65_IDE_DEBUG", true },
 	{ "HCP65_IDE_DEFINITION", true },
@@ -87,7 +83,6 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 	{ "HCP65_IDE_EDITOR_EDITS", true },
 	{ "HCP65_IDE_TODO_EDITS", true },
 	{ "HCP65_IDE_INSPECTIONS_EDITS", true },
-	{ "HCP65_IDE_EXPAND", true },
 	{ "HCP65_IDE_GOTO", true },
 	{ "HCP65_IDE_STARTUP_PROJECT", true },
 	{ "HCP65_IDE_FIND", true },
@@ -96,26 +91,18 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 	{ "HCP65_IDE_LISTING", true },
 	{ "HCP65_IDE_OPEN", true },
 	{ "HCP65_IDE_RECENT", true },
-	{ "HCP65_IDE_RECENT_OPEN", true },
-	{ "HCP65_IDE_REFERENCES", true },
 	{ "HCP65_IDE_EDITS_DELAY", true },
 	{ "HCP65_IDE_EDITS_ON_WORKERS", true },
 	{ "HCP65_IDE_ANALYSIS_DELAY", true },
 	{ "HCP65_IDE_INDEXING_DELAY", true },
 	{ "HCP65_IDE_BUILD_DELAY", true },
-	{ "HCP65_IDE_REMOVE", true },
-	{ "HCP65_IDE_REOPEN", true },
 	{ "HCP65_IDE_RUN_EDITS", true },
 	{ "HCP65_IDE_NEW_PROJECT_EDITS", true },
-	{ "HCP65_IDE_SAVE", true },
-	{ "HCP65_IDE_SCROLL", true },
 	{ "HCP65_IDE_SNAPSHOT", true },
 	{ "HCP65_IDE_SNAPSHOT_TICKS", true },
 	{ "HCP65_IDE_SNAPSHOT_PART", true },
-	{ "HCP65_IDE_STARTUP", true },
 	{ "HCP65_IDE_SYSTEM_ROOT", true },
 	{ "HCP65_IDE_TYPE", true },
-	{ "HCP65_IDE_TYPE_AFTER", true },
 	{ "HCP65_IDE_WAIT_INDEX", true },
 	{ "HCP65_IDE_EMULATOR", false },			//which emulator runs a W65C816 program
 	{ "HCP65_IDE_65C64_EMULATOR", false },		//and a 65C64 one
@@ -280,13 +267,11 @@ bool CIDEScript::IsCommand(const char* szCommand)
 //////////////////////////////////////////////////////////////////////////
 //
 // The run's start, once the content is set up, its settings read and its
-// window sized (CIDEApp::Setup): paszSolutions open (or the recent one
-// HCP65_IDE_RECENT_OPEN names, from 0 the latest, or with none named the
+// window sized (CIDEApp::Setup): paszSolutions open (or with none named the
 // one open when the IDE was last closed), then what a scripted run's
 // environment asks for, in this order:
-// HCP65_IDE_ADD (a solution added), HCP65_IDE_STARTUP and HCP65_IDE_REMOVE
-// (a solution made the startup one, or removed, by its place),
-// HCP65_IDE_STARTUP_PROJECT, HCP65_IDE_CONFIGURATION,
+// HCP65_IDE_ADD (a solution added), HCP65_IDE_STARTUP_PROJECT,
+// HCP65_IDE_CONFIGURATION,
 // HCP65_IDE_EDITS_DELAY (milliseconds the thread working out edits waits
 // before each start, to check what waits for it), HCP65_IDE_EDITS_ON_WORKERS
 // (more edited files than this are parsed on worker threads; 0 to check
@@ -297,19 +282,13 @@ bool CIDEScript::IsCommand(const char* szCommand)
 // checks, to check what goes on beside it), HCP65_IDE_BUILD_DELAY
 // (milliseconds an HCP65 build waits before it compiles, unless
 // cancelled, to check Build > Cancel), HCP65_IDE_WAIT_INDEX
-// (the indexing finished), HCP65_IDE_EXPAND (every folder expanded),
+// (the indexing finished),
 // HCP65_IDE_OPEN (files opened, a comma separated list, each in a tab),
-// HCP65_IDE_DOCK, HCP65_IDE_CLOSE, HCP65_IDE_CLOSE_SOLUTION (the solution
-// of the file named closed, as File, Close Solution with it selected),
-// HCP65_IDE_CARET=line:column (1 based), HCP65_IDE_TYPE (its text typed
-// there), HCP65_IDE_CLAUDE_EXECUTABLE (a program run in Claude Code's
-// place), HCP65_IDE_EDIT, HCP65_IDE_GOTO, HCP65_IDE_FIND,
-// HCP65_IDE_CHANGE, HCP65_IDE_SAVE (every file saved), HCP65_IDE_COMPARE
-// (with HCP65_IDE_TYPE_AFTER), HCP65_IDE_REFERENCES (Find All
-// References), HCP65_IDE_DEFINITION (Go to Definition), HCP65_IDE_REOPEN
-// (another solution or project opened), HCP65_IDE_SCROLL (the editor
-// scrolled down that many pixels), HCP65_IDE_LISTING, HCP65_IDE_BUILD,
-// HCP65_IDE_ATTACH (a port to attach the debugger to), HCP65_IDE_DEBUG
+// HCP65_IDE_DOCK, HCP65_IDE_CARET=line:column (1 based), HCP65_IDE_TYPE
+// (its text typed there), HCP65_IDE_CLAUDE_EXECUTABLE (a program run in
+// Claude Code's place), HCP65_IDE_EDIT, HCP65_IDE_GOTO, HCP65_IDE_FIND,
+// HCP65_IDE_CHANGE, HCP65_IDE_DEFINITION (Go to Definition),
+// HCP65_IDE_LISTING, HCP65_IDE_BUILD, HCP65_IDE_DEBUG
 // (CIDEDebugging::SetDebugScript's commands) and HCP65_IDE_CLAUDE (a
 // request sent to Claude Code).
 //
@@ -320,41 +299,24 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 	int						iLine;
 	int						iColumn;
 	const char*				szTyped;
-	const char*				szCompare;
-	Ptr<CIDEDiffTab>		pDiff;
+	const char*				szChange;
 	CArrayChars				aszOpen;
-	CChars					szPath;
 	CFileUtil				cFileUtil;
 	size					i;
 
-	if (getenv("HCP65_IDE_RECENT_OPEN") != NULL)
-	{
-		//As File, Recent Solutions: the one of that number (0 the latest), opened at the first tick.
-		mpcContent->GetSolutions()->OpenRecentSolution((size)atoi(getenv("HCP65_IDE_RECENT_OPEN")));
-	}
 	//With no solution named, the one open when the IDE was last closed.
-	if (mpcContent->GetSolutions()->OpenSolutions(paszSolutions) || ((paszSolutions->NumElements() == 0) && (getenv("HCP65_IDE_RECENT_OPEN") == NULL) && mpcContent->GetSolutions()->OpenLastSolution()))
+	if (mpcContent->GetSolutions()->OpenSolutions(paszSolutions) || ((paszSolutions->NumElements() == 0) && mpcContent->GetSolutions()->OpenLastSolution()))
 	{
 		if (getenv("HCP65_IDE_ADD") != NULL)
 		{
 			//As File, Add Solution: another solution opened with those open.
 			mpcContent->GetSolutions()->AddSolution(getenv("HCP65_IDE_ADD"));
 		}
-		if (getenv("HCP65_IDE_STARTUP") != NULL)
-		{
-			//As a solution's Set as Startup Solution, by its place in Solution Explorer (0 based).
-			mpcContent->GetSolutions()->SetStartupSolution((size)atoi(getenv("HCP65_IDE_STARTUP")));
-		}
 		if (getenv("HCP65_IDE_STARTUP_PROJECT") != NULL)
 		{
 			//As a project's Set as Startup Project: <solution>:<project>, the solution by its place in Solution
 			//Explorer (0 based) and the project by its name.  Each solution's startup project is printed.
 			mpcContent->GetScript()->SetStartupProject(getenv("HCP65_IDE_STARTUP_PROJECT"));
-		}
-		if (getenv("HCP65_IDE_REMOVE") != NULL)
-		{
-			//As a solution's Remove Solution.
-			mpcContent->GetSolutions()->RemoveSolution((size)atoi(getenv("HCP65_IDE_REMOVE")));
 		}
 		if (getenv("HCP65_IDE_CONFIGURATION") != NULL)
 		{
@@ -384,10 +346,6 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 		if (getenv("HCP65_IDE_WAIT_INDEX") != NULL)
 		{
 			mpcContent->GetCodeModel()->WaitForIndexing();
-		}
-		if (getenv("HCP65_IDE_EXPAND") != NULL)
-		{
-			mpcContent->GetExplorer()->GetTree()->ExpandAll();
 		}
 		if (getenv("HCP65_IDE_OPEN") != NULL)
 		{
@@ -422,33 +380,6 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 				mpcContent->GetScript()->RunDockMove(aszOpen.GetText(i));
 			}
 			aszOpen.Kill();
-		}
-		if (getenv("HCP65_IDE_CLOSE") != NULL)
-		{
-			//Each of a comma separated list of open files' names is closed, as its tab's cross does.
-			aszOpen.Init();
-			aszOpen.Split(getenv("HCP65_IDE_CLOSE"), ',');
-			for (i = 0; i < aszOpen.NumElements(); i++)
-			{
-				iNode = mpcContent->GetExplorer()->FindFileNode(aszOpen.GetText(i));
-				szPath.Init();
-				if ((iNode != TREE_NO_NODE) && mpcContent->GetExplorer()->GetNodeFilePath(iNode, &szPath))
-				{
-					mpcContent->GetDocuments()->CloseFile(szPath.Text());
-				}
-				szPath.Kill();
-			}
-			aszOpen.Kill();
-		}
-		if (getenv("HCP65_IDE_CLOSE_SOLUTION") != NULL)
-		{
-			//As File, Close Solution with a file's node selected in Solution Explorer: its solution is closed.
-			iNode = mpcContent->GetExplorer()->FindFileNode(getenv("HCP65_IDE_CLOSE_SOLUTION"));
-			if (iNode != TREE_NO_NODE)
-			{
-				mpcContent->GetExplorer()->GetTree()->SelectNode(iNode);
-				mpcContent->GetSolutions()->CloseSelectedSolution();
-			}
 		}
 		if ((getenv("HCP65_IDE_CARET") != NULL) && (sscanf(getenv("HCP65_IDE_CARET"), "%d:%d", &iLine, &iColumn) == 2))
 		{
@@ -510,62 +441,12 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 		{
 			//The change at the line (from 1) shown, as clicking its change bar does; ",rollback" or ",diff" then
 			//presses its button.
-			szCompare = getenv("HCP65_IDE_CHANGE");
-			mpcContent->GetGitStatus()->QueueChange((size)(atoi(szCompare) - 1), (strstr(szCompare, ",rollback") != NULL) ? 1 : ((strstr(szCompare, ",diff") != NULL) ? 2 : 0));
-		}
-		if (getenv("HCP65_IDE_SAVE") != NULL)
-		{
-			//As Control+Shift+S: every changed file is saved.
-			mpcContent->GetDocuments()->SaveAllFiles();
-		}
-		if (getenv("HCP65_IDE_COMPARE") != NULL)
-		{
-			//As Git, Compare with HEAD (or "revision:<revision>", or "file:<path>" as File, Compare with File): the
-			//selected file's changes in a tab of their own.
-			szCompare = getenv("HCP65_IDE_COMPARE");
-			if (FindIDEStepArgument(szCompare, "revision:") != NULL)
-			{
-				mpcContent->GetDiffs()->CompareWithRevision(FindIDEStepArgument(szCompare, "revision:"));
-			}
-			else if (FindIDEStepArgument(szCompare, "file:") != NULL)
-			{
-				mpcContent->GetDiffs()->CompareWithFile(FindIDEStepArgument(szCompare, "file:"));
-			}
-			else
-			{
-				mpcContent->GetDiffs()->CompareWithHead();
-			}
-
-			//HCP65_IDE_TYPE_AFTER's text typed into the compared file's editor, then the diff selected again: the
-			//diff follows the edit.
-			pDiff = mpcContent->GetDiffs()->GetActiveDiff();
-			if ((getenv("HCP65_IDE_TYPE_AFTER") != NULL) && pDiff.IsNotNull())
-			{
-				mpcContent->GetDocuments()->OpenFile(pDiff->GetSide(TDS_Right)->mszFile.Text());
-				mpcContent->GetDocuments()->FocusActiveEditor();
-				for (szTyped = getenv("HCP65_IDE_TYPE_AFTER"); *szTyped != '\0'; szTyped++)
-				{
-					mpcContent->GetWindow()->InputPrintable(*szTyped, true);
-				}
-				mpcContent->GetDock()->Show(pDiff->GetDockPane());
-			}
-		}
-		if (getenv("HCP65_IDE_REFERENCES") != NULL)
-		{
-			mpcContent->FindReferences();
+			szChange = getenv("HCP65_IDE_CHANGE");
+			mpcContent->GetGitStatus()->QueueChange((size)(atoi(szChange) - 1), (strstr(szChange, ",rollback") != NULL) ? 1 : ((strstr(szChange, ",diff") != NULL) ? 2 : 0));
 		}
 		if (getenv("HCP65_IDE_DEFINITION") != NULL)
 		{
 			mpcContent->GoToDefinition();
-		}
-		if (getenv("HCP65_IDE_REOPEN") != NULL)
-		{
-			//Another solution or project opened, as File, Open Project/Solution does: the open files are closed.
-			mpcContent->GetSolutions()->OpenSolution(getenv("HCP65_IDE_REOPEN"));
-		}
-		if ((getenv("HCP65_IDE_SCROLL") != NULL) && mpcContent->GetDocuments()->GetEditorPane().IsNotNull())
-		{
-			mpcContent->GetDocuments()->GetEditorPane()->SetScrollPosition(0, atoi(getenv("HCP65_IDE_SCROLL")));
 		}
 		if (getenv("HCP65_IDE_LISTING") != NULL)
 		{
@@ -576,10 +457,6 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 		{
 			//As Control+F9: the chosen configuration is built, its output in the Build tab.
 			mpcContent->GetBuilding()->Build();
-		}
-		if (getenv("HCP65_IDE_ATTACH") != NULL)
-		{
-			mpcContent->GetDebugging()->AttachDebugger(atoi(getenv("HCP65_IDE_ATTACH")));
 		}
 		if (getenv("HCP65_IDE_DEBUG") != NULL)
 		{
