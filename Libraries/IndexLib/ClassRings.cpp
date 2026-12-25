@@ -777,7 +777,7 @@ bool CClassRings::Build(int32 iCentre, EClassRingSide eSide, bool bKey, CDiagram
 	}
 	if (bKey)
 	{
-		AddKey(pcDest);
+		pcDest->AddClassLinesKey();
 	}
 
 	aiBoxes.Kill();
@@ -1250,23 +1250,6 @@ void CClassRings::AddFunctionLabels(int32 iFrom, int32 iTo, EClassRelationKind e
 	aiCounts.Kill();
 	aszNames.Kill();
 	asMembers.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The key to the lines, the website's: what each kind of line means.
-//
-//////////////////////////////////////////////////////////////////////////
-void CClassRings::AddKey(CDiagram* pcDest)
-{
-	pcDest->AddKey(DLS_Base, DA_HollowTriangle, "derives from it");
-	pcDest->AddKey(DLS_Overrides, DA_HollowTriangle, "overrides the virtuals of an ancestor further up: the functions");
-	pcDest->AddKey(DLS_Value, DA_Triangle, "held by value: the field");
-	pcDest->AddKey(DLS_Holds, DA_Triangle, "a pointer (*, Ptr, a collection of them): the field");
-	pcDest->AddKey(DLS_Uses, DA_Triangle, "named in declarations: the functions declaring it");
-	pcDest->AddKey(DLS_Body, DA_Triangle, "named only in bodies: the functions using it");
-	pcDest->AddKey(DLS_Outer, DA_Triangle, "one step further out");
 }
 
 

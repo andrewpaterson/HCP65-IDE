@@ -154,7 +154,6 @@ protected:
 	void			AddRing1Line(SClassRingChoice* psChoice, CDiagram* pcDest, size uiBox, int32 iClass, CArrayInt* paiFieldsHolding, CArrayInt* paiHeld, CArrayInt* paiByValue);
 	void			AddFieldLabels(int32 iHolder, int32 iHeld, CChars* pszLabel, bool* pbByValue);
 	void			AddFunctionLabels(int32 iFrom, int32 iTo, EClassRelationKind eKind, bool bByCount, CChars* pszLabel);
-	void			AddKey(CDiagram* pcDest);
 };
 
 
