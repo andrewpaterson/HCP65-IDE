@@ -169,6 +169,8 @@ public:
 	bool			FindSpelledTokens(int iLine, int iColumn, int iEndLine, int iEndColumn, int32 iFrom, int32 iTo, size uiCopies, int32* piFirstToken, int32* piLastToken);
 
 protected:
+	bool			BeginParse(CIDECodeModel* pcModel, const char* szFileName, size* puiProject);
+	bool			EndParse(bool bResult, bool bCheck, CCPPTarget* pcTarget);
 	void			UseHeaderRecords(size uiProject);
 	bool			AppendDeclaredTypeOf(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CChars* pszDest);
 };

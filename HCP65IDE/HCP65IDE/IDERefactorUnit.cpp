@@ -568,6 +568,44 @@ void CIDERefactorUnit::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Before the unit of szFileName is parsed.  False if it isn't in a project.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDERefactorUnit::BeginParse(CIDECodeModel* pcModel, const char* szFileName, size* puiProject)
+{
+	mpcModel = pcModel;
+	mszFileName.Set(szFileName);
+	*puiProject = pcModel->FindProjectOfFile(szFileName);
+	if (*puiProject == WORKSPACE_NO_PROJECT)
+	{
+		return false;
+	}
+
+	//Nothing else is preprocessing while the files' texts are given and read.
+	pcModel->WaitForIndexing();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// After the unit is parsed (bResult), with mpcFile set: checked if bCheck.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDERefactorUnit::EndParse(bool bResult, bool bCheck, CCPPTarget* pcTarget)
+{
+	mbParsed = bResult && (mpcFile != NULL);
+	if (mbParsed && bCheck)
+	{
+		mcUnit.Check(&mcPass, true, pcTarget);
+		mbChecked = true;
+	}
+	return mbParsed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // szFileName (a full path, one of the workspace's projects' files)
 // parsed from the text pcTexts has for it: its editor's if it is open.
 // A header is parsed in the unit that included it when it was indexed,
@@ -594,16 +632,10 @@ bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcText
 	ESourceFileKind	eType;
 	bool			bResult;
 
-	mpcModel = pcModel;
-	mszFileName.Set(szFileName);
-	uiProject = pcModel->FindProjectOfFile(szFileName);
-	if (uiProject == WORKSPACE_NO_PROJECT)
+	if (!BeginParse(pcModel, szFileName, &uiProject))
 	{
 		return false;
 	}
-
-	//Nothing else is preprocessing while the files' texts are given and read.
-	pcModel->WaitForIndexing();
 	cFile.Init();
 	cUnitFile.Init();
 	szUnit.Init();
@@ -628,13 +660,7 @@ bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcText
 	cUnitFile.Kill();
 	cFile.Kill();
 
-	mbParsed = bResult && (mpcFile != NULL);
-	if (mbParsed && bCheck)
-	{
-		mcUnit.Check(&mcPass, true, pcTarget);
-		mbChecked = true;
-	}
-	return mbParsed;
+	return EndParse(bResult, bCheck, pcTarget);
 }
 
 
@@ -655,25 +681,15 @@ bool CIDERefactorUnit::ParseWithHeader(CIDECodeModel* pcModel, CWorkspaceFileTex
 	size		uiProject;
 	bool		bResult;
 
-	mpcModel = pcModel;
-	mszFileName.Set(szUnit);
-	uiProject = pcModel->FindProjectOfFile(szUnit);
-	if (uiProject == WORKSPACE_NO_PROJECT)
+	if (!BeginParse(pcModel, szUnit, &uiProject))
 	{
 		return false;
 	}
-	pcModel->WaitForIndexing();
 	cFile.Init();
 	bResult = pcTexts->GetFileText(szUnit, &cFile, &szText, &uiLength) && pcModel->ParseUnit(uiProject, szUnit, szText, &mcUnit, &mszErrors, szHeader, szHeaderText, mpaszHeaderFiles, mpaszHeaderTexts);
 	cFile.Kill();
 	mpcFile = bResult ? mcUnit.mpcUnit : NULL;
-	mbParsed = bResult && (mpcFile != NULL);
-	if (mbParsed && bCheck)
-	{
-		mcUnit.Check(&mcPass, true, NULL);
-		mbChecked = true;
-	}
-	return mbParsed;
+	return EndParse(bResult, bCheck, NULL);
 }
 
 
