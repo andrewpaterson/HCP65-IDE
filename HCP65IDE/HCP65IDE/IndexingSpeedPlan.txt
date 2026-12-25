@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — paused in step 0: 0.1's `-order` and 0.3's `-times` are built, without tests yet; 0.2 found that today's index isn't the same from run to run on 12 threads, its cause not found; 0.4 measured on LogiCim's solution only, where the stop rule doesn't stop the plan (a ceiling of about 52% of the time); steps 1 to 8 not started
-Next: step 0.2, why two 12-thread runs differ, over a copy of the sources nobody is editing; then 0.1's and 0.3's tests, and 0.4 over the website's five solutions
+Status: in progress 2026-12-25 — steps 0 to 3 are built: `hcp65index -lazy` gives the same index with 30% fewer instructions over HCP65 Sculpt's solution and 11% fewer over the Kernal's, off unless asked for; step 4's proof is made on those two, and being made on the other three; steps 5 to 8 not started
+Next: step 4, the comparisons over LogiCim's, the emulator's and the IDE's solutions and the Analyse command's findings, then `hcp65index` lazy unless told `-nolazy`
 
 Indexing speed: header declarations left unparsed until a unit uses them (plan, 2026-12-24)
 =============================================================================================
@@ -240,8 +240,9 @@ unless its number says so.
       CalculatorSymbols.cpp's macOperators.Add("++", CO_Increment, 2) is a use of it, and on 12 of
       `CArrayCalculatorOperators::Add(char const*, ECalcOperator, uint16)`.  The cause isn't known.  Design 4's first
       comparison can't be made until it is found and mended.
-    - Not known: whether two runs on 1 thread are the same.  Two were made and differ, but BaseLib was being edited
-      during the second.  The runs above show no source changed between them; they should be made again over a copy.
+    - Its cause was a fault in the compiler (CommonLibraries' 892692d44): which member of a class template's instance
+      a call found depended on which instance the unit had made first.  Mended, with the test
+      TestCppIndexMemberHidingInstances.  All the comparisons since are over a copy of the sources nobody edits.
     - 0.4, LogiCim's solution (1,594 units, 148 million tokens), on 1 thread, 381 s: parse 18.8%, check 60.5%,
       gather 15.8%, preprocess 3.5%, tokenise 1.2%, merge 0.2%.  On 12, 62 s, with much the same shares.  Of the
       tokens parsed, 66.1% are in headers their project's first unit includes, 76.0% its first two and 74.7% its
@@ -249,6 +250,8 @@ unless its number says so.
     - 0.5, from that: 79.3% of the time by 66.1% of the tokens is a ceiling of about 52%, so step 0 doesn't stop the
       plan on LogiCim's.  BaseLib's first unit covers only 24.4% of its project's tokens, StandardLib's 23.8%
       (its first two 84.9%) and MicroprocessorLib's 41.1%: design 6 matters there.
+    - 0.4, the others' ceilings by the same sum: the Kernal's about 10% (its first two units 23%), HCP65 Sculpt's 53%,
+      the IDE's about 37% and the emulator's about 54%.  Step 0 doesn't stop the plan.
 
  1. The trial, for `hcp65index` alone, behind `-lazy`.  This is the number that says whether the rest is worth
     building, and whether design 6 is needed.
@@ -268,6 +271,28 @@ unless its number says so.
     steps 2 and 3, written before the number is known.  It is what the number costs: a trial without the check's
     part would time a tree the index can't use.
 
+    Found (2026-12-25, Release x64, instructions counted):
+    - 1.6, HCP65 Sculpt's solution on 3 threads: 2,161 G whole.  Lazy, with one unit of each project recording,
+      1,598 G (26% less); two, 1,512 G (30%); four, 1,508 G (30%); eight, 1,501 G (31%).  With no blocks read at
+      all, one recording, 1,692 G (22%), so the blocks and their check of outside names (1.3) are worth having.
+    - The Kernal's: 129.6 G whole, 120.9 G with one unit recording (7% less) and 115.0 G with four (11%).
+    - Of Sculpt's 1,678 thousand declarations left unparsed with one unit recording, 647 thousand were used after
+      all, 585 thousand of them read from blocks.  The records are 53,777 declarations in 79 MB.
+    - Memory: the trial kept the records to the end and gave threads the jobs in the order they became ready.  Up to
+      159 gathered units waited with one unit recording and 751 with four, and the peak was 2.1 and 2.75 GB against
+      1.43 GB whole.  With the records freed (3.2) and the first ready job in the jobs' order taken (3.5), at most
+      70 wait and the peak is 1.41 GB.
+    - The four look-up functions' share is a little larger, as the rest is less: GetMemberTemplates 9.2% whole and
+      11.0% lazy, FindFunction 2.2% and 2.8%.
+    - 1.7: every difference was a fault, and each is mended: a macro's place kept twice; a constructor defined
+      outside a class that was read from a block; a declaration found only through a call's arguments.  What design
+      2 expects to be lost has not been seen: the indexes are the same to the byte.
+    - The last of those was in the compiler's builds too, where it could refuse a right program or silently call the
+      wrong function, depending on which unit was compiled first (CommonLibraries' 027907acd;
+      TestCPP65LazyHeadersAssociated).
+    - 1.8: the saving is worth the rest.  Design 6 is needed, with four units recording
+      (WORKSPACE_INDEX_RECORDING_UNITS): it costs no memory, and the Kernal's saving is half as much again.
+
  2. CppCompilerLib, properly: design 7 and design 5's rule, with TestCppCompilerLib's tests.
     2.1 Design 5's rule: a declaration that parses with an error inside it is remembered as not lazy.
     2.2 The tests:
@@ -284,6 +309,9 @@ unless its number says so.
     2.3 The compiler's own suites are unchanged, and its builds' bytes, with design 5's rule in the recording they
         share.
     2.4 front-end.md gains the rules.
+    Built 2026-12-25.  TestCppCompilerLib passes, 12,612 tests, and TestCppCompiler65Lib, 274,334.  The Kernal built by
+    the compiler before and after is the same, its three files and its map.  Its .debug files differ, as two builds
+    by one compiler's do.
 
  3. IndexLib, properly: design 8, with TestIndexLib's tests.
     3.1 CWorkspaceIndex::SetLazyHeaders, off unless a program turns it on.
@@ -291,9 +319,11 @@ unless its number says so.
     3.3 Every project's records are dropped when an index is started and when the projects are made again.
     3.4 A header indexed as a unit of its own always parses whole and adds no records.
     3.5 A project's first unit isn't started while more than a thread's worth of gathered units wait, if 1.6
-        showed they hold too much.
+        showed they hold too much.  Built otherwise: a thread takes the first ready job in the jobs' order
+        (CWorkspaceIndex::TakeJob), which was enough.
     3.6 The tests: two units and a header (the second leaves it unparsed, and the index has what it had); a
         project's units on one thread and on four giving the same index in its own order, several times over.
+    Built 2026-12-25 (TestIndexLazy).
 
  4. The proof, and then `hcp65index` is lazy.
     4.1 Design 4's first comparison: the same index, in its own order, run after run and on any number of threads.
@@ -370,4 +400,13 @@ Q4. Decided 2026-12-25: after the records are dropped only the parse that indexe
     them; completion, highlighting and refactorings never add (design 9).  The cost is that completion asked for
     between a header's edit and its being indexed again, 400 ms later, parses whole, as today.
 
-Step 1's numbers bring the next: whether the saving is worth steps 2 to 8.
+Step 1's numbers answered the next, whether the saving is worth steps 2 to 8: it is (1.8).
+
+
+Found beside it
+---------------
+
+- A header a project reaches by "../", outside all its include folders, is marked a system header if the project's
+  first include folder is the system's, as it is when the project names none of its own (CPPIncludes::Find gives it
+  to the first folder's CHeaderFiles::FindOutside).  Its functions' bodies are then skipped, whole parse or lazy.  Not
+  mended.
