@@ -1,5 +1,5 @@
 Status: not started 2026-12-25 — planned: the index leaves header declarations unparsed as the compiler's builds do (lazy declarations), in 9 steps (0 to 8), the first two a measurement and a trial that decide whether the rest is built; reviewed against the code 2026-12-24 and again 2026-12-25, the second review's four questions answered; nothing built, nothing measured yet
-Next: step 0, where an index's time goes today, on a quiet machine
+Next: step 0.1, `hcp65index -order`; then where an index's time goes today, on a quiet machine
 
 Indexing speed: header declarations left unparsed until a unit uses them (plan, 2026-12-24)
 =============================================================================================
@@ -212,82 +212,104 @@ The design
 The steps
 ---------
 
- 0. Measure.  `hcp65index -times` prints an index's time by phase (preprocess, tokenise, parse, check, gather, the
-    unit checks, merge), and for each project how many of the tokens its units parse are in headers its first unit
-    includes, and its first two and four: the most that design 1 and design 6 could leave out.  Release x64,
-    `-threads 1` and the default, over LogiCim's solution and the website's five.
-    - What could be left out, as time, is the parse's and the check's share of the time, multiplied by those
-      tokens' share of all the tokens parsed (taking the time to go as the tokens).  If that is under a fifth of
-      the time, the plan stops here and code-model.md's entry is rewritten to say so.
-    - It is a ceiling and no more.  A unit's check checks every function of each class it loads, called or not,
-      and each of those loads what it names, so far less is really left out.  Step 0 can stop the plan; it can't
-      say the plan is worth building, which is step 1's to say.
-    - `hcp65index -order <file>` writes the index in its own order (each symbol's number, key and kind, then each
-      place with its symbol's number), for design 4's first comparison.  Today's index is compared with it on 1 and
-      12 threads first, so that a difference step 1 finds is lazy headers' and not one that was there.
+In the order they are built.  Steps 0 and 1 are the two places the plan can stop: nothing after step 1 is built
+unless its number says so.
 
- 1. The trial, for `hcp65index` alone, behind `-lazy`: the time, the peak memory (and how many gathered units
-    waited to be merged, design 8), the records' size, the four look-up functions' share, and design 4's two
-    comparisons.  Every difference and every crash it shows is listed here, each with its cause, before anything
-    else is built.  This is the number that says whether the rest is worth building, and whether design 6 is
-    needed.
-    - It builds: the parser told which files may be lazy and whether it adds records or only reads them; the
-      check taking in what is loaded while it runs (design 7; without it the comparisons would show little but
-      the faults "Why the index can't just turn it on" lists); the block reader's check of outside names (design
-      7), timed with it and with no blocks read at all; CParsedUnit keeping its parser; a project's other units
-      started when its first has parsed.
-    - It leaves out: the tests, design 5's rule, freeing the records (they are kept to the end of the run), the
-      IDE and the pages.
-    - That is most of the hard code of steps 2 and 3, written before the number is known.  It is what the number
-      costs: a trial without the check's part would time a tree the index can't use.
-    - Its comparisons give a list of causes, not the proof, which is step 4's.
+ 0. Measure.  Nothing the index does changes.
+    0.1 `hcp65index -order <file>` writes the index in its own order (each symbol's number, key and kind, then each
+        place with its symbol's number), for design 4's first comparison.
+    0.2 Today's index is compared with it on 1 and 12 threads, so that a difference step 1 finds is lazy headers'
+        and not one that was there.
+    0.3 `hcp65index -times` prints an index's time by phase (preprocess, tokenise, parse, check, gather, the unit
+        checks, merge), and for each project how many of the tokens its units parse are in headers its first unit
+        includes, and its first two and four: the most that design 1 and design 6 could leave out.
+    0.4 Both are run Release x64, `-threads 1` and the default, over LogiCim's solution and the website's five.
+    0.5 The stop rule.  What could be left out, as time, is the parse's and the check's share of the time,
+        multiplied by those tokens' share of all the tokens parsed (taking the time to go as the tokens).  If that
+        is under a fifth of the time, the plan stops here and code-model.md's entry is rewritten to say so.
+        It is a ceiling and no more.  A unit's check checks every function of each class it loads, called or not,
+        and each of those loads what it names, so far less is really left out.  Step 0 can stop the plan; it can't
+        say the plan is worth building, which is step 1's to say.
 
- 2. CppCompilerLib, properly: design 7, design 5's rule, and TestCppCompilerLib's tests.
-    - Lazy only in the files said; records only read when told so.
-    - A lazy tree checked by CCPPSemanticPass resolves the same names in what the unit uses as a whole tree does: a
-      member through an object, an overload, a template's instance, a member function defined outside a lazy class,
-      a class first named inside a function's body.
-    - A template nothing uses is not checked as itself in that unit; one first used during the check is.
-    - A kept check of a lazy tree gives an expression the type a whole tree gives it.
-    - A declaration with an error inside it is parsed by every unit.
-    - A block whose outside name has a nearer declaration in the unit reading it, or names another kind of thing
-      there, isn't read: the declaration is parsed, and the unit's tree and a build's bytes are those of a whole
-      parse.
-    The compiler's own suites are unchanged, and its builds' bytes, with design 5's rule in the recording they
-    share; front-end.md gains the rules.
+ 1. The trial, for `hcp65index` alone, behind `-lazy`.  This is the number that says whether the rest is worth
+    building, and whether design 6 is needed.
+    1.1 The parser is told which files may be lazy, and whether it adds records or only reads them (design 7).
+    1.2 The check takes in what is loaded while it runs (design 7).  Without it the comparisons would show little
+        but the faults "Why the index can't just turn it on" lists.
+    1.3 The block reader's check of outside names (design 7).
+    1.4 CParsedUnit keeps its parser (design 8).
+    1.5 A project's other units are started when its first has parsed (design 8).  The records are kept to the end
+        of the run: freeing them is step 3's.
+    1.6 Measured: the time, the peak memory and how many gathered units waited to be merged (design 8), the
+        records' size, the four look-up functions' share, and 1.3 against no blocks read at all.
+    1.7 Design 4's two comparisons.  Every difference and every crash they show is listed here, each with its
+        cause, before anything else is built.  They give a list of causes, not the proof, which is step 4's.
+    1.8 The question the numbers bring: whether the saving is worth steps 2 to 8, and whether design 6 is needed.
+    It leaves out the tests, design 5's rule, the IDE and the pages.  1.1 to 1.5 are most of the hard code of
+    steps 2 and 3, written before the number is known.  It is what the number costs: a trial without the check's
+    part would time a tree the index can't use.
 
- 3. IndexLib: design 8, with TestIndexLib's tests: two units and a header (the second leaves it unparsed, and the
-    index has what it had); a project's units on one thread and on four giving the same index in its own order,
-    several times over.
+ 2. CppCompilerLib, properly: design 7 and design 5's rule, with TestCppCompilerLib's tests.
+    2.1 Design 5's rule: a declaration that parses with an error inside it is remembered as not lazy.
+    2.2 The tests:
+        - Lazy only in the files said; records only read when told so.
+        - A lazy tree checked by CCPPSemanticPass resolves the same names in what the unit uses as a whole tree
+          does: a member through an object, an overload, a template's instance, a member function defined outside
+          a lazy class, a class first named inside a function's body.
+        - A template nothing uses is not checked as itself in that unit; one first used during the check is.
+        - A kept check of a lazy tree gives an expression the type a whole tree gives it.
+        - A declaration with an error inside it is parsed by every unit.
+        - A block whose outside name has a nearer declaration in the unit reading it, or names another kind of
+          thing there, isn't read: the declaration is parsed, and the unit's tree and a build's bytes are those of
+          a whole parse.
+    2.3 The compiler's own suites are unchanged, and its builds' bytes, with design 5's rule in the recording they
+        share.
+    2.4 front-end.md gains the rules.
 
- 4. The proof: design 4's two comparisons.  Each difference against the index made without lazy
-    headers is written here with its cause, and is design 2's or is fixed.  What else reads a unit's tree as it is
-    gathered (the class hierarchy, the bodies kept for DuplicatedCode, the suppressions, the thread marks,
-    InspectionLib's unit checks) is read where a difference points at it.  Then `hcp65index` makes its index lazily
-    unless told `-nolazy`, and the website is built with it.
+ 3. IndexLib, properly: design 8, with TestIndexLib's tests.
+    3.1 CWorkspaceIndex::SetLazyHeaders, off unless a program turns it on.
+    3.2 A CCPPHeaderIndex for each project, freed with the project's cached headers when its units are done.
+    3.3 Every project's records are dropped when an index is started and when the projects are made again.
+    3.4 A header indexed as a unit of its own always parses whole and adds no records.
+    3.5 A project's first unit isn't started while more than a thread's worth of gathered units wait, if 1.6
+        showed they hold too much.
+    3.6 The tests: two units and a header (the second leaves it unparsed, and the index has what it had); a
+        project's units on one thread and on four giving the same index in its own order, several times over.
 
- 5. The IDE, in this order: the dropping first, since the IDE keeps its records past the indexing.
-    - Design 9's dropping is built, with a test that a header edited a thousand times leaves the records no larger,
-      and one that a declaration added in one header changes what a name in another's inline function means.
-    - Opening a workspace is lazy (the code model turns CWorkspaceIndex::SetLazyHeaders on): the whole IDE check
-      suite passes.
-    - The edits thread's parse of an edited file is lazy (design 10).
-    - Timed before and after: opening the nine solutions, the checked parse of IDEUsages.cpp, Find Usages
-      straight after Move to Namespace of CChars (7.2 s on 2026-12-14), and a source file's checked parse straight
-      after an edit to a header, and the one after that (design 9: the first is whole and makes the records, the
-      second gains).
+ 4. The proof, and then `hcp65index` is lazy.
+    4.1 Design 4's first comparison: the same index, in its own order, run after run and on any number of threads.
+    4.2 Design 4's second: each difference against the index made without lazy headers is written here with its
+        cause, and is design 2's or is fixed.  What else reads a unit's tree as it is gathered (the class
+        hierarchy, the bodies kept for DuplicatedCode, the suppressions, the thread marks, InspectionLib's unit
+        checks) is read where a difference points at it.
+    4.3 `hcp65index` makes its index lazily unless told `-nolazy`, and the website is built with it.
 
- 6. Completion.  CIDERefactorUnit can be told to parse lazily, and CIDEExpressionTyper tells it; the refactorings
-    don't.  Its checks pass and the list's time after `.` in IDEUsages.cpp is recorded.
+ 5. The IDE.  The dropping is first, since the IDE keeps its records past the indexing.
+    5.1 Design 9's dropping, with a test that a header edited a thousand times leaves the records no larger, and
+        one that a declaration added in one header changes what a name in another's inline function means.
+    5.2 Opening a workspace is lazy (the code model turns CWorkspaceIndex::SetLazyHeaders on): the whole IDE check
+        suite passes.
+    5.3 The edits thread's parse of an edited file is lazy (design 10), and only it makes the records again after
+        they are dropped (design 9).
+    5.4 Timed before and after: opening the nine solutions, the checked parse of IDEUsages.cpp, Find Usages
+        straight after Move to Namespace of CChars (7.2 s on 2026-12-14), and a source file's checked parse
+        straight after an edit to a header, and the one after that (design 9: the first is whole and makes the
+        records, the second gains).
+
+ 6. Completion.
+    6.1 CIDERefactorUnit can be told to parse lazily, and CIDEExpressionTyper tells it; the refactorings don't.
+    6.2 Its checks pass and the list's time after `.` in IDEUsages.cpp is recorded.
 
  7. The memory sums.  A unit's tree is smaller, so a thread needs less; the records are new, and so are the
     gathered units that wait for the projects before them (design 8).
-    CWorkspaceIndex::ThreadsForMemory's "2 GB and 0.5 GB a thread" is measured again and changed if it is wrong.
+    7.1 What a thread needs is measured again, with the records and the waiting units counted.
+    7.2 CWorkspaceIndex::ThreadsForMemory's "2 GB and 0.5 GB a thread" is changed if it is wrong.
 
- 8. The pages: code-model.md's "Gathering and merging", "How a workspace is indexed" and "Speed" with the new
-    numbers, its "Not done" entry gone; front-end.md's lazy section saying the index uses it; `hcp65index`'s usage
-    text.
-
+ 8. The pages.
+    8.1 code-model.md's "Gathering and merging", "How a workspace is indexed" and "Speed" with the new numbers, its
+        "Not done" entry gone.
+    8.2 front-end.md's lazy section says the index uses it.
+    8.3 `hcp65index`'s usage text.
 
 Not in this plan
 ----------------
