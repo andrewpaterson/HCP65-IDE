@@ -173,6 +173,7 @@ void CIDECodeModel::Init(CBuildWorkspace* pcWorkspace)
 {
 	CWorkspaceIndex::Init(pcWorkspace);
 	SetUnitChecks(GetUnitInspections());	//For the Analyse command, which reads the index.
+	SetLazyHeaders(true);
 
 	muiIndexingThreads = 0;
 	mbEdits = false;

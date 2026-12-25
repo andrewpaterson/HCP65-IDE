@@ -276,6 +276,7 @@ bool CIDEExpressionTyper::TypeGroup(SIDETypeQuestion* psQuestion, const char* sz
 	cTexts.mszUnitText = psQuestion->bUnitText ? psQuestion->szUnitText.Text() : NULL;
 	bResult = false;
 	cUnit.Init();
+	cUnit.SetLazyHeaders(true);
 	if (cUnit.Parse(psQuestion->pcModel, &cTexts, psQuestion->szFileName.Text(), true))
 	{
 		//The group is the outermost expression that starts at its bracket and ends where it does.

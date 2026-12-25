@@ -547,6 +547,7 @@ void CIDERefactorUnit::Init(void)
 	mbChecked = false;
 	mpaszHeaderFiles = NULL;
 	mpaszHeaderTexts = NULL;
+	mbLazyHeaders = false;
 }
 
 
@@ -613,11 +614,13 @@ bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcText
 		//The header's text is given to this parse alone: the index and other parses keep theirs, and this can run on the
 		//edits thread (code completion's checked parse), which mustn't wait for the projects' other users as setting a
 		//header's text for everyone does (CWorkspaceIndex::SetHeaderText).
+		UseHeaderRecords(uiUnitProject);
 		bResult = pcTexts->GetFileText(szUnit.Text(), &cUnitFile, &szUnitText, &uiLength) && pcModel->ParseUnit(uiUnitProject, szUnit.Text(), szUnitText, &mcUnit, &mszErrors, szFileName, szText, mpaszHeaderFiles, mpaszHeaderTexts);
 		mpcFile = bResult ? pcModel->FindFileInUnit(&mcUnit, szFileName) : NULL;
 	}
 	else if (bResult)
 	{
+		UseHeaderRecords(uiProject);
 		bResult = pcModel->ParseUnit(uiProject, szFileName, szText, &mcUnit, &mszErrors, NULL, NULL, mpaszHeaderFiles, mpaszHeaderTexts);
 		mpcFile = bResult ? mcUnit.mpcUnit : NULL;
 	}
@@ -687,6 +690,36 @@ void CIDERefactorUnit::SetHeaderTexts(CArrayChars* paszFiles, CArrayChars* paszT
 {
 	mpaszHeaderFiles = paszFiles;
 	mpaszHeaderTexts = paszTexts;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With bLazyHeaders the next Parse leaves its headers' declarations
+// unparsed until they are used, if the project has records of them; it
+// makes none.  For a unit that is only asked about its file's expressions,
+// and freed on the edits thread before a header can be edited, as code
+// completion's is.  A refactoring's unit parses everything: it reads
+// other headers' declarations from the tree.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDERefactorUnit::SetLazyHeaders(bool bLazyHeaders)
+{
+	mbLazyHeaders = bLazyHeaders;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The unit, of the workspace's project uiProject, is about to be parsed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDERefactorUnit::UseHeaderRecords(size uiProject)
+{
+	if (mbLazyHeaders)
+	{
+		mpcModel->UseHeaderRecords(&mcUnit, uiProject, false);
+	}
 }
 
 

@@ -520,7 +520,7 @@ void CIDECodeModel::ProcessEditedFile(SIDEEditedFile* psFile)
 	}
 
 	cGathered.Init();
-	if (ParseEditedFile(psFile, &cGathered, NULL) && psFile->bIndex)
+	if (ParseEditedFile(psFile, &cGathered, NULL, NULL) && psFile->bIndex)
 	{
 		MergeEditedFile(psFile, &cGathered);
 	}
@@ -553,14 +553,22 @@ static void IDEEditsWorkerJob(void* pvData)
 // place.  Called on the edits thread, or on the UI thread with it idle
 // (ProcessEditedFiles' bNow).
 //
+// In a project whose headers' records were dropped (a header was edited)
+// the first file to be indexed records them again, and the project's files
+// after it wait for that (RunWaitingWork): what each parses then depends on
+// the order they were given in and not on the workers.
+//
 //////////////////////////////////////////////////////////////////////////
 void CIDECodeModel::ProcessEditedFilesOnWorkers(void)
 {
 	CArrayIDEEditsWork	asWork;
+	CArrayTemplatePtr<SIDEEditsWork>	apsRun;		//The work given to the workers now: the rest waits.
 	SIDEEditsWork*		psWork;
+	SIDEEditsWork*		psRecorder;
 	SIDEEditedFile*		psFile;
 	size				uiFiles;
 	size				i;
+	size				j;
 
 	if (!mbEditsWorkers)
 	{
@@ -580,15 +588,39 @@ void CIDECodeModel::ProcessEditedFilesOnWorkers(void)
 		psWork->cGathered.Init();
 		psWork->bParsed = false;
 		psWork->bDone = IsPageFile(psWork->psFile->szFileName.Text());
+		psWork->psWaiting = NULL;
 	}
+	apsRun.Init();
 	for (i = 0; i < uiFiles; i++)
 	{
 		psWork = asWork.Get(i);
-		if (!psWork->bDone)
+		if (psWork->bDone)
 		{
-			mcEditsWorkers.Run(&IDEEditsWorkerJob, psWork);
+			continue;
+		}
+		psRecorder = NULL;
+		for (j = 0; !HasHeaderRecords(GetEditedProject(psWork->psFile)) && (j < apsRun.NumElements()) && !psRecorder; j++)
+		{
+			if (apsRun.GetPtr(j)->psFile->bIndex && (GetEditedProject(apsRun.GetPtr(j)->psFile) == GetEditedProject(psWork->psFile)))
+			{
+				psRecorder = apsRun.GetPtr(j);
+			}
+		}
+		if (psRecorder)
+		{
+			psWork->psWaiting = psRecorder->psWaiting;
+			psRecorder->psWaiting = psWork;
+		}
+		else
+		{
+			apsRun.Add(psWork);
 		}
 	}
+	for (i = 0; i < apsRun.NumElements(); i++)
+	{
+		mcEditsWorkers.Run(&IDEEditsWorkerJob, apsRun.GetPtr(i));
+	}
+	apsRun.Kill();
 
 	for (i = 0; i < uiFiles; i++)
 	{
@@ -623,7 +655,7 @@ void CIDECodeModel::ParseEditedWork(SIDEEditsWork* psWork)
 	bool					bParsed;
 
 	pcWorkspace = TakeUnitWorkspace();
-	bParsed = ParseEditedFile(psWork->psFile, &psWork->cGathered, pcWorkspace);
+	bParsed = ParseEditedFile(psWork->psFile, &psWork->cGathered, pcWorkspace, psWork);
 	GiveBackUnitWorkspace(pcWorkspace);
 
 	mcEditsWorkMutex.Lock();
@@ -631,6 +663,42 @@ void CIDECodeModel::ParseEditedWork(SIDEEditsWork* psWork)
 	psWork->bDone = true;
 	mcEditsWorkMutex.Unlock();
 	mcEditsWorkDone.WakeAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The project whose unit an edited file is parsed in.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDECodeModel::GetEditedProject(SIDEEditedFile* psFile)
+{
+	return psFile->bUnit ? psFile->uiUnitProject : psFile->uiProject;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// psWork's unit has been parsed, and recorded its project's headers'
+// declarations if they had been dropped: the project's files that waited
+// for that (ProcessEditedFilesOnWorkers) are given to the workers.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDECodeModel::RunWaitingWork(SIDEEditsWork* psWork)
+{
+	SIDEEditsWork*	psWaiting;
+	SIDEEditsWork*	psNext;
+
+	psWaiting = psWork->psWaiting;
+	while (psWaiting)
+	{
+		//Its own is taken first: once it is run it can be done, and look for work that waits for it.
+		psNext = psWaiting->psWaiting;
+		psWaiting->psWaiting = NULL;
+		mcEditsWorkers.Run(&IDEEditsWorkerJob, psWaiting);
+		psWaiting = psNext;
+	}
+	psWork->psWaiting = NULL;
 }
 
 
@@ -655,13 +723,16 @@ void CIDECodeModel::WaitForEditedWork(SIDEEditsWork* psWork)
 // One edited file parsed once, then highlighted, checked and gathered
 // for the index (into pcGathered, if it is to be indexed) from that
 // parse.  A header is parsed in its unit, with what comes before it
-// there; one its unit no longer includes is highlighted on its own.
+// there; one its unit no longer includes is highlighted on its own.  The
+// other headers' declarations are left unparsed until they are used
+// (UseHeaderRecords): the index has their names already.
 // pcWorkspace is what the unit's tokens and tree are made in, or NULL
 // for the heap.  It reads nothing of the index: many are parsed side by
-// side.  False if the file wasn't parsed (its project isn't loaded).
+// side.  psWork is the work it is one of, or NULL if it is worked out by
+// itself.  False if the file wasn't parsed (its project isn't loaded).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDECodeModel::ParseEditedFile(SIDEEditedFile* psFile, CCPPIndexUnit* pcGathered, CCPP65UnitWorkspace* pcWorkspace)
+bool CIDECodeModel::ParseEditedFile(SIDEEditedFile* psFile, CCPPIndexUnit* pcGathered, CCPP65UnitWorkspace* pcWorkspace, SIDEEditsWork* psWork)
 {
 	CParsedUnit		cUnit;
 	CChars			szErrors;
@@ -672,13 +743,19 @@ bool CIDECodeModel::ParseEditedFile(SIDEEditedFile* psFile, CCPPIndexUnit* pcGat
 	szText = psFile->bText ? psFile->szText.Text() : NULL;
 	szErrors.Init();
 	cUnit.Init(pcWorkspace);
+	UseHeaderRecords(&cUnit, GetEditedProject(psFile), psFile->bIndex);
 	if (psFile->bUnit)
 	{
+		cUnit.AddWholeHeader(psFile->szFileName.Text());
 		bParsed = ParseUnit(psFile->uiUnitProject, psFile->szUnit.Text(), psFile->bUnitText ? psFile->szUnitText.Text() : NULL, &cUnit, &szErrors);
 	}
 	else
 	{
 		bParsed = ParseUnit(psFile->uiProject, psFile->szFileName.Text(), szText, &cUnit, &szErrors);
+	}
+	if (psWork)
+	{
+		RunWaitingWork(psWork);
 	}
 
 	if (bParsed && psFile->bHighlight)
@@ -704,6 +781,7 @@ bool CIDECodeModel::ParseEditedFile(SIDEEditedFile* psFile, CCPPIndexUnit* pcGat
 	if (psFile->bHighlight && !psFile->bHighlighted && psFile->bUnit)
 	{
 		cUnit.Init(pcWorkspace);
+		UseHeaderRecords(&cUnit, psFile->uiProject, false);
 		if (ParseUnit(psFile->uiProject, psFile->szFileName.Text(), szText, &cUnit, &szErrors))
 		{
 			HighlightFile(&cUnit, cUnit.mpcUnit, &psFile->acHighlights, &psFile->asSyntaxRanges);

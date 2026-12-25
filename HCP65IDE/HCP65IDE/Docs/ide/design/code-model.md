@@ -395,10 +395,10 @@ doesn't count, so over many solutions at once a smaller number may have to be se
 
 ### Headers left unparsed
 
-A unit includes far more than it uses.  With [`CWorkspaceIndex::SetLazyHeaders`] (`hcp65index -lazy`; it is off
-otherwise, and the IDE doesn't turn it on) a unit leaves a header declaration unparsed until it uses one of its names,
-as the compiler's builds do ([`CCPPHeaderIndex`]; the compiler's front end page, "Headers: skimmed, lazy and read
-back").
+A unit includes far more than it uses.  With [`CWorkspaceIndex::SetLazyHeaders`] a unit leaves a header declaration
+unparsed until it uses one of its names, as the compiler's builds do ([`CCPPHeaderIndex`]; the compiler's front end
+page, "Headers: skimmed, lazy and read back").  The IDE turns it on, and `hcp65index` does unless it is given
+`-nolazy`, which is there to compare the two.
 
 What a unit parses must not depend on which thread was first, or the index would change from run to run.  So it
 depends on the jobs' order alone:
@@ -408,7 +408,8 @@ depends on the jobs' order alone:
 - The project's other units are started when those have been parsed ([`CWorkspaceIndex::RunProjectJobs`]), and only
   read the records.
 - A header indexed as a unit of its own records and reads nothing.
-- The records are freed with the project's cached headers, and when an index is started or the projects are made again.
+- `hcp65index` frees a project's records with its cached headers.  The IDE keeps them, for its edits thread.
+- They are all freed when an index is started, and when the projects are made again.
 
 A gathered unit is kept in memory until those before it are merged.  All the projects' first units are started at
 once, so units of later projects could pile up behind the first project's.  A thread therefore takes the first job in
@@ -416,8 +417,17 @@ the jobs' order that is ready, not the one that has waited longest ([`CWorkspace
 
 The index is the same with it as without, in its own order too: a header's names are given by the first unit that
 includes it, and that unit parses it whole.  TestIndexLib's TestIndexLazy compares the two over a solution of two
-projects, on one to four threads.  Over HCP65 Sculpt's solution it takes 30% fewer instructions (1,508 G against
-2,161 G, Release x64 on 3 threads, 2026-12-25) and as much memory (1.4 GB), and over the Kernal's 11% fewer.
+projects, on one to four threads.  Over larger solutions the two were compared by hand on 3 threads (Release x64,
+2026-12-25), with the class links and what couldn't be included the same too.  The most memory each took was
+within 5% of the other's:
+
+| Solution | Units | Whole | Lazy |
+|---|---|---|---|
+| The Kernal | 504 | 130 G instructions | 115 G, 11% fewer |
+| HCP65 Sculpt | 1,318 | 2,161 G | 1,508 G, 30% fewer |
+| LogiCim | 1,594 | 2,397 G | 1,716 G, 28% fewer |
+| HCP65Emulator | 2,008 | 2,636 G | 1,894 G, 28% fewer |
+| HCP65IDE | 2,391 | 5,512 G | 4,181 G, 24% fewer |
 
 ## Edits thread
 
@@ -442,6 +452,17 @@ parsed side by side on worker threads of their own, as the workspace is when it 
 ([`CIDECodeModel::ParseEditedFile`]) read nothing of the index, and each parse makes its own unit.  Edits worked out
 at once before a query ([`CIDECodeModel::ProcessEditedFiles`] with `bNow`) use the workers too, from the UI thread,
 with the edits thread idle.
+
+An edited file's unit leaves its headers unparsed as the indexing's do ([`CWorkspaceIndex::UseHeaderRecords`]): the
+index has their names already, and only the edited file's places are given again.  A header that is edited or
+highlighted is always parsed whole itself ([`CParsedUnit::AddWholeHeader`]).
+
+An edit in one header can change what a declaration in another means, so a header's new text drops every project's
+records ([`CWorkspaceIndex::DropHeaderRecords`]).  The next file indexed in a project is parsed whole and records them
+again; until then its other parses are whole.  Among many files given at once, the project's first records and the
+rest of its files wait for it ([`CIDECodeModel::RunWaitingWork`]), so what each parses depends on the order they were
+given in and not on the workers.  A source file edited again and again gains by this.  A header edited again and again
+doesn't: each edit costs a whole parse.
 
 The merges are the edits thread's.  Each file is merged once every file before it is merged, in the order given
 ([`CIDECodeModel::MergeEditedFile`]), so the index ends as it would one file at a time.  (A merge keeps a place two
@@ -570,6 +591,11 @@ at once (the user page is [the editor's](../editor.md#code-completion)):
   preprocessor read it in the header's place: [`CCPPPreprocessor::AddFileOverride`], any number of headers in one
   parse).  It isn't set for every parse ([`CWorkspaceIndex::SetHeaderText`]): set that way from the edits thread, it
   waited for the edits thread's own jobs, this one among them, and the IDE hung.
+
+The kept parse leaves its headers unparsed until they are used ([`CIDERefactorUnit::SetLazyHeaders`]), if the project
+has records of them; it never makes any, so what they hold doesn't depend on when a key was pressed.  It may read
+them because it is freed on the edits thread, which a header's edit waits for before it drops them.  A refactoring's
+unit parses everything, as it reads other headers' declarations straight from the tree.
 
 After `goto` the list is the function's labels ([`CIDELightTyper::FindLabels`]): a label is in no scope, so the
 other names are left out of it, and labels out of every other list.
@@ -774,9 +800,9 @@ instruction counts (other sessions loaded the machine): the startup index went f
 - a header another unit indexed isn't gathered again ([`CCPPIndexedFiles`]), but the semantic pass's names in it
   are.
 
-What is left is structural: every unit parses and type checks all its headers again (parse about 35% of the time,
-the semantic pass about 45%), and only a cache of parsed headers across units would cut that.  On that run 16
-threads took 11.6 s against 8's 13.6 s, for 700 MB more, which wasn't worth it then.
+What was left was structural: every unit parsed and type checked all its headers again (parse about 35% of the time,
+the semantic pass about 45%).  Leaving unparsed what a unit doesn't use cut that ([Headers left
+unparsed](#headers-left-unparsed)).  On that run 16 threads took 11.6 s against 8's 13.6 s, for 700 MB more, which wasn't worth it then.
 
 Measured 2026-12-13 on nine solutions opened as one workspace (2,322 files, Windows Release, 8 cores): more than 8
 indexing threads were slower (8: 318 s, 12: 368 s, 16: 453 s), and stack samples at 16 had 60% of the threads waiting
@@ -793,7 +819,6 @@ is on.
 
 ## Not done
 
-- A cache of parsed headers across units, the one large cut left in indexing time.
 - Code an `#if` leaves out in the chosen configuration isn't in the index, and a file only another configuration
   builds is only text.  A `#define` or a macro's use in such code isn't either, so Rename, Safe Delete and Convert
   Macro don't see it (Safe Delete counts the `#define`s from the text and leaves them).

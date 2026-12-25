@@ -265,6 +265,8 @@ struct SIDEEditsWork
 	bool				bParsed;
 	//noinspection LockConsistency: as bParsed.
 	bool				bDone;		//With the model's mcEditsWorkMutex.
+	//noinspection LockConsistency: linked before the jobs are given the work, and followed by the one it hangs from.
+	SIDEEditsWork*		psWaiting;	//The next of its project's files that are parsed once this one has recorded its headers (RunWaitingWork), or NULL.
 };
 
 
@@ -421,7 +423,9 @@ protected:
 	void				ProcessEditedFilesOnWorkers(void);
 	THREAD_WAITS(EditsWorkers);
 	void				WaitForEditedWork(SIDEEditsWork* psWork);
-	bool				ParseEditedFile(SIDEEditedFile* psFile, CCPPIndexUnit* pcGathered, CCPP65UnitWorkspace* pcWorkspace);
+	bool				ParseEditedFile(SIDEEditedFile* psFile, CCPPIndexUnit* pcGathered, CCPP65UnitWorkspace* pcWorkspace, SIDEEditsWork* psWork);
+	void				RunWaitingWork(SIDEEditsWork* psWork);
+	static size			GetEditedProject(SIDEEditedFile* psFile);
 	void				MergeEditedFile(SIDEEditedFile* psFile, CCPPIndexUnit* pcGathered);
 	void				ProcessEditedPage(SIDEEditedFile* psFile);
 	CMarkdownDocument*	ParsePage(const char* szFileName, const char* szText, CArrayPageReferences* pasReferences);

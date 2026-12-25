@@ -121,6 +121,7 @@ protected:
 	bool				mbChecked;
 	CArrayChars*		mpaszHeaderFiles;	//More headers given texts of their own in its parse (SetHeaderTexts), NULL for none,
 	CArrayChars*		mpaszHeaderTexts;	//and the text of each.
+	bool				mbLazyHeaders;		//Its headers' declarations are left unparsed until they are used (SetLazyHeaders).
 
 public:
 	void			Init(void);
@@ -129,6 +130,7 @@ public:
 	bool			Parse(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, bool bCheck, CCPPTarget* pcTarget = NULL);
 	bool			ParseWithHeader(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, const char* szHeader, const char* szHeaderText, bool bCheck);
 	void			SetHeaderTexts(CArrayChars* paszFiles, CArrayChars* paszTexts);
+	void			SetLazyHeaders(bool bLazyHeaders);
 	void			SetRecordedEnum(const char* szQualifiedName) { mcPass.SetRecordedEnum(szQualifiedName); }  //Before Parse: see CCPPSemanticPass.
 	bool			IsParsed(void) const;
 	bool			IsChecked(void) const;
@@ -167,6 +169,7 @@ public:
 	bool			FindSpelledTokens(int iLine, int iColumn, int iEndLine, int iEndColumn, int32 iFrom, int32 iTo, size uiCopies, int32* piFirstToken, int32* piLastToken);
 
 protected:
+	void			UseHeaderRecords(size uiProject);
 	bool			AppendDeclaredTypeOf(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CChars* pszDest);
 };
 
