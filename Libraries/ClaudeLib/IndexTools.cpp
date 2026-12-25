@@ -138,17 +138,15 @@ const SMCPTool* GetIndexTools(void)
 //////////////////////////////////////////////////////////////////////////
 bool FindIndexTool(const char* szName, EIndexTool* peTool)
 {
-	size	i;
+	size	uiTool;
 
-	for (i = 0; i < IT_NumTools; i++)
+	uiTool = FindStringInTable(szName, &gasIndexTools[0].szName, sizeof(gasIndexTools[0]), IT_NumTools);
+	if (uiTool == ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (StringCompare(gasIndexTools[i].szName, szName) == 0)
-		{
-			*peTool = (EIndexTool)i;
-			return true;
-		}
+		return false;
 	}
-	return false;
+	*peTool = (EIndexTool)uiTool;
+	return true;
 }
 
 

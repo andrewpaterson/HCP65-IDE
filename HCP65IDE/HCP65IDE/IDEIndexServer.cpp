@@ -64,6 +64,7 @@ void CIDEIndexServer::Init(CIDEContent* pcContent)
 void CIDEIndexServer::Class(void)
 {
 	CIDEFeature::Class();
+	//noinspection RepeatedExpression: this class's own fields.
 	U_Unknown(CIndexListener, mcListener);
 	U_String(mszFile);
 	U_Bool(mbServing);

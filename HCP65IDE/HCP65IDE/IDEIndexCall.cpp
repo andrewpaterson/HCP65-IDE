@@ -413,6 +413,7 @@ void CIDEIndexCall::AddDefinition(const char* szKey)
 				uiDefined++;
 			}
 		}
+		//noinspection HelperBypassed: the kinds whose declarations have no members, not those a naming check looks at.
 		if ((uiDefined > 0) && (IsCPPClassKind(uiKind) || (uiKind == CPPSK_Enum)))
 		{
 			if (asLocations.NumElements() > uiDefined)
@@ -1298,6 +1299,7 @@ void CIDEIndexCall::AddNotIndexed(void)
 
 	if (mpcContent->GetCodeModel()->IsIndexing())
 	{
+		//noinspection RepeatedExpression: how far the indexing is, asked where it is told.
 		mpcContent->GetCodeModel()->GetIndexingProgress(&uiIndexed, &uiToIndex);
 		szLine.Init("Indexing: ");
 		szLine.Append((uint64)uiIndexed)->Append(" of ")->Append((uint64)uiToIndex)->Append(" files. This may not be everything, and edits since it began aren't in it.");

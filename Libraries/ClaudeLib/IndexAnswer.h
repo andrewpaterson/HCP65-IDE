@@ -35,7 +35,7 @@ along with Codaphela ClaudeLib.  If not, see <http://www.gnu.org/licenses/>.
 //name.  Past INDEX_ANSWER_PLACES places or INDEX_ANSWER_LENGTH characters a place is only counted.
 //
 //	/home/me/Code/Shape.cpp
-//	  19: CShape::Move(int,int) call: Draw();
+//	  19: MoveShape(int,int) call: Draw();
 class CIndexAnswer
 {
 protected:

@@ -37,6 +37,7 @@ void CIndexConnection::Init(void)
 	mszText.Init();
 	muiSent = 0;
 	mbHeader = false;
+	memset(&msHeader, 0, sizeof(msHeader));
 	mcRequest.Init();
 	miSince = 0;
 }

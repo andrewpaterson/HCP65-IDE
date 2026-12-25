@@ -440,16 +440,10 @@ bool CMCPServer::ReadArguments(const SMCPTool* psTool, size uiArguments, CMCPArg
 //////////////////////////////////////////////////////////////////////////
 const SMCPTool* CMCPServer::FindTool(const char* szName)
 {
-	size	i;
+	size	uiTool;
 
-	for (i = 0; i < muiTools; i++)
-	{
-		if (StringCompare(mpasTools[i].szName, szName) == 0)
-		{
-			return &mpasTools[i];
-		}
-	}
-	return NULL;
+	uiTool = FindStringInTable(szName, &mpasTools[0].szName, sizeof(mpasTools[0]), muiTools);
+	return (uiTool == ARRAY_ELEMENT_NOT_FOUND) ? NULL : &mpasTools[uiTool];
 }
 
 
@@ -460,16 +454,7 @@ const SMCPTool* CMCPServer::FindTool(const char* szName)
 //////////////////////////////////////////////////////////////////////////
 bool CMCPServer::IsVersionKnown(const char* szVersion)
 {
-	size	i;
-
-	for (i = 0; i < sizeof(gaszMCPVersions) / sizeof(gaszMCPVersions[0]); i++)
-	{
-		if (StringCompare(gaszMCPVersions[i], szVersion) == 0)
-		{
-			return true;
-		}
-	}
-	return false;
+	return IsStringInList(szVersion, gaszMCPVersions, sizeof(gaszMCPVersions) / sizeof(gaszMCPVersions[0]));
 }
 
 

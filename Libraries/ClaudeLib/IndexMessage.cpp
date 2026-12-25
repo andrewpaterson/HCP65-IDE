@@ -37,6 +37,7 @@ along with Codaphela ClaudeLib.  If not, see <http://www.gnu.org/licenses/>.
 // cAfter.  False if they aren't digits or something else is after them.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: a JEDEC checksum is four digits with nothing after them, and another library's.
 static bool ReadIndexNumber(const char* szText, char cAfter, uint32* puiDest)
 {
 	uint32	uiValue;

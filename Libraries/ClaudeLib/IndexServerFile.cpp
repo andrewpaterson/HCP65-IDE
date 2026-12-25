@@ -356,6 +356,7 @@ void GetIDEUserFolder(CChars* pszDest)
 	{
 		return;
 	}
+	//noinspection RepeatedExpression: each program's own folder in the user's settings.
 	pszDest->Set(szBase);
 #ifndef _WIN32
 	cFileUtil.AppendToPath(pszDest, ".config");
@@ -370,6 +371,7 @@ void GetIDEUserFolder(CChars* pszDest)
 // Index in the user's.  Empty if there's no such place.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: a folder, for which a variable set to nothing is as good as none; the IDE's files are none then.
 void GetIndexFolder(CChars* pszDest)
 {
 	CFileUtil	cFileUtil;

@@ -144,6 +144,7 @@ void CSymbolNames::Gather(const char* szOwnName)
 	szMember.Init();
 	for (i = 0; i < mpcIndex->NumSymbols(); i++)
 	{
+		//noinspection RepeatedExpression: a symbol and its key, as each walk over the index starts.
 		pcSymbol = mpcIndex->GetSymbol(i);
 		szKey = pcSymbol->mszKey.Text();
 		if ((strstr(szKey, szOwnName) == NULL) || (szKey[0] == '@') || !IsNamed(pcSymbol->meKind) || (pcSymbol->NumLocations() == 0))
