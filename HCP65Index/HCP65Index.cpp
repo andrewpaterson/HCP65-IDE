@@ -46,6 +46,7 @@ along with Codaphela HCP65Index.  If not, see <http://www.gnu.org/licenses/>.
 #include "InspectionLib/Analysis.h"
 #include "InspectionLib/ChangedLines.h"
 #include "InspectionLib/UnitInspections.h"
+#include "IndexLib/IndexOrder.h"
 
 
 #define HCP65_INDEX_EXIT_OK			0
@@ -192,7 +193,7 @@ void CHCP65Index::UnitParsed(const char* szFileName, CParsedUnit* pcUnit)
 //////////////////////////////////////////////////////////////////////////
 static void PrintUsage(void)
 {
-	printf("hcp65index -root <folder> -out <file> [-relations] [-problems] [-progress] [-config <name>] [-libc65 <directory>] [-threads <n>] [-dumps <folder> [-dumpsfull <text>]] <solution.sln>...\n");
+	printf("hcp65index -root <folder> -out <file> [-relations] [-problems] [-progress] [-config <name>] [-libc65 <directory>] [-threads <n>] [-order <file>] [-times] [-dumps <folder> [-dumpsfull <text>]] <solution.sln>...\n");
 	printf("  Indexes the solutions' C++ together, as the IDE does (in the build configuration -config names, \"Release|GCC-x64\",\n");
 	printf("  else each solution's first), and writes the\n");
 	printf("  symbol table: one line a symbol, <key> TAB <kind> TAB <file> TAB <line>, the file relative to -root.\n");
@@ -207,6 +208,13 @@ static void PrintUsage(void)
 	printf("  same order each run (on its 12 threads a header included again may or may not show as skipped lines).\n");
 	printf("  -threads sets how many threads index the units; without it, as many as the memory available holds\n");
 	printf("  (2 GB, and 0.5 GB a thread), up to 12, and -progress prints how many.\n");
+	printf("  -order writes the index in its own order (CIndexOrder): its files, each symbol by its number with its places\n");
+	printf("  as the index holds them, then its suppressions, thread marks and findings.  Two runs' files are the same only\n");
+	printf("  if the units were merged the same way, which the sorted table can't show.\n");
+	printf("  -times prints where the indexing's time went (CIndexTimes), each line starting \"times:\": each phase's time\n");
+	printf("  added up over the threads (preprocess, tokenise, parse, check, gather, unit checks, merge), then for each\n");
+	printf("  project how many of the tokens its units parse are in headers its first unit includes, its first two and\n");
+	printf("  its first four, then the same for them all.  -analyse takes -order and -times too.\n");
 	printf("  A solution whose configuration is the W65C816's or the 65C64's is indexed as hcp65build compiles it, with\n");
 	printf("  Libc65's headers: those of the Libc65 project its configuration builds; if it builds none, -libc65's, or\n");
 	printf("  HCP65\\Libraries\\Libc65 found above the first solution.\n");
@@ -307,6 +315,8 @@ struct SIndexingOptions
 	const char*		szLibc65;
 	int				iThreads;
 	bool			bProgress;
+	const char*		szOrder;		//-order's file: the index in its own order (CIndexOrder), or NULL.
+	bool			bTimes;			//-times: where the indexing's time went is printed (CIndexTimes).
 };
 
 
@@ -382,6 +392,7 @@ static void InitIndex(CWorkspaceIndex* pcIndex, CBuildWorkspace* pcWorkspace, SI
 	{
 		pcIndex->SetHostConfiguration(psOptions->szHostConfiguration);
 	}
+	pcIndex->SetTimes(psOptions->bTimes);
 	pcIndex->AddDefaultSystemDirectories();
 	if (psOptions->szLibc65 != NULL)
 	{
@@ -398,6 +409,32 @@ static void InitIndex(CWorkspaceIndex* pcIndex, CBuildWorkspace* pcWorkspace, SI
 	}
 	szFound.Kill();
 	szDirectory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Once the solutions are indexed: -order's file written and -times' lines
+// printed, if they were asked for.  False if the file couldn't be written.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool WriteMeasurements(CWorkspaceIndex* pcIndex, SIndexingOptions* psOptions)
+{
+	CChars	szTimes;
+
+	if (psOptions->bTimes)
+	{
+		szTimes.Init();
+		pcIndex->PrintTimes(&szTimes);
+		fwrite(szTimes.Text(), 1, szTimes.Length(), stdout);
+		szTimes.Kill();
+	}
+	if ((psOptions->szOrder != NULL) && !CIndexOrder::Write(pcIndex->GetIndex(), psOptions->szOrder))
+	{
+		fprintf(stderr, "%s:1:1: error: hcp65index can't write the index's order.\n", psOptions->szOrder);
+		return false;
+	}
+	return true;
 }
 
 
@@ -559,6 +596,10 @@ static int IndexSolutions(SIndexingOptions* psOptions, STableOutputs* psOutputs)
 		}
 		cTable.Kill();
 		aszProblems.Kill();
+		if (!WriteMeasurements(&cIndex, psOptions))
+		{
+			iResult = HCP65_INDEX_EXIT_FAILED;
+		}
 		if ((psOutputs->bRelations || (szClassPages != NULL)) && (iResult == HCP65_INDEX_EXIT_OK))
 		{
 			cRelations.Init();
@@ -1028,6 +1069,10 @@ static int AnalyseSolutions(SIndexingOptions* psOptions, const char* szChanged, 
 		aszProblems.Init();
 		cIndex.TakeIndexingProblems(&aszProblems);
 		aszProblems.Kill();
+		if (!WriteMeasurements(&cIndex, psOptions))
+		{
+			iResult = HCP65_INDEX_EXIT_FAILED;
+		}
 
 		cAnalysis.Init(cIndex.GetIndex(), szFolder.Text());
 		cAnalysis.AddInspections();
@@ -1358,6 +1403,8 @@ int __cdecl main(int argc, char* argv[])
 	szChanged = NULL;
 	szRepository = NULL;
 	sOptions.iThreads = 0;
+	sOptions.szOrder = NULL;
+	sOptions.bTimes = false;
 	bProblems = false;
 	sOptions.bProgress = false;
 	bUsage = false;
@@ -1414,6 +1461,14 @@ int __cdecl main(int argc, char* argv[])
 		else if ((StringCompare(argv[i], "-dumpsfull") == 0) && (i + 1 < argc))
 		{
 			szDumpsFull = argv[++i];
+		}
+		else if ((StringCompare(argv[i], "-order") == 0) && (i + 1 < argc))
+		{
+			sOptions.szOrder = argv[++i];
+		}
+		else if (StringCompare(argv[i], "-times") == 0)
+		{
+			sOptions.bTimes = true;
 		}
 		else if (StringCompare(argv[i], "-problems") == 0)
 		{
