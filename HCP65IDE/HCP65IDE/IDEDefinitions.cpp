@@ -1019,6 +1019,25 @@ void CIDEDefinitions::ShowDefinition(const char* szFileName, size uiAt)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The status bar's line for what was done to a function in a file.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDefinitions::ShowDone(const char* szDone, const char* szName, const char* szWhere, const char* szFileName, const char* szEnd)
+{
+	CChars	szMessage;
+
+	szMessage.Init(szDone);
+	szMessage.Append(szName);
+	szMessage.Append(szWhere);
+	szMessage.Append(FindPathFileName(szFileName));
+	szMessage.Append(szEnd);
+	mpcContent->ShowStatus(szMessage.Text());
+	szMessage.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A function that is declared and not defined is defined, with an empty
 // body, and shown.  False (the status line says why) if it has a
 // definition, is pure, or has nowhere to go.
@@ -1030,7 +1049,6 @@ bool CIDEDefinitions::GenerateDefinition(void)
 	CIDEFileEdits		cEdits;
 	SIDESignatureSite	sStale;
 	CChars				szFileName;
-	CChars				szMessage;
 	const char*			szWhyNot;
 	const char*			szText;
 	size				uiAt;
@@ -1077,13 +1095,7 @@ bool CIDEDefinitions::GenerateDefinition(void)
 			else
 			{
 				ShowDefinition(szFileName.Text(), uiAt);
-				szMessage.Init("Changed ");
-				szMessage.Append(sFunction.szName);
-				szMessage.Append("'s definition in ");
-				szMessage.Append(FindPathFileName(szFileName.Text()));
-				szMessage.Append(" to match its declaration.");
-				mpcContent->ShowStatus(szMessage.Text());
-				szMessage.Kill();
+				ShowDone("Changed ", sFunction.szName.Text(), "'s definition in ", szFileName.Text(), " to match its declaration.");
 				sStale.Kill();
 				szFileName.Kill();
 				cEdits.Kill();
@@ -1104,13 +1116,7 @@ bool CIDEDefinitions::GenerateDefinition(void)
 			else
 			{
 				ShowDefinition(szFileName.Text(), uiAt);
-				szMessage.Init("Defined ");
-				szMessage.Append(sFunction.szName);
-				szMessage.Append(" in ");
-				szMessage.Append(FindPathFileName(szFileName.Text()));
-				szMessage.Append(".");
-				mpcContent->ShowStatus(szMessage.Text());
-				szMessage.Kill();
+				ShowDone("Defined ", sFunction.szName.Text(), " in ", szFileName.Text(), ".");
 			}
 		}
 		else
@@ -2131,6 +2137,28 @@ bool CIDEDefinitions::MoveFunctionToHeader(SIDEFunction* psFunction, CIDEFileEdi
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A definition's body, as written and as it is outside a class, and what is
+// between its parameters and body: its initialisers.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDefinitions::AppendDefinitionParts(const char* szText, SIDESignatureSite* psDefinition, CChars* pszBody, CChars* pszOutside, CChars* pszInitialisers)
+{
+	SCPPSyntaxRange	sRange;
+
+	AppendIDERangeText(szText, &psDefinition->sBody, pszBody);
+	AppendBodyOutside(pszBody->Text(), pszOutside);
+	sRange = psDefinition->sBody;
+	sRange.iLine = psDefinition->sAfter.iEndLine;
+	sRange.iColumn = psDefinition->sAfter.iEndColumn;
+	sRange.iEndLine = psDefinition->sBody.iLine;
+	sRange.iEndColumn = psDefinition->sBody.iColumn;
+	AppendIDERangeText(szText, &sRange, pszInitialisers);
+	pszInitialisers->StripWhitespace(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A function defined in its class is left declared there, its body and a
 // constructor's initialisers gone from it, and defined outside it with
 // them (PutDefinition).  False (the status line says why) if it isn't
@@ -2142,12 +2170,10 @@ bool CIDEDefinitions::MoveDefinitionOut(void)
 	SIDEFunction		sFunction;
 	CIDEFileEdits		cEdits;
 	SIDESignatureSite*	psDefinition;
-	SCPPSyntaxRange		sRange;
 	CChars				szFileName;
 	CChars				szBody;
 	CChars				szOutside;
 	CChars				szInitialisers;
-	CChars				szMessage;
 	const char*			szWhyNot;
 	const char*			szText;
 	size				uiAt;
@@ -2174,13 +2200,7 @@ bool CIDEDefinitions::MoveDefinitionOut(void)
 				}
 				else
 				{
-					szMessage.Init("Moved ");
-					szMessage.Append(sFunction.szName);
-					szMessage.Append("'s definition out of its header, to ");
-					szMessage.Append(FindPathFileName(szFileName.Text()));
-					szMessage.Append(".");
-					mpcContent->ShowStatus(szMessage.Text());
-					szMessage.Kill();
+					ShowDone("Moved ", sFunction.szName.Text(), "'s definition out of its header, to ", szFileName.Text(), ".");
 				}
 			}
 			else
@@ -2212,15 +2232,7 @@ bool CIDEDefinitions::MoveDefinitionOut(void)
 		}
 		if (!szWhyNot)
 		{
-			AppendIDERangeText(szText, &psDefinition->sBody, &szBody);
-			AppendBodyOutside(szBody.Text(), &szOutside);
-			sRange = psDefinition->sBody;
-			sRange.iLine = psDefinition->sAfter.iEndLine;
-			sRange.iColumn = psDefinition->sAfter.iEndColumn;
-			sRange.iEndLine = psDefinition->sBody.iLine;
-			sRange.iEndColumn = psDefinition->sBody.iColumn;
-			AppendIDERangeText(szText, &sRange, &szInitialisers);
-			szInitialisers.StripWhitespace(true);
+			AppendDefinitionParts(szText, psDefinition, &szBody, &szOutside, &szInitialisers);
 		}
 		uiAt = 0;
 		bResult = !szWhyNot && PutDefinition(&sFunction, &cEdits, IDE_FILES_ANY, NULL, szInitialisers.Text(), szOutside.Text(), &szFileName, &uiAt, &szWhyNot);
@@ -2235,13 +2247,7 @@ bool CIDEDefinitions::MoveDefinitionOut(void)
 			}
 			else
 			{
-				szMessage.Init("Moved ");
-				szMessage.Append(sFunction.szName);
-				szMessage.Append("'s definition out of its class, to ");
-				szMessage.Append(FindPathFileName(szFileName.Text()));
-				szMessage.Append(".");
-				mpcContent->ShowStatus(szMessage.Text());
-				szMessage.Kill();
+				ShowDone("Moved ", sFunction.szName.Text(), "'s definition out of its class, to ", szFileName.Text(), ".");
 			}
 		}
 		else
@@ -2278,7 +2284,6 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 	SIDESignatureSite*		psDefinition;
 	SIDEWrittenParameter*	psDeclared;
 	SIDEWrittenParameter*	psDefined;
-	SCPPSyntaxRange			sRange;
 	CChars					szBody;
 	CChars					szOutside;
 	CChars					szInClass;
@@ -2367,15 +2372,7 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 			szInClass.Init();
 			szInitialisers.Init();
 			szIndent.Init();
-			AppendIDERangeText(szDefinitionText, &psDefinition->sBody, &szBody);
-			AppendBodyOutside(szBody.Text(), &szOutside);
-			sRange = psDefinition->sBody;
-			sRange.iLine = psDefinition->sAfter.iEndLine;
-			sRange.iColumn = psDefinition->sAfter.iEndColumn;
-			sRange.iEndLine = psDefinition->sBody.iLine;
-			sRange.iEndColumn = psDefinition->sBody.iColumn;
-			AppendIDERangeText(szDefinitionText, &sRange, &szInitialisers);
-			szInitialisers.StripWhitespace(true);
+			AppendDefinitionParts(szDefinitionText, psDefinition, &szBody, &szOutside, &szInitialisers);
 
 			uiLineStart = FindIDETextOffset(szText, psDeclaration->sAll.iLine, 0);
 			i = SkipSourceBlanks(szText, uiLineStart);

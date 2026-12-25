@@ -122,6 +122,8 @@ protected:
 	void				AppendBanner(const char* szText, size uiDefinition, CChars* pszDest, const char** pszWhyNot);
 	bool				AppendNewBanner(CChars* pszDest, const char** pszWhyNot);
 	void				ShowDefinition(const char* szFileName, size uiAt);
+	void				ShowDone(const char* szDone, const char* szName, const char* szWhere, const char* szFileName, const char* szEnd);
+	void				AppendDefinitionParts(const char* szText, SIDESignatureSite* psDefinition, CChars* pszBody, CChars* pszOutside, CChars* pszInitialisers);
 	const char*			FindWhyNotDeclared(SIDEDeclarationPlace* psPlace);
 	const char*			FindClassPlace(SIDEDeclarationPlace* psPlace, CArrayIDELocations* pasClass);
 	const char*			FindHeaderPlace(SIDEDeclarationPlace* psPlace);
