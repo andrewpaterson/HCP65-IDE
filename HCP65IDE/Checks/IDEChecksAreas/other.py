@@ -454,6 +454,12 @@ if os.name != 'nt':
 		'CLAUDE_EDITS': 'register', 'DIALOG_ANSWER': 'OK|Cancel', 'DEBUG': 'clickmenu:File/Settings...,answered:2,printregistration'},
 		[r'^Dialog \[Register with Claude Code\] answered OK$', r'^Dialog \[Settings\] answered Cancel$',
 		 r'^Registered: \[Claude Code sessions started from now on can ask this IDE'], [r'ERROR', r"wasn't registered"]))
+	CHECKS.append(('claude-register-closed', {
+		#The settings closed before registering has ended (the step starts it with none open): the IDE's window goes on
+		#with it, and the dialog is over that.
+		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
+		'DIALOG_ANSWER': 'OK', 'DEBUG': 'registerindex,answered:1,printregistration'},
+		[r'^Dialog \[Register with Claude Code\] answered OK$', r'^Registered: \[Claude Code sessions started from now on can ask this IDE'], [r'ERROR', r"wasn't registered"]))
 	CHECKS.append(('claude-register-missing', {
 		#Claude Code can't be started: the dialog says so, and nothing is registered.
 		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'nowhere'),
