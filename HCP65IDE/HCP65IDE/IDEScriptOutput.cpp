@@ -97,6 +97,26 @@ Ptr<CIDEResultsPane> CIDEScript::ShowProblemsTab(const char* szTab)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The tree's selected row, if it has one, as szTool's; and all printed sent.
+//
+//////////////////////////////////////////////////////////////////////////
+static void PrintSelected(Ptr<CTreeContainer> pTree, const char* szTool)
+{
+	CChars	szNode;
+
+	if (pTree->GetSelectedNode() != TREE_NO_NODE)
+	{
+		szNode.Init();
+		pTree->GetNodeText(pTree->GetSelectedNode(), &szNode);
+		printf("%s selected: %s\n", szTool, szNode.Text());
+		szNode.Kill();
+	}
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // problems:<tab>:
 // The Problems tool window's tab (file: Current File, project: Project, inspections: Inspection Results) shown, its
 // tree printed, each row indented by its depth, after "Problems tab: <tab>", and the row selected; "Problems tab: none"
@@ -107,7 +127,6 @@ void CIDEScript::OutputProblems(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	Ptr<CIDEResultsPane>	pPane;
 	Ptr<CTreeContainer>		pTree;
-	CChars					szNode;
 
 	pPane = ShowProblemsTab(szArgument);
 	if (pPane.IsNull())
@@ -119,14 +138,7 @@ void CIDEScript::OutputProblems(const char* szArgument, Ptr<CIDEEditorTab>)
 	pTree = pPane->GetTree();
 	printf("Problems tab: %s\n", mpcContent->GetProblems()->IsInspectionsTabShown() ? "Inspection Results" : (mpcContent->GetProblems()->IsFileTabShown() ? "Current File" : "Project"));
 	PrintTree(pTree, MAX_SIZE);
-	if (pTree->GetSelectedNode() != TREE_NO_NODE)
-	{
-		szNode.Init();
-		pTree->GetNodeText(pTree->GetSelectedNode(), &szNode);
-		printf("Problems selected: %s\n", szNode.Text());
-		szNode.Kill();
-	}
-	fflush(stdout);
+	PrintSelected(pTree, "Problems");
 }
 
 
@@ -141,7 +153,6 @@ void CIDEScript::OutputTodo(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	Ptr<CIDETodo>			pTodo;
 	Ptr<CTreeContainer>		pTree;
-	CChars					szNode;
 	bool					bFile;
 
 	pTodo = mpcContent->GetTodo();
@@ -155,14 +166,7 @@ void CIDEScript::OutputTodo(const char* szArgument, Ptr<CIDEEditorTab>)
 	pTree = (bFile ? pTodo->GetFilePane() : pTodo->GetProjectPane())->GetTree();
 	printf("TODO tab: %s\n", bFile ? "Current File" : "Project");
 	PrintTreeParts(pTree);
-	if (pTree->GetSelectedNode() != TREE_NO_NODE)
-	{
-		szNode.Init();
-		pTree->GetNodeText(pTree->GetSelectedNode(), &szNode);
-		printf("TODO selected: %s\n", szNode.Text());
-		szNode.Kill();
-	}
-	fflush(stdout);
+	PrintSelected(pTree, "TODO");
 }
 
 
