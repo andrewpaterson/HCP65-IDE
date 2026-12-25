@@ -36,6 +36,18 @@
     <ClCompile Include="IndexTools.cpp">
       <Filter>Source\MCP</Filter>
     </ClCompile>
+    <ClCompile Include="IndexMessage.cpp">
+      <Filter>Source\MCP</Filter>
+    </ClCompile>
+    <ClCompile Include="IndexServerFile.cpp">
+      <Filter>Source\MCP</Filter>
+    </ClCompile>
+    <ClCompile Include="IndexListener.cpp">
+      <Filter>Source\MCP</Filter>
+    </ClCompile>
+    <ClCompile Include="IndexClient.cpp">
+      <Filter>Source\MCP</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="JSONDocument.h">
@@ -57,6 +69,18 @@
       <Filter>Source\MCP</Filter>
     </ClInclude>
     <ClInclude Include="IndexTools.h">
+      <Filter>Source\MCP</Filter>
+    </ClInclude>
+    <ClInclude Include="IndexMessage.h">
+      <Filter>Source\MCP</Filter>
+    </ClInclude>
+    <ClInclude Include="IndexServerFile.h">
+      <Filter>Source\MCP</Filter>
+    </ClInclude>
+    <ClInclude Include="IndexListener.h">
+      <Filter>Source\MCP</Filter>
+    </ClInclude>
+    <ClInclude Include="IndexClient.h">
       <Filter>Source\MCP</Filter>
     </ClInclude>
   </ItemGroup>

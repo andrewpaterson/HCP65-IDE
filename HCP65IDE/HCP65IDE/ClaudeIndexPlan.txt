@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); questions 1 to 4 answered 2026-12-25; steps 0 and 1 done (ClaudeLib's side of the protocol)
-Next: step 2, BaseLib's socket calls that don't wait, a file only its user can read and random bytes from the system
+Status: in progress 2026-12-25 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); questions 1 to 4 answered 2026-12-25; steps 0 to 3 done (ClaudeLib's side of the protocol; BaseLib's sockets that don't wait, private file and random bytes; hcp65mcp)
+Next: step 4, the IDE listens (CIDEIndexServer), find_definition by at, the checks' new parts
 
 The index for Claude: the running IDE serves its index as MCP tools (plan, 2026-12-24)
 ======================================================================================
@@ -235,18 +235,20 @@ Each step ends with its tests, and from step 4 an IDE check.
     arrive, what Claude Code does with an `isError` answer, and with a call that takes ten seconds.  The stand-in isn't
     kept, and its registration was removed.
 
- 1. Done 2026-12-25.  ClaudeLib: CJSONWriter (objects, arrays, strings escaped as JSON, numbers), CMCPServer with its tools
-    interface, and the six tools' definitions (design 6).  TestClaudeLib: each message answered, a request it
-    doesn't know refused as JSON-RPC refuses it, a line that isn't JSON, what it writes read back by
+ 1. Done 2026-12-25.  ClaudeLib: CJSONWriter (objects, arrays, strings escaped as JSON, numbers), CMCPServer with
+    its tools interface, and the six tools' definitions (design 6).  TestClaudeLib: each message answered, a
+    request it doesn't know refused as JSON-RPC refuses it, a line that isn't JSON, what it writes read back by
     CJSONDocument.
 
- 2. BaseLib, what design 3 needs and isn't there: a socket read of only what has arrived and a write that gives up
-    rather than waits, a file made readable by its user alone, and bytes from the system's random source; each on
-    Linux and Windows, with its test.
+ 2. Done 2026-12-25.  BaseLib, what design 3 needs and isn't there: a socket read of only what has arrived and a
+    write that gives up rather than waits, a file made readable by its user alone, and bytes from the system's
+    random source; each on Linux and Windows, with its test.
 
- 3. `hcp65mcp`: the program (a project of HCP65IDE.sln and a CMake target), with design 1's answers and design 2's
-    finding.  Tested against a stand-in for the IDE: found, not found, a dead IDE's file, two to choose between,
-    HCP65_IDE_INDEX, an IDE that doesn't answer in time, one of another protocol number.
+ 3. Done 2026-12-25.  `hcp65mcp`: the program (a project of HCP65IDE.sln and a CMake target), with design 1's
+    answers and design 2's finding.  Tested against a stand-in for the IDE: found, not found, a dead IDE's file,
+    two to choose between, HCP65_IDE_INDEX, an IDE that doesn't answer in time, one of another protocol number.  The IDE's side of the connection
+    (CIndexListener, reading and answering without waiting) is in ClaudeLib too, so the two sides are tested against
+    each other; CIDEIndexServer drives it.
 
  4. The IDE listens: CIDEIndexServer (design 2, 3 and 4), the file written and deleted, the scripted run's
     variable, the Settings tick box.  One tool to begin with, `find_definition` by `at`, which the queries by a

@@ -21,7 +21,7 @@
 # The targets are read from HCP65IDE.sln (codaphela_solution): the libraries its GCC-x64 rows build, each one's
 # sources from its .vcxproj, so Visual Studio stays the source of truth.  HCP65IDE.vcxproj's configurations say which
 # main each program has (its Reference configuration the reference screen's), and Reference's rows build WinRefLib
-# and no X11Lib.  hcp65build and hcp65index are the solution's HCP65Build and HCP65Index projects.
+# and no X11Lib.  hcp65build, hcp65index and hcp65mcp are the solution's HCP65Build, HCP65Index and HCP65MCP projects.
 
 cmake_minimum_required(VERSION 3.24)
 project(HCP65IDE CXX)
@@ -34,5 +34,5 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../../CommonLibraries/CMake/Codaphela.cmake
 codaphela_options(ONLY_64 "${COMMON_DIR}" "${CODAPHELA_ROOT}/HCP65/Libraries" "${IDE_ROOT}/Libraries" "${VULKAN_INCLUDE_DIR}")
 
 codaphela_solution("${CMAKE_CURRENT_SOURCE_DIR}/HCP65IDE.sln"
-	PROGRAMS HCP65IDE HCP65Build=hcp65build HCP65Index=hcp65index
+	PROGRAMS HCP65IDE HCP65Build=hcp65build HCP65Index=hcp65index HCP65MCP=hcp65mcp
 	REFERENCE HCP65IDE=HCP65IDERef)

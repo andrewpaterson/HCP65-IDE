@@ -33,5 +33,8 @@
     <ClCompile Include="TestMCPServer.cpp">
       <Filter>Source\MCP</Filter>
     </ClCompile>
+    <ClCompile Include="TestIndexServer.cpp">
+      <Filter>Source\MCP</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

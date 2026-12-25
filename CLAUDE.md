@@ -13,6 +13,8 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
   with `HCP65IDERef`, each a scripted run listed in its `IMAGES`; the website's build (`../HCP65/web.py`) draws the
   missing ones, and `web.py --ide-images` (or `IDEImages.py --all`) all of them.
 - `HCP65Build`: `hcp65build`, the command-line builder for HCP65 programs.
+- `HCP65MCP`: `hcp65mcp`, the server Claude Code starts to be given the running IDE's index as tools; what it and the
+  IDE say to each other is ClaudeLib's (`IndexMessage.h`).
 - `HCP65Index`: `hcp65index`, which indexes solutions with IndexLib and writes the symbol table the website's
   references to code resolve against (`../HCP65/Website/DocsPlan.txt` D).
 - `Libraries/`: VisualStudioLib (reads `.sln`/`.vcxproj`), BuildLib, IndexLib, GitLib (the git command line),
@@ -82,7 +84,8 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
 ## Building and testing
 
 - `cmake -S HCP65IDE -B ../build/HCP65IDERelease -DCMAKE_BUILD_TYPE=Release`, then `cmake --build`.  Targets:
-  `HCP65IDE` (a window), `HCP65IDERef` (draws into memory; the checks use it), `hcp65build` and `hcp65index`.
+  `HCP65IDE` (a window), `HCP65IDERef` (draws into memory; the checks use it), `hcp65build`, `hcp65index` and
+  `hcp65mcp`.
 - Run it from `HCP65IDE/HCP65IDE`: with no argument it reopens the last solution; a `.sln` or `.vcxproj`
   argument opens that.  The `HCP65_IDE_*` environment variables `gasIDEScriptVariables` (`IDEScript.cpp`) marks as
   scripting a run make it scripted (no native input); the others it lists name a file or a program, change what a

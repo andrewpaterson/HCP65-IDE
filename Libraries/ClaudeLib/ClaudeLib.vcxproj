@@ -26,6 +26,10 @@
     <ClCompile Include="JSONWriter.cpp" />
     <ClCompile Include="MCPServer.cpp" />
     <ClCompile Include="IndexTools.cpp" />
+    <ClCompile Include="IndexMessage.cpp" />
+    <ClCompile Include="IndexServerFile.cpp" />
+    <ClCompile Include="IndexListener.cpp" />
+    <ClCompile Include="IndexClient.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="JSONDocument.h" />
@@ -35,6 +39,10 @@
     <ClInclude Include="JSONWriter.h" />
     <ClInclude Include="MCPServer.h" />
     <ClInclude Include="IndexTools.h" />
+    <ClInclude Include="IndexMessage.h" />
+    <ClInclude Include="IndexServerFile.h" />
+    <ClInclude Include="IndexListener.h" />
+    <ClInclude Include="IndexClient.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{3C7A1E52-8F4B-4D6A-9E2C-5B1D7F0A4C93}</ProjectGuid>

@@ -11,6 +11,7 @@ void TestJSONWriter(void);
 void TestClaudeStream(void);
 void TestClaudeCommand(void);
 void TestMCPServer(void);
+void TestIndexServer(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -32,6 +33,7 @@ int __cdecl main(void)
 	TestClaudeStream();
 	TestClaudeCommand();
 	TestMCPServer();
+	TestIndexServer();
 
 	MemoryKill();
 	TypeConverterKill();
