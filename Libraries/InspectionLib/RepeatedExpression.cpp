@@ -103,8 +103,8 @@ const char* CRepeatedExpression::GetFinds(void)
 {
 	return "A statement with none inside it, or two one after the other, of 15 tokens or more, written the same "
 		"(but for its locals' names) in three to seven places, in two functions or more: one finding, at the "
-		"first place, naming the next.  Not a test's, a declaration that sets nothing, a local's call with no "
-		"arguments, a place beside one already reported (the same block seen through another of its statements), "
+		"first place, naming the next.  Not a test's, a macro's use, a declaration that sets nothing, a local's "
+		"call with no arguments, a place beside one already reported (the same block seen through another of its statements), "
 		"nor one written in eight places or more (how the house writes it), nor one call alone whose arguments "
 		"are all variables (`#!text AddPlaceFinding(this, psPlace, szMessage.Text())`: nothing is left to write "
 		"once).";
@@ -243,12 +243,13 @@ void CRepeatedExpression::AddFragment(CArrayRepeatedFragments* pasDest, int32 iB
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A statement with none inside it.
+// A statement with none inside it, and not one a macro wrote: a macro's
+// use, however often it is written, is the name the check asks for.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CRepeatedExpression::IsSimple(SCPPIndexStatement* psStatement)
 {
-	return psStatement->iSize == 1;
+	return (psStatement->iSize == 1) && !(psStatement->iFlags & CPPIS_MACRO);
 }
 
 

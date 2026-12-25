@@ -135,6 +135,43 @@ Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A macro's use written the same in three places isn't reported: the
+// macro is the name the statement has.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRepeatedExpressionMacro(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "RepeatedExpression");
+	cText.Add("A.cpp", "\
+#define KILL(p) if (p) { p->Kill(); p->Free(); p = 0; }\n\
+struct SThing { void Kill(void); void Free(void); };\n\
+struct SHolder { SThing* mpsThing; void A(void); void B(void); void C(void); };\n\
+void SHolder::A(void)\n\
+{\n\
+	KILL(mpsThing);\n\
+}\n\
+void SHolder::B(void)\n\
+{\n\
+	KILL(mpsThing);\n\
+}\n\
+void SHolder::C(void)\n\
+{\n\
+	KILL(mpsThing);\n\
+}\n");
+
+	AssertString("\
+Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
+  RepeatedExpression (review): 0\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRepeatedExpression(void)
@@ -144,6 +181,7 @@ void TestRepeatedExpression(void)
 	TestRepeatedExpressionPair();
 	TestRepeatedExpressionTwice();
 	TestRepeatedExpressionCallOfVariables();
+	TestRepeatedExpressionMacro();
 
 	TestStatistics();
 }

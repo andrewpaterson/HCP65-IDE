@@ -1024,6 +1024,8 @@ the other in a block, of [`REPEATED_EXPRESSION_MINIMUM_TOKENS`] tokens or more
 ([`CRepeatedExpression::AddFragments`]).  It leaves out:
 
 - tests' bodies;
+- a statement a macro wrote ([`CPPIS_MACRO`]): `#!text SafeKill(mpcFile);` is one statement since a macro's use is
+  counted as one, and the macro is already the name the check asks for;
 - the boilerplate DuplicatedCode leaves out whatever the literals: a declaration that sets nothing, or a call with
   no arguments of a local's function;
 - a statement on its own that is one call whose arguments are all variables
