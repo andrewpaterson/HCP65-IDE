@@ -531,8 +531,6 @@ int32 CIDEResultsPane::AddGroup(int32 iParent, const char* szName, const char* s
 int32 CIDEResultsPane::AddSymbol(int32 iParent, const char* szName, const char* szDetail, uint8 uiKind, int64 iData)
 {
 	Ptr<CImageCel>	pIcon;
-	CChars			szText;
-	int32			iNode;
 	int				iType;
 
 	iType = GetIDESymbolIconType(uiKind);
@@ -540,15 +538,7 @@ int32 CIDEResultsPane::AddSymbol(int32 iParent, const char* szName, const char* 
 	{
 		pIcon = mpcContent->GetSymbolIcon((size)iType);
 	}
-	szText.Init(szName);
-	szText.Append(szDetail ? szDetail : "");
-	iNode = mpTree->AddNode(iParent, szText.Text(), pIcon, iData);
-	if (szText.Length() > strlen(szName))
-	{
-		mpTree->AddNodeRange(iNode, strlen(szName), szText.Length() - strlen(szName), mpcContent->GetDimFont());
-	}
-	szText.Kill();
-	return iNode;
+	return AddMessage(iParent, szName, szDetail, pIcon, iData);
 }
 
 
