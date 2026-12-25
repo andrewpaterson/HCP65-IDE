@@ -138,8 +138,7 @@ bool CIDEToolWindows::ToggleClaude(void) { return Toggle(IDE_CLAUDE_ID); }
 void CIDEToolWindows::AddViewItems(Ptr<CMenuContainer> pMenu)
 {
 	pMenu->AddSeparator();
-	pMenu->AddItem(mpcContent->GetCommands()->Find("View.HideAllToolWindows"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("View.JumpToLastToolWindow"));
+	mpcContent->AddMenuCommands(pMenu, "View.HideAllToolWindows", "View.JumpToLastToolWindow", NULL);
 }
 
 

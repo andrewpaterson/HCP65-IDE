@@ -87,9 +87,7 @@ void CIDEMarks::AddCommands(Ptr<CCommandSet> pCommands)
 
 void CIDEMarks::AddNavigateItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.NextChange"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.PreviousChange"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.HighlightUsages"));
+	mpcContent->AddMenuCommands(pMenu, "Navigate.NextChange", "Navigate.PreviousChange", "Navigate.HighlightUsages", NULL);
 }
 
 

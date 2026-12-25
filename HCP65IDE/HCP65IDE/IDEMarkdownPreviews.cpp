@@ -95,9 +95,7 @@ void CIDEMarkdownPreviews::AddCommands(Ptr<CCommandSet> pCommands)
 void CIDEMarkdownPreviews::AddViewItems(Ptr<CMenuContainer> pMenu)
 {
 	pMenu->AddSeparator();
-	pMenu->AddItem(mpcContent->GetCommands()->Find("View.EditorOnly"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("View.EditorAndPreview"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("View.PreviewOnly"));
+	mpcContent->AddMenuCommands(pMenu, "View.EditorOnly", "View.EditorAndPreview", "View.PreviewOnly", NULL);
 }
 
 

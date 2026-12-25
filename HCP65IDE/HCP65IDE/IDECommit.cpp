@@ -308,8 +308,7 @@ void CIDECommit::AddCommands(Ptr<CCommandSet> pCommands)
 
 void CIDECommit::AddGitItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Git.Commit"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Git.Rollback"));
+	mpcContent->AddMenuCommands(pMenu, "Git.Commit", "Git.Rollback", NULL);
 }
 
 

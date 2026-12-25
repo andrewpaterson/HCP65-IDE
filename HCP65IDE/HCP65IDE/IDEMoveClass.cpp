@@ -221,8 +221,7 @@ void CIDEMoveClass::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMoveClass::AddEditorItems(Ptr<CMenuContainer> pRefactor)
 {
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.MoveClass"));
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.CopyClass"));
+	mpcContent->AddMenuCommands(pRefactor, "Refactor.MoveClass", "Refactor.CopyClass", NULL);
 }
 
 

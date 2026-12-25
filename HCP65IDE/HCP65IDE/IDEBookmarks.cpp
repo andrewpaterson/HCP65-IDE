@@ -184,10 +184,7 @@ void CIDEBookmarks::AddEditorItems(Ptr<CMenuContainer> pMenu) { pMenu->AddItem(m
 
 void CIDEBookmarks::AddNavigateItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Bookmarks.Toggle"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Bookmarks.ToggleMnemonic"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Bookmarks.Next"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Bookmarks.Previous"));
+	mpcContent->AddMenuCommands(pMenu, "Bookmarks.Toggle", "Bookmarks.ToggleMnemonic", "Bookmarks.Next", "Bookmarks.Previous", NULL);
 }
 
 

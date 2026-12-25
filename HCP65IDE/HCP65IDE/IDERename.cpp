@@ -1900,8 +1900,7 @@ void CIDERename::AddEditorItems(Ptr<CMenuContainer> pMenu)
 {
 	Ptr<CMenuContainer>	pRefactor;
 
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Refactor.ContextActions"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Refactor.Rename"));
+	mpcContent->AddMenuCommands(pMenu, "Refactor.ContextActions", "Refactor.Rename", NULL);
 	pRefactor = pMenu->AddSubMenu("Refactor");
 	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.RenameFile"));
 	mpcContent->GetSafeDelete()->AddEditorItems(pRefactor);

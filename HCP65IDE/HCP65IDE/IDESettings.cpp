@@ -445,9 +445,7 @@ void CIDESettings::ResetFontSize(void) { ZoomCodeFont(IDE_CODE_FONT_SIZE); Write
 void CIDESettings::AddViewItems(Ptr<CMenuContainer> pMenu)
 {
 	pMenu->AddSeparator();
-	pMenu->AddItem(mpcContent->GetCommands()->Find("View.IncreaseFontSize"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("View.DecreaseFontSize"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("View.ResetFontSize"));
+	mpcContent->AddMenuCommands(pMenu, "View.IncreaseFontSize", "View.DecreaseFontSize", "View.ResetFontSize", NULL);
 }
 
 

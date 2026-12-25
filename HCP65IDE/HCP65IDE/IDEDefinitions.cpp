@@ -127,10 +127,7 @@ void CIDEDefinitions::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDefinitions::AddEditorItems(Ptr<CMenuContainer> pRefactor)
 {
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.GenerateDefinition"));
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.GenerateDeclaration"));
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.MoveDefinitionOut"));
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.MoveDefinitionIn"));
+	mpcContent->AddMenuCommands(pRefactor, "Refactor.GenerateDefinition", "Refactor.GenerateDeclaration", "Refactor.MoveDefinitionOut", "Refactor.MoveDefinitionIn", NULL);
 }
 
 

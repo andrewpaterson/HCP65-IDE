@@ -249,8 +249,7 @@ void CIDENavigationHistory::AddEditCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CIDENavigationHistory::AddNavigateItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.Back"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.Forward"));
+	mpcContent->AddMenuCommands(pMenu, "Navigate.Back", "Navigate.Forward", NULL);
 	pMenu->AddSeparator();
 }
 

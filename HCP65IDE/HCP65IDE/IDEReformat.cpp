@@ -88,8 +88,7 @@ void CIDEReformat::AddCommands(Ptr<CCommandSet> pCommands)
 
 void CIDEReformat::AddEditItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.ReformatCode"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.ReformatFile"));
+	mpcContent->AddMenuCommands(pMenu, "Edit.ReformatCode", "Edit.ReformatFile", NULL);
 }
 
 

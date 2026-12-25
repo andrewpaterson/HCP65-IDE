@@ -1720,8 +1720,7 @@ void CIDEUsages::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CIDEUsages::AddEditorItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.FindUsages"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.FindUsagesSettings"));
+	mpcContent->AddMenuCommands(pMenu, "Navigate.FindUsages", "Navigate.FindUsagesSettings", NULL);
 }
 
 

@@ -252,9 +252,7 @@ bool CIDEHierarchy::ShowHierarchyWindow(void)
 
 void CIDEHierarchy::AddNavigateItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.TypeHierarchy"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.MethodHierarchy"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.CallHierarchy"));
+	mpcContent->AddMenuCommands(pMenu, "Navigate.TypeHierarchy", "Navigate.MethodHierarchy", "Navigate.CallHierarchy", NULL);
 }
 
 

@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <stdarg.h>
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
@@ -793,9 +794,7 @@ Ptr<CMenuBar> CIDEContent::CreateMenuBar(void)
 	mpDiffs->AddGitItems(pGitMenu);
 	mpAnnotate->AddGitItems(pGitMenu);
 	pGitMenu->AddSeparator();
-	pGitMenu->AddItem(mpCommands->Find("Git.ShowHistory"));
-	pGitMenu->AddItem(mpCommands->Find("Git.ShowLog"));
-	pGitMenu->AddItem(mpCommands->Find("Git.Cancel"));
+	AddMenuCommands(pGitMenu, "Git.ShowHistory", "Git.ShowLog", "Git.Cancel", NULL);
 	mpMenuBar->AddMenu("Git", pGitMenu);
 	mpBuilding->AddBuildItems(mpMenuBar->CreateMenu("Build"));
 	mpMenuBar->AddMenu("Debug", mpDebugging->CreateDebugMenu());
@@ -822,6 +821,26 @@ void CIDEContent::Exit(void)
 	{
 		mpWindow->Stop();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An item in pMenu for each of the commands named, in their order, a NULL
+// after the last.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEContent::AddMenuCommands(Ptr<CMenuContainer> pMenu, const char* szCommand, ...)
+{
+	va_list	vaMarker;
+
+	va_start(vaMarker, szCommand);
+	while (szCommand != NULL)
+	{
+		pMenu->AddItem(mpCommands->Find(szCommand));
+		szCommand = va_arg(vaMarker, const char*);
+	}
+	va_end(vaMarker);
 }
 
 
@@ -858,10 +877,7 @@ void CIDEContent::ViewMenuOpening(CMenuContainer* pcMenu)
 	}
 	mpToolWindows->AddViewItems(mpViewMenu);
 	mpViewMenu->AddSeparator();
-	mpViewMenu->AddItem(mpCommands->Find("View.QuickDefinition"));
-	mpViewMenu->AddItem(mpCommands->Find("View.ParameterInfo"));
-	mpViewMenu->AddItem(mpCommands->Find("View.TypeInfo"));
-	mpViewMenu->AddItem(mpCommands->Find("View.QuickDocumentation"));
+	AddMenuCommands(mpViewMenu, "View.QuickDefinition", "View.ParameterInfo", "View.TypeInfo", "View.QuickDocumentation", NULL);
 	mpMarkdownPreviews->AddViewItems(mpViewMenu);
 	mpSettings->AddViewItems(mpViewMenu);
 }
@@ -1538,10 +1554,7 @@ Ptr<CMenuContainer> CIDEContent::CreateEditorMenu(void)
 	mpBookmarks->AddEditorItems(mpEditorMenu);
 	mpDebugging->AddEditorItems(mpEditorMenu);
 	mpEditorMenu->AddSeparator();
-	mpEditorMenu->AddItem(mpCommands->Find("Edit.Cut"));
-	mpEditorMenu->AddItem(mpCommands->Find("Edit.Copy"));
-	mpEditorMenu->AddItem(mpCommands->Find("Edit.Paste"));
-	mpEditorMenu->AddItem(mpCommands->Find("Edit.PasteFromHistory"));
+	AddMenuCommands(mpEditorMenu, "Edit.Cut", "Edit.Copy", "Edit.Paste", "Edit.PasteFromHistory", NULL);
 	mpEditorMenu->AddSeparator();
 	mpDiffs->AddEditorItems(mpEditorMenu);
 	mpAskClaude->AddEditorItems(mpEditorMenu);

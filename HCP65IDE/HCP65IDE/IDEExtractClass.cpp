@@ -97,9 +97,7 @@ void CIDEExtractClass::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CIDEExtractClass::AddEditorItems(Ptr<CMenuContainer> pRefactor)
 {
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.ExtractSuperclass"));
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.ExtractInterface"));
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.ExtractClass"));
+	mpcContent->AddMenuCommands(pRefactor, "Refactor.ExtractSuperclass", "Refactor.ExtractInterface", "Refactor.ExtractClass", NULL);
 }
 
 

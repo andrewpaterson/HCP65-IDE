@@ -126,8 +126,7 @@ void CIDETemplateParameter::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CIDETemplateParameter::AddEditorItems(Ptr<CMenuContainer> pRefactor)
 {
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.ExtractTemplateParameter"));
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.RemoveTemplateParameter"));
+	mpcContent->AddMenuCommands(pRefactor, "Refactor.ExtractTemplateParameter", "Refactor.RemoveTemplateParameter", NULL);
 }
 
 

@@ -125,8 +125,7 @@ void CIDEClassDiagram::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CIDEClassDiagram::AddNavigateItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.ClassUsesDiagram"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.ClassUsersDiagram"));
+	mpcContent->AddMenuCommands(pMenu, "Navigate.ClassUsesDiagram", "Navigate.ClassUsersDiagram", NULL);
 }
 
 

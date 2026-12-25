@@ -302,8 +302,7 @@ void CIDEDebugWindows::AddDebugItems(Ptr<CMenuContainer> pMenu)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugWindows::AddEditorItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Debug.AddWatch"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Debug.QuickWatch"));
+	mpcContent->AddMenuCommands(pMenu, "Debug.AddWatch", "Debug.QuickWatch", NULL);
 }
 
 

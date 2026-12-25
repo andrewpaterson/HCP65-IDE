@@ -92,8 +92,7 @@ void CIDEConvertPointer::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CIDEConvertPointer::AddEditorItems(Ptr<CMenuContainer> pRefactor)
 {
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.PointerToReference"));
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.ReferenceToPointer"));
+	mpcContent->AddMenuCommands(pRefactor, "Refactor.PointerToReference", "Refactor.ReferenceToPointer", NULL);
 }
 
 

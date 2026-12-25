@@ -113,11 +113,7 @@ void CIDERecent::AddCommands(Ptr<CCommandSet> pCommands)
 
 void CIDERecent::AddNavigateItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.RecentFiles"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.RecentLocations"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.LastEditLocation"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.NextEditLocation"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.SelectIn"));
+	mpcContent->AddMenuCommands(pMenu, "Navigate.RecentFiles", "Navigate.RecentLocations", "Navigate.LastEditLocation", "Navigate.NextEditLocation", "Navigate.SelectIn", NULL);
 }
 
 

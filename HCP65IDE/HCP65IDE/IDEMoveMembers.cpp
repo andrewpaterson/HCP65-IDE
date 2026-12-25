@@ -524,8 +524,7 @@ void CIDEMoveMembers::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMoveMembers::AddEditorItems(Ptr<CMenuContainer> pRefactor)
 {
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.PullMembersUp"));
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.PushMembersDown"));
+	mpcContent->AddMenuCommands(pRefactor, "Refactor.PullMembersUp", "Refactor.PushMembersDown", NULL);
 }
 
 

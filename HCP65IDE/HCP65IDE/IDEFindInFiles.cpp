@@ -110,8 +110,7 @@ void CIDEFindInFiles::AddCommands(Ptr<CCommandSet> pCommands)
 void CIDEFindInFiles::AddEditItems(Ptr<CMenuContainer> pMenu)
 {
 	pMenu->AddSeparator();
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.FindInFiles"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.ReplaceInFiles"));
+	mpcContent->AddMenuCommands(pMenu, "Edit.FindInFiles", "Edit.ReplaceInFiles", NULL);
 }
 
 

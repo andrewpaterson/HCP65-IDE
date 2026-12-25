@@ -1531,11 +1531,7 @@ void CIDEFind::AddCommands(Ptr<CCommandSet> pCommands)
 void CIDEFind::AddEditItems(Ptr<CMenuContainer> pMenu)
 {
 	pMenu->AddSeparator();
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.Find"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.Replace"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.FindNext"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.FindPrevious"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.FindWordAtCaret"));
+	mpcContent->AddMenuCommands(pMenu, "Edit.Find", "Edit.Replace", "Edit.FindNext", "Edit.FindPrevious", "Edit.FindWordAtCaret", NULL);
 }
 
 

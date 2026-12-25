@@ -1308,13 +1308,7 @@ void CIDEBuilding::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::AddBuildItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.Build"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.RebuildAll"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.Analyse"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.AnalyseScope"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.RunCheck"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.Cancel"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.EditConfigurations"));
+	mpcContent->AddMenuCommands(pMenu, "Build.Build", "Build.RebuildAll", "Build.Analyse", "Build.AnalyseScope", "Build.RunCheck", "Build.Cancel", "Build.EditConfigurations", NULL);
 }
 
 

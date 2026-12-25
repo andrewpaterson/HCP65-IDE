@@ -918,9 +918,7 @@ void CIDEDiffs::FindProjects(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDiffs::AddGitItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Git.CompareWithHead"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Git.CompareWithBranch"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Git.CompareWithRevision"));
+	mpcContent->AddMenuCommands(pMenu, "Git.CompareWithHead", "Git.CompareWithBranch", "Git.CompareWithRevision", NULL);
 }
 
 

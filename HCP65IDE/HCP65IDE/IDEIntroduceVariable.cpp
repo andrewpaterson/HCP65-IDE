@@ -207,10 +207,7 @@ void CIDEIntroduceVariable::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CIDEIntroduceVariable::AddEditorItems(Ptr<CMenuContainer> pRefactor)
 {
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.IntroduceVariable"));
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.IntroduceField"));
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.IntroduceConstant"));
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.IntroduceParameter"));
+	mpcContent->AddMenuCommands(pRefactor, "Refactor.IntroduceVariable", "Refactor.IntroduceField", "Refactor.IntroduceConstant", "Refactor.IntroduceParameter", NULL);
 }
 
 

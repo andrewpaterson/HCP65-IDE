@@ -89,9 +89,7 @@ void CIDESwitcher::AddCommands(Ptr<CCommandSet> pCommands)
 
 void CIDESwitcher::AddWindowItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Window.Switcher"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Window.NextTab"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Window.PreviousTab"));
+	mpcContent->AddMenuCommands(pMenu, "Window.Switcher", "Window.NextTab", "Window.PreviousTab", NULL);
 }
 
 

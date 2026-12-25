@@ -153,9 +153,7 @@ Ptr<CDockPane> CIDEStructure::GetTool(void) const { return mpTool; }
 //////////////////////////////////////////////////////////////////////////
 void CIDEStructure::AddNavigateItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.FileStructure"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.NextMethod"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.PreviousMethod"));
+	mpcContent->AddMenuCommands(pMenu, "Navigate.FileStructure", "Navigate.NextMethod", "Navigate.PreviousMethod", NULL);
 }
 
 

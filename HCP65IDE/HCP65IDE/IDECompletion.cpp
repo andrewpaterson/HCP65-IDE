@@ -147,8 +147,7 @@ void CIDECompletion::AddCommands(Ptr<CCommandSet> pCommands)
 void CIDECompletion::AddEditItems(Ptr<CMenuContainer> pMenu)
 {
 	pMenu->AddSeparator();
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.CompleteCode"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.CompleteCodeByType"));
+	mpcContent->AddMenuCommands(pMenu, "Edit.CompleteCode", "Edit.CompleteCodeByType", NULL);
 }
 
 

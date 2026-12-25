@@ -133,9 +133,7 @@ void CIDEGitUpdate::AddCommands(Ptr<CCommandSet> pCommands)
 
 void CIDEGitUpdate::AddGitItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Git.Update"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Git.Pull"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Git.Fetch"));
+	mpcContent->AddMenuCommands(pMenu, "Git.Update", "Git.Pull", "Git.Fetch", NULL);
 }
 
 

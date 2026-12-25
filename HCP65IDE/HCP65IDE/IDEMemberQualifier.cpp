@@ -109,8 +109,7 @@ void CIDEMemberQualifier::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMemberQualifier::AddEditorItems(Ptr<CMenuContainer> pRefactor)
 {
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.MakeConst"));
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.MakeStatic"));
+	mpcContent->AddMenuCommands(pRefactor, "Refactor.MakeConst", "Refactor.MakeStatic", NULL);
 }
 
 

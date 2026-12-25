@@ -224,8 +224,7 @@ void CIDEChangeSignature::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CIDEChangeSignature::AddEditorItems(Ptr<CMenuContainer> pRefactor)
 {
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.ChangeSignature"));
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.UnifyParameterNames"));
+	mpcContent->AddMenuCommands(pRefactor, "Refactor.ChangeSignature", "Refactor.UnifyParameterNames", NULL);
 }
 
 

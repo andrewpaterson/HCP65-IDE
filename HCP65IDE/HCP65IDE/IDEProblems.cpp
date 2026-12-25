@@ -154,8 +154,7 @@ void CIDEProblems::AddCommands(Ptr<CCommandSet> pCommands)
 
 void CIDEProblems::AddNavigateItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.NextHighlightedError"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.PreviousHighlightedError"));
+	mpcContent->AddMenuCommands(pMenu, "Navigate.NextHighlightedError", "Navigate.PreviousHighlightedError", NULL);
 }
 
 

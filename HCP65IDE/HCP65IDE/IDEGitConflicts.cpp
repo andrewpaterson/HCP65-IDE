@@ -89,10 +89,7 @@ void CIDEGitConflicts::AddCommands(Ptr<CCommandSet> pCommands)
 
 void CIDEGitConflicts::AddGitItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Git.ResolveConflicts"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Git.MarkResolved"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Git.Continue"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Git.Abort"));
+	mpcContent->AddMenuCommands(pMenu, "Git.ResolveConflicts", "Git.MarkResolved", "Git.Continue", "Git.Abort", NULL);
 }
 
 

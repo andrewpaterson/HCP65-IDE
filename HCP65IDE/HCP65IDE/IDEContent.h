@@ -418,6 +418,7 @@ public:
 	Ptr<CImageCel>		GetToolIcon(size uiIcon, bool bDim = false);
 	Ptr<CMenuBar>		GetMenuBar(void) const;
 	Ptr<CCommandSet>	GetCommands(void) const;
+	void				AddMenuCommands(Ptr<CMenuContainer> pMenu, const char* szCommand, ...);	//Names of commands, NULL last.
 	Ptr<CMenuContainer>	GetEditorMenu(void) const;
 
 	Ptr<CMenuContainer>		CreateEditorMenu(void);

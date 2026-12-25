@@ -87,8 +87,7 @@ void CIDEConvertMember::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CIDEConvertMember::AddEditorItems(Ptr<CMenuContainer> pRefactor)
 {
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.FunctionToMember"));
-	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.MemberToFunction"));
+	mpcContent->AddMenuCommands(pRefactor, "Refactor.FunctionToMember", "Refactor.MemberToFunction", NULL);
 }
 
 

@@ -1247,8 +1247,7 @@ void CIDEDocuments::AddCommands(Ptr<CCommandSet> pCommands)
 void CIDEDocuments::AddDocumentItems(Ptr<CMenuContainer> pMenu)
 {
 	pMenu->AddSeparator();
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Document.CopyPath"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Document.SelectInExplorer"));
+	mpcContent->AddMenuCommands(pMenu, "Document.CopyPath", "Document.SelectInExplorer", NULL);
 }
 
 
@@ -1304,8 +1303,7 @@ void CIDEDocuments::SelectMenuFileInExplorer(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDocuments::AddFileItems(Ptr<CMenuContainer> pFile)
 {
-	pFile->AddItem(mpcContent->GetCommands()->Find("File.Save"));
-	pFile->AddItem(mpcContent->GetCommands()->Find("File.SaveAll"));
+	mpcContent->AddMenuCommands(pFile, "File.Save", "File.SaveAll", NULL);
 }
 
 
