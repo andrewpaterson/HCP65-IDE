@@ -179,7 +179,8 @@ run).
 
 ### What the checks read
 
-<!-- tests TestCppIndexSuppressions TestCppIndexSuppressedNames TestCppIndexThreadMarks TestCppIndexThreadResumes TestCppIndexBodies -->
+<!-- tests TestCppIndexSuppressions TestCppIndexMacroSuppressions TestCppIndexSuppressedNames TestCppIndexThreadMarks
+TestCppIndexThreadResumes TestCppIndexBodies TestCppIndexMacroStatements -->
 
 The index also keeps four things for the checks ([Analysis](analysis.md)).  They are merged with the rest of a unit
 and forgotten with its file, so the edits thread keeps them current.
@@ -187,8 +188,10 @@ and forgotten with its file, so the edits thread keeps them current.
 - **Suppressions.**  Each `//noinspection` comment ([`SCPPIndexSuppression`], [`CCPPIndex::GatherSuppressions`])
   applies to the outermost declaration or statement whose first token is the next after it.  The comments between
   and the blank lines don't matter, and one at the end of a line applies to the next line's
-  `#!case TestCppIndexSuppressions`.  [`CCPPIndex::ReadSuppressedNames`] reads the names in the comment, and says where
-  the last of them ends, as the IDE's Suppress adds another there `#!case TestCppIndexSuppressedNames`.
+  `#!case TestCppIndexSuppressions`.  One above a macro's use applies to the statement or declaration the macro wrote,
+  from the macro's name to the last thing written in the use that is part of it, or to the name alone if nothing is
+  `#!case TestCppIndexMacroSuppressions`.  [`CCPPIndex::ReadSuppressedNames`] reads the names in the comment, and says
+  where the last of them ends, as the IDE's Suppress adds another there `#!case TestCppIndexSuppressedNames`.
 - **Thread marks.**  Each mark of [`BaseLib/ThreadRole.h`] is kept for ThreadRole: [`THREAD_ROLE`], [`THREAD_RUNS`],
   [`THREAD_WAITS`], [`THREAD_ON`] and [`THREAD_RESUMES`], each of a thread that [`THREAD_NAME`] declares
   ([`SCPPIndexThreadMark`], [`CCPPIndex::GatherThreadMarks`]).  The mark is read from its expansion, and its thread
@@ -199,7 +202,11 @@ and forgotten with its file, so the edits thread keeps them current.
   the others are `#!case TestCppIndexThreadResumes`.
 - **Function bodies.**  Each function body ([`CCPPIndexBodies`]) is kept as its tokens, with its locals (parameters
   and variables written alone) and literals marked, and with its blocks' statements, those that only declare marked,
-  for DuplicatedCode.  A body is merged once `#!case TestCppIndexBodies`.
+  for DuplicatedCode.  A body is merged once `#!case TestCppIndexBodies`.  Each statement is kept with how many
+  statements it is, itself and those inside it.  A statement a macro wrote ([`IsCPPMacroStatement`]) counts as one,
+  whatever the macro put in it, and is flagged [`CPPIS_MACRO`].  The statements of a block the macro wrote count as
+  none, and so does an empty statement, such as the `;` after the macro's use.  A statement whose own `;` is written
+  after a macro's use, as `Assert(x);` is, counts as any other `#!case TestCppIndexMacroStatements`.
 - **Findings.**  Some checks need a unit's syntax tree or its semantic pass.  They run as the unit is gathered, while
   those are there ([`CCPPIndexUnitChecks`], InspectionLib's [`CUnitInspections`], given by
   [`CWorkspaceIndex::SetUnitChecks`]).  What they find is kept as findings, each named by its check
