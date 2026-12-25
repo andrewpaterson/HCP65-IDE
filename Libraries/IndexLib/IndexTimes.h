@@ -99,6 +99,7 @@ protected:
 	void		PrintProjects(CArrayChars* paszProjects, CChars* pszDest);
 	int64		CountShared(CArrayInt* paiUnits, size uiFirst, CArrayInt* paiStamps, int iStamp);
 	static void	AppendPercent(int64 iPart, int64 iWhole, CChars* pszDest);
+	static void	AppendShares(size uiUnits, int64 iTokens, int64* paiShared, CChars* pszDest);
 };
 
 

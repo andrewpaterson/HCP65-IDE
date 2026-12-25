@@ -339,6 +339,28 @@ int64 CIndexTimes::CountShared(CArrayInt* paiUnits, size uiFirst, CArrayInt* pai
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many units and tokens, and the part of the tokens in the headers each
+// of gauiIndexTimesFirstUnits includes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexTimes::AppendShares(size uiUnits, int64 iTokens, int64* paiShared, CChars* pszDest)
+{
+	size	j;
+
+	pszDest->Append((uint64)uiUnits);
+	pszDest->Append(" units\t");
+	pszDest->Append(iTokens);
+	pszDest->Append(" tokens");
+	for (j = 0; j < INDEX_TIMES_FIRSTS; j++)
+	{
+		pszDest->Append('\t');
+		AppendPercent(paiShared[j], iTokens, pszDest);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A line a project: its units, their tokens, and how many of them are in
 // headers its first unit included, its first two and its first four (but
 // those units' own tokens, which are parsed whatever is done); then the
@@ -431,29 +453,13 @@ void CIndexTimes::PrintProjects(CArrayChars* paszProjects, CChars* pszDest)
 		pszDest->Append("times: project\t");
 		pszDest->Append(paszProjects->GetText(uiProject));
 		pszDest->Append('\t');
-		pszDest->Append((uint64)aiUnits.NumElements());
-		pszDest->Append(" units\t");
-		pszDest->Append(iTokens);
-		pszDest->Append(" tokens");
-		for (j = 0; j < INDEX_TIMES_FIRSTS; j++)
-		{
-			pszDest->Append('\t');
-			AppendPercent(aiShared[j], iTokens, pszDest);
-		}
+		AppendShares(aiUnits.NumElements(), iTokens, aiShared, pszDest);
 		pszDest->AppendNewLine();
 		aiUnits.Kill();
 	}
 
 	pszDest->Append("times: all\t");
-	pszDest->Append((uint64)masUnits.NumElements());
-	pszDest->Append(" units\t");
-	pszDest->Append(iAllTokens);
-	pszDest->Append(" tokens");
-	for (j = 0; j < INDEX_TIMES_FIRSTS; j++)
-	{
-		pszDest->Append('\t');
-		AppendPercent(aiAllShared[j], iAllTokens, pszDest);
-	}
+	AppendShares(masUnits.NumElements(), iAllTokens, aiAllShared, pszDest);
 	pszDest->Append("\t(in headers each project's first unit includes, its first two, its first four)");
 	pszDest->AppendNewLine();
 	pszDest->Append("times: waiting\t");
