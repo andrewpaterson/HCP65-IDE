@@ -930,6 +930,26 @@ void CBuildPlain::MakeDescription(CHCP65BuildDescription* pcDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The options of what a configuration links: its file, its entry and, if it
+// has one, its limit.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddLinkedFile(CArrayChars* paszArguments, const char* szOption, const char* szFile, const char* szEntry, uint32 uiLimit)
+{
+	paszArguments->Add(szOption);
+	paszArguments->Add(szFile);
+	paszArguments->Add("-entry");
+	paszArguments->Add(szEntry);
+	if (uiLimit != 0)
+	{
+		paszArguments->Add("-limit");
+		paszArguments->Add("0x")->AppendHex(uiLimit);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The plain command line a solution's build is the same as, an argument
 // at a time, added to paszArguments: its options, then each project's with
 // its sources in a list of their own in szUnitsDirectory
@@ -1083,15 +1103,7 @@ bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirect
 	if (pcConfiguration->HasExecutable())
 	{
 		pcExecutable = pcConfiguration->GetExecutable();
-		paszArguments->Add("-exe");
-		paszArguments->Add(pcExecutable->GetFile());
-		paszArguments->Add("-entry");
-		paszArguments->Add(pcExecutable->GetEntry());
-		if (pcExecutable->GetLimit() != 0)
-		{
-			paszArguments->Add("-limit");
-			paszArguments->Add("0x")->AppendHex((uint32)pcExecutable->GetLimit());
-		}
+		AddLinkedFile(paszArguments, "-exe", pcExecutable->GetFile(), pcExecutable->GetEntry(), pcExecutable->GetLimit());
 		for (i = 0; i < pcExecutable->NumSymbols(); i++)
 		{
 			szArgument.Init(pcExecutable->GetSymbolName(i));
@@ -1104,28 +1116,12 @@ bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirect
 	else if (pcConfiguration->HasModule())
 	{
 		pcModule = pcConfiguration->GetModule();
-		paszArguments->Add("-module");
-		paszArguments->Add(pcModule->GetFile());
-		paszArguments->Add("-entry");
-		paszArguments->Add(pcModule->GetEntry());
-		if (pcModule->GetLimit() != 0)
-		{
-			paszArguments->Add("-limit");
-			paszArguments->Add("0x")->AppendHex((uint32)pcModule->GetLimit());
-		}
+		AddLinkedFile(paszArguments, "-module", pcModule->GetFile(), pcModule->GetEntry(), pcModule->GetLimit());
 	}
 	else if (pcConfiguration->HasCoprocessor())
 	{
 		pcCoprocessor = pcConfiguration->GetCoprocessor();
-		paszArguments->Add("-coprocessor");
-		paszArguments->Add(pcCoprocessor->GetFile());
-		paszArguments->Add("-entry");
-		paszArguments->Add(pcCoprocessor->GetEntry());
-		if (pcCoprocessor->GetLimit() != 0)
-		{
-			paszArguments->Add("-limit");
-			paszArguments->Add("0x")->AppendHex((uint32)pcCoprocessor->GetLimit());
-		}
+		AddLinkedFile(paszArguments, "-coprocessor", pcCoprocessor->GetFile(), pcCoprocessor->GetEntry(), pcCoprocessor->GetLimit());
 	}
 	else if (pcConfiguration->HasImage())
 	{
