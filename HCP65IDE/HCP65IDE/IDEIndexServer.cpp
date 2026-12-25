@@ -117,7 +117,7 @@ int64 CIDEIndexServer::Poll(int64 iNow)
 	bCalls = mcListener.Poll(iNow);
 	for (i = 0; i < mcListener.NumConnections(); i++)
 	{
-		if (mcListener.GetConnection(i)->GetState() == ICS_Waiting)
+		if ((mcListener.GetConnection(i)->GetState() == ICS_Waiting) && IsAnswerable(mcListener.GetConnection(i), iNow))
 		{
 			AnswerCall(mcListener.GetConnection(i), iNow);
 		}
@@ -234,6 +234,25 @@ void CIDEIndexServer::GetWorkspaceName(CChars* pszDest)
 	}
 	pszDest->Set(FindPathFileName(szFile));
 	cFileUtil.RemoveExtension(pszDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a call has waited as long as it is to: the index has everything,
+// or there has been time enough for it to.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIndexServer::IsAnswerable(CIndexConnection* pcConnection, int64 iNow)
+{
+	int64	iWaited;
+
+	iWaited = pcConnection->GetWaited(iNow);
+	if (iWaited < IDE_INDEX_NOTICE)
+	{
+		return false;
+	}
+	return (iWaited >= IDE_INDEX_WAIT) || (!mpcContent->GetCodeModel()->IsIndexing() && (mpcContent->GetExternalChanges()->GetNoticed()->NumElements() == 0) && mpcContent->GetEditedFiles()->IsCaughtUp());
 }
 
 

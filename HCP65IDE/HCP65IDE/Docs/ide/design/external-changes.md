@@ -101,6 +101,9 @@ are ([`CIDEEditedFiles::ReindexFromDisk`], on the edits thread); one deleted is 
 256, `IDE_EXTERNAL_MAX_FILES`, or more than a quarter of the units: a checkout, a pull) mean the workspace is indexed
 again instead, which is quicker than so many one by one.
 
+One changed while the workspace is being indexed may have been read already, and while Analyse Solution runs the index
+can't change.  It stays among those noticed ([`CIDEExternalChanges::GetNoticed`]) and is indexed again once that ends.
+
 ## Checking it
 
 The scripted checks change files on the disk as another program would: `diskwrite:`, `diskreplace:` and

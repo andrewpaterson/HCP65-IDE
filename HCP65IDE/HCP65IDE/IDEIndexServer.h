@@ -37,10 +37,19 @@ class CXMLWriter;
 //Milliseconds before listening is tried again after it couldn't be.
 #define IDE_INDEX_RETRY			10000
 
+//Milliseconds a call waits at least, for a file changed just before it to be noticed, and at most, for what was edited
+//or changed to be in the index.
+#define IDE_INDEX_NOTICE		100
+#define IDE_INDEX_WAIT			3000
+
 
 //The IDE's index served to Claude Code: the calls hcp65mcp passes on to it are taken and answered from the window's
 //tick (Poll), where the index's other queries are made, so nothing is added to an idle IDE but the look for a call.  No
 //read or write of a connection waits (CIndexListener).  What each tool answers is CIDEIndexCall's.
+//
+//A call is answered once the index has every edit in the editors and every change on the disk, the IDE going on as usual
+//until then, or after IDE_INDEX_WAIT without them.  Nothing is hurried for it: what the edits are parsed for and when
+//is CIDEEditedFiles' as ever.
 //
 //hcp65mcp finds the IDE by its file (CIndexServerFile), which is there while it listens: written when it starts to, when
 //the solutions open change and when the window is activated (the IDE used last is the one asked, of several), and
@@ -81,6 +90,7 @@ protected:
 	bool		Start(int64 iNow);
 	bool		WriteFile(void);
 	void		GetWorkspaceName(CChars* pszDest);
+	bool		IsAnswerable(CIndexConnection* pcConnection, int64 iNow);
 	void		AnswerCall(CIndexConnection* pcConnection, int64 iNow);
 };
 

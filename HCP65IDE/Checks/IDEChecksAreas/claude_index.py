@@ -1,8 +1,9 @@
 #The IDE checks of the index served to Claude Code: hcp65mcp, the program Claude Code starts, is run beside the IDE as
 #Claude Code runs it and asked for the index's tools (Docs/ide/design/code-model.md).
 #IDEChecks.py runs them, and its constants and the fixtures several areas use are theirs.
-import json, os, subprocess, sys
+import json, os, subprocess, sys, time
 from IDEChecks import *
+from .building import MakeAnalysisCopy
 
 
 #What the script prints once the index is made, for the calls to wait for.
@@ -57,7 +58,8 @@ def Shown(szText, szFolder):
 
 def Calls(szSolution, aCalls, bTools=False):
 	#A BESIDE that makes the calls, each a tool and its arguments, once the index is made and prints their answers:
-	#"Call <n> <tool>" (or "Refused <n> <tool>") and the text.
+	#"Call <n> <tool>" (or "Refused <n> <tool>") and the text.  A function in place of a call is called with the
+	#solution's folder.
 	szFolder = os.path.dirname(szSolution)
 	def Beside(cRun, aszLines, aszSecrets):
 		if not cRun.WaitForLine(READY):
@@ -70,9 +72,14 @@ def Calls(szSolution, aCalls, bTools=False):
 		cServer = ToolServer(cRun, szFolder)
 		if bTools:
 			aszLines.append('Tools: ' + ', '.join(asTool['name'] for asTool in cServer.Ask('tools/list')['tools']))
-		for i, (szTool, asArguments) in enumerate(aCalls):
-			szText, bError = cServer.Call(szTool, asArguments)
-			aszLines.append('%s %d %s' % ('Refused' if bError else 'Call', i + 1, szTool))
+		iCall = 0
+		for cCall in aCalls:
+			if callable(cCall):
+				cCall(szFolder)
+				continue
+			iCall += 1
+			szText, bError = cServer.Call(*cCall)
+			aszLines.append('%s %d %s' % ('Refused' if bError else 'Call', iCall, cCall[0]))
 			aszLines += Shown(szText, szFolder).split('\n')
 		cServer.Close()
 	return Beside
@@ -80,7 +87,7 @@ def Calls(szSolution, aCalls, bTools=False):
 
 def IndexCheck(szSolution, aCalls, asMore={}, bTools=False):
 	#The IDE with szSolution open and indexed, and the calls made of it.
-	return dict({'SOLUTION': szSolution, 'WAIT_INDEX': '1', 'DEBUG': 'printtabs,indexcalls:%d' % len(aCalls), 'BESIDE': Calls(szSolution, aCalls, bTools)}, **asMore)
+	return dict({'SOLUTION': szSolution, 'WAIT_INDEX': '1', 'DEBUG': 'printtabs,indexcalls:%d' % sum(not callable(cCall) for cCall in aCalls), 'BESIDE': Calls(szSolution, aCalls, bTools)}, **asMore)
 
 
 #Overloads (one calling the other), a macro, a local and the same name in two namespaces.
@@ -91,6 +98,18 @@ NAMES_KERNEL = ('#define LIMIT 4\n'
 				'namespace Red { int Shine(void) { return LIMIT; } }\n'
 				'namespace Blue { int Shine(void) { return Red::Shine(); } }\n'
 				'int main(void) { CLamp cLamp; cLamp.Set(Blue::Shine()); return 0; }\n')
+
+
+def Rewrite(szName, szOld, szNew):
+	#A step that changes a file of the solution's folder on the disk, as Claude's own edit does.
+	def Write(szFolder):
+		szFile = os.path.join(szFolder, szName)
+		with open(szFile, newline='') as cFile:
+			szText = cFile.read()
+		assert szOld in szText
+		with open(szFile, 'w', newline='') as cFile:
+			cFile.write(szText.replace(szOld, szNew, 1))
+	return Write
 
 
 def KernelCheck(asKernel, aCalls):
@@ -244,6 +263,55 @@ CHECKS = [
 		 r'^Call 2 find_callers$', r'^Functions that call it: 1\.$', r'^  main\(\): <solution>/Main\.cpp:17, calls it on lines 22, 23$',
 		 r'^Call 3 find_callers$', r'^Functions it calls: 3\.$', r'^  CShape::Init\(int, int\): <solution>/Shape\.cpp:4, called on lines 22, 23$',
 		 r'^Refused 4 find_callers$', r'^Only a function is called: find_usages gives the uses of anything else\.$'],
+		[]),
+	('index-live-edit', dict(IndexCheck(NAVIGATION, [('find_usages', {'symbol': 'main'})]), **{
+		#An edit in the editor that isn't saved, made just before the call, is in the answer, which says the lines are
+		#the editor's.  The file on the disk has no use of it.
+		'OPEN': 'Main.cpp', 'DEBUG': 'edit:caret:24:2,edit:type:main(); ,printtabs,indexcalls:1'}),
+		[r'^Call 1 find_usages$', r'^1 use\.$', r'^  24: main\(\) call: main\(\); DrawAll',
+		 r"^Not saved in the IDE, so the lines above are the editor's and not the file's: <solution>/Main\.cpp$"],
+		[r'^Changed, and not in the index']),
+	('index-live-disk', (lambda asCopy: dict(IndexCheck(asCopy['SOLUTION'], [
+		#A file changed on the disk just before a call is indexed again before it is answered; a call after nothing
+		#has changed says nothing of it.
+		('find_usages', {'symbol': 'CShape::Move'}),
+		Rewrite('Shapes.cpp', '\tMove(0, 0);', '\tMove(0, 0); Move(1, 1);\n\tMove(2, 2);'),
+		('find_usages', {'symbol': 'CShape::Move'})], asCopy), **{'DEBUG': 'compareexternal,printtabs,indexcalls:2'}))(MakeNavigationCopy()),
+		[r'^Call 1 find_usages$', r'^1 use\.$', r'^Call 2 find_usages$', r'^2 uses\.$', r'^  7: CCircle::Draw\(\) call: Move\(2, 2\);$'],
+		[r'^Not saved', r'^Changed, and', r'^Files changed']),
+	('index-live-late', dict(IndexCheck(NAVIGATION, [('find_usages', {'symbol': 'main'})]), **{
+		#An edit that takes longer than a call waits to be indexed: the answer comes without it and says so.
+		'OPEN': 'Main.cpp', 'EDITS_DELAY': '6000', 'DEBUG': 'edit:caret:24:2,edit:type:main(); ,printtabs,indexcalls:1'}),
+		[r'^0 uses\.$', r'^Changed, and not in the index yet as they are now: <solution>/Main\.cpp$'],
+		[r'^1 use']),
+	('index-live-indexing', (lambda asCopy: dict(IndexCheck(asCopy['SOLUTION'], [
+		#A call while the workspace is being indexed is answered with what there is and says how far it is.  A file
+		#changed on the disk meanwhile, already read, is indexed again after.
+		Rewrite('Shapes.cpp', '\tMove(0, 0);', '\tMove(0, 0);\n\tMove(2, 2);'),
+		('find_symbol', {'pattern': 'CCircle'}),
+		lambda szFolder: time.sleep(2.5),
+		('find_usages', {'symbol': 'CShape::Move'})], asCopy),
+		**{'WAIT_INDEX': None, 'INDEXING_DELAY': '5000', 'DEBUG': 'compareexternal,printtabs,indexcalls:2'}))(MakeNavigationCopy()),
+		[r'^Refused 1 find_symbol$', r'^Changed, and not in the index yet as they are now: <solution>/Shapes\.cpp$', r"^Indexing: 0 of \d+ files\. This may not be everything, and edits since it began aren't in it\.$",
+		 r'^Call 2 find_usages$', r'^2 uses\.$', r'^  7: CCircle::Draw\(\) call: Move\(2, 2\);$'],
+		[]),
+	('index-live-analysing', (lambda asCopy: dict(IndexCheck(asCopy['SOLUTION'], [
+		#While Analyse Solution runs nothing is indexed: a file changed on the disk stops nothing (no dialog waits for the
+		#run) and the answer says what it hasn't got.
+		Rewrite('Copied.cpp', '\n', '\n\n'),
+		('find_symbol', {'pattern': 'Unused'})], asCopy),
+		**{'ANALYSIS_DELAY': '6000', 'DEBUG': 'compareexternal,command:Build.Analyse,printtabs,indexcalls:1,printanalysis,analysed'}))(MakeAnalysisCopy()),
+		[r'^Analysis: running', r'^Call 1 find_symbol$', r'^Unused\(', r'^Changed, and not in the index yet as they are now: <solution>/Copied\.cpp$',
+		 r'^Analyse Solution is running in the IDE: they are indexed once it ends\.$'],
+		[r'^Dialog ', r'^Indexing: ']),
+	('index-live-dialog', dict(IndexCheck(NAVIGATION, [
+		#With a dialog open the IDE takes no calls: after ten seconds hcp65mcp says it is busy.  (The dialog is the one
+		#that waits for Analyse Solution, whose run waits longer than that.)
+		lambda szFolder: time.sleep(1),
+		('find_symbol', {'pattern': 'CCircle'})]), **{
+		'OPEN': 'Main.cpp', 'ANALYSIS_DELAY': '13000', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'command:Build.Analyse,edit:caret:24:2,edit:type:main(); ,printtabs,edit:renamable,analysed'}),
+		[r'^Dialog \[Analyse Solution\] answered OK$', r"^Refused 1 find_symbol$", r"^The IDE \(Navigation\) is open but didn't answer in 10 seconds: it is busy, or has a dialog open\. Ask again later\."],
 		[]),
 	('index-serve-setting', {
 		#Settings' Claude page's "Serve the index to Claude Code" unticked: the IDE stops listening and its file goes, and

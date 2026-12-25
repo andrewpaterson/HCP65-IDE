@@ -39,6 +39,9 @@ class CIDEContent;
 #define IDE_INDEX_USED		10
 #define IDE_INDEX_FOLDERS	30
 
+//The most files an answer names that aren't in the index yet, or aren't saved.
+#define IDE_INDEX_FILES		10
+
 //The most lines find_callers gives of one function's calls.
 #define IDE_INDEX_CALLS		10
 
@@ -102,6 +105,10 @@ protected:
 	void	FindCallers(void);
 	void	AddSuperCallers(const char* szKey);
 	void	AddCalls(const char* szTitle, CArrayIDECallRelations* pasRelations, bool bCallees);
+
+	void	AddUnsaved(void);
+	void	AddNotIndexed(void);
+	void	AddNamed(const char* szTitle, CArrayChars* paszNames);
 
 	void	AddSymbolLine(const char* szKey, uint8 uiKind);
 	void	AppendSymbol(CChars* pszDest, const char* szKey, uint8 uiKind);

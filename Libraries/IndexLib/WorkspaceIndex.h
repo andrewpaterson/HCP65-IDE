@@ -177,6 +177,7 @@ protected:
 	CWorkerThreadJobs			mcJobs;
 	bool						mbJobs;
 	int							miThreads;				//The worker threads StartIndexing runs (SetThreads).
+	int							miIndexingDelay;		//Milliseconds each unit waits, parsed, before it is merged, for checking.  With mcCountsMutex.
 	CArrayTemplatePtr<CCPP65UnitWorkspace>	mapcUnitWorkspaces;	//Those no index thread is parsing a unit with (TakeUnitWorkspace), with mcUnitWorkspacesMutex.
 	CMutex						mcUnitWorkspacesMutex;
 	CArrayWorkspaceIndexJobs	mapsJobs;				//Made and freed on the thread that starts and stops the indexing, but the headers' jobs added
@@ -226,6 +227,7 @@ public:
 	void			SetConfiguration(const char* szConfiguration);
 	void			SetHostConfiguration(const char* szConfiguration);
 	void			SetThreads(int iThreads);
+	void			SetIndexingDelay(int iMilliseconds);
 	int				GetThreads(void) const;
 	static int		ThreadsForMemory(uint64 uiAvailable);
 	void			SetForgetFinishedProjects(bool bForget);
@@ -258,6 +260,7 @@ public:
 	size			GetIndexChanges(void);
 
 	void			IndexUnit(SWorkspaceIndexJob* psJob);
+	void			WaitIndexingDelay(void);
 	CCPP65UnitWorkspace*	TakeUnitWorkspace(void);
 	void					GiveBackUnitWorkspace(CCPP65UnitWorkspace* pcWorkspace);
 	void					KillUnitWorkspaces(void);

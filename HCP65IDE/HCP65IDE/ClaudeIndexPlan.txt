@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); questions 1 to 4 answered 2026-12-25; steps 0 to 6 done (all six tools answer)
-Next: step 7, live answers: the wait for edits, and the lines for what isn't in the index yet
+Status: in progress 2026-12-25 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); questions 1 to 4 answered 2026-12-25; steps 0 to 7 done (answers keep up with edits and say what they haven't got)
+Next: step 8, the Claude tab's command line and environment
 
 The index for Claude: the running IDE serves its index as MCP tools (plan, 2026-12-24)
 ======================================================================================
@@ -174,8 +174,8 @@ The design
      straight after Claude's own edit of a file see the edit.
    Then it is answered from the index as it is, and ends with a line for each thing that is still not in it: the
    open files whose edits aren't indexed, the files changed on the disk that aren't, "Indexing: 412 of 1,830 files;
-   this may not be everything, and edits since it began aren't in it", or that Analyse Solution is running.  A
-   place in a file with unsaved changes is marked as the editor's, since its lines may not be the file's.
+   this may not be everything, and edits since it began aren't in it", or that Analyse Solution is running.  The
+   files it names that have unsaved changes are listed under it, since their lines are the editor's.
 
 6. The tools' definitions (names, descriptions, inputs) are in ClaudeLib, with CJSONWriter and CMCPServer, which is
    given a line and gives back the line to answer with, asking a tools interface for the calls.  TestClaudeLib
@@ -278,10 +278,15 @@ Each step ends with its tests, and from step 4 an IDE check.
     twice in one way is given once, by `find_usages` too.  The callers of a function were looked for in the list
     once for each call; they are found by a map now, in the IDE's Hierarchy too.
 
- 7. Live answers (design 5).  The checks: a file edited in the editor and not saved, and the next call sees the
-    edit and marks the file; a file changed on the disk by the check, and the next call sees that; a call during
-    indexing and one during Analyse Solution end with their lines; a call while a dialog is open fails after ten
-    seconds saying the IDE is busy.
+ 7. Done 2026-12-25.  Live answers (design 5).  The checks: a file edited in the editor and not saved, and the next
+    call sees the edit and marks the file; a file changed on the disk by the check, and the next call sees that; a
+    call during indexing and one during Analyse Solution end with their lines; a call while a dialog is open fails
+    after ten seconds saying the IDE is busy.  A call waits 100 ms at least, for a file changed just before it to be
+    noticed, and for a workspace being indexed as for edits.  The files with unsaved changes are named in one line
+    under the answer, which serves the answers whose lines have a file each too, rather than marked at each place.
+    A file changed on the disk while the workspace was being indexed was never indexed again, and one changed while
+    Analyse Solution ran put a dialog up until it ended; both stay noticed now until the index can be changed.
+    INDEXING_DELAY holds the indexing for a check.
 
  8. The Claude tab's command line and environment (design 8).  TestClaudeLib's argument list; the checks' stand-in
     for Claude Code prints the options it was given (not the port or the token), and the claude-request check

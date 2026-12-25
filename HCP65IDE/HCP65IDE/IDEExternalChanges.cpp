@@ -973,7 +973,7 @@ void CIDEExternalChanges::AskAboutConflict(const char* szFileName)
 //
 // What was noticed and isn't an open file is followed: solutions whose
 // files changed are read again (once nothing holds the projects), and
-// project items indexed again from the disk.
+// project items indexed again from the disk (once the index can be changed).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEExternalChanges::FollowNoticed(void)
@@ -1017,7 +1017,20 @@ void CIDEExternalChanges::FollowNoticed(void)
 	{
 		ReloadSolutions(&aszProjectFiles);
 	}
-	ReindexFiles(&aszItems);
+
+	//A file changed while the workspace is being indexed may have been read already, and an analysis holds the index:
+	//they stay noticed until that ends.
+	if (mpcContent->GetCodeModel()->IsIndexing() || mpcContent->GetCodeModel()->IsAnalysing())
+	{
+		for (i = 0; i < aszItems.NumElements(); i++)
+		{
+			mcNoticed.FindOrAddIndex(aszItems.GetText(i));
+		}
+	}
+	else
+	{
+		ReindexFiles(&aszItems);
+	}
 	aszItems.Kill();
 	aszProjectFiles.Kill();
 }

@@ -37,6 +37,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 //2026-12-13 on nine solutions (2,322 files), 8 cores: 8 threads 302 s, 12 threads 235 s, 16 threads 231 s and more
 //memory, so 12.
 #define WORKSPACE_INDEX_THREADS	12
+#define WORKSPACE_INDEX_DELAY_STEP	20		//Milliseconds between a delayed unit's looks at whether the indexing was stopped.
 
 //What indexing needs besides its threads (the index, the projects, the header cache of the projects being indexed), and
 //what each thread needs more (a unit's tokens and tree: up to 280 MB for one that includes MinGW's or the C++
@@ -425,6 +426,7 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 	mcIndexMutex.Init();
 	mbJobs = false;
 	miThreads = WORKSPACE_INDEX_THREADS;
+	miIndexingDelay = 0;
 	mapsJobs.Init();
 	mbHeadersQueued = false;
 	mapcUnitWorkspaces.Init();
@@ -1468,6 +1470,35 @@ size CWorkspaceIndex::NumUnitWorkspaces(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A unit's wait before it is merged (SetIndexingDelay), cut short when the
+// indexing is stopped.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::WaitIndexingDelay(void)
+{
+	int		iWaited;
+	int		iDelay;
+	bool	bCancelled;
+
+	iWaited = 0;
+	do
+	{
+		mcCountsMutex.Lock();
+		iDelay = miIndexingDelay;
+		bCancelled = mbCancelled;
+		mcCountsMutex.Unlock();
+		if ((iWaited < iDelay) && !bCancelled)
+		{
+			ThreadSleep(WORKSPACE_INDEX_DELAY_STEP);
+			iWaited += WORKSPACE_INDEX_DELAY_STEP;
+		}
+	}
+	while ((iWaited < iDelay) && !bCancelled);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // On a worker thread: one file parsed, its expressions typed (so names
 // like pc->Init are resolved) and added to the index.
 //
@@ -1517,6 +1548,7 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	}
 	cUnit.Kill();
 	GiveBackUnitWorkspace(pcWorkspace);
+	WaitIndexingDelay();
 
 	//The project's last job: no other project's unit can replay its headers, and its own are done with them.
 	mcCountsMutex.Lock();
@@ -2206,6 +2238,20 @@ void CWorkspaceIndex::AddGCCDefines(CConfig* pcConfig)
 	{
 		pcConfig->AddDefine(gaszGCCDefines[i]);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each unit indexed from now on waits this long between being parsed and
+// being in the index, for a check of what goes on meanwhile.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::SetIndexingDelay(int iMilliseconds)
+{
+	mcCountsMutex.Lock();
+	miIndexingDelay = iMilliseconds;
+	mcCountsMutex.Unlock();
 }
 
 

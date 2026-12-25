@@ -59,7 +59,8 @@ void CIDEIndexCall::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The answer written: the workspace's name first, so that the wrong IDE
-// having answered shows, then what the tool found.
+// having answered shows, then what the tool found, then what is to be known
+// of it: the lines that aren't the files' own, and what isn't in it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEIndexCall::Answer(const char* szWorkspace)
@@ -87,6 +88,8 @@ void CIDEIndexCall::Answer(const char* szWorkspace)
 	case IT_FindCallers:	FindCallers();		break;
 	default:				break;
 	}
+	AddUnsaved();
+	AddNotIndexed();
 }
 
 
@@ -101,7 +104,7 @@ void CIDEIndexCall::Refuse(const char* szFirst, const char* szSecond, const char
 	CChars	szText;
 
 	szText.Init(mpcAnswer->GetText());
-	szText.Append(szFirst)->Append(szSecond)->Append(szThird)->Append(szFourth);
+	szText.Append(szFirst)->Append(szSecond)->Append(szThird)->Append(szFourth)->Append('\n');
 	mpcAnswer->SetError(szText.Text());
 	szText.Kill();
 }
@@ -1223,6 +1226,112 @@ void CIDEIndexCall::AddCalls(const char* szTitle, CArrayIDECallRelations* pasRel
 		mpcAnswer->AddItem(szLine.Text());
 		szLine.Kill();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The files the answer names that have edits in the IDE that aren't saved:
+// their lines in it are the editor's, not the file's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::AddUnsaved(void)
+{
+	Ptr<CIDEEditorTab>	pTab;
+	CArrayChars			aszUnsaved;
+	size				i;
+
+	aszUnsaved.Init();
+	for (i = 0; i < mpcContent->GetDocuments()->NumTabs(); i++)
+	{
+		pTab = mpcContent->GetDocuments()->GetTab(i);
+		if (pTab->IsModified() && (strstr(mpcAnswer->GetText(), pTab->GetFileName()) != NULL))
+		{
+			aszUnsaved.Add(pTab->GetFileName());
+		}
+	}
+	AddNamed("Not saved in the IDE, so the lines above are the editor's and not the file's: ", &aszUnsaved);
+	aszUnsaved.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the index the answer was found in hasn't got: open files' edits,
+// files changed on the disk, and the rest of a workspace being indexed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::AddNotIndexed(void)
+{
+	Ptr<CIDEEditorTab>		pTab;
+	CDirectoryWatcherPaths*	pcNoticed;
+	CArrayChars				aszFiles;
+	CChars					szLine;
+	size					i;
+	size					uiIndexed;
+	size					uiToIndex;
+
+	aszFiles.Init();
+	for (i = 0; i < mpcContent->GetDocuments()->NumTabs(); i++)
+	{
+		pTab = mpcContent->GetDocuments()->GetTab(i);
+		if ((pTab->GetProject() != WORKSPACE_NO_PROJECT) && (!pTab->IsIndexCurrent() || !pTab->IsEditsGiven()))
+		{
+			aszFiles.Add(pTab->GetFileName());
+		}
+	}
+	pcNoticed = mpcContent->GetExternalChanges()->GetNoticed();
+	for (i = 0; i < pcNoticed->NumElements(); i++)
+	{
+		aszFiles.AddIfUnique(pcNoticed->GetKey(i));
+	}
+	AddNamed("Changed, and not in the index yet as they are now: ", &aszFiles);
+	if ((aszFiles.NumElements() == 0) && !mpcContent->GetEditedFiles()->IsCaughtUp())
+	{
+		mpcAnswer->AddLine("Files changed a moment ago are being indexed again, and this may not have them as they are now.");
+	}
+	else if ((aszFiles.NumElements() > 0) && mpcContent->GetCodeModel()->IsAnalysing())
+	{
+		mpcAnswer->AddLine("Analyse Solution is running in the IDE: they are indexed once it ends.");
+	}
+	aszFiles.Kill();
+
+	if (mpcContent->GetCodeModel()->IsIndexing())
+	{
+		mpcContent->GetCodeModel()->GetIndexingProgress(&uiIndexed, &uiToIndex);
+		szLine.Init("Indexing: ");
+		szLine.Append((uint64)uiIndexed)->Append(" of ")->Append((uint64)uiToIndex)->Append(" files. This may not be everything, and edits since it began aren't in it.");
+		mpcAnswer->AddLine(szLine.Text());
+		szLine.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A line naming files, the first IDE_INDEX_FILES of them.  Nothing for none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIndexCall::AddNamed(const char* szTitle, CArrayChars* paszNames)
+{
+	CChars	szLine;
+	size	i;
+
+	if (paszNames->NumElements() == 0)
+	{
+		return;
+	}
+	szLine.Init(szTitle);
+	for (i = 0; (i < paszNames->NumElements()) && (i < IDE_INDEX_FILES); i++)
+	{
+		szLine.Append((i == 0) ? "" : ", ")->Append(paszNames->GetText(i));
+	}
+	if (paszNames->NumElements() > IDE_INDEX_FILES)
+	{
+		szLine.Append(" and ")->Append((uint64)(paszNames->NumElements() - IDE_INDEX_FILES))->Append(" more");
+	}
+	mpcAnswer->AddLine(szLine.Text());
+	szLine.Kill();
 }
 
 

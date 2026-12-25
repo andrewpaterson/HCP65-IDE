@@ -101,6 +101,7 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 	{ "HCP65_IDE_EDITS_DELAY", true },
 	{ "HCP65_IDE_EDITS_ON_WORKERS", true },
 	{ "HCP65_IDE_ANALYSIS_DELAY", true },
+	{ "HCP65_IDE_INDEXING_DELAY", true },
 	{ "HCP65_IDE_BUILD_DELAY", true },
 	{ "HCP65_IDE_REMOVE", true },
 	{ "HCP65_IDE_REOPEN", true },
@@ -289,7 +290,9 @@ bool CIDEScript::IsCommand(const char* szCommand)
 // HCP65_IDE_EDITS_DELAY (milliseconds the thread working out edits waits
 // before each start, to check what waits for it), HCP65_IDE_EDITS_ON_WORKERS
 // (more edited files than this are parsed on worker threads; 0 to check
-// that path with a few), HCP65_IDE_ANALYSIS_DELAY
+// that path with a few), HCP65_IDE_INDEXING_DELAY (milliseconds each file
+// waits, parsed, before it is in the index: the workspace is indexed again
+// with it, to check what goes on meanwhile), HCP65_IDE_ANALYSIS_DELAY
 // (milliseconds Analyse Solution's first run waits, the index held, before its
 // checks, to check what goes on beside it), HCP65_IDE_BUILD_DELAY
 // (milliseconds an HCP65 build waits before it compiles, unless
@@ -364,6 +367,11 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 		if (getenv("HCP65_IDE_EDITS_ON_WORKERS") != NULL)
 		{
 			mpcContent->GetCodeModel()->SetEditsOnWorkers((size)atoi(getenv("HCP65_IDE_EDITS_ON_WORKERS")));
+		}
+		if (getenv("HCP65_IDE_INDEXING_DELAY") != NULL)
+		{
+			mpcContent->GetCodeModel()->SetIndexingDelay(atoi(getenv("HCP65_IDE_INDEXING_DELAY")));
+			mpcContent->GetCodeModel()->StartIndexing();
 		}
 		if (getenv("HCP65_IDE_ANALYSIS_DELAY") != NULL)
 		{

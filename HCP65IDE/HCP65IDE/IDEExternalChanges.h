@@ -54,7 +54,7 @@ class CBuildWorkspaceSolution;
 //(CBuildWorkspace::ReopenSolution), once no build, debugged run or analysis holds the projects.  The workspace is
 //indexed again only if the projects, or what indexing takes from one (CWorkspaceIndex::DescribeProjectSettings),
 //changed; otherwise the items taken out are forgotten and those put in indexed.  A project item that isn't open is
-//indexed again from the disk (CIDEEditedFiles::ReindexFromDisk); past IDE_EXTERNAL_MAX_FILES at once, or a quarter of
+//indexed again from the disk (CIDEEditedFiles::ReindexFromDisk), once no indexing or analysis is going; past IDE_EXTERNAL_MAX_FILES at once, or a quarter of
 //the units, the workspace is indexed again instead.  The status line says what was noticed and what was done.
 //
 //File | Reload All from Disk (Ctrl+Alt+Y, IntelliJ IDEA's) compares every file held now, as activating the window

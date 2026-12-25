@@ -85,8 +85,9 @@ and a margin.  The names are `tip`, `caretusages`, `userfile`, `recent`, `naviga
 for `EDITS_DELAY`'s.  `wait:<ms>` is left for what has nothing to wait for.
 
 What goes on beside a long piece of work is checked by making it longer.  `ANALYSIS_DELAY` holds Analyse Solution's
-first run (the index held), the step `edit:analysisdelay:<ms>` holds the next one, and `BUILD_DELAY` holds an HCP65
-build, each for that many milliseconds, unless cancelled.  `printanalysis` says whether a run is going and whether
+first run (the index held), the step `edit:analysisdelay:<ms>` holds the next one, `BUILD_DELAY` holds an HCP65 build,
+and `INDEXING_DELAY` has the workspace indexed again with each file held between being parsed and being in the index,
+each for that many milliseconds, unless cancelled.  `printanalysis` says whether a run is going and whether
 Analyse Solution and Build > Cancel are offered.  A check whose IDE runs past 300 s fails, timed out.
 
 A program can be run beside the IDE.  A check's `BESIDE` is a function, called on a thread of its own once the IDE has
