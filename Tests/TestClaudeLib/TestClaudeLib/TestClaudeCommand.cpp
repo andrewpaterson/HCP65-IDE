@@ -1,4 +1,6 @@
 #include "ClaudeLib/ClaudeCommand.h"
+#include "ClaudeLib/IndexRegistration.h"
+#include "ClaudeLib/IndexTools.h"
 #include "TestLib/Assert.h"
 
 
@@ -34,7 +36,9 @@ void TestClaudeCommandArguments(void)
 	CClaudeCommand	cCommand;
 	CArrayChars		aszArguments;
 	CChars			sz;
+	CChars			szServers;
 
+	szServers.Init();
 	cCommand.Init();
 
 	aszArguments.Init();
@@ -82,7 +86,22 @@ void TestClaudeCommandArguments(void)
 	aszArguments.Init();
 	cCommand.GetArguments("Again", &aszArguments);
 	AssertSize(MAX_SIZE, aszArguments.GetIndex("--add-dir"));
+	AssertSize(MAX_SIZE, aszArguments.GetIndex("--mcp-config"));
 	aszArguments.Kill();
+
+	//A server of the caller's, and its tools allowed: the server's configuration is one argument, another option after it.
+	GetIndexServerConfiguration("/home/me/My IDE/hcp65mcp", &szServers);
+	cCommand.SetServers(szServers.Text());
+	cCommand.SetAllowedTools(INDEX_SERVER_RULE);
+	aszArguments.Init();
+	cCommand.GetArguments("Again", &aszArguments);
+	sz.Init();
+	JoinTestArguments(&aszArguments, &sz);
+	AssertString("-p | Again | --output-format | stream-json | --verbose | --permission-mode | plan | --model | sonnet | --mcp-config | "
+				 "{\"mcpServers\":{\"hcp65\":{\"type\":\"stdio\",\"command\":\"/home/me/My IDE/hcp65mcp\",\"args\":[],\"alwaysLoad\":true}}} | --allowedTools | mcp__hcp65", sz.Text());
+	sz.Kill();
+	aszArguments.Kill();
+	szServers.Kill();
 
 	AssertFalse(cCommand.IsRunning());
 	AssertFalse(cCommand.Succeeded());

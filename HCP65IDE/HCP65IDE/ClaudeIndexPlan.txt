@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); questions 1 to 4 answered 2026-12-25; steps 0 to 7 done (answers keep up with edits and say what they haven't got)
-Next: step 8, the Claude tab's command line and environment
+Status: in progress 2026-12-25 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); questions 1 to 4 answered 2026-12-25; steps 0 to 8 done (the Claude tab's Claude Code is given the index)
+Next: step 9, telling Claude: the Register button, the CLAUDE.md lines and the pages
 
 The index for Claude: the running IDE serves its index as MCP tools (plan, 2026-12-24)
 ======================================================================================
@@ -288,9 +288,12 @@ Each step ends with its tests, and from step 4 an IDE check.
     Analyse Solution ran put a dialog up until it ended; both stay noticed now until the index can be changed.
     INDEXING_DELAY holds the indexing for a check.
 
- 8. The Claude tab's command line and environment (design 8).  TestClaudeLib's argument list; the checks' stand-in
-    for Claude Code prints the options it was given (not the port or the token), and the claude-request check
-    expects them.
+ 8. Done 2026-12-25.  The Claude tab's command line and environment (design 8).  TestClaudeLib's argument list; the
+    checks' stand-in for Claude Code prints the options it was given (not the port or the token), and the
+    claude-request check expects them.  ClaudeLib's IndexRegistration.h writes the server's entry, for step 9's
+    button too.  With the tick box off Claude Code is given none of the three, and a server the user registered is
+    left to find an IDE itself.  A check of its own, claude-index, has the index served and then not;
+    claude-request, whose run doesn't serve it, expects none.
 
  9. Telling Claude: the Register button, the server's instructions, the line in each of the six CLAUDE.md files,
     Docs/ide/claude-tab.md, the design in Docs/ide/design/code-model.md (its "Not done" entry gone) and

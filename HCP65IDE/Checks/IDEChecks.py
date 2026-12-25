@@ -849,8 +849,10 @@ def RunLimited(aszCommand, szDirectory, asEnv, fBeside=None):
 
 def Run(szExecutable, szName, asVariables):
 	asEnv = dict(os.environ)
-	#The IDE sets it for Claude Code itself (claude-request); one inherited from here would hide that it didn't.
+	#The IDE sets these for Claude Code itself (claude-request, claude-index); one inherited from here would hide that it
+	#didn't.
 	asEnv.pop('CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD', None)
+	asEnv.pop('HCP65_IDE_INDEX', None)
 	#A snapshot of its own for each run, as runs go side by side with -jobs.
 	iSnapshot, szSnapshot = tempfile.mkstemp(prefix='IDEChecks-', suffix='.png')
 	os.close(iSnapshot)

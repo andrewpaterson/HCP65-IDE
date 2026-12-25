@@ -36,7 +36,7 @@ along with Codaphela ClaudeLib.  If not, see <http://www.gnu.org/licenses/>.
 //No one can answer a question from a headless run, so the permission mode says what it may do without asking.  It is
 //acceptEdits unless set otherwise: Claude can read and change files in the folder, and a tool it would have had to ask
 //to use (such as running a command) is refused, which the finished event lists.  Tools named with SetAllowedTools are
-//allowed as well.
+//allowed as well.  An MCP server of the caller's own is given with SetServers.
 //
 //Claude Code only reads, searches and changes files in the folder it is run in and the folders added with
 //AddDirectory: anything outside them is refused.  A solution whose projects are beside its folder, or in other
@@ -53,6 +53,7 @@ protected:
 	CChars			mszErrors;			//Everything the run wrote to its standard error.
 	CChars			mszPermissionMode;
 	CChars			mszAllowedTools;	//Comma separated, "" for none more.
+	CChars			mszServers;			//MCP servers' configuration, JSON, "" for only those Claude Code is set up with.
 	CChars			mszModel;			//"" for the user's own choice.
 	CArrayChars		maszDirectories;	//Folders Claude may work in as well as the one it is run in.
 	bool			mbStarted;			//Since Init: whether there is a result.
@@ -63,6 +64,7 @@ public:
 
 	void			SetPermissionMode(const char* szMode);
 	void			SetAllowedTools(const char* szTools);
+	void			SetServers(const char* szConfiguration);
 	void			SetModel(const char* szModel);
 	void			ClearDirectories(void);
 	void			AddDirectory(const char* szDirectory);
@@ -86,6 +88,7 @@ public:
 };
 
 
+void SetClaudeVariable(const char* szName, const char* szValue);
 void SetClaudeExecutable(const char* szExecutable);
 char* GetClaudeExecutable(void);
 

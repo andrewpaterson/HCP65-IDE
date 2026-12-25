@@ -379,4 +379,5 @@ void CIDEIndexServer::Print(void)
 
 
 bool CIDEIndexServer::IsServing(void) const { return mbServing; }
+const char* CIDEIndexServer::GetFileName(void) const { return mszFile.Text(); }  //The file hcp65mcp finds this IDE by, "" while it doesn't serve.
 

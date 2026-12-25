@@ -22,6 +22,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/MarkupTag.h"
 #include "BaseLib/XMLWriter.h"
+#include "ClaudeLib/IndexRegistration.h"
+#include "ClaudeLib/IndexServerFile.h"
+#include "ClaudeLib/IndexTools.h"
 #include "StandardLib/ClassDefines.h"
 #include "IDEContent.h"
 #include "IDEAskClaude.h"
@@ -217,6 +220,7 @@ bool CIDEAskClaude::AskClaude(const char* szRequest)
 	muiClaudeReloaded = 0;
 	muiClaudeTools = 0;
 	AddClaudeDirectories(szDirectory.Text());
+	GiveClaudeIndex();
 	bResult = mcClaude.Start(szDirectory.Text(), szFull.Text());
 	szFull.Kill();
 	szDirectory.Kill();
@@ -335,6 +339,36 @@ void CIDEAskClaude::AddClaudeDirectories(const char* szDirectory)
 	}
 	aszFolders.Kill();
 	szRun.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Claude is given this IDE's index to ask: the hcp65mcp built with it, all
+// its tools allowed (a headless run can't ask), and the variable that names
+// this IDE's file, of the IDEs that may be open.  Not while the index isn't
+// served, and then a server Claude Code is set up with is left to find an
+// IDE itself.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEAskClaude::GiveClaudeIndex(void)
+{
+	CChars		szProgram;
+	CChars		szServers;
+	const char*	szFile;
+
+	szFile = mpcContent->GetIndexServer()->GetFileName();
+	szProgram.Init();
+	szServers.Init();
+	if (!StrEmpty(szFile) && FindIndexProgram(&szProgram))
+	{
+		GetIndexServerConfiguration(szProgram.Text(), &szServers);
+	}
+	mcClaude.SetServers(szServers.Text());
+	mcClaude.SetAllowedTools(szServers.Empty() ? "" : INDEX_SERVER_RULE);
+	SetClaudeVariable(INDEX_FILE_VARIABLE, szServers.Empty() ? NULL : szFile);
+	szServers.Kill();
+	szProgram.Kill();
 }
 
 

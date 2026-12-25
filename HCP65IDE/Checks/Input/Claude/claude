@@ -3,13 +3,18 @@
 # "claude -p <request> --output-format stream-json" does, without asking Claude anything.  It reads
 # Engine.h in the folder it is run in, says which folder that is (its name), whether the conversation
 # is new or carried on (--resume), which folders it was also given (--add-dir, their names) and
-# whether their CLAUDE.md files would be read (CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD), then
+# whether their CLAUDE.md files would be read (CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD), which
+# servers it is given (--mcp-config: each one's name and program) and allowed (--allowedTools), and
+# whether the file of the IDE to ask (HCP65_IDE_INDEX) is there (not what is in it, or its name), then
 # answers with the first line of the request.
 REQUEST=$(printf '%s' "$2" | head -n 1 | tr -d '"\\')
 FOLDER=$(basename "$(pwd)")
 CONVERSATION="new"
 GIVEN=""
 ADDING=0
+LAST=""
+SERVERS="none"
+ALLOWED="nothing"
 for ARGUMENT in "$@"; do
 	case "$ARGUMENT" in
 		--resume) CONVERSATION="carried on"; ADDING=0 ;;
@@ -17,12 +22,17 @@ for ARGUMENT in "$@"; do
 		--*) ADDING=0 ;;
 		*) if [ $ADDING = 1 ]; then GIVEN="$GIVEN $(basename "$ARGUMENT")"; fi ;;
 	esac
+	if [ "$LAST" = "--mcp-config" ]; then SERVERS=$(printf '%s' "$ARGUMENT" | sed 's/.*"mcpServers":{"\([^"]*\)".*"command":"\([^"]*\)".*/\1 \2/; s/ .*\// /'); fi
+	if [ "$LAST" = "--allowedTools" ]; then ALLOWED="$ARGUMENT"; fi
+	LAST="$ARGUMENT"
 done
+if [ -f "$HCP65_IDE_INDEX" ]; then INDEXFILE="there"; else INDEXFILE="none"; fi
 echo '{"type":"system","subtype":"init","session_id":"stand-in","model":"stand-in"}'
 echo '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool1","name":"Read","input":{"file_path":"'"$(pwd)"'/Engine.h"}}]}}'
 echo '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool1","content":"class CEngine"}]}}'
 echo '{"type":"assistant","message":{"content":[{"type":"text","text":"Started in '"$FOLDER"' ('"$CONVERSATION"'), also given:'"$GIVEN"'"}]}}'
 if [ "$CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD" = "1" ]; then CLAUDEMD="read"; else CLAUDEMD="not read"; fi
 echo '{"type":"assistant","message":{"content":[{"type":"text","text":"Their CLAUDE.md files: '"$CLAUDEMD"'"}]}}'
+echo '{"type":"assistant","message":{"content":[{"type":"text","text":"Servers: '"$SERVERS"', allowed: '"$ALLOWED"', index file: '"$INDEXFILE"'"}]}}'
 echo '{"type":"assistant","message":{"content":[{"type":"text","text":"Asked: '"$REQUEST"'"}]}}'
 echo '{"type":"result","subtype":"success","is_error":false,"result":"Asked: '"$REQUEST"'","total_cost_usd":0.01,"session_id":"stand-in"}'

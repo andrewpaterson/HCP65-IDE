@@ -426,7 +426,7 @@ if os.name != 'nt':
 		#conversation, the box is empty and has the keys again, so the next request is typed without another press.
 		#Shift+Enter, pressed on the script's keyboard, starts a line in the request and Enter sends it, both lines.
 		#Claude Code is started with CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1, so the CLAUDE.md files of the
-		#folders it is also given are read.
+		#folders it is also given are read.  It isn't given the index, which this run doesn't serve (claude-index is).
 		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
 		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:printclaude,edit:claudetype:Hello there,edit:printclaude,'
 		         'edit:claudeclick:send,claudedone,edit:printclaude,edit:claudetype:Second,edit:press:Left Shift,edit:tap:Enter,'
@@ -434,10 +434,18 @@ if os.name != 'nt':
 		[r'^Claude: .* keys request$', r'^Claude request: \[\]$', r'^Claude request: \[Hello there\]$',
 		 r'^Claude: .* keys request$', r'^Claude status: \[Done, \$0\.01\.\]$', r'^Claude request: \[\]$',
 		 r'^Claude conversation: \[> Hello there$', r'^  Read Engine\.h$', r'^Started in RenameFile \(new\), also given: HCP65-IDE$',
-		 r'^Their CLAUDE\.md files: read$', r'^Asked: Hello there\]$', r'^Claude request: \[Second$', r'^line\]$',
+		 r'^Their CLAUDE\.md files: read$', r'^Servers: none, allowed: nothing, index file: none$', r'^Asked: Hello there\]$', r'^Claude request: \[Second$', r'^line\]$',
 		 r'^Claude: .* keys request$', r'^Claude request: \[\]$', r'^> Second$', r'^> line$',
 		 r'^Started in RenameFile \(carried on\), also given: HCP65-IDE$', r'^Asked: Second\]$'],
 		[r'^Claude: .* keys nothing$']))
+	CHECKS.append(('claude-index', {
+		#The Claude tab's Claude Code is given the IDE's index: the hcp65mcp beside the IDE, its tools allowed, and the
+		#file that says how this IDE is asked, for as long as the index is served.
+		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'), 'SETTINGS': MakeSettingsFile(),
+		'CLAUDE_EDITS': 'serve:false', 'DIALOG_ANSWER': 'OK', 'BESIDE': lambda cRun, aszLines, aszSecrets: None,
+		'DEBUG': 'wait:300,clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:First,edit:tap:Enter,claudedone,'
+		         'clickmenu:File/Settings...,answered:1,wait:300,edit:claudeclick:request,edit:claudetype:Second,edit:tap:Enter,claudedone,edit:printclaude'},
+		[r'^Servers: hcp65 hcp65mcp, allowed: mcp__hcp65, index file: there$', r'^Asked: First', r'^Servers: none, allowed: nothing, index file: none$', r'^Asked: Second'], [r'ERROR']))
 	CHECKS.append(('claude-directory-repository', {
 		#Settings' Claude page's "The startup solution's repository": Claude is started in the repository the startup
 		#solution's folder is in, which every project of this solution is in too, so it is given no other folder.

@@ -82,6 +82,7 @@ public:
 	void		SetServing(bool bServing);
 	void		ReadSettings(CMarkupTag* pcSettings);
 	void		WriteSettings(CXMLWriter* pcWriter);
+	const char*	GetFileName(void) const;
 	bool		HasAnswered(size uiCalls) const;
 	void		Print(void);
 

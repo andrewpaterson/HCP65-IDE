@@ -45,6 +45,7 @@ void CClaudeCommand::Init(void)
 	mszErrors.Init();
 	mszPermissionMode.Init("acceptEdits");
 	mszAllowedTools.Init();
+	mszServers.Init();
 	mszModel.Init();
 	maszDirectories.Init();
 	mbStarted = false;
@@ -60,6 +61,7 @@ void CClaudeCommand::Kill(void)
 {
 	maszDirectories.Kill();
 	mszModel.Kill();
+	mszServers.Kill();
 	mszAllowedTools.Kill();
 	mszPermissionMode.Kill();
 	mszErrors.Kill();
@@ -92,6 +94,19 @@ void CClaudeCommand::SetAllowedTools(const char* szTools)
 {
 	mszAllowedTools.Clear();
 	mszAllowedTools.Append(szTools);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// MCP servers Claude Code is to run as well as those it is set up with: its
+// configuration's JSON, "" for none.  One of a name it has already is run in
+// that one's place.
+//
+//////////////////////////////////////////////////////////////////////////
+void CClaudeCommand::SetServers(const char* szConfiguration)
+{
+	mszServers.Set(szConfiguration);
 }
 
 
@@ -168,6 +183,11 @@ void CClaudeCommand::GetArguments(const char* szRequest, CArrayChars* paszArgume
 		paszArguments->Add("--resume");
 		paszArguments->Add(mcStream.GetSessionId());
 	}
+	if (!mszServers.Empty())
+	{
+		paszArguments->Add("--mcp-config");
+		paszArguments->Add(mszServers.Text());
+	}
 	if (!mszAllowedTools.Empty())
 	{
 		paszArguments->Add("--allowedTools");
@@ -186,19 +206,24 @@ void CClaudeCommand::GetArguments(const char* szRequest, CArrayChars* paszArgume
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Claude Code reads the CLAUDE.md files of the folders it is given with
-// --add-dir only when CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD is set:
-// each repository's CLAUDE.md says where its documentation and plans are
-// and how it is built.  Set in the IDE's own environment, which the
-// programs it starts inherit (CProcess passes it on, on both platforms).
+// A variable of the environment Claude Code is started with, NULL for
+// without it.  Set in this program's own environment, which the programs it
+// starts inherit (CProcess passes it on, on both platforms).
 //
 //////////////////////////////////////////////////////////////////////////
-static void SetClaudeEnvironment(void)
+void SetClaudeVariable(const char* szName, const char* szValue)
 {
 #ifdef _WIN32
-	SetEnvironmentVariableA("CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD", "1");
+	SetEnvironmentVariableA(szName, szValue);
 #else
-	setenv("CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD", "1", 1);
+	if (szValue)
+	{
+		setenv(szName, szValue, 1);
+	}
+	else
+	{
+		unsetenv(szName);
+	}
 #endif
 }
 
@@ -227,7 +252,10 @@ bool CClaudeCommand::Start(const char* szDirectory, const char* szRequest)
 	mszOutput.Clear();
 	mszErrors.Clear();
 	mcStream.Restart();
-	SetClaudeEnvironment();
+
+	//Claude Code reads the CLAUDE.md files of the folders it is given with --add-dir only with this: each repository's
+	//says where its documentation and plans are and how it is built.
+	SetClaudeVariable("CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD", "1");
 	bResult = mcProcess.StartCapture(gszClaudeExecutable, &aszArguments, szDirectory);
 	aszArguments.Kill();
 	mbStarted = bResult;
