@@ -103,7 +103,6 @@ protected:
 	bool		ParseNumber(size uiParent, size uiName);
 	bool		ParseLiteral(const char* szLiteral, EJSONType eType, size uiParent, size uiName);
 	bool		ParseHex(uint32* puiValue);
-	void		AppendUTF8(CChars* psz, uint32 uiCodePoint);
 	void		SkipWhitespace(void);
 	bool		Error(const char* szMessage);
 };

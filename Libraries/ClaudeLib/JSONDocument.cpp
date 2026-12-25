@@ -524,6 +524,7 @@ bool CJSONDocument::ParseString(size* puiText)
 	uint32		uiCodePoint;
 	uint32		uiLow;
 	const char*	szRun;
+	char		szUTF8[UTF8_MAX_BYTES];
 
 	mszPos++;
 	sz.Init();
@@ -597,7 +598,7 @@ bool CJSONDocument::ParseString(size* puiText)
 					}
 					else
 					{
-						AppendUTF8(&sz, 0xFFFD);
+						sz.Append(szUTF8, EncodeUTF8(0xFFFD, szUTF8));
 						uiCodePoint = uiLow;
 					}
 				}
@@ -610,7 +611,7 @@ bool CJSONDocument::ParseString(size* puiText)
 			{
 				uiCodePoint = 0xFFFD;
 			}
-			AppendUTF8(&sz, uiCodePoint);
+			sz.Append(szUTF8, EncodeUTF8(uiCodePoint, szUTF8));
 			break;
 		default:
 			sz.Kill();
@@ -665,37 +666,6 @@ bool CJSONDocument::ParseHex(uint32* puiValue)
 	mszPos += 4;
 	*puiValue = uiValue;
 	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CJSONDocument::AppendUTF8(CChars* psz, uint32 uiCodePoint)
-{
-	if (uiCodePoint < 0x80)
-	{
-		psz->Append((char)uiCodePoint);
-	}
-	else if (uiCodePoint < 0x800)
-	{
-		psz->Append((char)(0xC0 | (uiCodePoint >> 6)));
-		psz->Append((char)(0x80 | (uiCodePoint & 0x3F)));
-	}
-	else if (uiCodePoint < 0x10000)
-	{
-		psz->Append((char)(0xE0 | (uiCodePoint >> 12)));
-		psz->Append((char)(0x80 | ((uiCodePoint >> 6) & 0x3F)));
-		psz->Append((char)(0x80 | (uiCodePoint & 0x3F)));
-	}
-	else
-	{
-		psz->Append((char)(0xF0 | (uiCodePoint >> 18)));
-		psz->Append((char)(0x80 | ((uiCodePoint >> 12) & 0x3F)));
-		psz->Append((char)(0x80 | ((uiCodePoint >> 6) & 0x3F)));
-		psz->Append((char)(0x80 | (uiCodePoint & 0x3F)));
-	}
 }
 
 

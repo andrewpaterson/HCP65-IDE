@@ -62,28 +62,9 @@ static const char*	gszMarkdownLatin1 = "AAAAAA\0CEEEEIIII\0NOOOOO\0\0UUUUY\0\0aa
 //////////////////////////////////////////////////////////////////////////
 static void AppendMarkdownUtf8(CChars* pszDest, int iCode)
 {
-	if (iCode < 0x80)
-	{
-		pszDest->Append((char)iCode);
-	}
-	else if (iCode < 0x800)
-	{
-		pszDest->Append((char)(0xC0 | (iCode >> 6)));
-		pszDest->Append((char)(0x80 | (iCode & 0x3F)));
-	}
-	else if (iCode < 0x10000)
-	{
-		pszDest->Append((char)(0xE0 | (iCode >> 12)));
-		pszDest->Append((char)(0x80 | ((iCode >> 6) & 0x3F)));
-		pszDest->Append((char)(0x80 | (iCode & 0x3F)));
-	}
-	else
-	{
-		pszDest->Append((char)(0xF0 | (iCode >> 18)));
-		pszDest->Append((char)(0x80 | ((iCode >> 12) & 0x3F)));
-		pszDest->Append((char)(0x80 | ((iCode >> 6) & 0x3F)));
-		pszDest->Append((char)(0x80 | (iCode & 0x3F)));
-	}
+	char	szUTF8[UTF8_MAX_BYTES];
+
+	pszDest->Append(szUTF8, EncodeUTF8((uint32)iCode, szUTF8));
 }
 
 
