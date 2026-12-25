@@ -171,8 +171,9 @@ const char* CDuplicatedCode::GetFinds(void)
 		"string for a string).  In a test's file the literals must be the same too, and its tests, the functions "
 		"whose names start Test, and `main` aren't checked.  Declarations that set nothing "
 		"(`CChars sz;`), calls like `sz.Init();` and the statements inside a macro don't count towards the six: a "
-		"macro's use is one statement.  Where copies overlap, the biggest is listed; the rest show once it is "
-		"fixed.";
+		"macro's use is one statement.  An overload isn't a copy of the function it overloads: two functions of "
+		"one name whose parameters differ.  Where copies overlap, the biggest is listed; the rest show once it "
+		"is fixed.";
 }
 
 
@@ -209,6 +210,8 @@ EInspectionTier CDuplicatedCode::GetTier(void)
 //////////////////////////////////////////////////////////////////////////
 void CDuplicatedCode::Inspect(CAnalysis* pcAnalysis)
 {
+	CArrayFunctionPlaces	asFunctions;
+
 	KillGroups(&masGroups);
 	masGroups.Init();
 	maiWholeClass.ReInit();
@@ -219,9 +222,13 @@ void CDuplicatedCode::Inspect(CAnalysis* pcAnalysis)
 	FindWholeBodies();
 	FindRuns();
 	KeepTestsLiterals(pcAnalysis);
+	asFunctions.Init();
+	CAnalysis::FindFunctionPlaces(mpcIndex, &asFunctions);
 	DropWholeRuns();
 	DropOverlapping();
-	Report(pcAnalysis);
+	DropOverloads(&asFunctions);
+	Report(pcAnalysis, &asFunctions);
+	asFunctions.Kill();
 }
 
 
@@ -722,6 +729,66 @@ void CDuplicatedCode::KeepTestsLiterals(CAnalysis* pcAnalysis)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An overload isn't a copy of the function it overloads: of a group of
+// whole bodies, those with one name (CCodabase::Add) and parameters that
+// differ (their keys do) are left with the first of them.  Such bodies
+// pass their arguments on to a call that is overloaded too, so one body
+// can't be written for them all.  Two functions of one name with the same
+// parameters, a static function of two files, are copies as any are.  A
+// group left with one place is dropped.  This is done last, after the
+// group has had its bodies (DropWholeRuns, DropOverlapping), so the runs
+// inside two overloads aren't reported in its place.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::DropOverloads(CArrayFunctionPlaces* pasFunctions)
+{
+	size				i;
+	size				j;
+	size				k;
+	SDuplicateGroup*	psGroup;
+	SCPPIndexBody*		psBody;
+	SCPPIndexBody*		psKept;
+	CCPPIndexSymbol*	pcSymbol;
+	CCPPIndexSymbol*	pcKept;
+	bool				bOverload;
+
+	for (i = 0; i < masGroups.NumElements(); i++)
+	{
+		psGroup = masGroups.Get(i);
+		if (!psGroup->bWhole || psGroup->bDropped)
+		{
+			continue;
+		}
+		for (j = 1; j < psGroup->masPlaces.NumElements(); j++)
+		{
+			psBody = mpcBodies->GetBody((size)psGroup->masPlaces.Get(j)->iBody);
+			pcSymbol = CAnalysis::FindBodyFunction(mpcIndex, pasFunctions, psBody);
+			bOverload = false;
+			for (k = 0; (pcSymbol != NULL) && !bOverload && (k < j); k++)
+			{
+				psKept = mpcBodies->GetBody((size)psGroup->masPlaces.Get(k)->iBody);
+				if (psKept->szName.Equals(psBody->szName))
+				{
+					pcKept = CAnalysis::FindBodyFunction(mpcIndex, pasFunctions, psKept);
+					bOverload = (pcKept != NULL) && !pcKept->mszKey.Equals(pcSymbol->mszKey);
+				}
+			}
+			if (bOverload)
+			{
+				psGroup->masPlaces.RemoveAt(j, true);
+				j--;
+			}
+		}
+		if (psGroup->masPlaces.NumElements() < 2)
+		{
+			psGroup->bDropped = true;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A run that is the whole of each of its bodies, which are a group of
 // whole bodies, is that group's: dropped.
 //
@@ -853,7 +920,7 @@ void CDuplicatedCode::DropOverlapping(void)
 // literals differ between the two.
 //
 //////////////////////////////////////////////////////////////////////////
-void CDuplicatedCode::Report(CAnalysis* pcAnalysis)
+void CDuplicatedCode::Report(CAnalysis* pcAnalysis, CArrayFunctionPlaces* pasFunctions)
 {
 	size				i;
 	size				j;
@@ -868,11 +935,8 @@ void CDuplicatedCode::Report(CAnalysis* pcAnalysis)
 	int32				iOtherLine;
 	int32				iOtherColumn;
 	SInspectionFinding*	psFinding;
-	CArrayFunctionPlaces	asFunctions;
 	CArrayInt				aiFindings;
 
-	asFunctions.Init();
-	CAnalysis::FindFunctionPlaces(pcAnalysis->GetIndex(), &asFunctions);
 	for (i = 0; i < masGroups.NumElements(); i++)
 	{
 		psGroup = masGroups.Get(i);
@@ -925,10 +989,9 @@ void CDuplicatedCode::Report(CAnalysis* pcAnalysis)
 			}
 			szMessage.Kill();
 		}
-		GiveFixes(pcAnalysis, &asFunctions, psGroup, &aiFindings);
+		GiveFixes(pcAnalysis, pasFunctions, psGroup, &aiFindings);
 		aiFindings.Kill();
 	}
-	asFunctions.Kill();
 }
 
 

@@ -327,6 +327,18 @@ What else a test's file has, its helpers and the classes it makes, is checked as
 function named Test in a file that is no test's.  Measured 2026-12-24 over every solution, before this: 1,056 of the 1,142
 findings in tests' files were in such functions, of 2,578 in all.
 
+An overload isn't a copy of the function it overloads ([`CDuplicatedCode::DropOverloads`]).  Of a group of whole
+bodies, those with one name and parameters that differ (their symbols' keys do) are left with the first of them:
+`#!text CCodabase::Add(OIndex, const char*, ...)` and `#!text CCodabase::Add(OIndex, CChars*, ...)` each pass their
+arguments on to a call that is overloaded too, so one body can't be written for both without a template.  A group
+left with one place isn't reported; a function of another name with the overloads' body is still a copy of the
+first, and two functions of one name with the same parameters (a static function of two files) are copies as any
+are.  It is done last, after the group has taken its bodies from the runs inside them
+([`CDuplicatedCode::DropWholeRuns`], [`CDuplicatedCode::DropOverlapping`]), so two overloads' statements aren't
+reported as a run in the group's place.  An overload that needn't be one, with a body of its own that is the
+other's, isn't reported either.  Measured 2026-12-25: 80 of the
+338 whole bodies reported were overloads.
+
 A macro's use is one statement, as it is written.  [`CountCPPStatements`] with the unit's tokeniser counts a
 statement a macro wrote ([`IsCPPMacroStatement`]: its last token is the macro's) as one, whatever the macro put in
 it, a block a macro wrote likewise, and the statements of such a block as none; an empty statement, the `;` after

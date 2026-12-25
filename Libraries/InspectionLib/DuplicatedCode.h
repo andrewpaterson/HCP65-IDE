@@ -89,7 +89,8 @@ typedef CArrayTemplate<SDuplicateWindow>	CArrayDuplicateWindows;
 //Function bodies, and runs of a block's statements, written again elsewhere the same but for their locals' names (each
 //always the same other name, as Find Duplicates matches) and their literals (each another of its kind;
 //SetLiteralsFree(false) wants them the same).  A copy with a place in a test has the same literals, and a test itself
-//(IsTestFunction) is neither reported nor a copy of anything.  The index keeps each body's tokens (CCPPIndexBodies).
+//(IsTestFunction) is neither reported nor a copy of anything, nor is an overload a copy of the function it overloads
+//(DropOverloads).  The index keeps each body's tokens (CCPPIndexBodies).
 //IntelliJ IDEA's name for the inspection.
 //
 //A finding's fix is Merge Duplicates (IF_MergeDuplicates), of the copies whose literals are the same as its own or that
@@ -133,9 +134,10 @@ protected:
 	void			ChainGroups(CArrayDuplicateGroups* pasWindowGroups);
 	void			VerifyGroup(SDuplicateGroup* psGroup);
 	void			KeepTestsLiterals(CAnalysis* pcAnalysis);
+	void			DropOverloads(CArrayFunctionPlaces* pasFunctions);
 	void			DropWholeRuns(void);
 	void			DropOverlapping(void);
-	void			Report(CAnalysis* pcAnalysis);
+	void			Report(CAnalysis* pcAnalysis, CArrayFunctionPlaces* pasFunctions);
 	void			GiveFixes(CAnalysis* pcAnalysis, CArrayFunctionPlaces* pasFunctions, SDuplicateGroup* psGroup, CArrayInt* paiFindings);
 	size			CountLiteralParameters(SDuplicatePlace* psFirst, SDuplicatePlace* psSecond);
 	size			FindLiteralsDiffering(SDuplicatePlace* psFirst, SDuplicatePlace* psSecond, int32* piHere, int32* piThere);

@@ -584,8 +584,8 @@ Analysed 1 files: 2 warnings, 0 for review, 1 suppressed.\n\
 //
 // Merge Duplicates for each finding, of the copies with its own literals or
 // that two parameters would do for (a literal that differs the same way in
-// two places is one): overloads told apart by their keys, a copy a comment
-// keeps and one with three others in none.  A run's says where it is in each
+// two places is one): each copy named by its key, a copy a comment keeps
+// and one with three others in none.  A run's says where it is in each
 // body.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -606,7 +606,7 @@ int Total(int* aiValues, int iCount)\n\
 	}\n\
 	return iSum;\n\
 }\n\
-int Total(int* aiValues, int iCount, bool bUnused)\n\
+int Sum(int* aiValues, int iCount, bool bUnused)\n\
 {\n\
 	int iSum = 0;\n\
 	for (int i = 0; i < iCount; i++)\n\
@@ -644,8 +644,8 @@ int Kept(int* aiValues, int iCount)\n\
 	return iSum;\n\
 }\n");
 	AssertString("\
-A.cpp:1:1: warning: [DuplicatedCode] Total's body is the same as Total (A.cpp:10) and 3 other places.  Keep one and call it from the others.\n\
-A.cpp:10:1: warning: [DuplicatedCode] Total's body is the same as Total (A.cpp:1) and 3 other places.  Keep one and call it from the others.\n\
+A.cpp:1:1: warning: [DuplicatedCode] Total's body is the same as Sum (A.cpp:10) and 3 other places.  Keep one and call it from the others.\n\
+A.cpp:10:1: warning: [DuplicatedCode] Sum's body is the same as Total (A.cpp:1) and 3 other places.  Keep one and call it from the others.\n\
 A.cpp:19:1: warning: [DuplicatedCode] Triple's body is the same as Total (A.cpp:1) and 3 other places.  Keep one and call it from the others.  3 literals differ, the first 1 here and 0 there.\n\
 A.cpp:28:1: warning: [DuplicatedCode] Far's body is the same as Total (A.cpp:1) and 3 other places.  Keep one and call it from the others.  3 literals differ, the first 5 here and 0 there.\n\
 Analysed 1 files: 4 warnings, 0 for review, 1 suppressed.\n\
@@ -653,10 +653,10 @@ Analysed 1 files: 4 warnings, 0 for review, 1 suppressed.\n\
 	sz.Kill();
 	psFinding = cText.mcAnalysis.GetFinding(0);
 	AssertInt(IF_MergeDuplicates, psFinding->eFix);
-	AssertString("Total(int*, int)\nTotal(int*, int, bool)\nTriple(int*, int)", psFinding->szSymbol.Text());
+	AssertString("Total(int*, int)\nSum(int*, int, bool)\nTriple(int*, int)", psFinding->szSymbol.Text());
 	AssertString("", psFinding->szStatements.Text());
-	AssertString("Total(int*, int, bool)\nTotal(int*, int)\nTriple(int*, int)", cText.mcAnalysis.GetFinding(1)->szSymbol.Text());
-	AssertString("Triple(int*, int)\nTotal(int*, int)\nTotal(int*, int, bool)", cText.mcAnalysis.GetFinding(2)->szSymbol.Text());
+	AssertString("Sum(int*, int, bool)\nTotal(int*, int)\nTriple(int*, int)", cText.mcAnalysis.GetFinding(1)->szSymbol.Text());
+	AssertString("Triple(int*, int)\nTotal(int*, int)\nSum(int*, int, bool)", cText.mcAnalysis.GetFinding(2)->szSymbol.Text());
 	AssertInt(IF_None, cText.mcAnalysis.GetFinding(3)->eFix);
 	cText.Kill();
 
@@ -1083,6 +1083,142 @@ Analysed 1 files: 0 warnings, 0 for review, 2 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An overload isn't a copy of the function it overloads: CStore's two
+// Adds, the same but for a parameter's type, aren't reported, nor is the
+// run that is the whole of both.  A function of another name with their
+// body is a copy of the first of them, and two static functions of one
+// name and the same parameters, each in its file, are copies as any are.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDuplicatedCodeOverloads(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+	const char*		szStore;
+
+	szStore = "\
+struct SSession { bool Add(int i, const char* sz); bool Add(int i, char* sz); };\n\
+class CStore\n\
+{\n\
+public:\n\
+	SSession* mpsSession;\n\
+	bool Begin(void);\n\
+	bool Refused(void);\n\
+	bool Needs(void);\n\
+	void End(void);\n\
+	bool Add(int i, const char* sz);\n\
+	bool Add(int i, char* sz);\n\
+	bool Put(int i, char* sz);\n\
+};\n\
+bool CStore::Add(int i, const char* sz)\n\
+{\n\
+	bool bResult;\n\
+	if (!Begin())\n\
+	{\n\
+		return Refused();\n\
+	}\n\
+	if (mpsSession != 0)\n\
+	{\n\
+		bResult = mpsSession->Add(i, sz);\n\
+	}\n\
+	else\n\
+	{\n\
+		bResult = Needs();\n\
+	}\n\
+	End();\n\
+	return bResult;\n\
+}\n\
+bool CStore::Add(int i, char* sz)\n\
+{\n\
+	bool bResult;\n\
+	if (!Begin())\n\
+	{\n\
+		return Refused();\n\
+	}\n\
+	if (mpsSession != 0)\n\
+	{\n\
+		bResult = mpsSession->Add(i, sz);\n\
+	}\n\
+	else\n\
+	{\n\
+		bResult = Needs();\n\
+	}\n\
+	End();\n\
+	return bResult;\n\
+}\n";
+
+	cText.Init(NULL, "DuplicatedCode");
+	cText.Add("A.cpp", szStore);
+	AssertString("\
+Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
+  DuplicatedCode (warning): 0\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+
+	cText.Init(NULL, "DuplicatedCode");
+	sz.Init(szStore);
+	sz.Append("\
+bool CStore::Put(int i, char* sz)\n\
+{\n\
+	bool bResult;\n\
+	if (!Begin())\n\
+	{\n\
+		return Refused();\n\
+	}\n\
+	if (mpsSession != 0)\n\
+	{\n\
+		bResult = mpsSession->Add(i, sz);\n\
+	}\n\
+	else\n\
+	{\n\
+		bResult = Needs();\n\
+	}\n\
+	End();\n\
+	return bResult;\n\
+}\n");
+	cText.Add("A.cpp", sz.Text());
+	sz.Kill();
+	AssertString("\
+A.cpp:14:1: warning: [DuplicatedCode] CStore::Add's body is the same as CStore::Put (A.cpp:50).  Keep one and call it from the others.\n\
+A.cpp:50:1: warning: [DuplicatedCode] CStore::Put's body is the same as CStore::Add (A.cpp:14).  Keep one and call it from the others.\n\
+Analysed 1 files: 2 warnings, 0 for review, 0 suppressed.\n\
+  DuplicatedCode (warning): 2\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+
+	cText.Init(NULL, "DuplicatedCode");
+	cText.Add("A.cpp", "\
+static int Total(int* aiValues, int iCount)\n\
+{\n\
+	int iSum = 0;\n\
+	for (int i = 0; i < iCount; i++)\n\
+	{\n\
+		iSum += aiValues[i] * 2;\n\
+	}\n\
+	return iSum;\n\
+}\n");
+	cText.Add("B.cpp", "\
+static int Total(int* aiValues, int iCount)\n\
+{\n\
+	int iSum = 0;\n\
+	for (int i = 0; i < iCount; i++)\n\
+	{\n\
+		iSum += aiValues[i] * 2;\n\
+	}\n\
+	return iSum;\n\
+}\n");
+	AssertString("\
+A.cpp:1:1: warning: [DuplicatedCode] Total's body is the same as Total (B.cpp:1).  Keep one and call it from the others.\n\
+B.cpp:1:1: warning: [DuplicatedCode] Total's body is the same as Total (A.cpp:1).  Keep one and call it from the others.\n\
+Analysed 2 files: 2 warnings, 0 for review, 0 suppressed.\n\
+  DuplicatedCode (warning): 2\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDuplicatedCode(void)
@@ -1094,6 +1230,7 @@ void TestDuplicatedCode(void)
 	TestDuplicatedCodeLiterals();
 	TestDuplicatedCodeTests();
 	TestDuplicatedCodeMacros();
+	TestDuplicatedCodeOverloads();
 	TestDuplicatedCodeLiteralCalls();
 	TestDuplicatedCodeTables();
 	TestDuplicatedCodeSwitchCopy();
