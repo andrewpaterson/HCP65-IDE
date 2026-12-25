@@ -1,5 +1,5 @@
-Status: not started 2026-12-24 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); reviewed against the code 2026-12-24; questions 1 to 4 answered 2026-12-25; nothing built
-Next: step 0, the protocol tried against Claude Code with a stand-in server, when I say to build it
+Status: in progress 2026-12-25 — planned: the running IDE answers Claude's questions of its index (find a symbol, its definition, its usages, the pages that cover it) as MCP tools, in 10 steps (0 to 9); questions 1 to 4 answered 2026-12-25; step 0 done (the protocol tried against Claude Code 2.1.358)
+Next: step 1, ClaudeLib's JSON writer, MCP server and tools' definitions
 
 The index for Claude: the running IDE serves its index as MCP tools (plan, 2026-12-24)
 ======================================================================================
@@ -39,10 +39,39 @@ What Claude Code needs (its documentation, read 2026-12-24)
   project's `.mcp.json` too.
 - If a stdio server can't be started, an interactive session marks it failed and a headless run goes on without
   its tools.  Claude Code waits 30 seconds for a server to start.
-- Not said in what was read, so step 0 tries them: the protocol versions Claude Code accepts by name (it asks for
-  the newest and falls back); whether a server it starts gets Claude Code's own environment and folder; which
-  server answers when `--mcp-config` and the user's registration both name one `hcp65`; how a registration sets
-  `alwaysLoad`; whether any command adds a permission rule.
+- What the documentation didn't say is in the next part, tried.
+
+
+What Claude Code does (step 0, tried 2026-12-25 with Claude Code 2.1.358 on Linux)
+----------------------------------------------------------------------------------
+
+A stand-in server in Python with one tool: three headless runs with Haiku, one interactive session.
+
+- **The first message isn't `initialize`.**  It is a request `server/discover` with a string for its id
+  ("server-discover-probe-1") and protocol 2026-07-28.  Refused as a method not known (-32601), Claude Code goes on
+  with `initialize`, asking for 2025-11-25.  So an id is given back as it was written, a string or a number, and a
+  request that isn't known is refused, never passed over.
+- **Versions.**  A server that answers `initialize` with 2024-11-05, 2025-03-26, 2025-06-18 or 2025-11-25 is
+  connected; with 2026-07-28 or one that doesn't exist it is failed.  So the server answers the version asked for
+  when it is one of those four, and 2025-11-25 otherwise.
+- **Environment and folder.**  A server gets Claude Code's own environment and is started in Claude Code's own
+  folder, whether `--mcp-config` or a registration named it, headless or not.  `CLAUDE_PROJECT_DIR` has the folder too.
+  So a variable the IDE sets for the Claude Code it starts reaches `hcp65mcp` either way.
+- **One name twice.**  With `--mcp-config` and the user's registration both naming a server, `--mcp-config`'s is
+  started and the user's isn't.  So the Claude tab always runs the `hcp65mcp` beside its own IDE.
+- **`alwaysLoad`.**  `claude mcp add` has no option for it; `claude mcp add-json --scope user <name> <json>` takes it in
+  the JSON and keeps it.  Adding a name already registered fails ("already exists", exit code 1), so registering
+  again is `claude mcp remove <name> -s user` first.  `claude mcp get <name>` ends with 1 for a name not registered.
+- **Permission.**  `--allowedTools mcp__<server>` lets a headless run call every tool of the server.  Without it the
+  call is refused and listed as denied, `acceptEdits` or not.  An interactive session asks, offering "don't ask
+  again" for that tool in that folder.  No command of Claude Code's adds a rule: `claude --help` lists none, and
+  `/permissions` is typed in a session.  So question 3's answer stands without its last part: the dialog shows the
+  rule.
+- **Instructions** arrive: the model repeated a word given only there.
+- **`isError`.**  The text is given to the model as the tool's result, marked as an error; the run goes on.
+- **A slow call.**  One of twelve seconds was waited for and its answer used.
+- **A server that can't be started** is listed as failed and a headless run goes on.
+- Every request has members the server doesn't need (`_meta`, with a `progressToken`): they are passed over.
 
 
 What there is (2026-12-24)
@@ -183,9 +212,10 @@ The design
 8. Who is told of it.
    - The Claude tab sets HCP65_IDE_INDEX in the IDE's own environment, as it sets Claude Code's CLAUDE.md variable
      today, so that whichever `hcp65mcp` Claude Code starts answers from this IDE; and passes `--allowedTools
-     mcp__hcp65`, and `--mcp-config` naming `hcp65mcp` beside the IDE's own program.  Step 0 says what a
-     registration of the same name does to that.
-   - A session in a terminal has the server registered once, for the user, with `alwaysLoad` (question 2).
+     mcp__hcp65`, and `--mcp-config` naming `hcp65mcp` beside the IDE's own program, which is started rather than a
+     registration of the same name (step 0).
+   - A session in a terminal has the server registered once, for the user, with `alwaysLoad` (question 2): `claude
+     mcp add-json --scope user`, after `claude mcp remove` of the last one (step 0).
    - The server's `instructions`, and a line in each repository's CLAUDE.md, say to ask the index for a symbol's
      definition and uses before searching the text, and that a search is still right for text that isn't a name.
 
@@ -198,11 +228,12 @@ The steps
 
 Each step ends with its tests, and from step 4 an IDE check.
 
- 0. The protocol tried.  A stand-in server in Python with one tool, registered by `--mcp-config` for a headless
-    run and by `claude mcp add` for a session.  What it settles is the last entry of "What Claude Code needs", and:
-    that `--allowedTools mcp__hcp65` lets a headless run call it, that the instructions arrive, what Claude Code
-    does with an `isError` answer, and with a call that takes ten seconds.  What is learnt is written here; the
-    stand-in isn't kept.
+ 0. Done 2026-12-25; what it found is in "What Claude Code does" above.  The protocol tried.  A stand-in server in
+    Python with one tool, registered by `--mcp-config` for a headless run and by `claude mcp add-json` for a session.
+    It settled what the documentation doesn't say (versions, environment, one name registered twice, `alwaysLoad`, a
+    permission rule), and: that `--allowedTools mcp__<server>` lets a headless run call it, that the instructions
+    arrive, what Claude Code does with an `isError` answer, and with a call that takes ten seconds.  The stand-in isn't
+    kept, and its registration was removed.
 
  1. ClaudeLib: CJSONWriter (objects, arrays, strings escaped as JSON, numbers), CMCPServer with its tools
     interface, and the six tools' definitions (design 6).  TestClaudeLib: each message answered, a request it
