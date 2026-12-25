@@ -252,6 +252,7 @@ void CIDEGitHistoryTab::CompareWithLocal(void)
 }
 
 
+//noinspection DuplicatedCode: CIDEGitLog's, of the tab's own selected commit: the two share no base that has one.
 void CIDEGitHistoryTab::CopyHash(void)
 {
 	if (HasCommit())
