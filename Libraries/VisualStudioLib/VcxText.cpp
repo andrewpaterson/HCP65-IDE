@@ -95,6 +95,7 @@ void EscapeVcxValue(const char* szValue, CChars* pszDest)
 // An element's text as it was written: its entities as their characters.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CMarkupBase's ReplaceIllegalChars goes the other way, characters to entities.
 void UnescapeVcxValue(CChars* pszValue)
 {
 	pszValue->Replace("&lt;", "<");
