@@ -20,6 +20,7 @@ along with Codaphela ClaudeLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/FileUtil.h"
 #include "ThreadLib/ProcessFork.h"
+#include "ClaudeCommand.h"
 #include "IndexTools.h"
 #include "JSONWriter.h"
 #include "IndexRegistration.h"
@@ -99,4 +100,126 @@ void GetIndexServerConfiguration(const char* szProgram, CChars* pszDest)
 	cWriter.EndObject();
 	cWriter.Kill();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexRegistration::Init(void)
+{
+	mcProcess.Init();
+	mszProgram.Init();
+	mszOutput.Init();
+	mbAdding = false;
+	mbSucceeded = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A command still running is stopped.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexRegistration::Kill(void)
+{
+	mszOutput.Kill();
+	mszProgram.Kill();
+	mcProcess.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Starts registering szProgram, hcp65mcp's full name.  False if Claude Code
+// couldn't be started or the last registration hasn't ended.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexRegistration::Start(const char* szProgram)
+{
+	if (IsRunning())
+	{
+		return false;
+	}
+	mszProgram.Set(szProgram);
+	mbSucceeded = false;
+	return StartCommand(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// claude's arguments for removing the last entry or adding the new one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexRegistration::GetArguments(bool bAdding, CArrayChars* paszArguments)
+{
+	paszArguments->Add("mcp");
+	if (bAdding)
+	{
+		paszArguments->Add("add-json");
+		paszArguments->Add("--scope");
+		paszArguments->Add("user");
+		paszArguments->Add(INDEX_SERVER_NAME);
+		GetIndexServerEntry(mszProgram.Text(), paszArguments->Add());
+	}
+	else
+	{
+		paszArguments->Add("remove");
+		paszArguments->Add("--scope");
+		paszArguments->Add("user");
+		paszArguments->Add(INDEX_SERVER_NAME);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexRegistration::StartCommand(bool bAdding)
+{
+	CArrayChars	aszArguments;
+	bool		bStarted;
+
+	mbAdding = bAdding;
+	mszOutput.Clear();
+	aszArguments.Init();
+	GetArguments(bAdding, &aszArguments);
+	bStarted = mcProcess.StartCapture(GetClaudeExecutable(), &aszArguments);
+	aszArguments.Kill();
+	return bStarted;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// True while it is going on.  Removing fails when there was nothing to
+// remove, which is as good; adding says whether it succeeded.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexRegistration::Poll(void)
+{
+	if (!IsRunning())
+	{
+		return false;
+	}
+	if (mcProcess.PollCapture(&mszOutput, &mszOutput))
+	{
+		return true;
+	}
+	if (!mbAdding)
+	{
+		return StartCommand(true);
+	}
+	mbSucceeded = (mcProcess.GetExitCode() == 0);
+	return false;
+}
+
+
+bool CIndexRegistration::IsRunning(void) const { return mcProcess.IsRunning(); }
+bool CIndexRegistration::Succeeded(void) const { return mbSucceeded; }
+const char* CIndexRegistration::GetOutput(void) const { return mszOutput.Text(); }  //What Claude Code said, for when it failed.
 

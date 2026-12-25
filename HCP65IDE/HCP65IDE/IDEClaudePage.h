@@ -36,7 +36,8 @@ class CIDEContent;
 //Settings' Claude page: the folder Claude Code is started in for the Claude tab's requests (CIDEAskClaude), which is
 //where it looks for its CLAUDE.md and keeps its conversations: the startup solution's folder, the repository that
 //folder is in, or a folder typed here or chosen with the button beside it.  Under it, whether Claude Code is served
-//the index (CIDEIndexServer).  OK keeps them, and they are written with the IDE's settings.
+//the index (CIDEIndexServer).  OK keeps them, and they are written with the IDE's settings.  Register with Claude Code
+//gives the index to its sessions outside the IDE too (CIDEAskClaude::RegisterIndex), at once and not at OK.
 class CIDEClaudePage : public CSettingsPage
 {
 CONSTRUCTABLE(CIDEClaudePage);
@@ -49,6 +50,7 @@ protected:
 	Ptr<CButton>		mpBrowse;  //Beside the folder: chooses it.
 	Ptr<CFileChooser>	mpChooser;  //While the folder is being chosen.
 	Ptr<CCheckBox>		mpServe;  //The index is served to Claude Code (CIDEIndexServer).
+	Ptr<CButton>		mpRegister;
 	Ptr<CForm>			mpBody;
 
 public:
@@ -64,8 +66,10 @@ public:
 	void			ApplyEdits(const char* szEdits);
 	void			BrowseClicked(void);
 	void			ChooseFolder(void);
+	void			RegisterClicked(void);
 
 protected:
+	void			PollRegistration(void);
 };
 
 

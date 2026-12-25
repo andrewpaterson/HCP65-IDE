@@ -217,6 +217,7 @@ protected:
 	bool				ScriptDiskfile(const char* szArgument);
 	bool				SayNoSession(const char* szStep);
 	bool				ScriptPrintindexserver(const char* szArgument);
+	bool				ScriptPrintregistration(const char* szArgument);
 	bool				ScriptPrintbreakpoints(const char* szArgument);
 	bool				ScriptPrintlinetables(const char* szArgument);
 	bool				ScriptPrintprofile(const char* szArgument);

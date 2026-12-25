@@ -7,6 +7,16 @@
 # servers it is given (--mcp-config: each one's name and program) and allowed (--allowedTools), and
 # whether the file of the IDE to ask (HCP65_IDE_INDEX) is there (not what is in it, or its name), then
 # answers with the first line of the request.
+#
+# "claude mcp remove" and "claude mcp add-json" are answered as when the user has no hcp65 yet, adding only what the IDE
+# should add; nothing is registered anywhere.
+if [ "$1" = "mcp" ]; then
+	case "$*" in
+		"mcp remove --scope user hcp65") echo "No user-scoped MCP server found with name: hcp65" >&2; exit 1 ;;
+		"mcp add-json --scope user hcp65 {\"type\":\"stdio\",\"command\":\""*"/hcp65mcp\",\"args\":[],\"alwaysLoad\":true}") echo "Added stdio MCP server hcp65 to user config"; exit 0 ;;
+		*) echo "The stand-in was asked for something else." >&2; exit 1 ;;
+	esac
+fi
 REQUEST=$(printf '%s' "$2" | head -n 1 | tr -d '"\\')
 FOLDER=$(basename "$(pwd)")
 CONVERSATION="new"

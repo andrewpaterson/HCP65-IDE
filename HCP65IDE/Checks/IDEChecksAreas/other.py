@@ -446,6 +446,19 @@ if os.name != 'nt':
 		'DEBUG': 'wait:300,clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:First,edit:tap:Enter,claudedone,'
 		         'clickmenu:File/Settings...,answered:1,wait:300,edit:claudeclick:request,edit:claudetype:Second,edit:tap:Enter,claudedone,edit:printclaude'},
 		[r'^Servers: hcp65 hcp65mcp, allowed: mcp__hcp65, index file: there$', r'^Asked: First', r'^Servers: none, allowed: nothing, index file: none$', r'^Asked: Second'], [r'ERROR']))
+	CHECKS.append(('claude-register', {
+		#Settings' Claude page's Register with Claude Code: Claude Code's own commands take the last entry out and put
+		#this IDE's hcp65mcp in (the stand-in takes nothing else), and the dialog that says it is done, over the
+		#settings, gives the rule that allows its tools.
+		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
+		'CLAUDE_EDITS': 'register', 'DIALOG_ANSWER': 'OK|Cancel', 'DEBUG': 'clickmenu:File/Settings...,answered:2,printregistration'},
+		[r'^Dialog \[Register with Claude Code\] answered OK$', r'^Dialog \[Settings\] answered Cancel$',
+		 r'^Registered: \[Claude Code sessions started from now on can ask this IDE'], [r'ERROR', r"wasn't registered"]))
+	CHECKS.append(('claude-register-missing', {
+		#Claude Code can't be started: the dialog says so, and nothing is registered.
+		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'nowhere'),
+		'CLAUDE_EDITS': 'register', 'DIALOG_ANSWER': 'OK|Cancel', 'DEBUG': 'clickmenu:File/Settings...,answered:2,printregistration'},
+		[r'^Dialog \[Register with Claude Code\] answered OK$', r"^Registered: \[The index wasn't registered", r'Is claude on the path\?'], []))
 	CHECKS.append(('claude-directory-repository', {
 		#Settings' Claude page's "The startup solution's repository": Claude is started in the repository the startup
 		#solution's folder is in, which every project of this solution is in too, so it is given no other folder.

@@ -113,6 +113,49 @@ void TestClaudeCommandArguments(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The commands that register the server for the user: Claude Code isn't
+// run, as it would change the user's own registration.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexRegistrationArguments(void)
+{
+	CIndexRegistration	cRegistration;
+	CArrayChars			aszArguments;
+	CChars				sz;
+
+	cRegistration.Init();
+	AssertFalse(cRegistration.IsRunning());
+	AssertFalse(cRegistration.Poll());
+	AssertFalse(cRegistration.Succeeded());
+
+	aszArguments.Init();
+	cRegistration.GetArguments(false, &aszArguments);
+	sz.Init();
+	JoinTestArguments(&aszArguments, &sz);
+	AssertString("mcp | remove | --scope | user | hcp65", sz.Text());
+	sz.Kill();
+	aszArguments.Kill();
+
+	aszArguments.Init();
+	cRegistration.GetArguments(true, &aszArguments);
+	aszArguments.Remove(aszArguments.NumElements() - 1);
+	sz.Init();
+	JoinTestArguments(&aszArguments, &sz);
+	AssertString("mcp | add-json | --scope | user | hcp65", sz.Text());
+	sz.Kill();
+	aszArguments.Kill();
+	cRegistration.Kill();
+
+	//A Windows path's backslashes are escaped.
+	sz.Init();
+	GetIndexServerEntry("C:\\IDE\\hcp65mcp.exe", &sz);
+	AssertString("{\"type\":\"stdio\",\"command\":\"C:\\\\IDE\\\\hcp65mcp.exe\",\"args\":[],\"alwaysLoad\":true}", sz.Text());
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestClaudeCommand(void)
@@ -120,6 +163,7 @@ void TestClaudeCommand(void)
 	BeginTests();
 
 	TestClaudeCommandArguments();
+	TestIndexRegistrationArguments();
 
 	TestStatistics();
 }

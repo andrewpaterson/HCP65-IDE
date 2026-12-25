@@ -94,7 +94,8 @@ A program can be run beside the IDE.  A check's `BESIDE` is a function, called o
 started, that is given the run (its environment, and `WaitForLine`, which waits until the IDE has printed a line), a
 list for the lines to add after the IDE's output, and a list for what mustn't be shown, such as the index's token: the
 check fails if one is in the output.  The IDE serves its index in such a run, with its file in a folder of the run's
-own.  `printindexserver` says whether it does.  `claude_index.py`'s checks run `hcp65mcp` this way, as Claude Code would.
+own.  `printindexserver` says whether it does.  `printregistration` prints what Settings' Register with Claude Code said
+last; the stand-in for Claude Code takes its commands and registers nothing.  `claude_index.py`'s checks run `hcp65mcp` this way, as Claude Code would.
 
 The Inspection Results tab is a results pane, so the steps that select, open and print a pane's rows
 (`resultsselect:`, `resultsmenu:`, `resultstool:`, `printshownresults:`) work on it as `inspections`.  Its right side

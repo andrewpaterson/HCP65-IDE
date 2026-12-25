@@ -24,8 +24,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/Window.h"
+#include "WindowLib/MessageDialog.h"
 #include "IDEOutputMenu.h"
 #include "ClaudeLib/ClaudeCommand.h"
+#include "ClaudeLib/IndexRegistration.h"
 #include "IDEEditorTab.h"
 #include "IDEClaudePane.h"
 #include "WindowLib/DockManager.h"
@@ -58,6 +60,10 @@ enum EIDEClaudeDirectory
 //The folder it is started in is a setting (EIDEClaudeDirectory, Settings' Claude page): it is where Claude Code looks
 //for its CLAUDE.md and keeps its conversations, so a request sent from another folder than the last starts a new
 //conversation.
+//
+//Sessions of Claude Code outside the IDE are given its index by the button on that page, which registers hcp65mcp with
+//Claude Code (CIndexRegistration).  The page asks how that is going while it is open, as this window isn't ticked under
+//a dialog, and the window's tick goes on with it if the page is closed first.
 class CIDEAskClaude : public CIDEFeature
 {
 friend class CIDEScript;
@@ -73,6 +79,10 @@ protected:
 	EIDEClaudeDirectory			meDirectory;		//Where Claude is started.
 	CChars						mszFolder;			//The folder typed in the settings, for ICD_Folder.
 	CChars						mszAskedDirectory;	//Where the conversation's last request was started, "" before the first.
+	CIndexRegistration			mcRegistration;
+	bool						mbRegistering;		//Until its end has been said (ShowRegistered).
+	CChars						mszRegistered;		//What was said at the last one's end.
+	Ptr<CMessageDialog>			mpRegistered;		//While it is being said.
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
@@ -97,7 +107,13 @@ public:
 	void					WriteSettings(CXMLWriter* pcWriter);
 	bool					GetSolutionDirectory(CChars* pszDirectory);
 
+	void					RegisterIndex(void);
+	bool					PollRegistration(void);
+	void					ShowRegistered(Ptr<CWindow> pOwner);
+	void					PrintRegistration(void);
+
 protected:
+	void					RegistrationEnded(void);
 	bool					GetClaudeDirectory(CChars* pszDirectory);
 	void					AddClaudeDirectories(const char* szDirectory);
 	void					GiveClaudeIndex(void);

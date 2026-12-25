@@ -26,6 +26,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEClaudePage.h"
 
 
+#define IDE_REGISTER_CAPTION	"Register with Claude Code"
+#define IDE_REGISTER_POLL		50	//Milliseconds between looks at how it is going.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -64,6 +66,9 @@ void CIDEClaudePage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpChooser = NULL;
 	OTMallocHeld<CCheckBox>(mpServe, pWindow, psLook->pcTheme, "Serve the index to Claude Code", pcContent->GetIndexServer()->IsServing());
 	mpServe->SetAlignment(CSH_Left, CSV_Center);
+	OTMallocHeld<CButton>(mpRegister, pWindow, psLook->pcTheme, IDE_REGISTER_CAPTION);
+	mpRegister->SetAlignment(CSH_Left, CSV_Center);
+	mpRegister->GetClickEvent()->Add(this, &CIDEClaudePage::RegisterClicked);
 
 	CreateForm(mpBody, pWindow, psLook);
 	mpBody->AddRow("Claude Code is started in:", mpDirectory);
@@ -73,6 +78,8 @@ void CIDEClaudePage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpBody->AddRow(NULL, mpBody->CreateLabel("Wherever it is started, Claude can also work in the repositories of the open solutions' projects.", false));
 	mpBody->AddRow(NULL, mpServe);
 	mpBody->AddRow(NULL, mpBody->CreateLabel("Claude Code can then ask this IDE where a symbol is defined and used, while a solution is open.", false));
+	mpBody->AddRow(NULL, mpRegister);
+	mpBody->AddRow(NULL, mpBody->CreateLabel("The Claude tab needs nothing more.  Register it once for your sessions in a terminal to ask as well.", false));
 	PostInit();
 }
 
@@ -91,6 +98,7 @@ void CIDEClaudePage::Class(void)
 	M_Pointer(mpBrowse);
 	M_Pointer(mpChooser);
 	M_Pointer(mpServe);
+	M_Pointer(mpRegister);
 	M_Pointer(mpBody);
 }
 
@@ -104,6 +112,10 @@ void CIDEClaudePage::Free(void)
 	if (mpBrowse.IsNotNull())
 	{
 		mpBrowse->GetClickEvent()->Remove(this);
+	}
+	if (mpRegister.IsNotNull())
+	{
+		mpRegister->GetClickEvent()->Remove(this);
 	}
 	CSettingsPage::Free();
 }
@@ -133,7 +145,8 @@ void CIDEClaudePage::Keep(void)
 //
 // The IDE's checks' edits, as if chosen and typed (HCP65_IDE_CLAUDE_EDITS):
 // "directory:Folder;folder:/home/me/Code;serve:false", the directory by its
-// name in the settings file (Solution, Repository or Folder).
+// name in the settings file (Solution, Repository or Folder).  "register"
+// clicks Register with Claude Code.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEClaudePage::ApplyEdits(const char* szEdits)
@@ -158,6 +171,10 @@ void CIDEClaudePage::ApplyEdits(const char* szEdits)
 		}
 		ApplyIDETextEdit(sz, "folder:", mpFolder);
 		ApplyIDETickEdit(sz, "serve:", mpServe);
+		if (StringCompare(sz, "register") == 0)
+		{
+			mpRegister->Click();
+		}
 	}
 	aszEdits.Kill();
 }
@@ -224,6 +241,41 @@ void CIDEClaudePage::ChooseFolder(void)
 	}
 	mpChooser = NULL;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index is registered with Claude Code, which takes a second or two: the
+// button says so and can't be clicked until it has ended.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClaudePage::RegisterClicked(void)
+{
+	mpRegister->SetEnabled(false);
+	mpRegister->SetCaption("Registering...");
+	mpcContent->GetAskClaude()->RegisterIndex();
+	mpDialog->GetWindow()->PostAfter(IDE_REGISTER_POLL, this, &CIDEClaudePage::PollRegistration);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEClaudePage::PollRegistration(void)
+{
+	if (mpcContent->GetAskClaude()->PollRegistration())
+	{
+		mpDialog->GetWindow()->PostAfter(IDE_REGISTER_POLL, this, &CIDEClaudePage::PollRegistration);
+		return;
+	}
+	mpRegister->SetCaption(IDE_REGISTER_CAPTION);
+	mpRegister->SetEnabled(true);
+	mpcContent->GetAskClaude()->ShowRegistered(mpDialog->GetWindow());
+}
+
+
 const char* CIDEClaudePage::GetTitle(void) const { return "Claude"; }
 Ptr<CComponent> CIDEClaudePage::GetBody(void) const { return mpBody; }
 Ptr<CComponent> CIDEClaudePage::GetFirstEditor(void) const { return mpDirectory; }

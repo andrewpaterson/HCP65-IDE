@@ -22,7 +22,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/MarkupTag.h"
 #include "BaseLib/XMLWriter.h"
-#include "ClaudeLib/IndexRegistration.h"
 #include "ClaudeLib/IndexServerFile.h"
 #include "ClaudeLib/IndexTools.h"
 #include "StandardLib/ClassDefines.h"
@@ -56,6 +55,9 @@ void CIDEAskClaude::Init(CIDEContent* pcContent)
 	meDirectory = ICD_Solution;
 	mszFolder.Init();
 	mszAskedDirectory.Init();
+	mcRegistration.Init();
+	mbRegistering = false;
+	mszRegistered.Init();
 	PostInit();
 }
 
@@ -76,6 +78,10 @@ void CIDEAskClaude::Class(void)
 	U_Enum(meDirectory);
 	U_String(mszFolder);
 	U_String(mszAskedDirectory);
+	U_Unknown(CIndexRegistration, mcRegistration);
+	U_Bool(mbRegistering);
+	U_String(mszRegistered);
+	M_Pointer(mpRegistered);
 }
 
 
@@ -96,6 +102,8 @@ void CIDEAskClaude::Free(void)
 	}
 	//A request Claude is still working on is stopped.
 	mcClaude.Kill();
+	mszRegistered.Kill();
+	mcRegistration.Kill();
 	mszAskedDirectory.Kill();
 	mszFolder.Kill();
 }
@@ -374,6 +382,112 @@ void CIDEAskClaude::GiveClaudeIndex(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Starts registering the hcp65mcp built with this IDE with Claude Code.
+// PollRegistration says when it has ended, and ShowRegistered how.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEAskClaude::RegisterIndex(void)
+{
+	CChars	szProgram;
+
+	if (mbRegistering)
+	{
+		return;
+	}
+	mbRegistering = true;
+	mszRegistered.Clear();
+	szProgram.Init();
+	if (!FindIndexProgram(&szProgram))
+	{
+		mszRegistered.Set("The index wasn't registered: " INDEX_PROGRAM_NAME " isn't beside the IDE's program.\nBuild the HCP65MCP project, then register it again.");
+	}
+	else if (!mcRegistration.Start(szProgram.Text()))
+	{
+		mszRegistered.Set("The index wasn't registered: Claude Code couldn't be started.  Is claude on the path?");
+	}
+	szProgram.Kill();
+	mpcContent->GetWindow()->RequestTick(IDE_CLAUDE_POLL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// True while the index is being registered.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEAskClaude::PollRegistration(void) { return mbRegistering && mcRegistration.Poll(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How registering the index ended, in a dialog over pOwner: what is still to
+// be done in Claude Code, or what went wrong.  From a posted call, as any
+// dialog is shown.  Nothing if it has been said already.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEAskClaude::ShowRegistered(Ptr<CWindow> pOwner)
+{
+	CChars	szOutput;
+	bool	bSucceeded;
+
+	if (!mbRegistering)
+	{
+		return;
+	}
+	mbRegistering = false;
+	bSucceeded = mszRegistered.Empty() && mcRegistration.Succeeded();
+	if (bSucceeded)
+	{
+		mszRegistered.Set("Claude Code sessions started from now on can ask this IDE where a symbol is defined and used.\n"
+						  "\n"
+						  "Claude Code asks before it first uses each of the index's tools.  To allow them all, type /permissions in a\n"
+						  "session and allow this rule, or add it to \"allow\" under \"permissions\" in .claude/settings.json in your home folder:");
+	}
+	else if (mszRegistered.Empty())
+	{
+		szOutput.Init(mcRegistration.GetOutput());
+		szOutput.StripWhitespace(true);
+		mszRegistered.Set("The index wasn't registered.  Claude Code said:\n");
+		mszRegistered.Append(szOutput.Empty() ? "nothing.  Is claude on the path?" : szOutput.Text());
+		szOutput.Kill();
+	}
+	OTMallocHeld<CMessageDialog>(mpRegistered, pOwner, mpcContent->GetDialogLook(), "Register with Claude Code", mszRegistered.Text());
+	if (bSucceeded)
+	{
+		mpRegistered->AddItem(INDEX_SERVER_RULE);
+	}
+	mpRegistered->GetDialog()->SetCancelCaption(NULL);
+	mpRegistered->Show();
+	mpRegistered = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The settings were closed while the index was being registered: its end is
+// said over the IDE's window.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEAskClaude::RegistrationEnded(void)
+{
+	ShowRegistered(mpcContent->GetWindow());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// For checking: what was said when registering the index ended.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEAskClaude::PrintRegistration(void)
+{
+	printf("Registered: [%s]\n", mszRegistered.Text());
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // After the request, where the user is: the open file, the caret's line
 // and the lines selected, counted from 1 as Claude counts them.
 //
@@ -437,6 +551,17 @@ void CIDEAskClaude::PollClaude(Ptr<CWindow> pWindow)
 	size				i;
 	CChars				szStatus;
 
+	if (mbRegistering)
+	{
+		if (PollRegistration())
+		{
+			pWindow->RequestTick(IDE_CLAUDE_POLL);
+		}
+		else
+		{
+			pWindow->Post(this, &CIDEAskClaude::RegistrationEnded);
+		}
+	}
 	if (!mcClaude.IsRunning())
 	{
 		return;

@@ -1597,6 +1597,7 @@ const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 		{ "profiling", false, IDSW_Any, &CIDEDebugging::ScriptProfiling },
 		{ "diskfile:", true, IDSW_Any, &CIDEDebugging::ScriptDiskfile },
 		{ "printindexserver", false, IDSW_Any, &CIDEDebugging::ScriptPrintindexserver },
+		{ "printregistration", false, IDSW_Any, &CIDEDebugging::ScriptPrintregistration },
 		{ "printbreakpoints", false, IDSW_Any, &CIDEDebugging::ScriptPrintbreakpoints },
 		{ "printlinetables", false, IDSW_Any, &CIDEDebugging::ScriptPrintlinetables },
 		{ "printprofile:", true, IDSW_Any, &CIDEDebugging::ScriptPrintprofile },
@@ -1892,6 +1893,7 @@ bool CIDEDebugging::ScriptCompleted(const char*) { return !mpcContent->GetComple
 bool CIDEDebugging::ScriptClaudedone(const char*) { return !mpcContent->GetAskClaude()->IsClaudeRunning(); }
 bool CIDEDebugging::ScriptIndexcalls(const char* szArgument) { return mpcContent->GetIndexServer()->HasAnswered((size)atoi(szArgument)); }
 bool CIDEDebugging::ScriptPrintindexserver(const char*) { mpcContent->GetIndexServer()->Print(); return true; }
+bool CIDEDebugging::ScriptPrintregistration(const char*) { mpcContent->GetAskClaude()->PrintRegistration(); return true; }
 bool CIDEDebugging::ScriptEnded(const char*) { return !mcDebugger.IsDebugging() && !mbProfileAfterBuild; }
 bool CIDEDebugging::ScriptProfiling(const char*) { return !mbProfileAfterBuild && (mcDebugger.IsProfileSent() || !mcDebugger.IsDebugging()); }
 
