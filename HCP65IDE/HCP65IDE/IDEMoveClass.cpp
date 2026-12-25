@@ -83,28 +83,21 @@ void SIDEClassMove::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What is taken out of a file, where it is the last thing in it: the
-// blank lines before it go too, so the file doesn't end with them.
+// The start of the blank lines that end at uiAt, a line's start or the
+// text's end; uiAt if there are none.
 //
 //////////////////////////////////////////////////////////////////////////
-static void ExtendIDEDeletionAtEnd(const char* szText, size* puiStart, size uiEnd)
+static size SkipIDEBlankLinesBefore(const char* szText, size uiAt)
 {
-	size	uiStart;
 	size	uiPrevious;
 	size	i;
 	bool	bBlank;
 
-	i = SkipIDEWhiteSpace(szText, uiEnd);
-	if (szText[i] != '\0')
+	while (uiAt > 0)
 	{
-		return;
-	}
-	uiStart = *puiStart;
-	while (uiStart > 0)
-	{
-		uiPrevious = FindSourceLineStart(szText, uiStart - 1);
+		uiPrevious = FindSourceLineStart(szText, uiAt - 1);
 		bBlank = true;
-		for (i = uiPrevious; i < uiStart; i++)
+		for (i = uiPrevious; i < uiAt; i++)
 		{
 			bBlank = bBlank && IsWhitespace(szText[i]);
 		}
@@ -112,9 +105,28 @@ static void ExtendIDEDeletionAtEnd(const char* szText, size* puiStart, size uiEn
 		{
 			break;
 		}
-		uiStart = uiPrevious;
+		uiAt = uiPrevious;
 	}
-	*puiStart = uiStart;
+	return uiAt;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What is taken out of a file, where it is the last thing in it: the
+// blank lines before it go too, so the file doesn't end with them.
+//
+//////////////////////////////////////////////////////////////////////////
+static void ExtendIDEDeletionAtEnd(const char* szText, size* puiStart, size uiEnd)
+{
+	size	i;
+
+	i = SkipIDEWhiteSpace(szText, uiEnd);
+	if (szText[i] != '\0')
+	{
+		return;
+	}
+	*puiStart = SkipIDEBlankLinesBefore(szText, *puiStart);
 }
 
 
@@ -3059,9 +3071,6 @@ size CIDEMoveClass::FindEndPlace(const char* szText)
 {
 	size	uiAt;
 	size	uiLine;
-	size	uiPrevious;
-	size	i;
-	bool	bBlank;
 	bool	bGuard;
 
 	uiAt = strlen(szText);
@@ -3076,21 +3085,7 @@ size CIDEMoveClass::FindEndPlace(const char* szText)
 			break;
 		}
 	}
-	while (uiAt > 0)
-	{
-		uiPrevious = FindSourceLineStart(szText, uiAt - 1);
-		bBlank = true;
-		for (i = uiPrevious; i < uiAt; i++)
-		{
-			bBlank = bBlank && IsWhitespace(szText[i]);
-		}
-		if (!bBlank)
-		{
-			break;
-		}
-		uiAt = uiPrevious;
-	}
-	return uiAt;
+	return SkipIDEBlankLinesBefore(szText, uiAt);
 }
 
 
