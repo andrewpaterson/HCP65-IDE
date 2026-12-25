@@ -336,7 +336,7 @@ A pane's title is what its version is ([`CIDEMergeTool::AppendTitle`]): a branch
 and its branch, and "Already rebased commits and commits from" the branch it is moved onto, as IntelliJ's; "Local
 changes" for changes the IDE put aside and "Stashed changes" for any other stash.
 
-The tool's window is given tool tips of its own ([`CIDEMergeTool::CreateDialog`], a [`CToolTips`]), as a dialog's
+The tool's window is given tool tips of its own ([`CIDEMergeTool::MakeDialog`], a [`CToolTips`]), as a dialog's
 window shows none otherwise: the toolbar's buttons', the dividers' marks' and Accept Left's and Accept Right's.  The
 keys that take and ignore the change at the caret are the merge view's
 ([Merge View](../../libraries/windowlib/merge-view.md#the-change-at-the-caret)); they are WindowLib's standard
