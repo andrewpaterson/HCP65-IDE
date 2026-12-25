@@ -159,6 +159,16 @@ CHECKS = [
 		[r'^Status: Renamed CCalculatorParser to CCalcParser2: %d places in 2 files\.$' % PARSER_PLACES,
 		 r'^Status: Renamed CCalcParser2 to CCalcParser3: %d places in 2 files\.$' % PARSER_PLACES,
 		 r'^Rename: CCalcParser3 \[CCalcParser3\] at %d places, 0 overrides$' % PARSER_PLACES], [r'Rename stopped']),
+	('rename-header-open-then-usages', {
+		#A class renamed in its header, whose tab is open, so the .cpp's is opened by it: its uses are all found once the
+		#edits have been indexed in their own time.  The opened tab was indexed at once, and the header 400 ms later, so the
+		#.cpp was read with the header's old text and its uses were lost.
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.h',
+		'CARET': '%d:8' % FindClassLine('CalculatorParser.h', 'CCalculatorParser'),
+		'DEBUG': 'edit:rename:CCalcParser2,editsdone,edit:renamable,edit:open:CalculatorParser.cpp,editsdone,printproblems'},
+		[r'^Status: Renamed CCalculatorParser to CCalcParser2: %d places in 2 files\.$' % PARSER_PLACES,
+		 r'^Rename: CCalcParser2 \[CCalcParser2\] at %d places, 0 overrides$' % PARSER_PLACES,
+		 r'^Problems: CalculatorParser\.cpp 0 errors'], [r'ERROR']),
 	('rename-search-type', {
 		#A class renamed with Rename's searches: in comments and strings (Shape.h's comment, Shape.cpp's comment twice and its
 		#string), and as text the index doesn't have (Shape_Linux.cpp, which LINUX_GNU leaves out of Debug|Win32, and

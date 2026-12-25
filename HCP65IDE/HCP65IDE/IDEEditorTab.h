@@ -170,6 +170,7 @@ public:
 	bool				SetCaretPlace(int iLine, int iColumn);
 	size				FindPosition(int iLine, int iColumn);
 	bool				TakeEdits(int64 iNow, bool bNow, bool bCanIndex, bool* pbHighlight, bool* pbIndex, int64* piWait);
+	bool				IsIndexDue(int64 iNow);
 	void				IndexRestarted(void);
 	void				Indexed(size uiChanges);
 	bool				IsIndexCurrent(void);

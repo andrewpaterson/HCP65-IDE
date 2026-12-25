@@ -156,7 +156,7 @@ PARSER_CALCULATORS = CountParserPlaces('mpcCalculator')
 def FindClassLine(szFileName, szClass):
 	#The line, from 1, of a class' definition in a BaseLib header, which moves as the header is edited.
 	with open(os.path.join(BASELIB, szFileName), encoding='latin-1') as cFile:
-		return next(i for i, szLine in enumerate(cFile, 1) if szLine.startswith('class ' + szClass + ' '))
+		return next(i for i, szLine in enumerate(cFile, 1) if szLine.split()[:2] == ['class', szClass])
 
 
 def RestoreUserFiles(asContents):

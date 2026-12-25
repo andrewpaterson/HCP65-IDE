@@ -833,6 +833,19 @@ void CIDEEditorTab::IndexRestarted(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The tab has edits to index that TakeEdits would give now: it was only
+// just opened, or has been left alone for long enough since the last.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEEditorTab::IsIndexDue(int64 iNow)
+{
+	SeeChanges(iNow);
+	return (muiProject != WORKSPACE_NO_PROJECT) && mbIndexStale && (mbRecolourNow || (iNow - miChangedTime >= IDE_RECOLOUR_DELAY));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The index was given the editor's text as it was at change count
 // uiChanges.
 //

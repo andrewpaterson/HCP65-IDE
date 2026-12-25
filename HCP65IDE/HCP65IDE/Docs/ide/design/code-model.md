@@ -438,6 +438,9 @@ The index is built from the files on disk; an open file with edits is indexed ag
    ([`CIDEEditorTab::TakeEdits`]), or at once before Rename, Find Usages, Go to or a refactoring asks the index
    ([`CIDEEditedFiles::UpdateEditedTabsNow`]), a copy of its text is given to the edits thread
    ([`CIDECodeModel::ProcessEditedFiles`]).
+   When one edited tab is due, every edited tab is given with it ([`CIDEEditorTab::IsIndexDue`]).  A refactoring opens
+   the files it changes, and a tab just opened is due at once; a header whose tab was open already would be given
+   400 ms later, after the files that include it had been parsed with its old text.
 2. The thread parses the file once and makes everything from that parse: the highlights, the syntax ranges, the
    outline (breadcrumbs, File Structure), the index's places for the file (its old ones forgotten), and the
    problems a build would find (the Problems tab's Current File).  A header is parsed in the unit that includes it,

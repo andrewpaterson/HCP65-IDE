@@ -124,6 +124,12 @@ void CIDEEditedFiles::UpdateEditedSyntaxNow(void)
 // waits.  Without bNow, nothing is given while the thread is busy: the tabs keep their edits and are
 // given once it has finished.  See UpdateEditedTabs for what is returned.
 //
+// When one edited tab is due to be indexed all of them are given, though
+// others haven't been left alone for long: a refactoring's edit opens
+// files, whose tabs are due at once, and may change a header whose tab
+// was open and isn't.  Given later, the header would be indexed after
+// the files that include it had been parsed with its old text.
+//
 //////////////////////////////////////////////////////////////////////////
 int64 CIDEEditedFiles::GiveEditedTabs(int64 iNow, bool bNow, bool bIndexNow)
 {
@@ -132,6 +138,7 @@ int64 CIDEEditedFiles::GiveEditedTabs(int64 iNow, bool bNow, bool bIndexNow)
 	bool					bCanIndex;
 	bool					bHighlight;
 	bool					bIndex;
+	bool					bTogether;
 	int64					iWait;
 	int64					iSoonest;
 	size					uiGiven;
@@ -155,12 +162,17 @@ int64 CIDEEditedFiles::GiveEditedTabs(int64 iNow, bool bNow, bool bIndexNow)
 	}
 
 	bCanIndex = bIndexNow && !mpcContent->GetCodeModel()->IsIndexing() && !mpcContent->GetCodeModel()->IsAnalysing();
+	bTogether = bNow;
+	for (i = 0; bCanIndex && !bTogether && (i < mpcContent->GetDocuments()->NumTabs()); i++)
+	{
+		bTogether = mpcContent->GetDocuments()->GetTab(i)->IsIndexDue(iNow);
+	}
 	iSoonest = -1;
 	apsFiles.Init();
 	for (i = 0; i < mpcContent->GetDocuments()->NumTabs(); i++)
 	{
 		pTab = mpcContent->GetDocuments()->GetTab(i);
-		if (pTab->TakeEdits(iNow, bNow, bCanIndex, &bHighlight, &bIndex, &iWait))
+		if (pTab->TakeEdits(iNow, bTogether, bCanIndex, &bHighlight, &bIndex, &iWait))
 		{
 			uiGiven = apsFiles.NumElements();
 			AddEditedFile(pTab->GetProject(), pTab->GetFileName(), pTab->GetEditor()->GetText(), pTab->GetEditor()->GetChangeCount(), bHighlight, bIndex, pTab->IsEdited(), &apsFiles);
