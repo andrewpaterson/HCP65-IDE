@@ -31,6 +31,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #define KILL_PATHS_KILLED(iLocal)	((size)(iLocal) * 3 + 1)
 #define KILL_PATHS_READ(iLocal)		((size)(iLocal) * 3 + 2)
 
+#define KILL_PATHS_MAX_CALLS		4		//How deep Readies follows a member function's calls of its own class's.
 #define KILL_PATHS_MAX_BASES		16		//How deep HasDestructor looks: a class's bases don't go round, but broken code's may.
 
 
@@ -54,7 +55,8 @@ const char* CKillPaths::GetFinds(void)
 		"Killed twice on a path, or used after its Kill.  One passed on or returned whole isn't followed; one "
 		"whose Kill is empty isn't either.  A class with a destructor cleans itself up, so one left Init isn't "
 		"reported, nor is a test's assert of what a Kill leaves.  One Init under a condition on a local and Killed under the same "
-		"condition again isn't reported, as UninitialisedLocal's aren't.";
+		"condition again isn't reported, as UninitialisedLocal's aren't.  A member function written in its class that "
+		"Inits or Kills the object's members (Open, Close) readies it or ends it.";
 }
 
 
@@ -318,17 +320,130 @@ bool CKillPathsFlow::HasDestructor(CCPPSymbol* pcClass, int iDepth)
 //////////////////////////////////////////////////////////////////////////
 bool CKillPathsFlow::CleansItself(size uiLocal)
 {
+	return HasDestructor(LocalClass(uiLocal), 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The kept local's class, NULL if its declaration doesn't say.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CKillPathsFlow::LocalClass(size uiLocal)
+{
 	CCPPSyntaxInitDeclarator*	pcDeclarator;
 	CCPPSymbol*					pcClass;
 
 	pcDeclarator = (CCPPSyntaxInitDeclarator*)mapcLocals.GetPtr(uiLocal)->mpcDeclaration;
 	if ((pcDeclarator == NULL) || (pcDeclarator->GetKind() != CPPS_InitDeclarator) || (pcDeclarator->GetDeclaration() == NULL))
 	{
-		return false;
+		return NULL;
 	}
 	pcClass = NULL;
 	DeclaredKind(pcDeclarator->GetDeclaration()->mpcSpecifiers, pcDeclarator->mpcDeclarator, &pcClass, 0);
-	return HasDestructor(pcClass, 0);
+	return pcClass;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the member function lliFunction, if it is written in its class,
+// does to the object: pbInits, an Init of a member or of the object;
+// pbKills, a Kill of either.  The class's own functions it calls are
+// followed.  Its locals' Inits and Kills aren't the object's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKillPathsFlow::Readies(CCPPSymbol* pcClass, int64 lliFunction, int iDepth, bool* pbInits, bool* pbKills)
+{
+	CCPPSymbol*	pcFunction;
+	CCPPSyntax*	pcNode;
+	CCPPToken*	pcToken;
+	CCPPToken*	pcBefore;
+	CCPPToken*	pcObject;
+	CChars		szName;
+	int64		lliName;
+	int			i;
+	bool		bInBody;
+
+	pcFunction = pcClass->mpcMembers->FindMember(lliFunction);
+	if ((pcFunction == NULL) || !pcFunction->IsFunction() || (iDepth > KILL_PATHS_MAX_CALLS))
+	{
+		return;
+	}
+	pcNode = pcFunction->mpcDeclaration;
+	while (pcNode && (pcNode->GetKind() != CPPS_FunctionDefinition) && (pcNode->GetKind() != CPPS_ClassSpecifier))
+	{
+		pcNode = pcNode->mpcParent;
+	}
+	if ((pcNode == NULL) || (pcNode->GetKind() != CPPS_FunctionDefinition))
+	{
+		return;
+	}
+
+	bInBody = false;
+	for (i = pcNode->miFirstToken; i < pcNode->miLastToken; i++)
+	{
+		pcToken = mpcTokeniser->Get((size)i);
+		bInBody = bInBody || pcToken->Is(CT_OpenCurlyBracket);
+		if (!bInBody || !pcToken->IsIdentifier() || !mpcTokeniser->Get((size)i + 1)->Is(CT_OpenRoundBracket))
+		{
+			continue;
+		}
+		lliName = ((CCTIdentifier*)pcToken)->miIdentifier;
+		pcBefore = mpcTokeniser->Get((size)i - 1);
+		if (pcBefore->Is(CT_Member) || pcBefore->Is(CT_MemberByPointer))
+		{
+			pcObject = mpcTokeniser->Get((size)i - 2);
+			if (!pcObject->IsIdentifier() || (pcClass->mpcMembers->FindMember(((CCTIdentifier*)pcObject)->miIdentifier) == NULL))
+			{
+				continue;
+			}
+		}
+		else if (!pcBefore->Is(CT_ScopeResolution) && (lliName != lliFunction))
+		{
+			Readies(pcClass, lliName, iDepth + 1, pbInits, pbKills);
+		}
+		szName.Init();
+		TokenText(i, &szName);
+		*pbInits = *pbInits || szName.StartsWith("Init");
+		*pbKills = *pbKills || IsKillName(szName.Text());
+		szName.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A call of the local's member function that is no Init, Read or Kill by
+// name.  One that Kills its members (Close, Crash) ends it, and one that
+// Inits them (Open) makes a Killed one ready: it isn't followed further.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKillPathsFlow::Called(int iLocal, CCPPSyntaxMemberExpression* pcMember, uint32* puiState, bool bReport)
+{
+	CCPPSymbol*	pcClass;
+	CCPPToken*	pcName;
+	bool		bInits;
+	bool		bKills;
+
+	bInits = false;
+	bKills = false;
+	pcClass = LocalClass((size)iLocal);
+	pcName = mpcTokeniser->Get((size)pcMember->mpcName->miLastToken);
+	if (pcClass && pcClass->mpcMembers && pcName->IsIdentifier())
+	{
+		Readies(pcClass, ((CCTIdentifier*)pcName)->miIdentifier, 0, &bInits, &bKills);
+	}
+	if (bInits && Get(puiState, KILL_PATHS_KILLED(iLocal)))
+	{
+		HandedOn(iLocal, puiState);
+		return;
+	}
+	Used(iLocal, pcMember, puiState, bReport);
+	if (bKills && !bInits)
+	{
+		HandedOn(iLocal, puiState);
+	}
 }
 
 
@@ -519,9 +634,18 @@ bool CKillPathsFlow::MemberCall(CCPPSyntax* pcNode, uint32* puiState, bool bRepo
 	{
 		Killed(iLocal, pcNode, puiState, bReport);
 	}
-	else
+	else if (!bChain && (szName.Equals("Fake") || szName.Equals("_Init")))
+	{
+		//It holds nothing of its own to Kill, and may be used.
+		HandedOn(iLocal, puiState);
+	}
+	else if (bChain)
 	{
 		Used(iLocal, pcNode, puiState, bReport);
+	}
+	else
+	{
+		Called(iLocal, pcMember, puiState, bReport);
 	}
 	szName.Kill();
 	return true;
@@ -601,17 +725,26 @@ int CKillPathsFlow::StartCalled(CCPPSyntax* pcExpression, bool* pbRead)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The way an Init failed: o.Init() false, or !o.Init() true.  An Init
-// that fails holds nothing to Kill, nor does a Read that was to Init it.
+// The way an Init failed: o.Init() false, !o.Init() true, or o.Init() ==
+// false (ReturnOnFalse's TRIFALSE) true.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKillPathsFlow::EdgeWorld(CCPPSyntax* pcCondition, bool bTrue, uint32* puiState)
 {
 	CCPPSyntaxUnaryExpression*	pcNot;
-	int							iLocal;
-	bool						bRead;
+	CCPPSyntaxBinaryExpression*	pcBinary;
 
 	pcCondition = CPPSkipParentheses(pcCondition);
+	if (pcCondition->GetKind() == CPPS_BinaryExpression)
+	{
+		pcBinary = (CCPPSyntaxBinaryExpression*)pcCondition;
+		if ((pcBinary->meOperator != CT_EqualTo) || !IsFalse(pcBinary->mpcRight))
+		{
+			return;
+		}
+		pcCondition = CPPSkipParentheses(pcBinary->mpcLeft);
+		bTrue = !bTrue;
+	}
 	if (pcCondition->GetKind() == CPPS_UnaryExpression)
 	{
 		pcNot = (CCPPSyntaxUnaryExpression*)pcCondition;
@@ -622,9 +755,50 @@ void CKillPathsFlow::EdgeWorld(CCPPSyntax* pcCondition, bool bTrue, uint32* puiS
 		pcCondition = pcNot->mpcOperand;
 		bTrue = !bTrue;
 	}
+	if (!bTrue)
+	{
+		StartFailed(pcCondition, puiState);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// false, or the tristate's, by itself.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKillPathsFlow::IsFalse(CCPPSyntax* pcExpression)
+{
+	CChars	szText;
+	bool	bFalse;
+
+	pcExpression = CPPSkipParentheses(pcExpression);
+	if ((pcExpression == NULL) || (pcExpression->miFirstToken != pcExpression->miLastToken))
+	{
+		return false;
+	}
+	szText.Init();
+	TokenText(pcExpression->miFirstToken, &szText);
+	bFalse = szText.Equals("false") || szText.Equals("TRIFALSE");
+	szText.Kill();
+	return bFalse;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcExpression, if it is a local's Init or Read, failed.  An Init that
+// fails holds nothing to Kill, nor does a Read that was to Init it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKillPathsFlow::StartFailed(CCPPSyntax* pcExpression, uint32* puiState)
+{
+	int		iLocal;
+	bool	bRead;
+
 	bRead = false;
-	iLocal = StartCalled(pcCondition, &bRead);
-	if ((iLocal < 0) || bTrue)
+	iLocal = StartCalled(pcExpression, &bRead);
+	if (iLocal < 0)
 	{
 		return;
 	}
@@ -683,6 +857,7 @@ void CKillPathsFlow::Walk(CCPPSyntax* pcNode, uint32* puiState, bool bReport)
 	CCPPSyntaxMemberExpression*	pcMember;
 	CCPPSyntaxReturnStatement*	pcReturn;
 	CCPPSyntaxBinaryExpression*	pcBinary;
+	CCPPSyntaxCallExpression*	pcCall;
 	CCPPSyntax*					pcLeft;
 	int							iLocal;
 	bool						bAsserting;
@@ -715,6 +890,12 @@ void CKillPathsFlow::Walk(CCPPSyntax* pcNode, uint32* puiState, bool bReport)
 			mbAsserting = true;
 			WalkChildren(pcNode, puiState, bReport);
 			mbAsserting = bAsserting;
+			//AssertFalse(o.Read()): PrivateAssertBool(false, o.Read(), ...).
+			pcCall = (CCPPSyntaxCallExpression*)pcNode;
+			if ((pcCall->macpArguments.NumElements() >= 2) && IsFalse(pcCall->macpArguments.GetPtr(0)))
+			{
+				StartFailed(pcCall->macpArguments.GetPtr(1), puiState);
+			}
 			return;
 		}
 		break;

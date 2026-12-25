@@ -190,7 +190,8 @@ how many the last run found, which is a count of both.
 A `//noinspection Name` comment keeps a finding out of the next run.  It applies to the declaration or statement whose
 first token follows it: a finding anywhere in that span, from its first token to its last, is suppressed.  So a
 comment on its own line covers what comes below it, even with other comments between them, and a comment at a line's
-end covers the next line's declaration, not its own line's.  Several names are separated by commas
+end covers the next line's declaration, not its own line's.  One before a closing `}` applies to the `}`, where what is
+found at a function's end is reported.  Several names are separated by commas
 (`//noinspection UnusedLocal, UnusedStaticFunction`).  This is IntelliJ IDEA's comment.  The summary counts the
 suppressions, so a run shows how many findings were silenced.
 
@@ -2399,8 +2400,13 @@ reports a local:
 A local passed, bound, assigned, returned or whose address is taken is handed on, and isn't followed further.  A
 member function whose name ends in Kill (`CreateAndKill`, `DumpKill`) Kills it, but not a question (`CanKill`).  A call through what its Init returns
 (`sz.Init()->...`) is its call.  A Read or Load of one that isn't Init Inits it (`ReadString`).  An Init whose result
-is tested (`if (!o.Init()) return false;`) leaves nothing to Kill on the way it failed, nor does a Read that was to
-Init it.
+is tested (`if (!o.Init()) return false;`, `ReturnOnFalse(o.Init())`) or asserted (`AssertFalse(o.Init())`) leaves
+nothing to Kill on the way it failed, nor does a Read that was to Init it.  `Fake` and `_Init` make a Killed one ready
+and leave nothing to Kill.
+
+A member function written in its class, or one of the class's it calls, may Init or Kill the object's members
+([`CKillPathsFlow::Readies`]): a test's store has an `Open` that makes a Killed one ready, and a `Close` or a `Crash` that
+ends it.  The local isn't followed after either.
 
 A class with a destructor, its own or a base's (a CObject on the stack), cleans itself up, so one left Init isn't
 reported ([`CKillPathsFlow::CleansItself`]).  What a test asserts of a local after its Kill is what the Kill leaves,

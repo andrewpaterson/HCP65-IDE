@@ -517,6 +517,183 @@ Analysed 1 files: 0 warnings, 2 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A local whose own functions make it ready and end it: a store's Open
+// and Close, in its class or its base, by the functions they call, but
+// not those that Init and Kill only a local of theirs.  A Read tested
+// by == false (ReturnOnFalse) or asserted false holds nothing; a Fake
+// after a Kill may be used.  A comment before the } keeps what is found
+// there.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKillPathsReadied(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "KillPaths");
+	cText.AddWritten("Output/KillPaths/A.cpp", "\
+class CList\n\
+{\n\
+public:\n\
+	int		miCount;\n\
+\n\
+	void	Init(void);\n\
+	void	Kill(void);\n\
+	int		Count(void);\n\
+	bool	ReadList(int i);\n\
+	void	Fake(void);\n\
+};\n\
+\n\
+struct SStore\n\
+{\n\
+	CList	cList;\n\
+\n\
+	void Open(void)\n\
+	{\n\
+		cList.Init();\n\
+	}\n\
+\n\
+	void Close(void)\n\
+	{\n\
+		KillList();\n\
+	}\n\
+\n\
+	void Kill(void)\n\
+	{\n\
+		cList.Kill();\n\
+	}\n\
+\n\
+	void Look(void)\n\
+	{\n\
+		CList	cOther;\n\
+\n\
+		cOther.Init();\n\
+		cOther.Kill();\n\
+	}\n\
+\n\
+private:\n\
+	void KillList(void)\n\
+	{\n\
+		cList.Kill();\n\
+	}\n\
+};\n\
+\n\
+struct SMade : public SStore\n\
+{\n\
+	void Init(void)\n\
+	{\n\
+		Open();\n\
+	}\n\
+};\n\
+\n\
+void PrivateAssertBool(bool bExpected, bool bActual);\n\
+\n\
+void Reopened(void)\n\
+{\n\
+	SStore	sStore;\n\
+\n\
+	sStore.Open();\n\
+	sStore.Kill();\n\
+	sStore.Open();\n\
+	sStore.Look();\n\
+	sStore.Kill();\n\
+}\n\
+\n\
+void Closed(void)\n\
+{\n\
+	SMade	sMade;\n\
+\n\
+	sMade.Init();\n\
+	sMade.Close();\n\
+}\n\
+\n\
+void Looked(void)\n\
+{\n\
+	SMade	sMade;\n\
+\n\
+	sMade.Init();\n\
+	sMade.Kill();\n\
+	sMade.Look();\n\
+}\n\
+\n\
+void Left(void)\n\
+{\n\
+	SMade	sMade;\n\
+\n\
+	sMade.Init();\n\
+	sMade.Look();\n\
+}\n\
+\n\
+bool Tested(int i)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	if (cList.ReadList(i) == false)\n\
+	{\n\
+		return false;\n\
+	}\n\
+	cList.Kill();\n\
+	return true;\n\
+}\n\
+\n\
+bool TestedOther(int i)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	if (cList.ReadList(i) == true)\n\
+	{\n\
+		return false;\n\
+	}\n\
+	cList.Kill();\n\
+	return true;\n\
+}\n\
+\n\
+void Asserted(int i)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	PrivateAssertBool(false, cList.ReadList(i));\n\
+}\n\
+\n\
+void AssertedRead(int i)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	PrivateAssertBool(true, cList.ReadList(i));\n\
+}\n\
+\n\
+void Borrowed(void)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	cList.Init();\n\
+	cList.Kill();\n\
+	cList.Fake();\n\
+	cList.Count();\n\
+	cList.Kill();\n\
+}\n\
+\n\
+void Kept(void)\n\
+{\n\
+	CList	cList;\n\
+\n\
+	cList.Init();\n\
+	//noinspection KillPaths: kept.\n\
+}\n");
+	AssertString("\
+Output/KillPaths/A.cpp:82:2: note: [KillPaths] sMade is used after its Kill on a path to here.  Use it before the Kill, or Init it again first.\n\
+Output/KillPaths/A.cpp:91:1: note: [KillPaths] sMade is Init on a path to the end of the function and isn't Killed: what it holds is lost.  Kill it first.\n\
+Output/KillPaths/A.cpp:111:3: note: [KillPaths] cList is Init on a path to this return and isn't Killed: what it holds is lost.  Kill it first.\n\
+Output/KillPaths/A.cpp:129:1: note: [KillPaths] cList is Init on a path to the end of the function and isn't Killed: what it holds is lost.  Kill it first.\n\
+Analysed 1 files: 0 warnings, 4 for review, 1 suppressed.\n\
+  KillPaths (review): 4, 1 suppressed\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKillPaths(void)
@@ -527,6 +704,7 @@ void TestKillPaths(void)
 	TestKillPathsNotFound();
 	TestKillPathsConditions();
 	TestKillPathsLeft();
+	TestKillPathsReadied();
 
 	TestStatistics();
 }

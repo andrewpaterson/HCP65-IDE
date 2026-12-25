@@ -48,7 +48,9 @@ typedef CArrayTemplate<SKillBody>	CArrayKillBodies;
 //a destructor, its own or a base's (a CObject), cleans itself up, so one left Init isn't reported.  A member
 //function whose name ends in Kill (CreateAndKill; not CanKill) Kills it; Read and Load (ReadString) Init one that
 //isn't Init, as they do in the house's classes.  An Init whose result is tested (if (!o.Init()) return false;) leaves
-//nothing to Kill on the way it failed, nor does such a Read.  A call through what o.Init() returns (sz.Init()->
+//nothing to Kill on the way it failed, nor does such a Read, tested by an if, ReturnOnFalse or AssertFalse.  A member
+//function written in its class that Inits the object's members makes a Killed one ready (Open), and one that Kills
+//them ends it (Close, Readies); Fake and _Init leave nothing to Kill.  A call through what o.Init() returns (sz.Init()->
 //Append(x)->DumpKill()) is o's.  A local whose address is taken, or that is passed, assigned, bound or returned as a whole, is handed on: what
 //is done with it after isn't followed; nor is one whose member is set after its Kill, filled by hand again.  A test's
 //assert of what a Kill leaves (AssertSize(0, cList.NumElements())) isn't a use.  Review until measured.
@@ -93,6 +95,11 @@ protected:
 	bool	KillDoesNothing(CCPPSymbol* pcKill);
 	bool	HasDestructor(CCPPSymbol* pcClass, int iDepth);
 	bool	CleansItself(size uiLocal);
+	CCPPSymbol*	LocalClass(size uiLocal);
+	void	Readies(CCPPSymbol* pcClass, int64 lliFunction, int iDepth, bool* pbInits, bool* pbKills);
+	void	Called(int iLocal, CCPPSyntaxMemberExpression* pcMember, uint32* puiState, bool bReport);
+	bool	IsFalse(CCPPSyntax* pcExpression);
+	void	StartFailed(CCPPSyntax* pcExpression, uint32* puiState);
 	bool	IsAssert(CCPPSyntaxCallExpression* pcCall);
 
 	static	bool	IsKillName(const char* szName);
