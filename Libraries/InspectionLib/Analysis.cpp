@@ -554,6 +554,26 @@ bool CAnalysis::IsUnseenName(CMapStringInt* pcNames, CCPPIndexSymbol* pcSymbol)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes pszWord the word at sz, after any spaces and tabs.
+//
+//////////////////////////////////////////////////////////////////////////
+static void ReadWordAfterBlanks(const char* sz, CChars* pszWord)
+{
+	while ((*sz == ' ') || (*sz == '\t'))
+	{
+		sz++;
+	}
+	pszWord->Init();
+	while (CTextNavigation::IsWordChar(*sz))
+	{
+		pszWord->Append(*sz);
+		sz++;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Every name in conditional code that the index has no place for, added
 // to pcDest (initialised).  Conditional code is the lines inside an #if,
 // #ifdef or #ifndef that isn't an include guard; where this configuration
@@ -609,17 +629,7 @@ void CAnalysis::FindConditionalNames(CMapStringInt* pcDest)
 			}
 			if (!bComment && (*sz == '#'))
 			{
-				sz++;
-				while ((*sz == ' ') || (*sz == '\t'))
-				{
-					sz++;
-				}
-				szWord.Init();
-				while (CTextNavigation::IsWordChar(*sz))
-				{
-					szWord.Append(*sz);
-					sz++;
-				}
+				ReadWordAfterBlanks(sz + 1, &szWord);
 				if (szWord.Equals("if") || szWord.Equals("ifdef") || szWord.Equals("ifndef"))
 				{
 					bGuard = szWord.Equals("ifndef") && IsIncludeGuard(&aszLines, uiLine, aiGuards.NumElements() == 0);
@@ -1787,17 +1797,7 @@ bool CAnalysis::IsConditional(const char* szFileName, int32 iFirst, int32 iLast)
 		{
 			continue;
 		}
-		sz++;
-		while ((*sz == ' ') || (*sz == '\t'))
-		{
-			sz++;
-		}
-		szWord.Init();
-		while (CTextNavigation::IsWordChar(*sz))
-		{
-			szWord.Append(*sz);
-			sz++;
-		}
+		ReadWordAfterBlanks(sz + 1, &szWord);
 		bInRange = iLine >= iFirst;
 		if (szWord.Equals("if") || szWord.Equals("ifdef") || szWord.Equals("ifndef"))
 		{
@@ -1841,17 +1841,7 @@ bool CAnalysis::IsIncludeGuard(CArrayChars* paszLines, size uiLine, bool bOuterm
 	{
 		return false;
 	}
-	sz += 6;
-	while ((*sz == ' ') || (*sz == '\t'))
-	{
-		sz++;
-	}
-	szName.Init();
-	while (CTextNavigation::IsWordChar(*sz))
-	{
-		szName.Append(*sz);
-		sz++;
-	}
+	ReadWordAfterBlanks(sz + 6, &szName);
 	bGuard = false;
 	for (i = uiLine + 1; i < paszLines->NumElements(); i++)
 	{
