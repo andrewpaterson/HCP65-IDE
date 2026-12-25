@@ -21,7 +21,7 @@ still has its own `Init`, which sets the pointer.  [`CIDEFeature`] is no more th
 holds and names each feature.
 
 One class per feature, in its own `IDE*.cpp`: [`CIDERename`], [`CIDEUsages`], [`CIDEDocuments`], [`CIDENavigator`],
-[`CIDEFindInFiles`], [`CIDEBuilding`], [`CIDEDebugging`], [`CIDEGitStatus`], [`CIDEAskClaude`]: 80 in all, among
+[`CIDEFindInFiles`], [`CIDEBuilding`], [`CIDEDebugging`], [`CIDEGitStatus`], [`CIDEAskClaude`]: about 110 in all, among
 them one for each refactoring.  The content's header lists them with a line each.  The getters are of two kinds:
 
 | Getters | For |
@@ -180,7 +180,7 @@ git: the user's own `claude`, signed in as they are, with their settings.  Claud
 
 | Class | Does |
 |---|---|
-| [`CClaudeCommand`] | One request: `#!text claude -p <request> --output-format stream-json`, with `#!text --resume` and the session's id so the conversation carries on, `#!text --add-dir` for each folder it may use, and the permission mode. |
+| [`CClaudeCommand`] | One request: `#!text claude -p <request> --output-format stream-json`, with `#!text --resume` and the session's id so the conversation carries on, `#!text --add-dir` for each folder it may use, `#!text --mcp-config` for a server to give it, and the permission mode. |
 | [`CClaudeStream`] | Reads the output, a JSON object a line, as it arrives in pieces, into events; keeps the session's id, how the run finished and the files it changed. |
 | [`CClaudeEvent`] | One thing that happened: text, a tool used, its result, the end.  A line can be several. |
 | [`CJSONDocument`] | The JSON reader: BaseLib's reads into a markup document and doesn't take `\u` escapes, which Claude's output has. |
@@ -188,7 +188,8 @@ git: the user's own `claude`, signed in as they are, with their settings.  Claud
 In the IDE, [`CIDEAskClaude`] makes the request (where the caret and selection are, the files saved first), polls
 the run at each tick, and reads again the open files Claude changed, all of them one undo group; [`CIDEClaudePane`]
 is the tab; [`CIDEClaudePage`] is Settings' page for the folder Claude Code is started in ([`EIDEClaudeDirectory`]:
-the startup solution's folder, its repository, or a folder chosen).  That folder is where Claude Code looks for its
+the startup solution's folder, its repository, or a folder chosen), and has the button that registers the index for
+sessions outside the IDE ([`CIndexRegistration`]).  That folder is where Claude Code looks for its
 `CLAUDE.md` and keeps its conversations, so a request from another folder starts a new conversation.
 
 - **Folders.**  Claude Code refuses to read or search outside the folders it is given, and a solution's projects
@@ -198,6 +199,12 @@ the startup solution's folder, its repository, or a folder chosen).  That folder
 - **Permissions.**  No one can answer a question from a headless run, so the mode is `#!text acceptEdits`: Claude
   can read and change files in its folders, and a tool it would have to ask for (running a command) is refused,
   which the finished event lists.
+- **The index.**  While the IDE serves its index ([The index for Claude
+  Code](code-model.md#the-index-for-claude-code)), a request is given it ([`CIDEAskClaude::GiveClaudeIndex`]): the
+  `hcp65mcp` beside the IDE's program with `#!text --mcp-config`, its tools with `#!text --allowedTools`, and
+  `HCP65_IDE_INDEX` in the environment naming this IDE's file, so the IDE that asked is the one that answers when
+  several are open.  An `hcp65mcp` named this way is run in place of one the user registered, which may be another
+  build's.
 - **Enter sends, Shift+Enter starts a line** in the request box ([`CTextArea::SetEnterEvent`]).  The box is Stretch
   in both directions: a text area that isn't word wrapped is as wide as its text, so an empty one aligned Left has
   no width, and a press in its scroll pane hits nothing.

@@ -10,6 +10,7 @@ refactoring ask it; none of them reads C++ as text.
 | [`CCPPSemanticPass`] | CppCompilerLib | Types a unit's expressions with the compiler's type checker, so `pc->Init()` and an overloaded call are resolved. |
 | [`CWorkspaceIndex`] | IndexLib | A workspace indexed as its configuration compiles it, on worker threads, and its documentation pages. |
 | [`CIDECodeModel`] | the IDE | Derives from [`CWorkspaceIndex`]: the edits thread and the queries the IDE's features make. |
+| [`CIDEIndexServer`] | the IDE | Answers Claude Code's questions of the index ([below](#the-index-for-claude-code)). |
 | [`CIDERefactorUnit`] | the IDE | One file parsed with a kept check, for a refactoring ([Refactoring](refactoring.md#building-blocks)). |
 
 ## Index
@@ -639,6 +640,80 @@ that aren't declarations, with how each uses it (the place's [`ECPPUsageType`]) 
 it is in, the place's container ([`FindMemberUsages`]).  The container is what makes it worth having: each use names
 the next body to read.
 
+## The index for Claude Code
+
+Claude Code asks the running IDE's index through MCP tools ([Claude Tab](../claude-tab.md#asking-the-index)).  The
+running IDE has the index already made, kept up with the files, and with the editors' unsaved edits in it; a program of
+its own would have to index the solution first.
+
+`hcp65mcp` is between them.  Claude Code starts it and talks to it on its standard input and output, a JSON-RPC message
+a line; it finds the IDE, passes a call on over a loopback socket and gives back the answer.  So the IDE reads no JSON,
+the tools are listed whether an IDE is open or not, and an IDE started again in the middle of a session is found by the
+next call.
+
+| Class | Where | Does |
+|---|---|---|
+| [`CMCPServer`] | ClaudeLib | A message in, the message to answer with out: the protocol, with no reading or writing of its own.  Its calls go to a [`CMCPTools`]. |
+| [`CIndexClient`] | ClaudeLib | `hcp65mcp`'s [`CMCPTools`]: chooses the IDE, sends it the call and waits for its answer. |
+| [`CIndexServerFile`] | ClaudeLib | The file an IDE says it is there with, and [`CIndexServerFiles`] those there are. |
+| [`CIndexListener`] | ClaudeLib | The IDE's end of the connections, none of whose reads or writes wait. |
+| [`CIndexAnswer`] | ClaudeLib | An answer as it is written, places with their lines of code, cut to a size. |
+| [`CIDEIndexServer`] | the IDE | Listens, and answers from the window's tick once the index is up to date. |
+| [`CIDEIndexCall`] | the IDE | One call answered: its symbols found from its arguments, and what the tool says of them. |
+
+The tools' names, descriptions and arguments are ClaudeLib's ([`GetIndexTools`]), and what the model is told of them
+together ([`GetIndexInstructions`]).  They are in every session's context, so they are short.
+
+### Finding the IDE
+
+An IDE listens on a port the system gives it and writes a file named by its process in the user's settings folder
+(`Index`): the port, a token, the workspace's name and the folders its code is in.  It is written again when the
+solutions open change and when the IDE's window is activated, and deleted when it stops listening.
+
+[`CIndexClient`] takes the IDE whose folders hold the one Claude Code was started in, or are inside it, and of several
+the one used last.  An answer's first line names the workspace that answered, so the wrong one shows.  A file whose port
+refuses is of an IDE that was killed, and is deleted.  `HCP65_IDE_INDEX` names the one file to use, which the Claude tab
+sets.
+
+A scripted run doesn't listen, as the checks run many IDEs side by side as the same user, unless
+`HCP65_IDE_INDEX_FOLDER` names a folder for its file.
+
+### Who may ask
+
+The tools only read, and only this computer can connect.  A request must begin with the token, 128 bits from the
+system's random source ([`SystemRandomBytes`]) in a file only its user can read.  One that doesn't, is too long or
+hasn't all come in two seconds is dropped, as is a program that stops reading its answer.  The token is never written to
+a log or an answer.
+
+### Answering without holding up the IDE
+
+The queries fill maps with no lock, so they are the UI thread's, and a call is answered there: from a tick, which looks
+for one every 250 ms, the interval changes on the disk are looked for at, so an idle IDE does nothing more for it.
+
+A call waits, the IDE going on as usual, until every edit in the editors and every file seen to have changed on the disk
+is in the index ([`CIDEIndexServer::IsAnswerable`]).  It waits 100 ms at least, since a file Claude has just written may
+not have been noticed yet, and three seconds at most.  Nothing is hurried for it: bringing the index up to date at once
+parses on the UI thread, which can take seconds.  What still isn't in the index when it is answered is named at the
+answer's end ([`CIDEIndexCall::AddNotIndexed`]), and so are the files with unsaved changes, whose lines are the editor's.
+
+### Naming a symbol
+
+A symbol is named as a page's reference names it (`CChars::Append`, `CShape::Init(int)`, `MAX_ITEMS`) or by a file and a
+line it is written on, which is how a local is asked about.
+
+- A page's reference is resolved from a table of every symbol, made once a run.  The IDE's would have to be made again
+  with each edit, so a name is looked up in the index itself ([`CSymbolNames::Find`]): 60 to 130 ms among the 374,000
+  symbols of nine solutions.
+- A function named without its parameters is every overload of it.  Its uses are taken with those of what overrides it
+  and what it overrides, as [Find Usages](../navigation.md#find-usages) takes them.
+- A name that is several things (a class and a macro) is answered with the list of them.
+- [`CIDECodeModel::FindMatching`] matches part of a name as Go to Symbol does, and what is before a `::` with the scope.
+- `find_callers` also gives the callers of the functions a virtual one overrides, since a call through a base may be a
+  call of it, but not the calls that name their class.
+
+An answer has at most 200 places and 24,000 characters, below the length Claude Code puts in a file instead of the
+conversation.  One that was cut says so, and how to narrow it; `find_usages` then counts the uses in each folder.
+
 ## Speed
 
 Measured 2026-11-06 on the 782 units of HCP65Kernal with 8 threads, a Linux Release build with frame pointers, by
@@ -676,5 +751,6 @@ is on.
   Macro don't see it (Safe Delete counts the `#define`s from the text and leaves them).
 - A partial specialisation isn't checked as itself, and a template's value parameter is 1 in the check
   (`M maItems[N]` is an array of 1).
-- The index over MCP for Claude: Claude's tools on the index (find definition, find usages, the pages that cover a
-  symbol) are to be served by the running IDE only, whose index is live and has the unsaved edits.
+- The index is served to Claude Code by a running IDE only.  Without one, `hcp65index` answers the same questions a run
+  at a time, after indexing the solution.
+- An index call isn't answered while a dialog is open in the IDE: a window under a dialog isn't ticked.

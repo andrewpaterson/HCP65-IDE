@@ -112,7 +112,7 @@ or by rebasing it onto them.  Until one is chosen it asks the next time, and kee
 | File | What is in it |
 |---|---|
 | `Keymap.xml` | The keys you have changed. |
-| `Settings.xml` | How you left the IDE: Find Usages' groupings, filters, scope and preview; Find in Files' options and scope; Find Duplicates' scope, tick and minimums; the Call Hierarchy's scope; Rename's and Rename File's ticks; the template Author; the units Optimise #includes checks; where Claude is started; the Editor page's ticks, key repeat and code font size; the TODO patterns; how Update Project updates; the Structure tree's sorting and whether it shows fields and macros; Find's Match Case, Words and Regex; Solution Explorer's Always Select Opened File and Open Files with Single Click; the commands Go to Action ran last; and New Project's template and location. |
+| `Settings.xml` | How you left the IDE: Find Usages' groupings, filters, scope and preview; Find in Files' options and scope; Find Duplicates' scope, tick and minimums; the Call Hierarchy's scope; Rename's and Rename File's ticks; the template Author; the units Optimise #includes checks; where Claude is started, and whether it is served the index; the Editor page's ticks, key repeat and code font size; the TODO patterns; how Update Project updates; the Structure tree's sorting and whether it shows fields and macros; Find's Match Case, Words and Regex; Solution Explorer's Always Select Opened File and Open Files with Single Click; the commands Go to Action ran last; and New Project's template and location. |
 | `RecentSolutions.xml` | File, Recent Solutions, and what was open last. |
 | `fileTemplates\` | Your Default scheme's [templates](templates.md#schemes). |
 

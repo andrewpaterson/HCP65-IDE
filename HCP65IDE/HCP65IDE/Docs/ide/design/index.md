@@ -28,7 +28,7 @@ It also builds HCP65 programs and debugs them in the emulators.
 | VisualStudioLib | HCP65-IDE/Libraries | [`CVcxSolution`] and [`CVcxProject`]: the solutions and projects read, and the few edits the IDE makes to them. |
 | BuildLib | HCP65-IDE/Libraries | [`CBuildWorkspace`] (the solutions open together), build and run configurations, and the builds (HCP65, MSVC, GCC). |
 | GitLib | HCP65-IDE/Libraries | [`CGitRepositories`]: the git command line, file statuses and changed lines. |
-| ClaudeLib | HCP65-IDE/Libraries | [`CClaudeCommand`]: Claude Code run headless for the Claude tab. |
+| ClaudeLib | HCP65-IDE/Libraries | [`CClaudeCommand`]: Claude Code run headless for the Claude tab; [`CIndexListener`] and [`CMCPServer`]: the two ends of [the index served to it](code-model.md#the-index-for-claude-code). |
 | TemplateLib | HCP65-IDE/Libraries | [`CTemplateText`]: the file and code templates new files and generated code are written from. |
 | InspectionLib | HCP65-IDE/Libraries | [`CAnalysis`]: the checks Analyse Solution runs over a solution's index. |
 | StandardLib, BaseLib | CommonLibraries | Objects and [`Ptr`] (every part of the IDE is a [`CObject`]), text, collections, [`CUndoLog`]. |
