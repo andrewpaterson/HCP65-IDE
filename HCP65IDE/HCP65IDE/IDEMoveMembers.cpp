@@ -251,6 +251,36 @@ size FindIDENameColumn(const char* szText, size uiAt)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The start of a declaration's line, after its comment's lines, and of its
+// first word.  False if there is only a comment.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool FindIDEDeclarationLine(const char* szText, size* puiLineStart, size* puiWord)
+{
+	size	i;
+
+	*puiLineStart = 0;
+	for (;;)
+	{
+		i = SkipSourceBlanks(szText, *puiLineStart);
+		if ((szText[i] != '/') || (szText[i + 1] != '/'))
+		{
+			break;
+		}
+		i = FindIDELineEnd(szText, i);
+		if (szText[i] == '\0')
+		{
+			return false;
+		}
+		*puiLineStart = i + 1;
+	}
+	*puiWord = i;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A declaration's lines (comment lines, then the declaration) with its
 // name put in a column: the run of tabs before its name made to end
 // there, where its name is after tabs at all and the column is far
@@ -272,20 +302,9 @@ void RealignIDEDeclaration(CChars* pszLines, size uiNameColumn)
 		return;
 	}
 	szText = pszLines->Text();
-	uiLineStart = 0;
-	for (;;)
+	if (!FindIDEDeclarationLine(szText, &uiLineStart, &i))
 	{
-		i = SkipSourceBlanks(szText, uiLineStart);
-		if ((szText[i] != '/') || (szText[i + 1] != '/'))
-		{
-			break;
-		}
-		i = FindIDELineEnd(szText, i);
-		if (szText[i] == '\0')
-		{
-			return;
-		}
-		uiLineStart = i + 1;
+		return;
 	}
 	uiRunStart = 0;
 	uiRunEnd = 0;
@@ -388,20 +407,9 @@ void RetypeIDEDeclaration(CChars* pszLines, const char* szText, size uiAt)
 
 	//The declaration's own line, after its comment's.
 	szLines = pszLines->Text();
-	uiDeclaration = 0;
-	for (;;)
+	if (!FindIDEDeclarationLine(szLines, &uiDeclaration, &i))
 	{
-		i = SkipSourceBlanks(szLines, uiDeclaration);
-		if ((szLines[i] != '/') || (szLines[i + 1] != '/'))
-		{
-			break;
-		}
-		i = FindIDELineEnd(szLines, i);
-		if (szLines[i] == '\0')
-		{
-			return;
-		}
-		uiDeclaration = i + 1;
+		return;
 	}
 	uiDeclaration = (FindIDEColumnWord(&szLines[i], false) > 0) ? i + FindIDEColumnWord(&szLines[i], false) : uiDeclaration;
 	uiWord = FindIDEColumnWord(&szLines[i], false);
