@@ -302,6 +302,33 @@ void CParsedUnit::AddHeaderText(CHeaderFile* pcHeader, const char* szText)
 }
 
 
+static const char* gaszIndexedSourceExtensions[] = {".cpp", ".cc", ".cxx", ".c", NULL};
+static const char* gaszIndexedHeaderExtensions[] = {".h", ".hpp", ".hxx", ".hh", NULL};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a file's name ends with one of aszExtensions, which ends with a
+// NULL, whatever its case.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool HasExtensionOf(const char* szFileName, const char* const* aszExtensions)
+{
+	CChars	szName;
+	size	i;
+
+	szName.Fake(szFileName);
+	for (i = 0; aszExtensions[i] != NULL; i++)
+	{
+		if (szName.EndsWithIgnoreCase(aszExtensions[i]))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether a file is C or C++ to be indexed, by its extension whatever its
@@ -312,10 +339,7 @@ void CParsedUnit::AddHeaderText(CHeaderFile* pcHeader, const char* szText)
 //////////////////////////////////////////////////////////////////////////
 bool IsIndexedSourceFile(const char* szFileName)
 {
-	CChars	szName;
-
-	szName.Fake(szFileName);
-	return szName.EndsWithIgnoreCase(".cpp") || szName.EndsWithIgnoreCase(".cc") || szName.EndsWithIgnoreCase(".cxx") || szName.EndsWithIgnoreCase(".c");
+	return HasExtensionOf(szFileName, gaszIndexedSourceExtensions);
 }
 
 
@@ -327,10 +351,7 @@ bool IsIndexedSourceFile(const char* szFileName)
 //////////////////////////////////////////////////////////////////////////
 bool IsIndexedHeaderFile(const char* szFileName)
 {
-	CChars	szName;
-
-	szName.Fake(szFileName);
-	return szName.EndsWithIgnoreCase(".h") || szName.EndsWithIgnoreCase(".hpp") || szName.EndsWithIgnoreCase(".hxx") || szName.EndsWithIgnoreCase(".hh");
+	return HasExtensionOf(szFileName, gaszIndexedHeaderExtensions);
 }
 
 
