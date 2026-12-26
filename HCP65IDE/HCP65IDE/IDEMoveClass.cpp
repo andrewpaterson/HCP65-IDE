@@ -4162,12 +4162,9 @@ bool CIDEMoveClass::ShowMove(void)
 	}
 	if (!sMove.bMovable)
 	{
-		szMessage.Init("Can't move ");
-		szMessage.Append(sMove.szName);
-		szMessage.Append(" to its own files: ");
-		szMessage.Append(sMove.szWhyNot);
-		szMessage.Append(".");
-		mpcContent->ShowStatus(szMessage.Text());
+		szMessage.Init(sMove.szName);
+		szMessage.Append(" to its own files");
+		mpcContent->ShowCannot("move ", szMessage.Text(), sMove.szWhyNot.Text());
 		szMessage.Kill();
 		sMove.Kill();
 		return false;

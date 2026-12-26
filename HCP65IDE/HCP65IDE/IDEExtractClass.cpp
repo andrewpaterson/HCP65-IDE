@@ -1489,11 +1489,7 @@ bool CIDEExtractClass::ShowExtract(int iKind)
 	GetIDEScopedName(sMove.sClass.szKey.Text(), &szMessage);
 	if (!sMove.bMovable)
 	{
-		szMessage.Insert(0, "Can't extract from ");
-		szMessage.Append(": ");
-		szMessage.Append(sMove.szWhyNot);
-		szMessage.Append(".");
-		mpcContent->ShowStatus(szMessage.Text());
+		mpcContent->ShowCannot("extract from ", szMessage.Text(), sMove.szWhyNot.Text());
 		szMessage.Kill();
 		sMove.Kill();
 		return false;

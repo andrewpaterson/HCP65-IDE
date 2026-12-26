@@ -382,12 +382,9 @@ bool CIDEChangeSignature::ShowChangeSignature(void)
 	}
 	if (!sSignature.bChangeable)
 	{
-		szMessage.Init("Can't change ");
-		szMessage.Append(sSignature.szName);
-		szMessage.Append("'s signature: ");
-		szMessage.Append(sSignature.szWhyNot);
-		szMessage.Append(".");
-		mpcContent->ShowStatus(szMessage.Text());
+		szMessage.Init(sSignature.szName);
+		szMessage.Append("'s signature");
+		mpcContent->ShowCannot("change ", szMessage.Text(), sSignature.szWhyNot.Text());
 		szMessage.Kill();
 		sSignature.Kill();
 		return false;

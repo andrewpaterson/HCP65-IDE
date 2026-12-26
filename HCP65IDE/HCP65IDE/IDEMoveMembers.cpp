@@ -3733,12 +3733,10 @@ bool CIDEMoveMembers::ShowMove(bool bUp)
 	}
 	if (!sMove.bMovable)
 	{
-		szMessage.Init(bUp ? "Can't pull " : "Can't push ");
+		szMessage.Init();
 		GetIDEScopedName(sMove.sClass.szKey.Text(), &szMessage);
-		szMessage.Append(bUp ? "'s members up: " : "'s members down: ");
-		szMessage.Append(sMove.szWhyNot);
-		szMessage.Append(".");
-		mpcContent->ShowStatus(szMessage.Text());
+		szMessage.Append(bUp ? "'s members up" : "'s members down");
+		mpcContent->ShowCannot(bUp ? "pull " : "push ", szMessage.Text(), sMove.szWhyNot.Text());
 		szMessage.Kill();
 		sMove.Kill();
 		return false;

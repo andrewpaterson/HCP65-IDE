@@ -1171,11 +1171,7 @@ bool CIDEIntroduceTypedef::ShowIntroduce(void)
 	}
 	if (!sTypedef.bPossible)
 	{
-		szText.Init("Can't introduce a typedef: ");
-		szText.Append(sTypedef.szWhyNot);
-		szText.Append(".");
-		mpcContent->ShowStatus(szText.Text());
-		szText.Kill();
+		mpcContent->ShowCannot("introduce a typedef", "", sTypedef.szWhyNot.Text());
 		sTypedef.Kill();
 		return false;
 	}

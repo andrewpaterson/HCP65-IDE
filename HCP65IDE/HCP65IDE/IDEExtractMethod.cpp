@@ -3197,7 +3197,6 @@ void CIDEExtractMethod::LiteralsChanged(CTable* pcTable)
 bool CIDEExtractMethod::ShowExtract(void)
 {
 	SIDEExtraction	sExtraction;
-	CChars			szText;
 	bool			bResult;
 
 	sExtraction.Init();
@@ -3209,11 +3208,7 @@ bool CIDEExtractMethod::ShowExtract(void)
 	}
 	if (!sExtraction.bPossible)
 	{
-		szText.Init("Can't extract a method: ");
-		szText.Append(sExtraction.szWhyNot);
-		szText.Append(".");
-		mpcContent->ShowStatus(szText.Text());
-		szText.Kill();
+		mpcContent->ShowCannot("extract a method", "", sExtraction.szWhyNot.Text());
 		sExtraction.Kill();
 		return false;
 	}

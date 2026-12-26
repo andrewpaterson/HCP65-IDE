@@ -926,11 +926,7 @@ bool CIDEEncapsulateField::ShowEncapsulate(void)
 	GetIDEScopedName(sEncapsulation.szKey.Text(), &szMessage);
 	if (!sEncapsulation.bPossible)
 	{
-		szMessage.Insert(0, "Can't encapsulate ");
-		szMessage.Append(": ");
-		szMessage.Append(sEncapsulation.szWhyNot);
-		szMessage.Append(".");
-		mpcContent->ShowStatus(szMessage.Text());
+		mpcContent->ShowCannot("encapsulate ", szMessage.Text(), sEncapsulation.szWhyNot.Text());
 		szMessage.Kill();
 		sEncapsulation.Kill();
 		return false;
