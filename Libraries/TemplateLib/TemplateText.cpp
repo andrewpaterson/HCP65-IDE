@@ -80,24 +80,9 @@ const char* CTemplateText::GetError(void) const
 //////////////////////////////////////////////////////////////////////////
 void CTemplateText::FindLineColumn(size uiPos, size* puiLine, size* puiColumn)
 {
-	const char*	sz;
-	size		i;
-
-	sz = mszSource.Text();
-	*puiLine = 1;
-	*puiColumn = 1;
-	for (i = 0; (i < uiPos) && (sz[i] != '\0'); i++)
-	{
-		if (sz[i] == '\n')
-		{
-			(*puiLine)++;
-			*puiColumn = 1;
-		}
-		else
-		{
-			(*puiColumn)++;
-		}
-	}
+	::FindLineColumn(mszSource.Text(), uiPos, puiLine, puiColumn);
+	(*puiLine)++;
+	(*puiColumn)++;
 }
 
 
