@@ -297,6 +297,7 @@ protected:
 
 	size				muiEditsOnWorkers;		//More edited files than this are parsed side by side (IDE_EDITS_ON_WORKERS).
 	THREAD_ROLE(EditsWorkers);
+	//noinspection SharedPool: the UI thread waits for the edits thread before it uses the pool or gives that thread more (ProcessEditedFiles).
 	CWorkerThreadJobs	mcEditsWorkers;			//More than muiEditsOnWorkers edited files parsed side by side, for the edits
 	bool				mbEditsWorkers;			//thread, or for the UI thread once the edits thread is idle.  Started.
 	CMutex				mcEditsWorkMutex;		//Which of them are parsed (SIDEEditsWork::bDone), signalled to the thread

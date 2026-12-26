@@ -198,6 +198,7 @@ protected:
 	CCPPIndex					mcIndex;
 	CSharedMutex				mcIndexMutex;			//The index, the includers and the pages: shared by readers, alone by the merges.
 	THREAD_ROLE(Indexing);
+	//noinspection SharedPool: whoever waits wants all the indexing done, and none starts while the IDE's edits thread is busy (WaitForProjectUsers).
 	CWorkerThreadJobs			mcJobs;
 	bool						mbJobs;
 	int							miThreads;				//The worker threads StartIndexing runs (SetThreads).
