@@ -263,6 +263,23 @@ void CIDEGitConflicts::PostConflicts(CGitRepository* pcRepository)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether pcTask, which may be NULL, ended with conflicts left: they are
+// shown if it did (PostConflicts).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEGitConflicts::PostIfStopped(CGitStoppingTask* pcTask)
+{
+	if (!pcTask || !pcTask->StoppedOnConflicts())
+	{
+		return false;
+	}
+	PostConflicts(pcTask->GetRepository());
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The dialog, until it is closed or no file is left in it.  The window
 // under it doesn't tick, so its own ticks see to git.
 //

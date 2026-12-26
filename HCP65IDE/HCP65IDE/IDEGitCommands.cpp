@@ -420,6 +420,25 @@ void CIDEGitCommands::ShowRefusal(CGitWorkTreeTask* pcTask)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What pcTask didn't do: a refusal's reason too if it changes the files, when
+// it is given as pcWorkTree as well (NULL if not).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEGitCommands::ShowNotDone(CGitTask* pcTask, CGitWorkTreeTask* pcWorkTree)
+{
+	if (pcWorkTree)
+	{
+		ShowRefusal(pcWorkTree);
+	}
+	else
+	{
+		ShowFailure(pcTask);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Asks szMessage over the files it is about, if any (paszItems may be
 // NULL), with szButton, szOther before it (NULL for none) and Cancel,
 // called szCancel if that isn't NULL.  Asked from a posted call, as any

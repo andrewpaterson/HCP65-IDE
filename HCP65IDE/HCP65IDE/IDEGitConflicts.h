@@ -76,6 +76,7 @@ public:
 	void				AddCommands(Ptr<CCommandSet> pCommands);
 	void				AddGitItems(Ptr<CMenuContainer> pMenu);
 	void				PostConflicts(CGitRepository* pcRepository);
+	bool				PostIfStopped(CGitStoppingTask* pcTask);
 	void				OperationEnded(CGitRepository* pcRepository);
 	void				DialogTick(void);
 	void				GitTaskEnded(CGitTask* pcTask) override;

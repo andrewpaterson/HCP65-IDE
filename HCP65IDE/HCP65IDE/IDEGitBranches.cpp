@@ -669,12 +669,10 @@ void CIDEGitBranches::GitTaskEnded(CGitTask* pcTask)
 	pcWorkTree = ((meTask == IGBT_Checkout) || (meTask == IGBT_Merge)) ? (CGitWorkTreeTask*)pcTask : NULL;
 	if (pcTask->Succeeded())
 	{
-		if (pcWorkTree && pcWorkTree->StoppedOnConflicts())
+		if (!mpcContent->GetGitConflicts()->PostIfStopped(pcWorkTree))
 		{
-			mpcContent->GetGitConflicts()->PostConflicts(pcTask->GetRepository());
-			return;
+			ShowDone(pcTask);
 		}
-		ShowDone(pcTask);
 		return;
 	}
 	if (pcWorkTree && (pcWorkTree->GetRefusal() == GRF_LocalChanges))
@@ -689,14 +687,7 @@ void CIDEGitBranches::GitTaskEnded(CGitTask* pcTask)
 		mpcContent->GetWindow()->Post(this, &CIDEGitBranches::AskUnmerged);
 		return;
 	}
-	if (pcWorkTree)
-	{
-		mpcContent->GetGitCommands()->ShowRefusal(pcWorkTree);
-	}
-	else
-	{
-		mpcContent->GetGitCommands()->ShowFailure(pcTask);
-	}
+	mpcContent->GetGitCommands()->ShowNotDone(pcTask, pcWorkTree);
 }
 
 

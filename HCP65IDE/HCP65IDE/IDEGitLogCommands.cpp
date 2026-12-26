@@ -373,12 +373,10 @@ void CIDEGitLogCommands::GitTaskEnded(CGitTask* pcTask)
 	pcPick = ((meTask == IGLT_CherryPick) || (meTask == IGLT_Revert)) ? (CGitPickTask*)pcTask : NULL;
 	if (pcTask->Succeeded())
 	{
-		if (pcPick && pcPick->StoppedOnConflicts())
+		if (!mpcContent->GetGitConflicts()->PostIfStopped(pcPick))
 		{
-			mpcContent->GetGitConflicts()->PostConflicts(pcTask->GetRepository());
-			return;
+			ShowDone(pcTask);
 		}
-		ShowDone(pcTask);
 		return;
 	}
 	if (pcPick && (pcPick->GetRefusal() == GRF_LocalChanges))
@@ -388,14 +386,7 @@ void CIDEGitLogCommands::GitTaskEnded(CGitTask* pcTask)
 		mpcContent->GetWindow()->Post(this, &CIDEGitLogCommands::AskInTheWay);
 		return;
 	}
-	if (pcPick)
-	{
-		mpcContent->GetGitCommands()->ShowRefusal(pcPick);
-	}
-	else
-	{
-		mpcContent->GetGitCommands()->ShowFailure(pcTask);
-	}
+	mpcContent->GetGitCommands()->ShowNotDone(pcTask, pcPick);
 }
 
 

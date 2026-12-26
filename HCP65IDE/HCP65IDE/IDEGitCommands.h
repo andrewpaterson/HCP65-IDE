@@ -118,6 +118,7 @@ public:
 	void				ShowConsole(void);
 	void				ShowFailure(CGitTask* pcTask);
 	void				ShowRefusal(CGitWorkTreeTask* pcTask);
+	void				ShowNotDone(CGitTask* pcTask, CGitWorkTreeTask* pcWorkTree);
 	EIDEGitAnswer		Ask(const char* szTitle, const char* szMessage, CArrayChars* paszItems, const char* szButton, const char* szOther = NULL, const char* szCancel = NULL);
 	Ptr<CTextArea>		GetConsole(void) const;
 
