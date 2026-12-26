@@ -2470,6 +2470,7 @@ char* CIDEConvertMacro::PrintMacro(SIDEMacro* psMacro, CChars* pszDest)
 	{
 		psUse = psMacro->asUses.Get(i);
 		pszDest->Append("  ")->Append(FindPathFileName(psUse->szFileName.Text()))->Append(" line ")->Append((int32)(psUse->iLine + 1))->Append(": ");
+		//noinspection DuplicatedCode: a switch that writes a word for each kind, as others do for other kinds.
 		switch (psUse->iKind)
 		{
 		case IDE_MACRO_USE_DIRECTIVE:

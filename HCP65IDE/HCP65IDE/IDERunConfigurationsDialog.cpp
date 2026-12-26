@@ -144,6 +144,7 @@ void CIDERunConfigurationsDialog::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDERunConfigurationsDialog::Free(void)
 {
+	//noinspection DuplicatedCode: each list dialog lets go of its own fields, and they share no base.
 	if (mpDialog.IsNotNull())
 	{
 		mpDialog->ClearApprover();
@@ -210,6 +211,7 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 	Ptr<CGridContainer>	pLoad;
 	Ptr<CLabel>			pAt;
 
+	//noinspection DuplicatedCode: each list dialog fills its own list and buttons, every one made by CDialog.
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
 

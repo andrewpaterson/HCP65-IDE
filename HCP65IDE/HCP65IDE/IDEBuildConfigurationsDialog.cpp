@@ -210,6 +210,7 @@ void CIDEBuildConfigurationsDialog::Free(void)
 {
 	size	i;
 
+	//noinspection DuplicatedCode: each list dialog lets go of its own fields, and they share no base.
 	if (mpDialog.IsNotNull())
 	{
 		mpDialog->ClearApprover();
@@ -297,6 +298,7 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 	int32				iRow;
 	int					iKind;
 
+	//noinspection DuplicatedCode: each list dialog fills its own list and buttons, every one made by CDialog.
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
 

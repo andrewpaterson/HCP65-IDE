@@ -3032,6 +3032,7 @@ char* CIDEIncludes::PrintPlan(SIDEIncludePlan* psPlan, CChars* pszDest)
 			psUse = psPlan->asUses.Get(i);
 			pszDest->Append("  ")->Append(psUse->szWritten);
 			pszDest->Append(" (line ")->Append((int32)(psInclude->iLine + 1))->Append("): ");
+			//noinspection DuplicatedCode: a switch that writes a word for each kind, as others do for other kinds.
 			switch (psUse->iWhat)
 			{
 			case IDE_INCLUDE_KEPT:

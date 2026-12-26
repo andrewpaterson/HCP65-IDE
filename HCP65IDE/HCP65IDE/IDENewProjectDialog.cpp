@@ -131,6 +131,7 @@ void CIDENewProjectDialog::Free(void)
 {
 	size	i;
 
+	//noinspection DuplicatedCode: each list dialog lets go of its own fields, and they share no base.
 	if (mpDialog.IsNotNull())
 	{
 		mpDialog->ClearApprover();
