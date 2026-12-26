@@ -1136,7 +1136,7 @@ void CBuildCommandLine::WriteUsage(void)
 	WriteLine("  -show-plain <file>         Write the build as a plain command line (and a .units file per project)");
 	WriteLine("                             instead of building: hcp65build @<file> builds the same.");
 	WriteLine("");
-	WriteLine("Output goes in Output\\<toolchain>\\<configuration> and listings in Listing\\ beside the solution.");
+	WriteLine("Output goes in Output\\<platform>\\<configuration> and listings in Listing\\<platform>\\<configuration>, beside the solution.");
 	WriteLine("");
 	WriteLine("  hcp65build -program <name> [-dir <dir>] [-D <define>]... <source>... [-lib <name> ...]... [options]");
 	WriteLine("");
@@ -1176,8 +1176,8 @@ void CBuildCommandLine::WriteUsage(void)
 	WriteLine("                                Link a module (a driver).  Without -exe, -image or -module the units");
 	WriteLine("                                are only compiled.");
 	WriteLine("  -profile <file>               A W65C816 build given this profile (CAsmProfile's file).");
-	WriteLine("  -o <dir>, -listings <dir>     Where the program and listings go (default: Output\\<target>\\Plain and");
-	WriteLine("                                Listing\\<target>\\Plain in the current directory).");
+	WriteLine("  -o <dir>, -listings <dir>     Where the program and listings go (default: Output\\<platform>\\Plain and");
+	WriteLine("                                Listing\\<platform>\\Plain in the current directory).");
 	WriteLine("");
 	WriteLine("Both:");
 	WriteLine("");
