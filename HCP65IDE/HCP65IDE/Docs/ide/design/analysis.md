@@ -1459,7 +1459,7 @@ The guards are read from the functions' bodies, not the references ([`CLockConsi
 in a macro's text is a reference where the macro is defined, but a body has its statements expanded, so
 `#!text OBJECTS_WRITE()` is seen as the CObjectsGuard it declares.  A macro named ..._LOCK that comes to nothing in the
 configuration read leaves only its `;` there, and is a lock of its own to the end of the block
-([`CLockConsistency::FindMacroLines`]): Libc65's `LIBC65_LOCK`, as Libc65 is read without threads.  A macro named
+([`CLockConsistency::FindMacroLines`]): Libc65's [`LIBC65_LOCK`], as Libc65 is read without threads.  A macro named
 ..._INSIDE that complains if the thread hasn't a lock, `OBJECTS_INSIDE()`, says that its function is called with it,
 so the lock is held from there ([`CLockConsistency::FindLockStated`]); the Debug build it's in checks that it's true.
 

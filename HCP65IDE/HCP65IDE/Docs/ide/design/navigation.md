@@ -338,10 +338,10 @@ A row's code is coloured by a scan of its own line ([`FindIDELineColours`]: dire
 characters, numbers, keywords) as it is added.  Its names are coloured by the index when its row is first made
 ([`CIDEResultsPane::NodeShowing`], from [`CTreeContainer`]'s showing event).  Each name outside the scan's parts and
 the text found is looked up at its place ([`CIDECodeModel::FindSymbolKindAt`]) and coloured as the highlighter
-colours its kind ([`GetIDESymbolHighlight`]).  Only the rows seen are looked up: on ModPlay (Release x64, 2026-12-06,
-"Size", 10,000 matches), 32 µs a row on average and 0.44 ms at most, so a screenful is a few milliseconds.  A row of
-a file whose editor has changed since it was indexed keeps the scan's colours, as the index's places are the old
-text's.
+colours its kind ([`CCPPHighlighter::GetSymbolHighlight`]).  Only the rows seen are looked up: on ModPlay (Release x64,
+2026-12-06, "Size", 10,000 matches), 32 µs a row on average and 0.44 ms at most, so a screenful is a few milliseconds.
+A row of a file whose editor has changed since it was indexed keeps the scan's colours, as the index's places are the
+old text's.
 
 The Problems tool window has a pane for each of its tabs.  Current File's and Project's are [`CIDEProblems`]'; the
 Inspection Results tab's is [`CIDEInspectionResults`]', a results window of its own in the content's list, so that a
