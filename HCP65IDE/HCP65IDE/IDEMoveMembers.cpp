@@ -786,9 +786,6 @@ bool CIDEMoveMembers::FindInsertPlace(SIDEMoveClass* psClass, const char* szText
 	int32				iBoundary;
 	int32				iClose;
 	size				uiAt;
-	size				uiPrevious;
-	size				i;
-	bool				bBlank;
 
 	pcUnit = mcUnits.Get(psClass->szFileName.Text());
 	if (!pcUnit || !ScanClass(psClass, -1, iAccess, NULL, &iBoundary, &iClose))
@@ -832,20 +829,7 @@ bool CIDEMoveMembers::FindInsertPlace(SIDEMoveClass* psClass, const char* szText
 	}
 	else
 	{
-		while (uiAt > 0)
-		{
-			uiPrevious = FindSourceLineStart(szText, uiAt - 1);
-			bBlank = true;
-			for (i = uiPrevious; i < uiAt; i++)
-			{
-				bBlank = bBlank && IsWhitespace(szText[i]);
-			}
-			if (!bBlank)
-			{
-				break;
-			}
-			uiAt = uiPrevious;
-		}
+		uiAt = SkipIDEBlankLinesBefore(szText, uiAt);
 	}
 	szSuffix.Kill();
 	szPrefix.Kill();

@@ -83,36 +83,6 @@ void SIDEClassMove::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The start of the blank lines that end at uiAt, a line's start or the
-// text's end; uiAt if there are none.
-//
-//////////////////////////////////////////////////////////////////////////
-static size SkipIDEBlankLinesBefore(const char* szText, size uiAt)
-{
-	size	uiPrevious;
-	size	i;
-	bool	bBlank;
-
-	while (uiAt > 0)
-	{
-		uiPrevious = FindSourceLineStart(szText, uiAt - 1);
-		bBlank = true;
-		for (i = uiPrevious; i < uiAt; i++)
-		{
-			bBlank = bBlank && IsWhitespace(szText[i]);
-		}
-		if (!bBlank)
-		{
-			break;
-		}
-		uiAt = uiPrevious;
-	}
-	return uiAt;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // What is taken out of a file, where it is the last thing in it: the
 // blank lines before it go too, so the file doesn't end with them.
 //

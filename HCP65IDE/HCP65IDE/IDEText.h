@@ -62,6 +62,7 @@ size	SkipIDEWhiteSpaceBack(const char* szText, size ui);
 size	SkipIDEBlanksAndReturns(const char* szText, size uiAt);
 size	SkipIDEWhiteSpace(const char* szText, size uiAt);
 size	FindIDELineEnd(const char* szText, size uiAt);
+size	SkipIDEBlankLinesBefore(const char* szText, size uiAt);
 size	FindIDENameEnd(const char* szText, size uiAt);
 size	SkipIDEBlanksBack(const char* szText, size uiAt);
 bool	FindIDEClassHead(const char* szText, size uiAt, bool* pbBases, size* puiLast);

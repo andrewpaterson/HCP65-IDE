@@ -267,6 +267,36 @@ size FindIDELineEnd(const char* szText, size uiAt)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The start of the blank lines that end at uiAt, a line's start or the
+// text's end; uiAt if there are none.
+//
+//////////////////////////////////////////////////////////////////////////
+size SkipIDEBlankLinesBefore(const char* szText, size uiAt)
+{
+	size	uiPrevious;
+	size	i;
+	bool	bBlank;
+
+	while (uiAt > 0)
+	{
+		uiPrevious = FindSourceLineStart(szText, uiAt - 1);
+		bBlank = true;
+		for (i = uiPrevious; i < uiAt; i++)
+		{
+			bBlank = bBlank && IsWhitespace(szText[i]);
+		}
+		if (!bBlank)
+		{
+			break;
+		}
+		uiAt = uiPrevious;
+	}
+	return uiAt;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The end of the name (letters, digits and underscores) from uiAt; uiAt
 // if there is none there.
 //
