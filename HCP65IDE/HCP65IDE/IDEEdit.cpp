@@ -623,10 +623,7 @@ void CIDEEdit::ShowRenameNotMoved(char* szFrom, char* szTo)
 	CChars	szMessage;
 
 	szMessage.Init("Couldn't rename ");
-	szMessage.Append(szFrom);
-	szMessage.Append(" to ");
-	szMessage.Append(szTo);
-	szMessage.Append(".");
+	szMessage.Append(szFrom)->Append(" to ")->Append(szTo)->Append('.');
 	mpcContent->ShowStatus(szMessage.Text());
 	szMessage.Kill();
 }
