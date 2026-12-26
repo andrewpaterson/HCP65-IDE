@@ -249,6 +249,33 @@ size FindSourceDirective(const char* szText, size uiLineStart, size* puiName, si
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The order of two places: by their files' names, then their lines, then their
+// columns.
+//
+//////////////////////////////////////////////////////////////////////////
+int CompareSourcePlaces(const char* szFile1, int32 iLine1, int32 iColumn1, const char* szFile2, int32 iLine2, int32 iColumn2)
+{
+	int	iCompare;
+
+	iCompare = StringCompare(szFile1, szFile2);
+	if (iCompare != 0)
+	{
+		return iCompare;
+	}
+	if (iLine1 != iLine2)
+	{
+		return (iLine1 < iLine2) ? -1 : 1;
+	}
+	if (iColumn1 != iColumn2)
+	{
+		return (iColumn1 < iColumn2) ? -1 : 1;
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Past what a file opens with before its first code: a UTF-8 byte order
 // mark, white space and comments (a string isn't stepped over).
 //

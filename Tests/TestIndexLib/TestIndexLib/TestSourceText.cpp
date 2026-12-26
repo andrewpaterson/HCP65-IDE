@@ -178,6 +178,23 @@ void TestSourceTextCommentStart(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The file, then the line, then the column.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSourceTextComparePlaces(void)
+{
+	AssertInt(0, CompareSourcePlaces("a.cpp", 3, 7, "a.cpp", 3, 7));
+	AssertTrue(CompareSourcePlaces("a.cpp", 9, 9, "b.cpp", 1, 1) < 0);
+	AssertTrue(CompareSourcePlaces("b.cpp", 1, 1, "a.cpp", 9, 9) > 0);
+	AssertInt(-1, CompareSourcePlaces("a.cpp", 2, 9, "a.cpp", 10, 1));
+	AssertInt(1, CompareSourcePlaces("a.cpp", 10, 1, "a.cpp", 2, 9));
+	AssertInt(-1, CompareSourcePlaces("a.cpp", 3, 6, "a.cpp", 3, 7));
+	AssertInt(1, CompareSourcePlaces("a.cpp", 3, 7, "a.cpp", 3, 6));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSourceText(void)
@@ -188,6 +205,7 @@ void TestSourceText(void)
 	TestSourceTextAngleBrackets();
 	TestSourceTextTemplateParameterNames();
 	TestSourceTextIncludeGuard();
+	TestSourceTextComparePlaces();
 	TestSourceTextCommentStart();
 
 	TestStatistics();

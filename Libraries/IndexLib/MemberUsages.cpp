@@ -21,6 +21,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "CppCompilerLib/CPPSymbol.h"
 #include "ReferenceResolver.h"
+#include "SourceText.h"
 #include "MemberUsages.h"
 
 
@@ -80,7 +81,6 @@ void SMemberUsage::Kill(void)
 // columns.
 //
 //////////////////////////////////////////////////////////////////////////
-//noinspection DuplicatedCode: a use's place ordered as CompareIDELocations orders the IDE's SIDELocation, which IndexLib can't reach; the fields are each struct's own.
 static int CompareMemberUsages(const void* pv1, const void* pv2)
 {
 	SMemberUsage*	ps1;
@@ -89,20 +89,8 @@ static int CompareMemberUsages(const void* pv1, const void* pv2)
 
 	ps1 = (SMemberUsage*)pv1;
 	ps2 = (SMemberUsage*)pv2;
-	iResult = StringCompare(ps1->szFile.Text(), ps2->szFile.Text());
-	if (iResult != 0)
-	{
-		return iResult;
-	}
-	if (ps1->iLine != ps2->iLine)
-	{
-		return (ps1->iLine < ps2->iLine) ? -1 : 1;
-	}
-	if (ps1->iColumn != ps2->iColumn)
-	{
-		return (ps1->iColumn < ps2->iColumn) ? -1 : 1;
-	}
-	return StringCompare(ps1->szSymbol.Text(), ps2->szSymbol.Text());
+	iResult = CompareSourcePlaces(ps1->szFile.Text(), ps1->iLine, ps1->iColumn, ps2->szFile.Text(), ps2->iLine, ps2->iColumn);
+	return (iResult != 0) ? iResult : StringCompare(ps1->szSymbol.Text(), ps2->szSymbol.Text());
 }
 
 

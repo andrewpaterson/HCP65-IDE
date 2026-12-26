@@ -133,6 +133,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SourceLines.h"
 #include "ChangedLines.h"
 #include "ChangeHistory.h"
+#include "IndexLib/SourceText.h"
 #include "Analysis.h"
 #include "ProjectLayers.h"
 
@@ -160,20 +161,8 @@ static int CompareInspectionFindings(const void* pvLeft, const void* pvRight)
 
 	psLeft = (SInspectionFinding*)pvLeft;
 	psRight = (SInspectionFinding*)pvRight;
-	iCompare = StringCompare(psLeft->szFile.Text(), psRight->szFile.Text());
-	if (iCompare != 0)
-	{
-		return iCompare;
-	}
-	if (psLeft->iLine != psRight->iLine)
-	{
-		return (psLeft->iLine < psRight->iLine) ? -1 : 1;
-	}
-	if (psLeft->iColumn != psRight->iColumn)
-	{
-		return (psLeft->iColumn < psRight->iColumn) ? -1 : 1;
-	}
-	return StringCompare(psLeft->szName, psRight->szName);
+	iCompare = CompareSourcePlaces(psLeft->szFile.Text(), psLeft->iLine, psLeft->iColumn, psRight->szFile.Text(), psRight->iLine, psRight->iColumn);
+	return (iCompare != 0) ? iCompare : StringCompare(psLeft->szName, psRight->szName);
 }
 
 

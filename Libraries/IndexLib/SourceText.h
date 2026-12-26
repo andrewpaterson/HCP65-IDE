@@ -66,6 +66,7 @@ size			FindSourceCommentStart(const char* szText, size uiAt);
 size			FindSourceDirective(const char* szText, size uiLineStart, size* puiName, size* puiAfter);
 size			SkipSourceOpening(const char* szText);
 bool			FindSourceIncludeGuard(const char* szText, size uiAt, SSourceIncludeGuard* psDest);
+int				CompareSourcePlaces(const char* szFile1, int32 iLine1, int32 iColumn1, const char* szFile2, int32 iLine2, int32 iColumn2);
 ESourceFileKind	FindSourceFileKind(const char* szFileName);
 bool			IsSourceHeaderFile(const char* szFileName);
 bool			IsSourceDeclarationsFile(const char* szName, size uiLength);

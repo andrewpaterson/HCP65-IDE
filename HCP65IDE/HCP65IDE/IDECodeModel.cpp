@@ -97,20 +97,8 @@ static int CompareIDELocations(const void* pvLeft, const void* pvRight)
 
 	psLeft = (SIDELocation*)pvLeft;
 	psRight = (SIDELocation*)pvRight;
-	iCompare = StringCompare(psLeft->szFileName.Text(), psRight->szFileName.Text());
-	if (iCompare != 0)
-	{
-		return iCompare;
-	}
-	if (psLeft->iLine != psRight->iLine)
-	{
-		return (psLeft->iLine < psRight->iLine) ? -1 : 1;
-	}
-	if (psLeft->iColumn != psRight->iColumn)
-	{
-		return (psLeft->iColumn < psRight->iColumn) ? -1 : 1;
-	}
-	return (int)psLeft->uiRole - (int)psRight->uiRole;
+	iCompare = CompareSourcePlaces(psLeft->szFileName.Text(), psLeft->iLine, psLeft->iColumn, psRight->szFileName.Text(), psRight->iLine, psRight->iColumn);
+	return (iCompare != 0) ? iCompare : (int)psLeft->uiRole - (int)psRight->uiRole;
 }
 
 
