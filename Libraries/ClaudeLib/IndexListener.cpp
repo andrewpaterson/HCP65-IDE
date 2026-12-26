@@ -198,17 +198,24 @@ void CIndexConnection::PollWaiting(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Sends as much of the answer as there is room for.
+// Sends as much of the answer as there is room for, INDEX_SEND_SIZE at a
+// time.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIndexConnection::PollSending(int64 iNow)
 {
+	size	uiSize;
 	int		iSent;
 	bool	bConnected;
 
 	do
 	{
-		bConnected = mcSocket.SendNow(mszText.Text(muiSent), (int)(mszText.Length() - muiSent), &iSent);
+		uiSize = mszText.Length() - muiSent;
+		if (uiSize > INDEX_SEND_SIZE)
+		{
+			uiSize = INDEX_SEND_SIZE;
+		}
+		bConnected = mcSocket.SendNow(mszText.Text(muiSent), (int)uiSize, &iSent);
 		muiSent += (size)iSent;
 	}
 	while (bConnected && (iSent > 0) && (muiSent < mszText.Length()));

@@ -29,6 +29,10 @@ along with Codaphela ClaudeLib.  If not, see <http://www.gnu.org/licenses/>.
 //How long hcp65mcp has to send its request, and to take its answer, before it is dropped (milliseconds).
 #define INDEX_TRANSFER_TIMEOUT	2000
 
+//The most of an answer given to the system at once.  Windows can take whatever one send is given, 64 MB too, with nobody
+//reading it: in pieces, it stops when it has no more room.
+#define INDEX_SEND_SIZE	(64 KB)
+
 //More than this many at once wait to be connected.
 #define INDEX_MAX_CONNECTIONS	8
 
