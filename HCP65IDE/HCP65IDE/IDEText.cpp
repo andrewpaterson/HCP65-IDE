@@ -663,6 +663,19 @@ CChars* AppendIDECannot(CChars* pszDest, const char* szDoing, const char* szName
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Why a name can't be had, as a dialog says it: its first letter a capital, and a
+// full stop after it.
+//
+//////////////////////////////////////////////////////////////////////////
+void MakeIDESentence(CChars* psz)
+{
+	psz->SetChar(0, ToUpper(psz->Text()[0]));
+	psz->Append('.');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether szName can be a new name: an identifier, and not a keyword
 // (before, only Rename refused one).
 //

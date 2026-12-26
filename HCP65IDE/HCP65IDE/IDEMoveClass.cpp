@@ -2015,11 +2015,7 @@ bool CIDEMoveClass::ApproveMove(void)
 	bProblem = FindProblem(mpsMove, mpNameField->GetText(), &szProblem);
 	if (bProblem)
 	{
-		if ((szProblem.Text()[0] >= 'a') && (szProblem.Text()[0] <= 'z'))
-		{
-			szProblem.Text()[0] -= 'a' - 'A';
-		}
-		szProblem.Append('.');
+		MakeIDESentence(&szProblem);
 	}
 	mpError->SetText(szProblem.Text());
 	szProblem.Kill();
@@ -3574,11 +3570,7 @@ bool CIDEMoveClass::ApproveFunctionMove(void)
 	bProblem = FindFunctionProblem(mpsFunctionMove, mpNameField->GetText(), &szHeader, &szSource, &szProblem);
 	if (bProblem)
 	{
-		if ((szProblem.Text()[0] >= 'a') && (szProblem.Text()[0] <= 'z'))
-		{
-			szProblem.Text()[0] -= 'a' - 'A';
-		}
-		szProblem.Append('.');
+		MakeIDESentence(&szProblem);
 	}
 	mpError->SetText(szProblem.Text());
 	szSource.Kill();
@@ -4057,11 +4049,7 @@ bool CIDEMoveClass::ApproveCopy(void)
 	bProblem = FindCopyProblem(mpsMove, mpNameField->GetText(), &szStem, &szProblem);
 	if (bProblem)
 	{
-		if ((szProblem.Text()[0] >= 'a') && (szProblem.Text()[0] <= 'z'))
-		{
-			szProblem.Text()[0] -= 'a' - 'A';
-		}
-		szProblem.Append('.');
+		MakeIDESentence(&szProblem);
 	}
 	mpError->SetText(szProblem.Text());
 	szStem.Kill();

@@ -1453,11 +1453,7 @@ bool CIDEFileRename::ApproveRenameFile(void)
 	bProblem = FindProblem(&asRenames, &szProblem);
 	if (bProblem)
 	{
-		if ((szProblem.Text()[0] >= 'a') && (szProblem.Text()[0] <= 'z'))
-		{
-			szProblem.Text()[0] -= 'a' - 'A';
-		}
-		szProblem.Append('.');
+		MakeIDESentence(&szProblem);
 	}
 	mpError->SetText(szProblem.Text());
 	szProblem.Kill();

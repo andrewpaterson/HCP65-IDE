@@ -45,6 +45,7 @@ int64	ChooseIDESoonerWait(int64 iSoonest, int64 iWait);
 bool	ReadIDEBoolAttribute(CMarkupTag* pcTag, const char* szName, bool bDefault);
 CChars*	AppendIDECount(CChars* pszDest, size uiCount, const char* szOne, const char* szMany);
 CChars*	AppendIDECannot(CChars* pszDest, const char* szDoing, const char* szName, const char* szWhyNot);
+void	MakeIDESentence(CChars* psz);
 bool	HasIDEUnsafeFileChar(const char* szFileName);
 bool	RenameIDEFileName(CChars* pszFile, const char* szFrom, const char* szTo);
 
