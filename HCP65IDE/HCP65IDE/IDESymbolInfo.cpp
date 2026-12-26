@@ -1002,13 +1002,8 @@ bool ReadIDESymbolDocumentation(CIDEContent* pcContent, const char* szKey, SIDES
 			}
 			if ((psPage->iLine < 0) || ComesBeforeIDEPlace(psLocation->iLine, psLocation->iColumn, psPage->iLine, psPage->iColumn))
 			{
-				psPage->iLine = psLocation->iLine;
-				psPage->iColumn = psLocation->iColumn;
-				psPage->iLength = psLocation->iLength;
-				psPage->uiRole = psLocation->uiRole;
-				psPage->uiFlags = psLocation->uiFlags;
-				psPage->uiUsage = psLocation->uiUsage;
-				psPage->iContainer = psLocation->iContainer;
+				psPage->Kill();
+				psPage->Init(psLocation);
 			}
 		}
 		SortIDELocations(&psDest->asPages);
