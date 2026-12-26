@@ -354,7 +354,6 @@ bool CIDEIntroduceTypedef::IsTypeAt(CIDERefactorUnit* pcUnit, CArrayChars* paszT
 bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 {
 	CIDERefactorUnit	cUnit;
-	Ptr<CIDEEditorTab>	pTab;
 	Ptr<CTextArea>		pEditor;
 	CCPPSyntax*			pcNode;
 	CCPPSyntax*			pcParent;
@@ -373,16 +372,13 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 	int32				iToken;
 	bool				bSelectedPlace;
 
-	pTab = mpcContent->GetDocuments()->GetActiveTab();
-	if (pTab.IsNull() || !pTab->GetEditor()->GetSelection(&uiStart, &uiEnd))
+	pEditor = FindSelection(&psDest->szFileName, &uiStart, &uiEnd);
+	if (pEditor.IsNull())
 	{
 		return false;
 	}
-	pEditor = pTab->GetEditor();
-	psDest->szFileName.Set(pTab->GetFileName());
-	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	cUnit.Init();
-	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), false))
+	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psDest->szFileName.Text(), false))
 	{
 		cUnit.Kill();
 		return Refuse(psDest, "the file couldn't be parsed (it must be one of the solution's)");
@@ -396,7 +392,7 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 		return Refuse(psDest, "the selection isn't a type");
 	}
 	pcNode = cUnit.FindNodeOfTokens(iFirst, iLast);
-	if (!IsWrittenType(&cUnit, pTab->GetFileName(), iFirst, iLast) || !pcNode || cUnit.IsExpression(pcNode))
+	if (!IsWrittenType(&cUnit, psDest->szFileName.Text(), iFirst, iLast) || !pcNode || cUnit.IsExpression(pcNode))
 	{
 		cUnit.Kill();
 		return Refuse(psDest, "the selection isn't a type");
@@ -425,7 +421,7 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 	}
 
 	psDest->bPossible = true;
-	psDest->bHeader = (psDest->iPlace == IDE_TYPEDEF_FILE) && IsSourceHeaderFile(pTab->GetFileName());
+	psDest->bHeader = (psDest->iPlace == IDE_TYPEDEF_FILE) && IsSourceHeaderFile(psDest->szFileName.Text());
 	bSelectedPlace = FindTypedefPlaces(&cUnit, szText, iFirst, iLast, pcScope, psDest);
 	psSource = cUnit.GetTokeniser()->GetSource(cUnit.GetTokeniser()->Get((size)iFirst));
 	if (!bSelectedPlace && ((psSource->pcFile != cUnit.GetFile()) || (psSource->iExpansion != -1)))

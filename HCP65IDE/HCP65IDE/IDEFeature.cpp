@@ -204,6 +204,27 @@ bool CIDEFeature::HasActiveTab(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The active file's editor, if something is selected in it (NULL if not), with
+// its name and the range.  The files edited are up to date in the code model.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CTextArea> CIDEFeature::FindSelection(CChars* pszFileName, size* puiStart, size* puiEnd)
+{
+	Ptr<CIDEEditorTab>	pTab;
+
+	pTab = mpcContent->GetDocuments()->GetActiveTab();
+	if (pTab.IsNull() || !pTab->GetEditor()->GetSelection(puiStart, puiEnd))
+	{
+		return NULL;
+	}
+	pszFileName->Set(pTab->GetFileName());
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
+	return pTab->GetEditor();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether a tip of the pointer resting on a name (a name's tool tip, the
 // debugger's data tip) may show: not while any other popup is open
 // (before, the data tip asked none, and opened over Quick

@@ -23,6 +23,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Object.h"
 #include "WindowLib/MenuContainer.h"
 #include "WindowLib/TabbedContainer.h"
+#include "WindowLib/TextArea.h"
 #include "IDECodeModel.h"
 
 
@@ -61,6 +62,7 @@ public:
 	bool	IsSymbolAtCaret(void);
 	bool	FindCaretSymbol(CChars* pszKey, uint8* puiKind, uint8* puiRole = NULL, int* piLine = NULL, int* piColumn = NULL);
 	bool	HasActiveTab(void);
+	Ptr<CTextArea>	FindSelection(CChars* pszFileName, size* puiStart, size* puiEnd);
 	size	FindUnparsedOccurrences(const char* szKey, CArrayIDELocations* pasDest, CChars* pszUnits);
 	bool	CanShowRestingTip(bool bOwnShown);
 

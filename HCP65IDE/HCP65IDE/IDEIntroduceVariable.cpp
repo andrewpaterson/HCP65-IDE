@@ -1139,7 +1139,6 @@ void CIDEIntroduceVariable::SuggestName(CIDERefactorUnit* pcUnit, CCPPSyntax* pc
 bool CIDEIntroduceVariable::FindIntroduction(SIDEIntroduction* psDest)
 {
 	CIDERefactorUnit				cUnit;
-	Ptr<CIDEEditorTab>				pTab;
 	Ptr<CTextArea>					pEditor;
 	CArraySyntax					apcNodes;
 	CCPPSyntax*						pcExpression;
@@ -1157,17 +1156,14 @@ bool CIDEIntroduceVariable::FindIntroduction(SIDEIntroduction* psDest)
 	int32							iLast;
 	int32							i;
 
-	pTab = mpcContent->GetDocuments()->GetActiveTab();
-	if (pTab.IsNull() || !pTab->GetEditor()->GetSelection(&uiStart, &uiEnd))
+	pEditor = FindSelection(&psDest->szFileName, &uiStart, &uiEnd);
+	if (pEditor.IsNull())
 	{
 		return false;
 	}
-	pEditor = pTab->GetEditor();
-	psDest->szFileName.Set(pTab->GetFileName());
-	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 
 	cUnit.Init();
-	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), true))
+	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psDest->szFileName.Text(), true))
 	{
 		cUnit.Kill();
 		Refuse(psDest, "the file couldn't be parsed (it must be one of the solution's)");
