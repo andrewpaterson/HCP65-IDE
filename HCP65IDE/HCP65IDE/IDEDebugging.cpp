@@ -268,9 +268,9 @@ void CIDEDebugging::ResolveRunPath(CRunConfiguration* pcRun, const char* szPath,
 // The external tool the chosen run configuration starts, both to run and
 // to debug: its own, or without one its platform's default emulator (the
 // HCP65's, the SFT board's), in
-// its folder and with its arguments if it has them, or for GCC the program
-// it linked of the startup solution's startup project, in the project's
-// folder.  False, with why in pszMessage, if there is none.
+// its folder and with its arguments if it has them, or for GCC and MSVC
+// the program they build of the startup solution's startup project, in the
+// project's folder.  False, with why in pszMessage, if there is none.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugging::ChooseTool(CChars* pszExecutable, CChars* pszDirectory, CChars* pszArguments, CChars* pszMessage)
@@ -299,10 +299,9 @@ bool CIDEDebugging::ChooseTool(CChars* pszExecutable, CChars* pszDirectory, CCha
 		pszDirectory->Set(maszDefaultEmulatorDirectories.GetText(uiEmulator));
 		ChooseRunDirectory(pcRun, pszDirectory, pszArguments);
 	}
-	else if ((pcConfiguration != NULL) && (pcConfiguration->GetToolchain() == BT_GCC) && (pcSolution != NULL) && (pcSolution->GetStartupProject() != MAX_SIZE))
+	else if ((pcConfiguration != NULL) && (pcSolution != NULL) && ChooseStartupProgram(pcSolution, pcConfiguration, pszExecutable))
 	{
-		//What GCC linked of the startup solution's startup project, in the project's folder as Visual Studio runs one.
-		CGCCBuild::GetExecutablePath(pcSolution->mcSolution.GetDirectory(), pcConfiguration, pcSolution->GetStartupProjectName(), pszExecutable);
+		//In the project's folder, as Visual Studio runs one.
 		pszDirectory->Set(pcSolution->mcSolution.GetProject(pcSolution->GetStartupProject())->GetProject()->GetDirectory());
 		ChooseRunDirectory(pcRun, pszDirectory, pszArguments);
 	}
@@ -316,6 +315,28 @@ bool CIDEDebugging::ChooseTool(CChars* pszExecutable, CChars* pszDirectory, CCha
 	}
 	szFile.Kill();
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The program a GCC or an MSVC build makes of pcSolution's startup
+// project.  False if there is no such project, pcConfiguration doesn't
+// build it, or its toolchain's programs need an emulator.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::ChooseStartupProgram(CBuildWorkspaceSolution* pcSolution, CBuildConfiguration* pcConfiguration, CChars* pszExecutable)
+{
+	if (pcSolution->GetStartupProject() == MAX_SIZE)
+	{
+		return false;
+	}
+	if (pcConfiguration->GetToolchain() == BT_GCC)
+	{
+		CGCCBuild::GetExecutablePath(pcSolution->mcSolution.GetDirectory(), pcConfiguration, pcSolution->GetStartupProjectName(), pszExecutable);
+		return true;
+	}
+	return (pcConfiguration->GetToolchain() == BT_MSVC) && CMSVCBuild::GetExecutablePath(&pcSolution->mcSolution, pcConfiguration, pcSolution->mcSolution.GetProject(pcSolution->GetStartupProject()), pszExecutable);
 }
 
 

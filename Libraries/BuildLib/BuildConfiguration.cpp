@@ -1284,3 +1284,18 @@ CVcxConfiguration* CBuildConfiguration::FindProjectConfiguration(CVcxProject* pc
 	return pcConfiguration;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same, of a solution's project: the one asked for is its row's for
+// this one's solution configuration, or without a row that name itself.
+//
+//////////////////////////////////////////////////////////////////////////
+CVcxConfiguration* CBuildConfiguration::FindProjectConfiguration(CVcxSolutionProject* pcSolutionProject) const
+{
+	CVcxSolutionProjectConfiguration*	pcRow;
+
+	pcRow = pcSolutionProject->FindConfiguration(GetSolutionConfiguration());
+	return FindProjectConfiguration(pcSolutionProject->GetProject(), (pcRow != NULL) ? pcRow->GetProjectConfiguration() : GetSolutionConfiguration());
+}
+

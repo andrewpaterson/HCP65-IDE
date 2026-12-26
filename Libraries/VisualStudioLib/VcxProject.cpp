@@ -1906,7 +1906,8 @@ bool CVcxProject::RenameIncludes(const char* szFileName, CArrayChars* paszInclud
 //
 // szValue with its MSBuild macros replaced: $(ProjectDir), $(SolutionDir)
 // (both ending in a separator, as MSBuild has them), $(ProjectName),
-// $(Configuration), $(Platform) and any property the configuration sets.
+// $(Configuration), $(Platform) and any property the configuration sets
+// or Visual Studio gives one that doesn't (GetDefaultProperty).
 // Anything else, like $(IncludePath) (the compiler's own directories) or
 // %(PreprocessorDefinitions) (the item's inherited value), is empty.
 //
@@ -1963,7 +1964,7 @@ void CVcxProject::ExpandMacros(const char* szValue, CVcxConfiguration* pcConfigu
 //////////////////////////////////////////////////////////////////////////
 bool CVcxProject::GetMacro(const char* szName, CVcxConfiguration* pcConfiguration, const char* szSolutionDirectory, CChars* pszDest, int iDepth)
 {
-	char*	szProperty;
+	const char*	szProperty;
 
 	if (StringInsensitiveCompare(szName, "ProjectDir") == 0)
 	{
@@ -1990,6 +1991,7 @@ bool CVcxProject::GetMacro(const char* szName, CVcxConfiguration* pcConfiguratio
 	else if ((StringInsensitiveCompare(szName, "IncludePath") != 0) && (pcConfiguration != NULL))
 	{
 		szProperty = pcConfiguration->GetProperty(szName);
+		szProperty = (szProperty != NULL) ? szProperty : GetDefaultProperty(szName, pcConfiguration);
 		if ((szProperty == NULL) || (iDepth >= VCX_MAX_MACRO_DEPTH))
 		{
 			return false;
@@ -2001,6 +2003,60 @@ bool CVcxProject::GetMacro(const char* szName, CVcxConfiguration* pcConfiguratio
 		return false;
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Visual Studio makes of a property that says where a build's output
+// goes, for a project that doesn't set it: only Win32's folder leaves the
+// platform out.  NULL for any other property.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CVcxProject::GetDefaultProperty(const char* szName, CVcxConfiguration* pcConfiguration)
+{
+	const char*	szType;
+
+	if (StringInsensitiveCompare(szName, "OutDir") == 0)
+	{
+		return (StringInsensitiveCompare(pcConfiguration->GetPlatform(), "Win32") == 0) ? "$(SolutionDir)$(Configuration)\\" : "$(SolutionDir)$(Platform)\\$(Configuration)\\";
+	}
+	if (StringInsensitiveCompare(szName, "TargetName") == 0)
+	{
+		return "$(ProjectName)";
+	}
+	if (StringInsensitiveCompare(szName, "TargetExt") == 0)
+	{
+		szType = pcConfiguration->GetProperty("ConfigurationType");
+		if ((szType != NULL) && (StringInsensitiveCompare(szType, "StaticLibrary") == 0))
+		{
+			return ".lib";
+		}
+		return ((szType != NULL) && (StringInsensitiveCompare(szType, "DynamicLibrary") == 0)) ? ".dll" : ".exe";
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The full path of the file Visual Studio builds the project's
+// configuration into: the linker's OutputFile, or if that isn't set the
+// target's name and extension in the output directory.  It needn't have
+// been built.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVcxProject::GetOutputFile(CVcxConfiguration* pcConfiguration, const char* szSolutionDirectory, CChars* pszDest)
+{
+	CChars		szExpanded;
+	const char*	szFile;
+
+	szFile = pcConfiguration->GetProperty("Link.OutputFile");
+	szExpanded.Init();
+	ExpandMacros(((szFile != NULL) && (szFile[0] != '\0')) ? szFile : "$(OutDir)$(TargetName)$(TargetExt)", pcConfiguration, szSolutionDirectory, &szExpanded);
+	pszDest->Set("");
+	ResolveVcxPath(mszDirectory.Text(), szExpanded.Text(), pszDest);
+	szExpanded.Kill();
 }
 
 

@@ -30,6 +30,7 @@ class CMSVCBuild : public CCommandBuild
 {
 public:
 	static bool	FindMSBuild(CChars* pszDest);
+	static bool	GetExecutablePath(CVcxSolution* pcSolution, CBuildConfiguration* pcConfiguration, CVcxSolutionProject* pcSolutionProject, CChars* pszDest);
 
 protected:
 	bool		AddCommands(CArrayChars* paszLines) override;

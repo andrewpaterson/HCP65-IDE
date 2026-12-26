@@ -92,6 +92,27 @@ bool CMSVCBuild::AddCommands(CArrayChars* paszLines)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where a build of pcSolution puts the program of its project
+// pcSolutionProject: what a run configuration without a tool runs for the
+// startup project.  False if pcConfiguration doesn't build the project.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMSVCBuild::GetExecutablePath(CVcxSolution* pcSolution, CBuildConfiguration* pcConfiguration, CVcxSolutionProject* pcSolutionProject, CChars* pszDest)
+{
+	CVcxConfiguration*	pcProjectConfiguration;
+
+	pcProjectConfiguration = pcConfiguration->FindProjectConfiguration(pcSolutionProject);
+	if (pcProjectConfiguration == NULL)
+	{
+		return false;
+	}
+	pcSolutionProject->GetProject()->GetOutputFile(pcProjectConfiguration, pcSolution->GetDirectory(), pszDest);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The newest Visual Studio's MSBuild.exe, as vswhere finds it, otherwise
 // MSBuild.exe (on the path).  False if vswhere didn't find one.
 //

@@ -125,12 +125,11 @@ bool CBuildWorkspaceSolution::Reopen(void)
 //////////////////////////////////////////////////////////////////////////
 void CBuildWorkspaceSolution::ReadStartupProject(void)
 {
-	CVcxSolutionProjectConfiguration*	pcSolutionConfiguration;
-	CVcxSolutionProject*				pcSolutionProject;
-	CBuildConfiguration*				pcConfiguration;
-	CChars								szError;
-	size								uiProject;
-	size								i;
+	CVcxSolutionProject*	pcSolutionProject;
+	CBuildConfiguration*	pcConfiguration;
+	CChars					szError;
+	size					uiProject;
+	size					i;
 
 	uiProject = GetStartupProject();
 	if (uiProject == MAX_SIZE)
@@ -143,9 +142,8 @@ void CBuildWorkspaceSolution::ReadStartupProject(void)
 		pcConfiguration = mcConfigurations.GetConfiguration(i);
 		if (pcConfiguration->IsHCP65())
 		{
-			pcSolutionConfiguration = pcSolutionProject->FindConfiguration(pcConfiguration->GetSolutionConfiguration());
 			szError.Init();
-			pcConfiguration->ReadProject(pcConfiguration->FindProjectConfiguration(pcSolutionProject->GetProject(), pcSolutionConfiguration ? pcSolutionConfiguration->GetProjectConfiguration() : pcConfiguration->GetSolutionConfiguration()), &szError);
+			pcConfiguration->ReadProject(pcConfiguration->FindProjectConfiguration(pcSolutionProject), &szError);
 			szError.Kill();
 		}
 	}

@@ -195,6 +195,7 @@ public:
 	CCPPTarget*		GetTarget(void) const;
 	bool			IsGCC(void) const;
 	CVcxConfiguration*	FindProjectConfiguration(CVcxProject* pcProject, const char* szName) const;
+	CVcxConfiguration*	FindProjectConfiguration(CVcxSolutionProject* pcSolutionProject) const;
 	bool			ReadProject(CVcxConfiguration* pcConfiguration, CChars* pszError);
 	static void		ReadOwnOptions(CVcxConfiguration* pcConfiguration, CArrayChars* paszOptions);
 	static bool		SetOwnOption(const char* szOption, CCPPCompileOptions* pcOptions, bool* pbUnoptimised);

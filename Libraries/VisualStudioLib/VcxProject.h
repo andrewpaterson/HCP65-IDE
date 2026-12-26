@@ -119,6 +119,7 @@ public:
 	void					GetPreprocessorDefinitions(CVcxConfiguration* pcConfiguration, const char* szSolutionDirectory, CArrayChars* paszDefines);
 	void					GetAdditionalOptions(const char* szTool, CVcxConfiguration* pcConfiguration, const char* szSolutionDirectory, CArrayChars* paszOptions);
 	void					GetAdditionalDependencies(CVcxConfiguration* pcConfiguration, const char* szSolutionDirectory, CArrayChars* paszLibraries);
+	void					GetOutputFile(CVcxConfiguration* pcConfiguration, const char* szSolutionDirectory, CChars* pszDest);
 
 protected:
 	bool					ReadProject(CMarkupTag* pcProject);
@@ -151,6 +152,7 @@ protected:
 	CVcxConfiguration*		AddConfiguration(const char* szName);
 	void					GetPropertyList(const char* szProperty, CVcxConfiguration* pcConfiguration, const char* szSolutionDirectory, CArrayChars* paszDest);
 	void					ExpandMacros(const char* szValue, CVcxConfiguration* pcConfiguration, const char* szSolutionDirectory, CChars* pszDest, int iDepth);
+	static const char*		GetDefaultProperty(const char* szName, CVcxConfiguration* pcConfiguration);
 	bool					GetMacro(const char* szName, CVcxConfiguration* pcConfiguration, const char* szSolutionDirectory, CChars* pszDest, int iDepth);
 };
 
