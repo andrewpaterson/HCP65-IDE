@@ -872,7 +872,7 @@ void CIDEResultsPane::SetResultRanges(SIDEResultRow* psRow, const char* szText, 
 					(uiRanges < IDE_RESULTS_LINE_COLOURS * 3) &&
 					mpcContent->GetCodeModel()->FindSymbolKindAt(szFileName, psRow->iLine, (int)(i - uiNumber + psRow->uiTrimmed), &eKind))
 				{
-					eHighlight = GetIDESymbolHighlight(eKind);
+					eHighlight = CCPPHighlighter::GetSymbolHighlight(eKind);
 					if (eHighlight != CPPH_Identifier)
 					{
 						asRanges[uiRanges].uiStart = i;
