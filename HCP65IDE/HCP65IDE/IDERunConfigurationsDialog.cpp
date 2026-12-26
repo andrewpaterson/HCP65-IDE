@@ -209,19 +209,12 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 	Ptr<CGridContainer>	pRight;
 	Ptr<CGridContainer>	pLoad;
 	Ptr<CLabel>			pAt;
-	SInsets				sInsets;
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
 
-	sInsets.Init(0, 0);
-	OTMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
-	mpList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
-	mpList->SetAlignment(CSH_Stretch, CSV_Top);
-	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
-	mpScrollPane->SetContent(mpList);
-	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpScrollPane->SetDesiredSize(IDE_RUN_DIALOG_LIST_WIDTH, -1);
+	mpList = mpDialog->CreateList();
+	mpScrollPane = mpDialog->CreateListPane(mpList, IDE_RUN_DIALOG_LIST_WIDTH, -1);
 
 	mpAdd = mpDialog->CreateButton("Add");
 	mpRemove = mpDialog->CreateButton("Remove");

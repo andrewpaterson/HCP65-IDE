@@ -158,7 +158,6 @@ Ptr<CComponent> CIDEFileTemplatesPage::CreateBody(void)
 	Ptr<CForm>				pRows;
 	Ptr<CGridContainer>		pButtons;
 	Ptr<CFillContainer>		pGap;
-	SInsets					sInsets;
 	EIDETemplateTab			aeTabs[] = { ITT_Files, ITT_Includes, ITT_Code };
 	size					i;
 	int32					iRow;
@@ -193,14 +192,8 @@ Ptr<CComponent> CIDEFileTemplatesPage::CreateBody(void)
 	}
 
 	//The list and its buttons.
-	sInsets.Init(0, 0);
-	OTMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
-	mpList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
-	mpList->SetAlignment(CSH_Stretch, CSV_Top);
-	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
-	mpScrollPane->SetContent(mpList);
-	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpScrollPane->SetDesiredSize(IDE_TEMPLATES_PAGE_LIST, 1);
+	mpList = mpDialog->CreateList();
+	mpScrollPane = mpDialog->CreateListPane(mpList, IDE_TEMPLATES_PAGE_LIST, 1);
 	pButtons = OTMalloc<CGridContainer>(pWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Top);
 	mpAdd = CreateButton(mpDialog, pButtons, 0, "Add");
