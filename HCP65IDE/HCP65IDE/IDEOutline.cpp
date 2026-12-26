@@ -505,16 +505,8 @@ void CIDEOutline::GatherMacros(CSourceFile* pcFile, CCPPTokeniser* pcTokeniser)
 		sEntry.sName.iEndLine = psPlace->iLine;
 		sEntry.sName.iEndColumn = psPlace->iColumn + (int32)psPlace->uiNameLength;
 
-		//The directive's lines: a line ending with a \ goes on to the next.
-		uiAt = uiLine;
 		iEndLine = psPlace->iLine;
-		uiEnd = FindIDELineEnd(szText, uiAt);
-		while ((uiEnd > uiAt) && (szText[uiEnd - 1] == '\\') && (szText[uiEnd] == '\n'))
-		{
-			uiAt = uiEnd + 1;
-			uiEnd = FindIDELineEnd(szText, uiAt);
-			iEndLine++;
-		}
+		uiEnd = FindIDEDirectiveEnd(szText, uiLine, &uiAt, &iEndLine);
 		sEntry.sRange.iLine = psPlace->iLine;
 		sEntry.sRange.iColumn = 0;
 		sEntry.sRange.iEndLine = iEndLine;

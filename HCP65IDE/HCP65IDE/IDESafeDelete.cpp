@@ -1193,13 +1193,7 @@ bool CIDESafeDelete::PlanMacro(SIDESafeDeletion* psDeletion)
 			else
 			{
 				iEndLine = psLocation->iLine;
-				uiEnd = FindIDELineEnd(szText, uiLine);
-				while ((uiEnd > uiLine) && (szText[uiEnd - 1] == '\\') && (szText[uiEnd] == '\n'))
-				{
-					uiLine = uiEnd + 1;
-					uiEnd = FindIDELineEnd(szText, uiLine);
-					iEndLine++;
-				}
+				uiEnd = FindIDEDirectiveEnd(szText, uiLine, &uiLine, &iEndLine);
 				psDeletion->asRanges.Add()->Init(psLocation->szFileName.Text(), psLocation->iLine, 0, iEndLine, (int32)(uiEnd - uiLine));
 				psDeletion->aiStatements.Add(1);
 				if (psLocation->uiRole == CPPIR_Reference)

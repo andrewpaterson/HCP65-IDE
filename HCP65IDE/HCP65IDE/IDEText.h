@@ -63,6 +63,7 @@ size	SkipIDEBlanksAndReturns(const char* szText, size uiAt);
 size	SkipIDEWhiteSpace(const char* szText, size uiAt);
 size	FindIDELineEnd(const char* szText, size uiAt);
 size	SkipIDEBlankLinesBefore(const char* szText, size uiAt);
+size	FindIDEDirectiveEnd(const char* szText, size uiAt, size* puiLine, int32* piLine);
 size	FindIDENameEnd(const char* szText, size uiAt);
 size	SkipIDEBlanksBack(const char* szText, size uiAt);
 bool	FindIDEClassHead(const char* szText, size uiAt, bool* pbBases, size* puiLast);

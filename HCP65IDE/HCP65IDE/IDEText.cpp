@@ -297,6 +297,28 @@ size SkipIDEBlankLinesBefore(const char* szText, size uiAt)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where a directive ends whose first line starts at uiAt: a line ending with a \ goes on to the next.  *puiLine is
+// where its last line starts, and *piLine is counted on by how many lines are after its first.
+//
+//////////////////////////////////////////////////////////////////////////
+size FindIDEDirectiveEnd(const char* szText, size uiAt, size* puiLine, int32* piLine)
+{
+	size	uiEnd;
+
+	uiEnd = FindIDELineEnd(szText, uiAt);
+	while ((uiEnd > uiAt) && (szText[uiEnd - 1] == '\\') && (szText[uiEnd] == '\n'))
+	{
+		uiAt = uiEnd + 1;
+		uiEnd = FindIDELineEnd(szText, uiAt);
+		(*piLine)++;
+	}
+	*puiLine = uiAt;
+	return uiEnd;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The end of the name (letters, digits and underscores) from uiAt; uiAt
 // if there is none there.
 //
