@@ -602,7 +602,6 @@ bool CIDEBuilding::ShowAnalyseDialog(bool bCheck)
 	EIDEScope		aeScopes[IS_Count];
 	CFileUtil		cFileUtil;
 	size			uiScopes;
-	size			i;
 	int				iSelected;
 	bool			bResult;
 
@@ -617,11 +616,7 @@ bool CIDEBuilding::ShowAnalyseDialog(bool bCheck)
 		aszScopes[uiScopes] = CIDEScope::GetScopeName(IS_Uncommitted);
 		uiScopes++;
 	}
-	iSelected = 0;
-	for (i = 0; i < uiScopes; i++)
-	{
-		iSelected = (aeScopes[i] == meDialogScope) ? (int)i : iSelected;
-	}
+	iSelected = CIDEScope::FindScope(aeScopes, uiScopes, meDialogScope);
 	if (mszDialogDirectory.Empty() && mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
 	{
 		mszDialogDirectory.Set(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());

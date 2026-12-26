@@ -713,6 +713,26 @@ size CIDEScope::ListOffered(CIDEContent* pcContent, EIDEScope* paeDest, const ch
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Where eScope is in paeScopes, uiScopes of them; the first's if it isn't there.
+//
+//////////////////////////////////////////////////////////////////////////
+int CIDEScope::FindScope(EIDEScope* paeScopes, size uiScopes, EIDEScope eScope)
+{
+	size	i;
+
+	for (i = 0; i < uiScopes; i++)
+	{
+		if (paeScopes[i] == eScope)
+		{
+			return (int)i;
+		}
+	}
+	return 0;
+}
+
+
 void CIDEScope::SetScope(EIDEScope eScope) { meScope = eScope; }  //The kind alone: what was captured is kept.
 EIDEScope CIDEScope::GetScope(void) const { return meScope; }
 const char* CIDEScope::GetDirectory(void) const { return mszDirectory.Text(); }

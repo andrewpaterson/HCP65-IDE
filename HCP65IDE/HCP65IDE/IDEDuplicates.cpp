@@ -219,7 +219,6 @@ bool CIDEDuplicates::ShowDialog(void)
 	int32				iOldEndLine;
 	int32				iOldEndColumn;
 	size				uiScopes;
-	size				i;
 	int					iSelected;
 	bool				bResult;
 
@@ -250,14 +249,7 @@ bool CIDEDuplicates::ShowDialog(void)
 	szWhyNot.Kill();
 
 	uiScopes = CIDEScope::ListOffered(mpcContent, aeScopes, aszScopes);
-	iSelected = 0;
-	for (i = 0; i < uiScopes; i++)
-	{
-		if (aeScopes[i] == meScope)
-		{
-			iSelected = (int)i;
-		}
-	}
+	iSelected = CIDEScope::FindScope(aeScopes, uiScopes, meScope);
 	szDirectory.Init(mszDirectory);
 	if (szDirectory.Empty())
 	{

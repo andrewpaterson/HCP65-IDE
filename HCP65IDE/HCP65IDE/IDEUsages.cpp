@@ -1186,19 +1186,11 @@ bool CIDEUsages::ShowSettings(void)
 	CFileUtil			cFileUtil;
 	CChars				szDirectory;
 	size				uiScopes;
-	size				i;
 	int					iSelected;
 	bool				bResult;
 
 	uiScopes = CIDEScope::ListOffered(mpcContent, aeScopes, aszScopes);
-	iSelected = 0;
-	for (i = 0; i < uiScopes; i++)
-	{
-		if (aeScopes[i] == meScope)
-		{
-			iSelected = (int)i;
-		}
-	}
+	iSelected = CIDEScope::FindScope(aeScopes, uiScopes, meScope);
 	szDirectory.Init(mszDirectory);
 	pTab = mpcContent->GetDocuments()->GetActiveTab();
 	if (szDirectory.Empty() && pTab.IsNotNull())

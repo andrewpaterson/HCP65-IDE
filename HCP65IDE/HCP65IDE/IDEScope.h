@@ -93,6 +93,7 @@ public:
 	static bool			FindScope(const char* szName, EIDEScope* peScope);
 	static bool			IsOffered(CIDEContent* pcContent, EIDEScope eScope);
 	static size			ListOffered(CIDEContent* pcContent, EIDEScope* paeDest, const char** paszNames = NULL);
+	static int			FindScope(EIDEScope* paeScopes, size uiScopes, EIDEScope eScope);
 };
 
 
