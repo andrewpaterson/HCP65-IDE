@@ -109,21 +109,15 @@ static void ExtendIDEDeletionAtEnd(const char* szText, size* puiStart, size uiEn
 //////////////////////////////////////////////////////////////////////////
 static bool FindIDEIncludeName(const char* szText, size uiLine, size* puiName, size* puiNameEnd)
 {
+	size	uiDirective;
+	size	uiLength;
 	size	i;
 	char	cClose;
 
-	i = SkipSourceBlanks(szText, uiLine);
-	if (szText[i] != '#')
+	uiLength = FindSourceDirective(szText, uiLine, &uiDirective, &i);
+	if ((uiLength != 7) || (strncmp(&szText[uiDirective], "include", 7) != 0))
 	{
 		return false;
-	}
-	i = SkipSourceBlanks(szText, i + 1);
-	if (strncmp(&szText[i], "include", 7) != 0)
-	{
-		return false;
-	}
-	for (i += 7; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-	{
 	}
 	if ((szText[i] != '"') && (szText[i] != '<'))
 	{

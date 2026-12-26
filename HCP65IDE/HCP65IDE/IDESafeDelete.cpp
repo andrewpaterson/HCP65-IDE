@@ -1342,23 +1342,15 @@ size CIDESafeDelete::CountAssemblyUsages(const char* szKey)
 static bool IsIDEDefineName(const char* szText, size uiName)
 {
 	size	uiLine;
+	size	uiDirective;
+	size	uiLength;
 	size	uiAt;
 
 	for (uiLine = uiName; (uiLine > 0) && (szText[uiLine - 1] != '\n'); uiLine--)
 	{
 	}
-	uiAt = SkipSourceBlanks(szText, uiLine);
-	if (szText[uiAt] != '#')
-	{
-		return false;
-	}
-	uiAt = SkipSourceBlanks(szText, uiAt + 1);
-	if (strncmp(&szText[uiAt], "define", 6) != 0)
-	{
-		return false;
-	}
-	uiAt += 6;
-	return (uiAt < uiName) && (SkipSourceBlanks(szText, uiAt) == uiName);
+	uiLength = FindSourceDirective(szText, uiLine, &uiDirective, &uiAt);
+	return (uiLength == 6) && (strncmp(&szText[uiDirective], "define", 6) == 0) && (uiAt == uiName);
 }
 
 
