@@ -22,8 +22,8 @@ along with Codaphela ClaudeLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __MCP_SERVER_H__
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/Chars.h"
-#include "JSONDocument.h"
-#include "JSONWriter.h"
+#include "BaseLib/JSONDocument.h"
+#include "BaseLib/JSONWriter.h"
 
 
 //The newest version of the Model Context Protocol the server speaks, answered when it is asked for one it doesn't know.

@@ -183,7 +183,6 @@ git: the user's own `claude`, signed in as they are, with their settings.  Claud
 | [`CClaudeCommand`] | One request: `#!text claude -p <request> --output-format stream-json`, with `#!text --resume` and the session's id so the conversation carries on, `#!text --add-dir` for each folder it may use, `#!text --mcp-config` for a server to give it, and the permission mode. |
 | [`CClaudeStream`] | Reads the output, a JSON object a line, as it arrives in pieces, into events; keeps the session's id, how the run finished and the files it changed. |
 | [`CClaudeEvent`] | One thing that happened: text, a tool used, its result, the end.  A line can be several. |
-| [`CJSONDocument`] | The JSON reader: BaseLib's reads into a markup document and doesn't take `\u` escapes, which Claude's output has. |
 
 In the IDE, [`CIDEAskClaude`] makes the request (where the caret and selection are, the files saved first), polls
 the run at each tick, and reads again the open files Claude changed, all of them one undo group; [`CIDEClaudePane`]

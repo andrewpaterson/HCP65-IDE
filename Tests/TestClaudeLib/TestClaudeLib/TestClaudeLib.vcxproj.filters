@@ -7,9 +7,6 @@
     <Filter Include="Source\Claude">
       <UniqueIdentifier>{B21E7A5D-F177-455F-9983-7445871B33AD}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\JSON">
-      <UniqueIdentifier>{BA1F3D15-1E7B-46C2-9529-17F4B957A3BA}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\MCP">
       <UniqueIdentifier>{7C40E1B9-5D28-4A63-B7F1-3E9A0C6D2B54}</UniqueIdentifier>
     </Filter>
@@ -17,12 +14,6 @@
   <ItemGroup>
     <ClCompile Include="TestClaudeLib.cpp">
       <Filter>Source</Filter>
-    </ClCompile>
-    <ClCompile Include="TestJSONDocument.cpp">
-      <Filter>Source\JSON</Filter>
-    </ClCompile>
-    <ClCompile Include="TestJSONWriter.cpp">
-      <Filter>Source\JSON</Filter>
     </ClCompile>
     <ClCompile Include="TestClaudeStream.cpp">
       <Filter>Source\Claude</Filter>

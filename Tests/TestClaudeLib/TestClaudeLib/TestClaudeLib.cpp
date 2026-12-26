@@ -6,8 +6,6 @@
 #include "TestLib/AssertStatistics.h"
 
 
-void TestJSONDocument(void);
-void TestJSONWriter(void);
 void TestClaudeStream(void);
 void TestClaudeCommand(void);
 void TestMCPServer(void);
@@ -29,8 +27,6 @@ int __cdecl main(void)
 	TypeConverterInit();
 	MemoryInit();
 
-	TestJSONDocument();
-	TestJSONWriter();
 	TestClaudeStream();
 	TestClaudeCommand();
 	TestMCPServer();

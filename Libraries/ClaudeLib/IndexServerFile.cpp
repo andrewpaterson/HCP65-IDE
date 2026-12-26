@@ -25,12 +25,12 @@ along with Codaphela ClaudeLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <unistd.h>
 #endif // _WIN32
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/JSONDocument.h"
+#include "BaseLib/JSONWriter.h"
 #include "BaseLib/PointerFunctions.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/Timer.h"
 #include "IndexServerFile.h"
-#include "JSONDocument.h"
-#include "JSONWriter.h"
 
 
 #define INDEX_FILE_EXTENSION	"json"

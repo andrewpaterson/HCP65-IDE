@@ -19,10 +19,10 @@ along with Codaphela ClaudeLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/JSONWriter.h"
 #include "ThreadLib/ProcessFork.h"
 #include "ClaudeCommand.h"
 #include "IndexTools.h"
-#include "JSONWriter.h"
 #include "IndexRegistration.h"
 
 

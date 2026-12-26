@@ -22,7 +22,6 @@ along with Codaphela TemplateLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/CPPIdentifier.h"
 #include "BaseLib/CPPString.h"
-#include "BaseLib/JSONWhitespace.h"
 #include "BaseLib/TextParserConfig.h"
 #include "TemplateStrings.h"
 #include "TemplateText.h"
@@ -492,7 +491,7 @@ bool CTemplateText::Lex(size uiStart, size uiEnd, bool bInString, CArrayTemplate
 	}
 	pcOldParser = mpcParser;
 	//White space is only white space: // and /* aren't comments in a template.
-	sConfig.Init(SkipJSONWhitespace, ParseCPPString, ParseCPPExactIdentifier, ParseCPPIdentifier);
+	sConfig.Init(SkipWhitespaceAndFeeds, ParseCPPString, ParseCPPExactIdentifier, ParseCPPIdentifier);
 	cParser.Init(&mszSource.Text()[uiStart], (lsize)(uiEnd - uiStart), &sConfig);
 	mpcParser = &cParser;
 	uiText = uiStart;

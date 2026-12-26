@@ -22,7 +22,7 @@ along with Codaphela ClaudeLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __CLAUDE_STREAM_H__
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/Chars.h"
-#include "JSONDocument.h"
+#include "BaseLib/JSONDocument.h"
 #include "ClaudeEvent.h"
 
 
