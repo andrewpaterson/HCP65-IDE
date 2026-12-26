@@ -67,10 +67,7 @@ void CIDEGitHistoryTab::Init(CIDEContent* pcContent, const char* szFile, CGitRep
 	mpTable->SetContextMenu(mpMenu);
 
 	OTMallocHeld<CIDEGitCommitPane>(mpDetails, mpcContent);
-	OTMallocHeld<CSplitContainer>(mpSplit, pWindow, pTheme, true);
-	mpSplit->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpSplit->SetComponents(mpTable, mpDetails->GetComponent());
-	mpSplit->SetShare(IDE_GIT_HISTORY_SHARE);
+	mpSplit = CreateIDECommitSplit(mpcContent, mpTable, mpDetails->GetComponent(), IDE_GIT_HISTORY_SHARE);
 
 	szTitle.Init("History: ");
 	szTitle.Append(FindPathFileName(szFile));

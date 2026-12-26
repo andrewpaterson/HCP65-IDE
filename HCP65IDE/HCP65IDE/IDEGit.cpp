@@ -167,6 +167,24 @@ void SetUpIDECommitTable(Ptr<CTreeTable> pTable)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A list of commits beside the selected one's details, iShare of the width the
+// list's.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSplitContainer> CreateIDECommitSplit(CIDEContent* pcContent, Ptr<CTreeTable> pTable, Ptr<CComponent> pDetails, int32 iShare)
+{
+	Ptr<CSplitContainer>	pSplit;
+
+	pSplit = OTMalloc<CSplitContainer>(pcContent->GetWindow(), pcContent->GetTheme(), true);
+	pSplit->SetAlignment(CSH_Stretch, CSV_Stretch);
+	pSplit->SetComponents(pTable, pDetails);
+	pSplit->SetShare(iShare);
+	return pSplit;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // "[main] [origin/main] Subject", each name in its kind's colour, the
 // author and the date.
 //

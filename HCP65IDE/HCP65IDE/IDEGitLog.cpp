@@ -252,10 +252,7 @@ void CIDEGitLog::CreateTab(void)
 	mpTable->SetContextMenu(mpMenu);
 
 	OTMallocHeld<CIDEGitCommitPane>(mpDetails, mpcContent);
-	OTMallocHeld<CSplitContainer>(mpSplit, pWindow, pTheme, true);
-	mpSplit->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpSplit->SetComponents(mpTable, mpDetails->GetComponent());
-	mpSplit->SetShare(IDE_GIT_LOG_SHARE);
+	mpSplit = CreateIDECommitSplit(mpcContent, mpTable, mpDetails->GetComponent(), IDE_GIT_LOG_SHARE);
 
 	OTMallocHeld<CGridContainer>(mpPanel, pWindow, CSH_Stretch, CSV_Stretch);
 	mpPanel->AddComponent(mpToolbar, 0, 0, 1, 1, 1, 0);

@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_GIT_H__
 #define __IDE_GIT_H__
 #include "SupportLib/FontColours.h"
+#include "WindowLib/SplitContainer.h"
 #include "WindowLib/TreeContainer.h"
 #include "WindowLib/TreeTable.h"
 #include "GitLib/GitChanges.h"
@@ -39,6 +40,7 @@ Ptr<CFont> GetGitStateFont(Ptr<CFontColours> pColours, EGitFileState eState);
 ARGB32     GetGitStateColour(EGitFileState eState);
 int32      AddIDEChangeNode(CIDEContent* pcContent, Ptr<CTreeContainer> pTree, int32 iParent, SGitChange* psChange, int64 iData);
 void       SetUpIDECommitTable(Ptr<CTreeTable> pTable);
+Ptr<CSplitContainer> CreateIDECommitSplit(CIDEContent* pcContent, Ptr<CTreeTable> pTable, Ptr<CComponent> pDetails, int32 iShare);
 void       AddIDECommitRow(CIDEContent* pcContent, Ptr<CTreeTable> pTable, SGitLogCommit* psCommit, int64 iData);
 void       OpenIDECommitDiff(CIDEContent* pcContent, CGitRepository* pcRepository, const char* szHash, const char* szParents, const char* szPreviousPath, const char* szPath, bool bDeleted);
 void       PrintIDECommitRows(Ptr<CTreeTable> pTable, CChars* pszDest);
