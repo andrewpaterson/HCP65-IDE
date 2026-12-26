@@ -257,6 +257,30 @@ void TestVcxProjectMacros(void)
 	szExpected.Append(FILE_SEPARATOR[0]);
 	AssertString(szExpected.Text(), szExpanded.Text());
 	szExpected.Kill();
+
+	//Where it is built: into the OutDir it sets, with the name and the extension it doesn't.
+	cProject.GetOutputFile(pcDebug, szSolution.Text(), &szExpanded);
+	szExpected.Init("Input" _FS_ "Out" _FS_ "MiniLib.exe");
+	cFileUtil.FullPath(&szExpected);
+	AssertString(szExpected.Text(), szExpanded.Text());
+	cProject.GetOutputFile(pcRelease, szSolution.Text(), &szExpanded);
+	szExpected.Set("Input" _FS_ "Out" _FS_ "MiniLib.lib");
+	cFileUtil.FullPath(&szExpected);
+	AssertString(szExpected.Text(), szExpanded.Text());
+
+	//Its own name, and an OutDir relative to the project; then the linker's OutputFile, over both.
+	pcDebug->SetProperty("TargetName", "$(ProjectName)-$(Configuration)");
+	pcDebug->SetProperty("OutDir", "Built\\");
+	cProject.GetOutputFile(pcDebug, szSolution.Text(), &szExpanded);
+	szExpected.Set("Input" _FS_ "MiniLib" _FS_ "Built" _FS_ "MiniLib-Debug.exe");
+	cFileUtil.FullPath(&szExpected);
+	AssertString(szExpected.Text(), szExpanded.Text());
+	pcDebug->SetProperty("Link.OutputFile", "$(OutDir)Other$(TargetExt)");
+	cProject.GetOutputFile(pcDebug, szSolution.Text(), &szExpanded);
+	szExpected.Set("Input" _FS_ "MiniLib" _FS_ "Built" _FS_ "Other.exe");
+	cFileUtil.FullPath(&szExpected);
+	AssertString(szExpected.Text(), szExpanded.Text());
+	szExpected.Kill();
 	szExpanded.Kill();
 
 	//..\Include\ from the project's directory; $(IncludePath) is the compiler's own.

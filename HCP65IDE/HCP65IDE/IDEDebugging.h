@@ -164,6 +164,7 @@ protected:
 	void				RunPostedCommand(void);
 	bool				ChooseEmulator(bool bLaunch);
 	void				ChooseRunDirectory(CRunConfiguration* pcRun, CChars* pszDirectory, CChars* pszArguments);
+	bool				ChooseStartupProgram(CBuildWorkspaceSolution* pcSolution, CBuildConfiguration* pcConfiguration, CChars* pszExecutable);
 	bool				PrepareDebugging(bool bLaunch);
 	void				ShowDebugging(void);
 	bool				ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChars* pszMessage, CArrayChars* paszLines);

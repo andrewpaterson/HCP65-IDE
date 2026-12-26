@@ -22,6 +22,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "Assembler65Lib/Asm65Attributes.h"
 #include "VisualStudioLib/VcxProject.h"
+#include "VisualStudioLib/VcxSolutionProject.h"
 #include "VisualStudioLib/VcxText.h"
 #include "CppCompiler65Lib/CPPTarget65C64.h"
 #include "CppCompiler65Lib/CPPTargetW65C816.h"

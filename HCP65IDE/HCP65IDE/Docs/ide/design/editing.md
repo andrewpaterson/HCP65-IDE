@@ -254,9 +254,11 @@ as Visual Studio's: the one chosen, kept by name in the workspace file (`#!text 
 - An HCP65 build links the whole solution into one program, so it builds only the startup project and the libraries
   ([`CBuild::GetProjects`] with one application); GCC and MSVC builds still build every application, as Visual
   Studio does.
-- A run configuration with no tool, on a GCC configuration, runs what GCC linked of the startup solution's startup
-  project, in the project's folder ([`CGCCBuild::GetExecutablePath`], from [`CIDEDebugging`]).  MSVC has no such
-  default.
+- A run configuration with no tool, on a GCC or an MSVC configuration, runs what was built of the startup solution's
+  startup project, in the project's folder ([`CIDEDebugging::ChooseTool`]).  GCC's is where the IDE's build links it
+  ([`CGCCBuild::GetExecutablePath`]).  MSVC's is where the project says ([`CMSVCBuild::GetExecutablePath`], from
+  [`CVcxProject::GetOutputFile`]): the linker's `OutputFile`, else the target's name and extension in its output
+  directory, each Visual Studio's default if the project doesn't set it.
 - Solution Explorer's Set as Startup Project ([`CIDESolutions::SetStartupProject`]) chooses it, and Solution Explorer
   shows it bold ([`CSolutionExplorer::IsStartupNode`]).
   `hcp65build -startup <project>` chooses it on the command line ([`CBuildCommandLine`]).
@@ -346,7 +348,8 @@ copy it is tested in TestWindowLib, not by the checks.
   `${NAMESPACES_OPEN}` and `${NAMESPACES_CLOSE}` are empty; of the variables the plan listed, `${SOLUTION_NAME}`,
   `${BASE_CLASS}`, `${BASE_INCLUDE}` and `${FORWARD_DECLARATIONS}` aren't set (a refactoring hands a template only
   `${INCLUDES}` and `${BODY}`); no Live Templates; no Other tab.
-- The startup project: MSVC has no default run of it.  What an application is, the first application as the default,
-  an HCP65 build building only the startup project and GCC running it aren't confirmed yet.
+- The startup project: what an application is, the first application as the default, an HCP65 build building only the
+  startup project and GCC running it aren't confirmed yet.  The debugging settings of a project's `.vcxproj.user` (its
+  command, arguments and working directory) aren't read.
 - The Markdown preview: ```` ```asm ```` blocks are plain, as the IDE doesn't colour assembly; keeping the caret's
   line in view with scroll sync off isn't checked.

@@ -1114,8 +1114,8 @@ void TestBuildMakefileCancel(void)
 // Tools has two applications and a library.  An HCP65 build, which links
 // the solution into one program, builds the startup project and the
 // library and leaves the other application out; told of none it builds
-// them all.  GCC links each application: the startup project's is what a
-// run configuration without a tool runs.
+// them all.  GCC and MSVC link each application: the startup project's is
+// what a run configuration without a tool runs.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildStartupProject(void)
@@ -1123,6 +1123,7 @@ void TestBuildStartupProject(void)
 	CVcxSolution			cSolution;
 	CBuildConfiguration		cConfiguration;
 	CBuildConfiguration		cGCC;
+	CBuildConfiguration		cMSVC;
 	CSolutionBuild			cBuild;
 	CArrayChars				aszLines;
 	CArrayBuildProjects		asProjects;
@@ -1182,9 +1183,20 @@ void TestBuildStartupProject(void)
 	CGCCBuild::GetExecutablePath("Output" _FS_ "Root", &cGCC, "Second", &szPath);
 	AssertString(szExpected.Text(), szPath.Text());
 	AssertTrue(strstr(szPath.Text(), "GCC") != NULL);
+	cGCC.Kill();
+
+	//Where MSVC does: Visual Studio's folder for Win32, as the project says none.  Not in a configuration it hasn't.
+	cMSVC.Init("Release|Win32", BT_MSVC, "Release|Win32");
+	AssertTrue(CMSVCBuild::GetExecutablePath(&cSolution, &cMSVC, cSolution.GetProject(1), &szPath));
+	szExpected.Set("Input" _FS_ "Workspace" _FS_ "Tools" _FS_ "Release" _FS_ "Second.exe");
+	cFileUtil.FullPath(&szExpected);
+	AssertString(szExpected.Text(), szPath.Text());
+	cMSVC.Kill();
+	cMSVC.Init("Debug|x64", BT_MSVC, "Debug|x64");
+	AssertFalse(CMSVCBuild::GetExecutablePath(&cSolution, &cMSVC, cSolution.GetProject(1), &szPath));
+	cMSVC.Kill();
 	szPath.Kill();
 	szExpected.Kill();
-	cGCC.Kill();
 
 	aszLines.Kill();
 	cBuild.Kill();

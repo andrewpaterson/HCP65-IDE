@@ -80,7 +80,7 @@ the last two.
 |---|---|---|
 | Set as Startup Solution | A solution that isn't the startup one | Makes the selected solution the one that is debugged and run. |
 | Remove Solution | A solution | Takes the solution out of the workspace.  Its files aren't touched. |
-| Set as Startup Project | An application that isn't its solution's startup project | Makes the selected application the solution's startup project: the one an HCP65 build links into the solution's program, and the one a GCC build's run starts. |
+| Set as Startup Project | An application that isn't its solution's startup project | Makes the selected application the solution's startup project: the one an HCP65 build links into the solution's program, and the one a GCC or an MSVC build's run starts. |
 | Rename... | A file | [Rename File](refactoring/rename.md#rename-file) on the selected file. |
 | Open with System Program | A file | Opens the selected file in the program the system has for it (a PDF's, a spreadsheet's): `xdg-open`'s on Linux, the file type's on Windows.  The IDE doesn't wait for it. |
 | Reformat Code | A solution, project or folder, or a C or C++ file | [Reformat Code](editor.md#reformat-code) on the selected file, or on every C and C++ file of the selected folder, project or solution. |

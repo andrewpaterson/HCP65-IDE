@@ -33,6 +33,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 class CCPPCompileOptions;
 class CVcxProject;
 class CVcxConfiguration;
+class CVcxSolutionProject;
 
 
 //The names of a project's HCP65Compile and HCP65Link settings (BuildConfigurationProject.cpp).

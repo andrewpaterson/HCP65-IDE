@@ -436,6 +436,11 @@ CHECKS = [
 		[r'^Set startup project 0:Second: done$', r'^Startup project of Tools: \[Second\] of 2 applications \(chosen\)$', r'^Bold project: Second$',
 		 r'^Start runs: .*Output[/\\]GCC-x64[/\\]Release[/\\]Second(\.exe)? in .*Tools$', r'Tools\.sln" Startup="true" StartupProject="Second"/>'],
 		[r'Bold project: First', r'ERROR']),
+	('startup-project-msvc', dict(MakeToolsCopy(), **{
+		#What MSVC builds of the startup project is what Start runs too, from where Visual Studio puts it, in its folder.
+		'STARTUP_PROJECT': '0:Second', 'CONFIGURATION': 'Release|Win32', 'DEBUG': 'printstartup'}),
+		[r'^Startup project of Tools: \[Second\] of 2 applications \(chosen\)$', r'^Start runs: .*Tools[/\\]Release[/\\]Second\.exe in .*Tools$'],
+		[r'No tool is set', r'ERROR']),
 	('startup-project-library', dict(MakeToolsCopy(), **{
 		#A library can't be a startup project.
 		'STARTUP_PROJECT': '0:Shared', 'DEBUG': 'printstartup'}),
