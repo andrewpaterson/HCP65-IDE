@@ -1133,10 +1133,7 @@ void CIDEBookmarks::ShowList(bool bKeepSelected)
 		mpPane->EndShow(iSelectedData);
 		return;
 	}
-	szText.Init("Bookmarks  ");
-	szText.Append((uint32)uiShown);
-	iRoot = mpPane->AddTitle(szText.Text());
-	szText.Kill();
+	iRoot = mpPane->AddTitle("Bookmarks", uiShown);
 
 	cLines.Init(&mpcContent->GetDocuments());
 	for (i = 0; i < maiListed.NumElements(); i += uiCount)
@@ -1154,10 +1151,7 @@ void CIDEBookmarks::ShowList(bool bKeepSelected)
 		{
 			continue;
 		}
-		szText.Init("  ");
-		szText.Append((uint32)uiShown);
-		iFile = mpPane->AddFileGroup(iRoot, psBookmark->szFile.Text(), szText.Text());
-		szText.Kill();
+		iFile = mpPane->AddFileGroup(iRoot, psBookmark->szFile.Text(), uiShown);
 		for (j = i; j < i + uiCount; j++)
 		{
 			if (mpPane->IsResultRemoved((int64)j + 1))

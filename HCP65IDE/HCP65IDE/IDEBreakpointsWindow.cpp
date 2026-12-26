@@ -280,10 +280,7 @@ void CIDEBreakpointsWindow::ShowList(bool bKeepSelected)
 		mpPane->EndShow(iSelectedData);
 		return;
 	}
-	szText.Init("Breakpoints  ");
-	szText.Append((uint32)uiTotal);
-	iRoot = mpPane->AddTitle(szText.Text());
-	szText.Kill();
+	iRoot = mpPane->AddTitle("Breakpoints", uiTotal);
 
 	//The source breakpoints by file, then by line.
 	aiSources.Init();
@@ -299,10 +296,7 @@ void CIDEBreakpointsWindow::ShowList(bool bKeepSelected)
 		for (uiCount = 1; (i + uiCount < aiSources.NumElements()) && pBreakpoints->GetSourceBreakpoint((size)aiSources.GetValue(i + uiCount))->szFile.Equals(psSource->szFile); uiCount++)
 		{
 		}
-		szText.Init("  ");
-		szText.Append((uint32)uiCount);
-		iGroup = mpPane->AddFileGroup(iRoot, psSource->szFile.Text(), szText.Text());
-		szText.Kill();
+		iGroup = mpPane->AddFileGroup(iRoot, psSource->szFile.Text(), uiCount);
 		for (j = i; j < i + uiCount; j++)
 		{
 			AddRow(iGroup, IBR_Source, (size)aiSources.GetValue(j), &cLines);

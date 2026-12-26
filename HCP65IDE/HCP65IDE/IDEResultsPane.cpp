@@ -474,6 +474,24 @@ int32 CIDEResultsPane::AddTitle(const char* szTitle)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The title with how many results there are after it: "Bookmarks  3".
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEResultsPane::AddTitle(const char* szTitle, size uiCount)
+{
+	CChars	szText;
+	int32	iNode;
+
+	szText.Init(szTitle);
+	szText.Append("  ")->Append((uint32)uiCount);
+	iNode = AddTitle(szText.Text());
+	szText.Kill();
+	return iNode;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A file's group under iParent: its name, szDetail after it and the icon
 // of its type (from szFileName); opened.  Each results window says its own
 // detail (before, five wrote this out).
@@ -485,6 +503,24 @@ int32 CIDEResultsPane::AddFileGroup(int32 iParent, const char* szFileName, const
 
 	iNode = AddGroup(iParent, FindPathFileName(szFileName), szDetail, szFileName);
 	mpTree->SetExpanded(iNode, true);
+	return iNode;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file's group whose detail is how many results are in it.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEResultsPane::AddFileGroup(int32 iParent, const char* szFileName, size uiCount)
+{
+	CChars	szDetail;
+	int32	iNode;
+
+	szDetail.Init("  ");
+	szDetail.Append((uint32)uiCount);
+	iNode = AddFileGroup(iParent, szFileName, szDetail.Text());
+	szDetail.Kill();
 	return iNode;
 }
 
