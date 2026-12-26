@@ -44,9 +44,9 @@ TEST_HCP65_KERNAL_ONLY=Shell ctest --test-dir build/TestHCP65Lib64Release
 ## 3. Make a program
 
 Copy the Program template, `HCP65/Templates/Program`, to a folder of your own **beside it**, here
-`HCP65/Templates/MyHello` (its project finds HCP65's libraries, the kernal and CommonLibraries by relative
-paths, so it must stay at the same depth), or make one in the IDE with File, New, Project..., which writes the
-paths again for wherever the project goes ([New Projects](../ide/templates.md#new-projects)).  Its program is `Hello/Hello.cpp`:
+`HCP65/Templates/MyHello` (its project finds HCP65's libraries, the kernal and CommonLibraries by relative paths, so it
+must stay at the same depth), or make one in the IDE with File, New, Project..., which writes the paths again for
+wherever the project goes ([New Projects](../ide/templates.md#new-projects)).  Its program is `Hello/Hello.cpp`:
 
 ```cpp
 #include <stdio.h>

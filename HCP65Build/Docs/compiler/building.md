@@ -36,8 +36,8 @@ hcp65build <file.sln | file.vcxproj | file.hcp65workspace> [options]
 | `-card` | Once the whole build has succeeded, also make the run configuration's SD card image as a run in the IDE makes it: a copy of the card file's base, its files and folders, `\OS\STARTUP.TXT` from the run configuration's start up lines, and each executable, module and carded image (such as `OS.SYS`) the workspace builds at the path the card file gives.  If the startup solution's program wouldn't go on a card (no run configuration builds the configuration, the one that does has no card file, or its card file has no `Program` for the program) it says which and builds nothing, with exit code 2. |
 | `-show-plain <file>` | Write the build as a [plain command line](#a-plain-command-line) instead of building.  `hcp65build @<file>` then builds the same thing. |
 
-The program goes in `Output/<toolchain>/<configuration>` and the listings in `Listing/`, beside
-the solution.  For example, from `HCP65/ModPlay`:
+The program goes in `Output/<platform>/<configuration>` and the listings in `Listing/<platform>/<configuration>`, beside
+the solution (`Output/HCP65C816/Release`).  For example, from `HCP65/ModPlay`:
 
 ```text
 hcp65build HCP65ModPlay.sln -config "Release|HCP65C816"
@@ -87,12 +87,12 @@ They are of two kinds:
 | `WarnMissingOverride` `false` | No warning for a function that overrides a base class's virtual function without being declared `override` (or `final`).  The warning is on unless a project says this. |
 | `KeepUnusedObjects` `true` | Link a global whose making or destroying runs code (a constructor, a destructor, an initialiser that isn't a constant) though nothing refers to it, so it is made and destroyed as the standard says.  Without it such a global goes with the rest of what nothing uses. |
 | `WarnStringToPointer` `true` | Warn when a string literal, which is `const`, becomes a `char*`.  C++14 has no such conversion; the compiler still makes it, as code written before is full of it, and says nothing unless a configuration asks. |
-| `WarnNarrowing` `true` | Warn when a value that isn't a constant becomes a narrower integer without a cast: a `long` stored in, passed as or returned as an `int`, which is 16 bits on the W65C816.  Off unless a project asks, as code written for a 32 bit `int` has many that are right (see [Diagnostics](reference/diagnostics.md#comparisons)). |
+| `WarnNarrowing` `true` | Warn when a value that isn't a constant becomes a narrower integer without a cast: a `long` stored in, passed as or returned as an `int`, which is 16 bits on the W65C816.  Off unless a project asks, as code written for a 32 bit `int` has many that are right (see [Diagnostics](reference/diagnostics.md#narrowing)). |
 | `MultiWordCasts` `true` | Accept `unsigned int(3)`, a cast written as a type of more than one word and brackets, as the Microsoft compiler does.  Without it that is an error, as C++14 has it: write `unsigned(3)` or `(unsigned int)3`. |
 | `CConversions` `true` | The sources are C: a `void*` becomes a pointer to any object, and a number an enum's value, with no cast; an enum is incremented; and a pointer is compared with `0` by `<` and `>`.  C++ refuses each of these. |
 | `StubMissing` `true` | A function used but defined by no unit is a warning, and the program stops if it gets there.  Without it the build fails naming each one.  A module (a driver) is never checked: what it doesn't define is imported from the kernal when it is loaded. |
 | `UseProfile` `false` | Build without the [profile](#programs-profile) beside the project, though it is there. |
-| `Debug` `true` | Built for the debugger: each variable, parameters too, is kept in its frame where the debugger reads it, nothing is inlined, and every function has a frame of its own.  The rest is still optimised, so the kernal still fits.  Usually set on the `Debug\|HCP65C816` configuration. |
+| `Debug` `true` | Built for the debugger: each variable, parameters too, is kept in its frame where the debugger reads it, nothing is inlined, and every function has a frame of its own.  The rest is still optimised, so the kernal still fits.  Usually set on the <code>Debug&#124;HCP65C816</code> configuration. |
 | `Unoptimised` `true` | The project is built for the debugger without the optimiser at all, so stepping follows every line as it is written: for a program that is being stepped through, at the cost of its size and speed. |
 
 `HCP65Link`, in the program's project, says what is linked.  It names one file, which says what the build writes;
@@ -108,10 +108,10 @@ a project with none is only compiled.
 | `Module`, with `Entry` and `Limit` | A relocatable driver the kernal can load anywhere in a bank. |
 | `Coprocessor`, with `Entry` and `Limit` | A program for one of a Coprocessor Board's processors, which a host program loads into it: linked at the coprocessor's own addresses, `Limit` its 1MB (`0x100000`), and `Entry` HCP65/Coprocessor's `CoprocStart`.  Every unit is compiled with `__HCP65_COPROCESSOR__`, and Libc65 without its kernal calls: a program that calls the kernal ([`printf`]) fails to link, naming the Libc65 unit whose kernal call nothing defines.  A program built with `MathTables` lists HCP65/Coprocessor's `CoprocMathTables.asm`, and must end below the tables.  [Coprocessor Programs](../hcp65/coprocessors.md) is how to write one. |
 
-`Limit` is the highest address the linker may place anything at.  Numbers are decimal or `0x` hexadecimal.  A
-program the kernal loads can go up to `0xFB0000`, where a process sees the maths tables; the kernal's programs keep
-`0x200000` as a check that they haven't grown by accident, and only those that need more (DRGView, and the BaseLib
-and StandardLib test programs) are given `0xFB0000` ([Memory Management](../hcp65/memory.md#a-processs-memory)).
+`Limit` is where everything the linker places must end: nothing is placed at or above it.  Numbers are decimal or `0x`
+hexadecimal.  A program the kernal loads can go up to `0xFB0000`, where a process sees the maths tables; the kernal's
+programs keep `0x200000` as a check that they haven't grown by accident, and only those that need more (DRGView, and the
+BaseLib and StandardLib test programs) are given `0xFB0000` ([Memory Management](../hcp65/memory.md#a-processs-memory)).
 
 A program that starts threads (the kernal's [`KernalStartThread`]) asks for them by defining `__HCP65_THREADS__` in
 its own project's preprocessor definitions.  The build gives the define to every unit, the libraries' it links as
@@ -129,12 +129,11 @@ into the emulator first (the boot loader's ROM), and a card file that says which
 copied onto and where, and which programs' line tables the debugger reads without loading them (the kernal,
 `OS.SYS`, which the boot loader loads from the card).
 
-A solution's build configurations were once kept in a file beside it, `<solution>.hcp65build`.  It isn't read any
-more: a build of a solution that still has one says so.
+A `<solution>.hcp65build` file beside a solution isn't read: a build of a solution that has one says so.
 
-[Linker and Outputs](linker.md) describes the three kinds of file.  Beside the program the build writes its
-debug info, `<program>.debug` (which source line each address is for, the frames and the variables), and the
-linker's map, `<program>.map` (where each function's code is): the IDE's debugger and its Profile command read them.
+[Linker and Outputs](linker.md) describes the four kinds of file.  Beside the program the build writes its debug info,
+`<program>.debug` (which source line each address is for, the frames and the variables), and the linker's map,
+`<program>.map` (where each function's code is): the IDE's debugger and its Profile command read them.
 
 ### Program's profile
 
@@ -147,9 +146,9 @@ it saves cycles ([Profile-guided optimisation](optimiser.md#profile-guided-optim
 has changed since it was measured is built as without a profile, until it is measured again.
 
 A build given its profile says so, `Profile: HCP65ModPlay.Release-HCP65C816.profile`; one that can't read it fails.
-`-no-profile`, or `UseProfile` `false` in the program's project, builds without it.  A 65C64 build is the same with
-a profile or without.  The file is the [profile file](reference/listings.md#profile-file) the Lib65 suites'
-runner writes, and can be kept with the project's sources.
+`-no-profile`, or `UseProfile` `false` in the program's project, builds without it.  A 65C64 build is the same with a
+profile or without.  The file is the [profile file](reference/listings.md#profile-file) the libraries'
+[65 test suites](testing.md#test-suites) write, and can be kept with the project's sources.
 
 ## A plain command line
 
@@ -189,7 +188,7 @@ units are linked only when something uses them.  Sources can be `.cpp` or `.asm`
 | `-module <file> -entry <symbol> [-limit <n>]` | Link a module (a driver). |
 | `-coprocessor <file> -entry <symbol> [-limit <n>]` | Link a coprocessor program. |
 | `-profile <file>` | Build the W65C816 code with this [profile](#programs-profile).  `-show-plain` writes it when the solution's build would use one. |
-| `-o <dir>`, `-listings <dir>` | Where the program and the listings go (default: `Output/<target>/Plain` and `Listing/<target>/Plain`). |
+| `-o <dir>`, `-listings <dir>` | Where the program and the listings go (default: `Output/<platform>/Plain` and `Listing/<platform>/Plain`, the platform `HCP65C816` or `HCP65C64`). |
 
 Options for both ways of building:
 
@@ -233,8 +232,8 @@ be an include directory.  From a directory beside `HCP65` and `CommonLibraries`,
 `main` that returns 3:
 
 ```text
-hcp65build -program Three -I+ CommonLibraries/Libraries -I+ HCP65/User
-           Three.cpp HCP65/User/UserStart.asm HCP65/User/UserCalls.asm
+hcp65build -program Three -I+ CommonLibraries/Libraries -I+ HCP65/User \
+           Three.cpp HCP65/User/UserStart.asm HCP65/User/UserCalls.asm \
            -exe three.exe -entry UserStart -limit 0x200000 -symbol UserHeapSize=0x20000
 ```
 
@@ -244,10 +243,10 @@ library's units are listed one a line in a file named with `@`, here every `.cpp
 
 ```text
 (cd CommonLibraries/Libraries/BaseLib && ls *.cpp) > BaseLib.units
-hcp65build -program Hello -I+ CommonLibraries/Libraries -I+ HCP65/User
-           Hello.cpp HCP65/User/UserStart.asm HCP65/User/UserCalls.asm
-           HCP65/User/UserMathTables.asm
-           -lib BaseLib -dir CommonLibraries/Libraries/BaseLib @BaseLib.units
+hcp65build -program Hello -I+ CommonLibraries/Libraries -I+ HCP65/User \
+           Hello.cpp HCP65/User/UserStart.asm HCP65/User/UserCalls.asm \
+           HCP65/User/UserMathTables.asm \
+           -lib BaseLib -dir CommonLibraries/Libraries/BaseLib @BaseLib.units \
            -exe hello.exe -entry UserStart -limit 0x200000 -symbol UserHeapSize=0x20000
 ```
 
@@ -272,16 +271,17 @@ image loaded at `$10000`, which the [X65C64 Emulator](../ide/debugging.md#debugg
 what the program prints:
 
 ```text
-hcp65build -target 65C64 -program Hello -I+ CommonLibraries/Libraries
-           HCP65/Libraries/Libc65/Start65C64.asm Hello.cpp
-           -lib BaseLib -dir CommonLibraries/Libraries/BaseLib @BaseLib.units
+hcp65build -target 65C64 -program Hello -I+ CommonLibraries/Libraries \
+           HCP65/Libraries/Libc65/Start65C64.asm Hello.cpp \
+           -lib BaseLib -dir CommonLibraries/Libraries/BaseLib @BaseLib.units \
            -image hello.bin -size 0x100000 -load 0x10000 -region 0x10000,0x110000,0x0
 X65C64Emulator Output/HCP65C64/Plain/hello.bin
 ```
 
-Without BaseLib the link fails, naming what is missing (`_CBankMallocator__Malloc.ax
-is used by stdlib.cpp but no unit defines it`).  The easiest way to get a working command line for a
-real program is to let `-show-plain` write it from a solution, with a `.units` file for each project.
+Without BaseLib the link fails, naming what is missing:
+`_CBankMallocator__Malloc.ax is used by stdlib.cpp but no unit defines it` on the W65C816.  The easiest way to get a
+working command line for a real program is to let `-show-plain` write it from a solution, with a `.units` file for each
+project.
 
 Sources can be relative to the project's `-dir` or full paths.  An include directory given with
 `-I` finds headers in its sub directories by their path (`#include "BaseLib/Chars.h"`), as a C++
@@ -322,7 +322,8 @@ cBuilder.Kill();
 | `GetOptions` | The [`CCPPCompileOptions`]: speed or size, the optimiser, inlining, register arguments, the assembly units. |
 | `AddUnit`, `AddVisualStudioProject`, `AddProjectSources` | The units to compile.  `.asm` units are assembled. |
 | `AddLibc65`, `AddRuntime`, `AddMathTables` | Libc65's units, the W65C816 runtime, and the maths tables, as libraries. |
-| `SetNoFloats`, `SetMathTables`, `SetLimit`, `SetStubMissing`, `SetRemoveUnused` | As the options above. |
+| `SetNoFloats`, `SetMathTables`, `SetLimit`, `SetStubMissing` | As the options above. |
+| `SetRemoveUnused` | Whether what nothing uses is left out of the program: it is, unless this is given `false`. |
 | `SetCoprocessor`, `SetThreads` | A coprocessor's program, or one with threads: every unit, a library's too, gets `__HCP65_COPROCESSOR__` or `__HCP65_THREADS__`.  Called before anything is added. |
 | `SetListingDirectory`, `SetLineTable` | Listings, and the line table a debugger reads. |
 | `SetLayoutsFile` | The file each class's layout is written to (see [Class layouts](#class-layouts)). |
