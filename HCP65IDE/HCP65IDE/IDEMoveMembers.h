@@ -236,5 +236,8 @@ void RealignIDEDeclaration(CChars* pszLines, size uiNameColumn);
 void RetypeIDEDeclaration(CChars* pszLines, const char* szText, size uiAt);
 
 
+Ptr<CTable> CreateIDEMembersTable(Ptr<CDialog> pDialog, CArrayIDEMovedMembers* papsMembers, const char* szTick, const char* szAbstract);
+
+
 #endif // __IDE_MOVE_MEMBERS_H__
 

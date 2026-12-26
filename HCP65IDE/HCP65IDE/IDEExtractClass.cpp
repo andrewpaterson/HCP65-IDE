@@ -1470,7 +1470,6 @@ bool CIDEExtractClass::ShowExtract(int iKind)
 	SIDEMovedMember*				psMember;
 	CArrayChars						aszConflicts;
 	Ptr<CTable>						pMembers;
-	CChars							szLabel;
 	CChars							szMessage;
 	CChars							szName;
 	CChars							szField;
@@ -1508,35 +1507,7 @@ bool CIDEExtractClass::ShowExtract(int iKind)
 	//The members in a table, as Pull Members Up's: a tick for each that goes and, for a superclass, a second for
 	//each function that stays in the class and is only declared, abstract, in the superclass (IntelliJ's column).
 	mpDialog->AddDivider("Members");
-	pMembers = mpDialog->CreateTable();
-	pMembers->AddColumn("Extract", TCK_Tick, 0);
-	pMembers->AddColumn("Member", TCK_Text, 1);
-	pMembers->SetColumnEditable(1, false);
-	if (iKind == IDE_EXTRACT_SUPERCLASS)
-	{
-		pMembers->AddColumn("Make abstract", TCK_Tick, 0);
-	}
-	for (i = 0; i < sMove.apsMembers.NumElements(); i++)
-	{
-		psMember = sMove.apsMembers.GetPtr(i);
-		szLabel.Init(psMember->szName);
-		if (!psMember->szWhyNot.Empty())
-		{
-			szLabel.Append("  (")->Append(psMember->szWhyNot)->Append(")");
-		}
-		pMembers->AddRow();
-		pMembers->SetCellTicked((int32)i, 0, psMember->bChosen);
-		pMembers->SetCellEditable((int32)i, 0, psMember->szWhyNot.Empty());
-		pMembers->SetCellText((int32)i, 1, szLabel.Text());
-		if (iKind == IDE_EXTRACT_SUPERCLASS)
-		{
-			pMembers->SetCellTicked((int32)i, 2, psMember->bAbstract);
-			pMembers->SetCellEditable((int32)i, 2, psMember->bFunction && psMember->szWhyNot.Empty());
-		}
-		szLabel.Kill();
-	}
-	pMembers->SetVisibleRows((sMove.apsMembers.NumElements() < 12) ? (int32)sMove.apsMembers.NumElements() : 12);
-	pMembers->SetAlignment(CSH_Stretch, CSV_Top);
+	pMembers = CreateIDEMembersTable(mpDialog, &sMove.apsMembers, "Extract", (iKind == IDE_EXTRACT_SUPERCLASS) ? "Make abstract" : NULL);
 	mpDialog->AddEditor(NULL, pMembers);
 	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");

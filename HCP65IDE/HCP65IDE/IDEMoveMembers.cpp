@@ -3607,6 +3607,52 @@ char* CIDEMoveMembers::PrintMove(SIDEMembersMove* psMove, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A class's members in a table of pDialog's: a tick (szTick heads it) for each that goes, its name with why it
+// can't, and, unless szAbstract is NULL, a second tick for each function that is declared abstract.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CTable> CreateIDEMembersTable(Ptr<CDialog> pDialog, CArrayIDEMovedMembers* papsMembers, const char* szTick, const char* szAbstract)
+{
+	Ptr<CTable>			pMembers;
+	SIDEMovedMember*	psMember;
+	CChars				szLabel;
+	size				i;
+
+	pMembers = pDialog->CreateTable();
+	pMembers->AddColumn(szTick, TCK_Tick, 0);
+	pMembers->AddColumn("Member", TCK_Text, 1);
+	if (szAbstract)
+	{
+		pMembers->AddColumn(szAbstract, TCK_Tick, 0);
+	}
+	pMembers->SetColumnEditable(IDE_MEMBERS_COLUMN_NAME, false);
+	for (i = 0; i < papsMembers->NumElements(); i++)
+	{
+		psMember = papsMembers->GetPtr(i);
+		szLabel.Init(psMember->szName);
+		if (!psMember->szWhyNot.Empty())
+		{
+			szLabel.Append("  (")->Append(psMember->szWhyNot)->Append(")");
+		}
+		pMembers->AddRow();
+		pMembers->SetCellTicked((int32)i, IDE_MEMBERS_COLUMN_MOVE, psMember->bChosen);
+		pMembers->SetCellEditable((int32)i, IDE_MEMBERS_COLUMN_MOVE, psMember->szWhyNot.Empty());
+		pMembers->SetCellText((int32)i, IDE_MEMBERS_COLUMN_NAME, szLabel.Text());
+		if (szAbstract)
+		{
+			pMembers->SetCellTicked((int32)i, IDE_MEMBERS_COLUMN_ABSTRACT, psMember->bAbstract);
+			pMembers->SetCellEditable((int32)i, IDE_MEMBERS_COLUMN_ABSTRACT, psMember->bFunction && psMember->szWhyNot.Empty());
+		}
+		szLabel.Kill();
+	}
+	pMembers->SetVisibleRows((papsMembers->NumElements() < IDE_MEMBERS_VISIBLE_ROWS) ? (int32)papsMembers->NumElements() : IDE_MEMBERS_VISIBLE_ROWS);
+	pMembers->SetAlignment(CSH_Stretch, CSV_Top);
+	return pMembers;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The dialog: where the members go (Up: one of the base classes; Down:
 // the deriving classes, each ticked), and the members in a table, as
 // IntelliJ's: a tick for each that is to be moved, its name, and for a
@@ -3624,7 +3670,6 @@ bool CIDEMoveMembers::ShowDialog(SIDEMembersMove* psMove)
 	SIDEMovedMember*				psMember;
 	const char**					aszTargets;
 	CChars							szTitle;
-	CChars							szLabel;
 	size							i;
 	bool							bOK;
 
@@ -3654,29 +3699,7 @@ bool CIDEMoveMembers::ShowDialog(SIDEMembersMove* psMove)
 		}
 	}
 	mpDialog->AddDivider("Members");
-	pMembers = mpDialog->CreateTable();
-	pMembers->AddColumn("Move", TCK_Tick, 0);
-	pMembers->AddColumn("Member", TCK_Text, 1);
-	pMembers->AddColumn(psMove->bUp ? "Make abstract" : "Keep abstract", TCK_Tick, 0);
-	pMembers->SetColumnEditable(IDE_MEMBERS_COLUMN_NAME, false);
-	for (i = 0; i < psMove->apsMembers.NumElements(); i++)
-	{
-		psMember = psMove->apsMembers.GetPtr(i);
-		szLabel.Init(psMember->szName);
-		if (!psMember->szWhyNot.Empty())
-		{
-			szLabel.Append("  (")->Append(psMember->szWhyNot)->Append(")");
-		}
-		pMembers->AddRow();
-		pMembers->SetCellTicked((int32)i, IDE_MEMBERS_COLUMN_MOVE, psMember->bChosen);
-		pMembers->SetCellEditable((int32)i, IDE_MEMBERS_COLUMN_MOVE, psMember->szWhyNot.Empty());
-		pMembers->SetCellText((int32)i, IDE_MEMBERS_COLUMN_NAME, szLabel.Text());
-		pMembers->SetCellTicked((int32)i, IDE_MEMBERS_COLUMN_ABSTRACT, psMember->bAbstract);
-		pMembers->SetCellEditable((int32)i, IDE_MEMBERS_COLUMN_ABSTRACT, psMember->bFunction && psMember->szWhyNot.Empty());
-		szLabel.Kill();
-	}
-	pMembers->SetVisibleRows((psMove->apsMembers.NumElements() < IDE_MEMBERS_VISIBLE_ROWS) ? (int32)psMove->apsMembers.NumElements() : IDE_MEMBERS_VISIBLE_ROWS);
-	pMembers->SetAlignment(CSH_Stretch, CSV_Top);
+	pMembers = CreateIDEMembersTable(mpDialog, &psMove->apsMembers, "Move", psMove->bUp ? "Make abstract" : "Keep abstract");
 	if (psMove->apsMembers.NumElements() > 0)
 	{
 		pMembers->SelectCell(0, IDE_MEMBERS_COLUMN_MOVE);
