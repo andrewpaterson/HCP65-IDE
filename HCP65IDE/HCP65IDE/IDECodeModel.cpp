@@ -1237,7 +1237,7 @@ void CIDECodeModel::FindAssemblyRename(CCPPIndexSymbol* pcSymbol, SIDERenameTarg
 	pcScope = psDest->szScope.Empty() ? NULL : mcIndex.FindSymbol(psDest->szScope.Text());
 	bClassScope = pcScope && (IsCPPClassKind(pcScope->meKind));
 
-	if ((pcSymbol->meKind == CPPSK_Class) || (pcSymbol->meKind == CPPSK_Enum) || (pcSymbol->meKind == CPPSK_ClassTemplate))
+	if (IsCPPClassOrEnumKind(pcSymbol->meKind))
 	{
 		psDest->uiAssembly = IAR_Type;
 	}
