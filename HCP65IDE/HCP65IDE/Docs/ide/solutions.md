@@ -65,8 +65,9 @@ solution's startup project is bold, as Visual Studio shows them.
 
 ![Solution Explorer with a workspace of two solutions: Shapes, the startup solution, and its startup project Namespaces in bold, then Drawing](images/solution-explorer.png)
 
-A file's icon is coloured by what the file is: light blue for C and C++, light green for assembly (`.asm` and
-`.inc`), medium grey for Markdown (`.md`), and light grey for text and anything else.  Its name is coloured by its
+A file's icon is the one its tab has, a page with a badge that says what the file is: a blue `++` for C++, a slate `C`
+for C, a violet `h` for a header, a green `A` for assembly (`.asm` and `.inc`) and a grey `M` for Markdown (`.md`).
+Text and anything else is a page of lines with no badge.  Its name is coloured by its
 [git status](git.md#colours): changed, added, not tracked or ignored.
 
 Double-click a file, or press Enter on it, to open it.  Right opens the selected folder, project or

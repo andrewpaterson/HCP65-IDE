@@ -31,6 +31,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "GitLib/GitRepositories.h"
 
 
+class CIDEContent;
+
+
 enum ESolutionExplorerNodeType
 {
 	SENT_Solution,
@@ -84,19 +87,16 @@ protected:
 	Ptr<CTreeContainer>			mpTree;
 	Ptr<CScrollPane>			mpScrollPane;
 	Ptr<CImageCel>				mpFolderIcon;
-	Ptr<CImageCel>				mpFileIcon;		//A text file, or any that has no icon of its own (GetFileIcon).
-	Ptr<CImageCel>				mpCodeIcon;		//C and C++.
-	Ptr<CImageCel>				mpAssemblyIcon;
-	Ptr<CImageCel>				mpPageIcon;		//A documentation page.
 	Ptr<CImageCel>				mpProjectIcon;
 	Ptr<CImageCel>				mpSolutionIcon;
+	CIDEContent*				mpcContent;		//Has the files' icons, the tabs' (CIDEContent::GetFileTypeIcon).
 	CBuildWorkspace*			mpcWorkspace;
 	CArraySolutionExplorerNode	masNodes;
 	Ptr<CFontColours>			mpBoldColours;	//The startup solution's name, NULL to not show it.
 	ARGB32						msText;  //The startup solution's name while nothing in it has changed.
 
 public:
-	void					Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme);
+	void					Init(CIDEContent* pcContent, Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme);
 	void					Class(void) override;
 	void					Free(void) override;
 
@@ -128,7 +128,6 @@ protected:
 	void					AddSolutionItems(int32 iParentNode, size uiSolution, size uiFolder);
 	void					AddProject(int32 iParentNode, size uiSolution, size uiProject);
 	void					AddFilterContents(int32 iParentNode, size uiSolution, size uiProject, const char* szFilter);
-	Ptr<CImageCel>			GetFileIcon(const char* szFileName);
 	CVcxSolution*			GetSolution(size uiSolution);
 	bool					IsStartupNode(int32 iNode);
 	Ptr<CFont>				GetFolderFont(int32 iNode, bool bChanged, Ptr<CFontColours> pColours);

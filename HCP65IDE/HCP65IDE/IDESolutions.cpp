@@ -1103,7 +1103,7 @@ void CIDESolutions::OpenQueuedSolution(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDESolutions::CreateExplorerPane(SDockPlace* psPlace)
 {
-	OTMallocHeld<CSolutionExplorer>(mpExplorer, mpcContent->GetWindow(), mpcContent->GetTheme());
+	OTMallocHeld<CSolutionExplorer>(mpExplorer, mpcContent, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpExplorer->SetBoldColours(mpcContent->GetBoldColours());
 	mpExplorer->GetTree()->GetActivationEvent()->Add(this, &CIDESolutions::ExplorerActivated);
 	//Before the menu's own actions, so it is known what the menu is for as it opens.

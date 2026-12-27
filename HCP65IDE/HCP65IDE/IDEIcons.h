@@ -30,6 +30,21 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 
+//The kinds of file that have an icon of their own (CIDEIcons::FindFileIcon): ESourceFileKind's, then what the IDE knows
+//of the others.
+enum EIDEFileIcon
+{
+	IFI_CPP,		//++
+	IFI_C,			//C
+	IFI_Header,		//h
+	IFI_Assembly,	//A
+	IFI_Page,		//M, a Markdown page.
+	IFI_Other,		//Lines of text and no badge.
+
+	IFI_Count
+};
+
+
 //The kinds of C++ symbol (and macro) Go to Class and Go to Symbol show, each its letter in a coloured circle as CLion's.
 enum EIDESymbolType
 {
@@ -99,13 +114,14 @@ enum EIDERunIcon
 
 
 //The IDE's 16 x 16 icons of the kinds of file: an outlined page, as the Jewel icons are, with a coloured badge on
-//its bottom left that says what the file is: ++ for C++, C for C and h for a header.  And a tool window's toolbar's
-//icons, drawn in one colour (the theme's icon colour, or its dim text's for a button that can't be used).  And the
-//gutter's override marks, as IntelliJ IDEA's: a ringed O and an arrow beside it.
+//its bottom left that says what the file is: ++ for C++, C for C, h for a header, A for assembly and M for Markdown.
+//And a tool window's toolbar's icons, drawn in one colour (the theme's icon colour, or its dim text's for a button that
+//can't be used).  And the gutter's override marks, as IntelliJ IDEA's: a ringed O and an arrow beside it.
 class CIDEIcons
 {
 public:
-	static Ptr<CImageCel>	CreateFileIcon(ESourceFileKind eType, Ptr<CWindowTheme> pTheme, CColourFormatHelper* pcFormat);
+	static EIDEFileIcon		FindFileIcon(const char* szFileName);
+	static Ptr<CImageCel>	CreateFileIcon(EIDEFileIcon eIcon, Ptr<CWindowTheme> pTheme, CColourFormatHelper* pcFormat);
 	static Ptr<CImageCel>	CreateSymbolIcon(EIDESymbolType eType, Ptr<CWindowTheme> pTheme, CColourFormatHelper* pcFormat);
 	static Ptr<CImageCel>	CreateToolIcon(EIDEToolIcon eIcon, ARGB32 sColour, CColourFormatHelper* pcFormat);
 	static Ptr<CImageCel>	CreateProblemIcon(bool bWarning, Ptr<CWindowTheme> pTheme, CColourFormatHelper* pcFormat);

@@ -157,7 +157,7 @@ void CIDENavigator::GoToSearch(size uiTab, CNameMatcher* pcMatcher, CGoToItems* 
 			cFileUtil.SplitPath(szPath, &szName, &szFolder);
 			szShownFolder.Init();
 			mpcContent->GetPaths()->AppendShown(&szShownFolder, szFolder.Text());
-			pcDest->Add(szName.Text(), szShownFolder.Text(), miGoToFileIcon + (int32)FindSourceFileKind(szPath), i, &sMatch);
+			pcDest->Add(szName.Text(), szShownFolder.Text(), miGoToFileIcon + (int32)CIDEIcons::FindFileIcon(szPath), i, &sMatch);
 			szShownFolder.Kill();
 			szFolder.Kill();
 			szName.Kill();

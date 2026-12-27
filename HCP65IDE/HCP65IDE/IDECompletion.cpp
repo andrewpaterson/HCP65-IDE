@@ -741,7 +741,7 @@ void CIDECompletion::FillIncludes(void)
 	}
 	for (i = 0; i < aszFiles.NumElements(); i++)
 	{
-		AddEntry(aszFiles.GetText(i), "", (miFileIcon < 0) ? -1 : miFileIcon + (int32)SFK_Header, aszFiles.GetText(i), ICW_Name, "");
+		AddEntry(aszFiles.GetText(i), "", (miFileIcon < 0) ? -1 : miFileIcon + (int32)IFI_Header, aszFiles.GetText(i), ICW_Name, "");
 	}
 	aszFolders.Kill();
 	aszFiles.Kill();

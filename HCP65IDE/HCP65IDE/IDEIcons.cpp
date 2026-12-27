@@ -24,15 +24,20 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/ImageColour.h"
 #include "SupportLib/ImageColourConverter.h"
 #include "SupportLib/VectorShapes.h"
+#include "IndexLib/SourceText.h"
+#include "IndexLib/WorkspaceIndex.h"
+#include "IDERenameAssembly.h"
 #include "IDEIcons.h"
 
 
-//The badges' colours: C++'s logo blue, C's slate and a header purple, as Visual Studio's are.
+//The badges' colours: C++'s logo blue, C's slate, a header purple, assembly green and Markdown grey.
 #define IDE_ICON_CPP_COLOUR		Set32BitColour((uint8)0x55, (uint8)0x8C, (uint8)0xD6)
 #define IDE_ICON_RUN_COLOUR		Set32BitColour((uint8)0x59, (uint8)0xA8, (uint8)0x69)
 #define IDE_ICON_STOP_COLOUR	Set32BitColour((uint8)0xDB, (uint8)0x58, (uint8)0x60)
 #define IDE_ICON_C_COLOUR		Set32BitColour((uint8)0x6B, (uint8)0x8F, (uint8)0xB5)
 #define IDE_ICON_HEADER_COLOUR	Set32BitColour((uint8)0xA0, (uint8)0x74, (uint8)0xC4)
+#define IDE_ICON_ASSEMBLY_COLOUR	Set32BitColour((uint8)0x4D, (uint8)0x9C, (uint8)0x5A)
+#define IDE_ICON_PAGE_COLOUR	Set32BitColour((uint8)0x7A, (uint8)0x7E, (uint8)0x85)
 
 //The symbols' circles, by EIDESymbolType: IntelliJ's class blue, enum green, typedef teal, namespace grey, function
 //pink, variable purple and macro amber.
@@ -60,7 +65,7 @@ struct SIDEIconLines
 #define IDE_ICON_LINES(name)	{ gaf##name, sizeof(gaf##name) / (4 * sizeof(float64)) }
 
 
-//A source file's badge's mark, by ESourceFileKind: ++, C and h.
+//A file's badge's mark, by EIDEFileIcon: ++, C, h, A and M.
 static const float64 gafBadgeCPP[] =
 {
 	1.5, 11.5, 5.5, 11.5,
@@ -84,13 +89,40 @@ static const float64 gafBadgeHeader[] =
 	7.0, 10.5, 7.5, 11.5,
 	7.5, 11.5, 7.5, 14.5,
 };
+static const float64 gafBadgeAssembly[] =
+{
+	3.5, 13.5, 6.0, 9.0,
+	6.0, 9.0, 8.5, 13.5,
+	4.5, 12.5, 7.5, 12.5,
+};
+static const float64 gafBadgePage[] =
+{
+	3.5, 14.0, 3.5, 9.5,
+	3.5, 9.5, 6.0, 12.0,
+	6.0, 12.0, 8.5, 9.5,
+	8.5, 9.5, 8.5, 14.0,
+};
 static const SIDEIconLines	gasIDEBadgeMarks[] =
 {
 	IDE_ICON_LINES(BadgeCPP),
 	IDE_ICON_LINES(BadgeC),
 	IDE_ICON_LINES(BadgeHeader),
+	IDE_ICON_LINES(BadgeAssembly),
+	IDE_ICON_LINES(BadgePage),
 };
-static_assert(sizeof(gasIDEBadgeMarks) / sizeof(SIDEIconLines) == SFK_Other, "Each source ESourceFileKind needs its mark in gasIDEBadgeMarks.");
+static_assert(sizeof(gasIDEBadgeMarks) / sizeof(SIDEIconLines) == IFI_Other, "Each EIDEFileIcon with a badge needs its mark in gasIDEBadgeMarks.");
+
+
+//The badges' colours, by EIDEFileIcon.
+static const ARGB32	gasIDEBadgeColours[] =
+{
+	IDE_ICON_CPP_COLOUR,
+	IDE_ICON_C_COLOUR,
+	IDE_ICON_HEADER_COLOUR,
+	IDE_ICON_ASSEMBLY_COLOUR,
+	IDE_ICON_PAGE_COLOUR,
+};
+static_assert(sizeof(gasIDEBadgeColours) / sizeof(ARGB32) == IFI_Other, "Each EIDEFileIcon with a badge needs its colour in gasIDEBadgeColours.");
 
 
 //A symbol's letter, by EIDESymbolType: C, E, T, N, f, v and #.
@@ -154,26 +186,52 @@ static_assert(sizeof(gasIDESymbolLetters) / sizeof(SIDEIconLines) == IST_Count, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A page with its top right corner folded, and for source files a
+// The icon a file has everywhere the IDE shows one (its tab, Solution
+// Explorer, the choosers, the results), by its name's extension.
+//
+//////////////////////////////////////////////////////////////////////////
+EIDEFileIcon CIDEIcons::FindFileIcon(const char* szFileName)
+{
+	switch (FindSourceFileKind(szFileName))
+	{
+	case SFK_CPP:
+		return IFI_CPP;
+	case SFK_C:
+		return IFI_C;
+	case SFK_Header:
+		return IFI_Header;
+	default:
+		break;
+	}
+	if (IsIDEAssemblyFile(szFileName))
+	{
+		return IFI_Assembly;
+	}
+	return CWorkspaceIndex::IsPageFile(szFileName) ? IFI_Page : IFI_Other;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A page with its top right corner folded, and but for IFI_Other a
 // rounded badge over its bottom left with the file's mark in white.
 // Points on pixel centres keep the strokes sharp.
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection DuplicatedCode: the icon's points, a line each.
-Ptr<CImageCel> CIDEIcons::CreateFileIcon(ESourceFileKind eType, Ptr<CWindowTheme> pTheme, CColourFormatHelper* pcFormat)
+Ptr<CImageCel> CIDEIcons::CreateFileIcon(EIDEFileIcon eIcon, Ptr<CWindowTheme> pTheme, CColourFormatHelper* pcFormat)
 {
 	Ptr<CImage>		pImage;
 	CImageDraw		cDraw;
 	CVectorPath		cPath;
 	SFloat64Vec2	asPage[5];
 	SFloat64Vec2	asBadge[8];
-	ARGB32			sBadge;
 	size			i;
 
 	pImage = BeginIcon();
 	cDraw.Init(&pImage);
 
-	//The page, its fold and, for a file that isn't source, two lines of text.
+	//The page, its fold and, for a file with no badge, two lines of text.
 	asPage[0].Init(3.5, 1.5);
 	asPage[1].Init(9.5, 1.5);
 	asPage[2].Init(12.5, 4.5);
@@ -187,7 +245,7 @@ Ptr<CImageCel> CIDEIcons::CreateFileIcon(ESourceFileKind eType, Ptr<CWindowTheme
 	}
 	AddLine(&cPath, 9.5, 1.5, 9.5, 4.5);
 	AddLine(&cPath, 9.5, 4.5, 12.5, 4.5);
-	if (eType == SFK_Other)
+	if (eIcon == IFI_Other)
 	{
 		AddLine(&cPath, 5.5, 8.5, 10.5, 8.5);
 		AddLine(&cPath, 5.5, 11.5, 10.5, 11.5);
@@ -195,10 +253,8 @@ Ptr<CImageCel> CIDEIcons::CreateFileIcon(ESourceFileKind eType, Ptr<CWindowTheme
 	Fill(&cDraw, &cPath, pTheme->GetColour(TC_Icon));
 	cPath.Kill();
 
-	if (eType != SFK_Other)
+	if (eIcon != IFI_Other)
 	{
-		sBadge = (eType == SFK_CPP) ? IDE_ICON_CPP_COLOUR : (eType == SFK_C) ? IDE_ICON_C_COLOUR : IDE_ICON_HEADER_COLOUR;
-
 		//A rounded rectangle from (0, 7) to (12, 16), its corners cut one pixel.
 		asBadge[0].Init(1.0, 7.0);
 		asBadge[1].Init(11.0, 7.0);
@@ -211,12 +267,12 @@ Ptr<CImageCel> CIDEIcons::CreateFileIcon(ESourceFileKind eType, Ptr<CWindowTheme
 		cPath.Init();
 		cPath.BeginPart(true);
 		cPath.AddPolygon(asBadge, 8, false);
-		Fill(&cDraw, &cPath, sBadge);
+		Fill(&cDraw, &cPath, gasIDEBadgeColours[eIcon]);
 		cPath.Kill();
 
 		cPath.Init();
 		cPath.BeginPart(true);
-		AddLines(&cPath, gasIDEBadgeMarks[eType].pafLines, gasIDEBadgeMarks[eType].uiNumLines);
+		AddLines(&cPath, gasIDEBadgeMarks[eIcon].pafLines, gasIDEBadgeMarks[eIcon].uiNumLines);
 		Fill(&cDraw, &cPath, pTheme->GetColour(TC_BrightText));
 		cPath.Kill();
 	}

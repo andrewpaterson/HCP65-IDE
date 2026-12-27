@@ -146,7 +146,7 @@ bool CIDESolutionFileChooser::Choose(Ptr<CWindow> pOwner, const char* szTitle, c
 
 	mszExtensions.Set(szExtensions ? szExtensions : "");
 	OTMallocHeld<CDialog>(mpDialog, pOwner, mpcContent->GetDialogLook(), szTitle);
-	OTMallocHeld<CSolutionExplorer>(mpExplorer, mpDialog->GetWindow(), mpcContent->GetDialogLook()->pcTheme);
+	OTMallocHeld<CSolutionExplorer>(mpExplorer, mpcContent, mpDialog->GetWindow(), mpcContent->GetDialogLook()->pcTheme);
 	mpExplorer->ShowWorkspace(mpcContent->GetWorkspace());
 	pTree = mpExplorer->GetTree();
 

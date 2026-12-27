@@ -29,41 +29,31 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Window.h"
 #include "WindowLib/JewelImageGenerator.h"
 #include "IDEGit.h"
-#include "IDERenameAssembly.h"
 #include "IndexLib/SourceText.h"
-#include "IndexLib/WorkspaceIndex.h"
+#include "IDEContent.h"
 #include "SolutionExplorer.h"
 
 
 //Visual Studio's solution icon is purple.
 #define SOLUTION_EXPLORER_SOLUTION_COLOUR	Set32BitColour((uint8)0xA7, (uint8)0x82, (uint8)0xE6)
 
-//A file's icon by what the file is: C and C++ light blue, assembly light green, a documentation page medium grey.  Text
-//and any other file is in the theme's icon colour, a light grey.
-#define SOLUTION_EXPLORER_CODE_COLOUR		Set32BitColour((uint8)0x7F, (uint8)0xBC, (uint8)0xF5)
-#define SOLUTION_EXPLORER_ASSEMBLY_COLOUR	Set32BitColour((uint8)0x8F, (uint8)0xD6, (uint8)0x94)
-#define SOLUTION_EXPLORER_PAGE_COLOUR		Set32BitColour((uint8)0x86, (uint8)0x89, (uint8)0x91)
-
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSolutionExplorer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
+void CSolutionExplorer::Init(CIDEContent* pcContent, Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 {
 	CColourFormatHelper	cFormat;
 
 	PreInit();
 
+	mpcContent = pcContent;
 	mpcWorkspace = NULL;
 	masNodes.Init();
 	msText = pTheme->GetColour(TC_Text);
 	pWindow->GetColourFormat(&cFormat);
 	mpFolderIcon = CJewelImageGenerator::CreateFolder(pTheme->GetColour(TC_Icon), &cFormat);
-	mpFileIcon = CJewelImageGenerator::CreateFile(pTheme->GetColour(TC_Icon), &cFormat);
-	mpCodeIcon = CJewelImageGenerator::CreateFile(SOLUTION_EXPLORER_CODE_COLOUR, &cFormat);
-	mpAssemblyIcon = CJewelImageGenerator::CreateFile(SOLUTION_EXPLORER_ASSEMBLY_COLOUR, &cFormat);
-	mpPageIcon = CJewelImageGenerator::CreateFile(SOLUTION_EXPLORER_PAGE_COLOUR, &cFormat);
 	mpProjectIcon = CJewelImageGenerator::CreateFolder(pTheme->GetColour(TC_Accent), &cFormat);
 	mpSolutionIcon = CJewelImageGenerator::CreateFile(SOLUTION_EXPLORER_SOLUTION_COLOUR, &cFormat);
 
@@ -88,14 +78,11 @@ void CSolutionExplorer::Class(void)
 	M_Pointer(mpTree);
 	M_Pointer(mpScrollPane);
 	M_Pointer(mpFolderIcon);
-	M_Pointer(mpFileIcon);
-	M_Pointer(mpCodeIcon);
-	M_Pointer(mpAssemblyIcon);
-	M_Pointer(mpPageIcon);
 	M_Pointer(mpProjectIcon);
 	M_Pointer(mpSolutionIcon);
 	M_Pointer(mpBoldColours);
 	U_UInt32(msText);
+	U_Pointer(mpcContent);
 	U_Pointer(mpcWorkspace);
 	U_Unknown(CArraySolutionExplorerNode, masNodes);
 }
@@ -454,7 +441,7 @@ void CSolutionExplorer::AddSolutionItems(int32 iParentNode, size uiSolution, siz
 		szPath.Replace('\\', FILE_SEPARATOR[0]);
 		szName.Init();
 		cFileUtil.GetFileName(&szName, szPath.Text());
-		AddNode(iParentNode, szName.Text(), GetFileIcon(szName.Text()), SENT_SolutionItem, uiSolution, uiFolder, i);
+		AddNode(iParentNode, szName.Text(), mpcContent->GetFileTypeIcon(szName.Text()), SENT_SolutionItem, uiSolution, uiFolder, i);
 		szName.Kill();
 		szPath.Kill();
 	}
@@ -541,34 +528,10 @@ void CSolutionExplorer::AddFilterContents(int32 iParentNode, size uiSolution, si
 		}
 		else
 		{
-			AddNode(iParentNode, psEntry->szName, GetFileIcon(psEntry->szName), SENT_File, uiSolution, uiProject, psEntry->uiIndex);
+			AddNode(iParentNode, psEntry->szName, mpcContent->GetFileTypeIcon(psEntry->szName), SENT_File, uiSolution, uiProject, psEntry->uiIndex);
 		}
 	}
 	asEntries.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A file's icon, coloured by what the file is.  Its name's colour is git's
-// (ColourFiles).
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CImageCel> CSolutionExplorer::GetFileIcon(const char* szFileName)
-{
-	if (FindSourceFileKind(szFileName) != SFK_Other)
-	{
-		return mpCodeIcon;
-	}
-	if (IsIDEAssemblyFile(szFileName))
-	{
-		return mpAssemblyIcon;
-	}
-	if (CWorkspaceIndex::IsPageFile(szFileName))
-	{
-		return mpPageIcon;
-	}
-	return mpFileIcon;
 }
 
 

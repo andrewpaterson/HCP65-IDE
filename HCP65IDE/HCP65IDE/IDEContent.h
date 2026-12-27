@@ -239,7 +239,7 @@ protected:
 	Ptr<CDockManager>			mpDock;
 	Ptr<CImageCel>				mpFolderIcon;		//The file chooser's.
 	Ptr<CImageCel>				mpFileIcon;
-	CArray<CImageCel>			maFileIcons;		//By ESourceFileKind.
+	CArray<CImageCel>			maFileIcons;		//By EIDEFileIcon.
 	CArray<CImageCel>			maSymbolIcons;		//By EIDESymbolType.
 	CArray<CImageCel>			maProblemIcons;		//An error's, a warning's, then that of a finding for review.
 	CArray<CImageCel>			maOverrideIcons;	//The gutter's override marks: overriding, overridden, both.
@@ -411,6 +411,7 @@ public:
 	Ptr<CImageCel>		GetFileIcon(void) const;
 	size				NumFileTypeIcons(void);
 	Ptr<CImageCel>		GetFileTypeIcon(size uiType);
+	Ptr<CImageCel>		GetFileTypeIcon(const char* szFileName);
 	Ptr<CImageCel>		GetSymbolIcon(size uiType);
 	Ptr<CImageCel>		GetProblemIcon(bool bWarning);
 	Ptr<CImageCel>		GetInspectionIcon(EInspectionTier eTier);

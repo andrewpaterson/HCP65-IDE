@@ -466,7 +466,7 @@ bool CIDEDiffs::ShowDiffTab(Ptr<CIDEDiffTab> pDiff)
 		szID.Init(IDE_DIFF_PREFIX);
 		szID.Append((uint64)muiNextDiff);
 		muiNextDiff++;
-		pPane = mpcContent->GetDock()->AddPane(szID.Text(), szTabTitle.Text(), mpcContent->GetFileTypeIcon(FindSourceFileKind(pcRight->mszFile.Text())), pView, DPK_Document);
+		pPane = mpcContent->GetDock()->AddPane(szID.Text(), szTabTitle.Text(), mpcContent->GetFileTypeIcon(pcRight->mszFile.Text()), pView, DPK_Document);
 		szID.Kill();
 		pDiff->SetDockPane(pPane);
 		mpcContent->GetDock()->Show(pPane);

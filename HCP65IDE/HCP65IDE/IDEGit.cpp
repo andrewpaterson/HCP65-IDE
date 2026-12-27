@@ -118,7 +118,7 @@ int32 AddIDEChangeNode(CIDEContent* pcContent, Ptr<CTreeContainer> pTree, int32 
 	{
 		szText.Append("  renamed from ")->Append(psChange->szOriginalPath);
 	}
-	iNode = pTree->AddNode(iParent, szText.Text(), pcContent->GetFileTypeIcon((size)FindSourceFileKind(szName)), iData);
+	iNode = pTree->AddNode(iParent, szText.Text(), pcContent->GetFileTypeIcon(szName), iData);
 	pFont = GetGitStateFont(pcContent->GetFontColours(), psChange->eState);
 	if (pFont.IsNotNull())
 	{

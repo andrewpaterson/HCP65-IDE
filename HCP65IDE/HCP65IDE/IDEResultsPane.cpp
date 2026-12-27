@@ -541,7 +541,7 @@ int32 CIDEResultsPane::AddGroup(int32 iParent, const char* szName, const char* s
 
 	if (szFileName)
 	{
-		pIcon = mpcContent->GetFileTypeIcon((size)FindSourceFileKind(szFileName));
+		pIcon = mpcContent->GetFileTypeIcon(szFileName);
 	}
 	szText.Init(szName);
 	szText.Append(szDetail ? szDetail : "");

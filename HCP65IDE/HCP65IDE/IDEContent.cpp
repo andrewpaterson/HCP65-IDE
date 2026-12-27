@@ -500,9 +500,9 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 		OTMallocHeld<CDockManager>(mpDock, pWindow, mpTheme, Ptr<CFont>());
 	}
 	mpDock->SetListener(this);
-	for (i = 0; i < SFK_Count; i++)
+	for (i = 0; i < IFI_Count; i++)
 	{
-		maFileIcons.Add(CIDEIcons::CreateFileIcon((ESourceFileKind)i, mpTheme, &cFormat));
+		maFileIcons.Add(CIDEIcons::CreateFileIcon((EIDEFileIcon)i, mpTheme, &cFormat));
 	}
 	for (i = 0; i < IST_Count; i++)
 	{
@@ -1621,6 +1621,7 @@ Ptr<CImageCel> CIDEContent::GetFolderIcon(void) const { return mpFolderIcon; }
 Ptr<CImageCel> CIDEContent::GetFileIcon(void) const { return mpFileIcon; }
 size CIDEContent::NumFileTypeIcons(void) { return maFileIcons.NumElements(); }
 Ptr<CImageCel> CIDEContent::GetFileTypeIcon(size uiType) { return maFileIcons.Get(uiType); }
+Ptr<CImageCel> CIDEContent::GetFileTypeIcon(const char* szFileName) { return GetFileTypeIcon((size)CIDEIcons::FindFileIcon(szFileName)); }
 Ptr<CImageCel> CIDEContent::GetSymbolIcon(size uiType) { return maSymbolIcons.Get(uiType); }
 Ptr<CImageCel> CIDEContent::GetToolIcon(size uiIcon, bool bDim) { return maToolIcons.Get(uiIcon + (bDim ? (size)ITI_Count : 0)); }
 Ptr<CMenuBar> CIDEContent::GetMenuBar(void) const { return mpMenuBar; }
