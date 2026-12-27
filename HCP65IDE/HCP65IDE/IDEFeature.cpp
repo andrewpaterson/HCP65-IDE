@@ -168,6 +168,10 @@ size CIDEFeature::FindUnparsedOccurrences(const char* szKey, CArrayIDELocations*
 				continue;
 			}
 			psLocation = pasDest->Add();
+			if (psLocation == NULL)
+			{
+				break;  //No memory for more.
+			}
 			psLocation->Init(szFileName);
 			psLocation->iLine = psOccurrence->iLine;
 			psLocation->iColumn = psOccurrence->iColumn;
