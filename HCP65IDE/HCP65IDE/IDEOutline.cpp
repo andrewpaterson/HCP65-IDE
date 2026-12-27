@@ -487,7 +487,7 @@ void CIDEOutline::GatherMacros(CSourceFile* pcFile, CCPPTokeniser* pcTokeniser)
 		uiAt = uiLine + (size)psPlace->iColumn + psPlace->uiNameLength;
 		if (szText[uiAt] == '(')
 		{
-			for (; (szText[uiAt] != '\0') && (szText[uiAt] != '\n') && (szText[uiAt] != ')'); uiAt++)
+			for (; !IsIDEMacroParametersEnd(szText[uiAt]); uiAt++)
 			{
 				if ((szText[uiAt] != ' ') && (szText[uiAt] != '\t'))
 				{

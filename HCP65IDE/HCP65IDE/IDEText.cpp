@@ -267,6 +267,57 @@ size FindIDELineEnd(const char* szText, size uiAt)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether nothing more is written on c's line: c is its new line, the return
+// before that, or the text's end.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsIDELineEnd(char c) { return (c == '\0') || (c == '\n') || (c == '\r'); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether c ends the statement before it: a ; or a block's { or }.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsIDEStatementEdge(char c) { return (c == ';') || (c == '{') || (c == '}'); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether c ends a declaration's head: its ;, its body's {, or the text's
+// end.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsIDEHeadEnd(char c) { return (c == '\0') || (c == ';') || (c == '{'); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether c ends a macro's parameters: their ), or the end of the line or
+// the text where it was left out.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsIDEMacroParametersEnd(char c) { return (c == '\0') || (c == ')') || (c == '\n'); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first place from uiAt that isn't a space, a tab or a ;: past what
+// follows a declaration on its line.
+//
+//////////////////////////////////////////////////////////////////////////
+size SkipIDEBlanksAndSemicolons(const char* szText, size uiAt)
+{
+	while ((szText[uiAt] == ' ') || (szText[uiAt] == '\t') || (szText[uiAt] == ';'))
+	{
+		uiAt++;
+	}
+	return uiAt;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The start of the blank lines that end at uiAt, a line's start or the
 // text's end; uiAt if there are none.
 //
@@ -548,7 +599,7 @@ size FindIDELineAfter(const char* szText, size uiToken, CChars* pszPrefix, CChar
 	pszPrefix->Clear();
 	pszSuffix->Clear();
 	uiAt = SkipSourceBlanks(szText, uiToken);
-	if ((szText[uiAt] == '\0') || (szText[uiAt] == '\n') || (szText[uiAt] == '\r') || ((szText[uiAt] == '/') && (szText[uiAt + 1] == '/')))
+	if (IsIDELineEnd(szText[uiAt]) || ((szText[uiAt] == '/') && (szText[uiAt + 1] == '/')))
 	{
 		return FindIDENextLine(szText, uiToken);
 	}

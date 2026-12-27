@@ -160,7 +160,7 @@ static bool FindIDEBracketOpen(const char* szText, size uiClose, size* puiOpen)
 				return true;
 			}
 		}
-		else if ((szText[i - 1] == ';') || (szText[i - 1] == '{') || (szText[i - 1] == '}'))
+		else if (IsIDEStatementEdge(szText[i - 1]))
 		{
 			return false;
 		}

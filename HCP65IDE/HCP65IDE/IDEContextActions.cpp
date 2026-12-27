@@ -412,7 +412,7 @@ void CIDEContextActions::FindSymbol(SIDECaretContext* psDest)
 			cFile.Init();
 			if (mpcContent->GetDocuments()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength))
 			{
-				for (uiName = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn); (szText[uiName] != '\0') && (szText[uiName] != ';') && (szText[uiName] != '{'); uiName++)
+				for (uiName = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn); !IsIDEHeadEnd(szText[uiName]); uiName++)
 				{
 					if (!IsAsciiNameCharacter(szText[uiName - 1]) && (((strncmp(&szText[uiName], "override", 8) == 0) && !IsAsciiNameCharacter(szText[uiName + 8])) ||
 															   ((strncmp(&szText[uiName], "final", 5) == 0) && !IsAsciiNameCharacter(szText[uiName + 5]))))

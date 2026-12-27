@@ -407,9 +407,9 @@ void CIDEConvertMacro::ReadDefine(const char* szText, size uiLine, size uiName, 
 	if (psDest->bFunction)
 	{
 		p++;
-		while ((szText[p] != '\0') && (szText[p] != ')') && (szText[p] != '\n'))
+		while (!IsIDEMacroParametersEnd(szText[p]))
 		{
-			for (uiStart = p; (szText[p] != '\0') && (szText[p] != ')') && (szText[p] != ',') && (szText[p] != '\n'); p++)
+			for (uiStart = p; !IsIDEMacroParametersEnd(szText[p]) && (szText[p] != ','); p++)
 			{
 			}
 			szBody.Init();
@@ -447,7 +447,7 @@ void CIDEConvertMacro::ReadDefine(const char* szText, size uiLine, size uiName, 
 		}
 		else if ((szText[p] == '/') && (szText[p + 1] == '/'))
 		{
-			for (uiNext = p; (szText[uiNext] != '\0') && (szText[uiNext] != '\n') && (szText[uiNext] != '\r'); uiNext++)
+			for (uiNext = p; !IsIDELineEnd(szText[uiNext]); uiNext++)
 			{
 			}
 			psDest->szComment.AppendSubString(szText, p, uiNext);

@@ -1391,7 +1391,7 @@ bool CIDESignatures::FindParenthesesName(int* piLine, int* piColumn, int32* piPa
 			}
 			iDepth--;
 		}
-		else if ((c == ';') || (c == '{') || (c == '}'))
+		else if (IsIDEStatementEdge(c))
 		{
 			return false;
 		}

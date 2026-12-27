@@ -3412,9 +3412,7 @@ void CIDEMoveMembers::TakeOutMember(SIDEMembersMoving* psMoving, SIDEMovedMember
 		else
 		{
 			//Where it was: the copies of it that stay in this file.
-			for (; (szOutsideText[uiEnd] == ' ') || (szOutsideText[uiEnd] == '\t') || (szOutsideText[uiEnd] == ';'); uiEnd++)
-			{
-			}
+			uiEnd = SkipIDEBlanksAndSemicolons(szOutsideText, uiEnd);
 			psMoving->cEdits.GetEdits(psMember->szOutsideFile.Text())->Replace(FindSourceCommentStart(szOutsideText, uiStart), FindIDENextLine(szOutsideText, uiEnd), szCopies);
 		}
 	}

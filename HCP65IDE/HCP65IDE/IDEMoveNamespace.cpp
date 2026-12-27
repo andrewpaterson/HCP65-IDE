@@ -2131,7 +2131,7 @@ void CIDEMoveNamespace::AppendReindented(const char* szText, size uiStrip, size 
 		for (uiAt = uiLine; (uiAt < uiLine + uiStrip) && ((szText[uiAt] == '\t') || (szText[uiAt] == ' ')); uiAt++)
 		{
 		}
-		if ((szText[uiAt] != '\n') && (szText[uiAt] != '\r') && (szText[uiAt] != '\0'))
+		if (!IsIDELineEnd(szText[uiAt]))
 		{
 			for (i = 0; i < uiDepth; i++)
 			{

@@ -1035,9 +1035,7 @@ void CIDEExtractClass::TakeMemberDeclaration(SIDEClassExtraction* psExtraction, 
 	if ((psExtraction->iKind == IDE_EXTRACT_DELEGATE) && !psExtraction->bFieldPut)
 	{
 		//The field of the new class, where the first of them was.
-		for (; (szText[uiEnd] == ' ') || (szText[uiEnd] == '\t') || (szText[uiEnd] == ';'); uiEnd++)
-		{
-		}
+		uiEnd = SkipIDEBlanksAndSemicolons(szText, uiEnd);
 		szLine.Init(psExtraction->szUsed);
 		szLine.Append('\t');
 		szLine.Append(psExtraction->szField);
