@@ -971,14 +971,7 @@ static bool ReadChangedLines(const char* szCommit, const char* szRepositoryFolde
 		return false;
 	}
 
-	aszArguments.Init();
-	aszArguments.Add("diff");
-	aszArguments.Add("-U0");
-	aszArguments.Add("--ignore-space-change");
-	aszArguments.Add("--no-color");
-	aszArguments.Add("--no-ext-diff");
-	aszArguments.Add(szCommit);
-	aszArguments.Add("--");
+	aszArguments.Init("diff", "-U0", "--ignore-space-change", "--no-color", "--no-ext-diff", szCommit, "--", NULL);
 	szOutput.Init();
 	szErrors.Init();
 	bResult = RunGit(szRepository.Text(), &aszArguments, &szOutput, &szErrors);

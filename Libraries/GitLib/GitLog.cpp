@@ -543,16 +543,7 @@ bool CGitCommitDetails::Read(const char* szRepository, const char* szRevision)
 	bool		bResult;
 
 	Clear();
-	aszArguments.Init();
-	aszArguments.Add("show");
-	aszArguments.Add("-m");
-	aszArguments.Add("--first-parent");
-	aszArguments.Add("--name-status");
-	aszArguments.Add("-z");
-	aszArguments.Add("--decorate=full");
-	aszArguments.Add(GIT_DETAILS_FORMAT);
-	aszArguments.Add(szRevision);
-	aszArguments.Add("--");
+	aszArguments.Init("show", "-m", "--first-parent", "--name-status", "-z", "--decorate=full", GIT_DETAILS_FORMAT, szRevision, "--", NULL);
 	szOutput.Init();
 	bResult = RunGit(szRepository, &aszArguments, &szOutput, NULL);
 	szEnd = bResult ? (const char*)memchr(szOutput.Text(), GIT_LOG_RECORD, szOutput.Length()) : NULL;
