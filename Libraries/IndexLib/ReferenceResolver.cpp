@@ -1126,6 +1126,7 @@ void CReferenceResolver::KillPageReferences(CArrayPageReferences* pasReferences)
 //	<page> TAB <line> TAB <column> TAB error|warning TAB <message>
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CPageExamples::PrintProblems' line starts alike, but it is another format, for another reader.
 char* CReferenceResolver::PrintPageReferences(const char* szPage, CArrayPageReferences* pasReferences, CChars* pszDest)
 {
 	size			i;

@@ -507,6 +507,7 @@ void CPageExamples::AddProblem(CArrayPageExampleProblems* pasDest, int iLine, in
 // "<page>:<line>:<column>: error: <message>", from 1.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CReferenceResolver::PrintPageReferences' line starts alike, but it is another format, for another reader.
 void CPageExamples::PrintProblems(const char* szPageFile, CArrayPageExampleProblems* pasProblems, CChars* pszDest)
 {
 	SPageExampleProblem*	psProblem;
