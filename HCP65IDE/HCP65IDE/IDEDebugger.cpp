@@ -2336,7 +2336,7 @@ bool CIDEDebugger::Poll(CArrayChars* paszOutput)
 		TellPrograms(paszOutput);
 		if (mcClient.NumStops() != muiSeenStops)
 		{
-			if ((mcClient.GetStopReason() == DS_Process) || (mcClient.GetStopReason() == DS_Module) || (mcClient.GetStopReason() == DS_Program))
+			if (mcClient.IsStopBeforeRun())
 			{
 				//A process started, a module loaded or a coprocessor given a program: it has its breakpoints now (or
 				//the own program's process is counted from here), and goes on.
