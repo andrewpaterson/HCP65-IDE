@@ -191,28 +191,7 @@ void CStaleCommentName::FindNames(void)
 		}
 
 		//The key to its parameters' (, then from its last :: to its template arguments' <.
-		iDepth = 0;
-		uiStart = 0;
-		for (ui = 0; szKey[ui] != '\0'; ui++)
-		{
-			if (szKey[ui] == '<')
-			{
-				iDepth++;
-			}
-			else if (szKey[ui] == '>')
-			{
-				iDepth--;
-			}
-			else if ((iDepth == 0) && (szKey[ui] == ':') && (szKey[ui + 1] == ':'))
-			{
-				uiStart = ui + 2;
-				ui++;
-			}
-			else if ((iDepth == 0) && (szKey[ui] == '('))
-			{
-				break;
-			}
-		}
+		uiStart = CAnalysis::FindFunctionName(szKey, &ui);
 		uiEnd = uiStart;
 		while ((uiEnd < ui) && (szKey[uiEnd] != '<'))
 		{
