@@ -475,7 +475,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 		asRanges.Add()->Init(psDest->szHeader.Text(), 0, 0, IDE_MOVE_CLASS_END_LINE, 0);
 		aszKeys.Init();
 		pcModel->FindSymbolsDeclaredIn(&asRanges, &aszKeys);
-		//Another class, enum, typedef, function or variable (not what is in one: a parameter, an enumerator).
+		//Another class, enum, typedef, alias template, function or variable (not what is in one: a parameter, an enumerator).
 		uiOthers = 0;
 		for (i = 0; i < aszKeys.NumElements(); i++)
 		{
@@ -486,8 +486,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 			szScope.Init();
 			GetIDESymbolScope(aszKeys.GetText(i), &szScope);
 			if (pcModel->GetSymbolKind(aszKeys.GetText(i), &uiKind) && !szScope.Contains("(") &&
-				(IsCPPClassKind(uiKind) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef) || (uiKind == CPPSK_Function) ||
-				 (uiKind == CPPSK_FunctionTemplate) || (uiKind == CPPSK_Variable)))
+				(IsCPPTypeNameKind(uiKind) || IsCPPFunctionKind(uiKind) || (uiKind == CPPSK_Variable)))
 			{
 				uiOthers++;
 			}

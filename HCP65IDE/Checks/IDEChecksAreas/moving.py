@@ -645,6 +645,12 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:pushable,edit:pushdown:*|TShelf,printdisklines:Jug.h,printdisklines:Flask.h,printdisklines:Jug.cpp'}),
 		[r'^  public type TShelf$', r'^Status: Pushed TShelf down from CFlask to CJug\.$', r'^\d+\|\ttemplate<class T>$', r'^\d+\|\tusing TShelf = T\*;$', r'^46\|\tCJug::TShelf<int>\tpiShelf;$'],
 		[r'CFlask::TShelf', r'Conflict']),
+	('move-class-beside-alias-template', dict(MakeInputCopy('MoveTypes'), **{
+		#A header with a class and an alias template: the class isn't the only thing it declares, so it can go.
+		'WAIT_INDEX': '1', 'OPEN': 'Cork.h', 'CARET': '5:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:moveclass:Bung,printdisklines:Bung.h,printdisklines:Cork.h'}),
+		[r'^Status: Moved CCork to Bung\.h', r'^\d+\|class CCork$', r'^\d+\|using TCorked = T\*;$'],
+		[r'the only thing']),
 	('move-class-undo', dict(MakeMoveMembersCopy(), **{
 		#One undo puts the class back and takes the new files away, off the disk and out of the project: what builds
 		#is what built before.  Redo makes them again, with what they had, and moves the class again.
