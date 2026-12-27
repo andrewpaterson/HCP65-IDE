@@ -38,19 +38,7 @@ static int CompareRepeatedHashes(const void* pvLeft, const void* pvRight)
 
 	psLeft = (SRepeatedFragment*)pvLeft;
 	psRight = (SRepeatedFragment*)pvRight;
-	if (psLeft->ulHash != psRight->ulHash)
-	{
-		return (psLeft->ulHash < psRight->ulHash) ? -1 : 1;
-	}
-	if (psLeft->iBody != psRight->iBody)
-	{
-		return (psLeft->iBody < psRight->iBody) ? -1 : 1;
-	}
-	if (psLeft->iStatement != psRight->iStatement)
-	{
-		return (psLeft->iStatement < psRight->iStatement) ? -1 : 1;
-	}
-	return 0;
+	return CAnalysis::CompareHashPlaces(psLeft->ulHash, psLeft->iBody, psLeft->iStatement, psRight->ulHash, psRight->iBody, psRight->iStatement);
 }
 
 
@@ -71,17 +59,6 @@ static int CompareRepeatedGroups(const void* pvLeft, const void* pvRight)
 		return (psLeft->iScore > psRight->iScore) ? -1 : 1;
 	}
 	return 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static uint64 MixRepeatedHash(uint64 uiHash, uint64 uiValue)
-{
-	uiHash ^= uiValue + 0x9E3779B97F4A7C15ULL + (uiHash << 6) + (uiHash >> 2);
-	return uiHash * 0x100000001B3ULL;
 }
 
 
@@ -234,7 +211,7 @@ void CRepeatedExpression::AddFragment(CArrayRepeatedFragments* pasDest, int32 iB
 	ulHash = 0xCBF29CE484222325ULL;
 	for (i = 0; i < aiTokens.NumElements(); i++)
 	{
-		ulHash = MixRepeatedHash(ulHash, (uint64)(uint32)aiTokens.GetValue(i));
+		ulHash = CAnalysis::MixHash(ulHash, (uint64)(uint32)aiTokens.GetValue(i));
 	}
 	psFragment->ulHash = ulHash;
 	aiTokens.Kill();

@@ -36,30 +36,7 @@ static int ComparePatternPlaces(const void* pvLeft, const void* pvRight)
 
 	psLeft = (SPatternPlace*)pvLeft;
 	psRight = (SPatternPlace*)pvRight;
-	if (psLeft->ulHash != psRight->ulHash)
-	{
-		return (psLeft->ulHash < psRight->ulHash) ? -1 : 1;
-	}
-	if (psLeft->iBody != psRight->iBody)
-	{
-		return (psLeft->iBody < psRight->iBody) ? -1 : 1;
-	}
-	if (psLeft->iCall != psRight->iCall)
-	{
-		return (psLeft->iCall < psRight->iCall) ? -1 : 1;
-	}
-	return 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static uint64 MixPatternHash(uint64 uiHash, uint64 uiValue)
-{
-	uiHash ^= uiValue + 0x9E3779B97F4A7C15ULL + (uiHash << 6) + (uiHash >> 2);
-	return uiHash * 0x100000001B3ULL;
+	return CAnalysis::CompareHashPlaces(psLeft->ulHash, psLeft->iBody, psLeft->iCall, psRight->ulHash, psRight->iBody, psRight->iCall);
 }
 
 
@@ -312,7 +289,7 @@ void CRepeatedPattern::AddPlaces(void)
 			for (k = 0; k < REPEATED_PATTERN_CALLS; k++)
 			{
 				psCall = masCalls.Get(i)->Get(j + (size)k);
-				ulHash = MixPatternHash(ulHash, (uint64)(uint32)psCall->iName);
+				ulHash = CAnalysis::MixHash(ulHash, (uint64)(uint32)psCall->iName);
 				if (!IsCommon(psCall->iName))
 				{
 					iRare++;

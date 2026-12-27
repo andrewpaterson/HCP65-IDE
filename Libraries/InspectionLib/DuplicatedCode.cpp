@@ -54,30 +54,7 @@ static int CompareDuplicateWindows(const void* pvLeft, const void* pvRight)
 
 	psLeft = (SDuplicateWindow*)pvLeft;
 	psRight = (SDuplicateWindow*)pvRight;
-	if (psLeft->ulHash != psRight->ulHash)
-	{
-		return (psLeft->ulHash < psRight->ulHash) ? -1 : 1;
-	}
-	if (psLeft->iBody != psRight->iBody)
-	{
-		return (psLeft->iBody < psRight->iBody) ? -1 : 1;
-	}
-	if (psLeft->iStatement != psRight->iStatement)
-	{
-		return (psLeft->iStatement < psRight->iStatement) ? -1 : 1;
-	}
-	return 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static uint64 MixDuplicateHash(uint64 uiHash, uint64 uiValue)
-{
-	uiHash ^= uiValue + 0x9E3779B97F4A7C15ULL + (uiHash << 6) + (uiHash >> 2);
-	return uiHash * 0x100000001B3ULL;
+	return CAnalysis::CompareHashPlaces(psLeft->ulHash, psLeft->iBody, psLeft->iStatement, psRight->ulHash, psRight->iBody, psRight->iStatement);
 }
 
 
@@ -96,8 +73,8 @@ static int64 GetDuplicatePlacesKey(CArrayDuplicatePlaces* pasPlaces, CArrayInt* 
 	for (i = 0; i < pasPlaces->NumElements(); i++)
 	{
 		psPlace = pasPlaces->Get(i);
-		ulHash = MixDuplicateHash(ulHash, (uint64)(uint32)psPlace->iBody);
-		ulHash = MixDuplicateHash(ulHash, (uint64)(uint32)(paiStatements ? paiStatements->GetValue(i) : psPlace->iStatement));
+		ulHash = CAnalysis::MixHash(ulHash, (uint64)(uint32)psPlace->iBody);
+		ulHash = CAnalysis::MixHash(ulHash, (uint64)(uint32)(paiStatements ? paiStatements->GetValue(i) : psPlace->iStatement));
 	}
 	return (int64)ulHash;
 }
@@ -1377,7 +1354,7 @@ uint64 CDuplicatedCode::HashTokens(SCPPIndexBody* psBody, int32 iFirst, int32 iL
 	{
 		iToken = psBody->maiTokens.GetValue((size)i);
 		iKind = iToken & CPP_BODY_TOKEN_KIND_MASK;
-		ulHash = MixDuplicateHash(ulHash, ((iKind == CPPBT_Fixed) || (!mbLiteralsFree && (iKind != CPPBT_Local))) ? (uint64)(uint32)iToken : (uint64)iKind);
+		ulHash = CAnalysis::MixHash(ulHash, ((iKind == CPPBT_Fixed) || (!mbLiteralsFree && (iKind != CPPBT_Local))) ? (uint64)(uint32)iToken : (uint64)iKind);
 	}
 	return ulHash;
 }
@@ -1948,9 +1925,9 @@ uint64 CDuplicatedCode::HashRun(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody
 	{
 		for (szText = pcBodies->GetTokenText(psBody, i); *szText != '\0'; szText++)
 		{
-			ulHash = MixDuplicateHash(ulHash, (uint64)(uint8)*szText);
+			ulHash = CAnalysis::MixHash(ulHash, (uint64)(uint8)*szText);
 		}
-		ulHash = MixDuplicateHash(ulHash, 0);
+		ulHash = CAnalysis::MixHash(ulHash, 0);
 	}
 	return ulHash;
 }

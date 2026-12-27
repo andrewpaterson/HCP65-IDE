@@ -187,6 +187,8 @@ public:
 	static	void					FindDefinitionParameters(CCPPIndex* pcIndex, CArrayDefinitionParameters* pasDest);
 	static	int						CompareFilePlaces(uint32 uiLeftFile, int32 iLeftLine, int32 iLeftColumn, uint32 uiRightFile, int32 iRightLine, int32 iRightColumn);
 	static	int						CompareInts(int64 iLeft, int64 iRight);
+	static	int						CompareHashPlaces(uint64 uiLeftHash, int32 iLeftBody, int32 iLeftStatement, uint64 uiRightHash, int32 iRightBody, int32 iRightStatement);
+	static	uint64					MixHash(uint64 uiHash, uint64 uiValue);
 	template<class S>
 	static	int						CompareStructPlaces(S* psLeft, S* psRight);
 	static	SCPPIndexStatement*		FindInnermostStatement(SCPPIndexBody* psBody, int32 iToken);

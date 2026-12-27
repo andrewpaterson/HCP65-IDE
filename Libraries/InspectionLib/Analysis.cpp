@@ -3163,6 +3163,40 @@ int CAnalysis::CompareInts(int64 iLeft, int64 iRight)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// -1, 0 or 1 by a hash, unsigned, then a body, then a statement in it.
+//
+//////////////////////////////////////////////////////////////////////////
+int CAnalysis::CompareHashPlaces(uint64 uiLeftHash, int32 iLeftBody, int32 iLeftStatement, uint64 uiRightHash, int32 iRightBody, int32 iRightStatement)
+{
+	int	iCompare;
+
+	if (uiLeftHash != uiRightHash)
+	{
+		return (uiLeftHash < uiRightHash) ? -1 : 1;
+	}
+	iCompare = CompareInts(iLeftBody, iRightBody);
+	if (iCompare == 0)
+	{
+		iCompare = CompareInts(iLeftStatement, iRightStatement);
+	}
+	return iCompare;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A hash of a run of values, with the next one, uiValue, in it.
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CAnalysis::MixHash(uint64 uiHash, uint64 uiValue)
+{
+	uiHash ^= uiValue + 0x9E3779B97F4A7C15ULL + (uiHash << 6) + (uiHash >> 2);
+	return uiHash * 0x100000001B3ULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Places in order of the index's file, line and column: where only
 // grouping and an order that doesn't change matter, not the files' names'.
 //

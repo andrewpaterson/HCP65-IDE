@@ -418,6 +418,22 @@ void TestAnalysisTestFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// By the hash, which is unsigned, then the body, then the statement.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestAnalysisCompareHashPlaces(void)
+{
+	AssertInt(0, CAnalysis::CompareHashPlaces(5, 1, 2, 5, 1, 2));
+	AssertInt(-1, CAnalysis::CompareHashPlaces(5, 9, 9, 6, 1, 2));
+	AssertInt(1, CAnalysis::CompareHashPlaces(0x8000000000000000ULL, 1, 2, 1, 1, 2));
+	AssertInt(-1, CAnalysis::CompareHashPlaces(5, 1, 9, 5, 2, 2));
+	AssertInt(1, CAnalysis::CompareHashPlaces(5, 1, 3, 5, 1, 2));
+	AssertInt(-1, CAnalysis::CompareHashPlaces(5, 1, -1, 5, 1, 0));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestAnalysis(void)
@@ -433,6 +449,7 @@ void TestAnalysis(void)
 	TestAnalysisCancel();
 	TestAnalysisChecks();
 	TestAnalysisTestFile();
+	TestAnalysisCompareHashPlaces();
 
 	TestStatistics();
 }
