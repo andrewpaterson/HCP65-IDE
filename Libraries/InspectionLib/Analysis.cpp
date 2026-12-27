@@ -3197,6 +3197,30 @@ uint64 CAnalysis::MixHash(uint64 uiHash, uint64 uiValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether iLeft in one piece of code can be iRight in the other, each
+// name always the same other name.  paiPairs has the names matched
+// already, two by two, and gets these if both are new.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::MatchRenamed(CArrayInt* paiPairs, int32 iLeft, int32 iRight)
+{
+	size	i;
+
+	for (i = 0; i < paiPairs->NumElements(); i += 2)
+	{
+		if ((paiPairs->GetValue(i) == iLeft) || (paiPairs->GetValue(i + 1) == iRight))
+		{
+			return (paiPairs->GetValue(i) == iLeft) && (paiPairs->GetValue(i + 1) == iRight);
+		}
+	}
+	paiPairs->Add(iLeft);
+	paiPairs->Add(iRight);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Places in order of the index's file, line and column: where only
 // grouping and an order that doesn't change matter, not the files' names'.
 //

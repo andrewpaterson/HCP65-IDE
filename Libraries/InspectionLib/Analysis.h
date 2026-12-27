@@ -189,6 +189,7 @@ public:
 	static	int						CompareInts(int64 iLeft, int64 iRight);
 	static	int						CompareHashPlaces(uint64 uiLeftHash, int32 iLeftBody, int32 iLeftStatement, uint64 uiRightHash, int32 iRightBody, int32 iRightStatement);
 	static	uint64					MixHash(uint64 uiHash, uint64 uiValue);
+	static	bool					MatchRenamed(CArrayInt* paiPairs, int32 iLeft, int32 iRight);
 	template<class S>
 	static	int						CompareStructPlaces(S* psLeft, S* psRight);
 	static	SCPPIndexStatement*		FindInnermostStatement(SCPPIndexBody* psBody, int32 iToken);

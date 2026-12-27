@@ -1226,12 +1226,10 @@ bool CDuplicatedCode::MatchTokens(SCPPIndexBody* psFirst, int32 iFirst, SCPPInde
 {
 	CArrayInt	aiPairs;	//A local of the first and its name in the second, by text.
 	int32		i;
-	size		j;
 	int32		iLeft;
 	int32		iRight;
 	int32		iKind;
 	bool		bMatch;
-	bool		bFound;
 
 	aiPairs.Init();
 	bMatch = true;
@@ -1246,21 +1244,7 @@ bool CDuplicatedCode::MatchTokens(SCPPIndexBody* psFirst, int32 iFirst, SCPPInde
 		}
 		else if (iKind == CPPBT_Local)
 		{
-			bFound = false;
-			for (j = 0; j < aiPairs.NumElements(); j += 2)
-			{
-				if ((aiPairs.GetValue(j) == iLeft) || (aiPairs.GetValue(j + 1) == iRight))
-				{
-					bFound = true;
-					bMatch = (aiPairs.GetValue(j) == iLeft) && (aiPairs.GetValue(j + 1) == iRight);
-					break;
-				}
-			}
-			if (!bFound)
-			{
-				aiPairs.Add(iLeft);
-				aiPairs.Add(iRight);
-			}
+			bMatch = CAnalysis::MatchRenamed(&aiPairs, iLeft, iRight);
 		}
 		else if ((iKind == CPPBT_Fixed) || !mbLiteralsFree)
 		{

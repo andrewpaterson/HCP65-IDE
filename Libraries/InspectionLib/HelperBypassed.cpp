@@ -489,7 +489,6 @@ void CHelperBypassed::FindDuplicates(void)
 	size			i;
 	size			j;
 	int32			k;
-	size			l;
 	SHelper*		psFirst;
 	SHelper*		psSecond;
 	SCPPIndexBody*	psFirstBody;
@@ -497,7 +496,6 @@ void CHelperBypassed::FindDuplicates(void)
 	int32			iLeft;
 	int32			iRight;
 	bool			bSame;
-	bool			bFound;
 
 	aiPairs.Init();
 	SortHelpers();
@@ -529,21 +527,7 @@ void CHelperBypassed::FindDuplicates(void)
 				}
 				else if (psFirst->maiParts.GetValue((size)k) == HP_Parameter)
 				{
-					bFound = false;
-					for (l = 0; l < aiPairs.NumElements(); l += 2)
-					{
-						if ((aiPairs.GetValue(l) == iLeft) || (aiPairs.GetValue(l + 1) == iRight))
-						{
-							bFound = true;
-							bSame = (aiPairs.GetValue(l) == iLeft) && (aiPairs.GetValue(l + 1) == iRight);
-							break;
-						}
-					}
-					if (!bFound)
-					{
-						aiPairs.Add(iLeft);
-						aiPairs.Add(iRight);
-					}
+					bSame = CAnalysis::MatchRenamed(&aiPairs, iLeft, iRight);
 				}
 				else
 				{

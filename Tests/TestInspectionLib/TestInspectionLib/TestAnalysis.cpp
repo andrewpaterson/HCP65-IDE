@@ -418,6 +418,31 @@ void TestAnalysisTestFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each name is always the same other name, both ways: neither can be
+// matched again with another.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestAnalysisMatchRenamed(void)
+{
+	CArrayInt	aiPairs;
+
+	aiPairs.Init();
+	AssertTrue(CAnalysis::MatchRenamed(&aiPairs, 1, 2));
+	AssertTrue(CAnalysis::MatchRenamed(&aiPairs, 2, 1));
+	AssertTrue(CAnalysis::MatchRenamed(&aiPairs, 3, 3));
+	AssertSize(6, aiPairs.NumElements());
+	AssertTrue(CAnalysis::MatchRenamed(&aiPairs, 1, 2));
+	AssertTrue(CAnalysis::MatchRenamed(&aiPairs, 3, 3));
+	AssertFalse(CAnalysis::MatchRenamed(&aiPairs, 1, 4));
+	AssertFalse(CAnalysis::MatchRenamed(&aiPairs, 4, 2));
+	AssertFalse(CAnalysis::MatchRenamed(&aiPairs, 1, 3));
+	AssertSize(6, aiPairs.NumElements());
+	aiPairs.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // By the hash, which is unsigned, then the body, then the statement.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -449,6 +474,7 @@ void TestAnalysis(void)
 	TestAnalysisCancel();
 	TestAnalysisChecks();
 	TestAnalysisTestFile();
+	TestAnalysisMatchRenamed();
 	TestAnalysisCompareHashPlaces();
 
 	TestStatistics();
