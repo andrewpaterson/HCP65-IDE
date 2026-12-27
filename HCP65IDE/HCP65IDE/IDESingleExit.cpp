@@ -327,7 +327,7 @@ SIDEExitStatement* CIDESingleExit::ReadStatement(CIDERefactorUnit* pcUnit, CCPPS
 			apcInside.Add(((CCPPSyntaxIfStatement*)pcStatement)->mpcElse);
 		}
 	}
-	else if ((eKind == CPPS_WhileStatement) || (eKind == CPPS_DoStatement) || (eKind == CPPS_ForStatement) || (eKind == CPPS_RangeForStatement))
+	else if (IsCPPLoop(eKind))
 	{
 		psStatement->iKind = IDE_EXIT_LOOP;
 		apcInside.Add((eKind == CPPS_WhileStatement) ? ((CCPPSyntaxWhileStatement*)pcStatement)->mpcBody : ((eKind == CPPS_DoStatement) ? ((CCPPSyntaxDoStatement*)pcStatement)->mpcBody :

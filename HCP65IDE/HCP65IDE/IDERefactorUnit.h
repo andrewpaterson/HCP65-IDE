@@ -317,7 +317,7 @@ public:
 		bool		bSwitch;
 
 		eKind = pcNode->GetKind();
-		bLoop = (eKind == CPPS_WhileStatement) || (eKind == CPPS_ForStatement) || (eKind == CPPS_DoStatement) || (eKind == CPPS_RangeForStatement);
+		bLoop = IsCPPLoop(eKind);
 		bSwitch = (eKind == CPPS_SwitchStatement);
 		if (eKind == CPPS_ReturnStatement)
 		{

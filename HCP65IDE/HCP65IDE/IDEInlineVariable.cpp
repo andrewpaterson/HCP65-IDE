@@ -273,7 +273,7 @@ int32 CIDEInlineVariable::FindLoopAround(CIDERefactorUnit* pcUnit, CCPPSyntax* p
 			return -1;
 		}
 		eKind = pcParent->GetKind();
-		if ((eKind == CPPS_ForStatement) || (eKind == CPPS_RangeForStatement) || (eKind == CPPS_WhileStatement) || (eKind == CPPS_DoStatement))
+		if (IsCPPLoop(eKind))
 		{
 			return pcUnit->GetRange(pcParent, &sRange) ? sRange.iLine : 0;
 		}

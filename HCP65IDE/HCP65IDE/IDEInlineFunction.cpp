@@ -1703,7 +1703,7 @@ int CIDEInlineFunction::FindCallEnds(CIDERefactorUnit* pcUnit, CCPPSyntax* pcSta
 				return IDE_ENDS_NOTHING;
 			}
 		}
-		else if ((eKind == CPPS_WhileStatement) || (eKind == CPPS_DoStatement) || (eKind == CPPS_ForStatement) || (eKind == CPPS_RangeForStatement))
+		else if (IsCPPLoop(eKind))
 		{
 			return IDE_ENDS_LOOP;
 		}

@@ -412,7 +412,7 @@ void CIDEExtractMethod::FindVariables(CIDERefactorUnit* pcUnit, CCPPSyntaxFuncti
 	pcLoop = NULL;
 	for (pcParent = pcUnit->FindNodeOfTokens(iFirst, iFirst); pcParent && (pcParent != pcFunction); pcParent = pcParent->mpcParent)
 	{
-		if (((pcParent->GetKind() == CPPS_WhileStatement) || (pcParent->GetKind() == CPPS_ForStatement) || (pcParent->GetKind() == CPPS_DoStatement) || (pcParent->GetKind() == CPPS_RangeForStatement)) &&
+		if (IsCPPLoop(pcParent->GetKind()) &&
 			!((pcParent->miFirstToken >= iFirst) && (pcParent->miLastToken <= iLast)))
 		{
 			pcLoop = pcParent;
