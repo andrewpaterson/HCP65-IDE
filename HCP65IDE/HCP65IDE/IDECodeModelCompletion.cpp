@@ -335,8 +335,7 @@ bool CIDECodeModel::FindTypeSymbol(const char* szName, CArrayChars* paszScopes, 
 		}
 		szKey.Append(szName);
 		pcSymbol = mcIndex.FindSymbol(szKey.Text());
-		if (pcSymbol && (pcSymbol->meKind != CPPSK_Namespace) && (pcSymbol->meKind != CPPSK_Class) && (pcSymbol->meKind != CPPSK_Enum) && (pcSymbol->meKind != CPPSK_Typedef) &&
-			(pcSymbol->meKind != CPPSK_ClassTemplate) && (pcSymbol->meKind != CPPSK_AliasTemplate))
+		if (pcSymbol && (pcSymbol->meKind != CPPSK_Namespace) && !IsCPPTypeNameKind(pcSymbol->meKind))
 		{
 			pcSymbol = NULL;
 		}

@@ -1368,7 +1368,7 @@ bool CIDENavigator::FindTypeOf(const char* szKey, uint8 uiKind, CChars* pszTypeK
 	uint8				uiTypeKind;
 	bool				bFound;
 
-	if (IsCPPClassKind(uiKind) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef) || (uiKind == CPPSK_AliasTemplate))
+	if (IsCPPTypeNameKind(uiKind))
 	{
 		pszTypeKey->Set(szKey);
 		return true;

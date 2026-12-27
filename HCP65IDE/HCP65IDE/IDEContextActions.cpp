@@ -585,7 +585,7 @@ void CIDEContextActions::FindSyntax(SIDECaretContext* psDest, const char* szText
 		{
 			if (pcWalk->GetKind() == CPPS_NamedTypeSpecifier)
 			{
-				psDest->bType = psDest->bSymbol && (psDest->uiRole == CPPIR_Reference) && ((psDest->uiKind == CPPSK_Class) || (psDest->uiKind == CPPSK_Enum) || (psDest->uiKind == CPPSK_Typedef));
+				psDest->bType = psDest->bSymbol && (psDest->uiRole == CPPIR_Reference) && IsCPPPlainTypeKind(psDest->uiKind);
 				break;
 			}
 			if (pcWalk->GetKind() == CPPS_KeywordSpecifier)

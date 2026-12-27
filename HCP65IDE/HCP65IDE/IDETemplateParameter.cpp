@@ -278,7 +278,7 @@ void CIDETemplateParameter::FindTypePlaces(SIDETemplateExtraction* psExtraction,
 			bTypename = false;
 			szKey.Init();
 			if ((iToken != -1) && pcUnit->IsToken(iToken + 1, "::") && pcUnit->GetTokensRange(iToken + 2, iToken + 2, &sToken) &&
-				pcModel->GetSymbolAt(szFileName, sToken.iLine, sToken.iColumn, &szKey, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef)))
+				pcModel->GetSymbolAt(szFileName, sToken.iLine, sToken.iColumn, &szKey, &uiKind) && IsCPPPlainTypeKind(uiKind))
 			{
 				bTypename = true;
 			}
@@ -441,7 +441,7 @@ bool CIDETemplateParameter::FindExtraction(SIDETemplateExtraction* psDest)
 	FindWordAtCaret(&psDest->szType, &iLine, &iColumn);
 
 	//A type of the solution's, or one of the language's own.
-	bFound = pcModel->GetSymbolAt(szFileName, iLine, iColumn, &psDest->szTypeKey, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef));
+	bFound = pcModel->GetSymbolAt(szFileName, iLine, iColumn, &psDest->szTypeKey, &uiKind) && IsCPPPlainTypeKind(uiKind);
 	if (!bFound)
 	{
 		psDest->szTypeKey.Clear();
