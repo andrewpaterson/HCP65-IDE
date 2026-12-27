@@ -467,6 +467,9 @@ static size TestBuildNumUnitLines(CArrayChars* paszLines)
 // starts no more units, so fewer compile than in a build never cancelled;
 // it ends cancelled, its last line saying so, and writes no program.
 // Built again, the program is the same bytes as one never cancelled.
+// The cancelled build is given a delay before it compiles, which Cancel
+// ends, or on a busy machine every unit can compile before Cancel is
+// called.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildHCP65Cancel(void)
@@ -502,6 +505,7 @@ void TestBuildHCP65Cancel(void)
 
 	//Cancelled before a unit has compiled.
 	aszLines.ReInit();
+	cBuild.SetDelay(60000);
 	AssertTrue(cBuild.Start(&cSolution.mcSolution, pcConfiguration, "Output" _FS_ "Cancel", NULL, &aszLines));
 	AssertTrue(cBuild.IsRunning());
 	cBuild.Cancel();
@@ -512,6 +516,7 @@ void TestBuildHCP65Cancel(void)
 
 	//Built again.
 	aszLines.ReInit();
+	cBuild.SetDelay(0);
 	AssertTrue(cBuild.Start(&cSolution.mcSolution, pcConfiguration, "Output" _FS_ "Cancel", NULL, &aszLines));
 	AssertInt(BS_Succeeded, TestBuildWait(&cBuild, &aszLines));
 	AssertTrue(cFileUtil.Compare(szProgram, szFirst));
