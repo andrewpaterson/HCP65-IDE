@@ -324,70 +324,34 @@ static bool AddVcxSetting(CChars* pszText, const char* szCondition, const char* 
 bool SetVcxSetting(const char* szFileName, const char* szCondition, const char* szTool, const char* szName, const char* szValue)
 {
 	SVcxSettingPlace	sPlace;
-	CTextFile			cFile;
 	CChars				szText;
-	CChars				szEscaped;
-	CChars				szOld;
 	bool				bResult;
+	bool				bWrite;
 
 	szText.Init();
-	if (!ReadVcxText(szFileName, &szText))
-	{
-		szText.Kill();
-		return false;
-	}
-	if (szCondition == NULL)
-	{
-		szCondition = "";
-	}
-
-	bResult = true;
-	FindVcxSetting(szText.Text(), szCondition, szTool, szName, &sPlace);
-	szEscaped.Init();
-	szOld.Init();
-	if (sPlace.bSetting)
-	{
-		szOld.AppendSubString(szText.Text(), sPlace.uiValue, sPlace.uiValueEnd);
-	}
-	if (szValue == NULL)
-	{
-		if (!sPlace.bSetting)
-		{
-			szOld.Kill();
-			szEscaped.Kill();
-			szText.Kill();
-			return true;
-		}
-		RemoveVcxSetting(&szText, szCondition, szTool, szName);
-	}
-	else
-	{
-		EscapeVcxValue(szValue, &szEscaped);
-		if (sPlace.bSetting && szOld.Equals(szEscaped))
-		{
-			szOld.Kill();
-			szEscaped.Kill();
-			szText.Kill();
-			return true;
-		}
-		if (sPlace.bSetting)
-		{
-			szText.Remove(sPlace.uiValue, sPlace.uiValueEnd);
-			szText.Insert(sPlace.uiValue, szEscaped.Text());
-		}
-		else
-		{
-			bResult = AddVcxSetting(&szText, szCondition, szTool, szName, szValue, FindVcxNewLine(szText.Text()));
-		}
-	}
-	szOld.Kill();
-	szEscaped.Kill();
-
+	bResult = ReadVcxText(szFileName, &szText);
 	if (bResult)
 	{
-		cFile.Init(szText.Text());
-		bResult = cFile.Write(szFileName);
-		cFile.Kill();
+		szCondition = (szCondition != NULL) ? szCondition : "";
+		FindVcxSetting(szText.Text(), szCondition, szTool, szName, &sPlace);
+		bWrite = sPlace.bSetting;
+		if (sPlace.bSetting && (szValue == NULL))
+		{
+			RemoveVcxSetting(&szText, szCondition, szTool, szName);
+		}
+		else if (sPlace.bSetting)
+		{
+			bWrite = ReplaceVcxValue(&szText, sPlace.uiValue, sPlace.uiValueEnd, szValue);
+		}
+		else if (szValue != NULL)
+		{
+			bResult = AddVcxSetting(&szText, szCondition, szTool, szName, szValue, FindVcxNewLine(szText.Text()));
+			bWrite = bResult;
+		}
+		if (bWrite)
+		{
+			bResult = WriteVcxText(szFileName, &szText);
+		}
 	}
 	szText.Kill();
 	return bResult;

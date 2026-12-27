@@ -341,66 +341,34 @@ static bool AddVcxProperty(CChars* pszText, const char* szCondition, const char*
 bool SetVcxProperty(const char* szFileName, const char* szCondition, const char* szName, const char* szValue, bool bConfiguration)
 {
 	SVcxPropertyPlace	sPlace;
-	CTextFile			cFile;
 	CChars				szText;
-	CChars				szEscaped;
-	CChars				szOld;
 	bool				bResult;
 	bool				bWrite;
 
 	szText.Init();
-	if (!ReadVcxText(szFileName, &szText))
+	bResult = ReadVcxText(szFileName, &szText);
+	if (bResult)
 	{
-		szText.Kill();
-		return false;
-	}
-	if (szCondition == NULL)
-	{
-		szCondition = "";
-	}
-
-	bResult = true;
-	bWrite = true;
-	FindVcxProperty(szText.Text(), szCondition, szName, &sPlace);
-	szEscaped.Init();
-	szOld.Init();
-	if (sPlace.bProperty)
-	{
-		szOld.AppendSubString(szText.Text(), sPlace.uiValue, sPlace.uiValueEnd);
-	}
-	if (szValue == NULL)
-	{
+		szCondition = (szCondition != NULL) ? szCondition : "";
+		FindVcxProperty(szText.Text(), szCondition, szName, &sPlace);
 		bWrite = sPlace.bProperty;
-		if (sPlace.bProperty)
+		if (sPlace.bProperty && (szValue == NULL))
 		{
 			RemoveVcxProperty(&szText, &sPlace, szName);
 		}
-	}
-	else
-	{
-		EscapeVcxValue(szValue, &szEscaped);
-		if (sPlace.bProperty && szOld.Equals(szEscaped))
-		{
-			bWrite = false;
-		}
 		else if (sPlace.bProperty)
 		{
-			szText.Remove(sPlace.uiValue, sPlace.uiValueEnd);
-			szText.Insert(sPlace.uiValue, szEscaped.Text());
+			bWrite = ReplaceVcxValue(&szText, sPlace.uiValue, sPlace.uiValueEnd, szValue);
 		}
-		else
+		else if (szValue != NULL)
 		{
 			bResult = AddVcxProperty(&szText, szCondition, szName, szValue, bConfiguration, FindVcxNewLine(szText.Text()));
+			bWrite = bResult;
 		}
-	}
-	szOld.Kill();
-	szEscaped.Kill();
-
-	if (bResult && bWrite)
-	{
-		cFile.Init(szText.Text());
-		bResult = cFile.Write(szFileName);
-		cFile.Kill();
+		if (bWrite)
+		{
+			bResult = WriteVcxText(szFileName, &szText);
+		}
 	}
 	szText.Kill();
 	return bResult;

@@ -92,6 +92,34 @@ void EscapeVcxValue(const char* szValue, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Writes szValue, escaped, over the text from uiValue to uiValueEnd.
+// False if it says that already.
+//
+//////////////////////////////////////////////////////////////////////////
+bool ReplaceVcxValue(CChars* pszText, size uiValue, size uiValueEnd, const char* szValue)
+{
+	CChars	szEscaped;
+	CChars	szOld;
+	bool	bReplace;
+
+	szEscaped.Init();
+	EscapeVcxValue(szValue, &szEscaped);
+	szOld.Init();
+	szOld.AppendSubString(pszText->Text(), uiValue, uiValueEnd);
+	bReplace = !szOld.Equals(szEscaped);
+	if (bReplace)
+	{
+		pszText->Remove(uiValue, uiValueEnd);
+		pszText->Insert(uiValue, szEscaped.Text());
+	}
+	szOld.Kill();
+	szEscaped.Kill();
+	return bReplace;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An element's text as it was written: its entities as their characters.
 //
 //////////////////////////////////////////////////////////////////////////

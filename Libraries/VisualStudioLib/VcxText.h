@@ -30,6 +30,7 @@ bool		ReadVcxText(const char* szFileName, CChars* pszDest);
 bool		WriteVcxText(const char* szFileName, CChars* pszText);
 const char*	FindVcxNewLine(const char* szText);
 void		EscapeVcxValue(const char* szValue, CChars* pszDest);
+bool		ReplaceVcxValue(CChars* pszText, size uiValue, size uiValueEnd, const char* szValue);
 void		UnescapeVcxValue(CChars* pszValue);
 size		StartOfVcxLine(const char* szText, size uiAt);
 size		AfterVcxLine(const char* szText, size uiAt);
