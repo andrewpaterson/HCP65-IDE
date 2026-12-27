@@ -30,12 +30,12 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEIcons.h"
 
 
-//The badges' colours: C++'s logo blue, C's slate, a header purple, assembly green and Markdown grey.
+//The badges' colours: C++'s logo blue, C's slate, a header a purple towards C++'s blue, assembly green and Markdown grey.
 #define IDE_ICON_CPP_COLOUR		Set32BitColour((uint8)0x55, (uint8)0x8C, (uint8)0xD6)
 #define IDE_ICON_RUN_COLOUR		Set32BitColour((uint8)0x59, (uint8)0xA8, (uint8)0x69)
 #define IDE_ICON_STOP_COLOUR	Set32BitColour((uint8)0xDB, (uint8)0x58, (uint8)0x60)
 #define IDE_ICON_C_COLOUR		Set32BitColour((uint8)0x6B, (uint8)0x8F, (uint8)0xB5)
-#define IDE_ICON_HEADER_COLOUR	Set32BitColour((uint8)0xA0, (uint8)0x74, (uint8)0xC4)
+#define IDE_ICON_HEADER_COLOUR	Set32BitColour((uint8)0x89, (uint8)0x7B, (uint8)0xC9)
 #define IDE_ICON_ASSEMBLY_COLOUR	Set32BitColour((uint8)0x4D, (uint8)0x9C, (uint8)0x5A)
 #define IDE_ICON_PAGE_COLOUR	Set32BitColour((uint8)0x7A, (uint8)0x7E, (uint8)0x85)
 
