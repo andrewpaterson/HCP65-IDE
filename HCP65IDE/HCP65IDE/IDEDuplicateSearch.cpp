@@ -339,7 +339,7 @@ bool CIDEDuplicateSearch::FindSelected(int32 iFirst, int32 iLast, CChars* pszWhy
 	pcFunction = pcStart ? (CCPPSyntaxFunctionDefinition*)mcUnit.FindAncestor(pcStart, CPPS_FunctionDefinition) : NULL;
 	if (pcFunction)
 	{
-		FindIDEFunctionLocals(&mcUnit, pcFunction, &maszFree);
+		FindCPPFunctionLocals(mcUnit.GetTokeniser(), pcFunction, &maszFree);
 		miFunctionFirst = pcFunction->miFirstToken;
 		miFunctionLast = pcFunction->miLastToken;
 	}
@@ -443,7 +443,7 @@ bool CIDEDuplicateSearch::FindSelected(int32 iFirst, int32 iLast, CChars* pszWhy
 bool CIDEDuplicateSearch::FindFunction(CCPPSyntaxFunctionDefinition* pcFunction, CChars* pszWhyNot)
 {
 	meKind = IDK_Function;
-	FindIDEFunctionLocals(&mcUnit, pcFunction, &maszFree);
+	FindCPPFunctionLocals(mcUnit.GetTokeniser(), pcFunction, &maszFree);
 	miFunctionFirst = pcFunction->miFirstToken;
 	miFunctionLast = pcFunction->miLastToken;
 	AddBlocks(pcFunction->mpcBody);
@@ -760,7 +760,7 @@ void CIDEDuplicateSearch::SearchUnit(CIDERefactorUnit* pcUnit, const char* szFil
 			psLocals = asLocals.Add();
 			psLocals->pcFunction = pcFunction;
 			psLocals->aszNames.Init();
-			FindIDEFunctionLocals(pcUnit, pcFunction, &psLocals->aszNames);
+			FindCPPFunctionLocals(pcUnit->GetTokeniser(), pcFunction, &psLocals->aszNames);
 		}
 		SearchBlock(pcUnit, szFileName, pcBlock, psLocals ? &psLocals->aszNames : NULL);
 	}
@@ -813,7 +813,7 @@ void CIDEDuplicateSearch::SearchExpressions(CIDERefactorUnit* pcUnit, const char
 		aszThere.Init();
 		if (pcFunction)
 		{
-			FindIDEFunctionLocals(pcUnit, pcFunction, &aszThere);
+			FindCPPFunctionLocals(pcUnit->GetTokeniser(), pcFunction, &aszThere);
 		}
 		mcMatcher.StartNames(&aszNames);
 		if (mcMatcher.Match(psExpression->iFirstToken, iTokens, pcUnit, iAt, &aszThere, &aszNames))

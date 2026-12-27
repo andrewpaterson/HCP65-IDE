@@ -72,7 +72,6 @@ public:
 };
 
 
-void	FindIDEFunctionLocals(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctionDefinition* pcFunction, CArrayChars* paszDest);
 bool	IsIDETokenOfFile(CIDERefactorUnit* pcUnit, int32 iToken);
 
 

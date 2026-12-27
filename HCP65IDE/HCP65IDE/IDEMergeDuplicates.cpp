@@ -33,6 +33,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "InspectionLib/Analysis.h"
 #include "InspectionLib/DuplicatedCode.h"
 #include "IDEContent.h"
+#include "CppCompilerLib/CPPIndexBodies.h"
 #include "IDEDuplicateMatcher.h"
 #include "IDEIncludes.h"
 #include "IDEMoveMembers.h"
@@ -577,7 +578,7 @@ bool CIDEMergeDuplicates::ReadBody(SIDEMergeCopy* psCopy)
 
 	psCopy->iFirst = pcFunction->mpcBody->miFirstToken;
 	psCopy->iTokens = pcFunction->mpcBody->miLastToken - pcFunction->mpcBody->miFirstToken + 1;
-	FindIDEFunctionLocals(pcUnit, pcFunction, &psCopy->aszLocals);
+	FindCPPFunctionLocals(pcUnit->GetTokeniser(), pcFunction, &psCopy->aszLocals);
 	psCopy->aszUsed.Copy(&psCopy->aszLocals);
 	cMatcher.Init(pcUnit, &psCopy->aszLocals, false);
 	for (i = 0; i < psCopy->iTokens; i++)

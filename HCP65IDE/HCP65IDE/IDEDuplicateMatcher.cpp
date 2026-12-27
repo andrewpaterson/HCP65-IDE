@@ -288,62 +288,6 @@ void CIDEDuplicatePlaceFinder::Visit(CCPPSyntax* pcChild)
 }
 
 
-//Collects the names a function declares for itself: its parameters, and the variables its body declares (FindIDEFunctionLocals).
-class CIDELocalsFinder : public CCPPSyntaxChildVisitor
-{
-public:
-	CIDERefactorUnit*	mpcUnit;
-	CArrayChars*		mpaszDest;
-
-	void	Visit(CCPPSyntax* pcChild) override
-	{
-		CCPPSyntaxDeclarator*	pcDeclarator;
-		CCPPSyntaxName*			pcName;
-		SPreprocessedToken*		psName;
-		ECPPSyntax				eParent;
-
-		if ((pcChild->GetKind() == CPPS_Declarator) && pcChild->mpcParent)
-		{
-			eParent = pcChild->mpcParent->GetKind();
-			if ((eParent == CPPS_InitDeclarator) || (eParent == CPPS_Parameter) || (eParent == CPPS_RangeForStatement))
-			{
-				pcDeclarator = (CCPPSyntaxDeclarator*)pcChild;
-				pcName = pcDeclarator->GetName();
-				if (pcName && pcName->IsSimple() && pcName->GetLast() && (pcName->GetLast()->miName >= 0))
-				{
-					psName = mpcUnit->GetTokeniser()->GetSource(mpcUnit->GetTokeniser()->Get((size)pcName->GetLast()->miName));
-					if (psName && (mpaszDest->GetIndex(psName->szText, psName->uiLength) == ARRAY_ELEMENT_NOT_FOUND))
-					{
-						mpaszDest->Add(psName->szText, 0, psName->uiLength);
-					}
-				}
-			}
-		}
-		if (pcChild->GetKind() != CPPS_ClassSpecifier)
-		{
-			pcChild->VisitFields(this);
-		}
-	}
-};
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The names pcFunction declares for itself, added to paszDest once each:
-// its parameters' and its body's variables' (a class defined in it is
-// not looked in).  Find Duplicates lets these be other names elsewhere.
-//
-//////////////////////////////////////////////////////////////////////////
-void FindIDEFunctionLocals(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctionDefinition* pcFunction, CArrayChars* paszDest)
-{
-	CIDELocalsFinder	cFinder;
-
-	cFinder.mpcUnit = pcUnit;
-	cFinder.mpaszDest = paszDest;
-	pcFunction->VisitFields(&cFinder);
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether pcUnit's token iToken is its file's own (not a header's it
