@@ -19,6 +19,12 @@ public:
 
 	EHeld	Held(EHeld eOther);
 	TGrip	Grip(void) { return miNeck; }
+
+	//Where a spare of anything is.
+	template<class T>
+	using TSpare = T*;
+
+	TSpare<int>	mpiSpare;
 };
 
 

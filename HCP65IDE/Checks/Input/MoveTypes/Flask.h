@@ -29,6 +29,9 @@ public:
 
 	int		Pour(void);
 	int		Neck(void) { return miNeck; }
+
+	template<class T>
+	using TShelf = T*;
 };
 
 

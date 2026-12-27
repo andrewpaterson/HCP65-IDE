@@ -71,13 +71,6 @@ static bool IsIDEPlaceIn(SCPPSyntaxRange* psRange, int32 iLine, int32 iColumn)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsIDEMemberType(uint8 uiKind) { return IsCPPClassKind(uiKind) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void SIDEMoveClass::Init(void)
 {
 	szKey.Init();
@@ -1242,7 +1235,7 @@ bool CIDEMoveMembers::ReadMember(SIDEMembersMove* psMove, const char* szKey, SID
 
 	pcModel = mpcContent->GetCodeModel();
 	asLocations.Init();
-	if (!pcModel->GetSymbolLocations(szKey, &asLocations, &uiKind) || (!IsCPPFunctionKind(uiKind) && !IsIDEMemberType(uiKind) && (uiKind != CPPSK_Field) && (uiKind != CPPSK_Variable)))
+	if (!pcModel->GetSymbolLocations(szKey, &asLocations, &uiKind) || (!IsCPPFunctionKind(uiKind) && !IsCPPTypeNameKind(uiKind) && (uiKind != CPPSK_Field) && (uiKind != CPPSK_Variable)))
 	{
 		KillIDELocations(&asLocations);
 		return false;
@@ -1252,7 +1245,7 @@ bool CIDEMoveMembers::ReadMember(SIDEMembersMove* psMove, const char* szKey, SID
 	psDest->szOwnName.Clear();
 	GetIDESymbolName(szKey, &psDest->szOwnName);
 	psDest->bFunction = IsCPPFunctionKind(uiKind);
-	psDest->bType = IsIDEMemberType(uiKind);
+	psDest->bType = IsCPPTypeNameKind(uiKind);
 	szClassName.Init();
 	GetIDESymbolName(psMove->sClass.szKey.Text(), &szClassName);
 	if (psDest->szOwnName.Equals(szClassName.Text()) || psDest->szOwnName.StartsWith("~"))
@@ -1362,7 +1355,7 @@ bool CIDEMoveMembers::ReadType(SIDEMembersMove* psMove, CIDERefactorUnit* pcUnit
 	uint8				uiInside;
 
 	pcNode = pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn);
-	if (uiKind == CPPSK_Typedef)
+	if ((uiKind == CPPSK_Typedef) || (uiKind == CPPSK_AliasTemplate))
 	{
 		pcType = pcNode ? pcUnit->FindDeclarationOf(pcUnit->FindOutermostDeclarator(pcNode)) : NULL;
 		pcType = (pcNode && !pcType) ? pcUnit->FindAncestor(pcNode, CPPS_AliasDeclaration) : pcType;

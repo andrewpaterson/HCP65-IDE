@@ -9,7 +9,7 @@ one offered, ticked) or on its name.
 |---|---|
 | To class | Pull Members Up: which of the class's base classes they go to. |
 | To classes | Push Members Down: the classes that derive from it, each with a tick. |
-| Members | A table of the class's functions, fields and types (nested classes, enums, typedefs), static ones too: **Move** ticks those that go; the third column is **Make abstract** (up) or **Keep abstract** (down). |
+| Members | A table of the class's functions, fields and types (nested classes, enums, typedefs, alias templates), static ones too: **Move** ticks those that go; the third column is **Make abstract** (up) or **Keep abstract** (down). |
 
 A member that can't move says why beside its name, and can't be ticked.
 

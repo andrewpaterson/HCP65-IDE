@@ -70,7 +70,7 @@ struct SIDEMovedMember
 	CChars				szName;			//As it is shown and asked for: "Fill(int, int)", "miLevel".
 	CChars				szOwnName;		//"Fill".
 	bool				bFunction;
-	bool				bType;			//A class, an enum or a typedef:
+	bool				bType;			//A class, an enum, a typedef or an alias template:
 	CArrayChars			aszInside;		//the keys of what is declared in it (an enum's values, a class's members).
 	bool				bStatic;
 	int32				iAccess;		//IDE_ACCESS_.

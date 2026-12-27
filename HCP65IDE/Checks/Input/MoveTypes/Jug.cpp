@@ -34,3 +34,18 @@ int Holding(CJug* pcJug)
 {
 	return pcJug->meHeld == CJug::EH_Handle;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int Spare(CJug* pcJug)
+{
+	CJug::TSpare<int>	piSpare;
+	CFlask::TShelf<int>	piShelf;
+
+	piSpare = pcJug->mpiSpare;
+	piShelf = piSpare;
+	return *piShelf;
+}

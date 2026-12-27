@@ -625,6 +625,26 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:pushdown:*|SStain,printdisklines:Jug.cpp,printdisklines:Jug.h,printdisklines:Flask.h'}),
 		[r'^Status: Pushed SStain down from CFlask to CJug\.$', r'^21\|\tCJug::SStain\tsStain;$', r'^9\|\tstruct SStain$'],
 		[r'CFlask::SStain']),
+	('pull-up-alias-template', dict(MakeInputCopy('MoveTypes'), **{
+		#A class's alias template is a type of it as its typedefs are: pulled up with its template<class T> and its
+		#comment, with a field of it.
+		'WAIT_INDEX': '1', 'OPEN': 'Jug.h', 'CARET': '10:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:pullable,edit:pullup:CFlask|TSpare;mpiSpare,printdisklines:Flask.h,printdisklines:Jug.h,printdisklines:Jug.cpp'}),
+		[r'^  public type TSpare$', r'^Status: Pulled 2 members up from CJug to CFlask\.$', r'^\d+\|\t//Where a spare of anything is\.$', r'^\d+\|\ttemplate<class T>$', r'^\d+\|\tusing TSpare = T\*;$',
+		 r'^\d+\|\tTSpare<int>\s+mpiSpare;$', r'^Disk lines Jug\.h:$', r'^21\|\tTGrip\tGrip\(void\) \{ return miNeck; \}$', r'^23\|\};$', r'^45\|\tCJug::TSpare<int>\tpiSpare;$'],
+		[r'Conflict']),
+	('pull-up-alias-template-left', dict(MakeInputCopy('MoveTypes'), **{
+		#A field pulled up without the alias template it is of: said, as the base class won't have it.
+		'WAIT_INDEX': '1', 'OPEN': 'Jug.h', 'CARET': '10:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:pullup:CFlask|mpiSpare'}),
+		[r'^Conflict: mpiSpare uses CJug::TSpare, which CFlask doesn\'t have\.$', r'^Move members: not moved$'],
+		[r'^Status: Pulled']),
+	('push-down-alias-template', dict(MakeInputCopy('MoveTypes'), **{
+		#One pushed down: a use of it written with the base class's name gets the class's that has it now.
+		'WAIT_INDEX': '1', 'OPEN': 'Flask.h', 'CARET': '12:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:pushable,edit:pushdown:*|TShelf,printdisklines:Jug.h,printdisklines:Flask.h,printdisklines:Jug.cpp'}),
+		[r'^  public type TShelf$', r'^Status: Pushed TShelf down from CFlask to CJug\.$', r'^\d+\|\ttemplate<class T>$', r'^\d+\|\tusing TShelf = T\*;$', r'^46\|\tCJug::TShelf<int>\tpiShelf;$'],
+		[r'CFlask::TShelf', r'Conflict']),
 	('move-class-undo', dict(MakeMoveMembersCopy(), **{
 		#One undo puts the class back and takes the new files away, off the disk and out of the project: what builds
 		#is what built before.  Redo makes them again, with what they had, and moves the class again.
