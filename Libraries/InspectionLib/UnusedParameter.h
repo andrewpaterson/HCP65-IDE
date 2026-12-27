@@ -22,23 +22,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __UNUSED_PARAMETER_H__
 #include "CppCompilerLib/CPPIndex.h"
 #include "BaseLib/MapStringInt.h"
-#include "BaseLib/ArrayTemplate.h"
+#include "Analysis.h"
 #include "Inspection.h"
-
-
-//A parameter of a function's definition, with its place among the function's parameters.
-struct SParameterPlace
-{
-	int32	iSymbol;
-	int32	iFunction;
-	int32	iLine;
-	int32	iColumn;
-	int32	iPosition;
-	bool	bCandidate;
-};
-
-
-typedef CArrayTemplate<SParameterPlace>	CArrayParameterPlaces;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
@@ -57,9 +42,9 @@ public:
 	void			Inspect(CAnalysis* pcAnalysis) override;
 
 protected:
-	void			FindParameters(CAnalysis* pcAnalysis, CArrayParameterPlaces* pasDest);
+	bool			IsCandidate(CAnalysis* pcAnalysis, SDefinitionParameter* psParameter);
 	void			CountShapes(CCPPIndex* pcIndex, CMapStringInt* pcDest);
-	void			FindUsedPositions(CCPPIndex* pcIndex, CArrayParameterPlaces* pasParameters, CMapStringInt* pcDest);
+	void			FindUsedPositions(CCPPIndex* pcIndex, CArrayDefinitionParameters* pasParameters, CMapStringInt* pcDest);
 	bool			IsSharedShape(CMapStringInt* pcShapes, CMapStringInt* pcUsedPositions, CCPPIndexSymbol* pcFunction, int32 iPosition);
 	void			AppendOverloadShape(CCPPIndexSymbol* pcFunction, CChars* pszDest);
 	bool			AppendSignatureShape(CCPPIndexSymbol* pcFunction, CChars* pszDest);

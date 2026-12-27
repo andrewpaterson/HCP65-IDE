@@ -25,6 +25,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/MapStringInt.h"
 #include "CppCompilerLib/CPPIndex.h"
+#include "Analysis.h"
 #include "Inspection.h"
 
 
@@ -35,21 +36,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #define DATA_CLUMP_FAMILY_PREFIX		4	//The fewest letters of the words its functions' names begin with that make them a family.
 
 
-class CAnalysis;
-
-
 //A parameter of a function's definition, by its function and place.
-struct SDataClumpParameter
-{
-	int32	iSymbol;
-	int32	iFunction;
-	int32	iLine;
-	int32	iColumn;
-};
-
-
-typedef CArrayTemplate<SDataClumpParameter>	CArrayDataClumpParameters;
-typedef CArrayTemplate<CArrayInt>			CArrayDataClumpSlots;
+typedef CArrayTemplate<CArrayInt>	CArrayDataClumpSlots;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
@@ -80,7 +68,7 @@ public:
 	void			Inspect(CAnalysis* pcAnalysis) override;
 
 protected:
-	void			FindParameters(CArrayDataClumpParameters* pasDest);
+	void			FindParameters(CArrayDefinitionParameters* pasDest);
 	void			AddFunction(int32 iFunction, CArrayChars* paszParameters);
 	void			FindClumps(void);
 	bool			IsLargerClump(CArrayChars* paszParameters, CArrayInt* paiFunctions, CArrayChars* paszOtherParameters, CArrayInt* paiOtherFunctions);

@@ -64,6 +64,20 @@ struct SFunctionPlace
 typedef CArrayTemplate<SFunctionPlace>	CArrayFunctionPlaces;
 
 
+//A parameter of a function's definition: its symbol and its function's, where it is, and its position among the function's.
+struct SDefinitionParameter
+{
+	int32	iSymbol;
+	int32	iFunction;
+	int32	iLine;
+	int32	iColumn;
+	int32	iPosition;
+};
+
+
+typedef CArrayTemplate<SDefinitionParameter>	CArrayDefinitionParameters;
+
+
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //The Analyse command's run: every check over an index, its findings in the files under a root, those a
 //"//noinspection Name" comment suppresses (the index keeps them) taken out, printed as a build prints its messages with a summary after.
@@ -170,6 +184,7 @@ public:
 	static	int						ComparePlaces(const char* szLeftFile, int32 iLeftLine, int32 iLeftColumn, const char* szRightFile, int32 iRightLine, int32 iRightColumn);
 	static	bool					IsSignatureFixed(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction);
 	static	SCPPIndexLocation*		GetDefinitionParameter(CCPPIndex* pcIndex, size uiSymbol, CCPPIndexSymbol** ppcSymbol);
+	static	void					FindDefinitionParameters(CCPPIndex* pcIndex, CArrayDefinitionParameters* pasDest);
 	static	int						CompareFilePlaces(uint32 uiLeftFile, int32 iLeftLine, int32 iLeftColumn, uint32 uiRightFile, int32 iRightLine, int32 iRightColumn);
 	static	int						CompareInts(int64 iLeft, int64 iRight);
 	template<class S>

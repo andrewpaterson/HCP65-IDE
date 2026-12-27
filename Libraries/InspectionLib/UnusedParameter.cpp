@@ -71,34 +71,6 @@ EInspectionTier CUnusedParameter::GetTier(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Parameters by their function, then their place.
-//
-//////////////////////////////////////////////////////////////////////////
-static int CompareParameterPlaces(const void* pvLeft, const void* pvRight)
-{
-	SParameterPlace*	psLeft;
-	SParameterPlace*	psRight;
-
-	psLeft = (SParameterPlace*)pvLeft;
-	psRight = (SParameterPlace*)pvRight;
-	if (psLeft->iFunction != psRight->iFunction)
-	{
-		return (psLeft->iFunction < psRight->iFunction) ? -1 : 1;
-	}
-	if (psLeft->iLine != psRight->iLine)
-	{
-		return (psLeft->iLine < psRight->iLine) ? -1 : 1;
-	}
-	if (psLeft->iColumn != psRight->iColumn)
-	{
-		return (psLeft->iColumn < psRight->iColumn) ? -1 : 1;
-	}
-	return 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Each parameter of a function's definition, in a file analysed, that
 // nothing in the function names.  A parameter in a declaration that isn't
 // a definition has no container, or its class.
@@ -110,16 +82,16 @@ void CUnusedParameter::Inspect(CAnalysis* pcAnalysis)
 	CCPPIndexSymbol*		pcSymbol;
 	CCPPIndexSymbol*		pcFunction;
 	SCPPIndexLocation*		psDeclaration;
-	SParameterPlace*		psParameter;
+	SDefinitionParameter*		psParameter;
 	size					i;
-	CArrayParameterPlaces	asParameters;
+	CArrayDefinitionParameters	asParameters;
 	CMapStringInt			cShapes;
 	CMapStringInt			cUsedPositions;
 	CChars					szMessage;
 
 	pcIndex = pcAnalysis->GetIndex();
 	asParameters.Init();
-	FindParameters(pcAnalysis, &asParameters);
+	CAnalysis::FindDefinitionParameters(pcIndex, &asParameters);
 	cShapes.Init();
 	cUsedPositions.Init();
 	CountShapes(pcIndex, &cShapes);
@@ -127,7 +99,7 @@ void CUnusedParameter::Inspect(CAnalysis* pcAnalysis)
 	for (i = 0; i < asParameters.NumElements(); i++)
 	{
 		psParameter = asParameters.Get(i);
-		if (!psParameter->bCandidate)
+		if (!IsCandidate(pcAnalysis, psParameter))
 		{
 			continue;
 		}
@@ -155,58 +127,20 @@ void CUnusedParameter::Inspect(CAnalysis* pcAnalysis)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every parameter of a function's definition (pasDest), sorted by its
-// function and place, each with its position and whether it is one to
-// report (unused, in a file analysed, its signature not fixed).
+// Whether a parameter is one to report: unused, in a file analysed, its
+// signature not fixed.
 //
 //////////////////////////////////////////////////////////////////////////
-void CUnusedParameter::FindParameters(CAnalysis* pcAnalysis, CArrayParameterPlaces* pasDest)
+bool CUnusedParameter::IsCandidate(CAnalysis* pcAnalysis, SDefinitionParameter* psParameter)
 {
 	CCPPIndex*			pcIndex;
 	CCPPIndexSymbol*	pcSymbol;
-	CCPPIndexSymbol*	pcFunction;
 	SCPPIndexLocation*	psDeclaration;
-	SParameterPlace*	psParameter;
-	size				i;
-	int32				iFunction;
-	int32				iPosition;
 
 	pcIndex = pcAnalysis->GetIndex();
-	for (i = 0; i < pcIndex->NumSymbols(); i++)
-	{
-		psDeclaration = CAnalysis::GetDefinitionParameter(pcIndex, i, &pcSymbol);
-		if (!psDeclaration)
-		{
-			continue;
-		}
-		pcFunction = pcIndex->GetSymbol((size)psDeclaration->iContainer);
-		if (!IsCPPFunctionKind(pcFunction->meKind))
-		{
-			continue;
-		}
-		psParameter = pasDest->Add();
-		psParameter->iSymbol = (int32)i;
-		psParameter->iFunction = psDeclaration->iContainer;
-		psParameter->iLine = psDeclaration->iLine;
-		psParameter->iColumn = psDeclaration->iColumn;
-		psParameter->iPosition = 0;
-		psParameter->bCandidate = !(psDeclaration->uiFlags & CPPIF_MACRO) && pcAnalysis->IsAnalysed(pcIndex->GetFileName(psDeclaration->uiFile)) && (CAnalysis::GetUses(pcSymbol, -1) == 0) && !CAnalysis::IsSignatureFixed(pcIndex, pcFunction);
-	}
-	pasDest->TimSort(CompareParameterPlaces);
-
-	iFunction = -1;
-	iPosition = 0;
-	for (i = 0; i < pasDest->NumElements(); i++)
-	{
-		psParameter = pasDest->Get(i);
-		if (psParameter->iFunction != iFunction)
-		{
-			iFunction = psParameter->iFunction;
-			iPosition = 0;
-		}
-		psParameter->iPosition = iPosition;
-		iPosition++;
-	}
+	pcSymbol = pcIndex->GetSymbol((size)psParameter->iSymbol);
+	psDeclaration = pcSymbol->GetDeclaration();
+	return !(psDeclaration->uiFlags & CPPIF_MACRO) && pcAnalysis->IsAnalysed(pcIndex->GetFileName(psDeclaration->uiFile)) && (CAnalysis::GetUses(pcSymbol, -1) == 0) && !CAnalysis::IsSignatureFixed(pcIndex, pcIndex->GetSymbol((size)psParameter->iFunction));
 }
 
 
@@ -243,9 +177,9 @@ void CUnusedParameter::CountShapes(CCPPIndex* pcIndex, CMapStringInt* pcDest)
 // past the 31st isn't counted.
 //
 //////////////////////////////////////////////////////////////////////////
-void CUnusedParameter::FindUsedPositions(CCPPIndex* pcIndex, CArrayParameterPlaces* pasParameters, CMapStringInt* pcDest)
+void CUnusedParameter::FindUsedPositions(CCPPIndex* pcIndex, CArrayDefinitionParameters* pasParameters, CMapStringInt* pcDest)
 {
-	SParameterPlace*	psParameter;
+	SDefinitionParameter*	psParameter;
 	CChars				szShape;
 	size				i;
 

@@ -3073,6 +3073,80 @@ SCPPIndexLocation* CAnalysis::GetDefinitionParameter(CCPPIndex* pcIndex, size ui
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Parameters by their function, then their place.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareDefinitionParameters(const void* pvLeft, const void* pvRight)
+{
+	SDefinitionParameter*	psLeft;
+	SDefinitionParameter*	psRight;
+	int						iCompare;
+
+	psLeft = (SDefinitionParameter*)pvLeft;
+	psRight = (SDefinitionParameter*)pvRight;
+	iCompare = CAnalysis::CompareInts(psLeft->iFunction, psRight->iFunction);
+	if (iCompare == 0)
+	{
+		iCompare = CAnalysis::CompareInts(psLeft->iLine, psRight->iLine);
+	}
+	if (iCompare == 0)
+	{
+		iCompare = CAnalysis::CompareInts(psLeft->iColumn, psRight->iColumn);
+	}
+	return iCompare;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every parameter of a function's definition (GetDefinitionParameter),
+// sorted by its function and place, each with its position among the
+// function's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::FindDefinitionParameters(CCPPIndex* pcIndex, CArrayDefinitionParameters* pasDest)
+{
+	CCPPIndexSymbol*		pcSymbol;
+	SCPPIndexLocation*		psDeclaration;
+	SDefinitionParameter*	psParameter;
+	size					i;
+	int32					iFunction;
+	int32					iPosition;
+
+	for (i = 0; i < pcIndex->NumSymbols(); i++)
+	{
+		psDeclaration = GetDefinitionParameter(pcIndex, i, &pcSymbol);
+		if (!psDeclaration || !IsCPPFunctionKind(pcIndex->GetSymbol((size)psDeclaration->iContainer)->meKind))
+		{
+			continue;
+		}
+		psParameter = pasDest->Add();
+		psParameter->iSymbol = (int32)i;
+		psParameter->iFunction = psDeclaration->iContainer;
+		psParameter->iLine = psDeclaration->iLine;
+		psParameter->iColumn = psDeclaration->iColumn;
+		psParameter->iPosition = 0;
+	}
+	pasDest->TimSort(CompareDefinitionParameters);
+
+	iFunction = -1;
+	iPosition = 0;
+	for (i = 0; i < pasDest->NumElements(); i++)
+	{
+		psParameter = pasDest->Get(i);
+		if (psParameter->iFunction != iFunction)
+		{
+			iFunction = psParameter->iFunction;
+			iPosition = 0;
+		}
+		psParameter->iPosition = iPosition;
+		iPosition++;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // -1, 0 or 1 as iLeft is less than, the same as or more than iRight: a
 // comparator's step.
 //

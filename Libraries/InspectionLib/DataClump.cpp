@@ -39,34 +39,6 @@ static const char*	gaszDataClumpComponents[] = { "r", "g", "b", "a", "x", "y", "
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Parameters by their function, then their place.
-//
-//////////////////////////////////////////////////////////////////////////
-static int CompareDataClumpParameters(const void* pvLeft, const void* pvRight)
-{
-	SDataClumpParameter*	psLeft;
-	SDataClumpParameter*	psRight;
-
-	psLeft = (SDataClumpParameter*)pvLeft;
-	psRight = (SDataClumpParameter*)pvRight;
-	if (psLeft->iFunction != psRight->iFunction)
-	{
-		return (psLeft->iFunction < psRight->iFunction) ? -1 : 1;
-	}
-	if (psLeft->iLine != psRight->iLine)
-	{
-		return (psLeft->iLine < psRight->iLine) ? -1 : 1;
-	}
-	if (psLeft->iColumn != psRight->iColumn)
-	{
-		return (psLeft->iColumn < psRight->iColumn) ? -1 : 1;
-	}
-	return 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Each top-level parameter's type in a function's key, appended to
 // paszDest.
 //
@@ -168,8 +140,8 @@ EInspectionTier CDataClump::GetTier(void)
 //////////////////////////////////////////////////////////////////////////
 void CDataClump::Inspect(CAnalysis* pcAnalysis)
 {
-	CArrayDataClumpParameters	asParameters;
-	SDataClumpParameter*		psParameter;
+	CArrayDefinitionParameters	asParameters;
+	SDefinitionParameter*		psParameter;
 	CCPPIndexSymbol*			pcFunction;
 	CArrayChars					aszTypes;
 	CArrayChars					aszParameters;
@@ -235,36 +207,28 @@ void CDataClump::Inspect(CAnalysis* pcAnalysis)
 //////////////////////////////////////////////////////////////////////////
 //
 // Every parameter of a function's definition in a file analysed
-// (pasDest), sorted by its function and place.
+// (pasDest), sorted by its function and place.  Not one a macro makes.
 //
 //////////////////////////////////////////////////////////////////////////
-void CDataClump::FindParameters(CArrayDataClumpParameters* pasDest)
+void CDataClump::FindParameters(CArrayDefinitionParameters* pasDest)
 {
-	CCPPIndexSymbol*		pcSymbol;
-	CCPPIndexSymbol*		pcFunction;
-	SCPPIndexLocation*		psDeclaration;
-	SDataClumpParameter*	psParameter;
-	size					i;
+	CArrayDefinitionParameters	asAll;
+	SDefinitionParameter*		psParameter;
+	SCPPIndexLocation*			psDeclaration;
+	size						i;
 
-	for (i = 0; i < mpcIndex->NumSymbols(); i++)
+	asAll.Init();
+	CAnalysis::FindDefinitionParameters(mpcIndex, &asAll);
+	for (i = 0; i < asAll.NumElements(); i++)
 	{
-		psDeclaration = CAnalysis::GetDefinitionParameter(mpcIndex, i, &pcSymbol);
-		if (!psDeclaration || (psDeclaration->uiFlags & CPPIF_MACRO) || !mpcAnalysis->IsAnalysed(mpcIndex->GetFileName(psDeclaration->uiFile)))
+		psParameter = asAll.Get(i);
+		psDeclaration = mpcIndex->GetSymbol((size)psParameter->iSymbol)->GetDeclaration();
+		if (!(psDeclaration->uiFlags & CPPIF_MACRO) && mpcAnalysis->IsAnalysed(mpcIndex->GetFileName(psDeclaration->uiFile)))
 		{
-			continue;
+			pasDest->Add(psParameter);
 		}
-		pcFunction = mpcIndex->GetSymbol((size)psDeclaration->iContainer);
-		if (!IsCPPFunctionKind(pcFunction->meKind))
-		{
-			continue;
-		}
-		psParameter = pasDest->Add();
-		psParameter->iSymbol = (int32)i;
-		psParameter->iFunction = psDeclaration->iContainer;
-		psParameter->iLine = psDeclaration->iLine;
-		psParameter->iColumn = psDeclaration->iColumn;
 	}
-	pasDest->TimSort(CompareDataClumpParameters);
+	asAll.Kill();
 }
 
 
