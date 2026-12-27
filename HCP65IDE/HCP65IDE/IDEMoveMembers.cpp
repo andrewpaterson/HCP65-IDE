@@ -236,6 +236,7 @@ size FindIDENameColumn(const char* szText, size uiAt)
 	uiRunEnd = 0;
 	for (; i + 1 < uiAt; i++)
 	{
+		//noinspection RepeatedValueSet: a run of tabs that ends before something written, not the characters Find shows as spaces.
 		if ((szText[i] == '\t') && (szText[i + 1] != '\t') && (szText[i + 1] != '\n') && (szText[i + 1] != '\r'))
 		{
 			uiRunEnd = i + 1;

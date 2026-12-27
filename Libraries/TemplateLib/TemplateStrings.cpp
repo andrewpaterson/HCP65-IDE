@@ -93,6 +93,7 @@ char* AppendTemplateLowerSnakeCase(const char* szText, CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 char* AppendTemplateWithoutPrefix(const char* szText, CChars* pszDest)
 {
+	//noinspection RepeatedValueSet: TemplateLib uses BaseLib alone, and CNamingConvention is InspectionLib's.
 	if (((szText[0] == 'C') || (szText[0] == 'S') || (szText[0] == 'E')) && (szText[1] >= 'A') && (szText[1] <= 'Z'))
 	{
 		pszDest->Append(&szText[1]);

@@ -327,6 +327,7 @@ void CIDEFindEngine::AddItem(CFindInFilesItems* pcDest, size uiFile, SIDEFindPla
 	szShown.AppendSubString(szStart, szLineEnd);
 	for (i = 0; i < szShown.Length(); i++)
 	{
+		//noinspection RepeatedValueSet: what is shown as a space, which FindIDENameColumn's end of a run of tabs has nothing to do with.
 		if ((szShown.Text()[i] == '\t') || (szShown.Text()[i] == '\r') || (szShown.Text()[i] == '\n'))
 		{
 			szShown.Text()[i] = ' ';
