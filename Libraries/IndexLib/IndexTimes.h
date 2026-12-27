@@ -66,8 +66,8 @@ typedef CArrayTemplate<SIndexUnitTokens>	CArrayIndexUnitTokens;
 //Where a workspace's indexing spends its time (CWorkspaceIndex::SetTimes; `hcp65index -times` prints it): each
 //phase's time added up over the threads, and each unit's tokens by the file they came from.  From the tokens it works
 //out, for each project, how many of the tokens its units parse are in headers its first unit includes (and its first
-//two's, and four's): the most that leaving a header's declarations unparsed in the units after them could leave out
-//(HCP65IDE's IndexingSpeedPlan.txt, step 0).  The indexing threads add to it, one at a time.
+//two's, and four's): the most that leaving a header's declarations unparsed in the units after them could leave out.
+//The indexing threads add to it, one at a time.
 class CIndexTimes
 {
 protected:
