@@ -24,6 +24,11 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "GCCBuild.h"
 
 
+//Which commands run beside each other (SBuildCommand::iBeside).
+#define GCC_BUILD_COMPILES	1
+#define GCC_BUILD_ARCHIVES	2
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Where a build of the solution in szRoot links the application szProject
@@ -45,8 +50,8 @@ void CGCCBuild::GetExecutablePath(const char* szRoot, CBuildConfiguration* pcCon
 //
 // The compiles, then the archives, then the links: an application can use
 // any of the solution's libraries.  A Makefile project's build command
-// runs among the compiles, in the project's turn (one without a command is
-// compiled as any other).
+// runs among the compiles, in the project's turn, alone (one without a
+// command is compiled as any other).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CGCCBuild::AddCommands(CArrayChars* paszLines)
@@ -173,6 +178,7 @@ bool CGCCBuild::AddCommands(CArrayChars* paszLines)
 					szTarget.Append(psProject->pcProject->GetName());
 					szTarget.Append(".a");
 					psCommand = AddCommand("ar", mpcSolution->GetDirectory(), szDescription.Append(psProject->pcProject->GetName())->Text());
+					psCommand->iBeside = GCC_BUILD_ARCHIVES;
 					psCommand->aszArguments.Add("rcs");
 					psCommand->aszArguments.Add(szTarget.Text());
 					aszLibraries.Add(szTarget.Text());
@@ -323,6 +329,7 @@ void CGCCBuild::AddCompile(SBuildProject* psProject, const char* szSource, const
 	cFileUtil.GetFileName(&szDescription, (char*)szSource);
 	psCommand = AddCommand("g++", psProject->pcProject->GetDirectory(), szDescription.Text());
 	szDescription.Kill();
+	psCommand->iBeside = GCC_BUILD_COMPILES;
 
 	psCommand->aszArguments.Add("-c");
 	psCommand->aszArguments.Add("-std=c++17");

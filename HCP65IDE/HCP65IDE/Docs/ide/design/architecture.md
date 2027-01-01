@@ -153,10 +153,20 @@ name is chosen for the workspace, and each solution builds its own solution conf
 user sees is on [Solutions and Workspaces](../solutions.md); the startup solution and project are on
 [Editing](editing.md).
 
-An MSVC or GCC build runs programs (MSBuild, or g++ and ar) a command at a time ([`CCommandBuild`]).  Each runs in
-a group of its own with everything it starts ([`CProcess::SetOwnGroup`]: a job object on Windows, a process group on
-Linux).  MSBuild is run with `/nr:false`, so no worker process kept from an earlier build does this one's work
-outside its group, where a Cancel wouldn't stop it.
+An MSVC or GCC build runs programs (MSBuild, or g++ and ar) as commands in order ([`CCommandBuild`]).  A command runs
+alone unless it says which others it can run beside ([`SBuildCommand::iBeside`]): a GCC build's compiles run beside each
+other, and then its archives do.  A link needs every library and a Makefile project's command can make files the
+compiles after it include, so those run alone.  What a command run beside others writes is kept until it exits and
+added with its name, so the messages of two files aren't mixed.  An MSVC build is one command a solution: MSBuild
+itself builds projects and files side by side.
+
+[`CProcess`] starts a program on Linux with `vfork`, not `fork`.  `fork` copies the page tables of the process that
+calls it, which for an IDE holding gigabytes of index took longer than compiling a small file, on the window's
+thread.
+
+Each command runs in a group of its own with everything it starts ([`CProcess::SetOwnGroup`]: a job object on Windows,
+a process group on Linux).  MSBuild is run with `/nr:false`, so no worker process kept from an earlier build does this
+one's work outside its group, where a Cancel wouldn't stop it.
 
 Cancel asks the group to stop, with a Ctrl+C on the program's console or SIGTERM.  So MSBuild cancels as Visual
 Studio's Cancel does, and a tool can delete what it was half way through writing.  After three seconds

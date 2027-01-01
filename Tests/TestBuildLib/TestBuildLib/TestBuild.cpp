@@ -679,6 +679,13 @@ void TestBuildGCCRelease(void)
 	AssertInt(3, iCompiles);
 	AssertInt(2, iLinks);
 
+	//The compiles run beside each other, and the archive after them; each link runs alone.
+	for (i = 0; i < pcCommands->NumCommands(); i++)
+	{
+		psCommand = pcCommands->GetCommand(i);
+		AssertInt(psCommand->aszArguments.Contains("-c") ? 1 : (psCommand->szDescription.StartsWith("Archiving ") ? 2 : 0), psCommand->iBeside);
+	}
+
 	if (eState == BS_Failed)
 	{
 		//No GCC here.
@@ -1116,6 +1123,288 @@ void TestBuildMakefileCancel(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The program TestBuildBeside's commands run (this one, --test-build-step
+// name exit +other... !other... -other...), in the folder its files are
+// made in.  It makes the file name.started, then waits until the one each
+// +other makes is there, so two that wait for each other exit only if they
+// run at once; !other must have ended already and -other must not have
+// been started.  It writes two lines, makes name.ended and exits with
+// exit, or with 9 if the others weren't as they should be.  Only the C
+// library is used: none of the tests' set up is done for it.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestBuildStepHas(const char* szName, const char* szKind)
+{
+	char	szFile[256];
+	FILE*	pFile;
+
+	snprintf(szFile, sizeof(szFile), "%s.%s", szName, szKind);
+	pFile = fopen(szFile, "r");
+	if (pFile)
+	{
+		fclose(pFile);
+	}
+	return pFile != NULL;
+}
+
+
+static void TestBuildStepMake(const char* szName, const char* szKind)
+{
+	char	szFile[256];
+	FILE*	pFile;
+
+	snprintf(szFile, sizeof(szFile), "%s.%s", szName, szKind);
+	pFile = fopen(szFile, "w");
+	if (pFile)
+	{
+		fclose(pFile);
+	}
+}
+
+
+int TestBuildStepMain(int argc, char* argv[])
+{
+	int	i;
+	int	iWait;
+
+	if (argc < 2)
+	{
+		return 2;
+	}
+	TestBuildStepMake(argv[0], "started");
+	printf("%s says one\n", argv[0]);
+	fflush(stdout);
+	for (i = 2; i < argc; i++)
+	{
+		for (iWait = 0; (argv[i][0] == '+') && (iWait < 1000) && !TestBuildStepHas(&argv[i][1], "started"); iWait++)
+		{
+			ThreadSleep(10);
+		}
+		if (((argv[i][0] == '+') && !TestBuildStepHas(&argv[i][1], "started")) ||
+			((argv[i][0] == '!') && !TestBuildStepHas(&argv[i][1], "ended")) ||
+			((argv[i][0] == '-') && TestBuildStepHas(&argv[i][1], "started")))
+		{
+			printf("%s: not as it should be: %s\n", argv[0], argv[i]);
+			return 9;
+		}
+	}
+	printf("%s says two\n", argv[0]);
+	TestBuildStepMake(argv[0], "ended");
+	return atoi(argv[1]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A build of TestBuildStepMain's steps: each of mszSteps' lines is a
+// command's number to run beside (SBuildCommand::iBeside) and its
+// arguments, "1 A 0 +B".
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestStepsBuild : public CCommandBuild
+{
+public:
+	const char**	maszSteps;
+	const char*		mszFolder;
+	const char*		mszExecutable;
+
+protected:
+	bool AddCommands(CArrayChars* paszLines) override
+	{
+		SBuildCommand*	psCommand;
+		CArrayChars		aszWords;
+		CChars			szStep;
+		size			i;
+		size			j;
+
+		for (i = 0; maszSteps[i] != NULL; i++)
+		{
+			szStep.Init(maszSteps[i]);
+			aszWords.Init();
+			szStep.Split(&aszWords, ' ');
+			psCommand = AddCommand(mszExecutable, mszFolder, aszWords.GetText(1));
+			psCommand->iBeside = atoi(aszWords.GetText(0));
+			psCommand->aszArguments.Add("--test-build-step");
+			for (j = 1; j < aszWords.NumElements(); j++)
+			{
+				psCommand->aszArguments.Add(aszWords.GetText(j));
+			}
+			aszWords.Kill();
+			szStep.Kill();
+		}
+		return true;
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A build of steps run to its end, iAtOnce at once, or cancelled once the
+// step szCancelAt has started if that isn't NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+static EBuildState TestBuildSteps(const char** aszSteps, int iAtOnce, const char* szCancelAt, CArrayChars* paszLines)
+{
+	CTestStepsBuild			cBuild;
+	CVcxSolution			cSolution;
+	CBuildConfiguration		cConfiguration;
+	CFileUtil				cFileUtil;
+	CChars					szExecutable;
+	CChars					szFolder;
+	CChars					szStarted;
+	EBuildState				eState;
+	int						i;
+
+	szExecutable.Init();
+	AssertTrue(GetThisExecutable(&szExecutable));
+	szFolder.Init("Output" _FS_ "Steps");
+	cFileUtil.RemoveDir(szFolder.Text());
+	AssertTrue(cFileUtil.MakeDir(szFolder.Text()));
+	cFileUtil.FullPath(&szFolder);
+	szStarted.Init(szFolder);
+	cFileUtil.AppendToPath(&szStarted, szCancelAt ? szCancelAt : "");
+	szStarted.Append(".started");
+
+	cSolution.Init();
+	cConfiguration.Init("Debug|GCC-x64", BT_GCC, "Debug|Win32");
+	cBuild.Init(&cSolution, &cConfiguration, "Output");
+	cBuild.maszSteps = aszSteps;
+	cBuild.mszFolder = szFolder.Text();
+	cBuild.mszExecutable = szExecutable.Text();
+	cBuild.SetAtOnce(iAtOnce);
+	AssertTrue(cBuild.Start(paszLines));
+	for (i = 0; (i < 6000) && cBuild.Poll(paszLines); i++)
+	{
+		if (szCancelAt && cFileUtil.Exists(szStarted.Text()))
+		{
+			cBuild.Cancel();
+		}
+		ThreadSleep(5);
+	}
+	eState = cBuild.GetState();
+	cBuild.Kill();
+	cConfiguration.Kill();
+	cSolution.Kill();
+	szStarted.Kill();
+	szFolder.Kill();
+	szExecutable.Kill();
+	return eState;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a file a step makes ("A.ended") is there after its build.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestBuildStepFile(const char* szFile)
+{
+	CFileUtil	cFileUtil;
+	CChars		szPath;
+	bool		bResult;
+
+	szPath.Init("Output" _FS_ "Steps");
+	cFileUtil.AppendToPath(&szPath, szFile);
+	bResult = cFileUtil.Exists(szPath.Text());
+	szPath.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Commands that can run beside each other do, and the rest wait their
+// turn: A, B and C each wait for the others to have started; the command
+// alone finds them ended and D not started; D and E, after it, run
+// beside each other but F, of another number, waits for both.  What each
+// writes is together, whichever ends first.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildBeside(void)
+{
+	const char*	aszSteps[] = { "1 A 0 +B +C", "1 B 0 +A +C", "1 C 0 +A +B", "0 Alone 0 !A !B !C -D -E -F", "1 D 0 +E !Alone -F", "1 E 0 +D !Alone -F", "2 F 0 !D !E", NULL };
+	const char*	aszTwo[] = { "1 A 0 +C", "1 B 0 +A -C", "1 C 0 +A !B", NULL };
+	const char*	aszOne[] = { "1 A 0 -B", "1 B 0 !A", NULL };
+	const char*	aszNames[] = { "A", "B", "C", "Alone", "D", "E", "F" };
+	CArrayChars	aszLines;
+	CChars		szLine;
+	size		uiLine;
+	size		i;
+
+	aszLines.Init();
+	AssertInt(BS_Succeeded, TestBuildSteps(aszSteps, 8, NULL, &aszLines));
+	AssertSize(7 * 3 + 1, aszLines.NumElements());
+	for (i = 0; i < 7; i++)
+	{
+		uiLine = aszLines.GetIndex(aszNames[i]);
+		AssertTrue(uiLine < 7 * 3);
+		AssertSize(0, uiLine % 3);
+		szLine.Init(aszNames[i]);
+		szLine.Append(" says one");
+		AssertString(szLine.Text(), aszLines.GetText(uiLine + 1));
+		szLine.Set(aszNames[i]);
+		szLine.Append(" says two");
+		AssertString(szLine.Text(), aszLines.GetText(uiLine + 2));
+		szLine.Kill();
+	}
+
+	//No more at once than it is told: A waits for C, which is started only once B has
+	//ended; and one at a time is in order.
+	aszLines.ReInit();
+	AssertInt(BS_Succeeded, TestBuildSteps(aszTwo, 2, NULL, &aszLines));
+	aszLines.ReInit();
+	AssertInt(BS_Succeeded, TestBuildSteps(aszOne, 1, NULL, &aszLines));
+	aszLines.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One that fails beside others: those running finish and say what they
+// wrote, no more are started, and the build has failed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildBesideFails(void)
+{
+	const char*	aszSteps[] = { "1 A 3 +B", "1 B 0 +A", "1 C 0", "2 D 0", NULL };
+	CArrayChars	aszLines;
+
+	aszLines.Init();
+	AssertInt(BS_Failed, TestBuildSteps(aszSteps, 2, NULL, &aszLines));
+	AssertTrue(aszLines.Contains("A says two"));
+	AssertTrue(aszLines.Contains("B says two"));
+	AssertTrue(TestBuildStepFile("B.ended"));
+	AssertTrue(TestBuildHasLine(&aszLines, "exited with 3."));
+	AssertFalse(TestBuildStepFile("D.started"));
+	AssertString("Debug|GCC-x64 build failed.", aszLines.GetText(aszLines.NumElements() - 1));
+	aszLines.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Cancelled, every program running is stopped (A and B, waiting for one
+// that never starts) and no more are started.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildBesideCancel(void)
+{
+	const char*	aszSteps[] = { "1 A 0 +B +Never", "1 B 0 +A +Never", "1 C 0", NULL };
+	CArrayChars	aszLines;
+
+	aszLines.Init();
+	AssertInt(BS_Cancelled, TestBuildSteps(aszSteps, 2, "B", &aszLines));
+	AssertFalse(TestBuildStepFile("A.ended"));
+	AssertFalse(TestBuildStepFile("B.ended"));
+	AssertFalse(TestBuildStepFile("C.started"));
+	AssertSize(1, aszLines.NumElements());
+	AssertString("Debug|GCC-x64 build cancelled.", aszLines.GetText(0));
+	aszLines.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Tools has two applications and a library.  An HCP65 build, which links
 // the solution into one program, builds the startup project and the
 // library and leaves the other application out; told of none it builds
@@ -1374,6 +1663,9 @@ void TestBuild(void)
 	TestBuildHCP65Profile();
 	TestBuildHCP65Cancel();
 	TestBuildMakefileCancel();
+	TestBuildBeside();
+	TestBuildBesideFails();
+	TestBuildBesideCancel();
 	TestBuildStartupProject();
 #ifdef _WIN32
 	TestBuildMSVC();

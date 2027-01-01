@@ -19,6 +19,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Logger.h"
+#include "BaseLib/NativeThread.h"
 #include "CommandBuild.h"
 
 
@@ -30,25 +31,58 @@ void CCommandBuild::Init(CVcxSolution* pcSolution, CBuildConfiguration* pcConfig
 {
 	CBuild::Init(pcSolution, pcConfiguration, szRoot);
 	masCommands.Init();
-	muiCommand = 0;
-	mcProcess.Init();
-	//What a command starts (cl.exe under MSBuild, make's shells) is stopped with it when the build is cancelled.
-	mcProcess.SetOwnGroup(true);
+	muiNext = 0;
+	masRunning.Init();
+	miAtOnce = NumHardwareThreads();
+	mbFailed = false;
 	mbCancel = false;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A program still running is stopped.
+// Programs still running are stopped.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCommandBuild::Kill(void)
 {
-	mcProcess.Kill();
+	ClearRunning();
+	masRunning.Kill();
 	ClearCommands();
 	masCommands.Kill();
 	CBuild::Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Stops the programs still running, outright.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCommandBuild::ClearRunning(void)
+{
+	size			i;
+	SBuildRunning*	psRunning;
+
+	for (i = 0; i < masRunning.NumElements(); i++)
+	{
+		psRunning = masRunning.Get(i);
+		psRunning->cProcess.Kill();
+		psRunning->aszLines.Kill();
+	}
+	masRunning.ReInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many commands that can run beside each other run at once, at most:
+// as many as the machine has hardware threads unless set.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCommandBuild::SetAtOnce(int iAtOnce)
+{
+	miAtOnce = iAtOnce;
 }
 
 
@@ -76,7 +110,8 @@ void CCommandBuild::ClearCommands(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A program to run, in szDirectory (NULL for this program's); add its
-// arguments to the command's aszArguments.
+// arguments to the command's aszArguments.  It runs alone unless its
+// iBeside is given a number.
 //
 //////////////////////////////////////////////////////////////////////////
 SBuildCommand* CCommandBuild::AddCommand(const char* szExecutable, const char* szDirectory, const char* szDescription)
@@ -84,6 +119,7 @@ SBuildCommand* CCommandBuild::AddCommand(const char* szExecutable, const char* s
 	SBuildCommand*	psCommand;
 
 	psCommand = masCommands.Add();
+	psCommand->iBeside = 0;
 	psCommand->szExecutable.Init(szExecutable);
 	psCommand->aszArguments.Init();
 	psCommand->szDirectory.Init(szDirectory ? szDirectory : "");
@@ -142,8 +178,10 @@ SBuildCommand* CCommandBuild::AddMakefileCommand(SBuildProject* psProject)
 //////////////////////////////////////////////////////////////////////////
 bool CCommandBuild::Start(CArrayChars* paszLines)
 {
+	ClearRunning();
 	ClearCommands();
-	muiCommand = 0;
+	muiNext = 0;
+	mbFailed = false;
 	mbCancel = false;
 	meState = BS_Running;
 	if (!AddCommands(paszLines))
@@ -157,46 +195,109 @@ bool CCommandBuild::Start(CArrayChars* paszLines)
 		Finish(BS_Succeeded, paszLines);
 		return true;
 	}
-	return StartCommand(paszLines);
+	return Continue(paszLines);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Runs command muiCommand, which is the progress.
+// Starts what can be started now.  Once nothing is running and nothing
+// more is to be, the build has finished: false.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCommandBuild::Continue(CArrayChars* paszLines)
+{
+	while (!mbCancel && !mbFailed && CanStartNext())
+	{
+		if (!StartCommand(paszLines))
+		{
+			mbFailed = true;
+		}
+	}
+	if (masRunning.NumElements() > 0)
+	{
+		return true;
+	}
+	Finish(mbCancel ? BS_Cancelled : (mbFailed ? BS_Failed : BS_Succeeded), paszLines);
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether there is a next command and it can run now: nothing is running,
+// or it runs beside the command before it and there is room.  (What is
+// running then is that command and others it runs beside: nothing was
+// started beside any other.)
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCommandBuild::CanStartNext(void)
+{
+	int	iBeside;
+
+	if (muiNext == masCommands.NumElements())
+	{
+		return false;
+	}
+	if (masRunning.NumElements() == 0)
+	{
+		return true;
+	}
+	iBeside = masCommands.Get(muiNext)->iBeside;
+	return (iBeside != 0) && (iBeside == masCommands.Get(muiNext - 1)->iBeside) && (masRunning.NumElements() < (size)miAtOnce);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Runs command muiNext, which is the progress.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCommandBuild::StartCommand(CArrayChars* paszLines)
 {
 	SBuildCommand*	psCommand;
+	SBuildRunning*	psRunning;
 	CChars			szProgress;
 	SLogConfig		sLogConfig;
 	bool			bStarted;
 
-	psCommand = masCommands.Get(muiCommand);
+	psCommand = masCommands.Get(muiNext);
 	szProgress.Init();
-	szProgress.Append((uint32)(muiCommand + 1));
+	szProgress.Append((uint32)(muiNext + 1));
 	szProgress.Append(" of ");
 	szProgress.Append((uint32)masCommands.NumElements());
 	szProgress.Append(": ");
 	szProgress.Append(psCommand->szDescription);
 	SetProgress(szProgress.Text());
-	SetSteps(muiCommand, masCommands.NumElements());
+	SetSteps(muiNext - masRunning.NumElements(), masCommands.NumElements());
 	szProgress.Kill();
-	paszLines->Add(psCommand->szDescription.Text());
+
+	psRunning = masRunning.Add();
+	psRunning->uiCommand = muiNext;
+	psRunning->aszLines.Init();
+	psRunning->cProcess.Init();
+	//What a command starts (cl.exe under MSBuild, make's shells) is stopped with it when the build is cancelled.
+	psRunning->cProcess.SetOwnGroup(true);
+	muiNext++;
 
 	//A program that isn't there is the build's failure, said in its output, not the log's error.
 	sLogConfig = gcLogger.SetSilent();
-	bStarted = mcProcess.Start(psCommand->szExecutable.Text(), &psCommand->aszArguments, psCommand->szDirectory.Empty() ? NULL : psCommand->szDirectory.Text());
+	bStarted = psRunning->cProcess.Start(psCommand->szExecutable.Text(), &psCommand->aszArguments, psCommand->szDirectory.Empty() ? NULL : psCommand->szDirectory.Text());
 	gcLogger.SetConfig(&sLogConfig);
+	if (!bStarted || (psCommand->iBeside == 0))
+	{
+		paszLines->Add(psCommand->szDescription.Text());
+	}
 	if (!bStarted)
 	{
+		psRunning->cProcess.Kill();
+		psRunning->aszLines.Kill();
+		masRunning.RemoveTail();
 		szProgress.Init("Could not run ");
 		szProgress.Append(psCommand->szExecutable);
 		szProgress.Append('.');
 		paszLines->Add(szProgress.Text());
 		szProgress.Kill();
-		Finish(BS_Failed, paszLines);
 		return false;
 	}
 	return true;
@@ -205,47 +306,82 @@ bool CCommandBuild::StartCommand(CArrayChars* paszLines)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Adds what the running program has written.  When it exits the next
-// runs, unless it failed.  Returns true while the build is running.
+// Adds what the running programs have written.  When one exits what comes
+// next is run, unless it failed.  Returns true while the build is running.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCommandBuild::Poll(CArrayChars* paszLines)
 {
-	CChars	szLine;
+	SBuildRunning*	psRunning;
+	size			i;
 
 	if (meState != BS_Running)
 	{
 		return false;
 	}
-	if (mcProcess.Poll(paszLines))
+	for (i = 0; i < masRunning.NumElements();)
+	{
+		psRunning = masRunning.Get(i);
+		if (PollCommand(psRunning, paszLines))
+		{
+			i++;
+		}
+		else
+		{
+			psRunning->cProcess.Kill();
+			psRunning->aszLines.Kill();
+			masRunning.RemoveAt(i);
+			SetSteps(muiNext - masRunning.NumElements(), masCommands.NumElements());
+		}
+	}
+	return Continue(paszLines);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds what a running program has written to paszLines, or, if it runs
+// beside others, all it wrote once it has exited.  True while it is
+// running.  One that failed says how it exited, and has failed the build.
+// What one of several wrote as a cancel stopped it isn't added: each
+// would say that it was stopped.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCommandBuild::PollCommand(SBuildRunning* psRunning, CArrayChars* paszLines)
+{
+	SBuildCommand*	psCommand;
+	CChars			szLine;
+	size			i;
+
+	psCommand = masCommands.Get(psRunning->uiCommand);
+	if (psRunning->cProcess.Poll((psCommand->iBeside == 0) ? paszLines : &psRunning->aszLines))
 	{
 		return true;
 	}
 	if (mbCancel)
 	{
-		Finish(BS_Cancelled, paszLines);
 		return false;
 	}
 
-	if (mcProcess.GetExitCode() != 0)
+	if (psCommand->iBeside != 0)
 	{
-		szLine.Init(masCommands.Get(muiCommand)->szExecutable);
+		paszLines->Add(psCommand->szDescription.Text());
+		for (i = 0; i < psRunning->aszLines.NumElements(); i++)
+		{
+			paszLines->Add(psRunning->aszLines.GetText(i));
+		}
+	}
+	if (psRunning->cProcess.GetExitCode() != 0)
+	{
+		szLine.Init(psCommand->szExecutable);
 		szLine.Append(" exited with ");
-		szLine.Append(mcProcess.GetExitCode());
+		szLine.Append(psRunning->cProcess.GetExitCode());
 		szLine.Append('.');
 		paszLines->Add(szLine.Text());
 		szLine.Kill();
-		Finish(BS_Failed, paszLines);
-		return false;
+		mbFailed = true;
 	}
-
-	muiCommand++;
-	if (muiCommand == masCommands.NumElements())
-	{
-		Finish(BS_Succeeded, paszLines);
-		return false;
-	}
-	return StartCommand(paszLines);
+	return false;
 }
 
 
@@ -269,20 +405,25 @@ void CCommandBuild::RemoveLastCommand(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The running program is asked to stop, with what it started (its own
-// group: MSBuild cancels its build, make deletes what it was making), and
-// no more are run; CProcess stops what is left outright after a grace
-// time.  Poll says the build was cancelled once the program has exited.
+// The running programs are asked to stop, each with what it started (its
+// own group: MSBuild cancels its build, make deletes what it was making),
+// and no more are run; CProcess stops what is left outright after a grace
+// time.  Poll says the build was cancelled once they have all exited.
 // Not waited for here, so the IDE goes on meanwhile.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCommandBuild::Cancel(void)
 {
+	size	i;
+
 	if ((meState != BS_Running) || mbCancel)
 	{
 		return;
 	}
-	mcProcess.Terminate();
+	for (i = 0; i < masRunning.NumElements(); i++)
+	{
+		masRunning.Get(i)->cProcess.Terminate();
+	}
 	mbCancel = true;
 	SetProgress("Cancelling.");
 }

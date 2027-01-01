@@ -213,6 +213,13 @@ something they are made from was.  The Build tab says how much was left (`Up to 
 All** builds everything whatever is there.  An MSVC build is MSBuild's, which keeps its own account of what is up to
 date and is told to rebuild; an HCP65 build compiles everything either way.
 
+Every toolchain compiles several files at once.  A GCC build compiles as many as the machine has hardware threads,
+then archives the libraries and then links the programs one at a time; a Makefile project's command runs on its own, in
+the project's turn.  A file's name and its messages are added to the Build tab together when it has compiled, so the
+files are in the order they finished.  When one doesn't compile, those already being compiled finish and say what is
+wrong with them, and no more are started.  MSBuild is run with `/m`, which builds projects side by side, and a project
+whose Multi-processor Compilation is on (`/MP`) compiles its files side by side too.
+
 ### Build tab
 
 The Build tab under the editor shows what the build writes, kept scrolled to its end, over a bar showing

@@ -25,7 +25,8 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //Builds the solution with GCC (g++ and ar on the path): each project's sources compiled with its include directories
 //and defines into Output\GCC-x64\<configuration>\Objects\<project>\, each static library archived (lib<project>.a), then each
-//application linked with all the solution's libraries.
+//application linked with all the solution's libraries.  The compiles run side by side, then the archives do; the links run
+//one at a time.  A Makefile project's command runs alone, after the compiles before it and before those after.
 class CGCCBuild : public CCommandBuild
 {
 public:

@@ -27,6 +27,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 //A program a build runs, with what to call it while it runs.
 struct SBuildCommand
 {
+	int			iBeside;		//Runs beside the commands next to it of the same number; 0 runs alone.
 	CChars		szExecutable;
 	CArrayChars	aszArguments;
 	CChars		szDirectory;
@@ -37,15 +38,35 @@ struct SBuildCommand
 typedef CArrayTemplate<SBuildCommand>	CArrayBuildCommands;
 
 
-//A build that runs programs (compilers, linkers) one after another, each in its own process, until one fails (exits
-//with other than 0).  What they write is the build's output.  A subclass says what to run (AddCommands).
+//A command running.
+struct SBuildRunning
+{
+	size		uiCommand;
+	CProcess	cProcess;
+	CArrayChars	aszLines;	//What one run beside others has written, kept until it exits.
+};
+
+
+typedef CArrayTemplate<SBuildRunning>	CArrayBuildRunning;
+
+
+//A build that runs programs (compilers, linkers), each in its own process, until one fails (exits with other than 0).
+//They are started in the order they were added, one after another but for those that say they can run beside each other
+//(SBuildCommand::iBeside), as a solution's compiles can: as many of them run at once as SetAtOnce says.  After one fails
+//no more are started, and those running finish.
+//
+//What they write is the build's output: a program running alone has its description added as it starts and its lines as
+//it writes them; one run beside others has both added together once it exits, so its lines aren't mixed with theirs.  A
+//subclass says what to run (AddCommands).
 class CCommandBuild : public CBuild
 {
 protected:
 	CArrayBuildCommands	masCommands;
-	size				muiCommand;		//The one running.
-	CProcess			mcProcess;
-	bool				mbCancel;		//Cancel stopped the program running: Poll says so once it has gone.
+	size				muiNext;		//The next to start.
+	CArrayBuildRunning	masRunning;
+	int					miAtOnce;		//How many run at once at most (SetAtOnce).
+	bool				mbFailed;		//One failed: the build has once those running have exited.
+	bool				mbCancel;		//Cancel stopped the programs running: Poll says so once they have gone.
 
 public:
 			void			Init(CVcxSolution* pcSolution, CBuildConfiguration* pcConfiguration, const char* szRoot) override;
@@ -55,6 +76,7 @@ public:
 			bool			Poll(CArrayChars* paszLines) override;
 			void			Cancel(void) override;
 
+			void			SetAtOnce(int iAtOnce);
 			SBuildCommand*	AddCommand(const char* szExecutable, const char* szDirectory, const char* szDescription);
 			SBuildCommand*	AddMakefileCommand(SBuildProject* psProject);
 			void			RemoveLastCommand(void);
@@ -63,7 +85,11 @@ public:
 
 protected:
 	virtual	bool			AddCommands(CArrayChars* paszLines) =0;
+			bool			Continue(CArrayChars* paszLines);
+			bool			CanStartNext(void);
 			bool			StartCommand(CArrayChars* paszLines);
+			bool			PollCommand(SBuildRunning* psRunning, CArrayChars* paszLines);
+			void			ClearRunning(void);
 			void			ClearCommands(void);
 };
 
