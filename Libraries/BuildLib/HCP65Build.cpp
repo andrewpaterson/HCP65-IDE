@@ -33,8 +33,8 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "HCP65Build.h"
 
 
-//Beside the program, what the next build of it takes from this one (CCPP65Builder::SetUnitsFile).
-#define HCP65_BUILD_UNITS_EXTENSION	".functions"
+//The folder beside the program of what the next build of it takes from this one (CCPP65Builder::SetUnitsDirectory).
+#define HCP65_BUILD_UNITS_EXTENSION	".objects"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -176,12 +176,6 @@ bool CHCP65Build::Start(CArrayChars* paszLines)
 	mcBuilder.SetLineTable(true);
 	mcBuilder.SetUnitReports(true);
 	muiReported = 0;
-	szListings.Init();
-	GetListingDirectory(&szListings);
-	cFileUtil.RemoveDir(szListings.Text());
-	cFileUtil.TouchDir(szListings.Text());
-	mcBuilder.SetListingDirectory(szListings.Text());
-	szListings.Kill();
 	mcBuilder.SetLayoutsFile(mszLayoutsFile.Text());
 	if (!FindLibc65(paszLines))
 	{
@@ -211,7 +205,16 @@ bool CHCP65Build::Start(CArrayChars* paszLines)
 		Finish(BS_Failed, paszLines);
 		return false;
 	}
-	SetUnitsFile();
+	SetUnitsDirectory();
+	szListings.Init();
+	GetListingDirectory(&szListings);
+	mcBuilder.SetListingDirectory(szListings.Text());
+	if (!mcBuilder.ReusesUnits())
+	{
+		cFileUtil.RemoveDir(szListings.Text());
+	}
+	cFileUtil.TouchDir(szListings.Text());
+	szListings.Kill();
 	mcBuilder.SetThreads(IsThreadsProgram());
 	AddDescription(paszLines);
 	if (mpcConfiguration->IsLinked())
@@ -420,55 +423,46 @@ bool CHCP65Build::ReadProfile(CArrayChars* paszLines)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A program's units that are compiled twice are kept in a file beside it
-// for its next build, which needs to compile those that haven't changed
-// only once (CCPP65Builder::SetUnitsFile).  The program is the same.  The
-// file is made with this compiler, which the time and size of the program
-// running say, and the build's profile: another of either leaves it unused.
-// Rebuild All starts without one.
+// A program's units' objects are kept in a folder beside it for its next
+// build, which compiles only what changed (CCPP65Builder::
+// SetUnitsDirectory).  The program is the same.  They are made with this
+// compiler, which the time and size of the program running say, and the
+// build's profile: another of either leaves them unused, as Rebuild All
+// does.
 //
 //////////////////////////////////////////////////////////////////////////
-void CHCP65Build::SetUnitsFile(void)
+void CHCP65Build::SetUnitsDirectory(void)
 {
 	CFileUtil	cFileUtil;
 	CChars		szDirectory;
-	CChars		szFile;
 	CChars		szCompiler;
 	CChars		szMadeWith;
 	int64		iTime;
 
-	szFile.Init();
-	if (!GetProgramPath(&szFile))
+	szDirectory.Init();
+	if (!GetProgramPath(&szDirectory))
 	{
-		szFile.Kill();
+		szDirectory.Kill();
 		return;
 	}
-	szFile.Append(HCP65_BUILD_UNITS_EXTENSION);
-	if (mbRebuild && cFileUtil.Exists(szFile.Text()))
-	{
-		cFileUtil.Delete(szFile.Text());
-	}
+	szDirectory.Append(HCP65_BUILD_UNITS_EXTENSION);
 
 	//A program replaced since it was started isn't there under the name it has: nothing says which compiler this is.
 	szCompiler.Init();
 	iTime = GetThisExecutable(&szCompiler) ? GetBuildFileTime(szCompiler.Text()) : 0;
 	if (iTime != 0)
 	{
-		szDirectory.Init();
-		GetOutputDirectory(&szDirectory);
-		cFileUtil.TouchDir(szDirectory.Text());
-		szDirectory.Kill();
 		szMadeWith.Init();
 		szMadeWith.Append(iTime)->Append(' ')->Append((int64)cFileUtil.Size(szCompiler.Text()));
 		if (GetUsedProfileFile())
 		{
 			szMadeWith.Append(' ')->Append(GetBuildFileTime(mszProfile.Text()))->Append(' ')->Append(mszProfile);
 		}
-		mcBuilder.SetUnitsFile(szFile.Text(), szMadeWith.Text());
+		mcBuilder.SetUnitsDirectory(szDirectory.Text(), szMadeWith.Text(), !mbRebuild);
 		szMadeWith.Kill();
 	}
 	szCompiler.Kill();
-	szFile.Kill();
+	szDirectory.Kill();
 }
 
 
@@ -768,6 +762,13 @@ bool CHCP65Build::Poll(CArrayChars* paszLines)
 
 	Wait();
 	AddUnitReports(paszLines);
+	if (mbResult && (mcBuilder.NumReused() != 0))
+	{
+		szProgress.Init();
+		szProgress.Append((uint32)mcBuilder.NumReused())->Append(" of ")->Append((uint32)mcBuilder.NumUnitsToCompile())->Append(" units were unchanged.");
+		paszLines->Add(szProgress.Text());
+		szProgress.Kill();
+	}
 	AddLines(mcBuilder.GetWarnings(), paszLines);
 	AddLines(mcBuilder.GetErrors(), paszLines);
 	if (mbResult && !mbCancel && mpcConfiguration->IsLinked())
@@ -1049,6 +1050,12 @@ void CHCP65Build::AddUnitReports(CArrayChars* paszLines)
 	for (i = 0; i < asReports.NumElements(); i++)
 	{
 		psReport = asReports.Get(i);
+		if (!psReport->bCompiled && psReport->szWarnings.Empty() && psReport->szErrors.Empty())
+		{
+			//As the last build left it, which is told in all at the end.
+			muiReported += psReport->bAgain ? 0 : 1;
+			continue;
+		}
 		szLine.Init(psReport->szName);
 		if (psReport->bAgain)
 		{
