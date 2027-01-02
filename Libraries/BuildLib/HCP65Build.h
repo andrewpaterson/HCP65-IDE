@@ -45,6 +45,7 @@ THREAD_NAME(BuildUnits);	//The threads it compiles the units on, CHCP65Build::mc
 //with no solution).  A W65C816 build is given the profile beside the startup project,
 //<project>.<configuration>-<platform>.profile (the build configuration's: "Release|HCP65C816"), when it is there and the configuration uses it (UseProfile); a plain
 //command line names its own (SetProfileFile).  The 65C64's build is the same with one or without.
+//Beside the program is a .functions file, for its next build to compile fewer units twice (SetUnitsFile).
 class CHCP65Build : public CBuild
 {
 protected:
@@ -88,6 +89,7 @@ protected:
 	bool		ReadStartupProject(CArrayChars* paszLines);
 	bool		FindLibc65(CArrayChars* paszLines);
 	bool		ReadProfile(CArrayChars* paszLines);
+	void		SetUnitsFile(void);
 	bool		WriteProgram(CArrayChars* paszLines);
 	bool		CheckMissing(CArrayChars* paszLines);
 	bool		MakeProgram(CChars* pszErrors);

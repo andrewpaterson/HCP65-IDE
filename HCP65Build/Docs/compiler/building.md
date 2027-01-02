@@ -30,7 +30,7 @@ hcp65build <file.sln | file.vcxproj | file.hcp65workspace> [options]
 |---|---|
 | <code>-config "Release&#124;HCP65C816"</code> | The configuration to build: one the solution lists.  Default: the workspace's last one, else the first HCP65 one. |
 | `-run "ModPlay Debug"` | The [run configuration](../ide/building.md#run-configurations): it names the configuration to build, and its card file says which card `-card` writes.  Default: the first run configuration that builds the configuration. |
-| `-rebuild` | Build everything.  Without it a GCC or MSVC build leaves what is up to date; an HCP65 build compiles everything either way. |
+| `-rebuild` | Build everything.  Without it a GCC or MSVC build leaves what is up to date; an HCP65 build compiles everything either way, but with it does so without the last build's `.functions` file (below). |
 | `-startup <project>` | The project whose program is built.  Default: the one the workspace names, else the first. |
 | `-no-profile` | Build without the [profile](#programs-profile) beside the startup project. |
 | `-card` | Once the whole build has succeeded, also make the run configuration's SD card image as a run in the IDE makes it: a copy of the card file's base, its files and folders, `\OS\STARTUP.TXT` from the run configuration's start up lines, and each executable, module and carded image (such as `OS.SYS`) the workspace builds at the path the card file gives.  If the startup solution's program wouldn't go on a card (no run configuration builds the configuration, the one that does has no card file, or its card file has no `Program` for the program) it says which and builds nothing, with exit code 2. |
@@ -42,6 +42,10 @@ the solution (`Output/HCP65C816/Release`).  For example, from `HCP65/ModPlay`:
 ```text
 hcp65build HCP65ModPlay.sln -config "Release|HCP65C816"
 ```
+
+Beside the program is a `.functions` file (`modplay.exe.functions`), which makes the next build faster: it has the
+small functions of the units that had to be compiled twice, so those that haven't changed are compiled once.  The
+program is the same with it or without, and it can be deleted.
 
 ### Project's HCP65 settings
 
@@ -325,6 +329,7 @@ cBuilder.Kill();
 | `SetNoFloats`, `SetMathTables`, `SetLimit`, `SetStubMissing` | As the options above. |
 | `SetRemoveUnused` | Whether what nothing uses is left out of the program: it is, unless this is given `false`. |
 | `SetCoprocessor`, `SetThreads` | A coprocessor's program, or one with threads: every unit, a library's too, gets `__HCP65_COPROCESSOR__` or `__HCP65_THREADS__`.  Called before anything is added. |
+| `SetUnitsFile` | The file that keeps what units compiled twice need from one build to the next, and a text that says what the build is made with: a file made with another is not used. |
 | `SetListingDirectory`, `SetLineTable` | Listings, and the line table a debugger reads. |
 | `SetLayoutsFile` | The file each class's layout is written to (see [Class layouts](#class-layouts)). |
 | `SetJobs`, `SetHeaderCache`, `SetLazyHeaders` | Compile units on several threads; share preprocessed headers between units; parse only the header code a unit uses. |

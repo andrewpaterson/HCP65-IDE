@@ -25,10 +25,16 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/TextFile.h"
 #include "BaseLib/Timer.h"
 #include "BaseLib/NativeThread.h"
+#include "ThreadLib/ProcessFork.h"
 #include "VisualStudioLib/VcxItem.h"
 #include "VisualStudioLib/VcxText.h"
 #include "BuildWorkspace.h"
+#include "BuildUpToDate.h"
 #include "HCP65Build.h"
+
+
+//Beside the program, what the next build of it takes from this one (CCPP65Builder::SetUnitsFile).
+#define HCP65_BUILD_UNITS_EXTENSION	".functions"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -205,6 +211,7 @@ bool CHCP65Build::Start(CArrayChars* paszLines)
 		Finish(BS_Failed, paszLines);
 		return false;
 	}
+	SetUnitsFile();
 	mcBuilder.SetThreads(IsThreadsProgram());
 	AddDescription(paszLines);
 	if (mpcConfiguration->IsLinked())
@@ -408,6 +415,60 @@ bool CHCP65Build::ReadProfile(CArrayChars* paszLines)
 	paszLines->Add(szLine.Text());
 	szLine.Kill();
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A program's units that are compiled twice are kept in a file beside it
+// for its next build, which needs to compile those that haven't changed
+// only once (CCPP65Builder::SetUnitsFile).  The program is the same.  The
+// file is made with this compiler, which the time and size of the program
+// running say, and the build's profile: another of either leaves it unused.
+// Rebuild All starts without one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHCP65Build::SetUnitsFile(void)
+{
+	CFileUtil	cFileUtil;
+	CChars		szDirectory;
+	CChars		szFile;
+	CChars		szCompiler;
+	CChars		szMadeWith;
+	int64		iTime;
+
+	szFile.Init();
+	if (!GetProgramPath(&szFile))
+	{
+		szFile.Kill();
+		return;
+	}
+	szFile.Append(HCP65_BUILD_UNITS_EXTENSION);
+	if (mbRebuild && cFileUtil.Exists(szFile.Text()))
+	{
+		cFileUtil.Delete(szFile.Text());
+	}
+
+	//A program replaced since it was started isn't there under the name it has: nothing says which compiler this is.
+	szCompiler.Init();
+	iTime = GetThisExecutable(&szCompiler) ? GetBuildFileTime(szCompiler.Text()) : 0;
+	if (iTime != 0)
+	{
+		szDirectory.Init();
+		GetOutputDirectory(&szDirectory);
+		cFileUtil.TouchDir(szDirectory.Text());
+		szDirectory.Kill();
+		szMadeWith.Init();
+		szMadeWith.Append(iTime)->Append(' ')->Append((int64)cFileUtil.Size(szCompiler.Text()));
+		if (GetUsedProfileFile())
+		{
+			szMadeWith.Append(' ')->Append(GetBuildFileTime(mszProfile.Text()))->Append(' ')->Append(mszProfile);
+		}
+		mcBuilder.SetUnitsFile(szFile.Text(), szMadeWith.Text());
+		szMadeWith.Kill();
+	}
+	szCompiler.Kill();
+	szFile.Kill();
 }
 
 

@@ -291,6 +291,61 @@ void TestBuildHCP65Runtime(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A program's build keeps its units compiled twice beside it, in
+// r.exe.functions.  Another build makes the same program and file with it;
+// Rebuild All doesn't use what was there, and writes it again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildHCP65UnitsFile(void)
+{
+	static const char*		szOutput = "Output" _FS_ "RuntimeUnits" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "r.exe";
+	static const char*		szUnits = "Output" _FS_ "RuntimeUnits" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "r.exe.functions";
+	static const char*		szFirst = "Output" _FS_ "RuntimeUnits" _FS_ "First.exe";
+	static const char*		szFirstUnits = "Output" _FS_ "RuntimeUnits" _FS_ "First.functions";
+	CBuildWorkspaceSolution	cSolution;
+	CSolutionBuild			cBuild;
+	CArrayChars				aszLines;
+	CFileUtil				cFileUtil;
+	CTextFile				cFile;
+	int						iBuild;
+	int						i;
+
+	cSolution.Init();
+	AssertTrue(cSolution.Open("Input" _FS_ "Runtime" _FS_ "Runtime.sln"));
+	cBuild.Init();
+	aszLines.Init();
+	cFileUtil.RemoveDir("Output" _FS_ "RuntimeUnits");
+	for (iBuild = 0; iBuild < 3; iBuild++)
+	{
+		if (iBuild == 2)
+		{
+			cFile.Init("Left");
+			AssertTrue(cFile.Write(szUnits));
+			cFile.Kill();
+		}
+		cBuild.SetRebuild(iBuild == 2);
+		AssertTrue(cBuild.Start(&cSolution.mcSolution, cSolution.mcConfigurations.FindConfiguration("Release|HCP65C816"), "Output" _FS_ "RuntimeUnits", NULL, &aszLines));
+		for (i = 0; (i < 60000) && cBuild.Poll(&aszLines); i++)
+		{
+			ThreadSleep(10);
+		}
+		AssertInt(BS_Succeeded, cBuild.GetState());
+		if (iBuild == 0)
+		{
+			AssertTrue(cFileUtil.Copy(szOutput, szFirst));
+			AssertTrue(cFileUtil.Copy(szUnits, szFirstUnits));
+		}
+		AssertTrue(cFileUtil.Compare(szFirst, szOutput));
+		AssertTrue(cFileUtil.Compare(szFirstUnits, szUnits));
+	}
+	aszLines.Kill();
+	cBuild.Kill();
+	cSolution.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Tiny built by MSBuild, as Visual Studio does; Broken fails.  MSBuild is
 // only on Windows.
 //
@@ -1660,6 +1715,7 @@ void TestBuild(void)
 	TestBuildHCP65();
 	TestBuildHCP65MachineDefine();
 	TestBuildHCP65Runtime();
+	TestBuildHCP65UnitsFile();
 	TestBuildHCP65Profile();
 	TestBuildHCP65Cancel();
 	TestBuildMakefileCancel();
