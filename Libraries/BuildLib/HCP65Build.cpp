@@ -213,7 +213,7 @@ bool CHCP65Build::Start(CArrayChars* paszLines)
 	mcBuilder.SetListingDirectory(szListings.Text());
 	if (!mcBuilder.ReusesUnits())
 	{
-		cFileUtil.RemoveDir(szListings.Text());
+		mcBuilder.DeleteListings();
 	}
 	cFileUtil.TouchDir(szListings.Text());
 	szListings.Kill();

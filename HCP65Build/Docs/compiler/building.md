@@ -208,7 +208,7 @@ units are linked only when something uses them.  Sources can be `.cpp` or `.asm`
 | `-module <file> -entry <symbol> [-limit <n>]` | Link a module (a driver). |
 | `-coprocessor <file> -entry <symbol> [-limit <n>]` | Link a coprocessor program. |
 | `-profile <file>` | Build the W65C816 code with this [profile](#programs-profile).  `-show-plain` writes it when the solution's build would use one. |
-| `-o <dir>`, `-listings <dir>` | Where the program and the listings go (default: `Output/<platform>/Plain` and `Listing/<platform>/Plain`, the platform `HCP65C816` or `HCP65C64`).  A build that links nothing deletes the listings' directory first, with everything in it, so give it one of its own. |
+| `-o <dir>`, `-listings <dir>` | Where the program and the listings go (default: `Output/<platform>/Plain` and `Listing/<platform>/Plain`, the platform `HCP65C816` or `HCP65C64`).  A build deletes an earlier build's `.lst` files in the listings' directory and its folders, and no other file. |
 
 Options for both ways of building:
 

@@ -1265,6 +1265,55 @@ static void TestBuildCommandLineWriteText(const char* szFile, const char* szText
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The listings' directory keeps what else is in it: a plain command line
+// deletes the .lst files an earlier build left there, in its folders too, and
+// no other file, whether it links a program or only compiles.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildCommandLinePlainListings(void)
+{
+	static const char*		szListings = TEST_COMMAND_LINE_OUTPUT _FS_ "Kept" _FS_ "Listing";
+	static const char*		szNotes = TEST_COMMAND_LINE_OUTPUT _FS_ "Kept" _FS_ "Listing" _FS_ "Notes.txt";
+	static const char*		szInner = TEST_COMMAND_LINE_OUTPUT _FS_ "Kept" _FS_ "Listing" _FS_ "Mine" _FS_ "Notes.txt";
+	static const char*		szOld = TEST_COMMAND_LINE_OUTPUT _FS_ "Kept" _FS_ "Listing" _FS_ "Old.lst";
+	static const char*		szInnerOld = TEST_COMMAND_LINE_OUTPUT _FS_ "Kept" _FS_ "Listing" _FS_ "Mine" _FS_ "Old.lst";
+	CTestBuildCommandLine	cCommandLine;
+	CFileUtil				cFileUtil;
+	CChars					szSource;
+	int						iBuild;
+
+	cFileUtil.TouchDir(TEST_COMMAND_LINE_OUTPUT _FS_ "Kept" _FS_ "Listing" _FS_ "Mine");
+	szSource.Init(TEST_COMMAND_LINE_OUTPUT _FS_ "Kept" _FS_ "Kept.cpp");
+	TestBuildCommandLineWriteText(szSource.Text(), "extern \"C\" int Start(void)\n{\n\treturn 3;\n}\n");
+	cFileUtil.FullPath(&szSource);
+
+	const char* aszBuild[] = { "hcp65build", "-quiet", "-libc65", TEST_COMMAND_LINE_LIBC65, "-I", TEST_COMMAND_LINE_LIBRARIES, "-program", "Kept", szSource.Text(),
+							   "-o", TEST_COMMAND_LINE_OUTPUT _FS_ "Kept" _FS_ "Out", "-listings", szListings, "-exe", "kept.exe", "-entry", "_Start" };
+	for (iBuild = 0; iBuild < 2; iBuild++)
+	{
+		TestBuildCommandLineWriteText(szNotes, "Mine");
+		TestBuildCommandLineWriteText(szInner, "Mine");
+		TestBuildCommandLineWriteText(szOld, "Old");
+		TestBuildCommandLineWriteText(szInnerOld, "Old");
+
+		//Only compiled, without -exe and its entry, then linked.
+		cCommandLine.Init();
+		AssertTrue(cCommandLine.Parse((iBuild == 0) ? 13 : 17, aszBuild));
+		AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
+		cCommandLine.Kill();
+		AssertBool(iBuild == 1, cFileUtil.Exists(TEST_COMMAND_LINE_OUTPUT _FS_ "Kept" _FS_ "Out" _FS_ "kept.exe"));
+		AssertTrue(cFileUtil.Exists(TEST_COMMAND_LINE_OUTPUT _FS_ "Kept" _FS_ "Listing" _FS_ "Kept.Kept" _FS_ "Kept.lst"));
+		AssertTrue(cFileUtil.Exists(szNotes));
+		AssertTrue(cFileUtil.Exists(szInner));
+		AssertFalse(cFileUtil.Exists(szOld));
+		AssertFalse(cFileUtil.Exists(szInnerOld));
+	}
+	szSource.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // szName on the card szImage holds szExpected, and only that.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1638,6 +1687,7 @@ void TestBuildCommandLine(void)
 	TestBuildCommandLineOwnOptions();
 	TestBuildCommandLineProfile();
 	TestBuildCommandLinePlainEntry();
+	TestBuildCommandLinePlainListings();
 	TestBuildCommandLinePlainMissing();
 	TestBuildCommandLinePlainLibc65On65C64();
 	TestBuildCommandLinePlainCoprocessor();
