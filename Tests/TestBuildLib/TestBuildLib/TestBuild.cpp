@@ -293,13 +293,15 @@ void TestBuildHCP65Runtime(void)
 //
 // An HCP65 program built again compiles nothing, its units being as its
 // .objects folder has them, and Rebuild All compiles everything: the same
-// program, listings and warnings each time.  A listing that is no unit's
+// program, listings and warnings each time.  Without that folder it takes
+// Libc65's units from those kept beside Libc65.  A listing that is no unit's
 // goes, with Rebuild All or without.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildHCP65UnitsDirectory(void)
 {
 	static const char*		szOutput = "Output" _FS_ "RuntimeUnits" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "r.exe";
+	static const char*		szUnits = "Output" _FS_ "RuntimeUnits" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "r.exe.objects";
 	static const char*		szIndex = "Output" _FS_ "RuntimeUnits" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "r.exe.objects" _FS_ "Units";
 	static const char*		szListing = "Output" _FS_ "RuntimeUnits" _FS_ "Listing" _FS_ "HCP65C816" _FS_ "Release" _FS_ "Left.lst";
 	static const char*		szFirst = "Output" _FS_ "RuntimeUnits" _FS_ "First.exe";
@@ -310,28 +312,32 @@ void TestBuildHCP65UnitsDirectory(void)
 	CTextFile				cFile;
 	int						iBuild;
 	int						i;
-	bool					bUnchanged;
+	bool					bCompiled;
 
 	cSolution.Init();
 	AssertTrue(cSolution.Open("Input" _FS_ "Runtime" _FS_ "Runtime.sln"));
 	cBuild.Init();
 	cFileUtil.RemoveDir("Output" _FS_ "RuntimeUnits");
-	for (iBuild = 0; iBuild < 3; iBuild++)
+	for (iBuild = 0; iBuild < 4; iBuild++)
 	{
+		if (iBuild == 3)
+		{
+			AssertTrue(cFileUtil.RemoveDir(szUnits));
+		}
 		aszLines.Init();
-		cBuild.SetRebuild(iBuild == 2);
+		cBuild.SetRebuild((iBuild % 2) == 0);
 		AssertTrue(cBuild.Start(&cSolution.mcSolution, cSolution.mcConfigurations.FindConfiguration("Release|HCP65C816"), "Output" _FS_ "RuntimeUnits", NULL, &aszLines));
 		for (i = 0; (i < 60000) && cBuild.Poll(&aszLines); i++)
 		{
 			ThreadSleep(10);
 		}
 		AssertInt(BS_Succeeded, cBuild.GetState());
-		bUnchanged = false;
+		bCompiled = false;
 		for (i = 0; i < (int)aszLines.NumElements(); i++)
 		{
-			bUnchanged |= aszLines.Get((size)i)->EndsWith(" units were unchanged.");
+			bCompiled |= aszLines.Get((size)i)->EndsWith(" units were already compiled.");
 		}
-		AssertBool(iBuild == 1, bUnchanged);
+		AssertBool((iBuild % 2) == 1, bCompiled);
 		if (iBuild == 0)
 		{
 			AssertTrue(cFileUtil.Copy(szOutput, szFirst));

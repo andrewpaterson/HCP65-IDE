@@ -30,7 +30,7 @@ hcp65build <file.sln | file.vcxproj | file.hcp65workspace> [options]
 |---|---|
 | <code>-config "Release&#124;HCP65C816"</code> | The configuration to build: one the solution lists.  Default: the workspace's last one, else the first HCP65 one. |
 | `-run "ModPlay Debug"` | The [run configuration](../ide/building.md#run-configurations): it names the configuration to build, and its card file says which card `-card` writes.  Default: the first run configuration that builds the configuration. |
-| `-rebuild` | Build everything.  Without it a GCC or MSVC build leaves what is up to date; an HCP65 build leaves the units that are unchanged (below). |
+| `-rebuild` | Build everything.  Without it a GCC or MSVC build leaves what is up to date; an HCP65 build leaves the units already compiled (below). |
 | `-startup <project>` | The project whose program is built.  Default: the one the workspace names, else the first. |
 | `-no-profile` | Build without the [profile](#programs-profile) beside the startup project. |
 | `-card` | Once the whole build has succeeded, also make the run configuration's SD card image as a run in the IDE makes it: a copy of the card file's base, its files and folders, `\OS\STARTUP.TXT` from the run configuration's start up lines, and each executable, module and carded image (such as `OS.SYS`) the workspace builds at the path the card file gives.  If the startup solution's program wouldn't go on a card (no run configuration builds the configuration, the one that does has no card file, or its card file has no `Program` for the program) it says which and builds nothing, with exit code 2. |
@@ -46,14 +46,20 @@ hcp65build HCP65ModPlay.sln -config "Release|HCP65C816"
 Beside the program is a `.objects` folder (`modplay.exe.objects`) with each unit's [object](reference/object-format.md),
 which the next build uses for the units that haven't changed.  A unit is compiled again when its source, a header it
 includes or an option it is compiled with has changed, or when a function it inlined from another unit has.  The build
-lists the units it compiles, those with warnings, and how many were unchanged:
+lists the units it compiles, those with warnings, and how many it didn't need to:
 
 ```text
-892 of 893 units were unchanged.
+892 of 893 units were already compiled.
 ```
 
-The program and its listings are the same as `-rebuild` makes them.  The folder can be deleted: the next build compiles
-everything.  Another `hcp65build`, or another [profile](#programs-profile), compiles everything too.
+The units of each library project, and of Libc65, are also kept beside the library, in its own `Output` folder
+(`BaseLib/Output/HCP65C816/Release/BaseLib.hcp65build.objects`).  The first build of another program with the same
+library, compiled with the same options and defines, takes them from there and compiles little but its own sources.
+The IDE keeps its own beside them (`BaseLib.HCP65IDE.objects`).  A program built with a [profile](#programs-profile)
+neither uses these folders nor writes to them.
+
+The program and its listings are the same as `-rebuild` makes them.  All of these folders can be deleted: what was in
+them is compiled again.  Another `hcp65build` compiles everything, and so does another profile.
 
 ### Project's HCP65 settings
 

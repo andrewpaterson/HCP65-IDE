@@ -211,7 +211,7 @@ A GCC build leaves what is up to date.  A source is compiled again only if it, a
 line it is compiled with has changed since its object was made; a library is archived and a program linked only if
 something they are made from was.  The Build tab says how much was left (`Up to date: 41 of 43.`).  Build, **Rebuild
 All** builds everything whatever is there.  An MSVC build is MSBuild's, which keeps its own account of what is up to
-date and is told to rebuild; an HCP65 build leaves the units that haven't changed
+date and is told to rebuild; an HCP65 build leaves the units already compiled
 ([Building Programs](../compiler/building.md)).
 
 Every toolchain compiles several files at once.  A GCC build compiles as many as the machine has hardware threads,

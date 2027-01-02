@@ -157,6 +157,7 @@ bool CHCP65Build::Start(CArrayChars* paszLines)
 	CFileUtil	cFileUtil;
 	uint32		uiLimit;
 	size		i;
+	bool		bSolution;
 
 	meState = BS_Running;
 	mbCompiled = false;
@@ -194,7 +195,8 @@ bool CHCP65Build::Start(CArrayChars* paszLines)
 			mcBuilder.AddIncludeDirectory(maszLibc65Includes.GetText(i), false, false);
 		}
 	}
-	if (mcDescription.NumProjects() == 0)
+	bSolution = mcDescription.NumProjects() == 0;
+	if (bSolution)
 	{
 		Describe();
 	}
@@ -205,7 +207,7 @@ bool CHCP65Build::Start(CArrayChars* paszLines)
 		Finish(BS_Failed, paszLines);
 		return false;
 	}
-	SetUnitsDirectory();
+	SetUnitsDirectory(bSolution);
 	szListings.Init();
 	GetListingDirectory(&szListings);
 	mcBuilder.SetListingDirectory(szListings.Text());
@@ -425,19 +427,21 @@ bool CHCP65Build::ReadProfile(CArrayChars* paszLines)
 //
 // A program's units' objects are kept in a folder beside it for its next
 // build, which compiles only what changed (CCPP65Builder::
-// SetUnitsDirectory).  The program is the same.  They are made with this
+// SetUnitsDirectory); with bLibraries its libraries' are kept beside those
+// too (SetLibraryDirectory).  The program is the same.  They are made with this
 // compiler, which the time and size of the program running say, and the
 // build's profile: another of either leaves them unused, as Rebuild All
 // does.
 //
 //////////////////////////////////////////////////////////////////////////
-void CHCP65Build::SetUnitsDirectory(void)
+void CHCP65Build::SetUnitsDirectory(bool bLibraries)
 {
 	CFileUtil	cFileUtil;
 	CChars		szDirectory;
 	CChars		szCompiler;
 	CChars		szMadeWith;
 	int64		iTime;
+	size		i;
 
 	szDirectory.Init();
 	if (!GetProgramPath(&szDirectory))
@@ -460,9 +464,54 @@ void CHCP65Build::SetUnitsDirectory(void)
 		}
 		mcBuilder.SetUnitsDirectory(szDirectory.Text(), szMadeWith.Text(), !mbRebuild);
 		szMadeWith.Kill();
+		if (bLibraries && !GetUsedProfileFile())
+		{
+			for (i = 0; i < mcDescription.NumProjects(); i++)
+			{
+				if (mcDescription.GetProject(i)->mbLibrary)
+				{
+					SetLibraryDirectory(mcDescription.GetProject(i)->mszName.Text(), mcDescription.GetProject(i)->mszDirectory.Text(), szCompiler.Text());
+				}
+			}
+			if (!mszLibc65.Empty())
+			{
+				SetLibraryDirectory(HCP65_BUILD_LIBC65, mszLibc65.Text(), szCompiler.Text());
+			}
+		}
 	}
 	szCompiler.Kill();
 	szDirectory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The units of the library project szLibrary, in the folder szProject, are
+// kept in the project's own Output folder, for the builds of every program
+// that has the library (CCPP65Builder::SetLibraryDirectory):
+// Output/HCP65C816/Release/BaseLib.hcp65build.objects.  The folder has the
+// name of the program compiling (szCompiler), as the IDE and hcp65build would
+// each empty the other's.  A program built with a profile has units of its
+// own, so its builds leave these alone.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHCP65Build::SetLibraryDirectory(const char* szLibrary, const char* szProject, const char* szCompiler)
+{
+	CFileUtil	cFileUtil;
+	CChars		szDirectory;
+	CChars		szName;
+
+	szName.Init(FindPathFileName(szCompiler));
+	cFileUtil.RemoveExtension(&szName);
+	szName.Insert(0, '.');
+	szName.Insert(0, szLibrary);
+	szName.Append(HCP65_BUILD_UNITS_EXTENSION);
+	szDirectory.Init();
+	GetDirectory(szProject, mpcConfiguration, "Output", &szDirectory);
+	cFileUtil.AppendToPath(&szDirectory, szName.Text());
+	mcBuilder.SetLibraryDirectory(szLibrary, szDirectory.Text());
+	szDirectory.Kill();
+	szName.Kill();
 }
 
 
@@ -765,7 +814,7 @@ bool CHCP65Build::Poll(CArrayChars* paszLines)
 	if (mbResult && (mcBuilder.NumReused() != 0))
 	{
 		szProgress.Init();
-		szProgress.Append((uint32)mcBuilder.NumReused())->Append(" of ")->Append((uint32)mcBuilder.NumUnitsToCompile())->Append(" units were unchanged.");
+		szProgress.Append((uint32)mcBuilder.NumReused())->Append(" of ")->Append((uint32)mcBuilder.NumUnitsToCompile())->Append(" units were already compiled.");
 		paszLines->Add(szProgress.Text());
 		szProgress.Kill();
 	}

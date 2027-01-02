@@ -196,8 +196,8 @@ const char* CBuild::GetStartupProject(void) const { return mszStartupProject.Tex
 //////////////////////////////////////////////////////////////////////////
 //
 // Rebuild All: everything is built again.  Otherwise a build that can
-// tell (GCC's: BuildUpToDate.h) leaves what is up to date.  An HCP65 build
-// compiles everything either way.
+// tell (GCC's: BuildUpToDate.h) leaves what is up to date, and an HCP65
+// build uses what earlier ones compiled (CHCP65Build::SetUnitsDirectory).
 //
 //////////////////////////////////////////////////////////////////////////
 void CBuild::SetRebuild(bool bRebuild) { mbRebuild = bRebuild; }
