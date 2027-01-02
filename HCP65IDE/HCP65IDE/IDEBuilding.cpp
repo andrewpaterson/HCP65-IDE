@@ -1183,7 +1183,7 @@ void CIDEBuilding::ReadListings(CArrayChars* paszLines)
 	szDirectory.Init();
 	mcBuild.GetSolutionBuild()->GetBuild()->GetListingDirectory(&szDirectory);
 	aszFiles.Init();
-	cFileUtil.FindAllFiles(szDirectory.Text(), &aszFiles);
+	cFileUtil.FindAllFiles(szDirectory.Text(), &aszFiles, true);
 	for (i = 0; i < aszFiles.NumElements(); i++)
 	{
 		if (aszFiles.Get(i)->EndsWithIgnoreCase(".lst"))

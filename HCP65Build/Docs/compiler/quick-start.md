@@ -144,7 +144,7 @@ int Sum(int* pai, int iCount)
 hcp65build -program Sum Sum.cpp -listings Listing
 ```
 
-writes `Listing/Sum.lst`, the function's W65C816 assembly with each line of C++ as a comment over the
+writes `Listing/Sum/Sum.lst`, the function's W65C816 assembly with each line of C++ as a comment over the
 code compiled from it:
 
 ```text

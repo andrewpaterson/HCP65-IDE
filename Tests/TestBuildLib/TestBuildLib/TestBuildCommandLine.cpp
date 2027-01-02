@@ -240,7 +240,7 @@ void TestBuildCommandLineRun(void)
 	AssertString("Debug|HCP65C816", cCommandLine.GetConfiguration());
 	AssertTrue(cCommandLine.HasLine("Tiny: Debug|Win32"));
 	AssertString("Debug|HCP65C816 build succeeded.", cCommandLine.GetLastLine());
-	AssertTrue(cFileUtil.Exists(TEST_COMMAND_LINE_OUTPUT _FS_ "Tiny" _FS_ "Listing" _FS_ "HCP65C816" _FS_ "Debug" _FS_ "Maths.lst"));
+	AssertTrue(cFileUtil.Exists(TEST_COMMAND_LINE_OUTPUT _FS_ "Tiny" _FS_ "Listing" _FS_ "HCP65C816" _FS_ "Debug" _FS_ "Tiny" _FS_ "Maths.lst"));
 	AssertString("", cCommandLine.GetLayouts());
 	cCommandLine.Kill();
 
@@ -832,8 +832,8 @@ void TestBuildCommandLinePlainSameAsProject(void)
 	AssertString("Plain|HCP65C816 build succeeded.", cCommandLine.GetLastLine());
 	cCommandLine.Kill();
 
-	AssertTrue(TestBuildSameListing(TEST_COMMAND_LINE_OUTPUT _FS_ "Split" _FS_ "Tiny" _FS_ "Listing" _FS_ "HCP65C816" _FS_ "Debug" _FS_ "Maths.lst", TEST_COMMAND_LINE_OUTPUT _FS_ "SplitPlain" _FS_ "Maths.lst"));
-	AssertTrue(TestBuildSameListing(TEST_COMMAND_LINE_OUTPUT _FS_ "Split" _FS_ "Tiny" _FS_ "Listing" _FS_ "HCP65C816" _FS_ "Debug" _FS_ "Extra.lst", TEST_COMMAND_LINE_OUTPUT _FS_ "SplitPlain" _FS_ "Extra.lst"));
+	AssertTrue(TestBuildSameListing(TEST_COMMAND_LINE_OUTPUT _FS_ "Split" _FS_ "Tiny" _FS_ "Listing" _FS_ "HCP65C816" _FS_ "Debug" _FS_ "Tiny" _FS_ "Maths.lst", TEST_COMMAND_LINE_OUTPUT _FS_ "SplitPlain" _FS_ "Tiny" _FS_ "Maths.lst"));
+	AssertTrue(TestBuildSameListing(TEST_COMMAND_LINE_OUTPUT _FS_ "Split" _FS_ "Tiny" _FS_ "Listing" _FS_ "HCP65C816" _FS_ "Debug" _FS_ "Tiny.Shared" _FS_ "Extra.lst", TEST_COMMAND_LINE_OUTPUT _FS_ "SplitPlain" _FS_ "Tiny.Shared" _FS_ "Extra.lst"));
 
 }
 

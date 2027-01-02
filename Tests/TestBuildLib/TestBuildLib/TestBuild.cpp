@@ -109,7 +109,7 @@ void TestBuildHCP65(void)
 	szListing.Init();
 	cBuild.GetBuild()->GetListingDirectory(&szListing);
 	AssertString("Output" _FS_ "HCP65" _FS_ "Listing" _FS_ "HCP65C816" _FS_ "Debug", szListing.Text());
-	cFileUtil.AppendToPath(&szListing, "Maths.lst");
+	cFileUtil.AppendToPath(&szListing, "Tiny" _FS_ "Maths.lst");
 	cIndex.Init();
 	AssertTrue(cIndex.ReadListing(szListing.Text()));
 	szSource.Init("Input" _FS_ "Tiny" _FS_ "Maths.cpp");
@@ -303,7 +303,7 @@ void TestBuildHCP65UnitsDirectory(void)
 	static const char*		szOutput = "Output" _FS_ "RuntimeUnits" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "r.exe";
 	static const char*		szUnits = "Output" _FS_ "RuntimeUnits" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "r.exe.objects";
 	static const char*		szIndex = "Output" _FS_ "RuntimeUnits" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "r.exe.objects" _FS_ "Units";
-	static const char*		szListing = "Output" _FS_ "RuntimeUnits" _FS_ "Listing" _FS_ "HCP65C816" _FS_ "Release" _FS_ "Left.lst";
+	static const char*		szListing = "Output" _FS_ "RuntimeUnits" _FS_ "Listing" _FS_ "HCP65C816" _FS_ "Release" _FS_ "Runtime" _FS_ "Left.lst";
 	static const char*		szFirst = "Output" _FS_ "RuntimeUnits" _FS_ "First.exe";
 	CBuildWorkspaceSolution	cSolution;
 	CSolutionBuild			cBuild;
@@ -1584,7 +1584,7 @@ int TestBuildAlignedFrames(const char* szRoot)
 
 	szListing.Init("Output" _FS_);
 	szListing.Append(szRoot);
-	szListing.Append(_FS_ "Listing" _FS_ "HCP65C816" _FS_ "Release" _FS_ "Profiled.lst");
+	szListing.Append(_FS_ "Listing" _FS_ "HCP65C816" _FS_ "Release" _FS_ "Profiled" _FS_ "Profiled.lst");
 	cFile.Init();
 	iAligned = -1;
 	if (cFile.Read(szListing.Text()))

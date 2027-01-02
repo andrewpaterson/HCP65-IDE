@@ -37,7 +37,9 @@ hcp65build <file.sln | file.vcxproj | file.hcp65workspace> [options]
 | `-show-plain <file>` | Write the build as a [plain command line](#a-plain-command-line) instead of building.  `hcp65build @<file>` then builds the same thing. |
 
 The program goes in `Output/<platform>/<configuration>` and the listings in `Listing/<platform>/<configuration>`, beside
-the solution (`Output/HCP65C816/Release`).  For example, from `HCP65/ModPlay`:
+the solution (`Output/HCP65C816/Release`).  Each project's listings are in a folder with its name
+(`Listing/HCP65C816/Release/BaseLib/Chars.lst`), at the source's path in the project; those of sources outside the
+project's folder are in one with their folder's name too (`HCP65ModPlay.User`).  For example, from `HCP65/ModPlay`:
 
 ```text
 hcp65build HCP65ModPlay.sln -config "Release|HCP65C816"
@@ -313,7 +315,7 @@ to see what the compiler writes for a file:
 hcp65build -program Sum Sum.cpp -target 65C64 -listings Listing
 ```
 
-writes `Listing/Sum.lst`.  [Listings, Profiling and Testing](testing.md#listings) shows one.
+writes `Listing/Sum/Sum.lst`.  [Listings, Profiling and Testing](testing.md#listings) shows one.
 
 ## From C++
 
